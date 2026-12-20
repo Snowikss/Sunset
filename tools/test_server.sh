@@ -9,7 +9,7 @@ unzip -q ../fadedworld-serverpack.zip
 sed -i 's/-Xmx5G/-Xmx3G/' user_jvm_args.txt
 bash install.sh > install.log 2>&1 || { tail -50 install.log; exit 1; }
 mkfifo console
-tail -f console | ./run.sh nogui > server.out 2>&1 &
+./run.sh nogui < console > server.out 2>&1 &
 exec 3>console
 wait_for() { # pattern, seconds
   for _ in $(seq 1 "$2"); do grep -q "$1" server.out && return 0; sleep 1; done; return 1; }
@@ -32,7 +32,8 @@ send "core admin ruins" 5
 send "stop"
 wait_for 'All dimensions are saved' 120 || true
 sleep 5
-cat server.out | grep -E "fadedworld|FadedWorld|Ядро|Core|ruin|Exception|ERROR" | head -150
+echo "=== mod and command output"
+grep -E "FadedWorld|MinecraftServer/\]: |Exception|ERROR" server.out | grep -vE "Preparing|Time elapsed" | head -200
 FAIL=0
 if grep -E "Exception|Caused by" server.out | grep -v "^\s*$" | grep -qiE "fadedworld|snowikss"; then
   echo "=== mod errors found"; FAIL=1
@@ -41,4 +42,6 @@ if ! grep -q "Placed the Core" server.out && ! grep -q "Ядро · фаза" se
   echo "=== core was not set up"; FAIL=1
 fi
 grep -q "Loaded .* voice line groups" server.out || { echo "=== voice lines not loaded"; FAIL=1; }
+grep -q "Разжигание завершено" server.out || { echo "=== console commands did not run"; FAIL=1; }
+grep -q "фаза: GATHERING" server.out || { echo "=== chapter did not reach the tasks phase"; FAIL=1; }
 exit $FAIL
