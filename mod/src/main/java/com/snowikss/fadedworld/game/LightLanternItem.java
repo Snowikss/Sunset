@@ -137,7 +137,7 @@ public class LightLanternItem extends Item {
         Vec3 eye = p.getEyePosition();
         Vec3 end = eye.add(p.getLookAngle().scale(range));
         AABB box = p.getBoundingBox().expandTowards(p.getLookAngle().scale(range)).inflate(1.5);
-        EntityHitResult hit = ProjectileUtil.getEntityHitResult(level, p, eye, end, box, e -> e instanceof DarkMonster, range * range);
+        EntityHitResult hit = ProjectileUtil.getEntityHitResult(level, p, eye, end, box, e -> e instanceof DarkMonster, (float) (range * range));
         Vec3 to = hit != null ? hit.getLocation() : end;
         Vec3 step = to.subtract(eye).normalize().scale(0.6);
         Vec3 cur = eye;

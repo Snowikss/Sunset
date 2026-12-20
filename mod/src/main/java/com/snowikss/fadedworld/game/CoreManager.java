@@ -743,7 +743,7 @@ public final class CoreManager {
     // ------------------------------------------------------------------ ignition
 
     public static void startIgnition(MinecraftServer server, WorldState state) {
-        List<Integer> minutes = Config.IGNITION_MINUTES.get();
+        List<? extends Integer> minutes = Config.IGNITION_MINUTES.get();
         int m = minutes.isEmpty() ? 20 : minutes.get(Math.min(state.stage, minutes.size() - 1));
         state.phase = Phase.IGNITING;
         state.phaseTicks = 0;
