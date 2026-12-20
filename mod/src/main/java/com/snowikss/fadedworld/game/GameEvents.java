@@ -1,0 +1,127 @@
+package com.snowikss.fadedworld.game;
+
+import com.snowikss.fadedworld.FadedWorld;
+import com.snowikss.fadedworld.command.CoreCommand;
+import com.snowikss.fadedworld.data.Phase;
+import com.snowikss.fadedworld.data.PlayerRecord;
+import com.snowikss.fadedworld.data.WorldState;
+import com.snowikss.fadedworld.entity.DarkMonster;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraftforge.event.AddReloadListenerEvent;
+import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.living.MobSpawnEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.entity.player.PlayerSleepInBedEvent;
+import net.minecraftforge.event.level.ChunkEvent;
+import net.minecraftforge.event.server.ServerStartedEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.eventbus.api.Event;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+@Mod.EventBusSubscriber(modid = FadedWorld.MODID)
+public final class GameEvents {
+
+    @SubscribeEvent
+    public static void serverStarted(ServerStartedEvent e) {
+        CoreManager.onServerStarted(e.getServer());
+    }
+
+    @SubscribeEvent
+    public static void serverStopped(ServerStoppedEvent e) {
+        CoreManager.onServerStopped();
+        DarknessWorldgen.clear();
+        DarknessGrowth.clear();
+    }
+
+    @SubscribeEvent
+    public static void serverTick(TickEvent.ServerTickEvent e) {
+        if (e.phase != TickEvent.Phase.END) return;
+        CoreManager.tick(e.getServer());
+        DarknessWorldgen.tick(e.getServer());
+    }
+
+    @SubscribeEvent
+    public static void chunkLoad(ChunkEvent.Load e) {
+        if (e.getLevel() instanceof ServerLevel sl && sl.dimension() == Level.OVERWORLD) {
+            DarknessWorldgen.onChunkLoad(e.getChunk().getPos().toLong());
+        }
+    }
+
+    @SubscribeEvent
+    public static void login(PlayerEvent.PlayerLoggedInEvent e) {
+        if (e.getEntity() instanceof ServerPlayer sp) CoreManager.onLogin(sp);
+    }
+
+    @SubscribeEvent
+    public static void logout(PlayerEvent.PlayerLoggedOutEvent e) {
+        if (e.getEntity() instanceof ServerPlayer sp) CoreManager.onLogout(sp);
+    }
+
+    @SubscribeEvent
+    public static void reload(AddReloadListenerEvent e) {
+        e.addListener(Lines.INSTANCE);
+    }
+
+    @SubscribeEvent
+    public static void commands(RegisterCommandsEvent e) {
+        CoreCommand.register(e.getDispatcher());
+    }
+
+    /** Before the scene nothing hostile spawns; afterwards the lit circle is safe from natural spawns. */
+    @SubscribeEvent
+    public static void spawnCheck(MobSpawnEvent.PositionCheck e) {
+        if (!(e.getLevel() instanceof ServerLevel sl) || sl.dimension() != Level.OVERWORLD) return;
+        if (e.getEntity().getType().getCategory() != MobCategory.MONSTER) return;
+        if (e.getSpawnType() != MobSpawnType.NATURAL && e.getSpawnType() != MobSpawnType.CHUNK_GENERATION) return;
+        WorldState state = WorldState.get(sl.getServer());
+        if (CoreManager.isNaturalSpawnBlocked(state, e.getX(), e.getZ(), e.getSpawnType())) {
+            e.setResult(Event.Result.DENY);
+        }
+    }
+
+    @SubscribeEvent
+    public static void sleep(PlayerSleepInBedEvent e) {
+        if (!(e.getEntity() instanceof ServerPlayer sp)) return;
+        WorldState state = WorldState.get(sp.server);
+        if (state.phase.ordinal() <= Phase.FIRST_NIGHT.ordinal()) {
+            e.setResult(Player.BedSleepingProblem.OTHER_PROBLEM);
+            sp.displayClientMessage(Component.literal("Не спится. Кажется, кто-то смотрит из темноты.").withStyle(ChatFormatting.DARK_GRAY), true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void hurt(LivingHurtEvent e) {
+        if (e.getEntity() instanceof DarkMonster && e.getSource().getEntity() instanceof Player p && LightItems.holdingDarkBlade(p)) {
+            e.setAmount(e.getAmount() * 1.75F);
+        }
+    }
+
+    @SubscribeEvent
+    public static void death(LivingDeathEvent e) {
+        if (e.getEntity().level().isClientSide) return;
+        if (e.getEntity() instanceof ServerPlayer sp) {
+            WorldState state = WorldState.get(sp.server);
+            PlayerRecord r = state.player(sp.getUUID());
+            r.concern = Math.min(100, r.concern + 15);
+            state.setDirty();
+        } else if (e.getSource().getEntity() instanceof ServerPlayer killer && LightItems.holdingDarkBlade(killer)) {
+            WorldState state = WorldState.get(killer.server);
+            PlayerRecord r = state.player(killer.getUUID());
+            r.concern = Math.min(100, r.concern + 3);
+            state.setDirty();
+        }
+    }
+
+    private GameEvents() {}
+}

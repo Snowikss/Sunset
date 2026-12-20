@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# CI smoke test: installs a Forge server with the mod, starts it, walks the chapter with console commands, stops it,
+# and fails if the server did not start or the mod threw errors.
+set -uo pipefail
+cd "$(dirname "$0")/.."
+rm -rf dist/test-server && mkdir -p dist/test-server
+cd dist/test-server
+unzip -q ../fadedworld-serverpack.zip
+sed -i 's/-Xmx5G/-Xmx3G/' user_jvm_args.txt
+bash install.sh > install.log 2>&1 || { tail -50 install.log; exit 1; }
+mkfifo console
+tail -f console | ./run.sh nogui > server.out 2>&1 &
+exec 3>console
+wait_for() { # pattern, seconds
+  for _ in $(seq 1 "$2"); do grep -q "$1" server.out && return 0; sleep 1; done; return 1; }
+send() { echo "$1" >&3; sleep "${2:-2}"; }
+
+if ! wait_for 'Done (' 420; then echo "Server did not start"; tail -100 server.out; exit 1; fi
+echo "=== server started"
+send "core info"
+send "core admin ruins"
+send "core admin start" 40
+send "core info"
+send "core admin morning" 12
+send "core admin points 100000"
+send "core admin ignite" 3
+send "core admin finish" 15
+send "core info"
+send "core admin darkness 3" 3
+send "core top"
+send "core admin ruins" 5
+send "stop"
+wait_for 'All dimensions are saved' 120 || true
+sleep 5
+cat server.out | grep -E "fadedworld|FadedWorld|Ядро|Core|ruin|Exception|ERROR" | head -150
+FAIL=0
+if grep -E "Exception|Caused by" server.out | grep -v "^\s*$" | grep -qiE "fadedworld|snowikss"; then
+  echo "=== mod errors found"; FAIL=1
+fi
+if ! grep -q "Placed the Core" server.out && ! grep -q "Ядро · фаза" server.out; then
+  echo "=== core was not set up"; FAIL=1
+fi
+grep -q "Loaded .* voice line groups" server.out || { echo "=== voice lines not loaded"; FAIL=1; }
+exit $FAIL

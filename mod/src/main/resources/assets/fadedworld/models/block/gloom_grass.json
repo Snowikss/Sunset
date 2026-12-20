@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "fadedworld:block/gloom_grass_top",
+    "bottom": "fadedworld:block/ash_soil",
+    "side": "fadedworld:block/gloom_grass_side"
+  }
+}

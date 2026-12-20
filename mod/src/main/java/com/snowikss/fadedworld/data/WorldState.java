@@ -1,0 +1,127 @@
+package com.snowikss.fadedworld.data;
+
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.LongArrayTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.level.saveddata.SavedData;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/** All shared progress of the server. Stored with the overworld. */
+public class WorldState extends SavedData {
+    private static final String NAME = "fadedworld";
+
+    public BlockPos corePos;
+    public Phase phase = Phase.DORMANT;
+    public int stage;               // number of finished ignitions
+    public double radius;           // current light radius (animated)
+    public double targetRadius;     // radius the border wave moves toward
+    public double stagePoints;      // points gathered toward the next ignition
+    public long firstSealMillis;    // 0 = no seal yet in this stage
+    public int ignitionTicks;       // progress of the running ignition
+    public int ignitionTotalTicks;
+    public int sceneStep;
+    public int sceneTimer;
+    public int phaseTicks;
+    public boolean firstNightScareDone;
+    public boolean firstNightWhisperDone;
+    /** Darkness growth: seconds with someone online plus pushes from ignitions. */
+    public long darkSeconds;
+    public final it.unimi.dsi.fastutil.ints.IntOpenHashSet builtRuins = new it.unimi.dsi.fastutil.ints.IntOpenHashSet();
+    public final Map<UUID, PlayerRecord> players = new LinkedHashMap<>();
+    /** How many times each item was given outside of tasks in this stage (Core hunger). */
+    public final Map<String, Integer> hunger = new HashMap<>();
+    public final List<String> journal = new ArrayList<>();
+    public final LongOpenHashSet darkenedChunks = new LongOpenHashSet();
+
+    public static WorldState get(MinecraftServer server) {
+        return server.overworld().getDataStorage().computeIfAbsent(WorldState::load, WorldState::new, NAME);
+    }
+
+    public PlayerRecord player(UUID id) {
+        return players.computeIfAbsent(id, PlayerRecord::new);
+    }
+
+    public void addJournal(String line) {
+        journal.add(line);
+        while (journal.size() > 200) journal.remove(0);
+        setDirty();
+    }
+
+    @Override
+    public CompoundTag save(CompoundTag t) {
+        if (corePos != null) t.put("core", NbtUtils.writeBlockPos(corePos));
+        t.putString("phase", phase.name());
+        t.putInt("stage", stage);
+        t.putDouble("radius", radius);
+        t.putDouble("targetRadius", targetRadius);
+        t.putDouble("stagePoints", stagePoints);
+        t.putLong("firstSeal", firstSealMillis);
+        t.putInt("ignitionTicks", ignitionTicks);
+        t.putInt("ignitionTotal", ignitionTotalTicks);
+        t.putInt("sceneStep", sceneStep);
+        t.putInt("sceneTimer", sceneTimer);
+        t.putInt("phaseTicks", phaseTicks);
+        t.putBoolean("nightScare", firstNightScareDone);
+        t.putBoolean("nightWhisper", firstNightWhisperDone);
+        t.putLong("darkSeconds", darkSeconds);
+        t.putIntArray("ruins", builtRuins.toIntArray());
+        ListTag ps = new ListTag();
+        for (PlayerRecord r : players.values()) ps.add(r.save());
+        t.put("players", ps);
+        CompoundTag h = new CompoundTag();
+        hunger.forEach(h::putInt);
+        t.put("hunger", h);
+        ListTag j = new ListTag();
+        for (String s : journal) j.add(StringTag.valueOf(s));
+        t.put("journal", j);
+        t.put("darkened", new LongArrayTag(darkenedChunks.toLongArray()));
+        return t;
+    }
+
+    public static WorldState load(CompoundTag t) {
+        WorldState s = new WorldState();
+        if (t.contains("core")) s.corePos = NbtUtils.readBlockPos(t.getCompound("core"));
+        try {
+            s.phase = Phase.valueOf(t.getString("phase"));
+        } catch (IllegalArgumentException e) {
+            s.phase = Phase.DORMANT;
+        }
+        s.stage = t.getInt("stage");
+        s.radius = t.getDouble("radius");
+        s.targetRadius = t.getDouble("targetRadius");
+        s.stagePoints = t.getDouble("stagePoints");
+        s.firstSealMillis = t.getLong("firstSeal");
+        s.ignitionTicks = t.getInt("ignitionTicks");
+        s.ignitionTotalTicks = t.getInt("ignitionTotal");
+        s.sceneStep = t.getInt("sceneStep");
+        s.sceneTimer = t.getInt("sceneTimer");
+        s.phaseTicks = t.getInt("phaseTicks");
+        s.firstNightScareDone = t.getBoolean("nightScare");
+        s.firstNightWhisperDone = t.getBoolean("nightWhisper");
+        s.darkSeconds = t.getLong("darkSeconds");
+        for (int i : t.getIntArray("ruins")) s.builtRuins.add(i);
+        ListTag ps = t.getList("players", Tag.TAG_COMPOUND);
+        for (int i = 0; i < ps.size(); i++) {
+            PlayerRecord r = PlayerRecord.load(ps.getCompound(i));
+            s.players.put(r.id, r);
+        }
+        CompoundTag h = t.getCompound("hunger");
+        for (String k : h.getAllKeys()) s.hunger.put(k, h.getInt(k));
+        ListTag j = t.getList("journal", Tag.TAG_STRING);
+        for (int i = 0; i < j.size(); i++) s.journal.add(j.getString(i));
+        for (long l : t.getLongArray("darkened")) s.darkenedChunks.add(l);
+        return s;
+    }
+}

@@ -1,0 +1,122 @@
+package com.snowikss.fadedworld;
+
+import net.minecraftforge.common.ForgeConfigSpec;
+
+import java.util.List;
+
+/** Server config: lives in world/serverconfig/fadedworld-server.toml (defaults from defaultconfigs/). All numbers are first guesses. */
+public final class Config {
+    public static final ForgeConfigSpec SPEC;
+
+    public static final ForgeConfigSpec.IntValue MIN_PLAYERS_TO_START;
+    public static final ForgeConfigSpec.IntValue START_COUNTDOWN_SECONDS;
+    public static final ForgeConfigSpec.IntValue QUESTION_WINDOW_SECONDS;
+
+    public static final ForgeConfigSpec.ConfigValue<List<? extends Integer>> STAGE_RADII;
+    public static final ForgeConfigSpec.DoubleValue BASE_COST;
+    public static final ForgeConfigSpec.DoubleValue COST_GROWTH;
+    public static final ForgeConfigSpec.ConfigValue<List<? extends Integer>> IGNITION_MINUTES;
+    public static final ForgeConfigSpec.DoubleValue BORDER_GROWTH_PER_TICK;
+
+    public static final ForgeConfigSpec.IntValue ACTIVE_DAYS;
+    public static final ForgeConfigSpec.DoubleValue MIN_SHARE_OF_EQUAL;
+    public static final ForgeConfigSpec.DoubleValue COVER_MULTIPLIER;
+    public static final ForgeConfigSpec.IntValue SOLO_SEAL_HOURS;
+    public static final ForgeConfigSpec.DoubleValue HUNGER_PER_REPEAT;
+    public static final ForgeConfigSpec.DoubleValue FAMILIAR_TASK_CHANCE;
+    public static final ForgeConfigSpec.DoubleValue SPECIAL_EMBER_VALUE;
+    public static final ForgeConfigSpec.ConfigValue<List<? extends String>> TASK_POOL;
+
+    public static final ForgeConfigSpec.ConfigValue<List<? extends String>> DARKNESS_DENSITY;
+    public static final ForgeConfigSpec.IntValue DARKNESS_CHUNKS_PER_TICK;
+    public static final ForgeConfigSpec.DoubleValue CLEANSE_EMBER_CHANCE;
+
+    public static final ForgeConfigSpec.DoubleValue FEAR_LEVEL;
+    public static final ForgeConfigSpec.IntValue TENSION_THRESHOLD;
+    public static final ForgeConfigSpec.IntValue FEAR_COOLDOWN_SECONDS;
+    public static final ForgeConfigSpec.IntValue WAVE_INTERVAL_SECONDS;
+
+    static {
+        ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
+
+        b.push("start");
+        MIN_PLAYERS_TO_START = b.comment("How many online players must be ready before the opening scene starts by itself. Admins can always use /core start.")
+                .defineInRange("minPlayersToStart", 2, 1, 16);
+        START_COUNTDOWN_SECONDS = b.defineInRange("countdownSeconds", 10, 0, 120);
+        QUESTION_WINDOW_SECONDS = b.comment("How long the Core waits for questions before the first evening begins.")
+                .defineInRange("questionWindowSeconds", 90, 10, 1200);
+        b.pop();
+
+        b.push("ignition");
+        STAGE_RADII = b.comment("Light radius after each ignition of chapter 1. The first value is the starting circle.")
+                .defineList("stageRadii", List.of(18, 32, 48, 80, 128), o -> o instanceof Integer i && i > 0);
+        BASE_COST = b.comment("Points needed for the first ignition with 2 active players.")
+                .defineInRange("baseCost", 200.0, 1.0, 1.0E12);
+        COST_GROWTH = b.comment("Each next ignition costs this many times more.")
+                .defineInRange("costGrowth", 1.6, 1.0, 100.0);
+        IGNITION_MINUTES = b.comment("Real-time minutes of each ignition (one value per stage, last one repeats).")
+                .defineList("ignitionMinutes", List.of(20, 25, 30, 40), o -> o instanceof Integer i && i >= 0);
+        BORDER_GROWTH_PER_TICK = b.comment("How fast the border wave moves outward after an ignition, blocks per tick.")
+                .defineInRange("borderGrowthPerTick", 0.15, 0.01, 10.0);
+        b.pop();
+
+        b.push("sharing");
+        ACTIVE_DAYS = b.comment("A player counts as active if they were online within this many days.")
+                .defineInRange("activeDays", 3, 1, 60);
+        MIN_SHARE_OF_EQUAL = b.comment("Personal task size as a fraction of an equal share of the ignition cost.")
+                .defineInRange("minShareOfEqual", 0.6, 0.05, 1.0);
+        COVER_MULTIPLIER = b.comment("Covering a partner's task costs this many times more items.")
+                .defineInRange("coverMultiplier", 1.5, 1.0, 10.0);
+        SOLO_SEAL_HOURS = b.comment("After this many hours since the first seal, one seal is enough.")
+                .defineInRange("soloSealHours", 24, 0, 720);
+        HUNGER_PER_REPEAT = b.comment("Each repeated free contribution of the same item gives this much less (0.1 = -10%).")
+                .defineInRange("hungerPerRepeat", 0.1, 0.0, 0.9);
+        FAMILIAR_TASK_CHANCE = b.comment("Chance that a task uses what the player already does (by their statistics).")
+                .defineInRange("familiarTaskChance", 0.66, 0.0, 1.0);
+        SPECIAL_EMBER_VALUE = b.comment("Points per Smoldering Ember. Embers do not count toward the personal cap.")
+                .defineInRange("emberValue", 6.0, 0.0, 1.0E6);
+        TASK_POOL = b.comment("Chapter 1 task pool: id_or_#tag | points per item | category | name for subtitles (genitive)")
+                .defineList("taskPool", List.of(
+                        "minecraft:cobblestone|1|stone|булыжника",
+                        "#minecraft:logs|4|wood|брёвен",
+                        "#minecraft:planks|1|wood|досок",
+                        "minecraft:stick|0.5|wood|палок",
+                        "minecraft:dirt|0.5|earth|земли",
+                        "#minecraft:saplings|3|wood|саженцев",
+                        "minecraft:wheat_seeds|1|food|семян",
+                        "minecraft:apple|5|food|яблок",
+                        "minecraft:flint|3|stone|кремня",
+                        "minecraft:coal|5|ore|угля",
+                        "minecraft:charcoal|5|ore|древесного угля",
+                        "minecraft:torch|2|light|факелов",
+                        "minecraft:raw_iron|12|ore|сырого железа",
+                        "minecraft:rotten_flesh|2|dark|гнилой плоти",
+                        "minecraft:bone|3|dark|костей"
+                ), o -> o instanceof String s && s.split("\\|").length == 4);
+        b.pop();
+
+        b.push("darkness");
+        DARKNESS_DENSITY = b.comment("Share of surface blocks turned into Darkness, by distance from the Core: radius:fraction, ascending.")
+                .defineList("density", List.of("20:0.0", "40:0.04", "64:0.10", "128:0.18", "256:0.30", "448:0.45", "704:0.60", "1024:0.80"),
+                        o -> o instanceof String s && s.contains(":"));
+        DARKNESS_CHUNKS_PER_TICK = b.defineInRange("chunksPerTick", 2, 1, 32);
+        CLEANSE_EMBER_CHANCE = b.comment("Chance that cleansing a Darkness block with a torch or lantern drops a Smoldering Ember.")
+                .defineInRange("cleanseEmberChance", 0.3, 0.0, 1.0);
+        b.pop();
+
+        b.push("fear");
+        FEAR_LEVEL = b.comment("Fear multiplier. 0 turns the fear director off, 1 is normal, 2 is twice as often.")
+                .defineInRange("fearLevel", 1.0, 0.0, 5.0);
+        TENSION_THRESHOLD = b.comment("Tension needed for an encounter (grows ~1 per second near the edge of the light).")
+                .defineInRange("tensionThreshold", 150, 10, 100000);
+        FEAR_COOLDOWN_SECONDS = b.comment("Calm time after an encounter.")
+                .defineInRange("cooldownSeconds", 420, 0, 100000);
+        WAVE_INTERVAL_SECONDS = b.comment("During an ignition, a shadow wave comes this often (while someone is online).")
+                .defineInRange("waveIntervalSeconds", 120, 10, 100000);
+        b.pop();
+
+        SPEC = b.build();
+    }
+
+    private Config() {}
+}

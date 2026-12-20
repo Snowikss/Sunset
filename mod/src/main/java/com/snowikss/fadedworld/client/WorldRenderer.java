@@ -1,0 +1,129 @@
+package com.snowikss.fadedworld.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.snowikss.fadedworld.game.LightItems;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
+import org.joml.Matrix4f;
+
+/** Draws the Wall of Darkness, the label above the Core and the thread of light between partners. */
+@OnlyIn(Dist.CLIENT)
+public final class WorldRenderer {
+
+    public static void render(RenderLevelStageEvent e) {
+        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || mc.player == null || !ClientState.hasCore) return;
+        if (mc.level.dimension() != net.minecraft.world.level.Level.OVERWORLD) return;
+        Camera cam = e.getCamera();
+        Vec3 cp = cam.getPosition();
+        PoseStack ps = e.getPoseStack();
+        MultiBufferSource.BufferSource buf = mc.renderBuffers().bufferSource();
+        float time = (mc.level.getGameTime() % 100000) + e.getPartialTick();
+
+        ps.pushPose();
+        ps.translate(-cp.x, -cp.y, -cp.z);
+        drawWall(ps.last().pose(), buf.getBuffer(RenderType.debugQuads()), cp, time);
+        buf.endBatch(RenderType.debugQuads());
+        drawThreads(ps, buf, mc, e.getPartialTick());
+        ps.popPose();
+
+        drawLabel(ps, buf, mc, cp);
+        buf.endBatch();
+    }
+
+    private static void drawWall(Matrix4f m, VertexConsumer vc, Vec3 cp, float time) {
+        double cx = ClientState.core.getX() + 0.5, cz = ClientState.core.getZ() + 0.5;
+        double r = ClientState.shownRadius;
+        double dCam = Math.sqrt((cp.x - cx) * (cp.x - cx) + (cp.z - cz) * (cp.z - cz));
+        if (Math.abs(dCam - r) > 96) return;
+        int segs = Mth.clamp((int) (r * 2.2), 48, 720);
+        float y0 = (float) cp.y - 48, y1 = (float) cp.y + 72;
+        float[] layerAlpha = {0.18F, 0.35F, 0.55F, 0.75F, 0.9F};
+        for (int layer = 0; layer < layerAlpha.length; layer++) {
+            double rr = r + layer * 1.4;
+            for (int i = 0; i < segs; i++) {
+                double a0 = i * Math.PI * 2 / segs, a1 = (i + 1) * Math.PI * 2 / segs;
+                double x0 = cx + Math.cos(a0) * rr, z0 = cz + Math.sin(a0) * rr;
+                double x1 = cx + Math.cos(a1) * rr, z1 = cz + Math.sin(a1) * rr;
+                double mx = (x0 + x1) / 2 - cp.x, mz = (z0 + z1) / 2 - cp.z;
+                if (mx * mx + mz * mz > 110 * 110) continue;
+                float wave = 0.85F + 0.15F * Mth.sin(time * 0.05F + i * 0.4F + layer);
+                float a = layerAlpha[layer] * wave * (ClientState.igniting ? 0.8F : 1F);
+                float rC = 0.03F, gC = 0.02F, bC = 0.05F + 0.03F * Mth.sin(time * 0.03F + i);
+                vc.vertex(m, (float) x0, y0, (float) z0).color(rC, gC, bC, a).endVertex();
+                vc.vertex(m, (float) x1, y0, (float) z1).color(rC, gC, bC, a).endVertex();
+                vc.vertex(m, (float) x1, y1, (float) z1).color(rC, gC, bC, a * 0.6F).endVertex();
+                vc.vertex(m, (float) x0, y1, (float) z0).color(rC, gC, bC, a * 0.6F).endVertex();
+            }
+        }
+    }
+
+    /** A thin glowing thread between partners standing within 16 blocks. */
+    private static void drawThreads(PoseStack ps, MultiBufferSource.BufferSource buf, Minecraft mc, float pt) {
+        Player me = mc.player;
+        VertexConsumer vc = buf.getBuffer(RenderType.lines());
+        Matrix4f m = ps.last().pose();
+        boolean any = false;
+        for (Player o : mc.level.players()) {
+            if (o == me || o.isSpectator() || o.distanceToSqr(me) > 16 * 16) continue;
+            Vec3 a = me.getPosition(pt).add(0, 1.1, 0), b = o.getPosition(pt).add(0, 1.1, 0);
+            Vec3 n = b.subtract(a).normalize();
+            int steps = 12;
+            for (int i = 0; i < steps; i++) {
+                double t0 = i / (double) steps, t1 = (i + 1) / (double) steps;
+                double sag0 = Math.sin(t0 * Math.PI) * 0.35, sag1 = Math.sin(t1 * Math.PI) * 0.35;
+                Vec3 p0 = a.lerp(b, t0).subtract(0, sag0, 0), p1 = a.lerp(b, t1).subtract(0, sag1, 0);
+                vc.vertex(m, (float) p0.x, (float) p0.y, (float) p0.z).color(1F, 0.85F, 0.45F, 0.55F).normal(ps.last().normal(), (float) n.x, (float) n.y, (float) n.z).endVertex();
+                vc.vertex(m, (float) p1.x, (float) p1.y, (float) p1.z).color(1F, 0.85F, 0.45F, 0.55F).normal(ps.last().normal(), (float) n.x, (float) n.y, (float) n.z).endVertex();
+            }
+            any = true;
+        }
+        if (any) buf.endBatch(RenderType.lines());
+    }
+
+    private static void drawLabel(PoseStack ps, MultiBufferSource.BufferSource buf, Minecraft mc, Vec3 cp) {
+        if (ClientState.label.isEmpty()) return;
+        Vec3 pos = Vec3.atCenterOf(ClientState.core).add(0, 1.6, 0);
+        if (pos.distanceToSqr(cp) > 32 * 32) return;
+        Font font = mc.font;
+        ps.pushPose();
+        ps.translate(pos.x - cp.x, pos.y - cp.y, pos.z - cp.z);
+        ps.mulPose(mc.getEntityRenderDispatcher().cameraOrientation());
+        ps.scale(-0.025F, -0.025F, 0.025F);
+        Matrix4f m = ps.last().pose();
+        int y = -ClientState.label.size() * 10;
+        for (String line : ClientState.label) {
+            float x = -font.width(line) / 2F;
+            font.drawInBatch(line, x, y, 0xFFFFFFFF, false, m, buf, Font.DisplayMode.SEE_THROUGH, 0x40000000, LightTexture.FULL_BRIGHT);
+            y += 10;
+        }
+        ps.popPose();
+    }
+
+    public static boolean holdingDarkLantern() {
+        Player p = Minecraft.getInstance().player;
+        return p != null && LightItems.holdingDarkLantern(p);
+    }
+
+    /** Distance from the player to the wall (positive = inside the light). */
+    public static double edgeDistance() {
+        Player p = Minecraft.getInstance().player;
+        if (p == null || !ClientState.hasCore) return 999;
+        double dx = p.getX() - ClientState.core.getX() - 0.5, dz = p.getZ() - ClientState.core.getZ() - 0.5;
+        return ClientState.shownRadius - Math.sqrt(dx * dx + dz * dz);
+    }
+
+    private WorldRenderer() {}
+}

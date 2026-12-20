@@ -1,0 +1,38 @@
+package com.snowikss.fadedworld.registry;
+
+import com.snowikss.fadedworld.FadedWorld;
+import com.snowikss.fadedworld.entity.WeeperEntity;
+import com.snowikss.fadedworld.entity.WhispererEntity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+@Mod.EventBusSubscriber(modid = FadedWorld.MODID, bus = Mod.EventBusSubscriber.Bus.MOD)
+public final class ModEntities {
+    public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, FadedWorld.MODID);
+
+    public static final RegistryObject<EntityType<WhispererEntity>> WHISPERER = ENTITIES.register("whisperer",
+            () -> EntityType.Builder.of(WhispererEntity::new, MobCategory.MONSTER)
+                    .sized(0.6F, 2.8F)
+                    .clientTrackingRange(10)
+                    .build("whisperer"));
+
+    public static final RegistryObject<EntityType<WeeperEntity>> WEEPER = ENTITIES.register("weeper",
+            () -> EntityType.Builder.of(WeeperEntity::new, MobCategory.MONSTER)
+                    .sized(0.7F, 3.0F)
+                    .clientTrackingRange(10)
+                    .build("weeper"));
+
+    @SubscribeEvent
+    public static void attributes(EntityAttributeCreationEvent event) {
+        event.put(WHISPERER.get(), WhispererEntity.createAttributes().build());
+        event.put(WEEPER.get(), WeeperEntity.createAttributes().build());
+    }
+
+    private ModEntities() {}
+}

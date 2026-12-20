@@ -1,0 +1,178 @@
+package com.snowikss.fadedworld.entity;
+
+import com.snowikss.fadedworld.game.LightItems;
+import com.snowikss.fadedworld.registry.ModSounds;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+
+/**
+ * The Weeper: a tall gaunt figure, heard crying from far away. Moves in sudden jerks in the dark.
+ * Freezes while someone looks at it holding a light; while frozen it is easy to hit.
+ */
+public class WeeperEntity extends DarkMonster {
+    private static final EntityDataAccessor<Boolean> FROZEN = SynchedEntityData.defineId(WeeperEntity.class, EntityDataSerializers.BOOLEAN);
+    private int jerk;          // >0 moving, <0 pausing
+    private int frozenFor;
+
+    public WeeperEntity(EntityType<? extends Monster> type, Level level) {
+        super(type, level);
+        this.xpReward = 10;
+    }
+
+    public static AttributeSupplier.Builder createAttributes() {
+        return Monster.createMonsterAttributes()
+                .add(Attributes.MAX_HEALTH, 30.0)
+                .add(Attributes.ATTACK_DAMAGE, 4.0)
+                .add(Attributes.MOVEMENT_SPEED, 0.3)
+                .add(Attributes.FOLLOW_RANGE, 40.0)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 0.4);
+    }
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(FROZEN, false);
+    }
+
+    public boolean isFrozen() {
+        return entityData.get(FROZEN);
+    }
+
+    @Override
+    protected void registerGoals() {
+        goalSelector.addGoal(0, new FloatGoal(this));
+        goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.0, true) {
+            @Override
+            public boolean canUse() {
+                return !isFrozen() && super.canUse();
+            }
+
+            @Override
+            public boolean canContinueToUse() {
+                return !isFrozen() && super.canContinueToUse();
+            }
+        });
+        goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.6));
+        targetSelector.addGoal(1, new HurtByTargetGoal(this));
+        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+    }
+
+    @Override
+    protected void customServerAiStep() {
+        super.customServerAiStep();
+        boolean lit = false;
+        for (Player p : level().players()) {
+            if (LightItems.holdsLight(p) && isLookedAtBy(p, 24, 0.9)) {
+                lit = true;
+                break;
+            }
+        }
+        if (lit) frozenFor = Math.max(frozenFor, 10);
+        if (frozenFor > 0) frozenFor--;
+        boolean frozen = frozenFor > 0;
+        entityData.set(FROZEN, frozen);
+        if (frozen) {
+            getNavigation().stop();
+            setDeltaMovement(0, getDeltaMovement().y, 0);
+            return;
+        }
+        if (getTarget() == null) return;
+        // Jerky approach: short bursts, then standing still.
+        if (jerk == 0) jerk = -(15 + random.nextInt(25));
+        if (jerk < 0) {
+            jerk++;
+            getNavigation().stop();
+            setDeltaMovement(0, getDeltaMovement().y, 0);
+            if (jerk == 0) {
+                jerk = 6 + random.nextInt(8);
+                level().playSound(null, blockPosition(), ModSounds.WEEPER_LUNGE.get(), SoundSource.HOSTILE, 1.0F, 0.6F + random.nextFloat() * 0.3F);
+            }
+        } else {
+            jerk--;
+            if (jerk == 0) jerk = -(15 + random.nextInt(25));
+            getNavigation().setSpeedModifier(1.9);
+        }
+    }
+
+    @Override
+    public boolean doHurtTarget(Entity target) {
+        if (isFrozen()) return false;
+        boolean ok = super.doHurtTarget(target);
+        if (ok && target instanceof LivingEntity le) {
+            le.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 80, 0));
+        }
+        return ok;
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        // Frozen in light it cannot dodge; in the dark it shrugs off part of the blow.
+        return super.hurt(source, isFrozen() ? amount * 1.5F : amount * 0.75F);
+    }
+
+    @Override
+    public void onLightBeam(ServerPlayer source, float damage) {
+        frozenFor = 100;
+        entityData.set(FROZEN, true);
+        super.hurt(damageSources().playerAttack(source), damage);
+    }
+
+    @Override
+    public void onLightFlash(ServerPlayer source, float damage) {
+        frozenFor = 60;
+        super.hurt(damageSources().playerAttack(source), damage);
+        var push = position().subtract(source.position()).normalize().scale(1.2);
+        setDeltaMovement(push.x, 0.4, push.z);
+    }
+
+    @Override
+    protected SoundEvent getAmbientSound() {
+        return ModSounds.WEEP.get();
+    }
+
+    @Override
+    public int getAmbientSoundInterval() {
+        return 140;
+    }
+
+    @Override
+    protected float getSoundVolume() {
+        return 1.6F;
+    }
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource src) {
+        return SoundEvents.WARDEN_HURT;
+    }
+
+    @Override
+    protected SoundEvent getDeathSound() {
+        return SoundEvents.WARDEN_DEATH;
+    }
+
+    @Override
+    public float getVoicePitch() {
+        return 1.3F + random.nextFloat() * 0.2F;
+    }
+}

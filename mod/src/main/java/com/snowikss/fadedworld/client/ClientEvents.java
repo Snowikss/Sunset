@@ -1,0 +1,118 @@
+package com.snowikss.fadedworld.client;
+
+import com.snowikss.fadedworld.FadedWorld;
+import com.snowikss.fadedworld.client.model.WeeperModel;
+import com.snowikss.fadedworld.client.model.WhispererModel;
+import com.snowikss.fadedworld.client.model.DarkMobRenderers;
+import com.snowikss.fadedworld.registry.ModEntities;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.client.event.ViewportEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+public final class ClientEvents {
+
+    @Mod.EventBusSubscriber(modid = FadedWorld.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+    public static final class ModBus {
+        @SubscribeEvent
+        public static void overlays(RegisterGuiOverlaysEvent e) {
+            e.registerAboveAll("darkness_vignette", (gui, g, pt, w, h) -> drawVignette(g, w, h));
+            e.registerAboveAll("subtitles", new SubtitleOverlay());
+        }
+
+        @SubscribeEvent
+        public static void layers(EntityRenderersEvent.RegisterLayerDefinitions e) {
+            e.registerLayerDefinition(WhispererModel.LAYER, WhispererModel::createBodyLayer);
+            e.registerLayerDefinition(WeeperModel.LAYER, WeeperModel::createBodyLayer);
+        }
+
+        @SubscribeEvent
+        public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
+            e.registerEntityRenderer(ModEntities.WHISPERER.get(), DarkMobRenderers.Whisperer::new);
+            e.registerEntityRenderer(ModEntities.WEEPER.get(), DarkMobRenderers.Weeper::new);
+        }
+    }
+
+    @Mod.EventBusSubscriber(modid = FadedWorld.MODID, value = Dist.CLIENT)
+    public static final class ForgeBus {
+        @SubscribeEvent
+        public static void tick(TickEvent.ClientTickEvent e) {
+            if (e.phase != TickEvent.Phase.END) return;
+            ClientState.tick();
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.level == null || mc.player == null || !ClientState.hasCore || mc.isPaused()) return;
+            double edge = WorldRenderer.edgeDistance();
+            if (edge < 12) {
+                var r = mc.level.random;
+                for (int i = 0; i < 3; i++) {
+                    double a = Math.atan2(mc.player.getZ() - ClientState.core.getZ() - 0.5, mc.player.getX() - ClientState.core.getX() - 0.5)
+                            + (r.nextDouble() - 0.5) * 0.6;
+                    double rr = ClientState.shownRadius + r.nextDouble() * 2;
+                    mc.level.addParticle(ParticleTypes.ASH,
+                            ClientState.core.getX() + 0.5 + Math.cos(a) * rr,
+                            mc.player.getY() + (r.nextDouble() - 0.3) * 6,
+                            ClientState.core.getZ() + 0.5 + Math.sin(a) * rr, 0, 0.02, 0);
+                }
+            }
+        }
+
+        @SubscribeEvent
+        public static void renderLevel(RenderLevelStageEvent e) {
+            WorldRenderer.render(e);
+        }
+
+        @SubscribeEvent
+        public static void fog(ViewportEvent.RenderFog e) {
+            if (!ClientState.hasCore) return;
+            double edge = WorldRenderer.edgeDistance();
+            if (edge < 8) {
+                float far = (float) Math.max(6, 16 + edge * 6);
+                if (far < e.getFarPlaneDistance()) {
+                    e.setFarPlaneDistance(far);
+                    e.setNearPlaneDistance(Math.min(e.getNearPlaneDistance(), far * 0.2F));
+                    e.setCanceled(true);
+                }
+            }
+        }
+
+        @SubscribeEvent
+        public static void fogColor(ViewportEvent.ComputeFogColor e) {
+            if (!ClientState.hasCore) return;
+            double edge = WorldRenderer.edgeDistance();
+            if (edge < 8) {
+                float k = (float) Math.max(0.1, Math.min(1, (edge + 2) / 10));
+                e.setRed(e.getRed() * k);
+                e.setGreen(e.getGreen() * k);
+                e.setBlue(e.getBlue() * k + 0.02F * (1 - k));
+            }
+        }
+
+        @SubscribeEvent
+        public static void logout(ClientPlayerNetworkEvent.LoggingOut e) {
+            ClientState.reset();
+        }
+    }
+
+    static void drawVignette(GuiGraphics g, int w, int h) {
+        if (!WorldRenderer.holdingDarkLantern()) return;
+        int band = Math.max(w, h) / 6;
+        for (int i = 0; i < band; i += 2) {
+            int a = (int) (150 * (1 - i / (float) band));
+            int c = a << 24;
+            g.fill(0, i, w, i + 2, c);
+            g.fill(0, h - i - 2, w, h - i, c);
+            g.fill(i, 0, i + 2, h, c);
+            g.fill(w - i - 2, 0, w - i, h, c);
+        }
+    }
+
+    private ClientEvents() {}
+}

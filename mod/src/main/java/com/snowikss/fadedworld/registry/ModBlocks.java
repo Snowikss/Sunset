@@ -1,0 +1,54 @@
+package com.snowikss.fadedworld.registry;
+
+import com.snowikss.fadedworld.FadedWorld;
+import com.snowikss.fadedworld.game.CoreBlock;
+import com.snowikss.fadedworld.game.DarknessBlock;
+import com.snowikss.fadedworld.game.LightBeaconBlock;
+import net.minecraft.util.valueproviders.UniformInt;
+import net.minecraft.world.level.block.DropExperienceBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+public final class ModBlocks {
+    public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(ForgeRegistries.BLOCKS, FadedWorld.MODID);
+
+    public static final RegistryObject<CoreBlock> CORE = BLOCKS.register("core", () -> new CoreBlock(
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_ORANGE)
+                    .strength(-1.0F, 3600000.0F)
+                    .noLootTable()
+                    .noOcclusion()
+                    .pushReaction(PushReaction.BLOCK)
+                    .sound(SoundType.AMETHYST)
+                    .lightLevel(state -> CoreBlock.lightFor(state.getValue(CoreBlock.GLOW)))));
+
+    public static final RegistryObject<DarknessBlock> SHADED_STONE = BLOCKS.register("shaded_stone", () -> new DarknessBlock(
+            BlockBehaviour.Properties.copy(Blocks.STONE).mapColor(MapColor.COLOR_BLACK), () -> Blocks.STONE));
+
+    public static final RegistryObject<DarknessBlock> ASH_SOIL = BLOCKS.register("ash_soil", () -> new DarknessBlock(
+            BlockBehaviour.Properties.copy(Blocks.DIRT).mapColor(MapColor.COLOR_GRAY), () -> Blocks.DIRT));
+
+    public static final RegistryObject<DarknessBlock> GLOOM_GRASS = BLOCKS.register("gloom_grass", () -> new DarknessBlock(
+            BlockBehaviour.Properties.copy(Blocks.GRASS_BLOCK).mapColor(MapColor.TERRACOTTA_BLACK), () -> Blocks.GRASS_BLOCK));
+
+    public static final RegistryObject<Block> DARK_ORE = BLOCKS.register("dark_ore", () -> new DropExperienceBlock(
+            BlockBehaviour.Properties.copy(Blocks.IRON_ORE).mapColor(MapColor.COLOR_BLACK).requiresCorrectToolForDrops(), UniformInt.of(1, 3)));
+
+    public static final RegistryObject<Block> LIGHT_ORE = BLOCKS.register("light_ore", () -> new DropExperienceBlock(
+            BlockBehaviour.Properties.copy(Blocks.IRON_ORE).mapColor(MapColor.GOLD).lightLevel(s -> 5).requiresCorrectToolForDrops(), UniformInt.of(2, 4)));
+
+    public static final RegistryObject<Block> LIGHT_BLOCK = BLOCKS.register("light_block", () -> new Block(
+            BlockBehaviour.Properties.copy(Blocks.GLOWSTONE).mapColor(MapColor.GOLD).strength(1.5F).lightLevel(s -> 15)));
+
+    public static final RegistryObject<LightBeaconBlock> LIGHT_BEACON = BLOCKS.register("light_beacon", () -> new LightBeaconBlock(
+            BlockBehaviour.Properties.of().mapColor(MapColor.GOLD).strength(1.0F).noOcclusion().sound(SoundType.LANTERN).lightLevel(s -> 15)));
+
+    private ModBlocks() {}
+}

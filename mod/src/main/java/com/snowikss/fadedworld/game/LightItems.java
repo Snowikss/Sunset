@@ -1,0 +1,148 @@
+package com.snowikss.fadedworld.game;
+
+import com.snowikss.fadedworld.Config;
+import com.snowikss.fadedworld.data.WorldState;
+import com.snowikss.fadedworld.entity.DarkMonster;
+import com.snowikss.fadedworld.entity.WhispererEntity;
+import com.snowikss.fadedworld.registry.ModItems;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+
+/** Shared rules for the Light and Darkness items. */
+public final class LightItems {
+
+    public static boolean isHandLight(ItemStack s) {
+        return s.is(Items.TORCH) || s.is(Items.SOUL_TORCH) || s.is(Items.LANTERN) || s.is(Items.SOUL_LANTERN)
+                || (s.getItem() instanceof LightLanternItem && LightLanternItem.charge(s) > 0);
+    }
+
+    public static boolean holdsLight(Player p) {
+        return isHandLight(p.getMainHandItem()) || isHandLight(p.getOffhandItem());
+    }
+
+    public static boolean holdingDarkLantern(Player p) {
+        return p.getMainHandItem().is(ModItems.DARK_LANTERN.get()) || p.getOffhandItem().is(ModItems.DARK_LANTERN.get());
+    }
+
+    public static boolean holdingDarkBlade(Player p) {
+        return p.getMainHandItem().is(ModItems.DARK_BLADE.get());
+    }
+
+    /** Points for special resources that the Core takes outside the cap. 0 = not special. */
+    public static double specialValue(ItemStack s) {
+        if (s.is(ModItems.SMOLDERING_EMBER.get())) return Config.SPECIAL_EMBER_VALUE.get();
+        if (s.is(ModItems.DARK_SHARD.get())) return Config.SPECIAL_EMBER_VALUE.get() * 5 / 3;
+        return 0;
+    }
+
+    /** Light lantern at the Core: with Light shards in the other hand it is upgraded, otherwise recharged. */
+    public static boolean tryRecharge(ServerPlayer p, ItemStack stack) {
+        if (!(stack.getItem() instanceof LightLanternItem)) return false;
+        ItemStack off = p.getOffhandItem();
+        int tier = LightLanternItem.tier(stack);
+        if (tier < 3 && off.is(ModItems.LIGHT_SHARD.get())) {
+            int need = 4 * tier;
+            if (off.getCount() < need) {
+                p.displayClientMessage(Component.literal("Для улучшения нужно " + need + " осколков Света во второй руке.").withStyle(ChatFormatting.GOLD), true);
+                return true;
+            }
+            off.shrink(need);
+            LightLanternItem.setTier(stack, tier + 1);
+            LightLanternItem.setCharge(stack, LightLanternItem.maxCharge(stack));
+            p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1.0F, 1.5F);
+            p.displayClientMessage(Component.literal("Фонарь Света усилен: уровень " + (tier + 1)).withStyle(ChatFormatting.YELLOW), true);
+            return true;
+        }
+        LightLanternItem.setCharge(stack, LightLanternItem.maxCharge(stack));
+        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.8F, 1.6F);
+        p.displayClientMessage(Component.literal("Ядро наполняет фонарь светом.").withStyle(ChatFormatting.YELLOW), true);
+        return true;
+    }
+
+    /** Dark lantern lets you stand beyond the Wall while it has charge; it burns while you are outside. */
+    public static boolean darkLanternPass(ServerPlayer p, boolean outside) {
+        ItemStack s = p.getMainHandItem().is(ModItems.DARK_LANTERN.get()) ? p.getMainHandItem()
+                : p.getOffhandItem().is(ModItems.DARK_LANTERN.get()) ? p.getOffhandItem() : ItemStack.EMPTY;
+        if (s.isEmpty() || s.getDamageValue() >= s.getMaxDamage() - 1) return false;
+        if (outside && p.tickCount % 20 < 4) {
+            s.setDamageValue(s.getDamageValue() + 1);
+            if (s.getDamageValue() >= s.getMaxDamage() - 1) {
+                p.displayClientMessage(Component.literal("Фонарь Тьмы выдохся.").withStyle(ChatFormatting.DARK_PURPLE), true);
+            }
+        }
+        return true;
+    }
+
+    /** Called every second: a lit Light lantern in hand burns Darkness around for a while and scares shadows. */
+    public static void everySecond(MinecraftServer server, WorldState state) {
+        ServerLevel level = server.overworld();
+        for (ServerPlayer p : level.players()) {
+            ItemStack s = p.getMainHandItem().getItem() instanceof LightLanternItem ? p.getMainHandItem()
+                    : p.getOffhandItem().getItem() instanceof LightLanternItem ? p.getOffhandItem() : ItemStack.EMPTY;
+            if (s.isEmpty() || LightLanternItem.charge(s) <= 0) continue;
+            int tier = LightLanternItem.tier(s);
+            int burned = burnAround(level, p.blockPosition(), 2 + tier, 3 + tier * 2, 120);
+            if (burned > 0) LightLanternItem.useCharge(s, Math.max(1, burned / 2));
+            for (WhispererEntity w : level.getEntitiesOfClass(WhispererEntity.class, new AABB(p.blockPosition()).inflate(4 + tier * 2))) {
+                w.vanish();
+            }
+        }
+    }
+
+    private static int burnAround(ServerLevel level, BlockPos center, int r, int limit, int seconds) {
+        int n = 0;
+        for (BlockPos pos : BlockPos.betweenClosed(center.offset(-r, -2, -r), center.offset(r, 1, r))) {
+            if (n >= limit) break;
+            BlockState s = level.getBlockState(pos);
+            if (s.getBlock() instanceof DarknessBlock db && pos.distSqr(center) <= r * r) {
+                DarknessGrowth.burnTemporarily(level, pos.immutable(), s, db.cleanState(), seconds);
+                n++;
+            }
+        }
+        return n;
+    }
+
+    /** Permanent cleanse of an area (Light beacon). */
+    public static int cleanseArea(ServerLevel level, BlockPos center, int r, int limit, boolean embers) {
+        int n = 0;
+        for (BlockPos pos : BlockPos.betweenClosed(center.offset(-r, -4, -r), center.offset(r, 3, r))) {
+            if (n >= limit) break;
+            BlockState s = level.getBlockState(pos);
+            if (s.getBlock() instanceof DarknessBlock db && pos.distSqr(center) <= r * r) {
+                db.cleanse(level, pos.immutable(), s, embers);
+                n++;
+            }
+        }
+        return n;
+    }
+
+    /** Flash: hurts and pushes back all dark mobs around. */
+    public static void flash(ServerLevel level, ServerPlayer p, int tier) {
+        double r = 6 + tier * 2;
+        for (DarkMonster m : level.getEntitiesOfClass(DarkMonster.class, p.getBoundingBox().inflate(r))) {
+            m.onLightFlash(p, 4 + tier * 2);
+        }
+        burnAround(level, p.blockPosition(), 3 + tier, 40, 180);
+        level.playSound(null, p.blockPosition(), SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.PLAYERS, 1.0F, 1.6F);
+        level.sendParticles(net.minecraft.core.particles.ParticleTypes.FLASH, p.getX(), p.getY() + 1, p.getZ(), 1, 0, 0, 0, 0);
+        level.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD, p.getX(), p.getY() + 1, p.getZ(), 60, r / 3, 1, r / 3, 0.15);
+    }
+
+    public static InteractionHand handOf(Player p, ItemStack s) {
+        return p.getMainHandItem() == s ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
+    }
+
+    private LightItems() {}
+}

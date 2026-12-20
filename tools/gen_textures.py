@@ -1,0 +1,180 @@
+"""Generates the placeholder textures of the prototype (procedural pixel art).
+Run: python3 tools/gen_textures.py   (needs Pillow). Replace with hand-made art later."""
+import os, random, math
+from PIL import Image
+
+ROOT = os.path.join(os.path.dirname(__file__), '..', 'mod', 'src', 'main', 'resources', 'assets', 'fadedworld', 'textures')
+R = random.Random(1337)
+
+def save(img, *path):
+    p = os.path.join(ROOT, *path)
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    img.save(p)
+
+def clamp(v): return max(0, min(255, int(v)))
+
+def noisy(size, base, var, alpha=255, seed=0):
+    r = random.Random(seed)
+    img = Image.new('RGBA', (size, size))
+    px = img.load()
+    for y in range(size):
+        for x in range(size):
+            n = r.uniform(-var, var)
+            px[x, y] = (clamp(base[0] + n), clamp(base[1] + n), clamp(base[2] + n * 1.2), alpha)
+    return img
+
+def veins(img, color, count, seed, length=10):
+    r = random.Random(seed)
+    px = img.load(); s = img.size[0]
+    for _ in range(count):
+        x, y = r.randrange(s), r.randrange(s)
+        for _ in range(length):
+            px[x % s, y % s] = color
+            x += r.choice((-1, 0, 1)); y += r.choice((-1, 0, 1, 1))
+    return img
+
+def specks(img, color, count, seed):
+    r = random.Random(seed); px = img.load(); s = img.size[0]
+    for _ in range(count):
+        x, y = r.randrange(s), r.randrange(s)
+        px[x, y] = color
+        if r.random() < .5: px[(x + 1) % s, y] = color
+    return img
+
+# ---- Darkness blocks (32x32) -------------------------------------------------
+shaded = veins(noisy(32, (38, 36, 44), 10, seed=1), (70, 52, 96, 255), 7, 2, 14)
+save(shaded, 'block', 'shaded_stone.png')
+ash = specks(noisy(32, (52, 48, 50), 12, seed=3), (90, 86, 88, 255), 40, 4)
+save(ash, 'block', 'ash_soil.png')
+top = veins(noisy(32, (28, 30, 34), 9, seed=5), (60, 44, 84, 255), 10, 6, 8)
+save(top, 'block', 'gloom_grass_top.png')
+side = ash.copy(); sp = side.load(); tp = top.load()
+for x in range(32):
+    h = 6 + R.randrange(5)
+    for y in range(h): sp[x, y] = tp[x, y]
+save(side, 'block', 'gloom_grass_side.png')
+
+def ore(base_img, color, seed, glow=None):
+    img = base_img.copy(); px = img.load(); r = random.Random(seed)
+    for _ in range(6):
+        cx, cy = r.randrange(4, 28), r.randrange(4, 28)
+        for dx in range(-2, 3):
+            for dy in range(-2, 3):
+                if dx * dx + dy * dy <= 4 and r.random() < .8:
+                    c = color if r.random() < .7 else (glow or color)
+                    px[(cx + dx) % 32, (cy + dy) % 32] = c
+    return img
+
+save(ore(shaded, (12, 8, 18, 255), 7, (120, 70, 170, 255)), 'block', 'dark_ore.png')
+stone = noisy(32, (122, 122, 122), 14, seed=8)
+save(ore(stone, (255, 214, 120, 255), 9, (255, 248, 210, 255)), 'block', 'light_ore.png')
+
+lb = Image.new('RGBA', (32, 32)); px = lb.load()
+for y in range(32):
+    for x in range(32):
+        d = math.hypot(x - 15.5, y - 15.5) / 22
+        border = x in (0, 31) or y in (0, 31)
+        c = (200, 150, 60) if border else (clamp(255 - d * 40 + R.uniform(-8, 8)), clamp(222 - d * 60 + R.uniform(-8, 8)), clamp(140 - d * 80))
+        px[x, y] = (*c, 255)
+save(lb, 'block', 'light_block.png')
+
+# ---- Core (32x32): basalt casing + crystal ------------------------------------
+casing = veins(noisy(32, (34, 30, 30), 10, seed=10), (20, 16, 16, 255), 8, 11, 12)
+for i in range(32):
+    casing.load()[i, 0] = casing.load()[i, 31] = (58, 50, 46, 255)
+save(casing, 'block', 'core_casing.png')
+
+def crystal(lit):
+    img = Image.new('RGBA', (32, 32)); px = img.load()
+    for y in range(32):
+        for x in range(32):
+            d = math.hypot(x - 15.5, y - 15.5) / 22
+            if lit:
+                c = (255 - d * 60, 200 - d * 140, 80 - d * 70)
+            else:
+                c = (90 - d * 40, 62 - d * 40, 58 - d * 40)
+            n = R.uniform(-10, 10)
+            px[x, y] = (clamp(c[0] + n), clamp(c[1] + n), clamp(c[2] + n), 255)
+    veins(img, (255, 250, 200, 255) if lit else (130, 70, 40, 255), 5, 12 if lit else 13, 9)
+    return img
+save(crystal(False), 'block', 'core_crystal_dim.png')
+save(crystal(True), 'block', 'core_crystal_lit.png')
+
+beacon = Image.new('RGBA', (16, 16), (0, 0, 0, 0)); px = beacon.load()
+for y in range(16):
+    for x in range(16):
+        if 4 <= x <= 11:
+            if y in (0, 1) or y >= 13 or x in (4, 11): px[x, y] = (70, 60, 40, 255)
+            else: px[x, y] = (255, clamp(220 - abs(x - 7.5) * 12), 120, 255)
+save(beacon, 'block', 'light_beacon.png')
+
+# ---- Items (16x16) -----------------------------------------------------------
+def shard(color, edge, seed):
+    img = Image.new('RGBA', (16, 16), (0, 0, 0, 0)); px = img.load(); r = random.Random(seed)
+    pts = [(8, 1), (12, 6), (10, 14), (5, 12), (4, 5)]
+    for y in range(16):
+        for x in range(16):
+            inside = True
+            for i in range(len(pts)):
+                (x1, y1), (x2, y2) = pts[i], pts[(i + 1) % len(pts)]
+                if (x2 - x1) * (y - y1) - (y2 - y1) * (x - x1) < 0: inside = False
+            if inside:
+                n = r.uniform(-20, 20)
+                px[x, y] = (clamp(color[0] + n), clamp(color[1] + n), clamp(color[2] + n), 255)
+    for (x, y) in pts: px[x, y] = edge
+    return img
+save(shard((255, 210, 110), (255, 250, 220, 255), 20), 'item', 'light_shard.png')
+save(shard((50, 30, 70), (140, 90, 200, 255), 21), 'item', 'dark_shard.png')
+save(shard((230, 90, 30), (255, 200, 80, 255), 22), 'item', 'smoldering_ember.png')
+
+def lantern(glass, frame):
+    img = Image.new('RGBA', (16, 16), (0, 0, 0, 0)); px = img.load()
+    for x in range(6, 10): px[x, 1] = frame
+    px[7, 0] = px[8, 0] = frame
+    for y in range(3, 14):
+        for x in range(4, 12):
+            if y in (3, 13) or x in (4, 11): px[x, y] = frame
+            else:
+                k = 1 - abs(x - 7.5) / 5
+                px[x, y] = (clamp(glass[0] * (0.7 + .3 * k)), clamp(glass[1] * (0.7 + .3 * k)), clamp(glass[2] * (0.7 + .3 * k)), 255)
+    for x in range(5, 11): px[x, 2] = frame
+    return img
+save(lantern((255, 225, 140), (90, 70, 40, 255)), 'item', 'light_lantern.png')
+save(lantern((70, 40, 110), (25, 20, 30, 255)), 'item', 'dark_lantern.png')
+
+blade = Image.new('RGBA', (16, 16), (0, 0, 0, 0)); px = blade.load()
+for i in range(2, 13):
+    px[i, 15 - i] = (60, 40, 90, 255); px[i + 1, 15 - i] = (25, 15, 35, 255)
+    if i % 3 == 0: px[i, 14 - i] = (150, 90, 210, 255)
+for i in range(1, 5): px[i, 15 - i + 1 if i < 4 else 12] = (70, 50, 40, 255)
+px[2, 11] = px[3, 12] = px[4, 11] = px[3, 10] = (110, 90, 120, 255)
+save(blade, 'item', 'dark_blade.png')
+
+# ---- Entities (64x64) --------------------------------------------------------
+def body_tex(base, var, alpha, seed):
+    img = noisy(64, base, var, alpha, seed)
+    return veins(img, (base[0] + 20, base[1] + 10, base[2] + 30, alpha), 30, seed + 1, 6)
+
+wh = body_tex((14, 12, 18), 6, 215, 30)
+save(wh, 'entity', 'whisperer.png')
+eyes = Image.new('RGBA', (64, 64), (0, 0, 0, 0)); e = eyes.load()
+for (x, y) in ((7, 10), (10, 10)): e[x, y] = (230, 230, 255, 255)
+save(eyes, 'entity', 'whisperer_eyes.png')
+
+wp = body_tex((60, 56, 52), 10, 255, 40); p = wp.load()
+for x in range(0, 18):           # hair veil
+    for y in range(36, 51):
+        p[x, y] = (clamp(18 + R.uniform(-6, 6)), clamp(16 + R.uniform(-6, 6)), clamp(16 + R.uniform(-6, 6)), 255)
+for x in range(20, 38):
+    for y in range(36, 53):
+        p[x, y] = (clamp(16 + R.uniform(-6, 6)), clamp(14 + R.uniform(-6, 6)), clamp(14 + R.uniform(-6, 6)), 255)
+for x in range(7, 14):           # pale face with dark tear streaks
+    for y in range(7, 16):
+        p[x, y] = (clamp(170 + R.uniform(-10, 10)), clamp(162 + R.uniform(-10, 10)), clamp(150 + R.uniform(-10, 10)), 255)
+for (x, y0) in ((9, 11), (12, 11)):
+    for y in range(y0, 16): p[x, y] = (30, 20, 20, 255)
+save(wp, 'entity', 'weeper.png')
+eyes = Image.new('RGBA', (64, 64), (0, 0, 0, 0)); e = eyes.load()
+for (x, y) in ((9, 10), (12, 10)): e[x, y] = (255, 240, 230, 255)
+save(eyes, 'entity', 'weeper_eyes.png')
+print('textures written to', os.path.abspath(ROOT))

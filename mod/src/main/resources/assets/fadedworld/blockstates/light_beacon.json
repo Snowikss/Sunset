@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "tier=1": {
+      "model": "fadedworld:block/light_beacon"
+    },
+    "tier=2": {
+      "model": "fadedworld:block/light_beacon"
+    },
+    "tier=3": {
+      "model": "fadedworld:block/light_beacon"
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "fadedworld:shaded_stone",
+    "fadedworld:dark_ore",
+    "fadedworld:light_ore",
+    "fadedworld:light_block",
+    "fadedworld:light_beacon"
+  ]
+}

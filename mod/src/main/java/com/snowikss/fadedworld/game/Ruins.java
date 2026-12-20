@@ -1,0 +1,234 @@
+package com.snowikss.fadedworld.game;
+
+import com.snowikss.fadedworld.FadedWorld;
+import com.snowikss.fadedworld.data.WorldState;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CampfireBlock;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.LadderBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+
+/**
+ * Small half-ruined buildings around the Core with loot that gets better farther out.
+ * Sites are fixed per world (seed + Core position); a ruin is built once its area is loaded.
+ */
+public final class Ruins {
+
+    public enum Kind { CAMP, HUT, WELL, TOWER }
+
+    public record Site(int index, double dist, Kind kind, int tier, String note) {}
+
+    /** Chapter 1 sites, plus a few farther ones for later. */
+    public static List<Site> sites() {
+        List<Site> s = new ArrayList<>();
+        s.add(new Site(0, 25, Kind.CAMP, 0, ""));
+        s.add(new Site(1, 41, Kind.HUT, 1, "note.1"));
+        s.add(new Site(2, 58, Kind.WELL, 1, ""));
+        s.add(new Site(3, 70, Kind.HUT, 2, "note.2"));
+        s.add(new Site(4, 98, Kind.TOWER, 2, "note.3"));
+        s.add(new Site(5, 116, Kind.CAMP, 2, ""));
+        s.add(new Site(6, 150, Kind.HUT, 3, "note.4"));
+        s.add(new Site(7, 190, Kind.TOWER, 3, ""));
+        return s;
+    }
+
+    public static BlockPos position(ServerLevel level, WorldState state, Site site) {
+        double golden = Math.PI * (3 - Math.sqrt(5));
+        double base = DarknessWorldgen.hash(level.getSeed(), state.corePos.getX(), 7, state.corePos.getZ()) * Math.PI * 2;
+        double a = base + site.index * golden * 1.3;
+        int x = (int) Math.floor(state.corePos.getX() + Math.cos(a) * site.dist);
+        int z = (int) Math.floor(state.corePos.getZ() + Math.sin(a) * site.dist);
+        return new BlockPos(x, 0, z);
+    }
+
+    public static void tryBuild(ServerLevel level, WorldState state) {
+        for (Site site : sites()) {
+            if (state.builtRuins.contains(site.index)) continue;
+            BlockPos p = position(level, state, site);
+            if (!level.hasChunkAt(p.offset(-8, 0, -8)) || !level.hasChunkAt(p.offset(8, 0, 8))
+                    || !level.hasChunkAt(p.offset(-8, 0, 8)) || !level.hasChunkAt(p.offset(8, 0, -8))) continue;
+            int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.getX(), p.getZ());
+            BlockPos origin = new BlockPos(p.getX(), y, p.getZ());
+            Random rnd = new Random(level.getSeed() ^ (site.index * 7919L));
+            try {
+                switch (site.kind) {
+                    case CAMP -> buildCamp(level, origin, rnd, site);
+                    case HUT -> buildHut(level, origin, rnd, site);
+                    case WELL -> buildWell(level, origin, rnd, site);
+                    case TOWER -> buildTower(level, origin, rnd, site);
+                }
+                FadedWorld.LOGGER.info("Built ruin {} ({}) at {}", site.index, site.kind, origin);
+            } catch (Exception e) {
+                FadedWorld.LOGGER.error("Ruin {} failed", site.index, e);
+            }
+            state.builtRuins.add(site.index);
+            state.setDirty();
+        }
+    }
+
+    // ---------------------------------------------------------------- builders
+
+    private static void set(ServerLevel l, BlockPos p, BlockState s) {
+        l.setBlock(p, s, 2);
+    }
+
+    private static void foundation(ServerLevel l, BlockPos o, int half, Random rnd, BlockState a, BlockState b) {
+        for (int dx = -half; dx <= half; dx++) {
+            for (int dz = -half; dz <= half; dz++) {
+                BlockPos f = o.offset(dx, -1, dz);
+                set(l, f, rnd.nextFloat() < 0.7 ? a : b);
+                for (int d = 2; d <= 4; d++) {
+                    BlockPos under = o.offset(dx, -d, dz);
+                    if (l.getBlockState(under).isAir() || !l.getFluidState(under).isEmpty()) set(l, under, Blocks.DIRT.defaultBlockState());
+                }
+                for (int dy = 0; dy <= 6; dy++) set(l, o.offset(dx, dy, dz), Blocks.AIR.defaultBlockState());
+            }
+        }
+    }
+
+    private static void chest(ServerLevel l, BlockPos p, Direction facing, Site site, Random rnd) {
+        set(l, p, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, facing));
+        BlockEntity be = l.getBlockEntity(p);
+        if (be instanceof RandomizableContainerBlockEntity c) {
+            c.setLootTable(FadedWorld.id("chests/ruin_t" + site.tier), rnd.nextLong());
+            if (!site.note.isEmpty()) {
+                ItemStack book = note(site.note);
+                if (book != null) c.setItem(13, book);
+            }
+        }
+    }
+
+    private static ItemStack note(String key) {
+        if (!Lines.INSTANCE.has(key)) return null;
+        Lines.Line line = Lines.INSTANCE.pick(key);
+        ItemStack book = new ItemStack(Items.WRITTEN_BOOK);
+        var tag = book.getOrCreateTag();
+        tag.putString("title", line.event().isEmpty() ? "Записка" : line.event());
+        tag.putString("author", line.to().isEmpty() ? "?" : line.to());
+        ListTag pages = new ListTag();
+        for (String page : line.text().split("\\|\\|")) {
+            pages.add(StringTag.valueOf(Component.Serializer.toJson(Component.literal(page.trim()))));
+        }
+        tag.put("pages", pages);
+        tag.putBoolean("resolved", true);
+        return book;
+    }
+
+    private static void buildCamp(ServerLevel l, BlockPos o, Random rnd, Site site) {
+        foundation(l, o, 2, rnd, Blocks.COARSE_DIRT.defaultBlockState(), Blocks.GRAVEL.defaultBlockState());
+        set(l, o, Blocks.CAMPFIRE.defaultBlockState().setValue(CampfireBlock.LIT, false));
+        set(l, o.offset(-2, 0, 1), Blocks.WHITE_CARPET.defaultBlockState());
+        set(l, o.offset(-2, 0, 0), Blocks.WHITE_CARPET.defaultBlockState());
+        set(l, o.offset(2, 0, -1), Blocks.LIGHT_GRAY_CARPET.defaultBlockState());
+        set(l, o.offset(-1, 0, -2), Blocks.SPRUCE_FENCE.defaultBlockState());
+        set(l, o.offset(-1, 1, -2), Blocks.SPRUCE_FENCE.defaultBlockState());
+        set(l, o.offset(1, 0, -2), Blocks.SPRUCE_FENCE.defaultBlockState());
+        set(l, o.offset(1, 1, -2), Blocks.SPRUCE_FENCE.defaultBlockState());
+        if (rnd.nextBoolean()) set(l, o.offset(0, 2, -2), Blocks.SPRUCE_SLAB.defaultBlockState());
+        set(l, o.offset(2, 0, 1), Blocks.BARREL.defaultBlockState());
+        chest(l, o.offset(1, 0, 2), Direction.NORTH, site, rnd);
+        if (rnd.nextBoolean()) set(l, o.offset(-2, 0, -2), Blocks.COBWEB.defaultBlockState());
+    }
+
+    private static void buildHut(ServerLevel l, BlockPos o, Random rnd, Site site) {
+        boolean stone = site.tier >= 2;
+        BlockState wall = stone ? Blocks.MOSSY_COBBLESTONE.defaultBlockState() : Blocks.SPRUCE_PLANKS.defaultBlockState();
+        BlockState wall2 = stone ? Blocks.COBBLESTONE.defaultBlockState() : Blocks.OAK_PLANKS.defaultBlockState();
+        BlockState corner = stone ? Blocks.STONE_BRICKS.defaultBlockState() : Blocks.STRIPPED_SPRUCE_LOG.defaultBlockState();
+        foundation(l, o, 3, rnd, Blocks.COBBLESTONE.defaultBlockState(), Blocks.MOSSY_COBBLESTONE.defaultBlockState());
+        float[] keep = {0.9F, 0.65F, 0.4F, 0.15F};
+        for (int dx = -3; dx <= 3; dx++) {
+            for (int dz = -3; dz <= 3; dz++) {
+                boolean edge = Math.abs(dx) == 3 || Math.abs(dz) == 3;
+                if (!edge) continue;
+                if (dz == 3 && dx == 0) continue; // doorway
+                boolean isCorner = Math.abs(dx) == 3 && Math.abs(dz) == 3;
+                for (int dy = 0; dy < 4; dy++) {
+                    if (rnd.nextFloat() > keep[dy] && !(isCorner && dy < 2)) break;
+                    set(l, o.offset(dx, dy, dz), isCorner ? corner : (rnd.nextFloat() < 0.7 ? wall : wall2));
+                }
+            }
+        }
+        for (int i = 0; i < 6; i++) {
+            int dx = rnd.nextInt(5) - 2, dz = rnd.nextInt(5) - 2;
+            set(l, o.offset(dx, 3, dz), Blocks.SPRUCE_SLAB.defaultBlockState());
+        }
+        set(l, o.offset(2, 3, 2), Blocks.AIR.defaultBlockState());
+        set(l, o.offset(-2, 0, 2), Blocks.CRAFTING_TABLE.defaultBlockState());
+        set(l, o.offset(2, 0, 2), Blocks.COBWEB.defaultBlockState());
+        set(l, o.offset(-2, 2, -2), Blocks.COBWEB.defaultBlockState());
+        set(l, o.offset(0, 0, -1), Blocks.SPRUCE_STAIRS.defaultBlockState());
+        chest(l, o.offset(-2, 0, -2), Direction.SOUTH, site, rnd);
+    }
+
+    private static void buildWell(ServerLevel l, BlockPos o, Random rnd, Site site) {
+        foundation(l, o, 2, rnd, Blocks.COBBLESTONE.defaultBlockState(), Blocks.GRAVEL.defaultBlockState());
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                if (dx == 0 && dz == 0) {
+                    for (int d = 1; d <= 4; d++) set(l, o.offset(0, -d, 0), Blocks.WATER.defaultBlockState());
+                    continue;
+                }
+                set(l, o.offset(dx, -1, dz), Blocks.MOSSY_COBBLESTONE.defaultBlockState());
+                if (rnd.nextFloat() < 0.8) set(l, o.offset(dx, 0, dz), Blocks.COBBLESTONE_WALL.defaultBlockState());
+            }
+        }
+        set(l, o.offset(-1, 1, -1), Blocks.OAK_FENCE.defaultBlockState());
+        set(l, o.offset(1, 1, 1), Blocks.OAK_FENCE.defaultBlockState());
+        if (rnd.nextBoolean()) set(l, o.offset(1, 1, -1), Blocks.OAK_FENCE.defaultBlockState());
+        set(l, o.offset(-1, 2, -1), Blocks.OAK_SLAB.defaultBlockState());
+        set(l, o.offset(0, 2, 0), Blocks.OAK_SLAB.defaultBlockState());
+        set(l, o.offset(1, 2, 1), Blocks.OAK_SLAB.defaultBlockState());
+        chest(l, o.offset(2, 0, 2), Direction.WEST, site, rnd);
+        set(l, o.offset(-2, 0, 2), Blocks.CAULDRON.defaultBlockState());
+    }
+
+    private static void buildTower(ServerLevel l, BlockPos o, Random rnd, Site site) {
+        foundation(l, o, 3, rnd, Blocks.STONE_BRICKS.defaultBlockState(), Blocks.CRACKED_STONE_BRICKS.defaultBlockState());
+        int height = 7;
+        for (int dx = -3; dx <= 3; dx++) {
+            for (int dz = -3; dz <= 3; dz++) {
+                double r = Math.sqrt(dx * dx + dz * dz);
+                if (r < 2.4 || r > 3.4) continue;
+                if (dz == 3 && dx == 0) continue;
+                int h = height - rnd.nextInt(height);
+                for (int dy = 0; dy < h; dy++) {
+                    float f = rnd.nextFloat();
+                    set(l, o.offset(dx, dy, dz), f < 0.5 ? Blocks.STONE_BRICKS.defaultBlockState()
+                            : f < 0.8 ? Blocks.CRACKED_STONE_BRICKS.defaultBlockState() : Blocks.MOSSY_STONE_BRICKS.defaultBlockState());
+                }
+            }
+        }
+        for (int i = 0; i < 8; i++) {
+            set(l, o.offset(rnd.nextInt(5) - 2, 0, rnd.nextInt(5) - 2), rnd.nextBoolean()
+                    ? Blocks.COBBLESTONE.defaultBlockState() : Blocks.STONE_BRICK_SLAB.defaultBlockState());
+        }
+        for (int dy = 0; dy < 4; dy++) {
+            set(l, o.offset(0, dy, -2), Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, Direction.SOUTH));
+        }
+        set(l, o.offset(0, 0, -3), Blocks.STONE_BRICKS.defaultBlockState());
+        set(l, o.offset(0, 1, -3), Blocks.STONE_BRICKS.defaultBlockState());
+        set(l, o.offset(0, 2, -3), Blocks.STONE_BRICKS.defaultBlockState());
+        set(l, o.offset(0, 3, -3), Blocks.STONE_BRICKS.defaultBlockState());
+        set(l, o, Blocks.AIR.defaultBlockState());
+        chest(l, o.offset(1, 0, 1), Direction.NORTH, site, rnd);
+        set(l, o.offset(-1, 1, 1), Blocks.COBWEB.defaultBlockState());
+    }
+
+    private Ruins() {}
+}

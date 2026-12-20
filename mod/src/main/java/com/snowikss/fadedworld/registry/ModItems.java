@@ -1,0 +1,94 @@
+package com.snowikss.fadedworld.registry;
+
+import com.snowikss.fadedworld.FadedWorld;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.item.Tier;
+import net.minecraft.world.item.crafting.Ingredient;
+import com.snowikss.fadedworld.game.DarkLanternItem;
+import com.snowikss.fadedworld.game.LightLanternItem;
+import net.minecraftforge.common.ForgeSpawnEggItem;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+public final class ModItems {
+    public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, FadedWorld.MODID);
+    public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, FadedWorld.MODID);
+
+    public static final RegistryObject<Item> CORE = ITEMS.register("core",
+            () -> new BlockItem(ModBlocks.CORE.get(), new Item.Properties().rarity(Rarity.EPIC).stacksTo(1)));
+    public static final RegistryObject<Item> SHADED_STONE = ITEMS.register("shaded_stone",
+            () -> new BlockItem(ModBlocks.SHADED_STONE.get(), new Item.Properties()));
+    public static final RegistryObject<Item> ASH_SOIL = ITEMS.register("ash_soil",
+            () -> new BlockItem(ModBlocks.ASH_SOIL.get(), new Item.Properties()));
+    public static final RegistryObject<Item> GLOOM_GRASS = ITEMS.register("gloom_grass",
+            () -> new BlockItem(ModBlocks.GLOOM_GRASS.get(), new Item.Properties()));
+
+    public static final RegistryObject<Item> SMOLDERING_EMBER = ITEMS.register("smoldering_ember",
+            () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON)));
+
+    public static final RegistryObject<Item> DARK_ORE = ITEMS.register("dark_ore",
+            () -> new BlockItem(ModBlocks.DARK_ORE.get(), new Item.Properties()));
+    public static final RegistryObject<Item> LIGHT_ORE = ITEMS.register("light_ore",
+            () -> new BlockItem(ModBlocks.LIGHT_ORE.get(), new Item.Properties()));
+    public static final RegistryObject<Item> LIGHT_BLOCK = ITEMS.register("light_block",
+            () -> new BlockItem(ModBlocks.LIGHT_BLOCK.get(), new Item.Properties()));
+    public static final RegistryObject<Item> LIGHT_BEACON = ITEMS.register("light_beacon",
+            () -> new BlockItem(ModBlocks.LIGHT_BEACON.get(), new Item.Properties()));
+    public static final RegistryObject<Item> DARK_SHARD = ITEMS.register("dark_shard",
+            () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON)));
+    public static final RegistryObject<Item> LIGHT_SHARD = ITEMS.register("light_shard",
+            () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON)));
+    public static final RegistryObject<Item> LIGHT_LANTERN = ITEMS.register("light_lantern",
+            () -> new LightLanternItem(new Item.Properties().rarity(Rarity.RARE)));
+    public static final RegistryObject<Item> DARK_LANTERN = ITEMS.register("dark_lantern",
+            () -> new DarkLanternItem(new Item.Properties().rarity(Rarity.RARE)));
+
+    public static final Tier DARK_TIER = new Tier() {
+        public int getUses() { return 420; }
+        public float getSpeed() { return 7.0F; }
+        public float getAttackDamageBonus() { return 3.0F; }
+        public int getLevel() { return 2; }
+        public int getEnchantmentValue() { return 12; }
+        public Ingredient getRepairIngredient() { return Ingredient.of(DARK_SHARD.get()); }
+    };
+    public static final RegistryObject<Item> DARK_BLADE = ITEMS.register("dark_blade",
+            () -> new SwordItem(DARK_TIER, 3, -2.4F, new Item.Properties().rarity(Rarity.RARE)));
+
+    public static final RegistryObject<Item> WHISPERER_SPAWN_EGG = ITEMS.register("whisperer_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.WHISPERER, 0x0b0b10, 0x4a3f63, new Item.Properties()));
+    public static final RegistryObject<Item> WEEPER_SPAWN_EGG = ITEMS.register("weeper_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.WEEPER, 0x2a2622, 0xb9b2a4, new Item.Properties()));
+
+    public static final RegistryObject<CreativeModeTab> TAB = TABS.register("main", () -> CreativeModeTab.builder()
+            .title(Component.translatable("itemGroup.fadedworld"))
+            .icon(() -> new ItemStack(SMOLDERING_EMBER.get()))
+            .displayItems((params, out) -> {
+                out.accept(CORE.get());
+                out.accept(SHADED_STONE.get());
+                out.accept(ASH_SOIL.get());
+                out.accept(GLOOM_GRASS.get());
+                out.accept(SMOLDERING_EMBER.get());
+                out.accept(DARK_ORE.get());
+                out.accept(DARK_SHARD.get());
+                out.accept(DARK_BLADE.get());
+                out.accept(DARK_LANTERN.get());
+                out.accept(LIGHT_ORE.get());
+                out.accept(LIGHT_SHARD.get());
+                out.accept(LIGHT_BLOCK.get());
+                out.accept(LIGHT_LANTERN.get());
+                out.accept(LIGHT_BEACON.get());
+                out.accept(WHISPERER_SPAWN_EGG.get());
+                out.accept(WEEPER_SPAWN_EGG.get());
+            })
+            .build());
+
+    private ModItems() {}
+}

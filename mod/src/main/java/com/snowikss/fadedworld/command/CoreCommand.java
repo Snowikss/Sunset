@@ -1,0 +1,212 @@
+package com.snowikss.fadedworld.command;
+
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.DoubleArgumentType;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.context.CommandContext;
+import com.snowikss.fadedworld.data.Phase;
+import com.snowikss.fadedworld.data.PlayerRecord;
+import com.snowikss.fadedworld.data.WorldState;
+import com.snowikss.fadedworld.game.CoreManager;
+import com.snowikss.fadedworld.game.DarknessGrowth;
+import com.snowikss.fadedworld.game.FearDirector;
+import com.snowikss.fadedworld.game.Ruins;
+import com.snowikss.fadedworld.registry.ModEntities;
+import net.minecraft.ChatFormatting;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
+public final class CoreCommand {
+
+    public static void register(CommandDispatcher<CommandSourceStack> d) {
+        d.register(Commands.literal("core")
+                .executes(c -> info(c))
+                .then(Commands.literal("info").executes(CoreCommand::info))
+                .then(Commands.literal("task").executes(c -> {
+                    ServerPlayer p = c.getSource().getPlayerOrException();
+                    CoreManager.sendTaskInfo(p, WorldState.get(p.server));
+                    return 1;
+                }))
+                .then(Commands.literal("reroll").executes(c -> {
+                    ServerPlayer p = c.getSource().getPlayerOrException();
+                    WorldState s = WorldState.get(p.server);
+                    PlayerRecord r = s.player(p.getUUID());
+                    if (s.phase != Phase.GATHERING || r.rerollUsed || r.taskComplete() || r.taskDelivered > 0) {
+                        p.sendSystemMessage(Component.literal("Сейчас Ядро не даст другое задание.").withStyle(ChatFormatting.GRAY));
+                        return 0;
+                    }
+                    CoreManager.assignTask(p, s, true);
+                    return 1;
+                }))
+                .then(Commands.literal("top").executes(CoreCommand::top))
+                .then(Commands.literal("me").executes(c -> {
+                    ServerPlayer p = c.getSource().getPlayerOrException();
+                    PlayerRecord r = WorldState.get(p.server).player(p.getUUID());
+                    p.sendSystemMessage(Component.literal("Вклад: " + CoreManager.fmt(r.totalContributed) + " искр · заданий: " + r.tasksDone
+                            + " · озабоченность: " + Math.round(r.concern) + "%").withStyle(ChatFormatting.GOLD));
+                    return 1;
+                }))
+                .then(Commands.literal("journal").executes(c -> {
+                    WorldState s = WorldState.get(c.getSource().getServer());
+                    List<String> j = s.journal;
+                    c.getSource().sendSystemMessage(Component.literal("— Журнал —").withStyle(ChatFormatting.GOLD));
+                    for (int i = Math.max(0, j.size() - 15); i < j.size(); i++) {
+                        c.getSource().sendSystemMessage(Component.literal(j.get(i)).withStyle(ChatFormatting.GRAY));
+                    }
+                    return 1;
+                }))
+                .then(Commands.literal("whispers").executes(c -> {
+                    ServerPlayer p = c.getSource().getPlayerOrException();
+                    List<String> w = WorldState.get(p.server).player(p.getUUID()).whispers;
+                    p.sendSystemMessage(Component.literal("— То, что шептали тебе —").withStyle(ChatFormatting.DARK_PURPLE));
+                    for (String s : w) p.sendSystemMessage(Component.literal(s).withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
+                    return 1;
+                }))
+                .then(Commands.literal("ask").then(Commands.argument("q", StringArgumentType.word()).executes(c -> {
+                    CoreManager.ask(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "q"));
+                    return 1;
+                })))
+                .then(Commands.literal("replay").executes(c -> {
+                    ServerPlayer p = c.getSource().getPlayerOrException();
+                    if (!CoreManager.nearCore(p, WorldState.get(p.server), 8)) {
+                        p.sendSystemMessage(Component.literal("Переслушать можно только у Ядра.").withStyle(ChatFormatting.GRAY));
+                        return 0;
+                    }
+                    CoreManager.replay(p);
+                    return 1;
+                }))
+                .then(Commands.literal("admin").requires(s -> s.hasPermission(2))
+                        .then(Commands.literal("start").executes(c -> {
+                            WorldState s = WorldState.get(c.getSource().getServer());
+                            CoreManager.beginCountdown(c.getSource().getServer(), s);
+                            return ok(c, "Отсчёт запущен.");
+                        }))
+                        .then(Commands.literal("morning").executes(c -> {
+                            MinecraftServer server = c.getSource().getServer();
+                            WorldState s = WorldState.get(server);
+                            server.overworld().setDayTime((server.overworld().getDayTime() / 24000 + 1) * 24000);
+                            server.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DAYLIGHT).set(true, server);
+                            CoreManager.beginMorning(server, s);
+                            return ok(c, "Утро: задания розданы.");
+                        }))
+                        .then(Commands.literal("points").then(Commands.argument("n", DoubleArgumentType.doubleArg(0)).executes(c -> {
+                            WorldState s = WorldState.get(c.getSource().getServer());
+                            s.stagePoints = DoubleArgumentType.getDouble(c, "n");
+                            for (PlayerRecord r : s.players.values()) if (r.hasTask()) r.taskDelivered = r.taskAmount;
+                            s.setDirty();
+                            return ok(c, "Искры выставлены, задания закрыты.");
+                        })))
+                        .then(Commands.literal("ignite").executes(c -> {
+                            CoreManager.startIgnition(c.getSource().getServer(), WorldState.get(c.getSource().getServer()));
+                            return ok(c, "Разжигание запущено.");
+                        }))
+                        .then(Commands.literal("finish").executes(c -> {
+                            CoreManager.finishIgnition(c.getSource().getServer(), WorldState.get(c.getSource().getServer()));
+                            return ok(c, "Разжигание завершено.");
+                        }))
+                        .then(Commands.literal("radius").then(Commands.argument("r", IntegerArgumentType.integer(1, 5000)).executes(c -> {
+                            WorldState s = WorldState.get(c.getSource().getServer());
+                            s.radius = s.targetRadius = IntegerArgumentType.getInteger(c, "r");
+                            s.setDirty();
+                            return ok(c, "Радиус света: " + s.radius);
+                        })))
+                        .then(Commands.literal("darkness").then(Commands.argument("stage", IntegerArgumentType.integer(1, DarknessGrowth.MAX_STAGE)).executes(c -> {
+                            WorldState s = WorldState.get(c.getSource().getServer());
+                            s.darkSeconds = (IntegerArgumentType.getInteger(c, "stage") - 1) * DarknessGrowth.SECONDS_PER_STAGE;
+                            s.setDirty();
+                            return ok(c, "Стадия Тьмы: " + DarknessGrowth.stage(s));
+                        })))
+                        .then(Commands.literal("tension").executes(c -> {
+                            ServerPlayer p = c.getSource().getPlayerOrException();
+                            FearDirector.setTension(p.getUUID(), 100000);
+                            return ok(c, "Напряжение заполнено: встреча в ближайшую секунду (у края света).");
+                        }))
+                        .then(Commands.literal("spawn")
+                                .then(Commands.literal("whisperer").executes(c -> spawn(c, true)))
+                                .then(Commands.literal("weeper").executes(c -> spawn(c, false))))
+                        .then(Commands.literal("ruins").executes(c -> {
+                            MinecraftServer server = c.getSource().getServer();
+                            WorldState s = WorldState.get(server);
+                            for (Ruins.Site site : Ruins.sites()) {
+                                BlockPos p = Ruins.position(server.overworld(), s, site);
+                                c.getSource().sendSystemMessage(Component.literal("#" + site.index() + " " + site.kind() + " t" + site.tier()
+                                        + " @ " + p.getX() + " " + p.getZ() + (s.builtRuins.contains(site.index()) ? " ✔" : "")));
+                            }
+                            return 1;
+                        }))
+                        .then(Commands.literal("reset").executes(c -> {
+                            MinecraftServer server = c.getSource().getServer();
+                            WorldState s = WorldState.get(server);
+                            s.phase = Phase.DORMANT;
+                            s.phaseTicks = 0;
+                            s.stage = 0;
+                            s.stagePoints = 0;
+                            s.radius = s.targetRadius = CoreManager.radii().get(0);
+                            s.darkSeconds = 0;
+                            s.firstSealMillis = 0;
+                            s.hunger.clear();
+                            s.journal.clear();
+                            for (PlayerRecord r : s.players.values()) {
+                                r.ready = false;
+                                r.heardIntro = false;
+                                r.sealed = false;
+                                r.taskKey = "";
+                                r.taskAmount = 0;
+                                r.taskDelivered = 0;
+                                r.stageContributed = 0;
+                                r.concern = 0;
+                            }
+                            s.setDirty();
+                            CoreManager.setGlow(server.overworld(), s, 0);
+                            CoreManager.onServerStarted(server);
+                            return ok(c, "Прогресс главы сброшен. Мир снова на паузе.");
+                        }))));
+    }
+
+    private static int spawn(CommandContext<CommandSourceStack> c, boolean whisperer) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        WorldState s = WorldState.get(p.server);
+        if (whisperer) FearDirector.spawnNear(p.serverLevel(), s, p, ModEntities.WHISPERER.get(), 3, 0.5);
+        else FearDirector.spawnNear(p.serverLevel(), s, p, ModEntities.WEEPER.get(), 4, 0.5);
+        return ok(c, "Призвано за границей света.");
+    }
+
+    private static int ok(CommandContext<CommandSourceStack> c, String msg) {
+        c.getSource().sendSuccess(() -> Component.literal(msg), true);
+        return 1;
+    }
+
+    private static int info(CommandContext<CommandSourceStack> c) {
+        MinecraftServer server = c.getSource().getServer();
+        WorldState s = WorldState.get(server);
+        c.getSource().sendSystemMessage(Component.literal("Ядро · фаза: " + s.phase + " · разжиганий: " + s.stage
+                + " · свет: " + Math.round(s.radius) + " бл. · стадия Тьмы: " + DarknessGrowth.stage(s)).withStyle(ChatFormatting.GOLD));
+        if (s.phase == Phase.GATHERING) {
+            c.getSource().sendSystemMessage(Component.literal("Искры: " + CoreManager.fmt(s.stagePoints) + "/" + CoreManager.fmt(CoreManager.stageCost(server, s))
+                    + " · активных игроков: " + CoreManager.activePlayers(server, s).size()).withStyle(ChatFormatting.GRAY));
+        }
+        return 1;
+    }
+
+    private static int top(CommandContext<CommandSourceStack> c) {
+        WorldState s = WorldState.get(c.getSource().getServer());
+        List<PlayerRecord> list = new ArrayList<>(s.players.values());
+        list.sort(Comparator.comparingDouble((PlayerRecord r) -> r.totalContributed).reversed());
+        c.getSource().sendSystemMessage(Component.literal("— Вклад в Ядро —").withStyle(ChatFormatting.GOLD));
+        for (PlayerRecord r : list) {
+            c.getSource().sendSystemMessage(Component.literal(r.name + ": " + CoreManager.fmt(r.totalContributed) + " искр, заданий " + r.tasksDone));
+        }
+        return 1;
+    }
+
+    private CoreCommand() {}
+}

@@ -1,0 +1,37 @@
+package com.snowikss.fadedworld.network;
+
+import com.snowikss.fadedworld.FadedWorld;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraftforge.network.NetworkDirection;
+import net.minecraftforge.network.NetworkRegistry;
+import net.minecraftforge.network.PacketDistributor;
+import net.minecraftforge.network.simple.SimpleChannel;
+
+public final class Net {
+    private static final String VERSION = "1";
+    public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
+            FadedWorld.id("main"), () -> VERSION, VERSION::equals, VERSION::equals);
+
+    public static void register() {
+        int id = 0;
+        CHANNEL.messageBuilder(SubtitlePacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(SubtitlePacket::encode).decoder(SubtitlePacket::decode)
+                .consumerMainThread(SubtitlePacket::handle).add();
+        CHANNEL.messageBuilder(FadePacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(FadePacket::encode).decoder(FadePacket::decode)
+                .consumerMainThread(FadePacket::handle).add();
+        CHANNEL.messageBuilder(StatePacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(StatePacket::encode).decoder(StatePacket::decode)
+                .consumerMainThread(StatePacket::handle).add();
+    }
+
+    public static void to(ServerPlayer player, Object msg) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), msg);
+    }
+
+    public static void toAll(Object msg) {
+        CHANNEL.send(PacketDistributor.ALL.noArg(), msg);
+    }
+
+    private Net() {}
+}
