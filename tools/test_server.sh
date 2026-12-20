@@ -33,7 +33,7 @@ send "stop"
 wait_for 'All dimensions are saved' 120 || true
 sleep 5
 echo "=== mod and command output"
-grep -E "FadedWorld|MinecraftServer/\]: |Exception|ERROR" server.out | grep -vE "Preparing|Time elapsed" | head -200
+grep -E "FadedWorld|MinecraftServer\]: |Exception|ERROR" server.out | grep -vE "Preparing|Time elapsed" | head -200
 FAIL=0
 if grep -E "Exception|Caused by" server.out | grep -v "^\s*$" | grep -qiE "fadedworld|snowikss"; then
   echo "=== mod errors found"; FAIL=1
