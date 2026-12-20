@@ -301,7 +301,7 @@ public final class CoreManager {
             msg.append(Component.literal("[" + q[1] + "] ").withStyle(Style.EMPTY
                     .withColor(ChatFormatting.YELLOW)
                     .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/core ask " + q[0]))
-                    .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal("Стоя рядом с Ядром"))))));
+                    .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal("Стоя рядом с Ядром")))));
         }
         p.sendSystemMessage(msg);
     }
