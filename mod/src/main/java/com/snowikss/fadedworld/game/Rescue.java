@@ -56,6 +56,7 @@ public final class Rescue {
         state.setDirty();
         if (!partner) return false;
         FALLEN.put(p.getUUID(), new Fallen());
+        DarknessMind.add(WorldState.get(p.server), "fall", 40);
         p.setHealth(1.0F);
         p.removeAllEffects();
         p.clearFire();

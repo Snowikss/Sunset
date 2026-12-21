@@ -337,3 +337,29 @@ eyes = Image.new('RGBA', (64, 64), (0, 0, 0, 0)); ep = eyes.load()
 for (x, y) in ((10, 12), (13, 12)):
     ep[x, y] = (190, 150, 255, 255)
 save(eyes, 'entity', 'shadow_echo_eyes.png')
+
+# ---- Step 7: Greenhouse, Observatory ---------------------------------------------
+g_side = noisy(32, (170, 210, 200), 10, seed=110, alpha=255); px = g_side.load()
+for y in range(32):
+    for x in range(32):
+        if x % 8 == 0 or y % 8 == 0: px[x, y] = (90, 110, 80, 255)
+        elif y > 22: px[x, y] = (70 + (x * 7) % 30, 140 + (y * 5) % 40, 60, 255)
+save(g_side, 'block', 'greenhouse_side.png')
+g_top = noisy(32, (190, 225, 215), 8, seed=111); px = g_top.load()
+for y in range(32):
+    for x in range(32):
+        if x % 8 == 0 or y % 8 == 0: px[x, y] = (90, 110, 80, 255)
+save(g_top, 'block', 'greenhouse_top.png')
+o_side = noisy(32, (70, 78, 110), 10, seed=112); px = o_side.load()
+for y in range(32):
+    for x in range(32):
+        if y % 8 == 0 or (x + (8 if (y // 8) % 2 else 0)) % 16 == 0: px[x, y] = (44, 48, 70, 255)
+for i in range(14):
+    px[R.randrange(4, 28), R.randrange(4, 28)] = (240, 240, 255, 255)
+save(o_side, 'block', 'observatory_side.png')
+o_top = noisy(32, (40, 44, 70), 8, seed=113); px = o_top.load()
+for y in range(32):
+    for x in range(32):
+        if math.hypot(x - 15.5, y - 15.5) < 7: px[x, y] = (150, 180, 255, 255)
+        if math.hypot(x - 15.5, y - 15.5) < 3: px[x, y] = (20, 20, 40, 255)
+save(o_top, 'block', 'observatory_top.png')

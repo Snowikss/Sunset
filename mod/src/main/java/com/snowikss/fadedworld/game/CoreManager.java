@@ -192,6 +192,8 @@ public final class CoreManager {
         if (state.phase.ordinal() >= Phase.GATHERING.ordinal()) {
             CoreKeys.everySecond(server, state, level);
             Companions.everySecond(server, state);
+            if (Config.DARKNESS_LEARNS.get()) DarknessMind.everySecond(server, state);
+            if (Config.AMBUSHES.get()) Ambushes.everySecond(server, state);
             FearDirector.everySecond(server, state);
             DarknessGrowth.everySecond(server, state);
         }

@@ -74,5 +74,11 @@ public final class ModBlocks {
     public static final RegistryObject<CleansingWorkshopBlock> CLEANSING_WORKSHOP = BLOCKS.register("cleansing_workshop", () -> new CleansingWorkshopBlock(
             BlockBehaviour.Properties.copy(Blocks.STONE_BRICKS).mapColor(MapColor.QUARTZ).lightLevel(s -> 9)));
 
+    public static final RegistryObject<com.snowikss.fadedworld.game.GreenhouseBlock> GREENHOUSE = BLOCKS.register("greenhouse", () -> new com.snowikss.fadedworld.game.GreenhouseBlock(
+            BlockBehaviour.Properties.copy(Blocks.GLASS).mapColor(MapColor.PLANT).strength(1.0F).lightLevel(s -> 14)));
+
+    public static final RegistryObject<com.snowikss.fadedworld.game.ObservatoryBlock> OBSERVATORY = BLOCKS.register("observatory", () -> new com.snowikss.fadedworld.game.ObservatoryBlock(
+            BlockBehaviour.Properties.copy(Blocks.STONE_BRICKS).mapColor(MapColor.COLOR_BLUE).lightLevel(s -> 7)));
+
     private ModBlocks() {}
 }

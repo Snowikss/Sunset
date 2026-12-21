@@ -60,6 +60,7 @@ public final class FearDirector {
                 if (LightItems.holdingDarkLantern(p)) gain *= 0.5;
                 if (LightItems.holdingDarkBlade(p)) gain *= 1.4;
                 if (edge < 0) gain *= 2.0; // outside the wall on an expedition
+                if (DarknessMind.knows(state, "fall")) gain *= 1.2;
                 gain *= Math.max(0.2, 1.0 - Rays.stat(state.players.get(id), "tension") / 100.0);
                 t += gain * fear;
             } else {
@@ -100,7 +101,7 @@ public final class FearDirector {
         int stage = DarknessGrowth.stage(state);
         for (ServerPlayer p : level.players()) {
             if (p.isSpectator()) continue;
-            int n = 1 + (stage >= 2 && RANDOM.nextBoolean() ? 1 : 0);
+            int n = 1 + (stage >= 2 && RANDOM.nextBoolean() ? 1 : 0) + (DarknessMind.knows(state, "pair") && RANDOM.nextBoolean() ? 1 : 0);
             for (int i = 0; i < n; i++) spawnNear(level, state, p, ModEntities.WEEPER.get(), 4 + RANDOM.nextInt(6), 1.0);
             if (RANDOM.nextBoolean()) spawnNear(level, state, p, ModEntities.WHISPERER.get(), 3, 1.2);
         }

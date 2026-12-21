@@ -35,5 +35,7 @@
   "key.fadedworld.rays": "Древо Лучей",
   "key.categories.fadedworld": "Угасший мир",
   "entity.fadedworld.ember_wisp": "Огонёк",
-  "entity.fadedworld.shadow_echo": "Отражение"
+  "entity.fadedworld.shadow_echo": "Отражение",
+  "block.fadedworld.greenhouse": "Теплица",
+  "block.fadedworld.observatory": "Обсерватория"
 }

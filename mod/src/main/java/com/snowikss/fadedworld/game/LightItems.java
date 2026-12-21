@@ -102,6 +102,7 @@ public final class LightItems {
             int burned = burnAround(level, p.blockPosition(), 2 + tier, 3 + tier * 2, 120);
             if (burned > 0) LightLanternItem.useCharge(s, Math.max(1, burned / 2));
             for (WhispererEntity w : level.getEntitiesOfClass(WhispererEntity.class, new AABB(p.blockPosition()).inflate(4 + tier * 2))) {
+                if (DarknessMind.knows(state, "light") && p.getRandom().nextBoolean()) continue;
                 w.vanish();
             }
         }

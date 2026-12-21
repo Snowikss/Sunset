@@ -57,6 +57,10 @@ public final class ModItems {
             () -> new BuildingItem(ModBlocks.WATCHTOWER.get(), 0, 1, new Item.Properties()));
     public static final RegistryObject<Item> CLEANSING_WORKSHOP = ITEMS.register("cleansing_workshop",
             () -> new BuildingItem(ModBlocks.CLEANSING_WORKSHOP.get(), 2, 0, new Item.Properties()));
+    public static final RegistryObject<Item> GREENHOUSE = ITEMS.register("greenhouse",
+            () -> new BuildingItem(ModBlocks.GREENHOUSE.get(), 2, 0, new Item.Properties()));
+    public static final RegistryObject<Item> OBSERVATORY = ITEMS.register("observatory",
+            () -> new BuildingItem(ModBlocks.OBSERVATORY.get(), 3, 0, new Item.Properties()));
     public static final RegistryObject<Item> CORE_KEY = ITEMS.register("core_key",
             () -> new Item(new Item.Properties().rarity(Rarity.EPIC).stacksTo(1).fireResistant()));
     public static final RegistryObject<Item> RELIC_WARM_HEART = ITEMS.register("relic_warm_heart",
@@ -116,6 +120,8 @@ public final class ModItems {
                 out.accept(EMBER_FORGE.get());
                 out.accept(WATCHTOWER.get());
                 out.accept(CLEANSING_WORKSHOP.get());
+                out.accept(GREENHOUSE.get());
+                out.accept(OBSERVATORY.get());
                 out.accept(CORE_KEY.get());
                 out.accept(RELIC_WARM_HEART.get());
                 out.accept(RELIC_DUSK_EYE.get());

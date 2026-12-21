@@ -52,7 +52,7 @@ public class ShadowTrapBlock extends Block {
         level.scheduleTick(pos, this, 20);
         int e = state.getValue(EMBERS), s = state.getValue(SHARDS);
         if (e >= 3 && s >= 3) return;
-        for (DarkMonster m : level.getEntitiesOfClass(DarkMonster.class, new AABB(pos).inflate(4))) {
+        for (DarkMonster m : level.getEntitiesOfClass(DarkMonster.class, new AABB(pos).inflate(DarknessMind.knows(com.snowikss.fadedworld.data.WorldState.get(level.getServer()), "trap") ? 2 : 4))) {
             boolean weeper = m instanceof WeeperEntity;
             if (weeper ? s >= 3 : e >= 3) continue;
             level.sendParticles(ParticleTypes.REVERSE_PORTAL, m.getX(), m.getY() + 1, m.getZ(), 40, 0.3, 0.8, 0.3, 0.1);
@@ -60,6 +60,7 @@ public class ShadowTrapBlock extends Block {
             level.playSound(null, pos, SoundEvents.SCULK_SHRIEKER_SHRIEK, SoundSource.BLOCKS, 0.7F, 1.6F);
             m.discard();
             state = weeper ? state.setValue(SHARDS, s + 1) : state.setValue(EMBERS, e + 1);
+            DarknessMind.add(com.snowikss.fadedworld.data.WorldState.get(level.getServer()), "trap", 25);
             level.setBlock(pos, state, 3);
             return;
         }

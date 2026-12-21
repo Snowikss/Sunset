@@ -25,9 +25,12 @@ public abstract class DarkMonster extends Monster {
     /** Darkness grows: its creatures get tougher with each stage. */
     public void applyDarknessStage(int stage) {
         AttributeInstance hp = getAttribute(Attributes.MAX_HEALTH);
-        if (hp != null && stage > 1) {
+        boolean thick = level() instanceof net.minecraft.server.level.ServerLevel sl
+                && com.snowikss.fadedworld.game.DarknessMind.knows(com.snowikss.fadedworld.data.WorldState.get(sl.getServer()), "blade");
+        double bonus = 0.15 * Math.max(0, stage - 1) + (thick ? 0.25 : 0);
+        if (hp != null && bonus > 0) {
             hp.removeModifier(STAGE_HEALTH);
-            hp.addPermanentModifier(new AttributeModifier(STAGE_HEALTH, "darkness stage", 0.15 * (stage - 1), AttributeModifier.Operation.MULTIPLY_TOTAL));
+            hp.addPermanentModifier(new AttributeModifier(STAGE_HEALTH, "darkness stage", bonus, AttributeModifier.Operation.MULTIPLY_TOTAL));
             setHealth(getMaxHealth());
         }
     }

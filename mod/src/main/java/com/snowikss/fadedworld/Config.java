@@ -42,6 +42,8 @@ public final class Config {
     public static final ForgeConfigSpec.DoubleValue CLEANSE_EMBER_CHANCE;
 
     public static final ForgeConfigSpec.DoubleValue FEAR_LEVEL;
+    public static final ForgeConfigSpec.BooleanValue AMBUSHES;
+    public static final ForgeConfigSpec.BooleanValue DARKNESS_LEARNS;
     public static final ForgeConfigSpec.IntValue TENSION_THRESHOLD;
     public static final ForgeConfigSpec.IntValue FEAR_COOLDOWN_SECONDS;
     public static final ForgeConfigSpec.IntValue WAVE_INTERVAL_SECONDS;
@@ -138,6 +140,8 @@ public final class Config {
         b.pop();
 
         b.push("fear");
+        AMBUSHES = b.comment("Ambushes in caves and ruins beyond the safe zone (always with a warning).").define("ambushes", true);
+        DARKNESS_LEARNS = b.comment("The Darkness adapts to repeated habits (and forgets when they change).").define("darknessLearns", true);
         FEAR_LEVEL = b.comment("Fear multiplier. 0 turns the fear director off, 1 is normal, 2 is twice as often.")
                 .defineInRange("fearLevel", 1.0, 0.0, 5.0);
         TENSION_THRESHOLD = b.comment("Tension needed for an encounter (grows ~1 per second near the edge of the light).")

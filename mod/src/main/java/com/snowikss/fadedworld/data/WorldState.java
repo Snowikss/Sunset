@@ -45,6 +45,9 @@ public class WorldState extends SavedData {
     public boolean keyGuardSpawned;
     /** Forge loads by block position: dark shards, embers, light shards, hammer strikes. */
     public final Map<Long, int[]> forgeLoads = new HashMap<>();
+    /** The Darkness learns: habit counters of the Keepers and the answers it has found. */
+    public final Map<String, Double> habits = new HashMap<>();
+    public final java.util.Set<String> adapted = new java.util.HashSet<>();
     public final it.unimi.dsi.fastutil.ints.IntOpenHashSet builtRuins = new it.unimi.dsi.fastutil.ints.IntOpenHashSet();
     public final Map<UUID, PlayerRecord> players = new LinkedHashMap<>();
     /** How many times each item was given outside of tasks in this stage (Core hunger). */
@@ -90,6 +93,10 @@ public class WorldState extends SavedData {
         CompoundTag fl = new CompoundTag();
         forgeLoads.forEach((k, v) -> fl.putIntArray(Long.toString(k), v));
         t.put("forges", fl);
+        CompoundTag hb = new CompoundTag();
+        habits.forEach(hb::putDouble);
+        t.put("habits", hb);
+        t.putString("adapted", String.join(",", adapted));
         t.putIntArray("ruins", builtRuins.toIntArray());
         ListTag ps = new ListTag();
         for (PlayerRecord r : players.values()) ps.add(r.save());
@@ -129,6 +136,9 @@ public class WorldState extends SavedData {
         if (t.contains("keySite")) s.keySite = NbtUtils.readBlockPos(t.getCompound("keySite"));
         s.keySiteBuilt = t.getBoolean("keySiteBuilt");
         s.keyGuardSpawned = t.getBoolean("keyGuard");
+        CompoundTag hb = t.getCompound("habits");
+        for (String k : hb.getAllKeys()) s.habits.put(k, hb.getDouble(k));
+        for (String a : t.getString("adapted").split(",")) if (!a.isEmpty()) s.adapted.add(a);
         CompoundTag fl = t.getCompound("forges");
         for (String k : fl.getAllKeys()) {
             int[] v = fl.getIntArray(k);

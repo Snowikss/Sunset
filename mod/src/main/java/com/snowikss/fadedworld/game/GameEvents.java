@@ -44,6 +44,7 @@ public final class GameEvents {
         DarknessGrowth.clear();
         Rescue.clear();
         Companions.clear();
+        Ambushes.clear();
     }
 
     /** A fallen player cannot be hurt and cannot hit. */
@@ -182,6 +183,7 @@ public final class GameEvents {
         if (e.getEntity().level().isClientSide) return;
         if (e.getEntity() instanceof DarkMonster && e.getSource().getEntity() instanceof ServerPlayer killer) {
             Companions.onShadowKill(killer, LightItems.holdingDarkBlade(killer));
+            if (LightItems.holdingDarkBlade(killer)) DarknessMind.add(WorldState.get(killer.server), "blade", 6);
         }
         if (e.getEntity() instanceof ServerPlayer sp) {
             if (Rescue.onDeath(sp, e.getSource())) e.setCanceled(true);
