@@ -110,5 +110,9 @@ public final class ModBlocks {
     public static final RegistryObject<com.snowikss.fadedworld.game.MachineBlock> ECHO_RESONATOR = BLOCKS.register("echo_resonator", () -> new com.snowikss.fadedworld.game.MachineBlock(
             com.snowikss.fadedworld.game.Machines.ECHO, BlockBehaviour.Properties.of().sound(SoundType.SCULK_SENSOR).mapColor(MapColor.COLOR_CYAN).strength(3.0F).noOcclusion().lightLevel(s -> 4)));
 
+    public static final RegistryObject<com.snowikss.fadedworld.game.WarmNestBlock> WARM_NEST = BLOCKS.register("warm_nest", () -> new com.snowikss.fadedworld.game.WarmNestBlock(
+            BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(0.6F).sound(SoundType.WOOD).noOcclusion()
+                    .lightLevel(s -> s.getValue(com.snowikss.fadedworld.game.WarmNestBlock.LIT) ? 9 : 0)));
+
     private ModBlocks() {}
 }

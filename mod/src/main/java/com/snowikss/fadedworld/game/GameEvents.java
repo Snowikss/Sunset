@@ -51,6 +51,7 @@ public final class GameEvents {
         Citadels.clear();
         FalseLights.clear();
         CoreRecipes.clear();
+        Settlers.clear();
     }
 
     /** A fallen player cannot be hurt and cannot hit. */
@@ -71,6 +72,7 @@ public final class GameEvents {
         Companions.tick(e.getServer());
         DarknessWorldgen.tick(e.getServer());
         NightEvents.tick(e.getServer());
+        Settlers.tick(e.getServer());
     }
 
     @SubscribeEvent
@@ -87,6 +89,7 @@ public final class GameEvents {
             Rays.sync(sp, false);
             NightEvents.onLogin(sp);
             Machines.onLogin(sp);
+            Settlers.onLogin(sp);
         }
     }
 
@@ -97,6 +100,7 @@ public final class GameEvents {
             Rescue.forget(sp.getUUID());
             Companions.onLogout(sp);
             NightEvents.onLogout(sp);
+            Settlers.onLogout(sp);
         }
     }
 
@@ -108,6 +112,11 @@ public final class GameEvents {
     @SubscribeEvent
     public static void commands(RegisterCommandsEvent e) {
         CoreCommand.register(e.getDispatcher());
+    }
+
+    @SubscribeEvent
+    public static void chat(net.minecraftforge.event.ServerChatEvent e) {
+        if (Settlers.onChat(e.getPlayer(), e.getRawText())) e.setCanceled(true);
     }
 
     /** Before the scene nothing hostile spawns; afterwards the lit circle is safe from natural spawns. */

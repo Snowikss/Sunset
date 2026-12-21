@@ -142,6 +142,9 @@ public final class CoreCommand {
                             BlockPos p = com.snowikss.fadedworld.game.Citadels.forceBuild(server.overworld(), WorldState.get(server), IntegerArgumentType.getInteger(c, "i"));
                             return ok(c, p == null ? "Citadel not built" : "Citadel at " + p.getX() + " " + p.getY() + " " + p.getZ());
                         })))
+                        .then(Commands.literal("life")
+                                .executes(c -> ok(c, com.snowikss.fadedworld.game.Settlers.testReport(c.getSource().getServer(), WorldState.get(c.getSource().getServer()))))
+                                .then(Commands.literal("wake").executes(c -> ok(c, com.snowikss.fadedworld.game.Settlers.testWake(c.getSource().getServer(), WorldState.get(c.getSource().getServer()))))))
                         .then(Commands.literal("keysite").executes(c -> {
                             MinecraftServer server = c.getSource().getServer();
                             WorldState s = WorldState.get(server);
@@ -257,6 +260,7 @@ public final class CoreCommand {
                             s.citadels = new net.minecraft.nbt.CompoundTag();
                             s.machines = new net.minecraft.nbt.CompoundTag();
                             com.snowikss.fadedworld.game.Citadels.clear();
+                            com.snowikss.fadedworld.game.Settlers.reset(server.overworld(), s);
                             for (PlayerRecord r : s.players.values()) {
                                 r.ready = false;
                                 r.heardIntro = false;

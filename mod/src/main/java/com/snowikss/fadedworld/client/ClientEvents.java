@@ -49,6 +49,8 @@ public final class ClientEvents {
 
         @SubscribeEvent
         public static void layers(EntityRenderersEvent.RegisterLayerDefinitions e) {
+            e.registerLayerDefinition(com.snowikss.fadedworld.client.model.WarmlingModel.LAYER, com.snowikss.fadedworld.client.model.WarmlingModel::createBodyLayer);
+            e.registerLayerDefinition(com.snowikss.fadedworld.client.model.AshBirdModel.LAYER, com.snowikss.fadedworld.client.model.AshBirdModel::createBodyLayer);
             e.registerLayerDefinition(WhispererModel.LAYER, WhispererModel::createBodyLayer);
             for (MachineModel.Kind k : MachineModel.Kind.values()) e.registerLayerDefinition(k.layer, k.mesh);
             e.registerLayerDefinition(EchoModel.LAYER, EchoModel::createBodyLayer);
@@ -59,6 +61,8 @@ public final class ClientEvents {
         public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
             e.registerBlockEntityRenderer(ModBlockEntities.CORE.get(), CoreRenderer::new);
             e.registerBlockEntityRenderer(ModBlockEntities.MACHINE.get(), MachineRenderer::new);
+            e.registerEntityRenderer(ModEntities.WARMLING.get(), com.snowikss.fadedworld.client.model.WarmlingRenderer::new);
+            e.registerEntityRenderer(ModEntities.ASH_BIRD.get(), com.snowikss.fadedworld.client.model.WarmlingRenderer.Bird::new);
             e.registerEntityRenderer(ModEntities.WHISPERER.get(), DarkMobRenderers.Whisperer::new);
             e.registerEntityRenderer(ModEntities.WEEPER.get(), DarkMobRenderers.Weeper::new);
             e.registerEntityRenderer(ModEntities.EMBER_WISP.get(), DarkMobRenderers.Wisp::new);

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Draws previews of the Core and the mobs from the mod's own model classes, without the game.
 # Usage: tools/preview/run.sh <output folder> core,whisperer,weeper
-# Warning: "guardian", "echo" and "wisp" are spoilers.
+# Warning: "guardian", "echo", "wisp", "folk" and "nest" are spoilers.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 work=${TMPDIR:-/tmp}/fadedworld-preview; mkdir -p "$work/classes"

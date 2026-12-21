@@ -47,6 +47,7 @@ public final class Config {
     public static final ForgeConfigSpec.BooleanValue NIGHT_EVENTS;
     public static final ForgeConfigSpec.BooleanValue CITADELS;
     public static final ForgeConfigSpec.BooleanValue FALSE_LIGHTS;
+    public static final ForgeConfigSpec.BooleanValue CORE_LIFE;
     public static final ForgeConfigSpec.IntValue TENSION_THRESHOLD;
     public static final ForgeConfigSpec.IntValue FEAR_COOLDOWN_SECONDS;
     public static final ForgeConfigSpec.IntValue WAVE_INTERVAL_SECONDS;
@@ -156,6 +157,10 @@ public final class Config {
                 .defineInRange("cooldownSeconds", 420, 0, 100000);
         WAVE_INTERVAL_SECONDS = b.comment("During an ignition, a shadow wave comes this often (while someone is online).")
                 .defineInRange("waveIntervalSeconds", 120, 10, 100000);
+        b.pop();
+
+        b.push("life");
+        CORE_LIFE = b.comment("The growing Core brings life back around it. Only for company, does not change the balance.").define("coreLife", true);
         b.pop();
 
         SPEC = b.build();

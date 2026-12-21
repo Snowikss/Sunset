@@ -62,6 +62,10 @@ public final class NightEvents {
     private static final List<Integer> RIFT_PROGRESS = new ArrayList<>();
     private static int splitLeft, splitAge;
 
+    public static boolean isActive() {
+        return active != Kind.NONE;
+    }
+
     public static boolean isNight(ServerLevel level) {
         long t = level.getDayTime() % 24000;
         return t >= 13000 && t < 23000;

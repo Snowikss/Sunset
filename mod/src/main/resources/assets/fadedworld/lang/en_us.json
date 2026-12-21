@@ -58,5 +58,8 @@
   "block.fadedworld.star_collector": "Звёздный сборщик",
   "block.fadedworld.echo_resonator": "Эхо-резонатор",
   "key.fadedworld.book": "Книга Хранителя",
-  "key.fadedworld.hud": "Показать/скрыть HUD"
+  "key.fadedworld.hud": "Показать/скрыть HUD",
+  "block.fadedworld.warm_nest": "Tiny House",
+  "entity.fadedworld.warmling": "Warmling",
+  "entity.fadedworld.ash_bird": "Ash Bird"
 }

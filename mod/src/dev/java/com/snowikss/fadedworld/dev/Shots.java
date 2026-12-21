@@ -85,6 +85,28 @@ public final class Shots {
         SHOTS.add(new Shot("whisperer", 40, (l, p, c) -> mob(l, p, c, ModEntities.WHISPERER.get())));
         SHOTS.add(new Shot("echo", 40, (l, p, c) -> mob(l, p, c, ModEntities.SHADOW_ECHO.get())));
         SHOTS.add(new Shot("wisp", 40, (l, p, c) -> mob(l, p, c, ModEntities.EMBER_WISP.get())));
+        SHOTS.add(new Shot("life", 60, (l, p, c) -> {
+            mob(l, p, c, ModEntities.WARMLING.get()).discard();
+            l.setDayTime(12600);
+            for (int i = 0; i < 8; i++) {
+                var w = ModEntities.WARMLING.get().create(l);
+                w.setNoAi(true);
+                w.setKind(i);
+                w.setMood(i % 5, 100000);
+                w.moveTo(c.getX() - 1.6 + (i % 4) * 1.35, c.getY(), c.getZ() + 5.4 - (i / 4) * 1.5, 0, 0);
+                w.setYBodyRot(0);
+                w.setYHeadRot(0);
+                if (i == 1) w.setSpeech("Этот пахнет вторником.", 100000);
+                l.addFreshEntity(w);
+            }
+            for (int i = 0; i < 3; i++) l.setBlock(c.offset(i * 2 - 2, 0, 2), ModBlocks.WARM_NEST.get().defaultBlockState()
+                    .setValue(com.snowikss.fadedworld.game.WarmNestBlock.STEP, i).setValue(com.snowikss.fadedworld.game.WarmNestBlock.LIT, i == 2)
+                    .setValue(com.snowikss.fadedworld.game.WarmNestBlock.FACING, net.minecraft.core.Direction.SOUTH), 3);
+            var b = ModEntities.ASH_BIRD.get().create(l);
+            b.moveTo(c.getX() + 1.9, c.getY(), c.getZ() + 6.6, 30, 0);
+            l.addFreshEntity(b);
+            p.connection.teleport(c.getX() + 0.5, c.getY() + 0.4, c.getZ() + 10.2, 180, 8);
+        }));
         SHOTS.add(new Shot("guardian", 40, (l, p, c) -> {
             if (mob(l, p, c, ModEntities.WEEPER.get()) instanceof WeeperEntity w) w.setGuardian(true);
         }));

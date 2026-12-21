@@ -316,6 +316,38 @@ public class Preview {
         return end();
     }
 
+    static void warmling(int kind, int mood, double x, double z, double yaw, float age, float walk) throws Exception {
+        WarmlingModel m = new WarmlingModel(WarmlingModel.createBodyLayer().bakeRoot());
+        Warmling e = new Warmling(); e.kind = kind; e.mood = mood;
+        m.setupAnim(e, age * .6F, walk, age, 0, 0);
+        entity(m.root(), "warmling", 128, 64, x, 0, z, yaw, 1, false);
+    }
+
+    static void bird(boolean aloft, double x, double y, double z, double yaw, float age) throws Exception {
+        AshBirdModel m = new AshBirdModel(AshBirdModel.createBodyLayer().bakeRoot());
+        AshBird e = new AshBird(); e.aloft = aloft;
+        m.setupAnim(e, 0, 0, age, 0, 0);
+        entity(m.root(), "ash_bird", 32, 32, x, y, z, yaw, 1, false);
+    }
+
+    static BufferedImage folkShot(int first, double turn) throws Exception {
+        begin(1300, 420, new double[]{0, 1.1, 4.2}, new double[]{0, .5, 0}, 26, 0x1B1822);
+        ambient = .85F; lamp = new double[]{0, 2, 2.4, .5};
+        ground("gloom_grass_top", 0, 0, 4);
+        for (int i = 0; i < 4; i++) warmling(first + i, turn == 0 ? 0 : i + 1, -2 + i * 1.15, 0, turn + i * 8, 50 + i * 9, 0);
+        bird(false, 2.35, 0, .3, 50, 10);
+        bird(true, 2.3, .9, 0, 40, 4);
+        return end();
+    }
+
+    static BufferedImage nestShot(double x, double z) throws Exception {
+        begin(520, 420, new double[]{x, 1.4, z}, new double[]{0, .45, 0}, 32, 0x1B1822);
+        ambient = .85F; lamp = new double[]{x * .6, 2, z * .6, .5};
+        ground("gloom_grass_top", 0, 0, 4);
+        block("warm_nest_2_lit", 0, 0, 0); block("warm_nest_1", 1.3, 0, .3); block("warm_nest_0", -1.3, 0, .3);
+        return end();
+    }
+
     public static void main(String[] a) throws Exception {
         File out = new File(a[0]); out.mkdirs();
         for (String s : a[1].split(",")) {
@@ -331,6 +363,10 @@ public class Preview {
                     for (var k : MachineModel.Kind.values()) r[k.ordinal()] = machineShot(k, 460, 620);
                     yield row(r);
                 }
+                case "folk" -> folkShot(0, 0);
+                case "folk2" -> folkShot(4, 0);
+                case "folk3" -> folkShot(0, 25);
+                case "nest" -> row(nestShot(1.3, -3), nestShot(-1.6, 3));
                 case "drill" -> machineShot(MachineModel.Kind.LIGHT, 900, 1000);
                 case "wisp" -> {
                     BufferedImage[] r = new BufferedImage[4];

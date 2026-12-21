@@ -61,6 +61,8 @@ public final class ModItems {
             () -> new BuildingItem(ModBlocks.GREENHOUSE.get(), 2, 0, new Item.Properties()));
     public static final RegistryObject<Item> OBSERVATORY = ITEMS.register("observatory",
             () -> new BuildingItem(ModBlocks.OBSERVATORY.get(), 3, 0, new Item.Properties()));
+    public static final RegistryObject<Item> WARM_NEST = ITEMS.register("warm_nest",
+            () -> new BlockItem(ModBlocks.WARM_NEST.get(), new Item.Properties()));
     public static final RegistryObject<Item> LIGHT_WARDEN = ITEMS.register("light_warden",
             () -> new BlockItem(ModBlocks.LIGHT_WARDEN.get(), new Item.Properties()));
     public static final RegistryObject<Item> SIEGE_BEACON = ITEMS.register("siege_beacon",

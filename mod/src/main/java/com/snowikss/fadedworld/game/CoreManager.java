@@ -201,6 +201,7 @@ public final class CoreManager {
             FalseLights.everySecond(server, state);
             Machines.everySecond(server, state);
             CoreRecipes.everySecond(server, state);
+            Settlers.everySecond(server, state);
         }
     }
 
