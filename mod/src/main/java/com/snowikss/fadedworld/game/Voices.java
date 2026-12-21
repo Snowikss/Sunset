@@ -46,7 +46,9 @@ public final class Voices {
     }
 
     public static void sayTo(ServerPlayer p, String voice, String text, int ticks) {
-        Net.to(p, new SubtitlePacket(voice, text, ticks));
+        VoiceIndex.Recording rec = VoiceIndex.find(voice, text);
+        Net.to(p, new SubtitlePacket(voice, text, rec == null ? ticks : Math.max(ticks, rec.ticks()), rec == null ? "" : rec.id()));
+        if (rec != null) return;
         SoundEvent sound = switch (voice) {
             case "core" -> ModSounds.VOICE_CORE.get();
             case "darkness" -> ModSounds.VOICE_DARKNESS.get();

@@ -148,7 +148,7 @@ public final class Soundscape {
         public void tick() {
             age++;
             if (track.length > 0 && age > track.length - 60 && !fading()) fadeOut(60);
-            float duck = Minecraft.getInstance().screen instanceof RaysScreen ? 0.35F : 1;
+            float duck = Minecraft.getInstance().screen instanceof RaysScreen ? 0.35F : VoicePlayer.speaking() ? 0.45F : 1;
             float goal = target * duck;
             if (hush > 0) volume = Math.min(volume, 0.0005F);
             else volume += Mth.clamp(goal - volume, -step, step);

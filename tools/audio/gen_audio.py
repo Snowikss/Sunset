@@ -46,6 +46,8 @@ def sounds_json():
         out[event] = {'category': category, **({'subtitle': f'subtitles.fadedworld.{sub}'} if sub else {}), 'sounds': entries}
     for name in TRACKS:
         out[f'music.{name}'] = {'category': 'music', 'sounds': [{'name': f'fadedworld:music/{name}', 'stream': True}]}
+    for f in sorted((ASSETS / 'sounds/voice/line').glob('*.ogg')):     # recorded lines, see voice_import.py
+        out[f'voice.line.{f.stem}'] = {'category': 'voice', 'sounds': [{'name': f'fadedworld:voice/line/{f.stem}', 'stream': True}]}
     (ASSETS / 'sounds.json').write_text(json.dumps(out, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
 
 
