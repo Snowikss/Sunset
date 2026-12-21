@@ -403,6 +403,7 @@ public final class CoreManager {
         state.phase = Phase.GATHERING;
         state.phaseTicks = 0;
         state.setDirty();
+        Net.toAll(new FadePacket(0.0F, 20));     // the scene may have been skipped while the screen was dark
         sayAll(server, "morning", Map.of());
         Scheduler.later(140, () -> assignAllTasks(server, state));
     }

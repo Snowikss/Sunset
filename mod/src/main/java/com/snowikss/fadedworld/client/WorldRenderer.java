@@ -57,7 +57,7 @@ public final class WorldRenderer {
         double dCam = Math.sqrt((cp.x - cx) * (cp.x - cx) + (cp.z - cz) * (cp.z - cz));
         if (Math.abs(dCam - r) > 96) return;
         int segs = Mth.clamp((int) (r * 2.2), 48, 720);
-        float y0 = (float) cp.y - 48, y1 = (float) cp.y + 72;
+        float y0 = (float) cp.y - 48, y1 = (float) cp.y + 9;
         float[] layerAlpha = {0.18F, 0.35F, 0.55F, 0.75F, 0.9F};
         for (int layer = 0; layer < layerAlpha.length; layer++) {
             double rr = r + layer * 1.4;
@@ -72,10 +72,21 @@ public final class WorldRenderer {
                 float rC = 0.03F, gC = 0.02F, bC = 0.05F + 0.03F * Mth.sin(time * 0.03F + i);
                 vc.vertex(m, (float) x0, y0, (float) z0).color(rC, gC, bC, a).endVertex();
                 vc.vertex(m, (float) x1, y0, (float) z1).color(rC, gC, bC, a).endVertex();
-                vc.vertex(m, (float) x1, y1, (float) z1).color(rC, gC, bC, a * 0.6F).endVertex();
-                vc.vertex(m, (float) x0, y1, (float) z0).color(rC, gC, bC, a * 0.6F).endVertex();
+                vc.vertex(m, (float) x1, y1, (float) z1).color(rC, gC, bC, a * 0.85F).endVertex();
+                vc.vertex(m, (float) x0, y1, (float) z0).color(rC, gC, bC, a * 0.85F).endVertex();
+                // Above eye level it thins out into tongues of dark flame: the sky over the light stays open.
+                float t0 = y1 + tongue(i, segs, layer, time), t1 = y1 + tongue(i + 1, segs, layer, time);
+                vc.vertex(m, (float) x0, y1, (float) z0).color(rC, gC, bC, a * 0.85F).endVertex();
+                vc.vertex(m, (float) x1, y1, (float) z1).color(rC, gC, bC, a * 0.85F).endVertex();
+                vc.vertex(m, (float) x1, t1, (float) z1).color(rC, gC, bC, 0F).endVertex();
+                vc.vertex(m, (float) x0, t0, (float) z0).color(rC, gC, bC, 0F).endVertex();
             }
         }
+    }
+
+    private static float tongue(int i, int segs, int layer, float time) {
+        float a = (i % segs) * Mth.TWO_PI / segs;
+        return 20 + layer * 2 + 7 * Mth.sin(a * 9 + time * 0.021F + layer) + 5 * Mth.sin(a * 23 - time * 0.034F + layer * 2);
     }
 
     /** A thin glowing thread between partners standing within 16 blocks. */

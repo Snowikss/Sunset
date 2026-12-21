@@ -74,6 +74,7 @@ if join; then
   send "gamerule doDaylightCycle false"
   send "core admin start" 40
   send "core admin morning" 12
+  send "time set 5000"
   send "core admin points 100000"
   send "core admin ignite" 4
   AT=$(grep -oE "Placed the Core at .*" server/server.out | grep -oE -- "-?[0-9]+" | head -3 | tr '\n' ' ')
@@ -87,6 +88,9 @@ if join; then
   shot shaders_finish
   send "execute in minecraft:overworld run tp Keeper $((X + 1)) $((Y + 2)) $((Z + 60)) 180 -4" 25
   shot shaders_outside
+  send "execute in minecraft:overworld run tp Keeper $((X + 1)) $((Y + 26)) $((Z + 6)) 200 24"
+  send "time set 1500" 20
+  shot shaders_above
   leave
   sed -i 's/^enableShaders=.*/enableShaders=false/' game/config/oculus.properties
   send "time set 6000"
@@ -104,7 +108,7 @@ fi
 send "stop"
 wait_for 'All dimensions are saved' server/server.out 60 || true
 echo "=== shader settings"; cat game/config/oculus.properties
-echo "=== configs written by the mods"; ls game/config; head -40 game/config/*ryoamic* 2>/dev/null
+echo "=== configs written by the mods"; ls game/config; grep -n "mode" game/config/*ryoamic* 2>/dev/null
 echo "=== errors"
 grep -E "ERROR|FATAL|Exception|Caused by" game/client.out | sort | uniq -c | sort -rn | head -60
 ls game/crash-reports 2>/dev/null && { tail -n +1 game/crash-reports/* | head -120; FAIL=1; }

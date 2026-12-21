@@ -99,7 +99,7 @@ public final class SkyFx {
                 float wave = Mth.sin(f * 9 + time * 0.007F + k * 2) * 0.10F + Mth.sin(f * 21 - time * 0.011F) * 0.035F;
                 float dist = 50 + k * 4;
                 float x = Mth.cos(a + wave) * dist, z = Mth.sin(a + wave) * dist;
-                float y = 24 + k * 5 + Mth.sin(f * 5 + time * 0.004F + k) * 4;
+                float y = 32 + k * 5 + Mth.sin(f * 5 + time * 0.004F + k) * 4;
                 float h = 11 + 5 * Mth.sin(f * 13 + time * 0.013F + k * 3);
                 float al = Mth.sin(f * Mth.PI) * (0.55F + 0.45F * Mth.sin(f * 34 + time * 0.03F + k)) * power * 0.34F;
                 float warm = 0.5F + 0.5F * Mth.sin(f * 4 + k * 1.7F + time * 0.002F);
