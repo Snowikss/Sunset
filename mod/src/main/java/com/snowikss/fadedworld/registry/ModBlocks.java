@@ -9,6 +9,7 @@ import com.snowikss.fadedworld.game.DistillerBlock;
 import com.snowikss.fadedworld.game.HearthBlock;
 import com.snowikss.fadedworld.game.EmberForgeBlock;
 import com.snowikss.fadedworld.game.WatchtowerBlock;
+import com.snowikss.fadedworld.game.CleansingWorkshopBlock;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.level.block.DropExperienceBlock;
 import net.minecraft.world.level.block.Block;
@@ -69,6 +70,9 @@ public final class ModBlocks {
 
     public static final RegistryObject<WatchtowerBlock> WATCHTOWER = BLOCKS.register("watchtower", () -> new WatchtowerBlock(
             BlockBehaviour.Properties.copy(Blocks.STONE_BRICKS).mapColor(MapColor.STONE).lightLevel(s -> 12)));
+
+    public static final RegistryObject<CleansingWorkshopBlock> CLEANSING_WORKSHOP = BLOCKS.register("cleansing_workshop", () -> new CleansingWorkshopBlock(
+            BlockBehaviour.Properties.copy(Blocks.STONE_BRICKS).mapColor(MapColor.QUARTZ).lightLevel(s -> 9)));
 
     private ModBlocks() {}
 }

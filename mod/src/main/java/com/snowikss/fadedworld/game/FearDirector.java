@@ -60,6 +60,7 @@ public final class FearDirector {
                 if (LightItems.holdingDarkLantern(p)) gain *= 0.5;
                 if (LightItems.holdingDarkBlade(p)) gain *= 1.4;
                 if (edge < 0) gain *= 2.0; // outside the wall on an expedition
+                if (Rays.has(state.players.get(id), "s1")) gain *= 0.7;
                 t += gain * fear;
             } else {
                 t = Math.max(0, t - 0.3);

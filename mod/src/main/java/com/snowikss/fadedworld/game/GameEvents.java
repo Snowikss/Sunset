@@ -117,10 +117,33 @@ public final class GameEvents {
 
     @SubscribeEvent
     public static void hurt(LivingHurtEvent e) {
-        if (e.getEntity() instanceof DarkMonster && e.getSource().getEntity() instanceof Player p) {
-            float mult = Relics.damageBonus(p);
-            if (LightItems.holdingDarkBlade(p)) mult *= 1.75F;
+        if (e.getSource().getEntity() instanceof Player p && !p.level().isClientSide) {
+            float mult = Distortion.toolFactor(p);
+            if (e.getEntity() instanceof DarkMonster) {
+                mult *= Relics.damageBonus(p);
+                if (Rays.has(p, "l3")) mult *= 1.2F;
+                if (LightItems.holdingDarkBlade(p)) mult *= Rays.has(p, "s3") ? 2.2F : 1.75F;
+            }
             e.setAmount(e.getAmount() * mult);
+        }
+        if (e.getEntity() instanceof ServerPlayer victim) {
+            float mult = Distortion.armorFactor(victim);
+            if (e.getSource().getEntity() instanceof DarkMonster && Rays.has(victim, "s4")) mult *= 0.8F;
+            e.setAmount(e.getAmount() * mult);
+        }
+    }
+
+    @SubscribeEvent
+    public static void breakSpeed(net.minecraftforge.event.entity.player.PlayerEvent.BreakSpeed e) {
+        float f = Distortion.get(e.getEntity().getMainHandItem());
+        if (f > 0) e.setNewSpeed(e.getNewSpeed() * (1F - f / 100F * 0.5F));
+    }
+
+    @SubscribeEvent
+    public static void tooltip(net.minecraftforge.event.entity.player.ItemTooltipEvent e) {
+        float f = Distortion.get(e.getItemStack());
+        if (f >= 0.5F) {
+            e.getToolTip().add(Component.literal("Искажение: " + Math.round(f) + "%").withStyle(ChatFormatting.DARK_PURPLE));
         }
     }
 
@@ -129,7 +152,7 @@ public final class GameEvents {
         if (e.getEntity().level().isClientSide) return;
         if (e.getEntity() instanceof ServerPlayer sp) {
             if (Rescue.onDeath(sp, e.getSource())) e.setCanceled(true);
-        } else if (e.getSource().getEntity() instanceof ServerPlayer killer && LightItems.holdingDarkBlade(killer)) {
+        } else if (e.getSource().getEntity() instanceof ServerPlayer killer && LightItems.holdingDarkBlade(killer) && !Rays.has(killer, "s3")) {
             WorldState state = WorldState.get(killer.server);
             PlayerRecord r = state.player(killer.getUUID());
             r.concern = Math.min(100, r.concern + 3);

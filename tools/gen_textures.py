@@ -304,3 +304,19 @@ for y in range(32):
     for x in range(32):
         if math.hypot(x - 15.5, y - 15.5) < 6: px[x, y] = (220, 180, 60, 255)
 save(t_top, 'block', 'watchtower_top.png')
+
+# ---- Step 5: Cleansing Workshop -------------------------------------------------
+c_side = noisy(32, (196, 192, 186), 10, seed=90); px = c_side.load()
+for y in range(32):
+    for x in range(32):
+        if y in (0, 31) or x in (0, 31): px[x, y] = (150, 146, 140, 255)
+for y in range(8, 22):
+    for x in range(8, 24):
+        px[x, y] = (120, 190, 230, 255) if (x + y) % 5 else (230, 250, 255, 255)
+save(c_side, 'block', 'cleansing_workshop_side.png')
+c_top = noisy(32, (180, 176, 170), 8, seed=91); px = c_top.load()
+for y in range(32):
+    for x in range(32):
+        d = math.hypot(x - 15.5, y - 15.5)
+        if d < 9: px[x, y] = (clamp(90 + d * 8), clamp(170 + d * 5), 230, 255)
+save(c_top, 'block', 'cleansing_workshop_top.png')

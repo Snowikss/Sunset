@@ -76,7 +76,7 @@ public final class LightItems {
         ItemStack s = p.getMainHandItem().is(ModItems.DARK_LANTERN.get()) ? p.getMainHandItem()
                 : p.getOffhandItem().is(ModItems.DARK_LANTERN.get()) ? p.getOffhandItem() : ItemStack.EMPTY;
         if (s.isEmpty() || s.getDamageValue() >= s.getMaxDamage() - 1) return false;
-        if (outside && p.tickCount % 20 < 4) {
+        if (outside && p.tickCount % 20 < 4 && !(Rays.has(p, "s2") && (p.tickCount / 20) % 2 == 1)) {
             s.setDamageValue(s.getDamageValue() + 1);
             if (s.getDamageValue() >= s.getMaxDamage() - 1) {
                 p.displayClientMessage(Component.literal("Фонарь Тьмы выдохся.").withStyle(ChatFormatting.DARK_PURPLE), true);

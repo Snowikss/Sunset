@@ -101,7 +101,7 @@ public final class Rescue {
                 if (o != p && o.isShiftKeyDown() && !isFallen(o.getUUID()) && o.distanceToSqr(p) < 2.5 * 2.5) helper = o;
             }
             if (helper != null) {
-                f.progress++;
+                f.progress += Rays.has(helper, "k2") ? 2 : 1;
                 if (f.progress % 10 == 0) {
                     helper.displayClientMessage(Component.literal("Поднимаешь... " + (f.progress * 100 / RESCUE_TICKS) + "%").withStyle(ChatFormatting.YELLOW), true);
                 }

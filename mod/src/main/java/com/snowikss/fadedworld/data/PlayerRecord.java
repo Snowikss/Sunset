@@ -40,6 +40,10 @@ public class PlayerRecord {
 
     /** Personal whispers, so they can be reread. */
     public List<String> whispers = new ArrayList<>();
+    /** «Лучи» skill tree: unspent points, chosen class (branch) and unlocked nodes. */
+    public int rays;
+    public String rayClass = "";
+    public java.util.Set<String> rayNodes = new java.util.LinkedHashSet<>();
 
     public PlayerRecord(UUID id) {
         this.id = id;
@@ -80,6 +84,9 @@ public class PlayerRecord {
         ListTag w = new ListTag();
         for (String s : whispers) w.add(StringTag.valueOf(s));
         t.put("whispers", w);
+        t.putInt("rays", rays);
+        t.putString("rayClass", rayClass);
+        t.putString("rayNodes", String.join(",", rayNodes));
         return t;
     }
 
@@ -103,6 +110,9 @@ public class PlayerRecord {
         for (String k : snap.getAllKeys()) r.statSnapshot.put(k, snap.getInt(k));
         ListTag w = t.getList("whispers", Tag.TAG_STRING);
         for (int i = 0; i < w.size(); i++) r.whispers.add(w.getString(i));
+        r.rays = t.getInt("rays");
+        r.rayClass = t.getString("rayClass");
+        for (String n : t.getString("rayNodes").split(",")) if (!n.isEmpty()) r.rayNodes.add(n);
         return r;
     }
 }

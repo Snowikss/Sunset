@@ -31,6 +31,8 @@ send "core top"
 send "core admin ruins" 5
 send "core admin keysite" 5
 send "core admin keys 1" 2
+send "core admin rays 3" 2
+send "core admin raysreset" 2
 send "stop"
 wait_for 'All dimensions are saved' 120 || true
 sleep 5
@@ -45,6 +47,7 @@ if ! grep -q "Placed the Core" server.out && ! grep -q "Ядро · фаза" se
 fi
 grep -q "Loaded .* voice line groups" server.out || { echo "=== voice lines not loaded"; FAIL=1; }
 grep -q "Разжигание завершено" server.out || { echo "=== console commands did not run"; FAIL=1; }
+grep -q "Лучей выдано" server.out || { echo "=== rays command failed"; FAIL=1; }
 grep -q "Built Key site" server.out || { echo "=== key site was not built"; FAIL=1; }
 grep -q "фаза: GATHERING" server.out || { echo "=== chapter did not reach the tasks phase"; FAIL=1; }
 exit $FAIL

@@ -187,6 +187,8 @@ public final class CoreManager {
         coreParticles(level, state);
         if (state.phase.ordinal() >= Phase.FIRST_EVENING.ordinal()) LightItems.everySecond(server, state);
         Relics.everySecond(server, state);
+        Rays.everySecond(server, state);
+        if (state.phase.ordinal() >= Phase.GATHERING.ordinal()) Distortion.everySecond(server, state);
         if (state.phase.ordinal() >= Phase.GATHERING.ordinal()) {
             CoreKeys.everySecond(server, state, level);
             FearDirector.everySecond(server, state);
@@ -603,6 +605,7 @@ public final class CoreManager {
             addPoints(server, state, r, n * valueOf(r.taskKey), false);
             if (r.taskComplete()) {
                 r.tasksDone++;
+                Rays.give(server, r, Rays.RAYS_PER_TASK, "задание выполнено");
                 Voices.say(server, Lines.INSTANCE.pick("task.done"), List.of(p), Map.of("name", r.name));
             } else {
                 feedback(p, state, "Задание: " + r.taskDelivered + "/" + r.taskAmount);
@@ -617,7 +620,7 @@ public final class CoreManager {
                 if (o == r || !o.hasTask() || o.taskComplete()) continue;
                 TaskPool.Entry e = TaskPool.byKey(o.taskKey);
                 if (e == null || !e.matches(stack)) continue;
-                double mult = Config.COVER_MULTIPLIER.get();
+                double mult = Rays.has(r, "k4") ? Math.min(1.2, Config.COVER_MULTIPLIER.get()) : Config.COVER_MULTIPLIER.get();
                 int units = Math.min(o.taskRemaining(), (int) Math.floor(stack.getCount() / mult));
                 if (units <= 0) {
                     feedback(p, state, "Чтобы покрыть задание " + o.name + ", нужно минимум " + (int) Math.ceil(mult) + " шт.");
@@ -652,7 +655,8 @@ public final class CoreManager {
             return;
         }
         int repeats = state.hunger.getOrDefault(e.key(), 0);
-        double per = e.value() * Math.max(0.1, Math.pow(1.0 - Config.HUNGER_PER_REPEAT.get(), repeats));
+        double hungerStep = Config.HUNGER_PER_REPEAT.get() * (Rays.has(r, "k1") ? 0.5 : 1.0);
+        double per = e.value() * Math.max(0.1, Math.pow(1.0 - hungerStep, repeats));
         int n = Math.min(stack.getCount(), Math.max(1, (int) Math.ceil(room / per)));
         stack.shrink(n);
         double pts = Math.min(room, n * per);
@@ -667,6 +671,7 @@ public final class CoreManager {
     private static void addPoints(MinecraftServer server, WorldState state, PlayerRecord r, double pts, boolean countsToCap) {
         Long until = RETURN_BONUS.get(r.id);
         if (until != null && until > System.currentTimeMillis()) pts *= Config.RETURN_BONUS.get();
+        if (Rays.has(r, "l1")) pts *= 1.1;
         state.stagePoints += pts;
         r.totalContributed += pts;
         if (countsToCap) r.stageContributed += pts;
@@ -815,6 +820,7 @@ public final class CoreManager {
         state.stagePoints = 0;
         state.firstSealMillis = 0;
         state.hunger.clear();
+        for (PlayerRecord r : activePlayers(server, state)) Rays.give(server, r, Rays.RAYS_PER_IGNITION, "разжигание");
         for (PlayerRecord r : state.players.values()) {
             r.sealed = false;
             r.stageContributed = 0;

@@ -97,6 +97,19 @@ public final class CoreCommand {
                             Relics.take(c.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(c, "i"));
                             return 1;
                         }))))
+                .then(Commands.literal("rays")
+                        .executes(c -> {
+                            com.snowikss.fadedworld.game.Rays.show(c.getSource().getPlayerOrException());
+                            return 1;
+                        })
+                        .then(Commands.literal("class").then(Commands.argument("b", StringArgumentType.word()).executes(c -> {
+                            com.snowikss.fadedworld.game.Rays.chooseClass(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "b"));
+                            return 1;
+                        })))
+                        .then(Commands.literal("unlock").then(Commands.argument("id", StringArgumentType.word()).executes(c -> {
+                            com.snowikss.fadedworld.game.Rays.unlock(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "id"));
+                            return 1;
+                        }))))
                 .then(Commands.literal("key").executes(c -> {
                     ServerPlayer p = c.getSource().getPlayerOrException();
                     WorldState s = WorldState.get(p.server);
@@ -119,6 +132,21 @@ public final class CoreCommand {
                             c.getSource().sendSystemMessage(Component.literal("Ключей вставлено: " + s.keysInserted + ", нужен ещё: " + CoreKeys.keyNeeded(s)));
                             return 1;
                         })))
+                        .then(Commands.literal("rays").then(Commands.argument("n", IntegerArgumentType.integer(0, 999)).executes(c -> {
+                            WorldState s = WorldState.get(c.getSource().getServer());
+                            int n = IntegerArgumentType.getInteger(c, "n");
+                            for (PlayerRecord r : s.players.values()) r.rays += n;
+                            s.setDirty();
+                            c.getSource().sendSystemMessage(Component.literal("Лучей выдано всем: " + n));
+                            return 1;
+                        })))
+                        .then(Commands.literal("raysreset").executes(c -> {
+                            WorldState s = WorldState.get(c.getSource().getServer());
+                            for (PlayerRecord r : s.players.values()) com.snowikss.fadedworld.game.Rays.reset(r);
+                            s.setDirty();
+                            c.getSource().sendSystemMessage(Component.literal("Древо сброшено, Лучи возвращены."));
+                            return 1;
+                        }))
                         .then(Commands.literal("givekey").executes(c -> {
                             ServerPlayer p = c.getSource().getPlayerOrException();
                             p.getInventory().add(new ItemStack(ModItems.CORE_KEY.get()));
