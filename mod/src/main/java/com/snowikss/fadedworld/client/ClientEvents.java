@@ -1,10 +1,12 @@
 package com.snowikss.fadedworld.client;
 
+import com.snowikss.fadedworld.registry.ModParticles;
 import com.snowikss.fadedworld.FadedWorld;
 import com.snowikss.fadedworld.client.model.WeeperModel;
 import com.snowikss.fadedworld.client.model.WhispererModel;
 import com.snowikss.fadedworld.client.model.DarkMobRenderers;
 import com.snowikss.fadedworld.registry.ModEntities;
+import com.snowikss.fadedworld.client.fx.FadeParticles;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.particles.ParticleTypes;
@@ -34,8 +36,18 @@ public final class ClientEvents {
 
         @SubscribeEvent
         public static void overlays(RegisterGuiOverlaysEvent e) {
+            e.registerBelowAll("screen_fx", (gui, g, pt, w, h) -> com.snowikss.fadedworld.client.fx.ScreenFx.draw(g, pt, w, h));
             e.registerAboveAll("darkness_vignette", (gui, g, pt, w, h) -> drawVignette(g, w, h));
             e.registerAboveAll("subtitles", new SubtitleOverlay());
+        }
+
+        @SubscribeEvent
+        public static void particles(net.minecraftforge.client.event.RegisterParticleProvidersEvent e) {
+            e.registerSpriteSet(ModParticles.LIGHT_MOTE.get(), s -> new FadeParticles.Provider(s, FadeParticles.Style.LIGHT));
+            e.registerSpriteSet(ModParticles.DARK_WISP.get(), s -> new FadeParticles.Provider(s, FadeParticles.Style.DARK));
+            e.registerSpriteSet(ModParticles.FIREFLY.get(), s -> new FadeParticles.Provider(s, FadeParticles.Style.FIREFLY));
+            e.registerSpriteSet(ModParticles.LEAF.get(), s -> new FadeParticles.Provider(s, FadeParticles.Style.LEAF));
+            e.registerSpriteSet(ModParticles.MIST.get(), s -> new FadeParticles.Provider(s, FadeParticles.Style.MIST));
         }
 
         @SubscribeEvent
@@ -87,7 +99,7 @@ public final class ClientEvents {
                         ClientState.core.getZ() + 0.5 + Math.sin(a) * ClientState.safe, 0, 0.01, 0);
             }
             double edge = WorldRenderer.edgeDistance();
-            if (edge < 12) {
+            if (Math.abs(edge) < 12) {
                 var r = mc.level.random;
                 for (int i = 0; i < 3; i++) {
                     double a = Math.atan2(mc.player.getZ() - ClientState.core.getZ() - 0.5, mc.player.getX() - ClientState.core.getX() - 0.5)
@@ -125,10 +137,19 @@ public final class ClientEvents {
             if (!ClientState.hasCore) return;
             double edge = WorldRenderer.edgeDistance();
             if (edge < 8) {
-                float k = (float) Math.max(0.1, Math.min(1, (edge + 2) / 10));
-                e.setRed(e.getRed() * k);
-                e.setGreen(e.getGreen() * k);
-                e.setBlue(e.getBlue() * k + 0.02F * (1 - k));
+                float k = (float) Math.max(0, Math.min(1, (edge + 2) / 10));
+                e.setRed(e.getRed() * k + 0.045F * (1 - k));
+                e.setGreen(e.getGreen() * k + 0.028F * (1 - k));
+                e.setBlue(e.getBlue() * k + 0.085F * (1 - k));
+            } else {
+                // Inside the light mornings and evenings are warmer than they should be.
+                Minecraft mc = Minecraft.getInstance();
+                if (mc.level == null || mc.level.dimension() != net.minecraft.world.level.Level.OVERWORLD) return;
+                float day = mc.level.getTimeOfDay((float) e.getPartialTick());
+                float gold = Math.max(0, 1 - Math.abs(Math.min(Math.abs(day - 0.25F), Math.abs(day - 0.75F))) * 14) * (1 - mc.level.getRainLevel((float) e.getPartialTick()));
+                e.setRed(Math.min(1, e.getRed() + 0.10F * gold));
+                e.setGreen(Math.min(1, e.getGreen() + 0.035F * gold));
+                e.setBlue(e.getBlue() * (1 - 0.12F * gold));
             }
         }
 

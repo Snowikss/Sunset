@@ -1,5 +1,6 @@
 package com.snowikss.fadedworld.game;
 
+import com.snowikss.fadedworld.registry.ModSounds;
 import com.snowikss.fadedworld.data.PlayerRecord;
 import com.snowikss.fadedworld.data.WorldState;
 import com.snowikss.fadedworld.entity.DarkMonster;
@@ -99,7 +100,7 @@ public final class Companions {
         if (after > before && w != null) {
             ServerLevel l = p.serverLevel();
             l.sendParticles(ParticleTypes.END_ROD, w.getX(), w.getY() + 0.2, w.getZ(), 30, 0.2, 0.2, 0.2, 0.08);
-            l.playSound(null, w.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.NEUTRAL, 1.0F, 1.0F + after * 0.1F);
+            l.playSound(null, w.blockPosition(), ModSounds.WISP_GROW.get(), SoundSource.NEUTRAL, 1.0F, 0.9F + after * 0.05F);
             w.loopTicks = 60;
             if (after >= 5 && !r.wispSpoke) {
                 r.wispSpoke = true;
@@ -339,7 +340,7 @@ public final class Companions {
                 r.echoHp = 20;
                 r.echoReturnAt = Rays.has(r, "b4") ? System.currentTimeMillis() + 120_000L : 0;
                 p.serverLevel().sendParticles(ParticleTypes.LARGE_SMOKE, e.getX(), e.getY() + 1, e.getZ(), 40, 0.4, 0.9, 0.4, 0.04);
-                p.serverLevel().playSound(null, e.blockPosition(), SoundEvents.GLASS_BREAK, SoundSource.HOSTILE, 0.8F, 0.5F);
+                p.serverLevel().playSound(null, e.blockPosition(), ModSounds.ECHO_BREAK.get(), SoundSource.HOSTILE, 0.9F, 1.0F);
                 e.discard();
                 ECHOES.remove(p.getUUID());
             }

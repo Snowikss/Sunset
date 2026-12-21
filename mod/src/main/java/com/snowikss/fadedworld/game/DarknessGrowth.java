@@ -1,13 +1,13 @@
 package com.snowikss.fadedworld.game;
 
+import com.snowikss.fadedworld.registry.ModParticles;
+import com.snowikss.fadedworld.registry.ModSounds;
 import com.snowikss.fadedworld.data.WorldState;
 import com.snowikss.fadedworld.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -100,8 +100,8 @@ public final class DarknessGrowth {
         Block dark = darkFor(now);
         if (dark == null) return;
         level.setBlock(pos, dark.defaultBlockState(), 3);
-        level.sendParticles(ParticleTypes.SQUID_INK, x + 0.5, y + 1.1, z + 0.5, 6, 0.3, 0.1, 0.3, 0.01);
-        level.playSound(null, pos, SoundEvents.SCULK_BLOCK_SPREAD, SoundSource.BLOCKS, 0.6F, 0.6F);
+        level.sendParticles(ModParticles.DARK_WISP.get(), x + 0.5, y + 1.1, z + 0.5, 6, 0.3, 0.1, 0.3, 0.01);
+        level.playSound(null, pos, ModSounds.DARK_SPREAD.get(), SoundSource.BLOCKS, 0.8F, 0.9F);
     }
 
     /** Light blocks always ward 4 blocks around them; placed Light beacons ward their radius while Darkness is not stronger than them. */
@@ -141,7 +141,7 @@ public final class DarknessGrowth {
             if (level.getBlockState(r.pos) != r.clean) continue;
             if (isWarded(level, r.pos, 0)) continue;
             level.setBlock(r.pos, r.dark, 3);
-            level.sendParticles(ParticleTypes.SQUID_INK, r.pos.getX() + 0.5, r.pos.getY() + 1.1, r.pos.getZ() + 0.5, 3, 0.3, 0.1, 0.3, 0.01);
+            level.sendParticles(ModParticles.DARK_WISP.get(), r.pos.getX() + 0.5, r.pos.getY() + 1.1, r.pos.getZ() + 0.5, 3, 0.3, 0.1, 0.3, 0.01);
         }
     }
 

@@ -1,9 +1,9 @@
 package com.snowikss.fadedworld.game;
 
+import com.snowikss.fadedworld.registry.ModSounds;
 import com.snowikss.fadedworld.entity.DarkMonster;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -41,7 +41,7 @@ public class WatchtowerBlock extends Block {
         Long last = LAST_BELL.get(pos.asLong());
         if (last == null || now - last > 200) {
             LAST_BELL.put(pos.asLong(), now);
-            level.playSound(null, pos, SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 2.0F, 0.7F);
+            level.playSound(null, pos, ModSounds.BUILD_TOWER_BELL.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         }
     }
 }

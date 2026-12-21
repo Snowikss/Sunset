@@ -40,6 +40,7 @@ public final class WorldRenderer {
         ps.popPose();
 
         drawLabel(ps, buf, mc, cp);
+        drawCaption(ps, buf, mc, cp, e.getPartialTick());
         buf.endBatch();
     }
 
@@ -107,6 +108,45 @@ public final class WorldRenderer {
         for (String line : ClientState.label) {
             float x = -font.width(line) / 2F;
             font.drawInBatch(line, x, y, 0xFFFFFFFF, false, m, buf, Font.DisplayMode.SEE_THROUGH, 0x40000000, LightTexture.FULL_BRIGHT);
+            y += 10;
+        }
+        ps.popPose();
+    }
+
+    /** True while the companion's words are drawn above it, so the overlay does not repeat them. */
+    static boolean captionShown;
+
+    private static void drawCaption(PoseStack ps, MultiBufferSource.BufferSource buf, Minecraft mc, Vec3 cp, float pt) {
+        captionShown = false;
+        ClientState.Sub sub = null;
+        for (ClientState.Sub s : ClientState.SUBS) if (s.voice.equals("wisp")) sub = s;
+        if (sub == null) return;
+        com.snowikss.fadedworld.entity.EmberWisp wisp = null;
+        double best = 16 * 16;
+        for (var w : mc.level.getEntitiesOfClass(com.snowikss.fadedworld.entity.EmberWisp.class, mc.player.getBoundingBox().inflate(16))) {
+            double d = w.distanceToSqr(mc.player);
+            if (d < best) {
+                best = d;
+                wisp = w;
+            }
+        }
+        if (wisp == null) return;
+        captionShown = true;
+        float age = sub.age + pt;
+        int shown = Math.min(sub.text.length(), (int) (sub.text.length() * age / Math.max(10, sub.ticks * 0.6F)) + 1);
+        float alpha = sub.age > sub.ticks ? Math.max(0, 1 - (age - sub.ticks) / 20F) : Math.min(1, age / 6F);
+        if (alpha <= 0.05F) return;
+        Vec3 pos = wisp.getPosition(pt).add(0, 0.55, 0);
+        Font font = mc.font;
+        var lines = font.split(net.minecraft.network.chat.Component.literal(sub.text.substring(0, shown)), 130);
+        ps.pushPose();
+        ps.translate(pos.x - cp.x, pos.y - cp.y, pos.z - cp.z);
+        ps.mulPose(mc.getEntityRenderDispatcher().cameraOrientation());
+        ps.scale(-0.012F, -0.012F, 0.012F);
+        int y = -lines.size() * 10;
+        for (var line : lines) {
+            font.drawInBatch(line, -font.width(line) / 2F, y, (int) (alpha * 255) << 24 | 0xFFD79A, false, ps.last().pose(), buf, Font.DisplayMode.SEE_THROUGH,
+                    (int) (alpha * 90) << 24, LightTexture.FULL_BRIGHT);
             y += 10;
         }
         ps.popPose();

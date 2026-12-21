@@ -1,0 +1,145 @@
+package com.snowikss.fadedworld.client.fx;
+
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.particle.Particle;
+import net.minecraft.client.particle.ParticleProvider;
+import net.minecraft.client.particle.ParticleRenderType;
+import net.minecraft.client.particle.SpriteSet;
+import net.minecraft.client.particle.TextureSheetParticle;
+import net.minecraft.client.renderer.BiomeColors;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.SimpleParticleType;
+import net.minecraft.util.Mth;
+
+/** One soft drifting particle with five characters. */
+public final class FadeParticles extends TextureSheetParticle {
+    public enum Style { LIGHT, DARK, FIREFLY, LEAF, MIST }
+
+    private final Style style;
+    private final float baseSize, maxAlpha, spin, phase;
+
+    private FadeParticles(ClientLevel level, double x, double y, double z, double dx, double dy, double dz, SpriteSet sprites, Style style) {
+        super(level, x, y, z);
+        this.style = style;
+        this.xd = dx;
+        this.yd = dy;
+        this.zd = dz;
+        this.hasPhysics = style == Style.LEAF;
+        this.phase = random.nextFloat() * Mth.TWO_PI;
+        this.roll = this.oRoll = style == Style.LIGHT || style == Style.FIREFLY ? 0 : phase;
+        pickSprite(sprites);
+        switch (style) {
+            case LIGHT -> {
+                baseSize = 0.05F + random.nextFloat() * 0.07F;
+                maxAlpha = 0.95F;
+                spin = 0;
+                lifetime = 30 + random.nextInt(40);
+                friction = 0.95F;
+                float k = random.nextFloat();
+                setColor(1.0F, 0.72F + 0.2F * k, 0.32F + 0.38F * k);
+            }
+            case DARK -> {
+                baseSize = 0.25F + random.nextFloat() * 0.45F;
+                maxAlpha = 0.55F;
+                spin = (random.nextFloat() - 0.5F) * 0.06F;
+                lifetime = 40 + random.nextInt(50);
+                friction = 0.96F;
+                float k = random.nextFloat() * 0.05F;
+                setColor(0.05F + k, 0.03F + k * 0.5F, 0.09F + k * 1.6F);
+            }
+            case FIREFLY -> {
+                baseSize = 0.05F + random.nextFloat() * 0.03F;
+                maxAlpha = 1.0F;
+                spin = 0;
+                lifetime = 120 + random.nextInt(120);
+                friction = 0.98F;
+                setColor(0.78F, 1.0F, 0.38F);
+            }
+            case LEAF -> {
+                baseSize = 0.07F + random.nextFloat() * 0.05F;
+                maxAlpha = 1.0F;
+                spin = 0.05F + random.nextFloat() * 0.08F;
+                lifetime = 160 + random.nextInt(80);
+                friction = 0.97F;
+                int c = BiomeColors.getAverageFoliageColor(level, BlockPos.containing(x, y, z));
+                float k = 0.8F + random.nextFloat() * 0.25F;
+                setColor(Math.min(1, (c >> 16 & 255) / 255F * k), Math.min(1, (c >> 8 & 255) / 255F * k), Math.min(1, (c & 255) / 255F * k));
+            }
+            default -> {
+                baseSize = 1.6F + random.nextFloat() * 1.8F;
+                maxAlpha = 0.13F;
+                spin = (random.nextFloat() - 0.5F) * 0.008F;
+                lifetime = 160 + random.nextInt(120);
+                friction = 1.0F;
+                setColor(0.92F, 0.94F, 0.98F);
+            }
+        }
+        this.quadSize = baseSize;
+        this.alpha = 0;
+    }
+
+    @Override
+    public void tick() {
+        xo = x;
+        yo = y;
+        zo = z;
+        oRoll = roll;
+        if (age++ >= lifetime) {
+            remove();
+            return;
+        }
+        float t = age * 0.08F + phase;
+        switch (style) {
+            case LIGHT -> yd += 0.0006;
+            case DARK -> {
+                xd += Mth.sin(t * 1.3F) * 0.0012;
+                zd += Mth.cos(t * 1.1F) * 0.0012;
+                yd += 0.0008;
+            }
+            case FIREFLY -> {
+                xd += Mth.sin(t) * 0.0022 + (random.nextFloat() - 0.5F) * 0.002;
+                yd += Mth.cos(t * 0.7F) * 0.0012;
+                zd += Mth.cos(t * 1.2F) * 0.0022 + (random.nextFloat() - 0.5F) * 0.002;
+            }
+            case LEAF -> {
+                if (!onGround) {
+                    xd += Mth.sin(t * 1.6F) * 0.0035;
+                    zd += Mth.cos(t * 1.3F) * 0.0025;
+                    yd = Math.max(-0.045, yd - 0.003);
+                } else {
+                    xd = zd = 0;
+                }
+            }
+            default -> { }
+        }
+        move(xd, yd, zd);
+        xd *= friction;
+        zd *= friction;
+        if (style != Style.LEAF) yd *= friction;
+        if (!(style == Style.LEAF && onGround)) roll += spin;
+        float life = age / (float) lifetime;
+        float fade = Math.min(1, Math.min(life * 6, (1 - life) * 4));
+        if (style == Style.FIREFLY) fade *= Mth.clamp(0.5F + Mth.sin(t * 1.9F) * 0.9F, 0, 1);
+        if (style == Style.LIGHT) fade *= 0.8F + 0.2F * Mth.sin(t * 4);
+        alpha = maxAlpha * fade;
+        if (style == Style.DARK) quadSize = baseSize * (0.6F + life * 0.9F);
+        if (style == Style.LIGHT) quadSize = baseSize * (1 - life * 0.5F);
+    }
+
+    @Override
+    public ParticleRenderType getRenderType() {
+        return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
+    }
+
+    @Override
+    protected int getLightColor(float pt) {
+        return style == Style.LIGHT || style == Style.FIREFLY ? 0xF000F0 : super.getLightColor(pt);
+    }
+
+    public record Provider(SpriteSet sprites, Style style) implements ParticleProvider<SimpleParticleType> {
+        @Override
+        public Particle createParticle(SimpleParticleType type, ClientLevel level, double x, double y, double z, double dx, double dy, double dz) {
+            return new FadeParticles(level, x, y, z, dx, dy, dz, sprites, style);
+        }
+    }
+}

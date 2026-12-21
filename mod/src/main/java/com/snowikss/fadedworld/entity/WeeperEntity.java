@@ -7,7 +7,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -91,6 +90,9 @@ public class WeeperEntity extends DarkMonster {
         if (lit) frozenFor = Math.max(frozenFor, 10);
         if (frozenFor > 0) frozenFor--;
         boolean frozen = frozenFor > 0;
+        if (frozen && !isFrozen()) {
+            level().playSound(null, blockPosition(), ModSounds.WEEPER_FREEZE.get(), SoundSource.HOSTILE, 0.8F, 1.0F);
+        }
         entityData.set(FROZEN, frozen);
         if (frozen) {
             getNavigation().stop();
@@ -106,7 +108,7 @@ public class WeeperEntity extends DarkMonster {
             setDeltaMovement(0, getDeltaMovement().y, 0);
             if (jerk == 0) {
                 jerk = 6 + random.nextInt(8);
-                level().playSound(null, blockPosition(), ModSounds.WEEPER_LUNGE.get(), SoundSource.HOSTILE, 1.0F, 0.6F + random.nextFloat() * 0.3F);
+                level().playSound(null, blockPosition(), ModSounds.WEEPER_LUNGE.get(), SoundSource.HOSTILE, 1.0F, 0.9F + random.nextFloat() * 0.2F);
             }
         } else {
             jerk--;
@@ -163,16 +165,16 @@ public class WeeperEntity extends DarkMonster {
 
     @Override
     protected SoundEvent getHurtSound(DamageSource src) {
-        return SoundEvents.WARDEN_HURT;
+        return ModSounds.WEEPER_HURT.get();
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.WARDEN_DEATH;
+        return ModSounds.WEEPER_DEATH.get();
     }
 
     @Override
     public float getVoicePitch() {
-        return 1.3F + random.nextFloat() * 0.2F;
+        return 0.92F + random.nextFloat() * 0.16F;
     }
 }

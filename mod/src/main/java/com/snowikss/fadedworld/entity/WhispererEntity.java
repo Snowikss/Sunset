@@ -1,5 +1,6 @@
 package com.snowikss.fadedworld.entity;
 
+import com.snowikss.fadedworld.registry.ModParticles;
 import com.snowikss.fadedworld.game.CoreManager;
 import com.snowikss.fadedworld.game.LightItems;
 import com.snowikss.fadedworld.registry.ModSounds;
@@ -55,8 +56,8 @@ public class WhispererEntity extends DarkMonster {
     public void tick() {
         super.tick();
         if (level().isClientSide) {
-            if (random.nextInt(3) == 0) {
-                level().addParticle(ParticleTypes.SMOKE, getRandomX(0.5), getRandomY(), getRandomZ(0.5), 0, 0.01, 0);
+            if (random.nextInt(2) == 0) {
+                level().addParticle(ModParticles.DARK_WISP.get(), getRandomX(0.5), getRandomY(), getRandomZ(0.5), 0, 0.01, 0);
             }
             return;
         }
@@ -90,7 +91,7 @@ public class WhispererEntity extends DarkMonster {
             return;
         }
         if (life % 90 == 0) {
-            level().playSound(null, blockPosition(), ModSounds.WHISPER.get(), SoundSource.HOSTILE, 0.8F, 0.6F + random.nextFloat() * 0.3F);
+            level().playSound(null, blockPosition(), ModSounds.WHISPER.get(), SoundSource.HOSTILE, 0.8F, 0.85F + random.nextFloat() * 0.25F);
         }
         if (life % 120 == 60) extinguishTorch();
     }
@@ -109,8 +110,8 @@ public class WhispererEntity extends DarkMonster {
 
     public void vanish() {
         if (level() instanceof ServerLevel sl) {
-            sl.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY() + 1.2, getZ(), 25, 0.25, 0.8, 0.25, 0.02);
-            sl.playSound(null, blockPosition(), ModSounds.WHISPER.get(), SoundSource.HOSTILE, 0.6F, 1.3F);
+            sl.sendParticles(ModParticles.DARK_WISP.get(), getX(), getY() + 1.2, getZ(), 30, 0.25, 0.8, 0.25, 0.02);
+            sl.playSound(null, blockPosition(), ModSounds.WHISPERER_VANISH.get(), SoundSource.HOSTILE, 0.8F, 1.0F);
         }
         discard();
     }

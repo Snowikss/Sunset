@@ -1,5 +1,7 @@
 package com.snowikss.fadedworld.game;
 
+import com.snowikss.fadedworld.network.FxPacket;
+import com.snowikss.fadedworld.registry.ModSounds;
 import com.snowikss.fadedworld.Config;
 import com.snowikss.fadedworld.FadedWorld;
 import com.snowikss.fadedworld.data.Phase;
@@ -16,7 +18,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobSpawnType;
@@ -78,7 +79,7 @@ public final class CoreKeys {
                     boolean solo = CoreManager.activePlayers(server, state).size() <= 1;
                     spawnGuard(level, state, s, ModEntities.WEEPER.get(), 0);
                     if (!solo) spawnGuard(level, state, s, ModEntities.WHISPERER.get(), Math.PI);
-                    level.playSound(null, s, SoundEvents.WARDEN_EMERGE, SoundSource.HOSTILE, 1.5F, 0.6F);
+                    level.playSound(null, s, ModSounds.AMBUSH_BURST.get(), SoundSource.HOSTILE, 1.0F, 0.8F);
                     break;
                 }
             }
@@ -198,8 +199,8 @@ public final class CoreKeys {
         BlockPos c = state.corePos;
         level.sendParticles(ParticleTypes.END_ROD, c.getX() + 0.5, c.getY() + 1, c.getZ() + 0.5, 120, 0.4, 2.5, 0.4, 0.15);
         level.sendParticles(ParticleTypes.FLASH, c.getX() + 0.5, c.getY() + 1, c.getZ() + 0.5, 1, 0, 0, 0, 0);
-        level.playSound(null, c, SoundEvents.END_PORTAL_FRAME_FILL, SoundSource.BLOCKS, 2.0F, 0.7F);
-        level.playSound(null, c, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 2.0F, 0.9F);
+        level.playSound(null, c, ModSounds.CORE_KEY.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
+        Ambience.fx(level, FxPacket.Kind.LIGHT_WAVE, c, 30, 0);
         CoreManager.setGlow(level, state, 4);
         CoreManager.sayAll(server, "key.insert", Map.of("name", p.getGameProfile().getName()));
         state.addJournal(p.getGameProfile().getName() + " вставил Ключ Ядра (" + state.keysInserted + ").");

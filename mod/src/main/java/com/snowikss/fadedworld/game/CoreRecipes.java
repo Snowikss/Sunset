@@ -1,5 +1,7 @@
 package com.snowikss.fadedworld.game;
 
+import com.snowikss.fadedworld.network.FxPacket;
+import com.snowikss.fadedworld.registry.ModSounds;
 import com.snowikss.fadedworld.FadedWorld;
 import com.snowikss.fadedworld.data.WorldState;
 import com.snowikss.fadedworld.registry.ModItems;
@@ -10,7 +12,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
@@ -78,7 +79,8 @@ public final class CoreRecipes {
             out.setGlowingTag(true);
             level.addFreshEntity(out);
             level.sendParticles(ParticleTypes.END_ROD, c.getX() + 0.5, c.getY() + 1.2, c.getZ() + 0.5, 60, 0.6, 0.8, 0.6, 0.08);
-            level.playSound(null, c, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1.0F, 1.4F);
+            level.playSound(null, c, ModSounds.MACHINE_ASSEMBLE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
+            Ambience.fx(level, FxPacket.Kind.LIGHT_RING, c, 6, 48);
             for (ServerPlayer p : level.players()) {
                 if (p.distanceToSqr(c.getX(), c.getY(), c.getZ()) < 32 * 32) {
                     Voices.sayTo(p, "core", "Я сплавил их. Поставь его там, где ему место.", 80);

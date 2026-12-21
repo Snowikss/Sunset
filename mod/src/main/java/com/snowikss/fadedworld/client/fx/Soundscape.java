@@ -1,0 +1,340 @@
+package com.snowikss.fadedworld.client.fx;
+
+import com.snowikss.fadedworld.ClientConfig;
+import com.snowikss.fadedworld.FadedWorld;
+import com.snowikss.fadedworld.client.ClientState;
+import com.snowikss.fadedworld.client.RaysScreen;
+import com.snowikss.fadedworld.client.WorldRenderer;
+import com.snowikss.fadedworld.data.Phase;
+import com.snowikss.fadedworld.game.CoreBlock;
+import com.snowikss.fadedworld.network.AmbiencePacket;
+import com.snowikss.fadedworld.registry.ModSounds;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
+import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.core.BlockPos;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.sound.PlaySoundEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.fml.common.Mod;
+
+import java.util.function.DoubleSupplier;
+
+/**
+ * Music director and ambience loops. Quiet music plays once and is followed by a long silence;
+ * dangerous music starts at once and fades when the danger is over.
+ */
+@Mod.EventBusSubscriber(modid = FadedWorld.MODID, value = Dist.CLIENT)
+public final class Soundscape {
+    private static final RandomSource RANDOM = RandomSource.create();
+    private static final AmbiencePacket SILENT = new AmbiencePacket(0, 0, 0, 0, 0);
+    public static AmbiencePacket now = SILENT;
+
+    /** A piece of music, its length in ticks (0 = loop until told otherwise), and the silence after it in seconds. */
+    private enum Track {
+        SCENE(132 * 20, 600, 600, true),
+        SIEGE(0, 0, 0, true),
+        CREEPING(86 * 20, 40, 80, true),
+        IGNITION(96 * 20, 70, 130, true),
+        OUTSIDE(118 * 20, 80, 180, true),
+        DAY(119 * 20, 150, 320, false),
+        NIGHT(120 * 20, 120, 260, false);
+
+        final int length, gapMin, gapMax;
+        /** Urgent pieces cut the calm ones short. */
+        final boolean urgent;
+
+        Track(int length, int gapMin, int gapMax, boolean urgent) {
+            this.length = length;
+            this.gapMin = gapMin;
+            this.gapMax = gapMax;
+            this.urgent = urgent;
+        }
+
+        SoundEvent sound() {
+            return switch (this) {
+                case SCENE -> ModSounds.MUSIC_AWAKENING.get();
+                case SIEGE -> ModSounds.MUSIC_SIEGE.get();
+                case CREEPING -> ModSounds.MUSIC_CREEPING.get();
+                case IGNITION -> ModSounds.MUSIC_REKINDLING.get();
+                case OUTSIDE -> ModSounds.MUSIC_BEYOND_WALL.get();
+                case DAY -> ModSounds.MUSIC_WARM_CIRCLE.get();
+                case NIGHT -> ModSounds.MUSIC_EMBER_NIGHT.get();
+            };
+        }
+    }
+
+    private static Track wanted;
+    private static MusicInstance music;
+    private static int silence = 200, outsideFor;
+    private static int heartTimer, farTimer = 400, birdTimer = 100;
+    private static Loop coreLoop, darkLoop, cricketLoop, windLoop, raysLoop;
+    private static float darkVol, cricketVol, windVol;
+
+    public static void onAmbience(AmbiencePacket p) {
+        now = p;
+    }
+
+    public static Phase phase() {
+        Phase[] all = Phase.values();
+        return all[Mth.clamp(now.phase(), 0, all.length - 1)];
+    }
+
+    // ------------------------------------------------------------------ instances
+
+    private static final class MusicInstance extends AbstractTickableSoundInstance {
+        final Track track;
+        private float target = 1;
+        private float step = 1 / 40F;
+        private int age;
+
+        MusicInstance(Track track) {
+            super(track.sound(), SoundSource.MUSIC, SoundInstance.createUnseededRandom());
+            this.track = track;
+            this.volume = track == Track.SCENE || track == Track.SIEGE ? 1 : 0.05F;
+            this.looping = track.length == 0;
+            this.delay = 0;
+            this.relative = true;
+            this.attenuation = Attenuation.NONE;
+        }
+
+        void fadeOut(int ticks) {
+            target = 0;
+            step = 1F / ticks;
+        }
+
+        boolean fading() {
+            return target == 0;
+        }
+
+        @Override
+        public boolean canStartSilent() {
+            return true;
+        }
+
+        @Override
+        public void tick() {
+            age++;
+            if (track.length > 0 && age > track.length - 60 && !fading()) fadeOut(60);
+            float duck = Minecraft.getInstance().screen instanceof RaysScreen ? 0.35F : 1;
+            float goal = target * duck;
+            volume += Mth.clamp(goal - volume, -step, step);
+            if (fading() && volume <= 0.002F) stop();
+        }
+    }
+
+    /** An endless loop whose volume follows a value; it stops by itself after being silent for a while. */
+    private static final class Loop extends AbstractTickableSoundInstance {
+        private final DoubleSupplier level;
+        private int quiet;
+
+        Loop(SoundEvent sound, SoundSource source, BlockPos at, DoubleSupplier level) {
+            super(sound, source, SoundInstance.createUnseededRandom());
+            this.level = level;
+            this.looping = true;
+            this.delay = 0;
+            this.volume = 0;
+            if (at == null) {
+                this.relative = true;
+                this.attenuation = Attenuation.NONE;
+            } else {
+                this.x = at.getX() + 0.5;
+                this.y = at.getY() + 0.5;
+                this.z = at.getZ() + 0.5;
+            }
+        }
+
+        @Override
+        public boolean canStartSilent() {
+            return true;
+        }
+
+        @Override
+        public void tick() {
+            volume += ((float) level.getAsDouble() - volume) * 0.08F;
+            quiet = volume < 0.004F ? quiet + 1 : 0;
+            if (quiet > 100) stop();
+        }
+    }
+
+    private static Loop keep(Loop loop, double level, java.util.function.Supplier<Loop> make) {
+        Minecraft mc = Minecraft.getInstance();
+        if (level <= 0.004 || (loop != null && !loop.isStopped() && mc.getSoundManager().isActive(loop))) return loop;
+        Loop fresh = make.get();
+        mc.getSoundManager().play(fresh);
+        return fresh;
+    }
+
+    // ------------------------------------------------------------------ tick
+
+    @SubscribeEvent
+    public static void tick(TickEvent.ClientTickEvent e) {
+        if (e.phase != TickEvent.Phase.END) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || mc.player == null) {
+            reset();
+            return;
+        }
+        if (mc.isPaused()) return;
+        tickMusic(mc, mc.player);
+        if (mc.level.getGameTime() % 10 == 0) tickLoops(mc, mc.player);
+        if (ClientConfig.AMBIENT_SOUNDS.get()) tickOneShots(mc, mc.player);
+    }
+
+    private static void reset() {
+        if (music != null) Minecraft.getInstance().getSoundManager().stop(music);
+        music = null;
+        wanted = null;
+        now = SILENT;
+        silence = 200;
+        outsideFor = 0;
+        darkVol = cricketVol = windVol = 0;
+        coreLoop = darkLoop = cricketLoop = windLoop = raysLoop = null;
+    }
+
+    private static boolean inCoreWorld(Minecraft mc) {
+        return ClientState.hasCore && mc.level != null && mc.level.dimension() == Level.OVERWORLD;
+    }
+
+    private static Track choose(Minecraft mc) {
+        if (!ClientConfig.MUSIC.get() || !inCoreWorld(mc)) return null;
+        Phase phase = phase();
+        if (phase == Phase.DORMANT || phase == Phase.COUNTDOWN) return null;
+        if (phase == Phase.SCENE || phase == Phase.QUESTIONS && wanted == Track.SCENE && music != null) return Track.SCENE;
+        switch (now.event()) {
+            case AmbiencePacket.SIEGE, AmbiencePacket.CITADEL -> {
+                return Track.SIEGE;
+            }
+            case AmbiencePacket.ROOT, AmbiencePacket.SPLIT, AmbiencePacket.COUNTER -> {
+                return Track.CREEPING;
+            }
+            default -> { }
+        }
+        if (phase == Phase.IGNITING) return Track.IGNITION;
+        double edge = WorldRenderer.edgeDistance();
+        outsideFor = edge < -2 ? Math.min(100, outsideFor + 1) : edge > 4 ? Math.max(0, outsideFor - 2) : outsideFor;
+        if (outsideFor >= 50 || wanted == Track.OUTSIDE && outsideFor > 0) return Track.OUTSIDE;
+        long t = mc.level.getDayTime() % 24000;
+        return t >= 12800 && t < 23200 ? Track.NIGHT : Track.DAY;
+    }
+
+    private static void tickMusic(Minecraft mc, LocalPlayer player) {
+        Track want = choose(mc);
+        boolean playing = music != null && !music.isStopped();
+        if (want != wanted) {
+            boolean calmChange = want != null && wanted != null && !want.urgent && !wanted.urgent;
+            if (playing && !calmChange) music.fadeOut(want == Track.SIEGE ? 25 : 70);
+            if (want != null && want.urgent) silence = want == Track.SIEGE || want == Track.SCENE ? 0 : 40;
+            else if (!calmChange) silence = 20 * (30 + RANDOM.nextInt(60));
+            wanted = want;
+        }
+        // The last stretch of an ignition always has its music.
+        if (want == Track.IGNITION && now.ignitionLeft() > 0 && now.ignitionLeft() <= 94 && !playing) silence = 0;
+        if (playing) {
+            if (!mc.getSoundManager().isActive(music) && music.age > 20) music = null;
+            else if (!music.fading() || music.track == want) return;
+        }
+        if (music != null && music.isStopped()) {
+            if (music.track == want) silence = 20 * (want.gapMin + RANDOM.nextInt(want.gapMax - want.gapMin + 1));
+            music = null;
+        }
+        if (want == null) return;
+        if (silence-- > 0) return;
+        music = new MusicInstance(want);
+        mc.getSoundManager().play(music);
+        silence = 100;
+    }
+
+    private static void tickLoops(Minecraft mc, LocalPlayer p) {
+        boolean core = inCoreWorld(mc);
+        boolean on = ClientConfig.AMBIENT_SOUNDS.get();
+        double edge = WorldRenderer.edgeDistance();
+        boolean sky = mc.level.getBrightness(LightLayer.SKY, p.blockPosition()) > 8;
+        long t = mc.level.getDayTime() % 24000;
+
+        // Beyond the Wall nothing living makes a sound.
+        double alive = core ? Mth.clamp((edge + 2) / 10, 0, 1) : 1;
+        boolean overworld = mc.level.dimension() == Level.OVERWORLD;
+        boolean other = ModList.get().isLoaded("ambientsounds");
+        darkVol = on && core ? (float) Mth.clamp((10 - edge) / 16, 0, 0.8) : 0;
+        boolean green = mc.level.getBiome(p.blockPosition()).value().getBaseTemperature() > 0.25F && !mc.level.isRaining();
+        cricketVol = on && !other && overworld && sky && green && t > 12800 && t < 23000 ? (float) (0.30 * alive) : 0;
+        windVol = on && !other && overworld && sky ? (float) (Mth.clamp((p.getY() - 66) / 90, 0.05, 0.5) * (mc.level.isRaining() ? 1.6 : 1) * Math.max(alive, 0.3)) : 0;
+
+        BlockPos at = ClientState.core;
+        if (core && p.distanceToSqr(at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5) < 32 * 32) {
+            coreLoop = keep(coreLoop, coreLevel(), () -> new Loop(ModSounds.CORE_LOOP.get(), SoundSource.BLOCKS, at, Soundscape::coreLevel));
+        }
+        darkLoop = keep(darkLoop, darkVol, () -> new Loop(ModSounds.AMBIENT_DARK.get(), SoundSource.AMBIENT, null, () -> darkVol));
+        cricketLoop = keep(cricketLoop, cricketVol, () -> new Loop(ModSounds.AMBIENT_CRICKETS.get(), SoundSource.AMBIENT, null, () -> cricketVol));
+        windLoop = keep(windLoop, windVol, () -> new Loop(ModSounds.AMBIENT_WIND.get(), SoundSource.AMBIENT, null, () -> windVol));
+        raysLoop = keep(raysLoop, raysLevel(), () -> new Loop(ModSounds.UI_RAYS_LOOP.get(), SoundSource.MASTER, null, Soundscape::raysLevel));
+    }
+
+    private static double raysLevel() {
+        return Minecraft.getInstance().screen instanceof RaysScreen ? 0.5 : 0;
+    }
+
+    /** The Core hums louder as it grows, and louder still while it is being rekindled. */
+    private static double coreLevel() {
+        Minecraft mc = Minecraft.getInstance();
+        if (!inCoreWorld(mc)) return 0;
+        var s = mc.level.getBlockState(ClientState.core);
+        int glow = s.getBlock() instanceof CoreBlock ? s.getValue(CoreBlock.GLOW) : 0;
+        return glow == 0 ? 0 : ClientState.igniting ? 1.0 : 0.30 + glow * 0.12;
+    }
+
+    private static void tickOneShots(Minecraft mc, LocalPlayer p) {
+        boolean core = inCoreWorld(mc);
+        double edge = WorldRenderer.edgeDistance();
+        // The heart answers before the head does.
+        if (core && now.tension() > 55 && --heartTimer <= 0) {
+            float k = (now.tension() - 55) / 45F;
+            heartTimer = (int) Mth.lerp(k, 44, 20);
+            p.playSound(ModSounds.PLAYER_HEARTBEAT.get(), 0.15F + 0.35F * k, 0.9F + 0.15F * k);
+        }
+        if (core && edge < 3 && --farTimer <= 0) {
+            farTimer = 500 + RANDOM.nextInt(1100);
+            double a = RANDOM.nextDouble() * Math.PI * 2, d = 12 + RANDOM.nextInt(12);
+            mc.level.playLocalSound(p.getX() + Math.cos(a) * d, p.getY() + RANDOM.nextInt(5), p.getZ() + Math.sin(a) * d,
+                    ModSounds.AMBIENT_DARK_FAR.get(), SoundSource.AMBIENT, 0.8F, 0.85F + RANDOM.nextFloat() * 0.25F, false);
+        }
+        if (core && Math.abs(edge) < 9 && mc.level.getGameTime() % 90 == 0) {
+            p.playSound(ModSounds.WALL_PULSE.get(), (float) (0.45 * (1 - Math.abs(edge) / 9)), 0.9F);
+        }
+        if (--birdTimer <= 0) {
+            birdTimer = 120 + RANDOM.nextInt(400);
+            long t = mc.level.getDayTime() % 24000;
+            boolean day = t < 11800 || t > 23200;
+            if (day && !mc.level.isRaining() && mc.level.dimension() == Level.OVERWORLD && !(core && edge < 6) && !ModList.get().isLoaded("ambientsounds")) {
+                double a = RANDOM.nextDouble() * Math.PI * 2, d = 8 + RANDOM.nextInt(12);
+                int x = Mth.floor(p.getX() + Math.cos(a) * d), z = Mth.floor(p.getZ() + Math.sin(a) * d);
+                int top = mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+                BlockPos perch = new BlockPos(x, top - 1, z);
+                if (mc.level.getBlockState(perch).is(net.minecraft.tags.BlockTags.LEAVES)) {
+                    mc.level.playLocalSound(x + 0.5, top, z + 0.5, ModSounds.AMBIENT_BIRD.get(), SoundSource.AMBIENT, 0.5F, 0.9F + RANDOM.nextFloat() * 0.2F, false);
+                }
+            }
+        }
+    }
+
+    /** Vanilla music would talk over ours. */
+    @SubscribeEvent
+    public static void vanillaMusic(PlaySoundEvent e) {
+        SoundInstance s = e.getSound();
+        if (s == null || s.getSource() != SoundSource.MUSIC || FadedWorld.MODID.equals(s.getLocation().getNamespace())) return;
+        if (ClientConfig.MUSIC.get() && inCoreWorld(Minecraft.getInstance())) e.setSound(null);
+    }
+
+    private Soundscape() {}
+}

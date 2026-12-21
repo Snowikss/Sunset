@@ -1,5 +1,6 @@
 package com.snowikss.fadedworld.client;
 
+import com.snowikss.fadedworld.registry.ModSounds;
 import com.snowikss.fadedworld.game.CoreRecipes;
 import com.snowikss.fadedworld.registry.ModItems;
 import net.minecraft.client.Minecraft;
@@ -94,6 +95,7 @@ public class KeeperBookScreen extends Screen {
                     row++;
                 }
                 if (row == i) {
+                    if (selected != idx) net.minecraft.client.Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(ModSounds.UI_PAGE.get(), 1.0F));
                     selected = idx;
                     return true;
                 }

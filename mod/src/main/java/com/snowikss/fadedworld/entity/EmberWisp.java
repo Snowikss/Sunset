@@ -1,5 +1,6 @@
 package com.snowikss.fadedworld.entity;
 
+import com.snowikss.fadedworld.registry.ModSounds;
 import com.snowikss.fadedworld.game.Companions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -7,7 +8,6 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -107,7 +107,7 @@ public class EmberWisp extends PathfinderMob {
     }
 
     public void chirp(float pitch) {
-        level().playSound(null, blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.NEUTRAL, 0.7F, pitch);
+        level().playSound(null, blockPosition(), ModSounds.WISP_CHIRP.get(), SoundSource.NEUTRAL, 0.7F, Math.max(0.8F, Math.min(1.3F, 0.6F + pitch * 0.35F)));
     }
 
     @Override

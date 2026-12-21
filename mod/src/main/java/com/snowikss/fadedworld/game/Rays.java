@@ -1,5 +1,6 @@
 package com.snowikss.fadedworld.game;
 
+import com.snowikss.fadedworld.registry.ModSounds;
 import com.snowikss.fadedworld.data.PlayerRecord;
 import com.snowikss.fadedworld.data.WorldState;
 import net.minecraft.ChatFormatting;
@@ -10,7 +11,6 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -392,7 +392,7 @@ public final class Rays {
         }
         r.rayClass = b.id;
         s.setDirty();
-        p.playNotifySound(SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.0F, 1.2F);
+        p.playNotifySound(ModSounds.UI_RAYS_KEYSTONE.get(), SoundSource.MASTER, 0.8F, 1.0F);
         p.sendSystemMessage(Component.literal("Твой путь: " + b.title + ".").withStyle(b.color));
         sync(p, false);
     }
@@ -412,7 +412,7 @@ public final class Rays {
         r.rays -= n.cost;
         r.rayNodes.add(n.id);
         s.setDirty();
-        p.playNotifySound(SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.0F, 1.3F);
+        p.playNotifySound(n.keystone() ? ModSounds.UI_RAYS_KEYSTONE.get() : ModSounds.UI_RAYS_UNLOCK.get(), SoundSource.MASTER, 0.8F, 0.94F + n.ring * 0.03F);
         p.displayClientMessage(Component.literal("Открыто: " + n.title + ".").withStyle(ChatFormatting.GREEN), true);
         sync(p, false);
     }
