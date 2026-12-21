@@ -6,6 +6,12 @@ if not exist run.bat (
   java -jar forge-installer.jar --installServer
   del forge-installer.jar
 )
+powershell -NoProfile -Command "$ProgressPreference='SilentlyContinue'; Get-Content mods.txt | Where-Object { $_ } | ForEach-Object { $s,$f,$u = $_ -split ' ',3; if (-not (Test-Path -LiteralPath $f) -or (Get-FileHash -LiteralPath $f -Algorithm SHA1).Hash -ne $s) { Write-Host $f; Invoke-WebRequest -UseBasicParsing -Uri $u -OutFile $f; if ((Get-FileHash -LiteralPath $f -Algorithm SHA1).Hash -ne $s) { Remove-Item -LiteralPath $f; Write-Host 'Checksum error'; exit 1 } } }"
+if errorlevel 1 (
+  echo Download failed. Run install.bat again.
+  pause
+  exit /b 1
+)
 echo eula=true> eula.txt
 echo Done. Start with start.bat
 pause

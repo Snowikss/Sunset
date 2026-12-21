@@ -31,8 +31,8 @@ jobs:
           chmod +x gradlew
           ./gradlew build --no-daemon --stacktrace
 
-      - name: Assemble the server pack
-        run: bash serverpack/make_pack.sh
+      - name: Assemble the server pack and the client pack
+        run: bash serverpack/make_pack.sh && python3 tools/make_mrpack.py
 
       - name: Start a dedicated server and play the chapter through console commands
         run: bash tools/test_server.sh
@@ -51,6 +51,14 @@ jobs:
         with:
           name: fadedworld-serverpack
           path: dist/fadedworld-serverpack.zip
+          if-no-files-found: ignore
+
+      - name: Upload the client pack
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fadedworld-client
+          path: dist/fadedworld-client.mrpack
           if-no-files-found: ignore
 
       - name: Upload the test server log
@@ -79,3 +87,33 @@ jobs:
 
       - name: Start the game client and photograph the models
         run: chmod +x mod/gradlew && bash tools/test_client.sh
+
+  pack:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: fadedworld-client
+          path: dist
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: fadedworld-serverpack
+          path: dist
+
+      - name: Install a virtual screen and a launcher
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq xvfb xdotool libgl1-mesa-dri libglx-mesa0 imagemagick
+          pip install -q portablemc==4.4.1
+
+      - name: Play the whole pack on a real server
+        run: bash tools/test_pack.sh

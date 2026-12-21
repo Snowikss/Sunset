@@ -1,0 +1,112 @@
+#!/usr/bin/env bash
+# CI check of the finished pack: installs the server and the client packs exactly as a player would, joins, photographs the screen
+# with shaders on and off. The pictures go to the log as text: grep SHOT and decode base64.
+set -uo pipefail
+cd "$(dirname "$0")/.."
+ROOT=$PWD
+rm -rf dist/play && mkdir -p dist/play/server dist/play/game dist/play/mc
+cd dist/play
+
+# ---- the client pack, unpacked by the rules of the .mrpack format
+python3 - "$ROOT/dist/fadedworld-client.mrpack" game <<'PY' || exit 1
+import hashlib, json, sys, urllib.request, zipfile
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+pack, game = zipfile.ZipFile(sys.argv[1]), Path(sys.argv[2])
+def fetch(f):
+    if f['env']['client'] != 'required':
+        return
+    req = urllib.request.Request(f['downloads'][0], headers={'User-Agent': 'modpack-build-script/1.0'})
+    data = urllib.request.urlopen(req, timeout=120).read()
+    assert hashlib.sha512(data).hexdigest() == f['hashes']['sha512'] and len(data) == f['fileSize'], f['path']
+    out = game / f['path']
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_bytes(data)
+list(ThreadPoolExecutor(6).map(fetch, json.loads(pack.read('modrinth.index.json'))['files']))
+for folder in ('overrides/', 'client-overrides/'):
+    for name in pack.namelist():
+        if name.startswith(folder) and not name.endswith('/'):
+            out = game / name[len(folder):]
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_bytes(pack.read(name))
+print(len(list((game / 'mods').iterdir())), 'client mods')
+PY
+# A runner without a graphics card: small picture, short sight, nothing that waits for a click.
+printf 'onboardAccessibility:false\npauseOnLostFocus:false\nskipMultiplayerWarning:true\njoinedFirstServer:true\nsoundCategory_master:0.0\n' >> game/options.txt
+sed -i 's/^renderDistance:.*/renderDistance:5/; s/^simulationDistance:.*/simulationDistance:5/' game/options.txt
+
+# ---- the server pack
+cd server
+unzip -q "$ROOT/dist/fadedworld-serverpack.zip"
+sed -i 's/-Xmx5G/-Xmx3G/' user_jvm_args.txt
+sed -i 's/^online-mode=.*/online-mode=false/; s/^view-distance=.*/view-distance=5/' server.properties
+bash install.sh > install.log 2>&1 || { tail -50 install.log; exit 1; }
+mkfifo console
+./run.sh nogui < console > server.out 2>&1 &
+exec 3>console
+cd ..
+wait_for() { for _ in $(seq 1 "$3"); do grep -q "$1" "$2" 2>/dev/null && return 0; sleep 1; done; return 1; }
+send() { echo "$1" >&3; sleep "${2:-1}"; }
+wait_for 'Done (' server/server.out 420 || { echo "Server did not start"; tail -100 server/server.out; exit 1; }
+
+# ---- play
+export LIBGL_ALWAYS_SOFTWARE=1 DISPLAY=:77
+Xvfb :77 -screen 0 854x480x24 > /dev/null 2>&1 &
+shot() { import -window root shot.png && convert shot.png -quality 80 shot.jpg && echo "SHOT pack_$1 $(base64 -w0 shot.jpg)"; }
+join() {
+  : > game/client.out
+  portablemc --main-dir mc --work-dir game start forge:1.20.1-47.4.0 --jvm "$JAVA_HOME/bin/java" --jvm-args "-Xmx4G" \
+    -u Keeper --resolution 854x480 -s 127.0.0.1 -p 25565 > game/client.out 2>&1 &
+  local before; before=$(grep -c "Keeper joined the game" server/server.out)
+  for _ in $(seq 1 600); do
+    [ "$(grep -c "Keeper joined the game" server/server.out)" -gt "$before" ] && return 0
+    kill -0 $! 2>/dev/null || break
+    sleep 1
+  done
+  return 1
+}
+leave() { pkill -f 'username Keeper'; sleep 8; }
+FAIL=0
+if join; then
+  sleep 45
+  shot joined
+  send "gamemode spectator Keeper"
+  send "gamerule doDaylightCycle false"
+  send "core admin start" 40
+  send "core admin morning" 12
+  send "core admin points 100000"
+  send "core admin ignite" 4
+  AT=$(grep -oE "Placed the Core at .*" server/server.out | grep -oE -- "-?[0-9]+" | head -3 | tr '\n' ' ')
+  read -r X Y Z <<< "$AT"
+  echo "Core at $AT"
+  send "execute in minecraft:overworld run tp Keeper $((X + 1)) $((Y + 1)) $((Z + 14)) 180 -4" 25
+  shot shaders_day
+  send "time set 18000" 15
+  shot shaders_night
+  send "core admin finish" 3
+  shot shaders_finish
+  send "execute in minecraft:overworld run tp Keeper $((X + 1)) $((Y + 2)) $((Z + 60)) 180 -4" 25
+  shot shaders_outside
+  leave
+  sed -i 's/^enableShaders=.*/enableShaders=false/' game/config/oculus.properties
+  send "time set 6000"
+  if join; then
+    sleep 45
+    send "execute in minecraft:overworld run tp Keeper $((X + 1)) $((Y + 1)) $((Z + 14)) 180 -4" 20
+    shot plain_day
+    leave
+  else
+    echo "=== the client did not join with shaders off"; tail -60 game/client.out; shot failed; FAIL=1
+  fi
+else
+  echo "=== the client did not join"; tail -150 game/client.out; shot failed; FAIL=1
+fi
+send "stop"
+wait_for 'All dimensions are saved' server/server.out 60 || true
+echo "=== shader settings"; cat game/config/oculus.properties
+echo "=== configs written by the mods"; ls game/config; head -40 game/config/*ryoamic* 2>/dev/null
+echo "=== errors"
+grep -E "ERROR|FATAL|Exception|Caused by" game/client.out | sort | uniq -c | sort -rn | head -60
+ls game/crash-reports 2>/dev/null && { tail -n +1 game/crash-reports/* | head -120; FAIL=1; }
+if grep -E "Exception|Caused by|ERROR" game/client.out | grep -iE "fadedworld|snowikss"; then echo "=== mod errors found"; FAIL=1; fi
+exit $FAIL
