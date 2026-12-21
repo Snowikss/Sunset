@@ -104,6 +104,7 @@ public final class Citadels {
 
     /** Admin/test: build all Citadels whose chunks are loaded, or force-load and build index i. */
     public static BlockPos forceBuild(ServerLevel level, WorldState state, int i) {
+        if (data(state, i).getBoolean("built")) return BlockPos.of(data(state, i).getLong("pos"));
         BlockPos p = position(level, state, i);
         level.getChunk(p.getX() >> 4, p.getZ() >> 4);
         build(level, state, i, p);
