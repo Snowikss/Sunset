@@ -50,7 +50,7 @@ def core(path):
     a, b = fit(n, level(a), level(b))
     t = np.arange(n) / SR
     glow = sum(bp(a, f * .985, f * 1.015) * g for f, g in ((146.8, 1.6), (220, 1.8), (293.7, 1.5), (440, 1.2), (587.3, .9), (880, .6)))
-    x = a * .75 + b * .35 + glow * 1.6
+    x = a * .9 + .5 * hp(a, 1800) + b * .25 + glow * .7
     x *= 1 - .16 + .16 * np.sin(2 * np.pi * 9 * t + 2 * np.sin(2 * np.pi * 1.3 * t))
     bed = lp(crackle(n / SR, 16), 5000)[:n] * .05
     d = n_of(.013)

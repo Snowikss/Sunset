@@ -88,6 +88,9 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> MUSIC_REKINDLING = reg("music.rekindling");
     public static final RegistryObject<SoundEvent> MUSIC_SIEGE = reg("music.siege");
     public static final RegistryObject<SoundEvent> MUSIC_CREEPING = reg("music.creeping");
+    public static final RegistryObject<SoundEvent> MUSIC_ASCENSION = reg("music.ascension");
+    public static final RegistryObject<SoundEvent> MUSIC_STORM = reg("music.storm");
+    public static final RegistryObject<SoundEvent> MUSIC_FORTRESS = reg("music.fortress");
 
     private static RegistryObject<SoundEvent> reg(String name) {
         return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(FadedWorld.id(name)));

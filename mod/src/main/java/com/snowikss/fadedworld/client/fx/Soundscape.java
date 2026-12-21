@@ -44,6 +44,10 @@ public final class Soundscape {
     private enum Track {
         SCENE(132 * 20, 600, 600, true),
         SIEGE(0, 0, 0, true),
+        CITADEL(0, 0, 0, true),
+        COUNTER(0, 0, 0, true),
+        /** Its last chord lands on second 128, when the light goes out over the world. */
+        FINALE(133 * 20, 600, 600, true),
         CREEPING(86 * 20, 40, 80, true),
         IGNITION(96 * 20, 70, 130, true),
         OUTSIDE(118 * 20, 80, 180, true),
@@ -61,10 +65,18 @@ public final class Soundscape {
             this.urgent = urgent;
         }
 
+        /** Starts at full volume, without waiting. */
+        boolean sudden() {
+            return this == SCENE || this == SIEGE || this == CITADEL || this == COUNTER || this == FINALE;
+        }
+
         SoundEvent sound() {
             return switch (this) {
                 case SCENE -> ModSounds.MUSIC_AWAKENING.get();
-                case SIEGE -> ModSounds.MUSIC_SIEGE.get();
+                case SIEGE -> ModSounds.MUSIC_STORM.get();
+                case CITADEL -> ModSounds.MUSIC_FORTRESS.get();
+                case COUNTER -> ModSounds.MUSIC_SIEGE.get();
+                case FINALE -> ModSounds.MUSIC_ASCENSION.get();
                 case CREEPING -> ModSounds.MUSIC_CREEPING.get();
                 case IGNITION -> ModSounds.MUSIC_REKINDLING.get();
                 case OUTSIDE -> ModSounds.MUSIC_BEYOND_WALL.get();
@@ -73,6 +85,9 @@ public final class Soundscape {
             };
         }
     }
+
+    /** Seconds before the end of an ignition at which its finale has to start. */
+    private static final int FINALE_AT = 128;
 
     private static Track wanted;
     private static MusicInstance music;
@@ -101,7 +116,7 @@ public final class Soundscape {
         MusicInstance(Track track) {
             super(track.sound(), SoundSource.MUSIC, SoundInstance.createUnseededRandom());
             this.track = track;
-            this.volume = track == Track.SCENE || track == Track.SIEGE ? 1 : 0.05F;
+            this.volume = track.sudden() ? 1 : 0.05F;
             this.looping = track.length == 0;
             this.delay = 0;
             this.relative = true;
@@ -212,15 +227,24 @@ public final class Soundscape {
         if (phase == Phase.DORMANT || phase == Phase.COUNTDOWN) return null;
         if (phase == Phase.SCENE || phase == Phase.QUESTIONS && wanted == Track.SCENE && music != null) return Track.SCENE;
         switch (now.event()) {
-            case AmbiencePacket.SIEGE, AmbiencePacket.CITADEL -> {
+            case AmbiencePacket.SIEGE -> {
                 return Track.SIEGE;
             }
-            case AmbiencePacket.ROOT, AmbiencePacket.SPLIT, AmbiencePacket.COUNTER -> {
+            case AmbiencePacket.CITADEL -> {
+                return Track.CITADEL;
+            }
+            case AmbiencePacket.COUNTER -> {
+                return Track.COUNTER;
+            }
+            case AmbiencePacket.ROOT, AmbiencePacket.SPLIT -> {
                 return Track.CREEPING;
             }
             default -> { }
         }
-        if (phase == Phase.IGNITING) return Track.IGNITION;
+        if (phase == Phase.IGNITING) {
+            int left = now.ignitionLeft();
+            return wanted == Track.FINALE || left > FINALE_AT - 8 && left <= FINALE_AT + 3 ? Track.FINALE : Track.IGNITION;
+        }
         double edge = WorldRenderer.edgeDistance();
         outsideFor = edge < -2 ? Math.min(100, outsideFor + 1) : edge > 4 ? Math.max(0, outsideFor - 2) : outsideFor;
         if (outsideFor >= 50 || wanted == Track.OUTSIDE && outsideFor > 0) return Track.OUTSIDE;
@@ -233,8 +257,8 @@ public final class Soundscape {
         boolean playing = music != null && !music.isStopped();
         if (want != wanted) {
             boolean calmChange = want != null && wanted != null && !want.urgent && !wanted.urgent;
-            if (playing && !calmChange) music.fadeOut(want == Track.SIEGE ? 25 : 70);
-            if (want != null && want.urgent) silence = want == Track.SIEGE || want == Track.SCENE ? 0 : 40;
+            if (playing && !calmChange) music.fadeOut(want != null && want.sudden() ? 25 : music.track == Track.FINALE ? 160 : 70);
+            if (want != null && want.urgent) silence = want.sudden() ? 0 : 40;
             else if (!calmChange) silence = 20 * (30 + RANDOM.nextInt(60));
             wanted = want;
         }
@@ -249,6 +273,7 @@ public final class Soundscape {
             music = null;
         }
         if (want == null) return;
+        if (want == Track.FINALE && now.ignitionLeft() > FINALE_AT) return;
         if (silence-- > 0) return;
         music = new MusicInstance(want);
         mc.getSoundManager().play(music);

@@ -853,5 +853,32 @@
         "stream": true
       }
     ]
+  },
+  "music.ascension": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "fadedworld:music/ascension",
+        "stream": true
+      }
+    ]
+  },
+  "music.storm": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "fadedworld:music/storm",
+        "stream": true
+      }
+    ]
+  },
+  "music.fortress": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "fadedworld:music/fortress",
+        "stream": true
+      }
+    ]
   }
 }
