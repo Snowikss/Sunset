@@ -176,7 +176,7 @@ public final class CoreManager {
             r.name = p.getGameProfile().getName();
         }
         state.setDirty();
-        Net.toAll(new StatePacket(true, state.corePos, (float) state.radius, (float) safeRadius(state.radius), state.phase == Phase.IGNITING, label(server, state)));
+        Net.toAll(new StatePacket(true, state.corePos, (float) state.radius, (float) safeRadius(state, state.radius), state.phase == Phase.IGNITING, label(server, state)));
         // Nobody online: the world holds its breath (no day/night, no events). Ignition and Darkness growth go on.
         if (state.phase.ordinal() >= Phase.FIRST_EVENING.ordinal()) {
             boolean anyone = !server.getPlayerList().getPlayers().isEmpty();
@@ -186,7 +186,9 @@ public final class CoreManager {
         updateBossBar(server, state);
         coreParticles(level, state);
         if (state.phase.ordinal() >= Phase.FIRST_EVENING.ordinal()) LightItems.everySecond(server, state);
+        Relics.everySecond(server, state);
         if (state.phase.ordinal() >= Phase.GATHERING.ordinal()) {
+            CoreKeys.everySecond(server, state, level);
             FearDirector.everySecond(server, state);
             DarknessGrowth.everySecond(server, state);
         }
@@ -577,6 +579,7 @@ public final class CoreManager {
             return;
         }
         if (LightItems.tryRecharge(p, stack)) return;
+        if (CoreKeys.tryInsert(p, state, stack)) return;
 
         double cost = stageCost(server, state);
         // Special resources: count fully, not limited by the personal cap.
@@ -697,6 +700,7 @@ public final class CoreManager {
     public static boolean ignitionReady(MinecraftServer server, WorldState state) {
         if (state.phase != Phase.GATHERING) return false;
         if (state.stagePoints < stageCost(server, state) - 0.001) return false;
+        if (CoreKeys.keyNeeded(state)) return false;
         for (PlayerRecord r : activePlayers(server, state)) {
             if (r.hasTask() && !r.taskComplete()) return false;
         }
@@ -743,6 +747,7 @@ public final class CoreManager {
         p.sendSystemMessage(Component.literal("Искры: " + fmt(state.stagePoints) + "/" + fmt(cost)
                 + " · печати " + sealCount(server, state) + "/" + sealsRequired(server, state)
                 + " · свет " + Math.round(state.radius) + " бл.").withStyle(ChatFormatting.GRAY));
+        CoreKeys.sendHint(p, state);
         for (PlayerRecord o : activePlayers(server, state)) {
             if (!o.hasTask()) continue;
             TaskPool.Entry e = TaskPool.byKey(o.taskKey);
@@ -913,6 +918,7 @@ public final class CoreManager {
             case COUNTDOWN -> out.add("§6Пробуждение...");
             case GATHERING -> {
                 out.add("§6Искры: " + fmt(state.stagePoints) + "/" + fmt(stageCost(server, state)));
+                if (CoreKeys.keyNeeded(state)) out.add("§dНужен Ключ Ядра");
                 if (ignitionReady(server, state)) out.add("§eПечати: " + sealCount(server, state) + "/" + sealsRequired(server, state));
             }
             case IGNITING -> out.add("§eРазжигание: " + time((state.ignitionTotalTicks - state.ignitionTicks) / 20));
@@ -1006,8 +1012,9 @@ public final class CoreManager {
         }
     }
 
-    public static double safeRadius(double lightRadius) {
-        return Math.max(8, lightRadius * Config.SAFE_ZONE_FRACTION.get());
+    public static double safeRadius(WorldState state, double lightRadius) {
+        double f = Math.min(0.9, Config.SAFE_ZONE_FRACTION.get() + state.keysInserted * Config.KEY_SAFE_BONUS.get());
+        return Math.max(8, lightRadius * f);
     }
 
     public static boolean isNaturalSpawnBlocked(WorldState state, double x, double z, MobSpawnType type) {

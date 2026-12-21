@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " B ",
+    "SLS",
+    "SSS"
+  ],
+  "key": {
+    "B": {
+      "item": "minecraft:bell"
+    },
+    "S": {
+      "item": "minecraft:stone_bricks"
+    },
+    "L": {
+      "item": "fadedworld:light_block"
+    }
+  },
+  "result": {
+    "item": "fadedworld:watchtower",
+    "count": 1
+  }
+}

@@ -7,6 +7,8 @@ import com.snowikss.fadedworld.game.LightBeaconBlock;
 import com.snowikss.fadedworld.game.ShadowTrapBlock;
 import com.snowikss.fadedworld.game.DistillerBlock;
 import com.snowikss.fadedworld.game.HearthBlock;
+import com.snowikss.fadedworld.game.EmberForgeBlock;
+import com.snowikss.fadedworld.game.WatchtowerBlock;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.level.block.DropExperienceBlock;
 import net.minecraft.world.level.block.Block;
@@ -61,6 +63,12 @@ public final class ModBlocks {
 
     public static final RegistryObject<HearthBlock> HEARTH = BLOCKS.register("hearth", () -> new HearthBlock(
             BlockBehaviour.Properties.copy(Blocks.STONE_BRICKS).mapColor(MapColor.COLOR_ORANGE).lightLevel(s -> 15)));
+
+    public static final RegistryObject<EmberForgeBlock> EMBER_FORGE = BLOCKS.register("ember_forge", () -> new EmberForgeBlock(
+            BlockBehaviour.Properties.copy(Blocks.BLAST_FURNACE).mapColor(MapColor.COLOR_RED).lightLevel(s -> 10)));
+
+    public static final RegistryObject<WatchtowerBlock> WATCHTOWER = BLOCKS.register("watchtower", () -> new WatchtowerBlock(
+            BlockBehaviour.Properties.copy(Blocks.STONE_BRICKS).mapColor(MapColor.STONE).lightLevel(s -> 12)));
 
     private ModBlocks() {}
 }

@@ -16,6 +16,9 @@ public final class Config {
     public static final ForgeConfigSpec.DoubleValue BASE_COST;
     public static final ForgeConfigSpec.DoubleValue COST_GROWTH;
     public static final ForgeConfigSpec.DoubleValue SAFE_ZONE_FRACTION;
+    public static final ForgeConfigSpec.ConfigValue<List<? extends Integer>> KEY_STAGES;
+    public static final ForgeConfigSpec.DoubleValue KEY_SAFE_BONUS;
+    public static final ForgeConfigSpec.IntValue KEY_SITE_BEYOND;
     public static final ForgeConfigSpec.ConfigValue<String> DISCORD_WEBHOOK;
     public static final ForgeConfigSpec.BooleanValue DISCORD_IGNITION;
     public static final ForgeConfigSpec.BooleanValue DISCORD_SEALS;
@@ -67,6 +70,15 @@ public final class Config {
                 .defineList("ignitionMinutes", List.of(20, 25, 30, 40), o -> o instanceof Integer i && i >= 0);
         BORDER_GROWTH_PER_TICK = b.comment("How fast the border wave moves outward after an ignition, blocks per tick.")
                 .defineInRange("borderGrowthPerTick", 0.15, 0.01, 10.0);
+        b.pop();
+
+        b.push("keys");
+        KEY_STAGES = b.comment("Before these ignitions (counted from 0) the Core needs a Core Key. Found in Darkness or forged by hand.")
+                .defineList("keyStages", List.of(2, 5, 8), o -> o instanceof Integer i && i >= 0);
+        KEY_SAFE_BONUS = b.comment("Each inserted Key widens the safe zone by this share of the light radius (capped at 0.9).")
+                .defineInRange("safeZoneBonusPerKey", 0.1, 0.0, 1.0);
+        KEY_SITE_BEYOND = b.comment("How far beyond the edge of the light the Key site lies (blocks, halved when playing alone).")
+                .defineInRange("siteBeyondLight", 22, 4, 500);
         b.pop();
 
         b.push("discord");

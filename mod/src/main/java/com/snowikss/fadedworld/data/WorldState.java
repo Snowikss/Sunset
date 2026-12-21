@@ -38,6 +38,13 @@ public class WorldState extends SavedData {
     public boolean firstNightWhisperDone;
     /** Darkness growth: seconds with someone online plus pushes from ignitions. */
     public long darkSeconds;
+    /** Core Keys: how many were inserted, and the current Key site in Darkness. */
+    public int keysInserted;
+    public BlockPos keySite;
+    public boolean keySiteBuilt;
+    public boolean keyGuardSpawned;
+    /** Forge loads by block position: dark shards, embers, light shards, hammer strikes. */
+    public final Map<Long, int[]> forgeLoads = new HashMap<>();
     public final it.unimi.dsi.fastutil.ints.IntOpenHashSet builtRuins = new it.unimi.dsi.fastutil.ints.IntOpenHashSet();
     public final Map<UUID, PlayerRecord> players = new LinkedHashMap<>();
     /** How many times each item was given outside of tasks in this stage (Core hunger). */
@@ -76,6 +83,13 @@ public class WorldState extends SavedData {
         t.putBoolean("nightScare", firstNightScareDone);
         t.putBoolean("nightWhisper", firstNightWhisperDone);
         t.putLong("darkSeconds", darkSeconds);
+        t.putInt("keys", keysInserted);
+        if (keySite != null) t.put("keySite", NbtUtils.writeBlockPos(keySite));
+        t.putBoolean("keySiteBuilt", keySiteBuilt);
+        t.putBoolean("keyGuard", keyGuardSpawned);
+        CompoundTag fl = new CompoundTag();
+        forgeLoads.forEach((k, v) -> fl.putIntArray(Long.toString(k), v));
+        t.put("forges", fl);
         t.putIntArray("ruins", builtRuins.toIntArray());
         ListTag ps = new ListTag();
         for (PlayerRecord r : players.values()) ps.add(r.save());
@@ -111,6 +125,15 @@ public class WorldState extends SavedData {
         s.firstNightScareDone = t.getBoolean("nightScare");
         s.firstNightWhisperDone = t.getBoolean("nightWhisper");
         s.darkSeconds = t.getLong("darkSeconds");
+        s.keysInserted = t.getInt("keys");
+        if (t.contains("keySite")) s.keySite = NbtUtils.readBlockPos(t.getCompound("keySite"));
+        s.keySiteBuilt = t.getBoolean("keySiteBuilt");
+        s.keyGuardSpawned = t.getBoolean("keyGuard");
+        CompoundTag fl = t.getCompound("forges");
+        for (String k : fl.getAllKeys()) {
+            int[] v = fl.getIntArray(k);
+            if (v.length == 4) s.forgeLoads.put(Long.parseLong(k), v);
+        }
         for (int i : t.getIntArray("ruins")) s.builtRuins.add(i);
         ListTag ps = t.getList("players", Tag.TAG_COMPOUND);
         for (int i = 0; i < ps.size(); i++) {

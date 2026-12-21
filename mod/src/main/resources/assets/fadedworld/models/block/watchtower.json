@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "fadedworld:block/watchtower_top",
+    "bottom": "fadedworld:block/watchtower_top",
+    "side": "fadedworld:block/watchtower_side"
+  }
+}

@@ -220,3 +220,87 @@ for y in range(32):
         d = math.hypot(x - 15.5, y - 15.5)
         if d < 10: px[x, y] = (255, clamp(220 - d * 12 + R.uniform(-20, 20)), clamp(90 - d * 6), 255)
 save(h_top, 'block', 'hearth_top.png')
+
+# ---- Step 4: Core Key, relics, Ember Forge, Watchtower --------------------------
+def pixels(rows, palette):
+    img = Image.new('RGBA', (16, 16), (0, 0, 0, 0)); px = img.load()
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch in palette: px[x, y] = palette[ch]
+    return img
+
+key = pixels([
+    "................",
+    "....aaa.........",
+    "...abbba........",
+    "..abcccba.......",
+    "..abc.cba.......",
+    "..abcccba.......",
+    "...abbbaa.......",
+    "....aaabba......",
+    ".......abba.....",
+    "........abba....",
+    ".........abba...",
+    "........ab.bba..",
+    ".......ab..ab...",
+    "..........ab....",
+    "................",
+    "................"], {'a': (60, 30, 80, 255), 'b': (200, 150, 255, 255), 'c': (255, 240, 200, 255)})
+save(key, 'item', 'core_key.png')
+
+def gem(color, light, dark, seed, shape):
+    r = random.Random(seed); img = Image.new('RGBA', (16, 16), (0, 0, 0, 0)); px = img.load()
+    for y in range(16):
+        for x in range(16):
+            if shape(x, y):
+                n = r.uniform(-18, 18); k = (16 - y + 16 - x) / 32
+                c = tuple(clamp(dark[i] + (light[i] - dark[i]) * k + n) for i in range(3))
+                px[x, y] = c + (255,)
+    # outline
+    out = img.copy(); op = out.load()
+    for y in range(16):
+        for x in range(16):
+            if px[x, y][3] == 0 and any(0 <= x + dx < 16 and 0 <= y + dy < 16 and px[x + dx, y + dy][3] for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                op[x, y] = color
+    return out
+
+heart = lambda x, y: ((x - 5) ** 2 + (y - 6) ** 2 < 9 or (x - 10) ** 2 + (y - 6) ** 2 < 9 or (y >= 6 and abs(x - 7.5) < 14 - y))
+save(gem((90, 20, 20, 255), (255, 170, 90), (170, 40, 30), 70, heart), 'item', 'relic_warm_heart.png')
+eye = lambda x, y: ((x - 7.5) / 6.5) ** 2 + ((y - 7.5) / 3.6) ** 2 < 1
+img = gem((30, 20, 50, 255), (170, 140, 220), (60, 40, 90), 71, eye); px = img.load()
+for y in range(16):
+    for x in range(16):
+        if (x - 7.5) ** 2 + (y - 7.5) ** 2 < 4: px[x, y] = (250, 220, 120, 255)
+        if (x - 7.5) ** 2 + (y - 7.5) ** 2 < 1: px[x, y] = (10, 5, 15, 255)
+save(img, 'item', 'relic_dusk_eye.png')
+dawn = lambda x, y: abs(x - 7.5) + abs(y - 7.5) * 0.6 < 6.5 and y > 1 and y < 14
+save(gem((120, 80, 20, 255), (255, 245, 200), (240, 160, 60), 72, dawn), 'item', 'relic_dawn_shard.png')
+feather = lambda x, y: abs((x - 2) - (14 - y)) < 2.6 - abs(y - 8) * 0.12 and 2 < y < 15
+save(gem((40, 40, 44, 255), (210, 205, 200), (90, 86, 90), 73, feather), 'item', 'relic_ash_feather.png')
+
+f_side = noisy(32, (110, 50, 40), 14, seed=80); px = f_side.load()
+for y in range(32):
+    for x in range(32):
+        if y % 8 == 0 or (x + (8 if (y // 8) % 2 else 0)) % 16 == 0: px[x, y] = (60, 30, 26, 255)
+for y in range(14, 26):
+    for x in range(9, 23):
+        px[x, y] = (255, clamp(150 + R.uniform(-40, 40)), 40, 255) if 15 < y < 25 and 10 < x < 22 else (40, 36, 36, 255)
+save(f_side, 'block', 'ember_forge_side.png')
+f_top = noisy(32, (70, 66, 70), 10, seed=81); px = f_top.load()
+for y in range(8, 24):
+    for x in range(4, 28):
+        px[x, y] = (90, 90, 98, 255) if 10 < y < 22 else (50, 50, 56, 255)
+save(f_top, 'block', 'ember_forge_top.png')
+t_side = noisy(32, (120, 120, 116), 12, seed=82); px = t_side.load()
+for y in range(32):
+    for x in range(32):
+        if y % 8 == 0 or (x + (8 if (y // 8) % 2 else 0)) % 16 == 0: px[x, y] = (80, 80, 78, 255)
+for y in range(6, 14):
+    for x in range(12, 20):
+        px[x, y] = (255, 230, 150, 255)
+save(t_side, 'block', 'watchtower_side.png')
+t_top = noisy(32, (100, 100, 96), 10, seed=83); px = t_top.load()
+for y in range(32):
+    for x in range(32):
+        if math.hypot(x - 15.5, y - 15.5) < 6: px[x, y] = (220, 180, 60, 255)
+save(t_top, 'block', 'watchtower_top.png')

@@ -74,7 +74,7 @@ public final class DarknessGrowth {
     private static void growOnce(ServerLevel level, WorldState state, int st) {
         BlockPos c = state.corePos;
         double r = state.radius;
-        double safe = CoreManager.safeRadius(r);
+        double safe = CoreManager.safeRadius(state, r);
         boolean nobody = level.players().isEmpty();
         double dist;
         if (nobody) {

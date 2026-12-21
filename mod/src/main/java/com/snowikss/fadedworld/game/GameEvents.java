@@ -117,8 +117,10 @@ public final class GameEvents {
 
     @SubscribeEvent
     public static void hurt(LivingHurtEvent e) {
-        if (e.getEntity() instanceof DarkMonster && e.getSource().getEntity() instanceof Player p && LightItems.holdingDarkBlade(p)) {
-            e.setAmount(e.getAmount() * 1.75F);
+        if (e.getEntity() instanceof DarkMonster && e.getSource().getEntity() instanceof Player p) {
+            float mult = Relics.damageBonus(p);
+            if (LightItems.holdingDarkBlade(p)) mult *= 1.75F;
+            e.setAmount(e.getAmount() * mult);
         }
     }
 

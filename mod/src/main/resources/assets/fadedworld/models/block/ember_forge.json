@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "fadedworld:block/ember_forge_top",
+    "bottom": "fadedworld:block/ember_forge_top",
+    "side": "fadedworld:block/ember_forge_side"
+  }
+}

@@ -8,6 +8,8 @@
     "fadedworld:light_beacon",
     "fadedworld:shadow_trap",
     "fadedworld:distiller",
-    "fadedworld:hearth"
+    "fadedworld:hearth",
+    "fadedworld:ember_forge",
+    "fadedworld:watchtower"
   ]
 }

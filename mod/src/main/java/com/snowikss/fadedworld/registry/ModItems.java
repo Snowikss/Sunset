@@ -13,6 +13,9 @@ import net.minecraft.world.item.Tier;
 import net.minecraft.world.item.crafting.Ingredient;
 import com.snowikss.fadedworld.game.DarkLanternItem;
 import com.snowikss.fadedworld.game.LightLanternItem;
+import com.snowikss.fadedworld.game.BuildingItem;
+import com.snowikss.fadedworld.game.RelicItem;
+import com.snowikss.fadedworld.game.Relics;
 import net.minecraftforge.common.ForgeSpawnEggItem;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -48,6 +51,20 @@ public final class ModItems {
             () -> new BlockItem(ModBlocks.DISTILLER.get(), new Item.Properties()));
     public static final RegistryObject<Item> HEARTH = ITEMS.register("hearth",
             () -> new BlockItem(ModBlocks.HEARTH.get(), new Item.Properties()));
+    public static final RegistryObject<Item> EMBER_FORGE = ITEMS.register("ember_forge",
+            () -> new BuildingItem(ModBlocks.EMBER_FORGE.get(), 1, 0, new Item.Properties()));
+    public static final RegistryObject<Item> WATCHTOWER = ITEMS.register("watchtower",
+            () -> new BuildingItem(ModBlocks.WATCHTOWER.get(), 0, 1, new Item.Properties()));
+    public static final RegistryObject<Item> CORE_KEY = ITEMS.register("core_key",
+            () -> new Item(new Item.Properties().rarity(Rarity.EPIC).stacksTo(1).fireResistant()));
+    public static final RegistryObject<Item> RELIC_WARM_HEART = ITEMS.register("relic_warm_heart",
+            () -> new RelicItem(Relics.Kind.WARM_HEART, new Item.Properties().rarity(Rarity.RARE).stacksTo(1)));
+    public static final RegistryObject<Item> RELIC_DUSK_EYE = ITEMS.register("relic_dusk_eye",
+            () -> new RelicItem(Relics.Kind.DUSK_EYE, new Item.Properties().rarity(Rarity.RARE).stacksTo(1)));
+    public static final RegistryObject<Item> RELIC_DAWN_SHARD = ITEMS.register("relic_dawn_shard",
+            () -> new RelicItem(Relics.Kind.DAWN_SHARD, new Item.Properties().rarity(Rarity.RARE).stacksTo(1)));
+    public static final RegistryObject<Item> RELIC_ASH_FEATHER = ITEMS.register("relic_ash_feather",
+            () -> new RelicItem(Relics.Kind.ASH_FEATHER, new Item.Properties().rarity(Rarity.RARE).stacksTo(1)));
     public static final RegistryObject<Item> DARK_SHARD = ITEMS.register("dark_shard",
             () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON)));
     public static final RegistryObject<Item> LIGHT_SHARD = ITEMS.register("light_shard",
@@ -94,6 +111,13 @@ public final class ModItems {
                 out.accept(SHADOW_TRAP.get());
                 out.accept(DISTILLER.get());
                 out.accept(HEARTH.get());
+                out.accept(EMBER_FORGE.get());
+                out.accept(WATCHTOWER.get());
+                out.accept(CORE_KEY.get());
+                out.accept(RELIC_WARM_HEART.get());
+                out.accept(RELIC_DUSK_EYE.get());
+                out.accept(RELIC_DAWN_SHARD.get());
+                out.accept(RELIC_ASH_FEATHER.get());
                 out.accept(WHISPERER_SPAWN_EGG.get());
                 out.accept(WEEPER_SPAWN_EGG.get());
             })

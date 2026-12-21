@@ -12,6 +12,10 @@ import com.snowikss.fadedworld.game.CoreManager;
 import com.snowikss.fadedworld.game.DarknessGrowth;
 import com.snowikss.fadedworld.game.FearDirector;
 import com.snowikss.fadedworld.game.Ruins;
+import com.snowikss.fadedworld.game.CoreKeys;
+import com.snowikss.fadedworld.game.Relics;
+import com.snowikss.fadedworld.registry.ModItems;
+import net.minecraft.world.item.ItemStack;
 import com.snowikss.fadedworld.registry.ModEntities;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
@@ -84,7 +88,42 @@ public final class CoreCommand {
                     CoreManager.replay(p);
                     return 1;
                 }))
+                .then(Commands.literal("relics")
+                        .executes(c -> {
+                            Relics.show(c.getSource().getPlayerOrException());
+                            return 1;
+                        })
+                        .then(Commands.literal("take").then(Commands.argument("i", IntegerArgumentType.integer(0, 8)).executes(c -> {
+                            Relics.take(c.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(c, "i"));
+                            return 1;
+                        }))))
+                .then(Commands.literal("key").executes(c -> {
+                    ServerPlayer p = c.getSource().getPlayerOrException();
+                    WorldState s = WorldState.get(p.server);
+                    if (!CoreKeys.keyNeeded(s)) p.sendSystemMessage(Component.literal("Вставлено Ключей: " + s.keysInserted + ". Сейчас Ядру Ключ не нужен.").withStyle(ChatFormatting.GRAY));
+                    else CoreKeys.sendHint(p, s);
+                    return 1;
+                }))
                 .then(Commands.literal("admin").requires(s -> s.hasPermission(2))
+                        .then(Commands.literal("keysite").executes(c -> {
+                            MinecraftServer server = c.getSource().getServer();
+                            WorldState s = WorldState.get(server);
+                            CoreKeys.forceSite(server, s);
+                            c.getSource().sendSystemMessage(Component.literal("Key site: " + s.keySite + (s.keySiteBuilt ? " (built)" : " (waiting for chunks)")));
+                            return 1;
+                        }))
+                        .then(Commands.literal("keys").then(Commands.argument("n", IntegerArgumentType.integer(0, 50)).executes(c -> {
+                            WorldState s = WorldState.get(c.getSource().getServer());
+                            s.keysInserted = IntegerArgumentType.getInteger(c, "n");
+                            s.setDirty();
+                            c.getSource().sendSystemMessage(Component.literal("Ключей вставлено: " + s.keysInserted + ", нужен ещё: " + CoreKeys.keyNeeded(s)));
+                            return 1;
+                        })))
+                        .then(Commands.literal("givekey").executes(c -> {
+                            ServerPlayer p = c.getSource().getPlayerOrException();
+                            p.getInventory().add(new ItemStack(ModItems.CORE_KEY.get()));
+                            return 1;
+                        }))
                         .then(Commands.literal("start").executes(c -> {
                             WorldState s = WorldState.get(c.getSource().getServer());
                             CoreManager.beginCountdown(c.getSource().getServer(), s);
@@ -153,6 +192,11 @@ public final class CoreCommand {
                             s.radius = s.targetRadius = CoreManager.radii().get(0);
                             s.darkSeconds = 0;
                             s.firstSealMillis = 0;
+                            s.keysInserted = 0;
+                            s.keySite = null;
+                            s.keySiteBuilt = false;
+                            s.keyGuardSpawned = false;
+                            s.forgeLoads.clear();
                             s.hunger.clear();
                             s.journal.clear();
                             for (PlayerRecord r : s.players.values()) {
