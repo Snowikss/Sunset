@@ -4,6 +4,7 @@ import com.snowikss.fadedworld.ClientConfig;
 import com.snowikss.fadedworld.FadedWorld;
 import com.snowikss.fadedworld.client.ClientState;
 import com.snowikss.fadedworld.client.WorldRenderer;
+import com.snowikss.fadedworld.client.model.CoreShape;
 import com.snowikss.fadedworld.game.DarknessBlock;
 import com.snowikss.fadedworld.registry.ModParticles;
 import net.minecraft.client.Minecraft;
@@ -109,7 +110,7 @@ public final class WorldParticles {
             double x = c.getX() + 0.5 + Math.cos(a) * d, z = c.getZ() + 0.5 + Math.sin(a) * d;
             if (ClientState.igniting) {
                 // Drawn inward and up while the light is being gathered.
-                level.addParticle(ModParticles.LIGHT_MOTE.get(), x, c.getY() + r.nextDouble() * 1.5, z, -Math.cos(a) * d * 0.045, 0.03, -Math.sin(a) * d * 0.045);
+                level.addParticle(ModParticles.LIGHT_MOTE.get(), x, c.getY() + r.nextDouble() * 1.5, z, -Math.cos(a) * d * 0.045, 0.01 + CoreShape.center(Math.min(4, ClientState.stage), 0) * 0.03, -Math.sin(a) * d * 0.045);
             } else {
                 level.addParticle(ModParticles.LIGHT_MOTE.get(), x, c.getY() + r.nextDouble() * 1.5, z, 0, 0.01 + r.nextDouble() * 0.015, 0);
             }

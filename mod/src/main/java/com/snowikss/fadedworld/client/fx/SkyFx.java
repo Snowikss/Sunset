@@ -12,6 +12,7 @@ import com.snowikss.fadedworld.ClientConfig;
 import com.snowikss.fadedworld.FadedWorld;
 import com.snowikss.fadedworld.client.ClientState;
 import com.snowikss.fadedworld.client.WorldRenderer;
+import com.snowikss.fadedworld.client.model.CoreShape;
 import com.snowikss.fadedworld.game.CoreBlock;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -181,7 +182,9 @@ public final class SkyFx {
 
     private static void light(PoseStack ps, Camera cam, Minecraft mc, float time, float pt) {
         Vec3 cp = cam.getPosition();
-        Vec3 c = Vec3.atCenterOf(ClientState.core).add(0, 0.25, 0).subtract(cp);
+        var s = mc.level.getBlockState(ClientState.core);
+        int glow = s.getBlock() instanceof CoreBlock ? s.getValue(CoreBlock.GLOW) : 0;
+        Vec3 c = Vec3.atBottomCenterOf(ClientState.core).add(0, CoreShape.center(glow, time), 0).subtract(cp);
         boolean near = c.lengthSqr() < 160 * 160;
         if (ScreenFx.WAVES.isEmpty() && !near) return;
         Matrix4f m = ps.last().pose();
@@ -189,14 +192,14 @@ public final class SkyFx {
         RenderSystem.enableDepthTest();
         RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
         if (near && ClientConfig.GLOW.get()) {
-            var s = mc.level.getBlockState(ClientState.core);
-            int glow = s.getBlock() instanceof CoreBlock ? s.getValue(CoreBlock.GLOW) : 0;
             if (glow > 0) {
                 Vector3f left = cam.getLeftVector(), up = cam.getUpVector();
-                float power = 0.35F + glow * 0.13F + (ClientState.igniting ? 0.25F : 0);
-                halo(m, c, left, up, 0.9F + glow * 0.55F + (ClientState.igniting ? 1.2F : 0), power * (0.9F + 0.1F * Mth.sin(time * 0.09F)));
-                rays(m, c, left, up, 1.6F + glow * 0.9F + (ClientState.igniting ? 2.5F : 0), power * 0.42F, time);
-                if (ClientState.igniting) beam(m, c, time);
+                // The sphere has a corona of its own: this is the wide, soft light around it.
+                float size = CoreShape.radius(glow), boost = ClientState.igniting ? 1.35F : 1;
+                float power = (0.14F + glow * 0.05F) * boost;
+                halo(m, c, left, up, size * 3.2F * boost, power * (0.9F + 0.1F * Mth.sin(time * 0.09F)));
+                rays(m, c, left, up, size * 3.6F * boost, power * 0.8F, time);
+                if (ClientState.igniting) beam(m, c, size, time);
             }
         }
         for (ScreenFx.Wave w : ScreenFx.WAVES) wave(m, w, cp, pt);
@@ -236,11 +239,11 @@ public final class SkyFx {
     }
 
     /** The column of light during an ignition: two turning shells that fade with height. */
-    private static void beam(Matrix4f m, Vec3 c, float time) {
+    private static void beam(Matrix4f m, Vec3 c, float size, float time) {
         BufferBuilder b = Tesselator.getInstance().getBuilder();
         b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
         for (int s = 0; s < 2; s++) {
-            float r = s == 0 ? 0.22F : 0.55F, al = s == 0 ? 0.5F : 0.2F, h = 70;
+            float r = size * (s == 0 ? 0.35F : 0.75F), al = s == 0 ? 0.5F : 0.2F, h = 70;
             for (int i = 0; i < 8; i++) {
                 float a0 = i * Mth.TWO_PI / 8 + time * 0.02F * (s == 0 ? 1 : -1), a1 = a0 + Mth.TWO_PI / 8;
                 float x0 = (float) c.x + Mth.cos(a0) * r, z0 = (float) c.z + Mth.sin(a0) * r, x1 = (float) c.x + Mth.cos(a1) * r, z1 = (float) c.z + Mth.sin(a1) * r;

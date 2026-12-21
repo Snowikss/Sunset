@@ -1,12 +1,15 @@
 package com.snowikss.fadedworld.dev;
 
 import com.snowikss.fadedworld.FadedWorld;
+import com.snowikss.fadedworld.client.ClientState;
 import com.snowikss.fadedworld.client.FadedTitleScreen;
+import com.snowikss.fadedworld.client.fx.ScreenFx;
 import com.snowikss.fadedworld.entity.EmberWisp;
 import com.snowikss.fadedworld.entity.WeeperEntity;
 import com.snowikss.fadedworld.game.Companions;
 import com.snowikss.fadedworld.game.CoreBlock;
 import com.snowikss.fadedworld.game.MachineBlock;
+import com.snowikss.fadedworld.network.FxPacket;
 import com.snowikss.fadedworld.registry.ModBlocks;
 import com.snowikss.fadedworld.registry.ModEntities;
 import com.snowikss.fadedworld.registry.ModItems;
@@ -48,6 +51,8 @@ public final class Shots {
     private record Shot(String name, int delay, Action action) {}
 
     private static final List<Shot> SHOTS = new ArrayList<>();
+    /** Runs every client tick: keeps the client believing what the current picture needs. */
+    private static Runnable hold = () -> { };
     private static final boolean ON = Boolean.getBoolean("fadedworld.shots");
     private static BlockPos core;
     private static boolean opened;
@@ -89,6 +94,31 @@ public final class Shots {
         SHOTS.add(new Shot("guardian", 40, (l, p, c) -> {
             if (mob(l, p, c, ModEntities.WEEPER.get()) instanceof WeeperEntity w) w.setGuardian(true);
         }));
+        SHOTS.add(new Shot("fx_ignition", 80, (l, p, c) -> {
+            l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(20)).forEach(Mob::discard);
+            l.setBlock(c, ModBlocks.CORE.get().defaultBlockState().setValue(CoreBlock.GLOW, 3), 3);
+            l.setDayTime(18000);
+            p.connection.teleport(c.getX() + 2.5, c.getY() + 0.3, c.getZ() + 18.0, 176, -22);
+            hold = () -> world(c, 60, true);
+        }));
+        SHOTS.add(new Shot("fx_wave", 24, (l, p, c) -> {
+            p.connection.teleport(c.getX() + 2.5, c.getY() + 5, c.getZ() + 18.0, 176, 8);
+            Minecraft.getInstance().execute(() -> ScreenFx.onFx(new FxPacket(FxPacket.Kind.LIGHT_WAVE, c, 40)));
+        }));
+        SHOTS.add(new Shot("fx_aurora", 60, (l, p, c) -> p.connection.teleport(c.getX() + 0.5, c.getY() + 2, c.getZ() + 0.5, 60, -30)));
+        SHOTS.add(new Shot("fx_dark", 200, (l, p, c) -> {
+            l.setDayTime(6000);
+            p.connection.teleport(c.getX() + 6, c.getY() + 0.5, c.getZ() + 8.5, 145, -6);
+            hold = () -> world(c.offset(60, 0, 60), 20, false);
+        }));
+    }
+
+    private static void world(BlockPos at, float radius, boolean igniting) {
+        ClientState.hasCore = true;
+        ClientState.core = at;
+        ClientState.stage = 4;
+        ClientState.radius = ClientState.shownRadius = radius;
+        ClientState.igniting = igniting;
     }
 
     private static void show(ServerLevel l, BlockPos c, double x, double y, ItemStack stack) {
@@ -145,6 +175,7 @@ public final class Shots {
         }
         var server = mc.getSingleplayerServer();
         if (mc.level == null || mc.player == null || server == null) return;
+        hold.run();
         if (++wait < (index < 0 ? 100 : SHOTS.get(index).delay)) return;
         wait = 0;
         if (index < 0) {
