@@ -176,7 +176,8 @@ public final class Ambushes {
         Vec3 c = Vec3.atCenterOf(a.pos);
         level.sendParticles(ParticleTypes.LARGE_SMOKE, c.x, c.y, c.z, 40, 0.6, 0.6, 0.6, 0.05);
         boolean solo = CoreManager.activePlayers(level.getServer(), state).size() <= 1;
-        spawn(level, state, a.pos, RANDOM.nextBoolean() ? ModEntities.WEEPER.get() : ModEntities.WHISPERER.get());
+        if (RANDOM.nextBoolean()) spawn(level, state, a.pos, ModEntities.WEEPER.get());
+        else spawn(level, state, a.pos, ModEntities.WHISPERER.get());
         if (!solo && RANDOM.nextBoolean()) spawn(level, state, a.pos, ModEntities.WHISPERER.get());
     }
 
