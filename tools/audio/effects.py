@@ -514,6 +514,54 @@ def machine_assemble():
     return finish(_wet(mono(m.buf), 2.4, .3), .88)
 
 
+# ---------------------------------------------------------------- the ordinary world
+
+def bird(i):
+    """Four different small songs."""
+    seed(550 + i)
+    m = Mix(2.6)
+    at = .05
+    for k in range((5, 3, 7, 4)[i]):
+        d = (.09, .28, .055, .16)[i] * rng.uniform(.85, 1.2)
+        f0 = (3300, 2500, 4300, 2900)[i] * rng.uniform(.93, 1.08)
+        f1 = f0 * ((1.35, .8, 1.12, 1.25)[i] if k % 2 == 0 else (.8, 1.18, .9, .75)[i])
+        t = tl(d)
+        f = np.linspace(f0, f1, len(t)) * (1 + (.0, .03, .0, .05)[i] * np.sin(2 * np.pi * 38 * t))
+        m.add((sine(f, d) + .12 * sine(f * 2, d)) * env(d, d * .25, d * .5), at, rng.uniform(.35, .6))
+        at += d + rng.uniform(.03, (.10, .22, .05, .16)[i])
+    return finish(_wet(mono(m.buf), 1.8, .35, 6500), .5)
+
+
+def crickets():
+    """Night grass. Stereo, seamless."""
+    seed(560)
+    d = 22.0
+    t = tl(d)
+    out = np.zeros((len(t), 2))
+    for v in range(7):
+        f = rng.uniform(3700, 5200)
+        rate = rng.uniform(.9, 1.7)       # chirps per second
+        pulse = np.clip(np.sin(2 * np.pi * rng.uniform(26, 36) * t), 0, 1) ** 2
+        gate = (np.mod(t * rate + rng.uniform(0, 1), 1) < rng.uniform(.22, .4)).astype(float)
+        gate = lp(gate, 30) * np.clip(.6 + wander(d, .3, .7), 0, 1)
+        out += pan(np.sin(2 * np.pi * f * t) * pulse * gate, rng.uniform(-1, 1)) * rng.uniform(.12, .4)
+    air = bp(noise(d), 300, 1500) * .05
+    out += np.stack([air, np.roll(air, 5000)], 1)
+    return finish(crossfade_loop(out, 2.0), .4)
+
+
+def wind():
+    """Wind on open ground. Stereo, seamless."""
+    seed(561)
+    d = 26.0
+    out = np.zeros((n_of(d), 2))
+    for ch in (0, 1):
+        low = bp(noise(d), 90, 420) * np.clip(.5 + wander(d, .35, .5), .1, 1)
+        mid = bp(noise(d), 420, 1300) * np.clip(.35 + wander(d, .5, .55), 0, 1) * .8
+        out[:, ch] = low + mid
+    return finish(crossfade_loop(out, 4.0), .5)
+
+
 # ---------------------------------------------------------------- items and players
 
 def beam():
@@ -719,6 +767,9 @@ EFFECTS = {
     'core.key': ('block', 'core_key', [core_key], {'range': 32}),
     'ambient.dark': ('ambient', None, [dark_loop], {'stream': True, 'quality': 3}),
     'ambient.dark_far': ('ambient', 'far', takes(dark_far, 6), {'range': 32}),
+    'ambient.bird': ('ambient', 'bird', takes(bird, 4), {'range': 24}),
+    'ambient.crickets': ('ambient', None, [crickets], {'stream': True, 'quality': 3}),
+    'ambient.wind': ('ambient', None, [wind], {'stream': True, 'quality': 3}),
     'wall.pulse': ('ambient', None, [wall_pulse], {}),
     'dark.spread': ('block', 'spread', takes(dark_spread, 3), {}),
     'dark.burn': ('block', 'burn', takes(dark_burn, 2), {}),

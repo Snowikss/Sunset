@@ -129,6 +129,46 @@
       }
     ]
   },
+  "ambient.bird": {
+    "category": "ambient",
+    "subtitle": "subtitles.fadedworld.bird",
+    "sounds": [
+      {
+        "name": "fadedworld:ambient/bird1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "fadedworld:ambient/bird2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "fadedworld:ambient/bird3",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "fadedworld:ambient/bird4",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "ambient.crickets": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "fadedworld:ambient/crickets",
+        "stream": true
+      }
+    ]
+  },
+  "ambient.wind": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "fadedworld:ambient/wind",
+        "stream": true
+      }
+    ]
+  },
   "wall.pulse": {
     "category": "ambient",
     "sounds": [
