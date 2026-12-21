@@ -24,7 +24,7 @@ import java.util.Random;
  */
 @OnlyIn(Dist.CLIENT)
 public class FightOverlay implements IGuiOverlay {
-    private static final int SLOT = 11;
+    private static final int SLOT = 15;
     private static final int MAX_ICONS = 15;
 
     private static final class View {
@@ -96,8 +96,8 @@ public class FightOverlay implements IGuiOverlay {
         FightPacket.Entry d = v.data;
         boolean icons = d.total() <= MAX_ICONS;
         int inner = icons ? d.total() * SLOT : 180;
-        int pw = Math.max(150, Math.max(inner, font.width(d.title()) + 40) + 24);
-        int ph = 32;
+        int pw = Math.max(160, Math.max(inner + 24, font.width(d.title()) + 2 * font.width("00/00") + 44));
+        int ph = 36;
         int x = sw / 2 - pw / 2;
         float t = now / 1000F;
         boolean cleared = d.left() == 0;
@@ -122,7 +122,7 @@ public class FightOverlay implements IGuiOverlay {
         diamond(g, sw / 2 + tw / 2 + 6, y + 8, a(alpha, 0xFFD9A85B));
         String count = cleared ? "" : d.left() + "/" + d.total();
         g.drawString(font, count, x + pw - font.width(count) - 5, y + 5, a(alpha, 0xFF9A9080), false);
-        int rowY = y + 21;
+        int rowY = y + 24;
         if (icons) {
             int x0 = sw / 2 - inner / 2 + SLOT / 2;
             for (int i = 0; i < d.total(); i++) {
@@ -168,40 +168,46 @@ public class FightOverlay implements IGuiOverlay {
         int wob = Math.round(Mth.sin(t * 2.1F + i) * 0.6F);
         if (glow) {
             float p = 0.5F + 0.5F * Mth.sin(t * 6F + i);
-            UiTheme.disc(g, cx, cy + wob, 5, a(alpha, ((int) (0x60 + 0x9F * p) << 24) | 0xD9A85B));
+            UiTheme.disc(g, cx, cy + wob, 7, a(alpha, ((int) (0x60 + 0x9F * p) << 24) | 0xD9A85B));
         }
-        UiTheme.disc(g, cx, cy + wob, 4, a(alpha, 0xFF1A0E24));
-        UiTheme.disc(g, cx, cy + wob, 2, a(alpha, ((int) (0x80 + 0x7F * f) << 24) | 0x8E5BC8));
-        g.fill(cx, cy + wob - 6 - (int) (f * 2), cx + 1, cy + wob - 5 - (int) (f * 2), a(alpha, 0x80502870));
+        UiTheme.disc(g, cx, cy + wob, 6, a(alpha, 0xFF1A0E24));
+        UiTheme.disc(g, cx, cy + wob, 4, a(alpha, 0xFF2E1A3E));
+        UiTheme.disc(g, cx, cy + wob, 2, a(alpha, ((int) (0x80 + 0x7F * f) << 24) | 0xA070E0));
+        g.fill(cx - 1, cy + wob - 2, cx, cy + wob - 1, a(alpha, 0xC0E0C8FF));
+        int sy = cy + wob - 8 - (int) (f * 3);
+        g.fill(cx + (i % 2 == 0 ? 1 : -1), sy, cx + (i % 2 == 0 ? 2 : 0), sy + 2, a(alpha, 0x90502870));
     }
 
     /** A fallen shadow: a small grey heap of ash. */
     private static void ash(GuiGraphics g, int cx, int cy, float alpha) {
-        g.fill(cx - 2, cy + 1, cx + 3, cy + 3, a(alpha, 0xFF4A423E));
+        g.fill(cx - 4, cy + 3, cx + 5, cy + 5, a(alpha, 0xFF3A3432));
+        g.fill(cx - 3, cy + 1, cx + 4, cy + 3, a(alpha, 0xFF4A423E));
         g.fill(cx - 1, cy, cx + 2, cy + 1, a(alpha, 0xFF6A605A));
+        g.fill(cx + 1, cy + 2, cx + 2, cy + 3, a(alpha, 0xFF7A3A20));
     }
 
     /** After the wave: every place turns into a warm ember. */
     private static void ember(GuiGraphics g, int cx, int cy, float t, int i, float alpha, float warm) {
         float f = 0.6F + 0.4F * Mth.sin(t * 5 + i * 2.3F);
-        UiTheme.disc(g, cx, cy, 4, a(alpha * warm, ((int) (0x40 * f) << 24) | 0xFF9040));
-        UiTheme.disc(g, cx, cy, 2, a(alpha, 0xFF000000 | (warm > 0.5F ? 0xFFC060 : 0x6A605A)));
+        UiTheme.disc(g, cx, cy, 6, a(alpha * warm, ((int) (0x50 * f) << 24) | 0xFF9040));
+        UiTheme.disc(g, cx, cy, 3, a(alpha, 0xFF000000 | (warm > 0.5F ? 0xFFB050 : 0x6A605A)));
+        UiTheme.disc(g, cx, cy, 1, a(alpha * warm, 0xFFFFF0C8));
     }
 
     /** The moment a shadow falls: its knot bursts into ash, one spark flies up. */
     private static void puff(GuiGraphics g, int cx, int cy, float age, long seed, float alpha) {
         Random r = new Random(seed);
         float k = age / 1.3F;
-        for (int j = 0; j < 7; j++) {
+        for (int j = 0; j < 12; j++) {
             double ang = r.nextDouble() * Math.PI * 2;
             float dist = 3 + age * (8 + r.nextFloat() * 6);
             int px = cx + (int) (Math.cos(ang) * dist), py = cy + (int) (Math.sin(ang) * dist * 0.6F) - (int) (age * 4);
             int col = j % 3 == 0 ? 0x8E5BC8 : 0x7A7068;
-            g.fill(px, py, px + 1, py + 1, a(alpha * (1 - k), 0xFF000000 | col));
+            g.fill(px, py, px + (j % 4 == 0 ? 2 : 1), py + (j % 4 == 0 ? 2 : 1), a(alpha * (1 - k), 0xFF000000 | col));
         }
         int sy = cy - (int) (age * 16);
-        g.fill(cx, sy, cx + 1, sy + 1, a(alpha * (1 - k), 0xFFFFB050));
-        if (age < 0.25F) UiTheme.disc(g, cx, cy, 5 - (int) (age * 12), a(alpha * (1 - age * 4), 0xFF2A1638));
+        g.fill(cx, sy, cx + 2, sy + 2, a(alpha * (1 - k), 0xFFFFB050));
+        if (age < 0.3F) UiTheme.disc(g, cx, cy, 7 - (int) (age * 18), a(alpha * (1 - age * 3.3F), 0xFF2A1638));
     }
 
     /** For the in-game screenshot only. */
