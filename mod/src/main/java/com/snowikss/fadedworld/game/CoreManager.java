@@ -985,6 +985,12 @@ public final class CoreManager {
             }
             default -> bossBar.setVisible(false);
         }
+        int dark = DarknessGrowth.stage(state);
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            PlayerRecord r = state.player(p.getUUID());
+            com.snowikss.fadedworld.network.Net.to(p, new com.snowikss.fadedworld.network.HudPacket(bossBar.isVisible(), bossBar.getName().getString(),
+                    bossBar.getProgress(), state.phase == Phase.IGNITING, state.stage, (float) r.concern, dark));
+        }
     }
 
     public static void onLogout(ServerPlayer p) {

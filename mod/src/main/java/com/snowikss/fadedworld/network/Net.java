@@ -35,6 +35,9 @@ public final class Net {
         CHANNEL.messageBuilder(FxPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(FxPacket::encode).decoder(FxPacket::decode)
                 .consumerMainThread(FxPacket::handle).add();
+        CHANNEL.messageBuilder(HudPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(HudPacket::encode).decoder(HudPacket::decode)
+                .consumerMainThread(HudPacket::handle).add();
     }
 
     public static void to(ServerPlayer player, Object msg) {

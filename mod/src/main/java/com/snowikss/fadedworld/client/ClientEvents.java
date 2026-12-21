@@ -23,6 +23,8 @@ import net.minecraftforge.fml.common.Mod;
 public final class ClientEvents {
     public static final net.minecraft.client.KeyMapping RAYS_KEY = new net.minecraft.client.KeyMapping(
             "key.fadedworld.rays", com.mojang.blaze3d.platform.InputConstants.KEY_K, "key.categories.fadedworld");
+    public static final net.minecraft.client.KeyMapping HUD_KEY = new net.minecraft.client.KeyMapping(
+            "key.fadedworld.hud", com.mojang.blaze3d.platform.InputConstants.KEY_H, "key.categories.fadedworld");
     public static final net.minecraft.client.KeyMapping BOOK_KEY = new net.minecraft.client.KeyMapping(
             "key.fadedworld.book", com.mojang.blaze3d.platform.InputConstants.KEY_J, "key.categories.fadedworld");
 
@@ -32,6 +34,7 @@ public final class ClientEvents {
         public static void keys(net.minecraftforge.client.event.RegisterKeyMappingsEvent e) {
             e.register(RAYS_KEY);
             e.register(BOOK_KEY);
+            e.register(HUD_KEY);
         }
 
         @SubscribeEvent
@@ -39,6 +42,7 @@ public final class ClientEvents {
             e.registerBelowAll("screen_fx", (gui, g, pt, w, h) -> com.snowikss.fadedworld.client.fx.ScreenFx.draw(g, pt, w, h));
             e.registerAboveAll("darkness_vignette", (gui, g, pt, w, h) -> drawVignette(g, w, h));
             e.registerAboveAll("subtitles", new SubtitleOverlay());
+            e.registerAboveAll("faded_hud", new HudOverlay());
         }
 
         @SubscribeEvent
@@ -70,6 +74,9 @@ public final class ClientEvents {
         @SubscribeEvent
         public static void raysKey(TickEvent.ClientTickEvent e) {
             if (e.phase != TickEvent.Phase.END) return;
+            while (HUD_KEY.consumeClick()) {
+                HudOverlay.hidden = !HudOverlay.hidden;
+            }
             while (BOOK_KEY.consumeClick()) {
                 if (Minecraft.getInstance().player != null && Minecraft.getInstance().screen == null) {
                     Minecraft.getInstance().setScreen(new KeeperBookScreen());
@@ -78,6 +85,39 @@ public final class ClientEvents {
             while (RAYS_KEY.consumeClick()) {
                 if (Minecraft.getInstance().player != null && Minecraft.getInstance().screen == null) {
                     com.snowikss.fadedworld.network.Net.CHANNEL.sendToServer(new com.snowikss.fadedworld.network.RaysActionPacket("open", ""));
+                }
+            }
+        }
+
+        /** Our main menu instead of the vanilla one. */
+        @SubscribeEvent
+        public static void screenOpening(net.minecraftforge.client.event.ScreenEvent.Opening e) {
+            if (e.getNewScreen() != null && e.getNewScreen().getClass() == net.minecraft.client.gui.screens.TitleScreen.class) {
+                e.setNewScreen(new FadedTitleScreen());
+            }
+            if (e.getNewScreen() != null && LoadingDecor.decorates(e.getNewScreen()) && !LoadingDecor.decorates(e.getCurrentScreen())) {
+                LoadingDecor.reset();
+            }
+        }
+
+        @SubscribeEvent
+        public static void screenBackground(net.minecraftforge.client.event.ScreenEvent.BackgroundRendered e) {
+            if (LoadingDecor.decorates(e.getScreen())) LoadingDecor.background(e.getGuiGraphics(), e.getScreen());
+        }
+
+        @SubscribeEvent
+        public static void screenPost(net.minecraftforge.client.event.ScreenEvent.Render.Post e) {
+            if (LoadingDecor.decorates(e.getScreen())) LoadingDecor.foreground(e.getGuiGraphics(), e.getScreen());
+        }
+
+        /** The HUD shows the Core itself, so the Core boss bar is hidden while the HUD is on. */
+        @SubscribeEvent
+        public static void bossBar(net.minecraftforge.client.event.CustomizeGuiOverlayEvent.BossEventProgress e) {
+            if (HudOverlay.replacesBossBar() && HudOverlay.last.visible()) {
+                String n = e.getBossEvent().getName().getString();
+                if (n.startsWith("Ядро:") || n.startsWith("Разжигание")) {
+                    e.setCanceled(true);
+                    e.setIncrement(0);
                 }
             }
         }
