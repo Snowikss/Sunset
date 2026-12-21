@@ -101,7 +101,45 @@ public final class Shots {
             fightScene(l, p, c, true);
             Minecraft.getInstance().execute(() -> com.snowikss.fadedworld.client.FightOverlay.demo("Осада Цитадели", 3, 12, true, 0));
         }));
+        // Vanilla windows in the ash colours.
+        SHOTS.add(new Shot("ui_inventory", 30, (l, p, c) -> {
+            p.setGameMode(GameType.SURVIVAL);
+            p.getInventory().clearContent();
+            Item[] give = {ModItems.LIGHT_LANTERN.get(), ModItems.DARK_BLADE.get(), net.minecraft.world.item.Items.IRON_PICKAXE, ModItems.LIGHT_SHARD.get(),
+                    ModItems.DARK_SHARD.get(), ModItems.SMOLDERING_EMBER.get(), net.minecraft.world.item.Items.BREAD, net.minecraft.world.item.Items.TORCH,
+                    ModItems.LUMEN_RESIN.get(), ModItems.STAR_GLASS.get(), net.minecraft.world.item.Items.COBBLESTONE, ModItems.CORE_LENS.get()};
+            for (int i = 0; i < give.length; i++) p.getInventory().setItem(i < 9 ? i : i + 9, new ItemStack(give[i], give[i].getMaxStackSize() > 1 ? 12 + i : 1));
+            p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new ItemStack(net.minecraft.world.item.Items.IRON_CHESTPLATE));
+            Minecraft.getInstance().execute(() -> {
+                Minecraft mc = Minecraft.getInstance();
+                mc.options.hideGui = false;
+                if (mc.player != null) mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+            });
+        }));
+        SHOTS.add(new Shot("ui_chest", 30, (l, p, c) -> {
+            Minecraft.getInstance().execute(() -> Minecraft.getInstance().setScreen(null));
+            BlockPos at = c.offset(2, 0, 7);
+            l.setBlock(at, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 3);
+            if (l.getBlockEntity(at) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
+                Item[] loot = {ModItems.DUSK_DUST.get(), ModItems.ASH_THREAD.get(), net.minecraft.world.item.Items.RAW_IRON, net.minecraft.world.item.Items.COAL,
+                        ModItems.ECHO_CRYSTAL.get(), net.minecraft.world.item.Items.BONE, net.minecraft.world.item.Items.STRING};
+                for (int i = 0; i < loot.length; i++) chest.setItem(i * 3 + 1, new ItemStack(loot[i], 5 + i * 3));
+                p.openMenu(chest);
+            }
+        }));
+        SHOTS.add(new Shot("ui_furnace", 30, (l, p, c) -> {
+            p.closeContainer();
+            BlockPos at = c.offset(-2, 0, 7);
+            l.setBlock(at, net.minecraft.world.level.block.Blocks.FURNACE.defaultBlockState(), 3);
+            if (l.getBlockEntity(at) instanceof net.minecraft.world.level.block.entity.FurnaceBlockEntity f) {
+                f.setItem(0, new ItemStack(net.minecraft.world.item.Items.RAW_IRON, 16));
+                f.setItem(1, new ItemStack(net.minecraft.world.item.Items.COAL, 8));
+                p.openMenu(f);
+            }
+        }));
         SHOTS.add(new Shot("fight_clear", 24, (l, p, c) -> {
+            p.closeContainer();
+            p.setGameMode(GameType.SPECTATOR);
             l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(30)).forEach(Mob::discard);
             Minecraft.getInstance().execute(() -> com.snowikss.fadedworld.client.FightOverlay.demo("Осада Цитадели", 0, 12, false, 1));
         }));
