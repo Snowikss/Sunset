@@ -5,6 +5,7 @@ import base64
 import subprocess
 import time
 
+import librosa
 import numpy as np
 import torch
 from qwen_tts import Qwen3TTSModel
@@ -35,10 +36,7 @@ def main():
             raw = np.asarray(wavs[0], '<f4').tobytes()
             ogg = subprocess.run(['ffmpeg', '-loglevel', 'error', '-f', 'f32le', '-ar', str(sr), '-ac', '1', '-i', '-', '-c:a', 'libvorbis',
                                   '-q:a', '6', '-f', 'ogg', '-'], input=raw, capture_output=True, check=True).stdout
-            path = f'/tmp/{voice}{take}.ogg'
-            with open(path, 'wb') as f:
-                f.write(ogg)
-            heard = ' '.join(s.text for s in ears.transcribe(path, language='ru')[0])
+            heard = ' '.join(s.text for s in ears.transcribe(librosa.resample(np.asarray(wavs[0], '<f4'), orig_sr=sr, target_sr=16000), language='ru')[0])
             print('TAKE', voice, take, f'{len(raw) / 4 / sr:.1f}s in {time.time() - start:.0f}s', 'HEARD', heard, flush=True)
             data = base64.b64encode(ogg).decode()
             print('BEGIN', voice, take)
