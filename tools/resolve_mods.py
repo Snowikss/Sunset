@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Asks the Modrinth API for the newest releases of the client mods and prints clientpack/lock.json.
+"""Asks the Modrinth API for the newest releases of the third-party mods and prints modpack/lock.json.
 Run where api.modrinth.com is reachable (GitHub Actions: the "Refresh client mod lock" workflow)."""
 import io
 import json
@@ -10,28 +10,32 @@ import urllib.request
 import zipfile
 
 API = 'https://api.modrinth.com/v2/'
-WANT = [  # project, loader, folder, installed by default ("optional" files are offered by the launcher)
-    ('embeddium', 'forge', 'mods', True),
-    ('oculus', 'forge', 'mods', True),
-    ('modernfix', 'forge', 'mods', True),
-    ('ferrite-core', 'forge', 'mods', True),
-    ('entityculling', 'forge', 'mods', True),
-    ('immediatelyfast', 'forge', 'mods', True),
-    ('sodium-dynamic-lights', 'forge', 'mods', True),
-    ('ryoamiclights', 'forge', 'mods', True),
-    ('dynamiclights-reforged', 'forge', 'mods', True),
-    ('fallingleaves', 'forge', 'mods', True),
-    ('fallingleavesforge', 'forge', 'mods', True),
-    ('particle-rain', 'forge', 'mods', True),
-    ('visuality', 'forge', 'mods', True),
-    ('visuality-reforged', 'forge', 'mods', True),
-    ('ambientsounds', 'forge', 'mods', True),
-    ('not-enough-animations', 'forge', 'mods', True),
-    ('entitytexturefeatures', 'forge', 'mods', True),
-    ('entity-model-features', 'forge', 'mods', True),
-    ('fresh-animations', 'minecraft', 'resourcepacks', True),
-    ('makeup-ultra-fast-shaders', 'iris', 'shaderpacks', True),
-    ('complementary-reimagined', 'iris', 'shaderpacks', False),
+WANT = [  # project, loader, folder, client, server
+    # speed
+    ('embeddium', 'forge', 'mods', 'required', 'unsupported'),
+    ('modernfix', 'forge', 'mods', 'required', 'required'),
+    ('ferrite-core', 'forge', 'mods', 'required', 'required'),
+    ('entityculling', 'forge', 'mods', 'required', 'unsupported'),
+    ('immediatelyfast', 'forge', 'mods', 'required', 'unsupported'),
+    # looks
+    ('oculus', 'forge', 'mods', 'required', 'unsupported'),
+    ('ryoamiclights', 'forge', 'mods', 'required', 'unsupported'),
+    ('obsidianui', 'forge', 'mods', 'required', 'unsupported'),
+    ('fallingleavesforge', 'forge', 'mods', 'required', 'unsupported'),
+    ('particle-rain', 'forge', 'mods', 'required', 'unsupported'),
+    ('visuality-forge', 'forge', 'mods', 'required', 'unsupported'),
+    ('creativecore', 'forge', 'mods', 'required', 'unsupported'),
+    ('ambientsounds', 'forge', 'mods', 'required', 'unsupported'),
+    ('not-enough-animations', 'forge', 'mods', 'required', 'unsupported'),
+    ('entitytexturefeatures', 'forge', 'mods', 'required', 'unsupported'),
+    ('entity-model-features', 'forge', 'mods', 'required', 'unsupported'),
+    ('fresh-animations', 'minecraft', 'resourcepacks', 'required', 'unsupported'),
+    ('makeup-ultra-fast-shaders', 'iris', 'shaderpacks', 'required', 'unsupported'),
+    ('complementary-reimagined', 'iris', 'shaderpacks', 'optional', 'unsupported'),
+    # playing together
+    ('jade', 'forge', 'mods', 'required', 'required'),
+    ('lootr', 'forge', 'mods', 'required', 'required'),
+    ('simple-voice-chat', 'forge', 'mods', 'required', 'required'),
 ]
 
 
@@ -43,7 +47,7 @@ def get(url):
 
 def main():
     files = []
-    for slug, loader, folder, required in WANT:
+    for slug, loader, folder, client, server in WANT:
         q = urllib.parse.urlencode({'loaders': json.dumps([loader]), 'game_versions': json.dumps(['1.20.1'])})
         try:
             versions = json.loads(get(f'{API}project/{slug}/version?{q}'))
@@ -62,7 +66,7 @@ def main():
         project = json.loads(get(f'{API}project/{slug}'))
         files.append({'project': slug, 'version': v['version_number'], 'license': project['license']['id'],
                       'path': f'{folder}/{f["filename"]}', 'url': f['url'], 'size': f['size'],
-                      'sha1': f['hashes']['sha1'], 'sha512': f['hashes']['sha512'], 'required': required})
+                      'sha1': f['hashes']['sha1'], 'sha512': f['hashes']['sha512'], 'client': client, 'server': server})
         if folder == 'mods':
             jar = zipfile.ZipFile(io.BytesIO(get(f['url'])))
             toml = jar.read('META-INF/mods.toml').decode('utf-8', 'replace')
