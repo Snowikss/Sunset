@@ -90,7 +90,7 @@ if join; then
   send "core admin night end"
   send "time set 6000" 25
   shot shaders_outside
-  send "execute in minecraft:overworld run tp Keeper $((X + 1)) $((Y + 26)) $((Z + 6)) 200 24"
+  send "execute in minecraft:overworld run tp Keeper $((X + 1)) $((Y + 26)) $((Z + 6)) 200 12"
   send "time set 1500" 20
   shot shaders_above
   send "time set 14500" 15
@@ -112,7 +112,7 @@ fi
 send "stop"
 wait_for 'All dimensions are saved' server/server.out 60 || true
 echo "=== shader settings"; cat game/config/oculus.properties
-echo "=== configs written by the mods"; ls game/config; head -12 game/config/ryoamiclights.toml
+echo "=== configs written by the mods"; ls game/config; grep -n 'mode' game/config/ryoamiclights.toml; echo '=== shader options'; cat game/shaderpacks/*.txt
 echo "=== errors"
 grep -E "ERROR|FATAL|Exception|Caused by" game/client.out | sort | uniq -c | sort -rn | head -60
 ls game/crash-reports 2>/dev/null && { tail -n +1 game/crash-reports/* | head -120; FAIL=1; }

@@ -16,11 +16,18 @@ OPTIONS = {
     'renderDistance': '10',
     'simulationDistance': '8',
     'maxFps': '120',
-    'gamma': '0.8',
+    'gamma': '1.0',
     'tutorialStep': 'none',
     # Keys that would clash with ours: K is the Rays screen, H is the HUD.
     'key_iris.keybind.toggleShaders': 'key.keyboard.f8',
     'key_key.hide_icons': 'key.keyboard.unknown',
+}
+# The light shader's own nights are almost black. Scheme 99 is its default palette with colours we may change: ours has blue, readable nights.
+SHADER_OPTIONS = {
+    'COLOR_SCHEME': '99', 'OMNI_TINT_CUSTOM': '0.25', 'NIGHT_BRIGHT': '0.70', 'AVOID_DARK_LEVEL': '0.045',
+    'LIGHT_NIGHT_COLOR_R': '0.1', 'LIGHT_NIGHT_COLOR_G': '0.115', 'LIGHT_NIGHT_COLOR_B': '0.15',
+    'ZENITH_NIGHT_COLOR_R': '0.024', 'ZENITH_NIGHT_COLOR_G': '0.034', 'ZENITH_NIGHT_COLOR_B': '0.05',
+    'HORIZON_NIGHT_COLOR_R': '0.036', 'HORIZON_NIGHT_COLOR_G': '0.052', 'HORIZON_NIGHT_COLOR_B': '0.07',
 }
 
 
@@ -32,6 +39,7 @@ def overrides(lock):
     return {
         'options.txt': ''.join(f'{k}:{v}\n' for k, v in options.items()),
         'config/oculus.properties': f'enableShaders=true\nshaderPack={shader}\ndisableUpdateMessage=true\n',
+        f'shaderpacks/{shader}.txt': ''.join(f'{k}={v}\n' for k, v in SHADER_OPTIONS.items()),
     }
 
 

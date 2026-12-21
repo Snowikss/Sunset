@@ -38,7 +38,7 @@ public final class SkyFx {
         if (mc.level == null || mc.player == null || !ClientState.hasCore || mc.level.dimension() != Level.OVERWORLD) return;
         float time = (mc.level.getGameTime() % 1000000) + e.getPartialTick();
         if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) {
-            if (ClientConfig.SKY.get()) sky(e.getPoseStack(), mc, time, e.getPartialTick());
+            if (ClientConfig.SKY.get() && !Shaders.on()) sky(e.getPoseStack(), mc, time, e.getPartialTick(), 1);
         } else if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
             light(e.getPoseStack(), e.getCamera(), mc, time, e.getPartialTick());
         }
@@ -46,11 +46,18 @@ public final class SkyFx {
 
     // ------------------------------------------------------------------ sky
 
-    private static void sky(PoseStack ps, Minecraft mc, float time, float pt) {
+    /** Shader packs paint their own sky over ours, so with them ours is hung behind the finished landscape instead. */
+    public static void skyBehindWorld(PoseStack ps, Minecraft mc, float time, float pt) {
+        if (!ClientConfig.SKY.get() || !Shaders.on()) return;
+        RenderSystem.enableDepthTest();
+        sky(ps, mc, time, pt, mc.options.getEffectiveRenderDistance() * 16 * 1.6F / 60);
+    }
+
+    private static void sky(PoseStack ps, Minecraft mc, float time, float pt, float scale) {
         double edge = WorldRenderer.edgeDistance();
         dome += ((float) Mth.clamp((3 - edge) / 14, 0, 1) - dome) * 0.02F;
         float night = Mth.clamp((mc.level.getStarBrightness(pt) - 0.05F) * 2.2F, 0, 1) * (1 - mc.level.getRainLevel(pt));
-        Matrix4f m = ps.last().pose();
+        Matrix4f m = new Matrix4f(ps.last().pose()).scale(scale);
         begin();
         if (dome > 0.01F) darkDome(m, time);
         float aurora = night * (1 - dome) * Math.min(1, ClientState.stage * 0.3F);

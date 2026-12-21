@@ -39,6 +39,7 @@ public final class WorldRenderer {
         MultiBufferSource.BufferSource buf = mc.renderBuffers().bufferSource();
         float time = (mc.level.getGameTime() % 100000) + e.getPartialTick();
 
+        com.snowikss.fadedworld.client.fx.SkyFx.skyBehindWorld(ps, mc, time, e.getPartialTick());
         ps.pushPose();
         ps.translate(-cp.x, -cp.y, -cp.z);
         drawWall(ps.last().pose(), buf.getBuffer(RenderType.debugQuads()), cp, time);
@@ -69,7 +70,7 @@ public final class WorldRenderer {
                 double mx = (x0 + x1) / 2 - cp.x, mz = (z0 + z1) / 2 - cp.z;
                 if (mx * mx + mz * mz > 110 * 110) continue;
                 // Every value depends on the angle of the corner itself, so neighbouring pieces join without stripes.
-                float al0 = layerAlpha[layer] * strength(i, segs, layer, time), al1 = layerAlpha[layer] * strength(i + 1, segs, layer, time);
+                float al0 = layerAlpha[layer] * strength(i, segs, layer, time) * near(x0 - cp.x, z0 - cp.z), al1 = layerAlpha[layer] * strength(i + 1, segs, layer, time) * near(x1 - cp.x, z1 - cp.z);
                 float b0 = blue(i, segs, time) * dark, b1 = blue(i + 1, segs, time) * dark;
                 vc.vertex(m, (float) x0, y0, (float) z0).color(rC, gC, b0, al0).endVertex();
                 vc.vertex(m, (float) x1, y0, (float) z1).color(rC, gC, b1, al1).endVertex();
@@ -83,6 +84,11 @@ public final class WorldRenderer {
                 vc.vertex(m, (float) x0, t0, (float) z0).color(rC, gC, b0, 0F).endVertex();
             }
         }
+    }
+
+    /** Far pieces melt away instead of ending with a sharp edge. */
+    private static float near(double dx, double dz) {
+        return Mth.clamp((float) (106 - Math.sqrt(dx * dx + dz * dz)) / 46, 0, 1);
     }
 
     private static float strength(int i, int segs, int layer, float time) {
