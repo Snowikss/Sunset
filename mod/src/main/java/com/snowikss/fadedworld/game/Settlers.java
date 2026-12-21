@@ -972,9 +972,14 @@ public final class Settlers {
     private static final Block[] BLOOM = {Blocks.DANDELION, Blocks.POPPY, Blocks.OXEYE_DAISY, Blocks.AZURE_BLUET, Blocks.CORNFLOWER, Blocks.RED_TULIP,
             Blocks.PINK_TULIP, Blocks.ALLIUM, Blocks.LILY_OF_THE_VALLEY, Blocks.BLUE_ORCHID};
 
+    private static boolean isFree(ServerLevel level, BlockPos q) {
+        BlockState s = level.getBlockState(q);
+        return s.isAir() || s.is(Blocks.GRASS) || s.is(Blocks.FERN);
+    }
+
     private static void plant(ServerLevel level, WorldState state) {
         Warmling w = ALIVE[FLOWERS];
-        if (w == null || w.isRemoved() || w.mood() != Warmling.CALM) return;
+        if (w == null || w.isRemoved() || w.mood() == Warmling.SIT || w.mood() == Warmling.SULK) return;
         int depth = depth(state, FLOWERS);
         List<Long> kept = new ArrayList<>();
         for (long l : state.settlers.getLongArray("flowers")) {
@@ -982,8 +987,12 @@ public final class Settlers {
             if (!level.isLoaded(q) || level.getBlockState(q).is(BlockTags.SMALL_FLOWERS)) kept.add(l);
         }
         if (kept.size() < 10 + depth * 10) {
-            BlockPos q = w.blockPosition().offset(RANDOM.nextInt(3) - 1, 0, RANDOM.nextInt(3) - 1);
-            if (level.getBlockState(q).isAir() && level.getBlockState(q.below()).is(Blocks.GRASS_BLOCK) && level.canSeeSky(q) && q.distSqr(state.corePos) > 16) {
+            BlockPos q = w.blockPosition();
+            // Looks for free grass around its feet; tall grass may give way to a flower.
+            for (int i = 0; i < 12 && !(isFree(level, q) && level.getBlockState(q.below()).is(Blocks.GRASS_BLOCK)); i++) {
+                q = w.blockPosition().offset(RANDOM.nextInt(5) - 2, RANDOM.nextInt(3) - 1, RANDOM.nextInt(5) - 2);
+            }
+            if (isFree(level, q) && level.getBlockState(q.below()).is(Blocks.GRASS_BLOCK) && level.canSeeSky(q) && q.distSqr(state.corePos) > 16) {
                 level.setBlock(q, BLOOM[RANDOM.nextInt(4 + depth * 2)].defaultBlockState(), 3);
                 level.sendParticles(ParticleTypes.HAPPY_VILLAGER, q.getX() + 0.5, q.getY() + 0.4, q.getZ() + 0.5, 6, 0.3, 0.2, 0.3, 0);
                 w.lookFor(Vec3.atCenterOf(q), 40);
