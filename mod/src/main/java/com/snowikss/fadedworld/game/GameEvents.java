@@ -52,6 +52,7 @@ public final class GameEvents {
         FalseLights.clear();
         CoreRecipes.clear();
         Settlers.clear();
+        FightBar.clear();
     }
 
     /** A fallen player cannot be hurt and cannot hit. */
@@ -101,6 +102,7 @@ public final class GameEvents {
             Companions.onLogout(sp);
             NightEvents.onLogout(sp);
             Settlers.onLogout(sp);
+            FightBar.onLogout(sp);
         }
     }
 

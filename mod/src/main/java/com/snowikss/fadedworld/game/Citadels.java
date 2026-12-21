@@ -232,6 +232,7 @@ public final class Citadels {
                         DarkMonster m = k % 3 == 2 ? NightEvents.spawnAtPos(level, state, ModEntities.WHISPERER.get(), x, z)
                                 : NightEvents.spawnAtPos(level, state, ModEntities.WEEPER.get(), x, z);
                         if (m != null) MOBS.add(m);
+                        FightBar.add("citadel", "Осада Цитадели", m, heart);
                     }
                 } else if (MOBS.isEmpty()) {
                     guardianOut = true;
@@ -358,7 +359,7 @@ public final class Citadels {
         if (counterLeft % 30 == 0 && counterLeft > 0) {
             for (int k = 0; k < 3; k++) {
                 double a = RANDOM.nextDouble() * Math.PI * 2;
-                NightEvents.spawnAtPos(level, state, ModEntities.WEEPER.get(), (int) (h.getX() + Math.cos(a) * 12), (int) (h.getZ() + Math.sin(a) * 12));
+                FightBar.add("counter", "Контратака Тьмы", NightEvents.spawnAtPos(level, state, ModEntities.WEEPER.get(), (int) (h.getX() + Math.cos(a) * 12), (int) (h.getZ() + Math.sin(a) * 12)), h);
             }
         }
         if (counterLeft > 0) return true;

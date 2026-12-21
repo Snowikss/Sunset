@@ -43,6 +43,7 @@ send "time set 1000" 1
 send "forceload remove all" 1
 send "core admin citadel 0" 8
 send "core admin machines" 3
+send "core admin fight 12" 3
 send "core admin night root" 6
 send "core admin night end" 2
 send "core admin night siege" 4
@@ -66,8 +67,9 @@ grep -q "Разжигание завершено" server.out || { echo "=== cons
 grep -q "Лучей выдано" server.out || { echo "=== rays command failed"; FAIL=1; }
 grep -q "Built Key site" server.out || { echo "=== key site was not built"; FAIL=1; }
 grep -q "Machine test: [1-9][0-9]* items in 1 h, machines left: 0" server.out || { echo "=== machines did not work"; FAIL=1; }
-grep -qE "Life: 8 out, [5-8] homes, [0-9]+ flowers, [1-9] birds, circle false, missing lines \[\]" server.out || { echo "=== life around the Core did not wake"; FAIL=1; }
+grep -qE "Life: 8 out, [5-8] homes, [1-9][0-9]* flowers, [1-9] birds, circle false, missing lines \[\]" server.out || { echo "=== life around the Core did not wake"; FAIL=1; }
 grep -qE "Life: 8 out, .*circle true" server.out || { echo "=== no evening circle"; FAIL=1; }
+grep -q "Fight test: spawned 12, bar .*осталось 3 из 12.*, glowing true" server.out || { echo "=== fight bar did not work"; grep "Fight test" server.out; FAIL=1; }
 grep -q "Built Citadel" server.out || { echo "=== citadel was not built"; FAIL=1; }
 grep -q "Night event started: root" server.out || { echo "=== root night did not start"; FAIL=1; }
 grep -q "Night event started: siege" server.out || { echo "=== siege night did not start"; FAIL=1; }

@@ -45,6 +45,7 @@ public final class ClientEvents {
             e.registerAboveAll("darkness_vignette", (gui, g, pt, w, h) -> drawVignette(g, w, h));
             e.registerAboveAll("subtitles", new SubtitleOverlay());
             e.registerAboveAll("faded_hud", new HudOverlay());
+            e.registerAboveAll("faded_fight", new FightOverlay());
         }
 
         @SubscribeEvent
@@ -119,8 +120,10 @@ public final class ClientEvents {
                 if (n.startsWith("Ядро:") || n.startsWith("Разжигание")) {
                     e.setCanceled(true);
                     e.setIncrement(0);
+                    return;
                 }
             }
+            FightOverlay.noteBossBar(e.getY() + e.getIncrement());
         }
 
         @SubscribeEvent

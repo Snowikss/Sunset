@@ -188,6 +188,7 @@ public final class Ambushes {
         m.finalizeSpawn(level, level.getCurrentDifficultyAt(at), MobSpawnType.EVENT, null, null);
         m.applyDarknessStage(DarknessGrowth.stage(state));
         level.addFreshEntity(m);
+        FightBar.add("ambush" + at.asLong(), "Засада", m, at);
     }
 
     private Ambushes() {}

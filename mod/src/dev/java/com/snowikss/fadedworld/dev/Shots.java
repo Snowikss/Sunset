@@ -111,6 +111,41 @@ public final class Shots {
         SHOTS.add(new Shot("guardian", 40, (l, p, c) -> {
             if (mob(l, p, c, ModEntities.WEEPER.get()) instanceof WeeperEntity w) w.setGuardian(true);
         }));
+        // The fight panel, drawn by the real HUD: mid-fight right after two shadows fell, the last ones of a big wave, the end.
+        SHOTS.add(new Shot("fight", 14, (l, p, c) -> {
+            fightScene(l, p, c, false);
+            Minecraft.getInstance().execute(() -> {
+                Minecraft.getInstance().options.hideGui = false;
+                com.snowikss.fadedworld.client.FightOverlay.demo("Осада Цитадели", 7, 12, false, 2);
+            });
+        }));
+        SHOTS.add(new Shot("fight_glow", 30, (l, p, c) -> {
+            fightScene(l, p, c, true);
+            Minecraft.getInstance().execute(() -> com.snowikss.fadedworld.client.FightOverlay.demo("Осада Цитадели", 3, 12, true, 0));
+        }));
+        SHOTS.add(new Shot("fight_clear", 24, (l, p, c) -> {
+            l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(30)).forEach(Mob::discard);
+            Minecraft.getInstance().execute(() -> com.snowikss.fadedworld.client.FightOverlay.demo("Осада Цитадели", 0, 12, false, 1));
+        }));
+    }
+
+    private static void fightScene(ServerLevel l, ServerPlayer p, BlockPos c, boolean glow) {
+        l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(30)).forEach(Mob::discard);
+        l.getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(30)).forEach(ItemEntity::discard);
+        l.setDayTime(14000);
+        // A low wall of blackstone, shadows behind it.
+        for (int x = -5; x <= 5; x++) for (int y = 0; y < 3; y++) l.setBlock(c.offset(x, y, 2), net.minecraft.world.level.block.Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState(), 3);
+        int n = glow ? 3 : 5;
+        for (int i = 0; i < n; i++) {
+            Mob m = (i % 2 == 0 ? ModEntities.WHISPERER.get() : ModEntities.WEEPER.get()).create(l);
+            if (m == null) continue;
+            m.setNoAi(true);
+            m.setPersistenceRequired();
+            m.moveTo(c.getX() - 3.5 + i * (7.0 / Math.max(1, n - 1)), c.getY(), c.getZ() - 1.5 - (i % 2), 0, 0);
+            if (glow) m.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.GLOWING, 100000, 0, false, false));
+            l.addFreshEntity(m);
+        }
+        p.connection.teleport(c.getX() + 0.5, c.getY() + 1.5, c.getZ() + 9.5, 180, 6);
     }
 
     private static void show(ServerLevel l, BlockPos c, double x, double y, ItemStack stack) {
