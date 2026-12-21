@@ -32,6 +32,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
@@ -424,7 +425,7 @@ public final class Settlers {
             if (q == null) continue;
             boolean wild = true;
             for (BlockPos b : BlockPos.betweenClosed(q.offset(-2, -1, -2), q.offset(2, 2, 2))) {
-                if (!isWild(level.getBlockState(b))) {
+                if (!isWild(level, b)) {
                     wild = false;
                     break;
                 }
@@ -434,8 +435,23 @@ public final class Settlers {
         return null;
     }
 
-    static boolean isWild(BlockState s) {
+    /** Nobody put this here: ground, plants, and trunks that still carry their own leaves. */
+    static boolean isWild(ServerLevel level, BlockPos p) {
+        BlockState s = level.getBlockState(p);
+        if (isWild(s)) return true;
+        if (!s.is(BlockTags.LOGS)) return false;
+        BlockPos.MutableBlockPos q = p.mutable();
+        for (int i = 0; i < 24 && level.getBlockState(q).is(BlockTags.LOGS); i++) q.move(Direction.UP);
+        for (BlockPos b : BlockPos.betweenClosed(q.offset(-2, -2, -2), q.offset(2, 1, 2))) {
+            BlockState l = level.getBlockState(b);
+            if (l.is(BlockTags.LEAVES) && l.hasProperty(LeavesBlock.PERSISTENT) && !l.getValue(LeavesBlock.PERSISTENT)) return true;
+        }
+        return false;
+    }
+
+    private static boolean isWild(BlockState s) {
         return s.isAir() || s.is(BlockTags.DIRT) || s.is(BlockTags.SAND) || s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(Blocks.GRAVEL)
+                || s.is(BlockTags.TERRACOTTA) || s.is(BlockTags.SNOW) || s.is(BlockTags.ICE) || s.is(Blocks.CLAY) || s.is(Blocks.MUSHROOM_STEM) || s.is(Blocks.BROWN_MUSHROOM_BLOCK) || s.is(Blocks.RED_MUSHROOM_BLOCK)
                 || s.is(BlockTags.FLOWERS) || s.is(BlockTags.LEAVES) || s.getBlock() instanceof DarknessBlock || (s.canBeReplaced() && s.getFluidState().isEmpty());
     }
 
@@ -1212,8 +1228,14 @@ public final class Settlers {
             INSIDE[i] = 0;
         }
         testSeconds = 200;
+        // A test world may start on a shore or a cliff: then there is a lawn around the Core.
+        boolean lawn = homeSpot(level, state) == null && homeSpot(level, state) == null;
+        if (lawn) for (BlockPos q : BlockPos.betweenClosed(state.corePos.offset(-14, -1, -14), state.corePos.offset(14, 12, 14))) {
+            int dx = q.getX() - state.corePos.getX(), dz = q.getZ() - state.corePos.getZ();
+            if (dx * dx + dz * dz >= 16) level.setBlock(q, (q.getY() < state.corePos.getY() ? Blocks.GRASS_BLOCK : Blocks.AIR).defaultBlockState(), 2 | 16);
+        }
         state.setDirty();
-        return "Life: waking " + KINDS;
+        return "Life: waking " + KINDS + (lawn ? " on a lawn, wild ground here is " + level.getBiome(state.corePos).unwrapKey().map(k -> k.location().toString()).orElse("?") : "");
     }
 
     /** The test world may start in a desert, so one flower is planted on a patch of grass hung high above the Core. */

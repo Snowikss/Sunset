@@ -260,7 +260,8 @@ public final class Village {
             if (!level.isLoaded(g) || g.distSqr(s.corePos) < 25) return false;
             if (wild) for (int y = -3; y < 7; y++) {
                 BlockState b = level.getBlockState(g.above(y));
-                if (!Settlers.isWild(b) && !b.is(ModBlocks.VILLAGE_STAKE.get())) return false;
+                if (y < -1 && (b.is(Tags.Blocks.SANDSTONE) || b.is(Tags.Blocks.ORES))) continue;
+                if (!Settlers.isWild(level, g.above(y)) && !b.is(ModBlocks.VILLAGE_STAKE.get())) return false;
             }
             if (!in) continue;
             BlockState under = level.getBlockState(g.below()), low = level.getBlockState(g.below(2));
