@@ -108,7 +108,7 @@ public final class ModBlocks {
             com.snowikss.fadedworld.game.Machines.STAR, BlockBehaviour.Properties.copy(Blocks.GOLD_BLOCK).mapColor(MapColor.COLOR_LIGHT_BLUE).strength(3.0F).noOcclusion().lightLevel(s -> 8)));
 
     public static final RegistryObject<com.snowikss.fadedworld.game.MachineBlock> ECHO_RESONATOR = BLOCKS.register("echo_resonator", () -> new com.snowikss.fadedworld.game.MachineBlock(
-            com.snowikss.fadedworld.game.Machines.ECHO, BlockBehaviour.Properties.copy(Blocks.SCULK_SENSOR).mapColor(MapColor.COLOR_CYAN).strength(3.0F).noOcclusion().lightLevel(s -> 4)));
+            com.snowikss.fadedworld.game.Machines.ECHO, BlockBehaviour.Properties.of().sound(SoundType.SCULK_SENSOR).mapColor(MapColor.COLOR_CYAN).strength(3.0F).noOcclusion().lightLevel(s -> 4)));
 
     private ModBlocks() {}
 }
