@@ -136,6 +136,8 @@ public final class CoreCommand {
                             boolean started = com.snowikss.fadedworld.game.NightEvents.forceStart(server, kind);
                             return ok(c, started ? "Night event started: " + kind : "Could not start night event: " + kind);
                         })))
+                        .then(Commands.literal("fight").then(Commands.argument("n", IntegerArgumentType.integer(1, 30)).executes(c ->
+                                ok(c, com.snowikss.fadedworld.game.FightBar.testWave(c.getSource().getServer(), IntegerArgumentType.getInteger(c, "n"))))))
                         .then(Commands.literal("machines").executes(c -> ok(c, com.snowikss.fadedworld.game.Machines.selfTest(c.getSource().getServer()))))
                         .then(Commands.literal("citadel").then(Commands.argument("i", IntegerArgumentType.integer(0, 2)).executes(c -> {
                             MinecraftServer server = c.getSource().getServer();
