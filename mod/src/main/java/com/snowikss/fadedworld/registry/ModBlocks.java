@@ -4,6 +4,8 @@ import com.snowikss.fadedworld.FadedWorld;
 import com.snowikss.fadedworld.game.CoreBlock;
 import com.snowikss.fadedworld.game.DarknessBlock;
 import com.snowikss.fadedworld.game.LightBeaconBlock;
+import com.snowikss.fadedworld.game.ShadowTrapBlock;
+import com.snowikss.fadedworld.game.DistillerBlock;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.level.block.DropExperienceBlock;
 import net.minecraft.world.level.block.Block;
@@ -49,6 +51,12 @@ public final class ModBlocks {
 
     public static final RegistryObject<LightBeaconBlock> LIGHT_BEACON = BLOCKS.register("light_beacon", () -> new LightBeaconBlock(
             BlockBehaviour.Properties.of().mapColor(MapColor.GOLD).strength(1.0F).noOcclusion().sound(SoundType.LANTERN).lightLevel(s -> 15)));
+
+    public static final RegistryObject<ShadowTrapBlock> SHADOW_TRAP = BLOCKS.register("shadow_trap", () -> new ShadowTrapBlock(
+            BlockBehaviour.Properties.copy(Blocks.IRON_BARS).mapColor(MapColor.COLOR_BLACK).strength(3.0F).noOcclusion()));
+
+    public static final RegistryObject<DistillerBlock> DISTILLER = BLOCKS.register("distiller", () -> new DistillerBlock(
+            BlockBehaviour.Properties.copy(Blocks.FURNACE).mapColor(MapColor.COLOR_PURPLE).lightLevel(s -> 6)));
 
     private ModBlocks() {}
 }

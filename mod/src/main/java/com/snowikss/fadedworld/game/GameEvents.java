@@ -42,12 +42,24 @@ public final class GameEvents {
         CoreManager.onServerStopped();
         DarknessWorldgen.clear();
         DarknessGrowth.clear();
+        Rescue.clear();
+    }
+
+    /** A fallen player cannot be hurt and cannot hit. */
+    @SubscribeEvent
+    public static void attack(net.minecraftforge.event.entity.living.LivingAttackEvent e) {
+        if (e.getEntity() instanceof ServerPlayer sp && Rescue.isFallen(sp.getUUID())
+                && !e.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            e.setCanceled(true);
+        }
+        if (e.getSource().getEntity() instanceof ServerPlayer sp && Rescue.isFallen(sp.getUUID())) e.setCanceled(true);
     }
 
     @SubscribeEvent
     public static void serverTick(TickEvent.ServerTickEvent e) {
         if (e.phase != TickEvent.Phase.END) return;
         CoreManager.tick(e.getServer());
+        Rescue.tick(e.getServer());
         DarknessWorldgen.tick(e.getServer());
     }
 
@@ -65,7 +77,10 @@ public final class GameEvents {
 
     @SubscribeEvent
     public static void logout(PlayerEvent.PlayerLoggedOutEvent e) {
-        if (e.getEntity() instanceof ServerPlayer sp) CoreManager.onLogout(sp);
+        if (e.getEntity() instanceof ServerPlayer sp) {
+            CoreManager.onLogout(sp);
+            Rescue.forget(sp.getUUID());
+        }
     }
 
     @SubscribeEvent
@@ -111,10 +126,7 @@ public final class GameEvents {
     public static void death(LivingDeathEvent e) {
         if (e.getEntity().level().isClientSide) return;
         if (e.getEntity() instanceof ServerPlayer sp) {
-            WorldState state = WorldState.get(sp.server);
-            PlayerRecord r = state.player(sp.getUUID());
-            r.concern = Math.min(100, r.concern + 15);
-            state.setDirty();
+            if (Rescue.onDeath(sp, e.getSource())) e.setCanceled(true);
         } else if (e.getSource().getEntity() instanceof ServerPlayer killer && LightItems.holdingDarkBlade(killer)) {
             WorldState state = WorldState.get(killer.server);
             PlayerRecord r = state.player(killer.getUUID());

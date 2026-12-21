@@ -1,0 +1,52 @@
+{
+  "variants": {
+    "embers=0,shards=0": {
+      "model": "fadedworld:block/shadow_trap"
+    },
+    "embers=0,shards=1": {
+      "model": "fadedworld:block/shadow_trap"
+    },
+    "embers=0,shards=2": {
+      "model": "fadedworld:block/shadow_trap"
+    },
+    "embers=0,shards=3": {
+      "model": "fadedworld:block/shadow_trap"
+    },
+    "embers=1,shards=0": {
+      "model": "fadedworld:block/shadow_trap"
+    },
+    "embers=1,shards=1": {
+      "model": "fadedworld:block/shadow_trap"
+    },
+    "embers=1,shards=2": {
+      "model": "fadedworld:block/shadow_trap"
+    },
+    "embers=1,shards=3": {
+      "model": "fadedworld:block/shadow_trap"
+    },
+    "embers=2,shards=0": {
+      "model": "fadedworld:block/shadow_trap"
+    },
+    "embers=2,shards=1": {
+      "model": "fadedworld:block/shadow_trap"
+    },
+    "embers=2,shards=2": {
+      "model": "fadedworld:block/shadow_trap"
+    },
+    "embers=2,shards=3": {
+      "model": "fadedworld:block/shadow_trap"
+    },
+    "embers=3,shards=0": {
+      "model": "fadedworld:block/shadow_trap"
+    },
+    "embers=3,shards=1": {
+      "model": "fadedworld:block/shadow_trap"
+    },
+    "embers=3,shards=2": {
+      "model": "fadedworld:block/shadow_trap"
+    },
+    "embers=3,shards=3": {
+      "model": "fadedworld:block/shadow_trap"
+    }
+  }
+}

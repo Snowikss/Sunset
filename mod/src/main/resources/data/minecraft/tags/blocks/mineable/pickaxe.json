@@ -5,6 +5,8 @@
     "fadedworld:dark_ore",
     "fadedworld:light_ore",
     "fadedworld:light_block",
-    "fadedworld:light_beacon"
+    "fadedworld:light_beacon",
+    "fadedworld:shadow_trap",
+    "fadedworld:distiller"
   ]
 }

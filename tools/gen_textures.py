@@ -178,3 +178,28 @@ eyes = Image.new('RGBA', (64, 64), (0, 0, 0, 0)); e = eyes.load()
 for (x, y) in ((9, 10), (12, 10)): e[x, y] = (255, 240, 230, 255)
 save(eyes, 'entity', 'weeper_eyes.png')
 print('textures written to', os.path.abspath(ROOT))
+
+# ---- Shadow trap and Distiller (added in step 2) ------------------------------
+trap_side = Image.new('RGBA', (32, 32)); px = trap_side.load()
+for y in range(32):
+    for x in range(32):
+        bar = x % 8 in (0, 1) or y in (0, 1, 30, 31)
+        px[x, y] = (60, 58, 66, 255) if bar else (clamp(10 + R.uniform(0, 8)), clamp(8 + R.uniform(0, 6)), clamp(16 + R.uniform(0, 10)), 255)
+save(trap_side, 'block', 'shadow_trap_side.png')
+trap_top = trap_side.copy(); px = trap_top.load()
+for y in range(10, 22):
+    for x in range(10, 22):
+        if math.hypot(x - 15.5, y - 15.5) < 6: px[x, y] = (40, 20, 60, 255) if (x + y) % 3 else (110, 60, 160, 255)
+save(trap_top, 'block', 'shadow_trap_top.png')
+dist_side = noisy(32, (70, 66, 74), 10, seed=50); px = dist_side.load()
+for y in range(8, 26):
+    for x in range(6, 26):
+        left = x < 16
+        px[x, y] = (40, 25, 70, 255) if left else (230, 190, 100, 255)
+        if x in (6, 25, 15, 16) or y in (8, 25): px[x, y] = (30, 28, 34, 255)
+save(dist_side, 'block', 'distiller_side.png')
+dist_top = noisy(32, (60, 56, 64), 8, seed=51); px = dist_top.load()
+for y in range(32):
+    for x in range(32):
+        if math.hypot(x - 15.5, y - 15.5) < 7: px[x, y] = (150, 120, 190, 255) if x < 16 else (255, 220, 140, 255)
+save(dist_top, 'block', 'distiller_top.png')
