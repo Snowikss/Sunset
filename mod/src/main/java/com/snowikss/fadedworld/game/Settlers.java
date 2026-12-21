@@ -1134,8 +1134,22 @@ public final class Settlers {
         return "Life: waking " + KINDS;
     }
 
+    /** The test world may start in a desert, so one flower is planted on a patch of grass hung high above the Core. */
+    private static void testPlanting(ServerLevel level, WorldState state) {
+        Warmling w = ALIVE[FLOWERS];
+        if (w == null || w.isRemoved() || w.mood() == Warmling.SIT) return;
+        BlockPos c = state.corePos.above(60);
+        Vec3 back = w.position();
+        for (BlockPos q : BlockPos.betweenClosed(c.offset(-2, 0, -2), c.offset(2, 0, 2))) level.setBlock(q, Blocks.GRASS_BLOCK.defaultBlockState(), 2);
+        w.setPos(c.getX() + 0.5, c.getY() + 1, c.getZ() + 0.5);
+        plant(level, state);
+        w.setPos(back.x, back.y, back.z);
+        for (BlockPos q : BlockPos.betweenClosed(c.offset(-2, 0, -2), c.offset(2, 1, 2))) level.setBlock(q, Blocks.AIR.defaultBlockState(), 2);
+    }
+
     public static String testReport(MinecraftServer server, WorldState state) {
         ServerLevel level = server.overworld();
+        testPlanting(level, state);
         int out = 0, homes = 0;
         for (int i = 0; i < KINDS; i++) {
             if (ALIVE[i] != null && !ALIVE[i].isRemoved()) out++;
