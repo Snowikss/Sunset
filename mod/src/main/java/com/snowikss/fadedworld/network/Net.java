@@ -38,6 +38,9 @@ public final class Net {
         CHANNEL.messageBuilder(HudPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(HudPacket::encode).decoder(HudPacket::decode)
                 .consumerMainThread(HudPacket::handle).add();
+        CHANNEL.messageBuilder(FightPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(FightPacket::encode).decoder(FightPacket::decode)
+                .consumerMainThread(FightPacket::handle).add();
     }
 
     public static void to(ServerPlayer player, Object msg) {
