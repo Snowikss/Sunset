@@ -1,4 +1,4 @@
-"""Speaks one line per voice with Silero TTS and prints the raw audio as base64 Ogg (GitHub Actions only: the model host is
+"""Speaks a sample line per voice with Silero TTS and prints the raw audio as base64 Ogg (GitHub Actions only: the model host is
 not reachable from the cloud session). The voice effects are added by tools/audio/voice_fx.py."""
 import base64
 import subprocess
