@@ -120,6 +120,11 @@ public final class Shots {
             Minecraft.getInstance().execute(() -> Minecraft.getInstance().setScreen(null));
             BlockPos at = c.offset(2, 0, 7);
             l.setBlock(at, net.minecraft.world.level.block.Blocks.CRAFTING_TABLE.defaultBlockState(), 3);
+            l.getGameRules().getRule(GameRules.RULE_ANNOUNCE_ADVANCEMENTS).set(false, l.getServer());
+            Minecraft.getInstance().execute(() -> {
+                Minecraft.getInstance().getToasts().clear();
+                Minecraft.getInstance().gui.getChat().clearMessages(false);
+            });
             p.openMenu(l.getBlockState(at).getMenuProvider(l, at));
             // The Light lantern recipe laid out: a nugget on top, shards around a lantern.
             Item shard = ModItems.LIGHT_SHARD.get();
