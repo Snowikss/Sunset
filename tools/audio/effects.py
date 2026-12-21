@@ -225,18 +225,68 @@ def weeper_weep(i):
     return finish(_wet(x, 2.6, .36, 3200), .75)
 
 
+def _scream(f, d, vowels, rough):
+    """A torn voice: several throats slightly apart, a rattle under them, driven hard."""
+    t = tl(d)
+    x = sum(voiced(f * k, vowels, d, rough, .35) * g for k, g in ((1, 1), (1.013, .7), (.5, .8), (1.498, .35)))
+    rattle = .5 + .5 * np.sign(np.sin(2 * np.pi * np.cumsum(points(d, [(0, 34), (d * .4, 71), (d, 28)])) / SR))
+    x = x * (.55 + .45 * lp(rattle, 400)) * (1 + .15 * np.sin(2 * np.pi * 11 * t))
+    x = np.tanh(x / np.max(np.abs(x)) * 4)
+    return hp(x, 160) + .35 * bp(x, 2200, 4200)
+
+
+def lunge_shriek(i):
+    """The crying breaks off, a gasp, and it is already screaming in your face."""
+    seed(3300 + i)
+    out = Mix(1.9)
+    sob = voiced(points(.28, [(0, 470), (.08, 520), (.28, 360)]), 'uo', .28, .012, .25) * env(.28, .03, .12)
+    out.add(sob / np.max(np.abs(sob)) * .35, 0)
+    gasp = bp(noise(.22), 1300, 5200) * points(.22, [(0, 0), (.19, 1), (.22, 0)])
+    out.add(gasp / np.max(np.abs(gasp)) * .35, .24)
+    d = 1.1
+    top = (980, 1080, 900)[i]
+    f = points(d, [(0, 420), (.07, top), (.45, top * 1.08), (d, top * .55)]) * (1 + .03 * np.sin(2 * np.pi * 8.5 * tl(d)))
+    out.add(_scream(f, d, 'eae', .05) * env(d, .012, .5), .47, .8)
+    out.add(drum(110, 42, .7, .8, .5), .47, .9)
+    return finish(_wet(out.buf.mean(1), 1.5, .25, 5200), .9)
+
+
+def lunge_inhale(i):
+    """The world is sucked into its mouth, silence, a blow."""
+    seed(3310 + i)
+    out = Mix(1.9)
+    d = .75
+    f = points(d, [(0, 880), (d * .4, 520), (d, 300 - 20 * i)])
+    back = (voiced(f, 'aou', d, .02, .9) * env(d, .004, .6))[::-1]
+    air = varfilter_noise(d, np.geomspace(300, 4200, n_of(d)), 2.5) * points(d, [(0, 0), (d * .95, 1), (d, 0)])
+    out.add(back / np.max(np.abs(back)) * .7 + air / np.max(np.abs(air)) * .5, 0)
+    g = .8
+    snarl = _scream(points(g, [(0, 210), (.06, 330), (g, 130)]), g, 'aou', .08) * env(g, .006, .45)
+    out.add(snarl, .83, .75)
+    out.add(drum(150, 38, .9, 1, .9), .83, 1.1)
+    return finish(_wet(out.buf.mean(1), 1.7, .26, 3800), .9)
+
+
+def lunge_rattle(i):
+    """Bones run ahead of a throat that has forgotten how to cry."""
+    seed(3320 + i)
+    out = Mix(1.8)
+    at = 0.0
+    for k in range(15):                      # joints, faster and faster
+        c = bp(noise(.035), 700 + 90 * k, 3800) * np.exp(-tl(.035) * 130)
+        out.add(c / np.max(np.abs(c)) * rng.uniform(.35, .6) * (.5 + k / 28), at, 1, rng.uniform(-.6, .6))
+        at += .085 * .86 ** k + .014
+    d = 1.25
+    f = points(d, [(0, 70), (.55, 118), (.7, 165), (d, 62)])
+    growl = _scream(f, d, 'uoau', .12) * points(d, [(0, 0), (.12, .4), (.6, .7), (.68, 1), (d, 0)])
+    hiss = varfilter_noise(d, points(d, [(0, 500), (.65, 3400), (d, 700)]), 1.6) * points(d, [(0, 0), (.65, 1), (d, 0)])
+    out.add(growl + hiss / np.max(np.abs(hiss)) * .45, .1, .8)
+    out.add(drum(95, 36, .8, .7, .6), .78, .9)
+    return finish(_wet(out.buf.mean(1), 1.1, .2, 3600), .9)
+
+
 def weeper_lunge(i):
-    seed(330 + i)
-    d = .9
-    x = np.zeros(n_of(d))
-    for k in range(4):     # joints
-        c = bp(noise(.05), 500, 3000) * np.exp(-tl(.05) * 90)
-        at = n_of(.02 + k * rng.uniform(.035, .06))
-        x[at:at + len(c)] += c * rng.uniform(.6, 1.2)
-    h = drum(120, 48, .6, .8, .7)
-    x[n_of(.2):n_of(.2) + len(h)] += h
-    x += varfilter_noise(d, points(d, [(0, 300), (.2, 1700), (d, 300)]), 2) * env(d, .1, .5) * .25
-    return finish(_wet(x, 1.0, .22, 3000), .85)
+    return lunge_shriek(i)
 
 
 def weeper_hurt(i):
