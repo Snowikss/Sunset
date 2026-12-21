@@ -131,6 +131,7 @@ tasks.register('tintVanillaGui') {
                 boolean want = (n.startsWith('assets/minecraft/textures/gui/container/') && n.endsWith('.png')) ||
                         n == 'assets/minecraft/textures/gui/widgets.png' ||
                         n == 'assets/minecraft/textures/gui/recipe_book.png' ||
+                        n == 'assets/minecraft/textures/gui/toasts.png' ||
                         n == 'assets/minecraft/textures/gui/demo_background.png'
                 if (!want || e.isDirectory()) return
                 def img = javax.imageio.ImageIO.read(zip.getInputStream(e))
@@ -141,10 +142,11 @@ tasks.register('tintVanillaGui') {
                         int argb = img.getRGB(x, y)
                         int a = (argb >>> 24) & 0xFF, r = (argb >> 16) & 0xFF, g = (argb >> 8) & 0xFF, b = argb & 0xFF
                         if (a > 0 && r == g && g == b) {
-                            double t = r / 255.0
-                            int nr = (int) (18 + t * (232 - 18))
-                            int ng = (int) (12 + t * (220 - 12))
-                            int nb = (int) (26 + t * (196 - 26))
+                            // sepia ash: darker mid tones, gold-tinted highlights, brown shadows
+                            double t = Math.pow(r / 255.0, 1.25)
+                            int nr = (int) (16 + t * (238 - 16))
+                            int ng = (int) (11 + t * (214 - 11))
+                            int nb = (int) (12 + t * (168 - 12))
                             argb = (a << 24) | (nr << 16) | (ng << 8) | nb
                         }
                         dst.setRGB(x, y, argb)
