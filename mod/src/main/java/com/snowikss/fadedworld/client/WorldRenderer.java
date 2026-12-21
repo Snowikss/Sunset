@@ -2,6 +2,7 @@ package com.snowikss.fadedworld.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.snowikss.fadedworld.game.CoreBlock;
 import com.snowikss.fadedworld.game.LightItems;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -95,7 +96,10 @@ public final class WorldRenderer {
 
     private static void drawLabel(PoseStack ps, MultiBufferSource.BufferSource buf, Minecraft mc, Vec3 cp) {
         if (ClientState.label.isEmpty()) return;
-        Vec3 pos = Vec3.atCenterOf(ClientState.core).add(0, 1.6, 0);
+        var core = mc.level.getBlockState(ClientState.core);
+        // from the second stage on the Core floats above, and the label hangs over the bowl
+        int glow = core.hasProperty(CoreBlock.GLOW) ? core.getValue(CoreBlock.GLOW) : 0;
+        Vec3 pos = Vec3.atBottomCenterOf(ClientState.core).add(0, glow >= 2 ? 1.0 : 2.0, 0);
         if (pos.distanceToSqr(cp) > 32 * 32) return;
         Font font = mc.font;
         ps.pushPose();

@@ -13,6 +13,14 @@ base {
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
+// src/dev is seen only by runClient (screenshots for CI) and never gets into the jar
+sourceSets {
+    dev {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+    }
+}
+
 minecraft {
     mappings channel: mapping_channel, version: mapping_version
     copyIdeResources = true
@@ -31,6 +39,14 @@ minecraft {
 
         client {
             property 'forge.enabledGameTestNamespaces', mod_id
+            if (project.hasProperty('shots')) {
+                property 'fadedworld.shots', 'true'
+                mods {
+                    "${mod_id}" {
+                        source sourceSets.dev
+                    }
+                }
+            }
         }
 
         server {

@@ -1,5 +1,6 @@
 package com.snowikss.fadedworld.game;
 
+import com.snowikss.fadedworld.client.model.CoreShape;
 import com.snowikss.fadedworld.data.WorldState;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -15,6 +16,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
@@ -23,7 +26,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** The one Core of the server. Unbreakable; all its data lives in {@link WorldState}. */
-public class CoreBlock extends Block {
+public class CoreBlock extends Block implements EntityBlock {
     public static final IntegerProperty GLOW = IntegerProperty.create("glow", 0, 4);
     private static final VoxelShape SHAPE = Block.box(1, 0, 1, 15, 16, 15);
 
@@ -45,6 +48,11 @@ public class CoreBlock extends Block {
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
         b.add(GLOW);
+    }
+
+    @Override
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new CoreBlockEntity(pos, state);
     }
 
     @Override
@@ -79,17 +87,21 @@ public class CoreBlock extends Block {
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource r) {
         int glow = state.getValue(GLOW);
-        double x = pos.getX() + 0.5, y = pos.getY() + 0.75, z = pos.getZ() + 0.5;
+        double x = pos.getX() + 0.5, y = pos.getY() + CoreShape.center(glow, 0), z = pos.getZ() + 0.5;
+        float size = CoreShape.radius(glow);
         if (glow == 0) {
-            if (r.nextInt(3) == 0) level.addParticle(ParticleTypes.SMOKE, x + r.nextGaussian() * 0.1, y, z + r.nextGaussian() * 0.1, 0, 0.02, 0);
+            if (r.nextInt(3) == 0) level.addParticle(ParticleTypes.SMOKE, x + r.nextGaussian() * 0.1, y + size, z + r.nextGaussian() * 0.1, 0, 0.02, 0);
             return;
         }
-        for (int i = 0; i < glow; i++) {
+        for (int i = 0; i < glow * 2; i++) {
+            // sparks leave the surface of the sphere
+            double a = r.nextDouble() * Math.PI * 2, up = r.nextDouble() * 1.4 - 0.4, w = Math.sqrt(1 - up * up);
             level.addParticle(r.nextInt(4) == 0 ? ParticleTypes.FLAME : ParticleTypes.SMALL_FLAME,
-                    x + r.nextGaussian() * 0.15, y + r.nextDouble() * 0.3, z + r.nextGaussian() * 0.15, 0, 0.01 + r.nextDouble() * 0.02, 0);
+                    x + Math.cos(a) * w * size, y + up * size, z + Math.sin(a) * w * size,
+                    Math.cos(a) * w * 0.012, 0.01 + r.nextDouble() * 0.02, Math.sin(a) * w * 0.012);
         }
         if (glow >= 2 && r.nextInt(3) == 0) {
-            level.addParticle(ParticleTypes.END_ROD, x + r.nextGaussian() * 0.6, y + r.nextDouble(), z + r.nextGaussian() * 0.6, 0, 0.02, 0);
+            level.addParticle(ParticleTypes.END_ROD, x + r.nextGaussian() * size, y + r.nextDouble() * size, z + r.nextGaussian() * 0.6, 0, 0.02, 0);
         }
     }
 }

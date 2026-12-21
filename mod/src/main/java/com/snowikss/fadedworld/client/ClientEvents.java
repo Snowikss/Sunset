@@ -1,9 +1,12 @@
 package com.snowikss.fadedworld.client;
 
 import com.snowikss.fadedworld.FadedWorld;
+import com.snowikss.fadedworld.client.model.CoreRenderer;
+import com.snowikss.fadedworld.client.model.EchoModel;
 import com.snowikss.fadedworld.client.model.WeeperModel;
 import com.snowikss.fadedworld.client.model.WhispererModel;
 import com.snowikss.fadedworld.client.model.DarkMobRenderers;
+import com.snowikss.fadedworld.registry.ModBlockEntities;
 import com.snowikss.fadedworld.registry.ModEntities;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -38,11 +41,13 @@ public final class ClientEvents {
         @SubscribeEvent
         public static void layers(EntityRenderersEvent.RegisterLayerDefinitions e) {
             e.registerLayerDefinition(WhispererModel.LAYER, WhispererModel::createBodyLayer);
+            e.registerLayerDefinition(EchoModel.LAYER, EchoModel::createBodyLayer);
             e.registerLayerDefinition(WeeperModel.LAYER, WeeperModel::createBodyLayer);
         }
 
         @SubscribeEvent
         public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
+            e.registerBlockEntityRenderer(ModBlockEntities.CORE.get(), CoreRenderer::new);
             e.registerEntityRenderer(ModEntities.WHISPERER.get(), DarkMobRenderers.Whisperer::new);
             e.registerEntityRenderer(ModEntities.WEEPER.get(), DarkMobRenderers.Weeper::new);
             e.registerEntityRenderer(ModEntities.EMBER_WISP.get(), DarkMobRenderers.Wisp::new);

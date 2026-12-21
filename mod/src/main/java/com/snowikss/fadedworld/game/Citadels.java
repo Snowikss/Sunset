@@ -242,6 +242,7 @@ public final class Citadels {
                             hp.addPermanentModifier(new AttributeModifier(GUARD_HP, "citadel guardian", 3.0, AttributeModifier.Operation.MULTIPLY_TOTAL));
                             guardian.setHealth(guardian.getMaxHealth());
                         }
+                        if (guardian instanceof com.snowikss.fadedworld.entity.WeeperEntity w) w.setGuardian(true);
                         guardian.setCustomName(Component.literal("Страж Цитадели").withStyle(ChatFormatting.DARK_PURPLE));
                         guardian.setCustomNameVisible(true);
                         guardian.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 20 * 60 * 30, 0, false, false));

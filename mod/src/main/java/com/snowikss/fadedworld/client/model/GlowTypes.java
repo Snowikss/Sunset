@@ -1,0 +1,84 @@
+package com.snowikss.fadedworld.client.model;
+
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import com.snowikss.fadedworld.FadedWorld;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.IntUnaryOperator;
+
+/** Sends the geometry of {@link CoreShape} to the game's buffers. */
+public final class GlowTypes extends RenderType {
+    private static final RenderType SOLID = RenderType.entityCutoutNoCull(FadedWorld.id("textures/entity/white.png"));
+    /** Additive light that hides nothing behind it. */
+    private static final RenderType GLOW = create("fadedworld_glow", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 4096, false, true,
+            CompositeState.builder()
+                    .setShaderState(RENDERTYPE_LIGHTNING_SHADER)
+                    .setTransparencyState(LIGHTNING_TRANSPARENCY)
+                    .setWriteMaskState(COLOR_WRITE)
+                    .setCullState(NO_CULL)
+                    .createCompositeState(false));
+
+    private GlowTypes() {
+        super("fadedworld_unused", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 0, false, false, () -> {}, () -> {});
+    }
+
+    /** Draws opaque quads at once and keeps the light for {@link #flush}, because two buffers cannot be open together. */
+    public static final class Painter implements CoreShape.Sink {
+        private record Light(float[] v, int rgb, float a0, float a1, float a2, float a3) {}
+
+        private final PoseStack.Pose pose;
+        private final MultiBufferSource buffers;
+        private final VertexConsumer solid;
+        private final int light;
+        private final IntUnaryOperator tint;
+        private final List<Light> lights = new ArrayList<>();
+
+        public Painter(PoseStack ps, MultiBufferSource buffers, int light, IntUnaryOperator tint) {
+            this.pose = ps.last();
+            this.buffers = buffers;
+            this.solid = buffers.getBuffer(SOLID);
+            this.light = light;
+            this.tint = tint;
+        }
+
+        @Override
+        public void solid(float[] v, float nx, float ny, float nz, int color, float glow) {
+            int rgb = tint.applyAsInt(color);
+            int l = LightTexture.pack(Math.max(LightTexture.block(light), Math.round(15 * glow)), LightTexture.sky(light));
+            // glowing faces take the normal that the game lights in full
+            if (glow > 0.5F) {
+                nx = nz = 0;
+                ny = 1;
+            }
+            for (int i = 0; i < 12; i += 3) {
+                solid.vertex(pose.pose(), v[i], v[i + 1], v[i + 2]).color(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255, 255)
+                        .uv(0.5F, 0.5F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(l).normal(pose.normal(), nx, ny, nz).endVertex();
+            }
+        }
+
+        @Override
+        public void light(float[] v, int rgb, float a0, float a1, float a2, float a3) {
+            lights.add(new Light(v, tint.applyAsInt(rgb), a0, a1, a2, a3));
+        }
+
+        public void flush() {
+            if (lights.isEmpty()) return;
+            VertexConsumer vc = buffers.getBuffer(GLOW);
+            for (Light q : lights) {
+                float[] a = {q.a0, q.a1, q.a2, q.a3};
+                for (int i = 0; i < 4; i++) {
+                    vc.vertex(pose.pose(), q.v[i * 3], q.v[i * 3 + 1], q.v[i * 3 + 2])
+                            .color(q.rgb >> 16 & 255, q.rgb >> 8 & 255, q.rgb & 255, (int) (Math.max(0, Math.min(1, a[i])) * 255)).endVertex();
+                }
+            }
+        }
+    }
+}

@@ -1,5 +1,5 @@
 """Generates the placeholder textures of the prototype (procedural pixel art).
-Run: python3 tools/gen_textures.py   (needs Pillow). Replace with hand-made art later."""
+Run: python3 tools/gen_textures.py   (needs Pillow). Mobs and the Core are made by tools/models."""
 import os, random, math
 from PIL import Image
 
@@ -150,33 +150,6 @@ for i in range(1, 5): px[i, 15 - i + 1 if i < 4 else 12] = (70, 50, 40, 255)
 px[2, 11] = px[3, 12] = px[4, 11] = px[3, 10] = (110, 90, 120, 255)
 save(blade, 'item', 'dark_blade.png')
 
-# ---- Entities (64x64) --------------------------------------------------------
-def body_tex(base, var, alpha, seed):
-    img = noisy(64, base, var, alpha, seed)
-    return veins(img, (base[0] + 20, base[1] + 10, base[2] + 30, alpha), 30, seed + 1, 6)
-
-wh = body_tex((14, 12, 18), 6, 215, 30)
-save(wh, 'entity', 'whisperer.png')
-eyes = Image.new('RGBA', (64, 64), (0, 0, 0, 0)); e = eyes.load()
-for (x, y) in ((7, 10), (10, 10)): e[x, y] = (230, 230, 255, 255)
-save(eyes, 'entity', 'whisperer_eyes.png')
-
-wp = body_tex((60, 56, 52), 10, 255, 40); p = wp.load()
-for x in range(0, 18):           # hair veil
-    for y in range(36, 51):
-        p[x, y] = (clamp(18 + R.uniform(-6, 6)), clamp(16 + R.uniform(-6, 6)), clamp(16 + R.uniform(-6, 6)), 255)
-for x in range(20, 38):
-    for y in range(36, 53):
-        p[x, y] = (clamp(16 + R.uniform(-6, 6)), clamp(14 + R.uniform(-6, 6)), clamp(14 + R.uniform(-6, 6)), 255)
-for x in range(7, 14):           # pale face with dark tear streaks
-    for y in range(7, 16):
-        p[x, y] = (clamp(170 + R.uniform(-10, 10)), clamp(162 + R.uniform(-10, 10)), clamp(150 + R.uniform(-10, 10)), 255)
-for (x, y0) in ((9, 11), (12, 11)):
-    for y in range(y0, 16): p[x, y] = (30, 20, 20, 255)
-save(wp, 'entity', 'weeper.png')
-eyes = Image.new('RGBA', (64, 64), (0, 0, 0, 0)); e = eyes.load()
-for (x, y) in ((9, 10), (12, 10)): e[x, y] = (255, 240, 230, 255)
-save(eyes, 'entity', 'weeper_eyes.png')
 print('textures written to', os.path.abspath(ROOT))
 
 # ---- Shadow trap and Distiller (added in step 2) ------------------------------
@@ -320,23 +293,6 @@ for y in range(32):
         d = math.hypot(x - 15.5, y - 15.5)
         if d < 9: px[x, y] = (clamp(90 + d * 8), clamp(170 + d * 5), 230, 255)
 save(c_top, 'block', 'cleansing_workshop_top.png')
-
-# ---- Step 6: a dark figure (player skin layout) ----------------------------------
-echo = Image.new('RGBA', (64, 64), (0, 0, 0, 0)); px = echo.load(); r6 = random.Random(100)
-for y in range(64):
-    for x in range(64):
-        if y < 32 or (16 <= x < 48 and y >= 48) or (y >= 48 and (x < 16 or x >= 48)) or (32 <= y < 48 and x < 56):
-            n = r6.uniform(-8, 8)
-            px[x, y] = (clamp(14 + n), clamp(12 + n), clamp(20 + n * 1.3), 175 + r6.randrange(40))
-# the second skin layer (hat/jacket) stays almost clear: a faint haze
-for y in range(0, 16):
-    for x in range(32, 64):
-        px[x, y] = (30, 20, 50, 40 if r6.random() < 0.5 else 0)
-save(echo, 'entity', 'shadow_echo.png')
-eyes = Image.new('RGBA', (64, 64), (0, 0, 0, 0)); ep = eyes.load()
-for (x, y) in ((10, 12), (13, 12)):
-    ep[x, y] = (190, 150, 255, 255)
-save(eyes, 'entity', 'shadow_echo_eyes.png')
 
 # ---- Step 7: Greenhouse, Observatory ---------------------------------------------
 g_side = noisy(32, (170, 210, 200), 10, seed=110, alpha=255); px = g_side.load()
