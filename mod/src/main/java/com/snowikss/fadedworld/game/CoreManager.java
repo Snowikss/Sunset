@@ -176,7 +176,13 @@ public final class CoreManager {
             r.name = p.getGameProfile().getName();
         }
         state.setDirty();
-        Net.toAll(new StatePacket(true, state.corePos, (float) state.radius, state.phase == Phase.IGNITING, label(server, state)));
+        Net.toAll(new StatePacket(true, state.corePos, (float) state.radius, (float) safeRadius(state.radius), state.phase == Phase.IGNITING, label(server, state)));
+        // Nobody online: the world holds its breath (no day/night, no events). Ignition and Darkness growth go on.
+        if (state.phase.ordinal() >= Phase.FIRST_EVENING.ordinal()) {
+            boolean anyone = !server.getPlayerList().getPlayers().isEmpty();
+            var rule = server.getGameRules().getRule(GameRules.RULE_DAYLIGHT);
+            if (rule.get() != anyone) rule.set(anyone, server);
+        }
         updateBossBar(server, state);
         coreParticles(level, state);
         if (state.phase.ordinal() >= Phase.FIRST_EVENING.ordinal()) LightItems.everySecond(server, state);
@@ -400,7 +406,7 @@ public final class CoreManager {
     public static double stageCost(MinecraftServer server, WorldState state) {
         int a = Math.max(1, activePlayers(server, state).size());
         double mult = a <= 1 ? 0.6 : Math.max(0.6, 1.0 + 0.4 * (a - 2));
-        return Config.BASE_COST.get() * Math.pow(1.0 + Config.COST_STEP.get() * state.stage, Config.COST_POWER.get()) * mult;
+        return Config.BASE_COST.get() * Math.pow(Config.COST_GROWTH.get(), state.stage) * mult;
     }
 
     public static double personalCap(MinecraftServer server, WorldState state) {
@@ -653,7 +659,11 @@ public final class CoreManager {
         afterChange(server, state);
     }
 
+    private static final Map<UUID, Long> RETURN_BONUS = new HashMap<>();
+
     private static void addPoints(MinecraftServer server, WorldState state, PlayerRecord r, double pts, boolean countsToCap) {
+        Long until = RETURN_BONUS.get(r.id);
+        if (until != null && until > System.currentTimeMillis()) pts *= Config.RETURN_BONUS.get();
         state.stagePoints += pts;
         r.totalContributed += pts;
         if (countsToCap) r.stageContributed += pts;
@@ -674,6 +684,7 @@ public final class CoreManager {
             if (!readyAnnounced) {
                 readyAnnounced = true;
                 sayAll(server, "ignite.ready", Map.of());
+                if (Config.DISCORD_SEALS.get()) Discord.send("🔥 Ядро готово к разжиганию и ждёт печати всех Хранителей.");
                 for (ServerPlayer p : server.getPlayerList().getPlayers()) {
                     p.sendSystemMessage(Component.literal("Ядро готово к разжиганию. Поставьте печати: пустой рукой по Ядру.").withStyle(ChatFormatting.GOLD));
                 }
@@ -754,6 +765,7 @@ public final class CoreManager {
         ServerLevel level = server.overworld();
         level.playSound(null, state.corePos, ModSounds.CORE_IGNITE.get(), SoundSource.BLOCKS, 2.0F, 0.8F);
         sayAll(server, "ignite.start", Map.of());
+        if (Config.DISCORD_IGNITION.get()) Discord.send("✨ Разжигание началось. Осталось " + time(state.ignitionTotalTicks / 20) + ".");
     }
 
     private static int slowToggle;
@@ -825,6 +837,7 @@ public final class CoreManager {
         state.setDirty();
 
         sayAll(server, "ignite.done", Map.of());
+        if (Config.DISCORD_IGNITION.get()) Discord.send("☀️ Разжигание завершено: свет дошёл до " + (int) state.targetRadius + " блоков от Ядра.");
         Scheduler.later(140, () -> sayAll(server, "zone.narrator", Map.of("radius", String.valueOf((int) state.targetRadius))));
         Scheduler.later(300, () -> {
             List<ServerPlayer> ps = server.getPlayerList().getPlayers();
@@ -943,6 +956,12 @@ public final class CoreManager {
         WorldState state = WorldState.get(p.server);
         PlayerRecord r = state.player(p.getUUID());
         r.name = p.getGameProfile().getName();
+        long away = System.currentTimeMillis() - r.lastSeenMillis;
+        if (r.lastSeenMillis > 0 && away > Config.RETURN_BONUS_DAYS.get() * 24L * 3600_000L) {
+            RETURN_BONUS.put(r.id, System.currentTimeMillis() + 3600_000L);
+            Scheduler.later(60, () -> p.sendSystemMessage(Component.literal("С возвращением! Час твои вклады в Ядро стоят в "
+                    + Config.RETURN_BONUS.get() + " раза больше.").withStyle(ChatFormatting.GOLD)));
+        }
         r.lastSeenMillis = System.currentTimeMillis();
         state.setDirty();
         if (state.phase == Phase.SCENE) {
@@ -985,6 +1004,10 @@ public final class CoreManager {
             });
             delay += "none".equals(l.voice()) ? Math.min(l.ticks(), 40) : l.ticks();
         }
+    }
+
+    public static double safeRadius(double lightRadius) {
+        return Math.max(8, lightRadius * Config.SAFE_ZONE_FRACTION.get());
     }
 
     public static boolean isNaturalSpawnBlocked(WorldState state, double x, double z, MobSpawnType type) {

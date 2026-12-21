@@ -49,6 +49,16 @@ public final class ClientEvents {
             ClientState.tick();
             Minecraft mc = Minecraft.getInstance();
             if (mc.level == null || mc.player == null || !ClientState.hasCore || mc.isPaused()) return;
+            double dxs = mc.player.getX() - ClientState.core.getX() - 0.5, dzs = mc.player.getZ() - ClientState.core.getZ() - 0.5;
+            double toSafe = Math.sqrt(dxs * dxs + dzs * dzs) - ClientState.safe;
+            if (Math.abs(toSafe) < 8 && mc.level.random.nextInt(2) == 0) {
+                // Warm glow on the border of the safe zone.
+                var r = mc.level.random;
+                double a = Math.atan2(dzs, dxs) + (r.nextDouble() - 0.5) * 0.9;
+                mc.level.addParticle(new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(1.0F, 0.62F, 0.25F), 1.2F),
+                        ClientState.core.getX() + 0.5 + Math.cos(a) * ClientState.safe, mc.player.getY() - 0.5 + r.nextDouble() * 2.5,
+                        ClientState.core.getZ() + 0.5 + Math.sin(a) * ClientState.safe, 0, 0.01, 0);
+            }
             double edge = WorldRenderer.edgeDistance();
             if (edge < 12) {
                 var r = mc.level.random;

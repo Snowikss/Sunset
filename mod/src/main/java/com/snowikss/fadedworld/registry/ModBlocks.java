@@ -6,6 +6,7 @@ import com.snowikss.fadedworld.game.DarknessBlock;
 import com.snowikss.fadedworld.game.LightBeaconBlock;
 import com.snowikss.fadedworld.game.ShadowTrapBlock;
 import com.snowikss.fadedworld.game.DistillerBlock;
+import com.snowikss.fadedworld.game.HearthBlock;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.level.block.DropExperienceBlock;
 import net.minecraft.world.level.block.Block;
@@ -57,6 +58,9 @@ public final class ModBlocks {
 
     public static final RegistryObject<DistillerBlock> DISTILLER = BLOCKS.register("distiller", () -> new DistillerBlock(
             BlockBehaviour.Properties.copy(Blocks.FURNACE).mapColor(MapColor.COLOR_PURPLE).lightLevel(s -> 6)));
+
+    public static final RegistryObject<HearthBlock> HEARTH = BLOCKS.register("hearth", () -> new HearthBlock(
+            BlockBehaviour.Properties.copy(Blocks.STONE_BRICKS).mapColor(MapColor.COLOR_ORANGE).lightLevel(s -> 15)));
 
     private ModBlocks() {}
 }

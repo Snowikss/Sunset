@@ -65,6 +65,9 @@ public final class Rescue {
         p.addEffect(new MobEffectInstance(MobEffects.GLOWING, FALL_TICKS + 40, 0, false, false));
         p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 1.5F, 0.6F);
         p.displayClientMessage(Component.literal("Ты падаешь во Тьму. Напарник может поднять тебя.").withStyle(ChatFormatting.DARK_PURPLE), false);
+        if (com.snowikss.fadedworld.Config.DISCORD_FALLS.get()) {
+            Discord.send("🕯️ " + p.getGameProfile().getName() + " упал(а) во Тьму и ждёт помощи (минута).");
+        }
         for (ServerPlayer o : server.getPlayerList().getPlayers()) {
             if (o == p) continue;
             BlockPos at = p.blockPosition();

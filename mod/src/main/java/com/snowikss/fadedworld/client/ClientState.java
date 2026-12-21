@@ -38,7 +38,7 @@ public final class ClientState {
 
     public static boolean hasCore;
     public static BlockPos core = BlockPos.ZERO;
-    public static float radius = 18, shownRadius = 18;
+    public static float radius = 18, shownRadius = 18, safe = 10;
     public static boolean igniting;
     public static List<String> label = List.of();
 
@@ -60,6 +60,7 @@ public final class ClientState {
         hasCore = p.hasCore();
         core = p.core();
         radius = p.radius();
+        safe = p.safe();
         if (Math.abs(shownRadius - radius) > 40) shownRadius = radius;
         igniting = p.igniting();
         label = p.label();

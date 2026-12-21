@@ -14,8 +14,14 @@ public final class Config {
 
     public static final ForgeConfigSpec.ConfigValue<List<? extends Integer>> STAGE_RADII;
     public static final ForgeConfigSpec.DoubleValue BASE_COST;
-    public static final ForgeConfigSpec.DoubleValue COST_STEP;
-    public static final ForgeConfigSpec.DoubleValue COST_POWER;
+    public static final ForgeConfigSpec.DoubleValue COST_GROWTH;
+    public static final ForgeConfigSpec.DoubleValue SAFE_ZONE_FRACTION;
+    public static final ForgeConfigSpec.ConfigValue<String> DISCORD_WEBHOOK;
+    public static final ForgeConfigSpec.BooleanValue DISCORD_IGNITION;
+    public static final ForgeConfigSpec.BooleanValue DISCORD_SEALS;
+    public static final ForgeConfigSpec.BooleanValue DISCORD_FALLS;
+    public static final ForgeConfigSpec.IntValue RETURN_BONUS_DAYS;
+    public static final ForgeConfigSpec.DoubleValue RETURN_BONUS;
     public static final ForgeConfigSpec.ConfigValue<List<? extends Integer>> IGNITION_MINUTES;
     public static final ForgeConfigSpec.DoubleValue BORDER_GROWTH_PER_TICK;
 
@@ -53,17 +59,29 @@ public final class Config {
                 .defineList("stageRadii", List.of(18, 32, 48, 80, 128), o -> o instanceof Integer i && i > 0);
         BASE_COST = b.comment("Points needed for the first ignition with 2 active players.")
                 .defineInRange("baseCost", 200.0, 1.0, 1.0E12);
-        COST_STEP = b.comment("Soft cost growth: cost = baseCost * (1 + costStep * ignitions) ^ costPower.",
-                        "With 0.6 and 1.3 the 2nd ignition costs x1.8, the 5th x4.9, the 100th about x200 (no astronomic numbers).")
-                .defineInRange("costStep", 0.6, 0.0, 100.0);
-        COST_POWER = b.defineInRange("costPower", 1.3, 0.1, 5.0);
+        COST_GROWTH = b.comment("Each next ignition costs this many times more (12 levels at 1.25 = about x15).")
+                .defineInRange("costGrowth", 1.25, 1.0, 10.0);
+        SAFE_ZONE_FRACTION = b.comment("Safe zone around the Core as a share of the light radius. Darkness never grows inside it.")
+                .defineInRange("safeZoneFraction", 0.6, 0.0, 1.0);
         IGNITION_MINUTES = b.comment("Real-time minutes of each ignition (one value per stage, last one repeats).")
                 .defineList("ignitionMinutes", List.of(20, 25, 30, 40), o -> o instanceof Integer i && i >= 0);
         BORDER_GROWTH_PER_TICK = b.comment("How fast the border wave moves outward after an ignition, blocks per tick.")
                 .defineInRange("borderGrowthPerTick", 0.15, 0.01, 10.0);
         b.pop();
 
+        b.push("discord");
+        DISCORD_WEBHOOK = b.comment("Discord webhook URL for server notices (empty = off). Channel settings > Integrations > Webhooks.")
+                .define("webhookUrl", "");
+        DISCORD_IGNITION = b.define("notifyIgnition", true);
+        DISCORD_SEALS = b.define("notifySealsNeeded", true);
+        DISCORD_FALLS = b.define("notifyFalls", true);
+        b.pop();
+
         b.push("sharing");
+        RETURN_BONUS_DAYS = b.comment("A player away this many days gets the return bonus for an hour.")
+                .defineInRange("returnBonusDays", 2, 1, 60);
+        RETURN_BONUS = b.comment("Multiplier on that player's contributions during the return bonus.")
+                .defineInRange("returnBonus", 1.5, 1.0, 10.0);
         ACTIVE_DAYS = b.comment("A player counts as active if they were online within this many days.")
                 .defineInRange("activeDays", 3, 1, 60);
         MIN_SHARE_OF_EQUAL = b.comment("Personal task size as a fraction of an equal share of the ignition cost.")

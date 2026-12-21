@@ -130,6 +130,11 @@ public final class FearDirector {
         return null;
     }
 
+    /** Near a Hearth: fear goes away. */
+    public static void calm(UUID id) {
+        TENSION.put(id, Math.max(0, TENSION.getOrDefault(id, 0.0) - 10));
+    }
+
     public static double tension(UUID id) {
         return TENSION.getOrDefault(id, 0.0);
     }

@@ -203,3 +203,20 @@ for y in range(32):
     for x in range(32):
         if math.hypot(x - 15.5, y - 15.5) < 7: px[x, y] = (150, 120, 190, 255) if x < 16 else (255, 220, 140, 255)
 save(dist_top, 'block', 'distiller_top.png')
+
+# ---- Hearth (step 3) ----------------------------------------------------------
+h_side = noisy(32, (92, 84, 80), 12, seed=60); px = h_side.load()
+for y in range(32):
+    for x in range(32):
+        if y % 8 in (0,) or (x + (8 if (y // 8) % 2 else 0)) % 16 == 0: px[x, y] = (50, 44, 42, 255)
+for y in range(18, 30):
+    for x in range(8, 24):
+        k = (y - 18) / 12
+        px[x, y] = (255, clamp(120 + 100 * k + R.uniform(-20, 20)), clamp(30 + 40 * k), 255)
+save(h_side, 'block', 'hearth_side.png')
+h_top = noisy(32, (60, 50, 44), 10, seed=61); px = h_top.load()
+for y in range(32):
+    for x in range(32):
+        d = math.hypot(x - 15.5, y - 15.5)
+        if d < 10: px[x, y] = (255, clamp(220 - d * 12 + R.uniform(-20, 20)), clamp(90 - d * 6), 255)
+save(h_top, 'block', 'hearth_top.png')

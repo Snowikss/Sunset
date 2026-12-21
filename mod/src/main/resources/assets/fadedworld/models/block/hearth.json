@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "fadedworld:block/hearth_top",
+    "bottom": "fadedworld:block/hearth_side",
+    "side": "fadedworld:block/hearth_side"
+  }
+}

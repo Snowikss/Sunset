@@ -46,6 +46,8 @@ public final class ModItems {
             () -> new BlockItem(ModBlocks.SHADOW_TRAP.get(), new Item.Properties()));
     public static final RegistryObject<Item> DISTILLER = ITEMS.register("distiller",
             () -> new BlockItem(ModBlocks.DISTILLER.get(), new Item.Properties()));
+    public static final RegistryObject<Item> HEARTH = ITEMS.register("hearth",
+            () -> new BlockItem(ModBlocks.HEARTH.get(), new Item.Properties()));
     public static final RegistryObject<Item> DARK_SHARD = ITEMS.register("dark_shard",
             () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON)));
     public static final RegistryObject<Item> LIGHT_SHARD = ITEMS.register("light_shard",
@@ -91,6 +93,7 @@ public final class ModItems {
                 out.accept(LIGHT_BEACON.get());
                 out.accept(SHADOW_TRAP.get());
                 out.accept(DISTILLER.get());
+                out.accept(HEARTH.get());
                 out.accept(WHISPERER_SPAWN_EGG.get());
                 out.accept(WEEPER_SPAWN_EGG.get());
             })

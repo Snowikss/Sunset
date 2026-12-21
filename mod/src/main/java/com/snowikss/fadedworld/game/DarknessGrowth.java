@@ -74,12 +74,17 @@ public final class DarknessGrowth {
     private static void growOnce(ServerLevel level, WorldState state, int st) {
         BlockPos c = state.corePos;
         double r = state.radius;
+        double safe = CoreManager.safeRadius(r);
+        boolean nobody = level.players().isEmpty();
         double dist;
-        if (st >= 2 && RANDOM.nextDouble() < 0.5) {
-            dist = 10 + RANDOM.nextDouble() * Math.max(1, r - 10);
+        if (nobody) {
+            // Offline Darkness only creeps up to the safe zone, never inside it.
+            dist = safe + RANDOM.nextDouble() * Math.max(1, r + 8 - safe);
+        } else if (st >= 2 && RANDOM.nextDouble() < 0.5) {
+            dist = safe + RANDOM.nextDouble() * Math.max(1, r - safe);
         } else {
             if (!level.isNight()) return;
-            dist = Math.max(4, r - RANDOM.nextDouble() * 6);
+            dist = Math.max(safe, r - RANDOM.nextDouble() * 6);
         }
         double a = RANDOM.nextDouble() * Math.PI * 2;
         int x = (int) Math.floor(c.getX() + 0.5 + Math.cos(a) * dist);

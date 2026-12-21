@@ -11,11 +11,12 @@ import java.util.List;
 import java.util.function.Supplier;
 
 /** Core position, light radius and the label floating above the Core. */
-public record StatePacket(boolean hasCore, BlockPos core, float radius, boolean igniting, List<String> label) {
+public record StatePacket(boolean hasCore, BlockPos core, float radius, float safe, boolean igniting, List<String> label) {
     public static void encode(StatePacket p, FriendlyByteBuf buf) {
         buf.writeBoolean(p.hasCore);
         buf.writeBlockPos(p.core);
         buf.writeFloat(p.radius);
+        buf.writeFloat(p.safe);
         buf.writeBoolean(p.igniting);
         buf.writeVarInt(p.label.size());
         for (String s : p.label) buf.writeUtf(s, 256);
@@ -25,11 +26,12 @@ public record StatePacket(boolean hasCore, BlockPos core, float radius, boolean 
         boolean has = buf.readBoolean();
         BlockPos pos = buf.readBlockPos();
         float r = buf.readFloat();
+        float safe = buf.readFloat();
         boolean ign = buf.readBoolean();
         int n = buf.readVarInt();
         List<String> label = new ArrayList<>(n);
         for (int i = 0; i < n; i++) label.add(buf.readUtf(256));
-        return new StatePacket(has, pos, r, ign, label);
+        return new StatePacket(has, pos, r, safe, ign, label);
     }
 
     public static void handle(StatePacket p, Supplier<NetworkEvent.Context> ctx) {
