@@ -50,6 +50,7 @@ public final class GameEvents {
         NightEvents.clear();
         Citadels.clear();
         FalseLights.clear();
+        CoreRecipes.clear();
     }
 
     /** A fallen player cannot be hurt and cannot hit. */

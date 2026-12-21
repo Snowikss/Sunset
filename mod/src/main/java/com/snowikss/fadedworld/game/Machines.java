@@ -46,7 +46,6 @@ public final class Machines {
             new Mode("resin", "Светлая смола", 3, 0.6, true, () -> ModItems.LUMEN_RESIN.get()),
             new Mode("lapis", "Лазурит", 5, 1.5, false, () -> Items.LAPIS_LAZULI),
             new Mode("light_shard", "Осколок Света", 5, 0.3, true, () -> ModItems.LIGHT_SHARD.get()),
-            new Mode("star_glass", "Звёздное стекло", 6, 0.05, true, () -> ModItems.STAR_GLASS.get()),
             new Mode("diamond", "Алмаз", 7, 0.08, false, () -> Items.DIAMOND));
 
     private static final List<Mode> SHADOW_MODES = List.of(
@@ -58,11 +57,23 @@ public final class Machines {
             new Mode("eye", "Паучий глаз", 4, 1, false, () -> Items.SPIDER_EYE),
             new Mode("slime", "Слизь", 5, 0.6, false, () -> Items.SLIME_BALL),
             new Mode("dark_shard", "Осколок Тьмы", 5, 0.3, true, () -> ModItems.DARK_SHARD.get()),
-            new Mode("pearl", "Жемчуг Края", 6, 0.15, false, () -> Items.ENDER_PEARL),
-            new Mode("echo", "Эхо-кристалл", 7, 0.03, true, () -> ModItems.ECHO_CRYSTAL.get()));
+            new Mode("pearl", "Жемчуг Края", 6, 0.15, false, () -> Items.ENDER_PEARL));
+
+    public static final String DUSK = "dusk";
+    public static final String STAR = "star";
+    public static final String ECHO = "echo";
+
+    private static final List<Mode> DUSK_MODES = List.of(
+            new Mode("dust", "Сумеречная пыль", 3, 1.0, true, () -> ModItems.DUSK_DUST.get()));
+    private static final List<Mode> STAR_MODES = List.of(
+            new Mode("star_glass", "Звёздное стекло", 5, 0.12, true, () -> ModItems.STAR_GLASS.get()),
+            new Mode("glowstone", "Светящаяся пыль", 5, 1.5, false, () -> Items.GLOWSTONE_DUST));
+    private static final List<Mode> ECHO_MODES = List.of(
+            new Mode("echo", "Эхо-кристалл", 6, 0.06, true, () -> ModItems.ECHO_CRYSTAL.get()),
+            new Mode("amethyst", "Осколок аметиста", 6, 1.5, false, () -> Items.AMETHYST_SHARD));
 
     /** Not a mode: a Drill and a Mill that hum in tune leave this behind on their own. */
-    private static final Mode DUST = new Mode("dust", "Сумеречная пыль", 0, 0.4, true, () -> ModItems.DUSK_DUST.get());
+    private static final Mode DUST = DUSK_MODES.get(0);
     /** From this many ignitions a machine can split its work between a vanilla resource and a material of this world. */
     public static final int MIX_STAGE = 5;
     public static final int MAX_LEVEL = 4;
@@ -71,15 +82,27 @@ public final class Machines {
     private static final long CATCH_UP_CAP_MS = 8L * 3600_000L;
 
     public static List<Mode> modes(String kind) {
-        return kind.equals(LIGHT) ? LIGHT_MODES : SHADOW_MODES;
+        return switch (kind) {
+            case LIGHT -> LIGHT_MODES;
+            case SHADOW -> SHADOW_MODES;
+            case DUSK -> DUSK_MODES;
+            case STAR -> STAR_MODES;
+            default -> ECHO_MODES;
+        };
     }
 
     public static String title(String kind) {
-        return kind.equals(LIGHT) ? "Световой бур" : "Теневая мельница";
+        return switch (kind) {
+            case LIGHT -> "Световой бур";
+            case SHADOW -> "Теневая мельница";
+            case DUSK -> "Сумеречный тигель";
+            case STAR -> "Звёздный сборщик";
+            default -> "Эхо-резонатор";
+        };
     }
 
     public static int limit(WorldState state) {
-        return 2 + state.stage / 2;
+        return 3 + state.stage / 2;
     }
 
     private static Mode mode(String kind, String id) {
@@ -125,7 +148,9 @@ public final class Machines {
     private static Item itemOf(String id) {
         for (Mode m : LIGHT_MODES) if (m.id().equals(id)) return m.item().get();
         for (Mode m : SHADOW_MODES) if (m.id().equals(id)) return m.item().get();
-        if (id.equals(DUST.id())) return DUST.item().get();
+        for (Mode m : DUSK_MODES) if (m.id().equals(id)) return m.item().get();
+        for (Mode m : STAR_MODES) if (m.id().equals(id)) return m.item().get();
+        for (Mode m : ECHO_MODES) if (m.id().equals(id)) return m.item().get();
         return null;
     }
 
@@ -139,16 +164,30 @@ public final class Machines {
         if (kind.equals(LIGHT) && d > safe) return "слишком далеко от Ядра (нужна безопасная зона)";
         if (kind.equals(SHADOW) && d <= safe) return "слишком светло (нужно кольцо между безопасной зоной и Стеной)";
         if (kind.equals(SHADOW) && d > state.radius) return "за Стеной Тьма забирает всё себе";
+        if (kind.equals(DUSK) && Math.abs(d - safe) > 6) return "нужна граница безопасной зоны (±6 блоков)";
+        if (d > state.radius) return "за Стеной Тьма забирает всё себе";
+        if (kind.equals(ECHO) && pos.getY() >= 0) return "слишком мелко (нужно ниже нуля)";
+        if (kind.equals(STAR) && !NightEvents.isNight(server().overworld())) return "ждёт ночи";
+        if (kind.equals(STAR) && state.machines.getCompound(Long.toString(pos.asLong())).getBoolean("roofed")) return "не видит неба";
         return null;
+    }
+
+    private static MinecraftServer server() {
+        return net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
     }
 
     private static double speed(MinecraftServer server, WorldState state, String kind, BlockPos pos, boolean anyoneOnline) {
         double s = (1 + 0.15 * state.stage) * Math.pow(1.4, Math.max(0, level(state, pos) - 1));
         boolean night = NightEvents.isNight(server.overworld());
-        if (night) s *= kind.equals(LIGHT) ? 0.6 : 1.4;
+        if (night && kind.equals(LIGHT)) s *= 0.6;
+        if (night && kind.equals(SHADOW)) s *= 1.4;
+        if (kind.equals(DUSK)) {
+            long t = server.overworld().getDayTime() % 24000;
+            if ((t > 11500 && t < 13500) || t > 22500 || t < 500) s *= 3;
+        }
         if (!anyoneOnline) s *= 0.5;
         // A Drill and a Mill close together hum in tune.
-        String other = kind.equals(LIGHT) ? SHADOW : LIGHT;
+        String other = kind.equals(LIGHT) ? SHADOW : kind.equals(SHADOW) ? LIGHT : "none";
         for (String k : state.machines.getAllKeys()) {
             CompoundTag o = state.machines.getCompound(k);
             if (o.getString("kind").equals(other) && BlockPos.of(Long.parseLong(k)).distSqr(pos) <= 64) {
@@ -203,7 +242,7 @@ public final class Machines {
             if (state.stage < mode.minStage()) continue;
             double gain = mode.perMinute() / 60.0 * seconds * speed(server, state, kind, pos, online);
             CompoundTag buf = m.getCompound("buf");
-            if (kind.equals(LIGHT) && resonates(state, kind, pos)) add(buf, DUST.id(), DUST.perMinute() / 60.0 * seconds);
+            if (kind.equals(LIGHT) && resonates(state, kind, pos)) add(buf, DUST.id(), 0.3 / 60.0 * seconds);
             if (m.getBoolean("mix") && !mode.mod()) {
                 Mode modMode = modMode(kind);
                 add(buf, mode.id(), gain * 0.5);
@@ -233,6 +272,8 @@ public final class Machines {
         for (String k : state.machines.getAllKeys()) {
             BlockPos pos = BlockPos.of(Long.parseLong(k));
             if (!level.isLoaded(pos)) continue;
+            CompoundTag mt = state.machines.getCompound(k);
+            if (mt.getString("kind").equals(STAR)) mt.putBoolean("roofed", !level.canSeeSky(pos.above()));
             for (Direction dir : Direction.values()) {
                 BlockEntity be = level.getBlockEntity(pos.relative(dir));
                 if (be instanceof Container c) {

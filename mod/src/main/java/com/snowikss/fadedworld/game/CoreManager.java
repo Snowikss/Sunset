@@ -176,7 +176,7 @@ public final class CoreManager {
             r.name = p.getGameProfile().getName();
         }
         state.setDirty();
-        Net.toAll(new StatePacket(true, state.corePos, (float) state.radius, (float) safeRadius(state, state.radius), state.phase == Phase.IGNITING, label(server, state)));
+        Net.toAll(new StatePacket(true, state.corePos, (float) state.radius, (float) safeRadius(state, state.radius), state.phase == Phase.IGNITING, state.stage, label(server, state)));
         // Nobody online: the world holds its breath (no day/night, no events). Ignition and Darkness growth go on.
         if (state.phase.ordinal() >= Phase.FIRST_EVENING.ordinal()) {
             boolean anyone = !server.getPlayerList().getPlayers().isEmpty();
@@ -200,6 +200,7 @@ public final class CoreManager {
             Citadels.everySecond(server, state);
             FalseLights.everySecond(server, state);
             Machines.everySecond(server, state);
+            CoreRecipes.everySecond(server, state);
         }
     }
 
@@ -825,6 +826,7 @@ public final class CoreManager {
         ServerLevel level = server.overworld();
         List<Integer> radii = radii();
         state.stage++;
+        CoreRecipes.onStageReached(server, state.stage);
         state.targetRadius = radii.get(Math.min(state.stage, radii.size() - 1));
         state.stagePoints = 0;
         state.firstSealMillis = 0;

@@ -101,5 +101,14 @@ public final class ModBlocks {
     public static final RegistryObject<com.snowikss.fadedworld.game.MachineBlock> SHADOW_MILL = BLOCKS.register("shadow_mill", () -> new com.snowikss.fadedworld.game.MachineBlock(
             com.snowikss.fadedworld.game.Machines.SHADOW, BlockBehaviour.Properties.copy(Blocks.POLISHED_BLACKSTONE).mapColor(MapColor.COLOR_PURPLE).strength(3.0F).lightLevel(s -> 3)));
 
+    public static final RegistryObject<com.snowikss.fadedworld.game.MachineBlock> DUSK_CRUCIBLE = BLOCKS.register("dusk_crucible", () -> new com.snowikss.fadedworld.game.MachineBlock(
+            com.snowikss.fadedworld.game.Machines.DUSK, BlockBehaviour.Properties.copy(Blocks.CAULDRON).mapColor(MapColor.COLOR_PURPLE).strength(3.0F).lightLevel(s -> 6)));
+
+    public static final RegistryObject<com.snowikss.fadedworld.game.MachineBlock> STAR_COLLECTOR = BLOCKS.register("star_collector", () -> new com.snowikss.fadedworld.game.MachineBlock(
+            com.snowikss.fadedworld.game.Machines.STAR, BlockBehaviour.Properties.copy(Blocks.GOLD_BLOCK).mapColor(MapColor.COLOR_LIGHT_BLUE).strength(3.0F).lightLevel(s -> 8)));
+
+    public static final RegistryObject<com.snowikss.fadedworld.game.MachineBlock> ECHO_RESONATOR = BLOCKS.register("echo_resonator", () -> new com.snowikss.fadedworld.game.MachineBlock(
+            com.snowikss.fadedworld.game.Machines.ECHO, BlockBehaviour.Properties.copy(Blocks.SCULK_SENSOR).mapColor(MapColor.COLOR_CYAN).strength(3.0F).lightLevel(s -> 4)));
+
     private ModBlocks() {}
 }

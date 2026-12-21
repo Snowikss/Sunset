@@ -58,8 +58,13 @@ public class MachineBlock extends Block {
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource r) {
         if (r.nextInt(3) != 0) return;
         double x = pos.getX() + 0.2 + r.nextDouble() * 0.6, z = pos.getZ() + 0.2 + r.nextDouble() * 0.6;
-        if (kind.equals(Machines.LIGHT)) level.addParticle(ParticleTypes.END_ROD, x, pos.getY() + 1.05, z, 0, 0.02, 0);
-        else level.addParticle(ParticleTypes.SMOKE, x, pos.getY() + 1.05, z, 0, 0.01, 0);
+        switch (kind) {
+            case Machines.LIGHT -> level.addParticle(ParticleTypes.END_ROD, x, pos.getY() + 1.05, z, 0, 0.02, 0);
+            case Machines.SHADOW -> level.addParticle(ParticleTypes.SMOKE, x, pos.getY() + 1.05, z, 0, 0.01, 0);
+            case Machines.DUSK -> level.addParticle(ParticleTypes.WITCH, x, pos.getY() + 1.05, z, 0, 0.02, 0);
+            case Machines.STAR -> level.addParticle(ParticleTypes.ELECTRIC_SPARK, x, pos.getY() + 1.05, z, 0, 0.05, 0);
+            default -> level.addParticle(ParticleTypes.SCULK_SOUL, x, pos.getY() + 1.05, z, 0, 0.01, 0);
+        }
     }
 
     /** The item that places a machine: gated by Core stage and by the machine limit. */

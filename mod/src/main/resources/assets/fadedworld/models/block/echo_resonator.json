@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "fadedworld:block/echo_resonator_top",
+    "bottom": "fadedworld:block/echo_resonator_side",
+    "side": "fadedworld:block/echo_resonator_side"
+  }
+}

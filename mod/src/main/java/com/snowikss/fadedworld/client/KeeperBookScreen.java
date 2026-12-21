@@ -1,0 +1,235 @@
+package com.snowikss.fadedworld.client;
+
+import com.snowikss.fadedworld.game.CoreRecipes;
+import com.snowikss.fadedworld.registry.ModItems;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.ShapedRecipe;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Supplier;
+
+/** Keeper's Book: every thing of this world in one place, with how to make it or where to find it. Key J. */
+@OnlyIn(Dist.CLIENT)
+public class KeeperBookScreen extends Screen {
+    private record Entry(String group, Supplier<Item> item, String text) {}
+
+    private static final List<Entry> ENTRIES = new ArrayList<>();
+
+    private static void e(String group, Supplier<Item> item, String text) {
+        ENTRIES.add(new Entry(group, item, text));
+    }
+
+    static {
+        e("Материалы", () -> ModItems.SMOLDERING_EMBER.get(), "Выпадает при чистке блоков Тьмы, из Ловушки и Корня. Ядро ценит угольки выше обычных ресурсов.");
+        e("Материалы", () -> ModItems.LIGHT_SHARD.get(), "Из руды Света. Основа почти всех светлых вещей.");
+        e("Материалы", () -> ModItems.DARK_SHARD.get(), "Из руды Тьмы и Плакальщиц. Нужен Кузне и тёмным вещам.");
+        e("Материалы", () -> ModItems.DUSK_DUST.get(), "Даёт Сумеречный тигель. Немного оставляют Световой бур и Теневая мельница, если стоят рядом.");
+        e("Материалы", () -> ModItems.LUMEN_RESIN.get(), "Даёт Световой бур (режим смолы). Ядро принимает её выше обычных ресурсов.");
+        e("Материалы", () -> ModItems.ASH_THREAD.get(), "Даёт Теневая мельница (режим нити). Иногда остаётся от Сердца Корня.");
+        e("Материалы", () -> ModItems.STAR_GLASS.get(), "Даёт Звёздный сборщик. Выпадает из отбитых Цитаделей.");
+        e("Материалы", () -> ModItems.ECHO_CRYSTAL.get(), "Даёт Эхо-резонатор. Редко остаётся от Сердца Корня.");
+        e("Машины", () -> ModItems.LIGHT_DRILL.get(), "");
+        e("Машины", () -> ModItems.SHADOW_MILL.get(), "");
+        e("Машины", () -> ModItems.DUSK_CRUCIBLE.get(), "");
+        e("Машины", () -> ModItems.STAR_COLLECTOR.get(), "");
+        e("Машины", () -> ModItems.ECHO_RESONATOR.get(), "");
+        e("Машины", () -> ModItems.CORE_LENS.get(), "ПКМ по машине: +1 уровень (до 3-го).");
+        e("Машины", () -> ModItems.DAWN_PRISM.get(), "ПКМ по машине 3-го уровня: 4-й уровень.");
+        e("Свет и Тьма", () -> ModItems.LIGHT_BLOCK.get(), "Тьма не растёт рядом.");
+        e("Свет и Тьма", () -> ModItems.LIGHT_LANTERN.get(), "В руке выжигает Тьму. Shift+ПКМ: режим. Подзарядка и улучшение у Ядра.");
+        e("Свет и Тьма", () -> ModItems.DARK_LANTERN.get(), "Тени замечают тебя только вблизи, пускает за Стену, пока горит.");
+        e("Свет и Тьма", () -> ModItems.DARK_BLADE.get(), "Силён против теней, но копит озабоченность.");
+        e("Свет и Тьма", () -> ModItems.SHADOW_TRAP.get(), "Ставь у края света: затягивает тени рядом.");
+        e("Свет и Тьма", () -> ModItems.LIGHT_WARDEN.get(), "Ставь на пути Корня Тьмы: держит его.");
+        e("Свет и Тьма", () -> ModItems.SIEGE_BEACON.get(), "ПКМ по сердцу Цитадели: начать осаду.");
+        e("Постройки", () -> ModItems.HEARTH.get(), "Лечит и снимает страх в 6 блоках.");
+        e("Постройки", () -> ModItems.DISTILLER.get(), "Перегоняет осколки Света и Тьмы друг в друга.");
+        e("Постройки", () -> ModItems.EMBER_FORGE.get(), "Ковка Ключа Ядра (только руками) и улучшение реликвий.");
+        e("Постройки", () -> ModItems.CLEANSING_WORKSHOP.get(), "Снимает искажение со снаряжения.");
+        e("Постройки", () -> ModItems.GREENHOUSE.get(), "Ускоряет рост посевов вокруг.");
+        e("Постройки", () -> ModItems.OBSERVATORY.get(), "Показывает, что творится во Тьме.");
+        e("Постройки", () -> ModItems.WATCHTOWER.get(), "Подсвечивает тени вокруг и звонит, когда они близко.");
+        e("Особое", () -> ModItems.CORE_KEY.get(), "Найти во Тьме (/core key) или выковать в Кузне руками: 12 осколков Тьмы, 8 угольков, 4 осколка Света, потом 5 ударов сидя.");
+        e("Особое", () -> ModItems.SPHERE.get(), "Из отбитой Цитадели. Сбрасывает древо Лучей и возвращает все Лучи.");
+    }
+
+    private int selected;
+    private int scroll;
+
+    public KeeperBookScreen() {
+        super(Component.literal("Книга Хранителя"));
+    }
+
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
+
+    private int listX() { return width / 2 - 200; }
+    private int top() { return 30; }
+    private int rows() { return (height - top() - 20) / 18; }
+
+    @Override
+    public boolean mouseClicked(double mx, double my, int button) {
+        int x = listX();
+        if (mx >= x && mx < x + 140 && my >= top()) {
+            int i = (int) ((my - top()) / 18) + scroll;
+            int row = 0;
+            String group = null;
+            for (int idx = 0; idx < ENTRIES.size(); idx++) {
+                if (!ENTRIES.get(idx).group().equals(group)) {
+                    group = ENTRIES.get(idx).group();
+                    row++;
+                }
+                if (row == i) {
+                    selected = idx;
+                    return true;
+                }
+                row++;
+            }
+        }
+        return super.mouseClicked(mx, my, button);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mx, double my, double delta) {
+        int total = ENTRIES.size() + 6;
+        scroll = Math.max(0, Math.min(Math.max(0, total - rows()), scroll - (int) Math.signum(delta)));
+        return true;
+    }
+
+    @Override
+    public void render(GuiGraphics g, int mx, int my, float pt) {
+        renderBackground(g);
+        int x0 = listX();
+        g.fill(x0 - 6, top() - 22, x0 + 406, height - 10, 0xE0141018);
+        g.fill(x0 + 144, top() - 4, x0 + 145, height - 16, 0x60FFD27A);
+        g.drawString(font, "Книга Хранителя", x0, top() - 16, 0xFFD27A);
+        // list
+        int row = 0;
+        String group = null;
+        ItemStack hover = ItemStack.EMPTY;
+        for (int idx = 0; idx < ENTRIES.size(); idx++) {
+            Entry en = ENTRIES.get(idx);
+            if (!en.group().equals(group)) {
+                group = en.group();
+                int y = top() + (row - scroll) * 18;
+                if (row >= scroll && row - scroll < rows()) g.drawString(font, group, x0, y + 5, 0x9C8FB8);
+                row++;
+            }
+            int y = top() + (row - scroll) * 18;
+            if (row >= scroll && row - scroll < rows()) {
+                boolean locked = locked(en);
+                if (idx == selected) g.fill(x0 - 2, y - 1, x0 + 140, y + 17, 0x40FFD27A);
+                ItemStack st = new ItemStack(en.item().get());
+                g.renderItem(st, x0 + 2, y);
+                g.drawString(font, locked ? "???" : font.plainSubstrByWidth(st.getHoverName().getString(), 112), x0 + 22, y + 5, locked ? 0x666066 : 0xE8E2D0);
+            }
+            row++;
+        }
+        // page
+        Entry en = ENTRIES.get(selected);
+        int px = x0 + 154, py = top();
+        ItemStack st = new ItemStack(en.item().get());
+        CoreRecipes.Recipe core = CoreRecipes.byResult(en.item().get());
+        if (locked(en)) {
+            g.drawString(font, "???", px, py, 0xAAAAAA);
+            g.drawString(font, "Ядро расскажет об этом после " + core.stage() + "-го разжигания.", px, py + 16, 0x888888);
+            super.render(g, mx, my, pt);
+            return;
+        }
+        g.pose().pushPose();
+        g.pose().scale(2, 2, 1);
+        g.renderItem(st, px / 2, py / 2);
+        g.pose().popPose();
+        g.drawString(font, st.getHoverName(), px + 38, py + 4, 0xFFD27A);
+        g.drawString(font, en.group(), px + 38, py + 18, 0x9C8FB8);
+        int ty = py + 42;
+        String text = core != null ? core.where() : en.text();
+        for (FormattedCharSequence line : font.split(Component.literal(text), 240)) {
+            g.drawString(font, line, px, ty, 0xD8D0C0);
+            ty += 11;
+        }
+        ty += 8;
+        if (core != null) {
+            g.drawString(font, "Сборка у Ядра: брось эти части рядом с Ядром.", px, ty, 0xFFD27A);
+            ty += 14;
+            int cx = px;
+            for (CoreRecipes.Part part : core.parts()) {
+                ItemStack ps = new ItemStack(part.item().get(), part.count());
+                slot(g, cx, ty);
+                g.renderItem(ps, cx + 1, ty + 1);
+                g.renderItemDecorations(font, ps, cx + 1, ty + 1);
+                if (in(mx, my, cx, ty)) hover = ps;
+                cx += 22;
+            }
+            g.drawString(font, "→", cx + 2, ty + 5, 0xFFD27A);
+            slot(g, cx + 14, ty);
+            g.renderItem(st, cx + 15, ty + 1);
+            ty += 26;
+            g.drawString(font, "Нужно разжиганий: " + core.stage() + ". Сколько машин потянет Ядро: 3 + разжигания / 2.", px, ty, 0x888888);
+        } else {
+            CraftingRecipe r = findCrafting(en.item().get());
+            if (r != null) {
+                g.drawString(font, "Верстак:", px, ty, 0xFFD27A);
+                ty += 14;
+                int w = r instanceof ShapedRecipe sr ? sr.getWidth() : 3;
+                List<Ingredient> ing = r.getIngredients();
+                for (int i = 0; i < 9; i++) {
+                    int sx = px + (i % 3) * 20, sy = ty + (i / 3) * 20;
+                    slot(g, sx, sy);
+                    int col = i % 3, rowI = i / 3;
+                    int k = col < w ? rowI * w + col : -1;
+                    if (k >= 0 && k < ing.size() && !ing.get(k).isEmpty()) {
+                        ItemStack[] opts = ing.get(k).getItems();
+                        ItemStack is = opts[(int) ((System.currentTimeMillis() / 1000) % opts.length)];
+                        g.renderItem(is, sx + 1, sy + 1);
+                        if (in(mx, my, sx, sy)) hover = is;
+                    }
+                }
+                ItemStack res = r.getResultItem(Minecraft.getInstance().level.registryAccess());
+                g.drawString(font, "→", px + 66, ty + 25, 0xFFD27A);
+                slot(g, px + 80, ty + 20);
+                g.renderItem(res, px + 81, ty + 21);
+                g.renderItemDecorations(font, res, px + 81, ty + 21);
+            }
+        }
+        if (!hover.isEmpty()) g.renderTooltip(font, hover, mx, my);
+        super.render(g, mx, my, pt);
+    }
+
+    private static boolean in(int mx, int my, int x, int y) {
+        return mx >= x && mx < x + 18 && my >= y && my < y + 18;
+    }
+
+    private static void slot(GuiGraphics g, int x, int y) {
+        g.fill(x, y, x + 18, y + 18, 0xFF2A2430);
+        g.fill(x + 1, y + 1, x + 17, y + 17, 0xFF3A3242);
+    }
+
+    private static boolean locked(Entry en) {
+        CoreRecipes.Recipe core = CoreRecipes.byResult(en.item().get());
+        return core != null && ClientState.stage < core.stage();
+    }
+
+    private static CraftingRecipe findCrafting(Item item) {
+        var level = Minecraft.getInstance().level;
+        if (level == null) return null;
+        for (CraftingRecipe r : level.getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING)) {
+            if (r.getResultItem(level.registryAccess()).is(item)) return r;
+        }
+        return null;
+    }
+}

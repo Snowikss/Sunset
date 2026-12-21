@@ -85,6 +85,12 @@ public final class ModItems {
             () -> new com.snowikss.fadedworld.game.MachineBlock.MachineItem(ModBlocks.LIGHT_DRILL.get(), 2, new Item.Properties()));
     public static final RegistryObject<Item> SHADOW_MILL = ITEMS.register("shadow_mill",
             () -> new com.snowikss.fadedworld.game.MachineBlock.MachineItem(ModBlocks.SHADOW_MILL.get(), 3, new Item.Properties()));
+    public static final RegistryObject<Item> DUSK_CRUCIBLE = ITEMS.register("dusk_crucible",
+            () -> new com.snowikss.fadedworld.game.MachineBlock.MachineItem(ModBlocks.DUSK_CRUCIBLE.get(), 3, new Item.Properties()));
+    public static final RegistryObject<Item> STAR_COLLECTOR = ITEMS.register("star_collector",
+            () -> new com.snowikss.fadedworld.game.MachineBlock.MachineItem(ModBlocks.STAR_COLLECTOR.get(), 5, new Item.Properties().rarity(Rarity.UNCOMMON)));
+    public static final RegistryObject<Item> ECHO_RESONATOR = ITEMS.register("echo_resonator",
+            () -> new com.snowikss.fadedworld.game.MachineBlock.MachineItem(ModBlocks.ECHO_RESONATOR.get(), 6, new Item.Properties().rarity(Rarity.RARE)));
     public static final RegistryObject<Item> CORE_KEY = ITEMS.register("core_key",
             () -> new Item(new Item.Properties().rarity(Rarity.EPIC).stacksTo(1).fireResistant()));
     public static final RegistryObject<Item> RELIC_WARM_HEART = ITEMS.register("relic_warm_heart",
@@ -155,6 +161,9 @@ public final class ModItems {
                 out.accept(CORE_LENS.get());
                 out.accept(DAWN_PRISM.get());
                 out.accept(SHADOW_MILL.get());
+                out.accept(DUSK_CRUCIBLE.get());
+                out.accept(STAR_COLLECTOR.get());
+                out.accept(ECHO_RESONATOR.get());
                 out.accept(LIGHT_WARDEN.get());
                 out.accept(SIEGE_BEACON.get());
                 out.accept(SPHERE.get());

@@ -53,5 +53,9 @@
   "item.fadedworld.star_glass": "Звёздное стекло",
   "item.fadedworld.echo_crystal": "Эхо-кристалл",
   "item.fadedworld.core_lens": "Линза Ядра",
-  "item.fadedworld.dawn_prism": "Призма рассвета"
+  "item.fadedworld.dawn_prism": "Призма рассвета",
+  "block.fadedworld.dusk_crucible": "Сумеречный тигель",
+  "block.fadedworld.star_collector": "Звёздный сборщик",
+  "block.fadedworld.echo_resonator": "Эхо-резонатор",
+  "key.fadedworld.book": "Книга Хранителя"
 }
