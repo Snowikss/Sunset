@@ -102,7 +102,7 @@ public final class Shots {
             Minecraft.getInstance().execute(() -> com.snowikss.fadedworld.client.FightOverlay.demo("Осада Цитадели", 3, 12, true, 0));
         }));
         // Vanilla windows in the ash colours.
-        SHOTS.add(new Shot("ui_inventory", 30, (l, p, c) -> {
+        SHOTS.add(new Shot("ui_inventory", 20, (l, p, c) -> {
             p.setGameMode(GameType.SURVIVAL);
             p.getInventory().clearContent();
             Item[] give = {ModItems.LIGHT_LANTERN.get(), ModItems.DARK_BLADE.get(), net.minecraft.world.item.Items.IRON_PICKAXE, ModItems.LIGHT_SHARD.get(),
@@ -116,26 +116,17 @@ public final class Shots {
                 if (mc.player != null) mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
             });
         }));
-        SHOTS.add(new Shot("ui_chest", 30, (l, p, c) -> {
+        SHOTS.add(new Shot("ui_crafting", 30, (l, p, c) -> {
             Minecraft.getInstance().execute(() -> Minecraft.getInstance().setScreen(null));
             BlockPos at = c.offset(2, 0, 7);
-            l.setBlock(at, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 3);
-            if (l.getBlockEntity(at) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
-                Item[] loot = {ModItems.DUSK_DUST.get(), ModItems.ASH_THREAD.get(), net.minecraft.world.item.Items.RAW_IRON, net.minecraft.world.item.Items.COAL,
-                        ModItems.ECHO_CRYSTAL.get(), net.minecraft.world.item.Items.BONE, net.minecraft.world.item.Items.STRING};
-                for (int i = 0; i < loot.length; i++) chest.setItem(i * 3 + 1, new ItemStack(loot[i], 5 + i * 3));
-                p.openMenu(chest);
-            }
-        }));
-        SHOTS.add(new Shot("ui_furnace", 30, (l, p, c) -> {
-            p.closeContainer();
-            BlockPos at = c.offset(-2, 0, 7);
-            l.setBlock(at, net.minecraft.world.level.block.Blocks.FURNACE.defaultBlockState(), 3);
-            if (l.getBlockEntity(at) instanceof net.minecraft.world.level.block.entity.FurnaceBlockEntity f) {
-                f.setItem(0, new ItemStack(net.minecraft.world.item.Items.RAW_IRON, 16));
-                f.setItem(1, new ItemStack(net.minecraft.world.item.Items.COAL, 8));
-                p.openMenu(f);
-            }
+            l.setBlock(at, net.minecraft.world.level.block.Blocks.CRAFTING_TABLE.defaultBlockState(), 3);
+            p.openMenu(l.getBlockState(at).getMenuProvider(l, at));
+            // The Light lantern recipe laid out: a nugget on top, shards around a lantern.
+            Item shard = ModItems.LIGHT_SHARD.get();
+            Item[] grid = {null, net.minecraft.world.item.Items.IRON_NUGGET, null, shard, net.minecraft.world.item.Items.LANTERN, shard, null, shard, null};
+            for (int i = 0; i < 9; i++) if (grid[i] != null) p.containerMenu.getSlot(1 + i).set(new ItemStack(grid[i]));
+            p.containerMenu.slotsChanged(p.containerMenu.getSlot(1).container);
+            p.containerMenu.broadcastChanges();
         }));
         SHOTS.add(new Shot("fight_clear", 24, (l, p, c) -> {
             p.closeContainer();
