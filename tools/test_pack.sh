@@ -55,7 +55,7 @@ Xvfb :77 -screen 0 854x480x24 > /dev/null 2>&1 &
 shot() { import -window root shot.png && convert shot.png -quality 80 shot.jpg && echo "SHOT pack_$1 $(base64 -w0 shot.jpg)"; }
 join() {
   : > game/client.out
-  portablemc --main-dir mc --work-dir game start forge:1.20.1-47.4.0 --jvm "$JAVA_HOME/bin/java" --jvm-args "-Xmx4G" \
+  portablemc --main-dir mc --work-dir game start forge:1.20.1-47.4.0 --jvm "$JAVA_HOME/bin/java" --jvm-args=-Xmx4G \
     -u Keeper --resolution 854x480 -s 127.0.0.1 -p 25565 > game/client.out 2>&1 &
   local before; before=$(grep -c "Keeper joined the game" server/server.out)
   for _ in $(seq 1 600); do
