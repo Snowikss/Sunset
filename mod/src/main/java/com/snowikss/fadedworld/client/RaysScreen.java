@@ -169,15 +169,15 @@ public class RaysScreen extends Screen {
 
         // Links: Core -> ring 1, ring -> next ring, both neighbours -> hybrid. Lit links carry flowing sparks.
         Rays.Node hovered = nodeAt(mouseX, mouseY);
-        Set<String> path = new HashSet<>();
-        if (hovered != null) collectPath(hovered, path);
+        Set<String> pathIds = new HashSet<>();
+        if (hovered != null) collectPath(hovered, pathIds);
         for (Rays.Node n : Rays.NODES) {
             List<int[]> from = new ArrayList<>();
             if (n.ring() == 1) from.add(new int[]{cx, cy});
             for (Rays.Node par : Rays.parents(n)) from.add(new int[]{nodeX(par), nodeY(par), par.id().hashCode()});
             int nx = nodeX(n), ny = nodeY(n);
             boolean lit = NODES.contains(n.id());
-            boolean onPath = path.contains(n.id());
+            boolean onPath = pathIds.contains(n.id());
             for (int[] f : from) {
                 int c = lit ? (nodeColor(n) & 0x00FFFFFF) | 0xDD000000 : onPath ? 0xAAFFFFFF : 0x38FFFFFF;
                 line(g, f[0], f[1], nx, ny, c, lit || onPath ? 2 : 1);
