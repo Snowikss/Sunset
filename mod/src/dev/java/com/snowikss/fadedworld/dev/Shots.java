@@ -36,7 +36,7 @@ public final class Shots {
         void run(ServerLevel level, ServerPlayer player, BlockPos core);
     }
 
-    private record Shot(String name, int wait, Action action) {}
+    private record Shot(String name, int delay, Action action) {}
 
     private static final List<Shot> SHOTS = new ArrayList<>();
     private static final boolean ON = Boolean.getBoolean("fadedworld.shots");
@@ -91,7 +91,7 @@ public final class Shots {
         }
         var server = mc.getSingleplayerServer();
         if (mc.level == null || mc.player == null || server == null) return;
-        if (++wait < (index < 0 ? 100 : SHOTS.get(index).wait)) return;
+        if (++wait < (index < 0 ? 100 : SHOTS.get(index).delay)) return;
         wait = 0;
         if (index < 0) {
             mc.options.hideGui = true;
