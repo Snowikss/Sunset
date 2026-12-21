@@ -20,7 +20,9 @@ public record FxPacket(Kind kind, BlockPos pos, float strength) {
         /** Red-violet pulse: the Core is hurt. */
         HURT,
         /** Shake only, weaker with distance. */
-        RUMBLE
+        RUMBLE,
+        /** Something has noticed the player: all music and ambience stop at once for {@code strength} seconds. */
+        HUSH
     }
 
     public static void encode(FxPacket p, FriendlyByteBuf buf) {

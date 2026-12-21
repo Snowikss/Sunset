@@ -2,7 +2,10 @@ package com.snowikss.fadedworld.entity;
 
 import com.snowikss.fadedworld.game.LightItems;
 import com.snowikss.fadedworld.registry.ModSounds;
+import com.snowikss.fadedworld.network.FxPacket;
+import com.snowikss.fadedworld.network.Net;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.game.ClientboundStopSoundPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -38,6 +41,7 @@ public class WeeperEntity extends DarkMonster {
     private float hide, hideOld;   // client: how far the hands are raised
     private int jerk;          // >0 moving, <0 pausing
     private int frozenFor;
+    private int hushAgain, lungeAgain;
 
     public WeeperEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -144,7 +148,10 @@ public class WeeperEntity extends DarkMonster {
             setDeltaMovement(0, getDeltaMovement().y, 0);
             return;
         }
+        if (hushAgain > 0) hushAgain--;
+        if (lungeAgain > 0) lungeAgain--;
         if (getTarget() == null) return;
+        if (hushAgain == 0 && getTarget() instanceof ServerPlayer p && distanceToSqr(p) < 20 * 20) hush(p);
         // Jerky approach: short bursts, then standing still.
         if (jerk == 0) jerk = -(15 + random.nextInt(25));
         if (jerk < 0) {
@@ -153,13 +160,25 @@ public class WeeperEntity extends DarkMonster {
             setDeltaMovement(0, getDeltaMovement().y, 0);
             if (jerk == 0) {
                 jerk = 6 + random.nextInt(8);
-                level().playSound(null, blockPosition(), ModSounds.WEEPER_LUNGE.get(), SoundSource.HOSTILE, 1.0F, 0.9F + random.nextFloat() * 0.2F);
+                if (lungeAgain == 0 && distanceToSqr(getTarget()) < 7 * 7) {
+                    lungeAgain = 160;
+                    level().playSound(null, blockPosition(), ModSounds.WEEPER_LUNGE.get(), SoundSource.HOSTILE, 1.0F, 0.95F + random.nextFloat() * 0.1F);
+                } else {
+                    level().playSound(null, blockPosition(), ModSounds.WEEPER_MOVE.get(), SoundSource.HOSTILE, 0.6F, 0.9F + random.nextFloat() * 0.2F);
+                }
             }
         } else {
             jerk--;
             if (jerk == 0) jerk = -(15 + random.nextInt(25));
             getNavigation().setSpeedModifier(1.9);
         }
+    }
+
+    /** The crying breaks off in the middle of a sob, and with it every other sound: this is how the player learns of being noticed. */
+    private void hush(ServerPlayer p) {
+        hushAgain = 20 * 45;
+        p.connection.send(new ClientboundStopSoundPacket(ModSounds.WEEP.getId(), SoundSource.HOSTILE));
+        Net.to(p, new FxPacket(FxPacket.Kind.HUSH, blockPosition(), 5));
     }
 
     @Override
@@ -195,17 +214,17 @@ public class WeeperEntity extends DarkMonster {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return ModSounds.WEEP.get();
+        return getTarget() == null && !isFrozen() ? ModSounds.WEEP.get() : null;
     }
 
     @Override
     public int getAmbientSoundInterval() {
-        return 140;
+        return 260;
     }
 
     @Override
     protected float getSoundVolume() {
-        return 1.6F;
+        return 1.4F;
     }
 
     @Override

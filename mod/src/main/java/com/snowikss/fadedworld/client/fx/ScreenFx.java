@@ -69,6 +69,7 @@ public final class ScreenFx {
                 flash(0x4A0A1E, 0.6F, 0.025F);
                 addShake(0.4F + near(dist, 64));
             }
+            case HUSH -> Soundscape.hush((int) (p.strength() * 20));
             case RUMBLE -> addShake(p.strength() * near(dist, 32));
         }
     }

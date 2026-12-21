@@ -43,6 +43,7 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> WHISPERER_VANISH = reg("entity.whisperer.vanish");
     public static final RegistryObject<SoundEvent> WEEP = reg("entity.weeper.weep");
     public static final RegistryObject<SoundEvent> WEEPER_LUNGE = reg("entity.weeper.lunge");
+    public static final RegistryObject<SoundEvent> WEEPER_MOVE = reg("entity.weeper.move");
     public static final RegistryObject<SoundEvent> WEEPER_HURT = reg("entity.weeper.hurt");
     public static final RegistryObject<SoundEvent> WEEPER_DEATH = reg("entity.weeper.death");
     public static final RegistryObject<SoundEvent> WEEPER_FREEZE = reg("entity.weeper.freeze");

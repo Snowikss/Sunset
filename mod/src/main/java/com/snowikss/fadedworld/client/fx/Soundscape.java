@@ -92,12 +92,19 @@ public final class Soundscape {
     private static Track wanted;
     private static MusicInstance music;
     private static int silence = 200, outsideFor;
+    /** Ticks of forced silence left, see {@link #hush}. */
+    private static int hush;
     private static int heartTimer, farTimer = 400, birdTimer = 100;
     private static Loop coreLoop, darkLoop, cricketLoop, windLoop, raysLoop;
     private static float darkVol, cricketVol, windVol;
 
     public static void onAmbience(AmbiencePacket p) {
         now = p;
+    }
+
+    /** Everything of ours falls silent at once and comes back slowly. Battles are never interrupted. */
+    public static void hush(int ticks) {
+        if (now.event() == AmbiencePacket.NONE) hush = ticks;
     }
 
     public static Phase phase() {
@@ -143,7 +150,8 @@ public final class Soundscape {
             if (track.length > 0 && age > track.length - 60 && !fading()) fadeOut(60);
             float duck = Minecraft.getInstance().screen instanceof RaysScreen ? 0.35F : 1;
             float goal = target * duck;
-            volume += Mth.clamp(goal - volume, -step, step);
+            if (hush > 0) volume = Math.min(volume, 0.0005F);
+            else volume += Mth.clamp(goal - volume, -step, step);
             if (fading() && volume <= 0.002F) stop();
         }
     }
@@ -176,7 +184,7 @@ public final class Soundscape {
 
         @Override
         public void tick() {
-            volume += ((float) level.getAsDouble() - volume) * 0.08F;
+            volume = hush > 0 && source != SoundSource.MASTER ? 0.0005F : volume + ((float) level.getAsDouble() - volume) * 0.03F;
             quiet = volume < 0.004F ? quiet + 1 : 0;
             if (quiet > 100) stop();
         }
@@ -201,9 +209,10 @@ public final class Soundscape {
             return;
         }
         if (mc.isPaused()) return;
+        if (hush > 0) hush--;
         tickMusic(mc, mc.player);
         if (mc.level.getGameTime() % 10 == 0) tickLoops(mc, mc.player);
-        if (ClientConfig.AMBIENT_SOUNDS.get()) tickOneShots(mc, mc.player);
+        if (hush == 0 && ClientConfig.AMBIENT_SOUNDS.get()) tickOneShots(mc, mc.player);
     }
 
     private static void reset() {
@@ -212,6 +221,7 @@ public final class Soundscape {
         wanted = null;
         now = SILENT;
         silence = 200;
+        hush = 0;
         outsideFor = 0;
         darkVol = cricketVol = windVol = 0;
         coreLoop = darkLoop = cricketLoop = windLoop = raysLoop = null;

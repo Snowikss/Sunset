@@ -401,6 +401,23 @@
       }
     ]
   },
+  "entity.weeper.move": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/weeper/move1",
+        "attenuation_distance": 10
+      },
+      {
+        "name": "fadedworld:entity/weeper/move2",
+        "attenuation_distance": 10
+      },
+      {
+        "name": "fadedworld:entity/weeper/move3",
+        "attenuation_distance": 10
+      }
+    ]
+  },
   "entity.weeper.hurt": {
     "category": "hostile",
     "subtitle": "subtitles.fadedworld.weeper_hurt",
