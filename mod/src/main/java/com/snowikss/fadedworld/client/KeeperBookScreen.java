@@ -114,9 +114,10 @@ public class KeeperBookScreen extends Screen {
     public void render(GuiGraphics g, int mx, int my, float pt) {
         renderBackground(g);
         int x0 = listX();
-        g.fill(x0 - 6, top() - 22, x0 + 406, height - 10, 0xE0141018);
+        UiTheme.panel(g, x0 - 6, top() - 22, 412, height - top() + 12);
         g.fill(x0 + 144, top() - 4, x0 + 145, height - 16, 0x60FFD27A);
-        g.drawString(font, "Книга Хранителя", x0, top() - 16, 0xFFD27A);
+        g.drawString(font, "Книга Хранителя", x0, top() - 15, 0xFFD27A);
+        g.fill(x0, top() - 5, x0 + 140, top() - 4, UiTheme.GOLD_DIM);
         // list
         int row = 0;
         String group = null;
