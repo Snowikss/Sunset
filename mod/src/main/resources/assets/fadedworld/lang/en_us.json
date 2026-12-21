@@ -57,5 +57,6 @@
   "block.fadedworld.dusk_crucible": "Сумеречный тигель",
   "block.fadedworld.star_collector": "Звёздный сборщик",
   "block.fadedworld.echo_resonator": "Эхо-резонатор",
-  "key.fadedworld.book": "Книга Хранителя"
+  "key.fadedworld.book": "Книга Хранителя",
+  "key.fadedworld.hud": "Показать/скрыть HUD"
 }

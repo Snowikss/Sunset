@@ -405,3 +405,47 @@ def blob(colors, seed, name, shape):
 machine((60, 44, 76), (30, 20, 40, 255), (200, 120, 220, 255), 134, 'dusk_crucible')
 machine((200, 180, 110), (120, 100, 50, 255), (170, 220, 255, 255), 136, 'star_collector')
 machine((20, 40, 48), (8, 20, 26, 255), (60, 220, 200, 255), 138, 'echo_resonator')
+
+# ---- Step 10: interface -----------------------------------------------------------
+from PIL import ImageDraw, ImageFont, ImageFilter
+GUI = os.path.join(ROOT, 'gui')
+def logo():
+    W, H = 512, 128
+    font = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf', 70)
+    text = 'УГАСШИЙ МИР'
+    tw = font.getbbox(text)[2]
+    scale = min(1.0, (W - 24) / tw)
+    font = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf', int(70 * scale))
+    bb = font.getbbox(text); tw, th = bb[2] - bb[0], bb[3] - bb[1]
+    x, y = (W - tw) // 2 - bb[0], (H - th) // 2 - bb[1] - 4
+    glow = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(glow).text((x, y), text, font=font, fill=(255, 140, 50, 200))
+    glow = glow.filter(ImageFilter.GaussianBlur(9))
+    mask = Image.new('L', (W, H), 0)
+    ImageDraw.Draw(mask).text((x, y), text, font=font, fill=255)
+    grad = Image.new('RGBA', (W, H))
+    gp = grad.load()
+    for yy in range(H):
+        t = max(0.0, min(1.0, (yy - y - bb[1]) / max(1, th)))
+        c = (clamp(255 - 40 * t), clamp(226 - 110 * t), clamp(160 - 120 * t), 255)
+        for xx in range(W): gp[xx, yy] = c
+    shadow = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(shadow).text((x + 3, y + 4), text, font=font, fill=(10, 4, 12, 220))
+    out = Image.alpha_composite(glow, shadow)
+    letters = Image.new('RGBA', (W, H), (0, 0, 0, 0)); letters.paste(grad, (0, 0), mask)
+    out = Image.alpha_composite(out, letters)
+    # thin rule with a small sphere under the title
+    d = ImageDraw.Draw(out)
+    yy = y + bb[3] + 8
+    d.line([(W // 2 - 150, yy), (W // 2 - 10, yy)], fill=(217, 168, 91, 200), width=1)
+    d.line([(W // 2 + 10, yy), (W // 2 + 150, yy)], fill=(217, 168, 91, 200), width=1)
+    d.ellipse([W // 2 - 5, yy - 5, W // 2 + 5, yy + 5], fill=(255, 190, 100, 255))
+    os.makedirs(GUI, exist_ok=True)
+    out.save(os.path.join(GUI, 'logo.png'))
+logo()
+# Background tile behind menus and loading screens (the game darkens it to a quarter).
+tile = noisy(16, (112, 96, 124), 14, seed=150); px = tile.load()
+for i in range(16):
+    if i % 5 == 0: px[i, (i * 7) % 16] = (150, 110, 80, 255)
+p = os.path.join(ROOT, '..', '..', 'minecraft', 'textures', 'gui', 'options_background.png')
+os.makedirs(os.path.dirname(p), exist_ok=True); tile.save(p)

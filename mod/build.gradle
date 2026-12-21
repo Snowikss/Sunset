@@ -97,3 +97,66 @@ tasks.named('jar', Jar).configure {
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
+
+// ---------------------------------------------------------------------------------------------
+// Faded World look for vanilla windows: take the vanilla container/widget textures from the
+// Minecraft client jar that ForgeGradle downloaded, and recolour their greys into warm ash.
+// Nothing from Mojang is committed to the repo; the recoloured copies only go into the built jar.
+def tintedGui = layout.buildDirectory.dir('tinted-gui')
+sourceSets.main.resources.srcDir tintedGui
+
+tasks.register('tintVanillaGui') {
+    outputs.dir tintedGui
+    dependsOn 'compileJava'
+    doLast {
+        def out = tintedGui.get().asFile
+        def root = new File(gradle.gradleUserHomeDir, 'caches/forge_gradle')
+        File client = null
+        if (root.exists()) {
+            root.eachFileRecurse(groovy.io.FileType.FILES) { f ->
+                if (client == null && f.name == 'client.jar' && f.path.contains(minecraft_version)) client = f
+            }
+            if (client == null) root.eachFileRecurse(groovy.io.FileType.FILES) { f ->
+                if (client == null && f.name.startsWith('client-') && f.name.endsWith('-extra.jar') && f.path.contains(minecraft_version)) client = f
+            }
+        }
+        if (client == null) {
+            logger.warn('tintVanillaGui: Minecraft client jar not found, vanilla windows keep their look')
+            return
+        }
+        int count = 0
+        new java.util.zip.ZipFile(client).withCloseable { zip ->
+            zip.entries().each { e ->
+                def n = e.name
+                boolean want = (n.startsWith('assets/minecraft/textures/gui/container/') && n.endsWith('.png')) ||
+                        n == 'assets/minecraft/textures/gui/widgets.png' ||
+                        n == 'assets/minecraft/textures/gui/recipe_book.png' ||
+                        n == 'assets/minecraft/textures/gui/demo_background.png'
+                if (!want || e.isDirectory()) return
+                def img = javax.imageio.ImageIO.read(zip.getInputStream(e))
+                if (img == null) return
+                def dst = new java.awt.image.BufferedImage(img.width, img.height, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+                for (int y = 0; y < img.height; y++) {
+                    for (int x = 0; x < img.width; x++) {
+                        int argb = img.getRGB(x, y)
+                        int a = (argb >>> 24) & 0xFF, r = (argb >> 16) & 0xFF, g = (argb >> 8) & 0xFF, b = argb & 0xFF
+                        if (a > 0 && r == g && g == b) {
+                            double t = r / 255.0
+                            int nr = (int) (18 + t * (232 - 18))
+                            int ng = (int) (12 + t * (220 - 12))
+                            int nb = (int) (26 + t * (196 - 26))
+                            argb = (a << 24) | (nr << 16) | (ng << 8) | nb
+                        }
+                        dst.setRGB(x, y, argb)
+                    }
+                }
+                def f = new File(out, n)
+                f.parentFile.mkdirs()
+                javax.imageio.ImageIO.write(dst, 'png', f)
+                count++
+            }
+        }
+        logger.lifecycle("tintVanillaGui: recoloured ${count} textures from ${client.name}")
+    }
+}
+tasks.named('processResources').configure { dependsOn 'tintVanillaGui' }
