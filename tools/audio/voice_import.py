@@ -9,6 +9,8 @@ import tempfile
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
+import numpy as np
+
 import gen_audio
 from lines import ROOT, spoken
 from synth import env, finish, save, seed, SR
@@ -45,8 +47,11 @@ def render(job):
 
 
 def length(path):
-    return float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', str(path)],
-                                capture_output=True, text=True, check=True).stdout)
+    """Seconds until the last word has died away; the long tail of the room is not counted."""
+    raw = subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', str(path), '-ac', '1', '-ar', '8000', '-f', 'f32le', '-'], capture_output=True, check=True).stdout
+    x = np.abs(np.frombuffer(raw, '<f4'))
+    loud = np.nonzero(x > x.max() * .04)[0]
+    return loud[-1] / 8000
 
 
 def main():
