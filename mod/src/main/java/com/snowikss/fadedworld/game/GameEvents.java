@@ -132,6 +132,14 @@ public final class GameEvents {
         if (e.getEntity() instanceof ServerPlayer victim) {
             float mult = Distortion.armorFactor(victim);
             if (e.getSource().getEntity() instanceof DarkMonster && Rays.has(victim, "s4")) mult *= 0.8F;
+            if (e.getSource().getEntity() instanceof DarkMonster && Rays.has(victim, "sk2")) {
+                for (ServerPlayer o : victim.serverLevel().players()) {
+                    if (o != victim && o.distanceToSqr(victim) < 64) {
+                        mult *= 0.85F;
+                        break;
+                    }
+                }
+            }
             e.setAmount(e.getAmount() * mult);
         }
     }
@@ -155,12 +163,23 @@ public final class GameEvents {
         if (e.getEntity().level().isClientSide) return;
         if (e.getEntity() instanceof ServerPlayer sp) {
             if (Rescue.onDeath(sp, e.getSource())) e.setCanceled(true);
+        } else if (e.getSource().getEntity() instanceof ServerPlayer killer && LightItems.holdingDarkBlade(killer)
+                && e.getEntity() instanceof DarkMonster && Rays.has(killer, "ls3") && killer.getRandom().nextFloat() < 0.25F) {
+            e.getEntity().spawnAtLocation(new net.minecraft.world.item.ItemStack(com.snowikss.fadedworld.registry.ModItems.SMOLDERING_EMBER.get()));
+            if (!Rays.has(killer, "s3")) addBladeConcern(killer);
         } else if (e.getSource().getEntity() instanceof ServerPlayer killer && LightItems.holdingDarkBlade(killer) && !Rays.has(killer, "s3")) {
             WorldState state = WorldState.get(killer.server);
             PlayerRecord r = state.player(killer.getUUID());
             r.concern = Math.min(100, r.concern + 3);
             state.setDirty();
         }
+    }
+
+    private static void addBladeConcern(ServerPlayer killer) {
+        WorldState state = WorldState.get(killer.server);
+        PlayerRecord r = state.player(killer.getUUID());
+        r.concern = Math.min(100, r.concern + 3);
+        state.setDirty();
     }
 
     private GameEvents() {}

@@ -51,6 +51,7 @@ public class DistillerBlock extends Block {
             return InteractionResult.CONSUME;
         }
         in.shrink(batches * need);
+        if (give == 2 && Rays.has(player, "ls2")) give = 3;
         Block.popResource(level, pos.above(), new ItemStack(out, batches * give));
         ServerLevel sl = (ServerLevel) level;
         boolean toLight = out == ModItems.LIGHT_SHARD.get();

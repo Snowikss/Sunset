@@ -672,6 +672,7 @@ public final class CoreManager {
         Long until = RETURN_BONUS.get(r.id);
         if (until != null && until > System.currentTimeMillis()) pts *= Config.RETURN_BONUS.get();
         if (Rays.has(r, "l1")) pts *= 1.1;
+        if (Rays.has(r, "kl2") && server.getPlayerList().getPlayerCount() > 1) pts *= 1.1;
         state.stagePoints += pts;
         r.totalContributed += pts;
         if (countsToCap) r.stageContributed += pts;

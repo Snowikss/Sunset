@@ -54,7 +54,20 @@ public final class Rays {
         }
     }
 
-    public record Node(String id, Branch branch, int ring, int cost, String title, String desc) {}
+    /** second != null: a hybrid node on the seam of two paths, opened by having both neighbours of the previous ring. */
+    public record Node(String id, Branch branch, Branch second, int ring, int cost, String title, String desc) {
+        Node(String id, Branch branch, int ring, int cost, String title, String desc) {
+            this(id, branch, null, ring, cost, title, desc);
+        }
+
+        public boolean hybrid() {
+            return second != null;
+        }
+
+        public boolean in(Branch b) {
+            return branch == b || second == b;
+        }
+    }
 
     public static final List<Node> NODES = List.of(
             new Node("l1", Branch.LIGHT, 1, 1, "Тёплые ладони", "+10% искр за любые вклады"),
@@ -68,7 +81,13 @@ public final class Rays {
             new Node("k1", Branch.KEEPER, 1, 1, "Сытость Ядра", "Голод Ядра на повторы вдвое слабее"),
             new Node("k2", Branch.KEEPER, 2, 1, "Крепкая рука", "Поднимаешь напарника вдвое быстрее"),
             new Node("k3", Branch.KEEPER, 3, 2, "Тепло Ядра", "+4 к здоровью"),
-            new Node("k4", Branch.KEEPER, 4, 3, "Опора", "Покрыть задание напарника стоит ×1.2 вместо ×1.5, очистка у Ядра втрое быстрее"));
+            new Node("k4", Branch.KEEPER, 4, 3, "Опора", "Покрыть задание напарника стоит ×1.2 вместо ×1.5, очистка у Ядра втрое быстрее"),
+            new Node("ls2", Branch.LIGHT, Branch.SHADOW, 2, 2, "Равновесие", "Перегонный куб отдаёт 3 осколка вместо 2"),
+            new Node("ls3", Branch.LIGHT, Branch.SHADOW, 3, 3, "Сумеречный клинок", "Тень, убитая Клинком Тьмы, в четверти случаев роняет тлеющий уголёк"),
+            new Node("sk2", Branch.SHADOW, Branch.KEEPER, 2, 2, "Заступник", "-15% урона от теней, когда рядом (8 бл.) есть другой Хранитель"),
+            new Node("sk3", Branch.SHADOW, Branch.KEEPER, 3, 3, "Ночной дозор", "Ночью тени в 16 блоках от тебя видны сквозь стены"),
+            new Node("kl2", Branch.KEEPER, Branch.LIGHT, 2, 2, "Общий огонь", "+10% искр за вклады, пока напарник в сети"),
+            new Node("kl3", Branch.KEEPER, Branch.LIGHT, 3, 3, "Свет Ядра", "Фонарь Света сам заряжается в безопасной зоне"));
 
     public static Node node(String id) {
         for (Node n : NODES) if (n.id.equals(id)) return n;
@@ -116,12 +135,28 @@ public final class Rays {
 
     /** Whether a node can be opened next (ignoring the cost). Shared by the server and the screen. */
     public static boolean available(String rayClass, java.util.Collection<String> nodes, Node n) {
-        if (nodes.contains(n.id) || rayClass.isEmpty()) return false;
-        boolean main = n.branch.id.equals(rayClass);
-        if (!main && n.ring > OFF_BRANCH_MAX_RING) return false;
+        if (nodes.contains(n.id) || rayClass.isEmpty() || lockedFor(rayClass, n)) return false;
         if (n.ring == 1) return true;
-        for (Node o : NODES) if (o.branch == n.branch && o.ring == n.ring - 1 && nodes.contains(o.id)) return true;
-        return false;
+        for (Node parent : parents(n)) if (!nodes.contains(parent.id)) return false;
+        return true;
+    }
+
+    /** Off-path limit: other paths only up to ring 2; a hybrid of ring 3 needs your own path on one side. */
+    public static boolean lockedFor(String rayClass, Node n) {
+        if (rayClass.isEmpty()) return false;
+        boolean main = n.branch.id.equals(rayClass) || (n.second != null && n.second.id.equals(rayClass));
+        return !main && n.ring > OFF_BRANCH_MAX_RING;
+    }
+
+    /** Nodes that must be open first: the previous ring of the path, or both neighbours for a hybrid. */
+    public static List<Node> parents(Node n) {
+        List<Node> out = new ArrayList<>();
+        if (n.ring <= 1) return out;
+        for (Node o : NODES) {
+            if (o.hybrid() || o.ring != n.ring - 1) continue;
+            if (o.branch == n.branch || (n.second != null && o.branch == n.second)) out.add(o);
+        }
+        return out;
     }
 
     /** Chat version of the tree (fallback: /core rays chat). */
@@ -148,9 +183,8 @@ public final class Rays {
             for (Node n : NODES) {
                 if (n.branch != b) continue;
                 boolean got = r.rayNodes.contains(n.id);
-                boolean main = b.id.equals(r.rayClass);
-                boolean locked = !main && n.ring > OFF_BRANCH_MAX_RING;
-                MutableComponent c = Component.literal("  " + n.ring + ". " + n.title + " (" + n.cost + ") · " + n.desc + " ")
+                boolean locked = lockedFor(r.rayClass, n);
+                MutableComponent c = Component.literal("  " + n.ring + (n.hybrid() ? " ◆ " + n.branch.title + " + " + n.second.title + ": " : ". ") + n.title + " (" + n.cost + ") · " + n.desc + " ")
                         .withStyle(got ? ChatFormatting.GREEN : locked ? ChatFormatting.DARK_GRAY : ChatFormatting.GRAY);
                 if (got) c.append(Component.literal("✔").withStyle(ChatFormatting.GREEN));
                 else if (available(r, n)) {
@@ -231,8 +265,22 @@ public final class Rays {
                     if (p.getHealth() > p.getMaxHealth()) p.setHealth(p.getMaxHealth());
                 }
             }
-            if (has(r, "l4") && Border.distToCenter(state, p.position()) < CoreManager.safeRadius(state, state.radius)) {
+            boolean safe = Border.distToCenter(state, p.position()) < CoreManager.safeRadius(state, state.radius);
+            if (has(r, "l4") && safe) {
                 p.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 60, 0, true, false));
+            }
+            if (has(r, "kl3") && safe) {
+                for (net.minecraft.world.item.ItemStack s : p.getInventory().items) {
+                    if (s.getItem() instanceof LightLanternItem && LightLanternItem.charge(s) < LightLanternItem.maxCharge(s)) {
+                        LightLanternItem.setCharge(s, Math.min(LightLanternItem.maxCharge(s), LightLanternItem.charge(s) + 2));
+                    }
+                }
+            }
+            if (has(r, "sk3") && p.serverLevel().isNight()) {
+                for (com.snowikss.fadedworld.entity.DarkMonster m : p.serverLevel().getEntitiesOfClass(com.snowikss.fadedworld.entity.DarkMonster.class,
+                        new net.minecraft.world.phys.AABB(p.blockPosition()).inflate(16))) {
+                    m.addEffect(new MobEffectInstance(MobEffects.GLOWING, 30, 0, true, false));
+                }
             }
         }
     }

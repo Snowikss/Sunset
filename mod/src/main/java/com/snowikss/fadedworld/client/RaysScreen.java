@@ -76,13 +76,27 @@ public class RaysScreen extends Screen {
         };
     }
 
+    private static double nodeAngle(Rays.Node n) {
+        if (!n.hybrid()) return angle(n.branch());
+        double a = angle(n.branch()), b = angle(n.second());
+        double d = Math.atan2(Math.sin(b - a), Math.cos(b - a));
+        return a + d / 2;
+    }
+
     private int nodeX(Rays.Node n) {
-        return cx + (int) Math.round(Math.cos(angle(n.branch())) * ring * n.ring());
+        return cx + (int) Math.round(Math.cos(nodeAngle(n)) * ring * n.ring());
     }
 
     private int nodeY(Rays.Node n) {
-        return cy + (int) Math.round(Math.sin(angle(n.branch())) * ring * n.ring());
+        return cy + (int) Math.round(Math.sin(nodeAngle(n)) * ring * n.ring());
     }
+
+    private static int nodeColor(Rays.Node n) {
+        return n.hybrid() ? blend(color(n.branch()), color(n.second()), 0.5F) : color(n.branch());
+    }
+
+    /** Burst animations: node id -> age in ticks. */
+    private final java.util.Map<String, Integer> bursts = new java.util.HashMap<>();
 
     @Override
     protected void init() {
@@ -112,6 +126,25 @@ public class RaysScreen extends Screen {
     public void tick() {
         age++;
         flashAge++;
+        bursts.replaceAll((k, v) -> v + 1);
+    }
+
+    private Rays.Node nodeAt(int mx, int my) {
+        for (Rays.Node n : Rays.NODES) {
+            int x = nodeX(n), y = nodeY(n);
+            if (Math.abs(mx - x) + (n.hybrid() ? Math.abs(my - y) : 0) <= NODE / 2 + (n.hybrid() ? 2 : 0) && Math.abs(my - y) <= NODE / 2) return n;
+        }
+        return null;
+    }
+
+    /** The node and everything it hangs on, to light the way back to the Core on hover. */
+    private static void collectPath(Rays.Node n, Set<String> out) {
+        if (!out.add(n.id())) return;
+        for (Rays.Node p : Rays.parents(n)) collectPath(p, out);
+    }
+
+    private static int dim(int c) {
+        return blend(c, 0xFF1C1A24, 0.65F);
     }
 
     @Override
@@ -131,16 +164,25 @@ public class RaysScreen extends Screen {
         // Rings.
         for (int r = 1; r <= 4; r++) ringCircle(g, cx, cy, ring * r, 0x22FFFFFF);
 
-        // Links from the Core outward.
-        for (Rays.Branch b : Rays.Branch.values()) {
-            int px = cx, py = cy;
-            for (Rays.Node n : Rays.NODES) {
-                if (n.branch() != b) continue;
-                int nx = nodeX(n), ny = nodeY(n);
-                boolean lit = NODES.contains(n.id());
-                line(g, px, py, nx, ny, lit ? (color(b) & 0x00FFFFFF) | 0xDD000000 : 0x40FFFFFF, lit ? 2 : 1);
-                px = nx;
-                py = ny;
+        // Links: Core -> ring 1, ring -> next ring, both neighbours -> hybrid. Lit links carry flowing sparks.
+        Rays.Node hovered = nodeAt(mouseX, mouseY);
+        Set<String> path = new HashSet<>();
+        if (hovered != null) collectPath(hovered, path);
+        for (Rays.Node n : Rays.NODES) {
+            List<int[]> from = new ArrayList<>();
+            if (n.ring() == 1) from.add(new int[]{cx, cy});
+            for (Rays.Node par : Rays.parents(n)) from.add(new int[]{nodeX(par), nodeY(par), par.id().hashCode()});
+            int nx = nodeX(n), ny = nodeY(n);
+            boolean lit = NODES.contains(n.id());
+            boolean onPath = path.contains(n.id());
+            for (int[] f : from) {
+                int c = lit ? (nodeColor(n) & 0x00FFFFFF) | 0xDD000000 : onPath ? 0xAAFFFFFF : 0x38FFFFFF;
+                line(g, f[0], f[1], nx, ny, c, lit || onPath ? 2 : 1);
+                if (lit) {
+                    float k = ((t * 0.03F) + (n.id().hashCode() & 7) * 0.13F) % 1F;
+                    int sx = Math.round(Mth.lerp(k, f[0], nx)), sy = Math.round(Mth.lerp(k, f[1], ny));
+                    g.fill(sx - 1, sy - 1, sx + 2, sy + 2, 0xFFFFF6D8);
+                }
             }
         }
 
@@ -161,24 +203,51 @@ public class RaysScreen extends Screen {
             g.drawCenteredString(font, Component.literal(b.title).withStyle(ChatFormatting.BOLD), lx, ly, color(b));
         }
 
-        // Nodes.
-        Rays.Node hover = null;
+        // Nodes: squares for paths, diamonds split in two colours for hybrids.
         for (Rays.Node n : Rays.NODES) {
-            int x = nodeX(n) - NODE / 2, y = nodeY(n) - NODE / 2;
+            int x = nodeX(n), y = nodeY(n);
             boolean got = NODES.contains(n.id());
             boolean avail = Rays.available(rayClass, NODES, n);
             boolean afford = avail && rays >= n.cost();
-            boolean locked = !rayClass.isEmpty() && !n.branch().id.equals(rayClass) && n.ring() > Rays.OFF_BRANCH_MAX_RING;
-            int c = color(n.branch());
-            int border = got ? c : afford ? blend(c, 0xFFFFFFFF, 0.3F + 0.3F * pulse) : avail ? (c & 0x00FFFFFF) | 0x99000000 : 0xFF3A3A44;
-            int fill = got ? (c & 0x00FFFFFF) | 0xCC000000 : locked ? 0xFF121216 : 0xFF1C1A24;
-            if (afford) disc(g, x + NODE / 2, y + NODE / 2, NODE / 2 + 4, ((int) (70 * pulse) << 24) | (c & 0xFFFFFF));
-            g.fill(x - 1, y - 1, x + NODE + 1, y + NODE + 1, border);
-            g.fill(x + 1, y + 1, x + NODE - 1, y + NODE - 1, fill);
+            boolean locked = Rays.lockedFor(rayClass, n);
+            boolean hov = n == hovered;
+            int c = nodeColor(n);
+            int half = NODE / 2 + (hov ? 2 : 0);
+            if (afford) disc(g, x, y, half + 4, ((int) (80 * pulse) << 24) | (c & 0xFFFFFF));
+            if (got) disc(g, x, y, half + 3, 0x30000000 | (c & 0xFFFFFF));
+            int border = got ? 0xFFFFFFFF : afford ? blend(c, 0xFFFFFFFF, 0.3F + 0.4F * pulse) : avail ? (c & 0x00FFFFFF) | 0xAA000000 : hov ? 0xFF8888AA : 0xFF3A3A44;
+            if (n.hybrid()) {
+                int ca = got ? color(n.branch()) : locked ? 0xFF121216 : dim(color(n.branch()));
+                int cb = got ? color(n.second()) : locked ? 0xFF121216 : dim(color(n.second()));
+                diamond(g, x, y, half + 1, border, border);
+                diamond(g, x, y, half - 1, ca, cb);
+            } else {
+                g.fill(x - half - 1, y - half - 1, x + half + 1, y + half + 1, border);
+                g.fill(x - half + 1, y - half + 1, x + half - 1, y + half - 1, got ? (c & 0x00FFFFFF) | 0xDD000000 : locked ? 0xFF121216 : 0xFF1C1A24);
+            }
             String label = got ? "✔" : locked ? "✖" : String.valueOf(n.cost());
-            g.drawCenteredString(font, label, x + NODE / 2, y + NODE / 2 - 4, got ? 0xFFFFFFFF : locked ? 0xFF555560 : afford ? 0xFFFFF0B0 : 0xFFAAAAAA);
-            if (mouseX >= x && mouseX < x + NODE && mouseY >= y && mouseY < y + NODE) hover = n;
+            g.drawCenteredString(font, label, x, y - 4, got ? 0xFFFFFFFF : locked ? 0xFF555560 : afford ? 0xFFFFF0B0 : 0xFFAAAAAA);
         }
+        // Unlock bursts: an expanding ring and sparks in the node colour.
+        var it = bursts.entrySet().iterator();
+        while (it.hasNext()) {
+            var en = it.next();
+            Rays.Node n = Rays.node(en.getKey());
+            float a = en.getValue() + pt;
+            if (n == null || a > 24) {
+                it.remove();
+                continue;
+            }
+            int x = nodeX(n), y = nodeY(n);
+            int alpha = (int) (255 * (1 - a / 24F));
+            ringCircleSolid(g, x, y, NODE / 2F + a * 2.2F, alpha << 24 | (nodeColor(n) & 0xFFFFFF));
+            for (int i = 0; i < 10; i++) {
+                double ang = i * Math.PI / 5 + n.id().hashCode();
+                int sx = x + (int) (Math.cos(ang) * a * 3), sy = y + (int) (Math.sin(ang) * a * 3);
+                g.fill(sx, sy, sx + 2, sy + 2, alpha << 24 | 0xFFF0C0);
+            }
+        }
+        Rays.Node hover = hovered;
 
         super.render(g, mouseX, mouseY, pt);
 
@@ -195,8 +264,14 @@ public class RaysScreen extends Screen {
     private List<FormattedCharSequence> tooltip(Rays.Node n) {
         List<FormattedCharSequence> out = new ArrayList<>();
         out.add(Component.literal(n.title()).withStyle(n.branch().color).getVisualOrderText());
+        if (n.hybrid()) {
+            out.add(Component.literal("◆ стык путей: ").withStyle(ChatFormatting.WHITE)
+                    .append(Component.literal(n.branch().title).withStyle(n.branch().color))
+                    .append(Component.literal(" + ").withStyle(ChatFormatting.WHITE))
+                    .append(Component.literal(n.second().title).withStyle(n.second().color)).getVisualOrderText());
+        }
         out.addAll(font.split(Component.literal(n.desc()).withStyle(ChatFormatting.GRAY), 200));
-        out.add(Component.literal(n.branch().title + " · круг " + n.ring() + " · цена " + n.cost() + " " + Rays.word(n.cost()))
+        out.add(Component.literal((n.hybrid() ? "гибрид" : n.branch().title) + " · круг " + n.ring() + " · цена " + n.cost() + " " + Rays.word(n.cost()))
                 .withStyle(ChatFormatting.DARK_GRAY).getVisualOrderText());
         boolean got = NODES.contains(n.id());
         boolean avail = Rays.available(rayClass, NODES, n);
@@ -204,8 +279,8 @@ public class RaysScreen extends Screen {
         ChatFormatting col;
         if (got) { state = "Открыто"; col = ChatFormatting.GREEN; }
         else if (rayClass.isEmpty()) { state = "Сначала выбери путь"; col = ChatFormatting.YELLOW; }
-        else if (!n.branch().id.equals(rayClass) && n.ring() > Rays.OFF_BRANCH_MAX_RING) { state = "Только для этого пути"; col = ChatFormatting.DARK_RED; }
-        else if (!avail) { state = "Сначала открой предыдущий круг"; col = ChatFormatting.GRAY; }
+        else if (Rays.lockedFor(rayClass, n)) { state = "Только для этого пути"; col = ChatFormatting.DARK_RED; }
+        else if (!avail) { state = n.hybrid() ? "Нужны оба соседних узла прошлого круга" : "Сначала открой предыдущий круг"; col = ChatFormatting.GRAY; }
         else if (rays < n.cost()) { state = "Не хватает Лучей"; col = ChatFormatting.RED; }
         else { state = "Нажми, чтобы открыть"; col = ChatFormatting.AQUA; }
         out.add(Component.literal(state).withStyle(col).getVisualOrderText());
@@ -215,11 +290,12 @@ public class RaysScreen extends Screen {
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         if (button == 0) {
-            for (Rays.Node n : Rays.NODES) {
-                int x = nodeX(n) - NODE / 2, y = nodeY(n) - NODE / 2;
-                if (mx >= x && mx < x + NODE && my >= y && my < y + NODE) {
+            Rays.Node n = nodeAt((int) mx, (int) my);
+            if (n != null) {
+                {
                     if (Rays.available(rayClass, NODES, n) && rays >= n.cost()) {
                         Net.CHANNEL.sendToServer(new RaysActionPacket("unlock", n.id()));
+                        bursts.put(n.id(), 0);
                         flash("Открыто: " + n.title());
                         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_BLOCK_CHIME, 1.4F));
                     } else {
@@ -261,6 +337,24 @@ public class RaysScreen extends Screen {
             double a = i * Math.PI * 2 / steps;
             int px = x + (int) Math.round(Math.cos(a) * r), py = y + (int) Math.round(Math.sin(a) * r);
             g.fill(px, py, px + 1, py + 1, color);
+        }
+    }
+
+    /** Diamond, left half in colour a, right half in colour b. */
+    private static void diamond(GuiGraphics g, int x, int y, int r, int a, int b) {
+        for (int dy = -r; dy <= r; dy++) {
+            int w = r - Math.abs(dy);
+            g.fill(x - w, y + dy, x, y + dy + 1, a);
+            g.fill(x, y + dy, x + w + 1, y + dy + 1, b);
+        }
+    }
+
+    private static void ringCircleSolid(GuiGraphics g, int x, int y, float r, int color) {
+        int steps = Math.max(24, (int) (r * 2));
+        for (int i = 0; i < steps; i++) {
+            double a = i * Math.PI * 2 / steps;
+            int px = x + (int) Math.round(Math.cos(a) * r), py = y + (int) Math.round(Math.sin(a) * r);
+            g.fill(px, py, px + 2, py + 2, color);
         }
     }
 
