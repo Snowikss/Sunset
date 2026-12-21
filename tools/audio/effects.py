@@ -265,16 +265,7 @@ def crack(k=1.0):
     return x / np.max(np.abs(x))
 
 
-def lunge_gasp(i):
-    """A short breath in, right at the ear, cut off before it ends."""
-    seed(3400 + i)
-    d = (.30, .26, .34)[i]
-    x = _breath(d, 'ea', 1.12) + .12 * bp(noise(d), 1700, 5000)
-    x = x / np.std(x) * points(d, [(0, .02), (d * .5, .35), (d * .965, 1), (d, 0)]) ** 1.5
-    return finish(np.concatenate([x, np.zeros(n_of(.05))]), .62)
-
-
-def lunge_crack(i):
+def weeper_lunge(i):
     """Three joints, a gap, one more; cloth; nothing else."""
     seed(3410 + i)
     m = Mix(.95)
@@ -283,10 +274,6 @@ def lunge_crack(i):
     cloth = bp(noise(.4), 350, 2100) * points(.4, [(0, 0), (.16, 1), (.4, 0)]) * (.7 + .3 * lp(noise(.4), 30) * 8)
     m.add(cloth / np.max(np.abs(cloth)) * .16, .36)
     return finish(_wet(mono(m.buf), .35, .10, 5000), .55)
-
-
-def weeper_lunge(i):
-    return lunge_gasp(i)
 
 
 def weeper_move(i):
