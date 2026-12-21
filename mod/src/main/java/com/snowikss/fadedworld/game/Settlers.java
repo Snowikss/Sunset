@@ -430,6 +430,7 @@ public final class Settlers {
                     break;
                 }
             }
+            for (int dx = -2; dx <= 2 && wild; dx++) for (int dz = -2; dz <= 2; dz++) if (looksBuilt(level, q.offset(dx, 0, dz))) wild = false;
             if (wild && !Village.reserved(state, q)) return q;
         }
         return null;
@@ -445,6 +446,16 @@ public final class Settlers {
         for (BlockPos b : BlockPos.betweenClosed(q.offset(-2, -2, -2), q.offset(2, 1, 2))) {
             BlockState l = level.getBlockState(b);
             if (l.is(BlockTags.LEAVES) && l.hasProperty(LeavesBlock.PERSISTENT) && !l.getValue(LeavesBlock.PERSISTENT)) return true;
+        }
+        return false;
+    }
+
+    /** Even a hut of bare dirt or stone is somebody's: its roof is hollow underneath and its walls stand up two blocks from the ground. */
+    static boolean looksBuilt(ServerLevel level, BlockPos ground) {
+        for (int y = 2; y <= 4; y++) if (level.getBlockState(ground.below(y)).isAir()) return true;
+        for (int y = 1; y <= 2; y++) {
+            BlockState s = level.getBlockState(ground.above(y));
+            if (!s.is(BlockTags.LOGS) && !s.is(BlockTags.LEAVES) && s.isFaceSturdy(level, ground.above(y), Direction.UP)) return true;
         }
         return false;
     }
@@ -1220,7 +1231,8 @@ public final class Settlers {
 
     /** Wakes everyone at once and keeps them awake without players for a while. */
     public static String testWake(MinecraftServer server, WorldState state) {
-        long now = server.overworld().getGameTime();
+        ServerLevel level = server.overworld();
+        long now = level.getGameTime();
         for (int i = 0; i < KINDS; i++) {
             data(state, i).putBoolean("awake", true);
             data(state, i).putInt("depth", MAX_DEPTH);
@@ -1230,7 +1242,7 @@ public final class Settlers {
         testSeconds = 200;
         // A test world may start on a shore or a cliff: then there is a lawn around the Core.
         boolean lawn = homeSpot(level, state) == null && homeSpot(level, state) == null;
-        if (lawn) for (BlockPos q : BlockPos.betweenClosed(state.corePos.offset(-14, -1, -14), state.corePos.offset(14, 12, 14))) {
+        if (lawn) for (BlockPos q : BlockPos.betweenClosed(state.corePos.offset(-14, -5, -14), state.corePos.offset(14, 12, 14))) {
             int dx = q.getX() - state.corePos.getX(), dz = q.getZ() - state.corePos.getZ();
             if (dx * dx + dz * dz >= 16) level.setBlock(q, (q.getY() < state.corePos.getY() ? Blocks.GRASS_BLOCK : Blocks.AIR).defaultBlockState(), 2 | 16);
         }

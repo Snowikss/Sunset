@@ -258,6 +258,7 @@ public final class Village {
             boolean in = x >= 0 && z >= 0 && x < plan.width() && z < plan.depth();
             BlockPos g = place(at, plan, f, x, 0, z);
             if (!level.isLoaded(g) || g.distSqr(s.corePos) < 25) return false;
+            if (wild && Settlers.looksBuilt(level, g)) return false;
             if (wild) for (int y = -3; y < 7; y++) {
                 BlockState b = level.getBlockState(g.above(y));
                 if (y < -1 && (b.is(Tags.Blocks.SANDSTONE) || b.is(Tags.Blocks.ORES))) continue;
@@ -486,7 +487,7 @@ public final class Village {
         else if (open(s)) {
             // No flat wild ground in this test world: a lawn is hung above the Core instead.
             BlockPos lawn = s.corePos.above(40);
-            BlockPos.betweenClosed(lawn.offset(2, -1, 2), lawn.offset(14, -1, 14)).forEach(q -> level.setBlock(q, Blocks.GRASS_BLOCK.defaultBlockState(), 2));
+            BlockPos.betweenClosed(lawn.offset(2, -5, 2), lawn.offset(14, -1, 14)).forEach(q -> level.setBlock(q, Blocks.GRASS_BLOCK.defaultBlockState(), 2));
             BlockPos at = lawn.offset(8, 0, 8);
             level.setBlock(at, ModBlocks.VILLAGE_STAKE.get().defaultBlockState(), 3);
             setSite(level, s, at, false);
@@ -507,6 +508,11 @@ public final class Village {
             level.setBlock(q, Blocks.OAK_PLANKS.defaultBlockState(), 2);
             guard = !fits(level, s, PLANS[done(s)], at, true) && !fits(level, s, PLANS[done(s)], at, false) && !soft(level, q);
             level.setBlock(q, was, 2);
+            // The same ground turned into the roof of a dirt hut.
+            BlockState under = level.getBlockState(at.below(3));
+            level.setBlock(at.below(3), Blocks.AIR.defaultBlockState(), 2);
+            guard &= !fits(level, s, PLANS[done(s)], at, true);
+            level.setBlock(at.below(3), under, 2);
             guard &= fits(level, s, PLANS[done(s)], at, true);
         }
         return b + ", sites " + sites + ", guard " + guard;
