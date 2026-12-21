@@ -142,7 +142,15 @@ public final class Shots {
             m.setNoAi(true);
             m.setPersistenceRequired();
             m.moveTo(c.getX() - 3.5 + i * (7.0 / Math.max(1, n - 1)), c.getY(), c.getZ() - 1.5 - (i % 2), 0, 0);
-            if (glow) m.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.GLOWING, 100000, 0, false, false));
+            if (glow) {
+                m.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.GLOWING, 100000, 0, false, false));
+                var team = l.getScoreboard().getPlayerTeam("fw_last_shadows");
+                if (team == null) {
+                    team = l.getScoreboard().addPlayerTeam("fw_last_shadows");
+                    team.setColor(net.minecraft.ChatFormatting.GOLD);
+                }
+                l.getScoreboard().addPlayerToTeam(m.getScoreboardName(), team);
+            }
             l.addFreshEntity(m);
         }
         p.connection.teleport(c.getX() + 0.5, c.getY() + 1.5, c.getZ() + 9.5, 180, 6);
