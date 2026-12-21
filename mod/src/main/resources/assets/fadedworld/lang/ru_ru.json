@@ -31,5 +31,7 @@
   "item.fadedworld.relic_dusk_eye": "Реликвия: Око сумерек",
   "item.fadedworld.relic_dawn_shard": "Реликвия: Осколок рассвета",
   "item.fadedworld.relic_ash_feather": "Реликвия: Пепельное перо",
-  "block.fadedworld.cleansing_workshop": "Мастерская очистки"
+  "block.fadedworld.cleansing_workshop": "Мастерская очистки",
+  "key.fadedworld.rays": "Древо Лучей",
+  "key.categories.fadedworld": "Угасший мир"
 }

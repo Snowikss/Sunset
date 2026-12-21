@@ -91,26 +91,40 @@ public final class Rays {
         ServerPlayer p = server.getPlayerList().getPlayer(r.id);
         if (p != null) {
             p.sendSystemMessage(Component.literal("+" + n + " " + word(n) + " (" + why + "). ").withStyle(ChatFormatting.YELLOW)
-                    .append(Component.literal("[Древо Лучей]").setStyle(Style.EMPTY.withColor(ChatFormatting.AQUA)
+                    .append(Component.literal("[Древо Лучей · K]").setStyle(Style.EMPTY.withColor(ChatFormatting.AQUA)
                             .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/core rays")))));
+            sync(p, false);
         }
     }
 
-    private static String word(int n) {
+    public static String word(int n) {
         int m = n % 10;
         if (n % 100 >= 11 && n % 100 <= 14) return "Лучей";
         return m == 1 ? "Луч" : (m >= 2 && m <= 4) ? "Луча" : "Лучей";
     }
 
     private static boolean available(PlayerRecord r, Node n) {
-        if (r.rayNodes.contains(n.id) || r.rayClass.isEmpty()) return false;
-        boolean main = n.branch.id.equals(r.rayClass);
+        return available(r.rayClass, r.rayNodes, n);
+    }
+
+    /** Sends the tree to the player's screen (open = open it now). */
+    public static void sync(ServerPlayer p, boolean open) {
+        PlayerRecord r = WorldState.get(p.server).player(p.getUUID());
+        com.snowikss.fadedworld.network.Net.to(p, new com.snowikss.fadedworld.network.RaysStatePacket(
+                r.rays, r.rayClass, new ArrayList<>(r.rayNodes), open));
+    }
+
+    /** Whether a node can be opened next (ignoring the cost). Shared by the server and the screen. */
+    public static boolean available(String rayClass, java.util.Collection<String> nodes, Node n) {
+        if (nodes.contains(n.id) || rayClass.isEmpty()) return false;
+        boolean main = n.branch.id.equals(rayClass);
         if (!main && n.ring > OFF_BRANCH_MAX_RING) return false;
         if (n.ring == 1) return true;
-        for (Node o : NODES) if (o.branch == n.branch && o.ring == n.ring - 1 && r.rayNodes.contains(o.id)) return true;
+        for (Node o : NODES) if (o.branch == n.branch && o.ring == n.ring - 1 && nodes.contains(o.id)) return true;
         return false;
     }
 
+    /** Chat version of the tree (fallback: /core rays chat). */
     public static void show(ServerPlayer p) {
         WorldState s = WorldState.get(p.server);
         PlayerRecord r = s.player(p.getUUID());
@@ -149,7 +163,7 @@ public final class Rays {
         }
     }
 
-    private static String branchHint(Branch b) {
+    public static String branchHint(Branch b) {
         return switch (b) {
             case LIGHT -> "Свет и вклады: больше искр, меньше искажения, сильнее против теней";
             case SHADOW -> "Вылазки во Тьму: тише, дольше, опаснее для теней";
@@ -170,7 +184,7 @@ public final class Rays {
         s.setDirty();
         p.playNotifySound(SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.0F, 1.2F);
         p.sendSystemMessage(Component.literal("Твой путь: " + b.title + ".").withStyle(b.color));
-        show(p);
+        sync(p, false);
     }
 
     public static void unlock(ServerPlayer p, String id) {
@@ -189,8 +203,8 @@ public final class Rays {
         r.rayNodes.add(n.id);
         s.setDirty();
         p.playNotifySound(SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.0F, 1.3F);
-        p.sendSystemMessage(Component.literal("Открыто: " + n.title + ".").withStyle(ChatFormatting.GREEN));
-        show(p);
+        p.displayClientMessage(Component.literal("Открыто: " + n.title + ".").withStyle(ChatFormatting.GREEN), true);
+        sync(p, false);
     }
 
     /** Admin: full refund (the in-game way to reset will come with the Citadels). */

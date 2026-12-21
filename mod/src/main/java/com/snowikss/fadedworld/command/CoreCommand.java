@@ -99,9 +99,13 @@ public final class CoreCommand {
                         }))))
                 .then(Commands.literal("rays")
                         .executes(c -> {
-                            com.snowikss.fadedworld.game.Rays.show(c.getSource().getPlayerOrException());
+                            com.snowikss.fadedworld.game.Rays.sync(c.getSource().getPlayerOrException(), true);
                             return 1;
                         })
+                        .then(Commands.literal("chat").executes(c -> {
+                            com.snowikss.fadedworld.game.Rays.show(c.getSource().getPlayerOrException());
+                            return 1;
+                        }))
                         .then(Commands.literal("class").then(Commands.argument("b", StringArgumentType.word()).executes(c -> {
                             com.snowikss.fadedworld.game.Rays.chooseClass(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "b"));
                             return 1;

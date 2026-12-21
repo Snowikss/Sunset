@@ -72,7 +72,10 @@ public final class GameEvents {
 
     @SubscribeEvent
     public static void login(PlayerEvent.PlayerLoggedInEvent e) {
-        if (e.getEntity() instanceof ServerPlayer sp) CoreManager.onLogin(sp);
+        if (e.getEntity() instanceof ServerPlayer sp) {
+            CoreManager.onLogin(sp);
+            Rays.sync(sp, false);
+        }
     }
 
     @SubscribeEvent
