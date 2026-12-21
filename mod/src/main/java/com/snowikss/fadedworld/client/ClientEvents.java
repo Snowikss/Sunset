@@ -24,12 +24,15 @@ import net.minecraftforge.fml.common.Mod;
 public final class ClientEvents {
     public static final net.minecraft.client.KeyMapping RAYS_KEY = new net.minecraft.client.KeyMapping(
             "key.fadedworld.rays", com.mojang.blaze3d.platform.InputConstants.KEY_K, "key.categories.fadedworld");
+    public static final net.minecraft.client.KeyMapping BOOK_KEY = new net.minecraft.client.KeyMapping(
+            "key.fadedworld.book", com.mojang.blaze3d.platform.InputConstants.KEY_J, "key.categories.fadedworld");
 
     @Mod.EventBusSubscriber(modid = FadedWorld.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static final class ModBus {
         @SubscribeEvent
         public static void keys(net.minecraftforge.client.event.RegisterKeyMappingsEvent e) {
             e.register(RAYS_KEY);
+            e.register(BOOK_KEY);
         }
 
         @SubscribeEvent
@@ -60,6 +63,11 @@ public final class ClientEvents {
         @SubscribeEvent
         public static void raysKey(TickEvent.ClientTickEvent e) {
             if (e.phase != TickEvent.Phase.END) return;
+            while (BOOK_KEY.consumeClick()) {
+                if (Minecraft.getInstance().player != null && Minecraft.getInstance().screen == null) {
+                    Minecraft.getInstance().setScreen(new KeeperBookScreen());
+                }
+            }
             while (RAYS_KEY.consumeClick()) {
                 if (Minecraft.getInstance().player != null && Minecraft.getInstance().screen == null) {
                     com.snowikss.fadedworld.network.Net.CHANNEL.sendToServer(new com.snowikss.fadedworld.network.RaysActionPacket("open", ""));

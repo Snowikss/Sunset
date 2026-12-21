@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "fadedworld:block/shadow_mill_top",
+    "bottom": "fadedworld:block/shadow_mill_side",
+    "side": "fadedworld:block/shadow_mill_side"
+  }
+}

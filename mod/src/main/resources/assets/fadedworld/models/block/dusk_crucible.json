@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "fadedworld:block/dusk_crucible_top",
+    "bottom": "fadedworld:block/dusk_crucible_side",
+    "side": "fadedworld:block/dusk_crucible_side"
+  }
+}

@@ -54,6 +54,9 @@ public class WorldState extends SavedData {
     public final LongOpenHashSet eventBlocks = new LongOpenHashSet();
     /** Citadels: index -> data (built, taken, sphere given, pos). */
     public CompoundTag citadels = new CompoundTag();
+    /** Core machines: pos -> kind, mode, mix, buffer. And when they last worked (for catch-up after downtime). */
+    public CompoundTag machines = new CompoundTag();
+    public long machinesLastMillis;
     public final it.unimi.dsi.fastutil.ints.IntOpenHashSet builtRuins = new it.unimi.dsi.fastutil.ints.IntOpenHashSet();
     public final Map<UUID, PlayerRecord> players = new LinkedHashMap<>();
     /** How many times each item was given outside of tasks in this stage (Core hunger). */
@@ -107,6 +110,8 @@ public class WorldState extends SavedData {
         t.putDouble("nightShrink", nightShrink);
         t.put("eventBlocks", new LongArrayTag(eventBlocks.toLongArray()));
         t.put("citadels", citadels);
+        t.put("machines", machines);
+        t.putLong("machinesLastMillis", machinesLastMillis);
         t.putIntArray("ruins", builtRuins.toIntArray());
         ListTag ps = new ListTag();
         for (PlayerRecord r : players.values()) ps.add(r.save());
@@ -150,6 +155,8 @@ public class WorldState extends SavedData {
         s.nightShrink = t.getDouble("nightShrink");
         for (long l : t.getLongArray("eventBlocks")) s.eventBlocks.add(l);
         s.citadels = t.getCompound("citadels");
+        s.machines = t.getCompound("machines");
+        s.machinesLastMillis = t.getLong("machinesLastMillis");
         CompoundTag hb = t.getCompound("habits");
         for (String k : hb.getAllKeys()) s.habits.put(k, hb.getDouble(k));
         for (String a : t.getString("adapted").split(",")) if (!a.isEmpty()) s.adapted.add(a);

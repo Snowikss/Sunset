@@ -34,6 +34,7 @@ send "core admin keys 1" 2
 send "core admin rays 3" 2
 send "core admin raysreset" 2
 send "core admin citadel 0" 8
+send "core admin machines" 3
 send "core admin night root" 6
 send "core admin night end" 2
 send "core admin night siege" 4
@@ -56,6 +57,7 @@ grep -q "Loaded .* voice line groups" server.out || { echo "=== voice lines not 
 grep -q "Разжигание завершено" server.out || { echo "=== console commands did not run"; FAIL=1; }
 grep -q "Лучей выдано" server.out || { echo "=== rays command failed"; FAIL=1; }
 grep -q "Built Key site" server.out || { echo "=== key site was not built"; FAIL=1; }
+grep -q "Machine test: [1-9][0-9]* items in 1 h, machines left: 0" server.out || { echo "=== machines did not work"; FAIL=1; }
 grep -q "Built Citadel" server.out || { echo "=== citadel was not built"; FAIL=1; }
 grep -q "Night event started: root" server.out || { echo "=== root night did not start"; FAIL=1; }
 grep -q "Night event started: siege" server.out || { echo "=== siege night did not start"; FAIL=1; }

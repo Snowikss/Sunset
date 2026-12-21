@@ -292,6 +292,7 @@ public final class Citadels {
         level.playSound(null, heart, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.5F, 1F);
         level.sendParticles(ParticleTypes.END_ROD, heart.getX() + 0.5, heart.getY() + 1, heart.getZ() + 0.5, 200, 2, 4, 2, 0.1);
         Block.popResource(level, heart.above(), new ItemStack(ModItems.LIGHT_SHARD.get(), 6));
+        Block.popResource(level, heart.above(), new ItemStack(ModItems.STAR_GLASS.get(), 1 + new Random().nextInt(2)));
         Block.popResource(level, heart.above(), Relics.randomRelic(new Random()));
         if (!d.getBoolean("sphere")) {
             d.putBoolean("sphere", true);

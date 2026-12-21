@@ -37,6 +37,7 @@ public final class ClientState {
     public static int fadeTicks, fadeAge;
 
     public static boolean hasCore;
+    public static int stage;
     public static BlockPos core = BlockPos.ZERO;
     public static float radius = 18, shownRadius = 18, safe = 10;
     public static boolean igniting;
@@ -63,6 +64,7 @@ public final class ClientState {
         safe = p.safe();
         if (Math.abs(shownRadius - radius) > 40) shownRadius = radius;
         igniting = p.igniting();
+        stage = p.stage();
         label = p.label();
     }
 

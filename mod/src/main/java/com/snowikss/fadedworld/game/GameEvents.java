@@ -36,6 +36,7 @@ public final class GameEvents {
     public static void serverStarted(ServerStartedEvent e) {
         CoreManager.onServerStarted(e.getServer());
         NightEvents.onServerStarted(e.getServer());
+        Machines.onServerStarted(e.getServer());
     }
 
     @SubscribeEvent
@@ -49,6 +50,7 @@ public final class GameEvents {
         NightEvents.clear();
         Citadels.clear();
         FalseLights.clear();
+        CoreRecipes.clear();
     }
 
     /** A fallen player cannot be hurt and cannot hit. */
@@ -84,6 +86,7 @@ public final class GameEvents {
             CoreManager.onLogin(sp);
             Rays.sync(sp, false);
             NightEvents.onLogin(sp);
+            Machines.onLogin(sp);
         }
     }
 

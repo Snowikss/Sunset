@@ -15,6 +15,11 @@
     "fadedworld:greenhouse",
     "fadedworld:observatory",
     "fadedworld:root_heart",
-    "fadedworld:light_warden"
+    "fadedworld:light_warden",
+    "fadedworld:light_drill",
+    "fadedworld:shadow_mill",
+    "fadedworld:dusk_crucible",
+    "fadedworld:star_collector",
+    "fadedworld:echo_resonator"
   ]
 }

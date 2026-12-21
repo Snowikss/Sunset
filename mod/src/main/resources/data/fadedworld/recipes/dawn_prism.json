@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "LSL",
+    "SCS",
+    "LEL"
+  ],
+  "key": {
+    "L": {
+      "item": "fadedworld:light_shard"
+    },
+    "S": {
+      "item": "fadedworld:star_glass"
+    },
+    "C": {
+      "item": "fadedworld:core_lens"
+    },
+    "E": {
+      "item": "fadedworld:echo_crystal"
+    }
+  },
+  "result": {
+    "item": "fadedworld:dawn_prism",
+    "count": 1
+  }
+}
