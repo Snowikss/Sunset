@@ -1,44 +1,41 @@
 package com.snowikss.fadedworld.client.model;
 
 import com.snowikss.fadedworld.FadedWorld;
+import com.snowikss.fadedworld.client.model.mesh.WhispererMesh;
 import com.snowikss.fadedworld.entity.WhispererEntity;
 import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.model.geom.PartPose;
-import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
-import net.minecraft.client.model.geom.builders.MeshDefinition;
-import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.util.Mth;
 
-/** Placeholder model until the Blockbench one: a very tall, thin figure with arms below the knees. */
+/** A very tall shadow with bare ribs, a hanging jaw and hands that nearly reach the ground. The body itself hardly moves. */
 public class WhispererModel extends HierarchicalModel<WhispererEntity> {
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(FadedWorld.id("whisperer"), "main");
-    private final ModelPart root, head, body, armR, armL, legR, legL;
+    private final ModelPart root, body, chest, neck, head, jaw;
+    private final Limbs right, left;
+    private final Strips cloth, cape, smoke;
 
     public WhispererModel(ModelPart root) {
         super(RenderType::entityTranslucent);
         this.root = root;
-        this.head = root.getChild("head");
         this.body = root.getChild("body");
-        this.armR = root.getChild("arm_r");
-        this.armL = root.getChild("arm_l");
-        this.legR = root.getChild("leg_r");
-        this.legL = root.getChild("leg_l");
+        this.chest = body.getChild("chest");
+        this.neck = chest.getChild("neck");
+        this.head = neck.getChild("head");
+        this.jaw = head.getChild("jaw");
+        this.right = new Limbs(root, chest, "r");
+        this.left = new Limbs(root, chest, "l");
+        this.cloth = Strips.hung(body, "cloth", 9);
+        this.cape = new Strips();
+        for (String s : new String[]{"cape_r0", "cape_r1", "cape_l0", "cape_l1"}) cape.add(chest.getChild(s), chest.getChild(s).getChild(s + "_tip"));
+        this.smoke = new Strips();
+        for (int i = 0; i < 6; i++) smoke.add(head.getChild("strand" + i), head.getChild("strand" + i).getChild("strand" + i + "_tip"));
     }
 
     public static LayerDefinition createBodyLayer() {
-        MeshDefinition mesh = new MeshDefinition();
-        PartDefinition r = mesh.getRoot();
-        r.addOrReplaceChild("head", CubeListBuilder.create().texOffs(0, 0).addBox(-3, -8, -3, 6, 8, 6), PartPose.offset(0, -14, 0));
-        r.addOrReplaceChild("body", CubeListBuilder.create().texOffs(0, 16).addBox(-3, 0, -1.5F, 6, 14, 3), PartPose.offset(0, -14, 0));
-        r.addOrReplaceChild("arm_r", CubeListBuilder.create().texOffs(40, 0).addBox(-1, -1, -1, 2, 20, 2), PartPose.offset(-4, -13, 0));
-        r.addOrReplaceChild("arm_l", CubeListBuilder.create().texOffs(48, 0).addBox(-1, -1, -1, 2, 20, 2), PartPose.offset(4, -13, 0));
-        r.addOrReplaceChild("leg_r", CubeListBuilder.create().texOffs(40, 24).addBox(-1, 0, -1, 2, 24, 2), PartPose.offset(-1.6F, 0, 0));
-        r.addOrReplaceChild("leg_l", CubeListBuilder.create().texOffs(48, 24).addBox(-1, 0, -1, 2, 24, 2), PartPose.offset(1.6F, 0, 0));
-        return LayerDefinition.create(mesh, 64, 64);
+        return WhispererMesh.create();
     }
 
     @Override
@@ -49,15 +46,27 @@ public class WhispererModel extends HierarchicalModel<WhispererEntity> {
     @Override
     public void setupAnim(WhispererEntity e, float limbSwing, float limbAmount, float age, float yaw, float pitch) {
         root.getAllParts().forEach(ModelPart::resetPose);
-        head.yRot = yaw * Mth.DEG_TO_RAD;
-        head.xRot = pitch * Mth.DEG_TO_RAD;
-        head.zRot = 0.25F + Mth.sin(age * 0.05F) * 0.1F;
-        body.xRot = 0.08F;
-        armR.zRot = 0.05F + Mth.sin(age * 0.07F) * 0.04F;
-        armL.zRot = -0.05F - Mth.sin(age * 0.07F + 1) * 0.04F;
-        armR.xRot = Mth.cos(limbSwing * 0.5F) * 0.3F * limbAmount;
-        armL.xRot = -Mth.cos(limbSwing * 0.5F) * 0.3F * limbAmount;
-        legR.xRot = Mth.cos(limbSwing * 0.5F) * 0.6F * limbAmount;
-        legL.xRot = -Mth.cos(limbSwing * 0.5F) * 0.6F * limbAmount;
+        float t = age + e.getId() * 37;
+        // The face follows you; the tilt grows slowly and then snaps back.
+        float tilt = (t % 170) / 170F;
+        neck.yRot += yaw * Mth.DEG_TO_RAD * 0.4F;
+        head.yRot += yaw * Mth.DEG_TO_RAD * 0.6F;
+        head.xRot += pitch * Mth.DEG_TO_RAD * 0.7F;
+        head.zRot += (e.getId() % 2 == 0 ? 1 : -1) * (0.1F + 0.42F * tilt * tilt);
+        jaw.xRot += 0.10F + 0.10F * Mth.sin(t * 0.9F) * Math.max(0, Mth.sin(t * 0.06F));   // whispering
+        chest.xRot += Mth.sin(t * 0.045F) * 0.03F;
+        body.zRot += Mth.sin(t * 0.03F) * 0.02F;
+        for (Limbs l : new Limbs[]{right, left}) {
+            float s = l == right ? 1 : -1;
+            l.arm.xRot += Mth.cos(limbSwing * 0.45F) * 0.25F * limbAmount * s;
+            l.arm.zRot += s * (0.02F + Mth.sin(t * 0.04F + s) * 0.025F);
+            l.fore.xRot -= 0.06F + Mth.sin(t * 0.05F + s) * 0.05F;
+            l.leg.xRot -= Mth.cos(limbSwing * 0.45F) * 0.45F * limbAmount * s;
+            l.shin.xRot += Math.max(0, Mth.sin(limbSwing * 0.45F) * s) * 0.5F * limbAmount;
+            l.fingers(t, 0.10F, 0.16F);
+        }
+        cloth.sway(t, 0.07F + limbAmount * 0.2F, 0.05F);
+        cape.sway(t, 0.06F + limbAmount * 0.25F, 0.045F);
+        smoke.sway(t, 0.16F, 0.08F);
     }
 }

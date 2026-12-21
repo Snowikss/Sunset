@@ -2,6 +2,7 @@ package com.snowikss.fadedworld;
 
 import com.mojang.logging.LogUtils;
 import com.snowikss.fadedworld.network.Net;
+import com.snowikss.fadedworld.registry.ModBlockEntities;
 import com.snowikss.fadedworld.registry.ModBlocks;
 import com.snowikss.fadedworld.registry.ModEntities;
 import com.snowikss.fadedworld.registry.ModItems;
@@ -23,6 +24,7 @@ public class FadedWorld {
     public FadedWorld() {
         IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
         ModBlocks.BLOCKS.register(modBus);
+        ModBlockEntities.TYPES.register(modBus);
         ModItems.ITEMS.register(modBus);
         ModItems.TABS.register(modBus);
         ModEntities.ENTITIES.register(modBus);

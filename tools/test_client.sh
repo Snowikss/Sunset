@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# CI check of everything that is drawn: starts the real client without a screen, photographs the Core and the mobs, quits.
+# The pictures go to the log as text, because the artifact store is not always reachable: grep SHOT and decode base64.
+set -uo pipefail
+cd "$(dirname "$0")/../mod"
+mkdir -p run
+printf 'onboardAccessibility:false\ntutorialStep:none\npauseOnLostFocus:false\nrenderDistance:4\nmaxFps:30\nsoundCategory_master:0.0\n' > run/options.txt
+LIBGL_ALWAYS_SOFTWARE=1 timeout 1200 xvfb-run -a -s '-screen 0 1280x800x24' ./gradlew runClient -Pshots --no-daemon > client.out 2>&1
+FAIL=0
+grep -q "All shots saved" client.out || { echo "=== the client did not finish"; tail -120 client.out; FAIL=1; }
+if grep -E "Exception|Caused by|ERROR" client.out | grep -iE "fadedworld|snowikss"; then echo "=== mod errors found"; FAIL=1; fi
+grep -E "Unable to (load|resolve|bake)|Missing textures|FileNotFound" client.out | grep -i fadedworld && FAIL=1
+for f in run/shots/*.png; do
+  [ -f "$f" ] && convert "$f" -quality 82 shot.jpg && echo "SHOT $(basename "$f" .png) $(base64 -w0 shot.jpg)"
+done
+exit $FAIL

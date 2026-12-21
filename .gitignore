@@ -10,3 +10,6 @@ eclipse/
 *.iws
 dist/
 serverpack/work/
+mod/client.out
+mod/shot.jpg
+__pycache__/

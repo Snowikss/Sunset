@@ -2,6 +2,7 @@ package com.snowikss.fadedworld.entity;
 
 import com.snowikss.fadedworld.game.LightItems;
 import com.snowikss.fadedworld.registry.ModSounds;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -9,6 +10,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -25,6 +27,7 @@ import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 
 /**
  * The Weeper: a tall gaunt figure, heard crying from far away. Moves in sudden jerks in the dark.
@@ -32,6 +35,8 @@ import net.minecraft.world.level.Level;
  */
 public class WeeperEntity extends DarkMonster {
     private static final EntityDataAccessor<Boolean> FROZEN = SynchedEntityData.defineId(WeeperEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> GUARDIAN = SynchedEntityData.defineId(WeeperEntity.class, EntityDataSerializers.BOOLEAN);
+    private float hide, hideOld;   // client: how far the hands are raised
     private int jerk;          // >0 moving, <0 pausing
     private int frozenFor;
 
@@ -53,6 +58,46 @@ public class WeeperEntity extends DarkMonster {
     protected void defineSynchedData() {
         super.defineSynchedData();
         entityData.define(FROZEN, false);
+        entityData.define(GUARDIAN, false);
+    }
+
+    public boolean isGuardian() {
+        return entityData.get(GUARDIAN);
+    }
+
+    public void setGuardian(boolean g) {
+        entityData.set(GUARDIAN, g);
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putBoolean("Guardian", isGuardian());
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        setGuardian(tag.getBoolean("Guardian"));
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (!level().isClientSide) return;
+        hideOld = hide;
+        hide = Mth.clamp(hide + (isFrozen() ? 0.2F : -0.12F), 0, 1);
+    }
+
+    public float hideAmount(float partial) {
+        float k = Mth.lerp(partial, hideOld, hide);
+        return k * k * (3 - 2 * k);
+    }
+
+    /** The arms reach far outside the hitbox. */
+    @Override
+    public AABB getBoundingBoxForCulling() {
+        return getBoundingBox().inflate(1.2);
     }
 
     public boolean isFrozen() {
