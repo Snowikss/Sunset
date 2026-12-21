@@ -45,6 +45,8 @@ public final class ClientEvents {
         public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
             e.registerEntityRenderer(ModEntities.WHISPERER.get(), DarkMobRenderers.Whisperer::new);
             e.registerEntityRenderer(ModEntities.WEEPER.get(), DarkMobRenderers.Weeper::new);
+            e.registerEntityRenderer(ModEntities.EMBER_WISP.get(), DarkMobRenderers.Wisp::new);
+            e.registerEntityRenderer(ModEntities.SHADOW_ECHO.get(), DarkMobRenderers.Echo::new);
         }
     }
 

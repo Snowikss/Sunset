@@ -44,6 +44,12 @@ public class PlayerRecord {
     public int rays;
     public String rayClass = "";
     public java.util.Set<String> rayNodes = new java.util.LinkedHashSet<>();
+    /** Companions. */
+    public boolean hasWisp, hasEcho, echoBroken, wispSpoke, wispSpoke2;
+    public double wispXp, echoGrowth;
+    public int wispMine, wispFight, wispExplore, bladeKills;
+    public float echoHp = 20;
+    public long echoReturnAt;
 
     public PlayerRecord(UUID id) {
         this.id = id;
@@ -87,6 +93,21 @@ public class PlayerRecord {
         t.putInt("rays", rays);
         t.putString("rayClass", rayClass);
         t.putString("rayNodes", String.join(",", rayNodes));
+        CompoundTag c = new CompoundTag();
+        c.putBoolean("wisp", hasWisp);
+        c.putBoolean("echo", hasEcho);
+        c.putBoolean("echoBroken", echoBroken);
+        c.putBoolean("spoke", wispSpoke);
+        c.putBoolean("spoke2", wispSpoke2);
+        c.putDouble("wispXp", wispXp);
+        c.putDouble("echoGrowth", echoGrowth);
+        c.putInt("mine", wispMine);
+        c.putInt("fight", wispFight);
+        c.putInt("explore", wispExplore);
+        c.putInt("bladeKills", bladeKills);
+        c.putFloat("echoHp", echoHp);
+        c.putLong("echoReturn", echoReturnAt);
+        t.put("companions", c);
         return t;
     }
 
@@ -113,6 +134,20 @@ public class PlayerRecord {
         r.rays = t.getInt("rays");
         r.rayClass = t.getString("rayClass");
         for (String n : t.getString("rayNodes").split(",")) if (!n.isEmpty()) r.rayNodes.add(n);
+        CompoundTag c = t.getCompound("companions");
+        r.hasWisp = c.getBoolean("wisp");
+        r.hasEcho = c.getBoolean("echo");
+        r.echoBroken = c.getBoolean("echoBroken");
+        r.wispSpoke = c.getBoolean("spoke");
+        r.wispSpoke2 = c.getBoolean("spoke2");
+        r.wispXp = c.getDouble("wispXp");
+        r.echoGrowth = c.getDouble("echoGrowth");
+        r.wispMine = c.getInt("mine");
+        r.wispFight = c.getInt("fight");
+        r.wispExplore = c.getInt("explore");
+        r.bladeKills = c.getInt("bladeKills");
+        r.echoHp = c.contains("echoHp") ? c.getFloat("echoHp") : 20F;
+        r.echoReturnAt = c.getLong("echoReturn");
         return r;
     }
 }

@@ -42,8 +42,21 @@ public final class SubtitleOverlay implements IGuiOverlay {
             switch (s.voice) {
                 case "core" -> drawCore(g, font, text, w, h, alpha, time);
                 case "darkness" -> drawDarkness(g, font, text, w, h, alpha, s);
+                case "wisp" -> drawWisp(g, font, text, w, h, alpha, time);
                 default -> drawNarrator(g, font, text, w, h, alpha);
             }
+        }
+    }
+
+    /** A small warm voice: short lines that flicker a little, close to the centre. */
+    private void drawWisp(GuiGraphics g, Font font, String text, int w, int h, float alpha, long time) {
+        List<FormattedCharSequence> lines = font.split(Component.literal(text), Math.min(220, w - 60));
+        int y = (int) (h * 0.42F);
+        for (FormattedCharSequence l : lines) {
+            float flick = 0.8F + 0.2F * (float) Math.sin(time * 0.02 + y);
+            int a = Math.max(5, (int) (alpha * flick * 255));
+            g.drawString(font, l, w / 2 - font.width(l) / 2, y, (a << 24) | 0xFFC878, false);
+            y += 11;
         }
     }
 

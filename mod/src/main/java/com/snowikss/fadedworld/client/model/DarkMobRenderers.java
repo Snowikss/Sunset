@@ -51,5 +51,44 @@ public final class DarkMobRenderers {
         }
     }
 
+    /** The small light is drawn only by its particles. */
+    public static final class Wisp extends net.minecraft.client.renderer.entity.EntityRenderer<com.snowikss.fadedworld.entity.EmberWisp> {
+        public Wisp(EntityRendererProvider.Context ctx) {
+            super(ctx);
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(com.snowikss.fadedworld.entity.EmberWisp e) {
+            return FadedWorld.id("textures/entity/shadow_echo.png");
+        }
+    }
+
+    /** A see-through dark figure with faint eyes. */
+    public static final class Echo extends net.minecraft.client.renderer.entity.HumanoidMobRenderer<com.snowikss.fadedworld.entity.ShadowEcho,
+            net.minecraft.client.model.HumanoidModel<com.snowikss.fadedworld.entity.ShadowEcho>> {
+        private static final ResourceLocation TEX = FadedWorld.id("textures/entity/shadow_echo.png");
+        private static final RenderType EYES = RenderType.eyes(FadedWorld.id("textures/entity/shadow_echo_eyes.png"));
+
+        public Echo(EntityRendererProvider.Context ctx) {
+            super(ctx, new net.minecraft.client.model.HumanoidModel<>(ctx.bakeLayer(net.minecraft.client.model.geom.ModelLayers.PLAYER)), 0.0F);
+            addLayer(new EyesLayer<>(this) {
+                @Override
+                public RenderType renderType() {
+                    return EYES;
+                }
+            });
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(com.snowikss.fadedworld.entity.ShadowEcho e) {
+            return TEX;
+        }
+
+        @Override
+        protected RenderType getRenderType(com.snowikss.fadedworld.entity.ShadowEcho e, boolean visible, boolean translucent, boolean glowing) {
+            return RenderType.entityTranslucent(TEX);
+        }
+    }
+
     private DarkMobRenderers() {}
 }

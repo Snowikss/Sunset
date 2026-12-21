@@ -46,7 +46,8 @@ public final class Distortion {
             if (d > state.radius) {
                 // ~1% per 5 s, faster with a stronger Darkness.
                 float add = 0.2F * (1 + DarknessGrowth.stage(state) * 0.25F);
-                if (Rays.has(r, "l2")) add *= 0.6F;
+                add *= (float) Rays.less(r, "distort", 0.2);
+                if (Companions.wispTrait(r, "explore")) add *= 0.7F;
                 grow(p, p.getMainHandItem(), add);
                 for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
                     grow(p, p.getItemBySlot(slot), add);

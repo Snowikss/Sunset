@@ -21,7 +21,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * The «Лучи» tree screen: the Core in the middle, three branches spreading out in rings.
+ * The «Лучи» tree screen: the Core in the middle, four paths spreading out in rings. Drag to move, wheel to zoom.
  * Hover a node for details, click to open it. Before a class is chosen, the branch buttons pick the path.
  */
 public class RaysScreen extends Screen {
@@ -64,23 +64,16 @@ public class RaysScreen extends Screen {
             case LIGHT -> 0xFFE8B04A;
             case SHADOW -> 0xFF9A6BD8;
             case KEEPER -> 0xFF5FC8D8;
+            case BINDER -> 0xFF72D46A;
         };
     }
 
-    /** Branch direction in radians: Light up-left, Shadow up-right, Keeper down. */
     private static double angle(Rays.Branch b) {
-        return switch (b) {
-            case LIGHT -> Math.toRadians(-150);
-            case SHADOW -> Math.toRadians(-30);
-            case KEEPER -> Math.toRadians(90);
-        };
+        return Math.toRadians(b.angle);
     }
 
     private static double nodeAngle(Rays.Node n) {
-        if (!n.hybrid()) return angle(n.branch());
-        double a = angle(n.branch()), b = angle(n.second());
-        double d = Math.atan2(Math.sin(b - a), Math.cos(b - a));
-        return a + d / 2;
+        return Math.toRadians(n.angle());
     }
 
     private int nodeX(Rays.Node n) {
@@ -89,6 +82,43 @@ public class RaysScreen extends Screen {
 
     private int nodeY(Rays.Node n) {
         return cy + (int) Math.round(Math.sin(nodeAngle(n)) * ringY * n.ring());
+    }
+
+    /** Half the node size: nodes grow and shrink with the zoom, within limits. */
+    private int half() {
+        return Math.max(5, Math.round(NODE / 2F * Mth.clamp(zoom, 0.6F, 1.5F)));
+    }
+
+    private float zoom = -1, panX, panY;
+    private static final float RING_Y = 30, RING_X = 46;
+
+    private void layout() {
+        cx = width / 2 + (int) panX;
+        cy = height / 2 + 8 + (int) panY;
+        ringX = RING_X * zoom;
+        ringY = RING_Y * zoom;
+        ring = ringY;
+    }
+
+    @Override
+    public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
+        panX += dx;
+        panY += dy;
+        layout();
+        return true;
+    }
+
+    @Override
+    public boolean mouseScrolled(double mx, double my, double delta) {
+        float old = zoom;
+        zoom = Mth.clamp(zoom * (delta > 0 ? 1.15F : 1 / 1.15F), 0.35F, 3.0F);
+        // Keep the point under the cursor in place.
+        float k = zoom / old;
+        double ox = mx - (width / 2.0 + panX), oy = my - (height / 2.0 + 8 + panY);
+        panX -= (float) (ox * (k - 1));
+        panY -= (float) (oy * (k - 1));
+        layout();
+        return true;
     }
 
     private static int nodeColor(Rays.Node n) {
@@ -105,14 +135,15 @@ public class RaysScreen extends Screen {
 
     private void rebuild() {
         clearWidgets();
-        cx = width / 2;
-        cy = height / 2 + 8;
-        // An ellipse: screens are wider than tall, so the tree uses the width too.
-        ringY = Math.max(20, ((height - 56) / 2F - 12) / 4.2F);
-        ringX = Math.max(ringY, Math.min(ringY * 1.8F, (width / 2F - 70) / 4.2F));
-        ring = ringY;
+        if (zoom < 0) {
+            // Fit the whole tree on first open; then the player zooms and drags as they like.
+            float fitY = ((height - 70) / 2F) / (RING_Y * Rays.RINGS + 14);
+            float fitX = ((width - 40) / 2F) / (RING_X * Rays.RINGS + 30);
+            zoom = Math.max(0.35F, Math.min(fitY, fitX));
+        }
+        layout();
         if (rayClass.isEmpty()) {
-            int bw = 120, gap = 8, total = bw * 3 + gap * 2;
+            int bw = Math.min(110, (width - 40) / 4 - 6), gap = 6, total = bw * 4 + gap * 3;
             int x = (width - total) / 2;
             for (Rays.Branch b : Rays.Branch.values()) {
                 Button btn = Button.builder(Component.literal(b.title).withStyle(b.color), x2 -> Net.CHANNEL.sendToServer(new RaysActionPacket("class", b.id)))
@@ -135,7 +166,8 @@ public class RaysScreen extends Screen {
     private Rays.Node nodeAt(int mx, int my) {
         for (Rays.Node n : Rays.NODES) {
             int x = nodeX(n), y = nodeY(n);
-            if (Math.abs(mx - x) + (n.hybrid() ? Math.abs(my - y) : 0) <= NODE / 2 + (n.hybrid() ? 2 : 0) && Math.abs(my - y) <= NODE / 2) return n;
+            int h = half();
+            if (Math.abs(mx - x) + (n.hybrid() ? Math.abs(my - y) : 0) <= h + (n.hybrid() ? 2 : 0) && Math.abs(my - y) <= h) return n;
         }
         return null;
     }
@@ -165,7 +197,7 @@ public class RaysScreen extends Screen {
         g.drawString(font, pts, width - 10 - font.width(pts), 8, rays > 0 ? 0xFFF0C060 : 0x888888);
 
         // Rings.
-        for (int r = 1; r <= 4; r++) ringCircle(g, cx, cy, ringX * r, ringY * r, 0x22FFFFFF);
+        for (int r = 1; r <= Rays.RINGS; r++) ringCircle(g, cx, cy, ringX * r, ringY * r, 0x22FFFFFF);
 
         // Links: Core -> ring 1, ring -> next ring, both neighbours -> hybrid. Lit links carry flowing sparks.
         Rays.Node hovered = nodeAt(mouseX, mouseY);
@@ -199,15 +231,8 @@ public class RaysScreen extends Screen {
         // Branch names.
         for (Rays.Branch b : Rays.Branch.values()) {
             double a = angle(b);
-            int lx = cx + (int) (Math.cos(a) * (ringX * 4 + 18)) + (Math.cos(a) < -0.1 ? -30 : Math.cos(a) > 0.1 ? 30 : 0);
-            int ly = cy + (int) (Math.sin(a) * (ringY * 4 + 18)) - 4;
-            if (Math.abs(Math.cos(a)) < 0.1) {
-                // Straight down/up: put the name beside the last node instead of under it.
-                lx = cx + NODE + 8 + font.width(b.title) / 2;
-                ly = cy + (int) (Math.sin(a) * ringY * 4) - 4;
-            }
-            lx = Mth.clamp(lx, 50, width - 50);
-            ly = Mth.clamp(ly, 22, height - 40);
+            int lx = cx + (int) (Math.cos(a) * (ringX * Rays.RINGS + 14));
+            int ly = cy + (int) (Math.sin(a) * (ringY * Rays.RINGS + 14)) + (Math.sin(a) < 0 ? -12 : 4);
             g.drawCenteredString(font, Component.literal(b.title).withStyle(ChatFormatting.BOLD), lx, ly, color(b));
         }
 
@@ -220,7 +245,8 @@ public class RaysScreen extends Screen {
             boolean locked = Rays.lockedFor(rayClass, n);
             boolean hov = n == hovered;
             int c = nodeColor(n);
-            int half = NODE / 2 + (hov ? 2 : 0);
+            int half = half() + (hov ? 2 : 0);
+            if (n.keystone()) half += 3;
             if (afford) disc(g, x, y, half + 4, ((int) (80 * pulse) << 24) | (c & 0xFFFFFF));
             if (got) disc(g, x, y, half + 3, 0x30000000 | (c & 0xFFFFFF));
             int border = got ? 0xFFFFFFFF : afford ? blend(c, 0xFFFFFFFF, 0.3F + 0.4F * pulse) : avail ? (c & 0x00FFFFFF) | 0xAA000000 : hov ? 0xFF8888AA : 0xFF3A3A44;
@@ -248,7 +274,7 @@ public class RaysScreen extends Screen {
             }
             int x = nodeX(n), y = nodeY(n);
             int alpha = (int) (255 * (1 - a / 24F));
-            ringCircleSolid(g, x, y, NODE / 2F + a * 2.2F, alpha << 24 | (nodeColor(n) & 0xFFFFFF));
+            ringCircleSolid(g, x, y, half() + a * 2.2F, alpha << 24 | (nodeColor(n) & 0xFFFFFF));
             for (int i = 0; i < 10; i++) {
                 double ang = i * Math.PI / 5 + n.id().hashCode();
                 int sx = x + (int) (Math.cos(ang) * a * 3), sy = y + (int) (Math.sin(ang) * a * 3);
@@ -260,9 +286,9 @@ public class RaysScreen extends Screen {
         super.render(g, mouseX, mouseY, pt);
 
         if (rayClass.isEmpty()) {
-            g.drawCenteredString(font, "Выбери путь: его ветка откроется целиком, остальные только первые два круга.", width / 2, height - 42, 0xCCCCCC);
+            g.drawCenteredString(font, "Выбери путь: его ветка откроется целиком, остальные только первые три круга.", width / 2, height - 42, 0xCCCCCC);
         } else {
-            g.drawCenteredString(font, "Лучи даются за свои задания (1) и за каждое разжигание (2).", width / 2, height - 14, 0x777777);
+            g.drawCenteredString(font, "Лучи: 2 за своё задание, 3 за разжигание · колесо — масштаб, перетаскивание — сдвиг", width / 2, height - 14, 0x777777);
         }
         if (flashAge < 30 && !flash.isEmpty()) g.drawCenteredString(font, flash, width / 2, 22, 0xFFE0A0);
 
@@ -279,6 +305,7 @@ public class RaysScreen extends Screen {
                     .append(Component.literal(n.second().title).withStyle(n.second().color)).getVisualOrderText());
         }
         out.addAll(font.split(Component.literal(n.desc()).withStyle(ChatFormatting.GRAY), 200));
+        if (n.keystone()) out.add(Component.literal("★ Ключевой узел пути").withStyle(ChatFormatting.GOLD).getVisualOrderText());
         out.add(Component.literal((n.hybrid() ? "гибрид" : n.branch().title) + " · круг " + n.ring() + " · цена " + n.cost() + " " + Rays.word(n.cost()))
                 .withStyle(ChatFormatting.DARK_GRAY).getVisualOrderText());
         boolean got = NODES.contains(n.id());

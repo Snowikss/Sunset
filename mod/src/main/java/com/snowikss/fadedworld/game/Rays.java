@@ -29,37 +29,45 @@ import java.util.UUID;
  * Prototype size: 4 rings × 3 branches; the full tree grows from this frame.
  */
 public final class Rays {
-    public static final int OFF_BRANCH_MAX_RING = 2;
-    public static final int RAYS_PER_TASK = 1;
-    public static final int RAYS_PER_IGNITION = 2;
+    public static final int OFF_BRANCH_MAX_RING = 3;
+    public static final int RAYS_PER_TASK = 2;
+    public static final int RAYS_PER_IGNITION = 3;
     private static final UUID KEEPER_HP = UUID.fromString("0c1d6a7e-3f52-4a8e-b0e4-7f3a9d21c5b4");
 
     public enum Branch {
-        LIGHT("light", "Светоносец", ChatFormatting.GOLD),
-        SHADOW("shadow", "Теневик", ChatFormatting.DARK_PURPLE),
-        KEEPER("keeper", "Хранитель Ядра", ChatFormatting.AQUA);
+        LIGHT("light", "Светоносец", ChatFormatting.GOLD, -135),
+        SHADOW("shadow", "Теневик", ChatFormatting.DARK_PURPLE, -45),
+        KEEPER("keeper", "Хранитель Ядра", ChatFormatting.AQUA, 45),
+        BINDER("binder", "Связующий", ChatFormatting.GREEN, 135);
 
         public final String id, title;
         public final ChatFormatting color;
+        /** Direction of the path on the tree screen, degrees (screen y goes down). */
+        public final double angle;
 
-        Branch(String id, String title, ChatFormatting color) {
+        Branch(String id, String title, ChatFormatting color, double angle) {
             this.id = id;
             this.title = title;
             this.color = color;
+            this.angle = angle;
         }
 
         public static Branch of(String id) {
             for (Branch b : values()) if (b.id.equals(id)) return b;
             return null;
         }
+
+        public Branch next() {
+            return values()[(ordinal() + 1) % values().length];
+        }
     }
 
-    /** second != null: a hybrid node on the seam of two paths, opened by having both neighbours of the previous ring. */
-    public record Node(String id, Branch branch, Branch second, int ring, int cost, String title, String desc) {
-        Node(String id, Branch branch, int ring, int cost, String title, String desc) {
-            this(id, branch, null, ring, cost, title, desc);
-        }
-
+    /**
+     * A node. second != null: a hybrid on the seam of two paths. stats: summed bonuses (see stat()).
+     * angle: position on the screen, degrees.
+     */
+    public record Node(String id, Branch branch, Branch second, int ring, int cost, String title, String desc,
+                       java.util.Map<String, Integer> stats, double angle, boolean keystone) {
         public boolean hybrid() {
             return second != null;
         }
@@ -67,27 +75,174 @@ public final class Rays {
         public boolean in(Branch b) {
             return branch == b || second == b;
         }
+
+        public boolean notable() {
+            return keystone || cost >= 2 && second == null;
+        }
     }
 
-    public static final List<Node> NODES = List.of(
-            new Node("l1", Branch.LIGHT, 1, 1, "Тёплые ладони", "+10% искр за любые вклады"),
-            new Node("l2", Branch.LIGHT, 2, 1, "Ясный свет", "Искажение снаряжения растёт на 40% медленнее"),
-            new Node("l3", Branch.LIGHT, 3, 2, "Пламя Ядра", "+20% урона по теням"),
-            new Node("l4", Branch.LIGHT, 4, 3, "Сердце света", "Регенерация в безопасной зоне"),
-            new Node("s1", Branch.SHADOW, 1, 1, "Тихий шаг", "Напряжение растёт на 30% медленнее"),
-            new Node("s2", Branch.SHADOW, 2, 1, "Долгий фитиль", "Фонарь Тьмы горит вдвое дольше"),
-            new Node("s3", Branch.SHADOW, 3, 2, "Клинок сумрака", "Клинок Тьмы бьёт теней ещё сильнее и не копит озабоченность"),
-            new Node("s4", Branch.SHADOW, 4, 3, "Кожа тени", "-20% урона от теней"),
-            new Node("k1", Branch.KEEPER, 1, 1, "Сытость Ядра", "Голод Ядра на повторы вдвое слабее"),
-            new Node("k2", Branch.KEEPER, 2, 1, "Крепкая рука", "Поднимаешь напарника вдвое быстрее"),
-            new Node("k3", Branch.KEEPER, 3, 2, "Тепло Ядра", "+4 к здоровью"),
-            new Node("k4", Branch.KEEPER, 4, 3, "Опора", "Покрыть задание напарника стоит ×1.2 вместо ×1.5, очистка у Ядра втрое быстрее"),
-            new Node("ls2", Branch.LIGHT, Branch.SHADOW, 2, 2, "Равновесие", "Перегонный куб отдаёт 3 осколка вместо 2"),
-            new Node("ls3", Branch.LIGHT, Branch.SHADOW, 3, 3, "Сумеречный клинок", "Тень, убитая Клинком Тьмы, в четверти случаев роняет тлеющий уголёк"),
-            new Node("sk2", Branch.SHADOW, Branch.KEEPER, 2, 2, "Заступник", "-15% урона от теней, когда рядом (8 бл.) есть другой Хранитель"),
-            new Node("sk3", Branch.SHADOW, Branch.KEEPER, 3, 3, "Ночной дозор", "Ночью тени в 16 блоках от тебя видны сквозь стены"),
-            new Node("kl2", Branch.KEEPER, Branch.LIGHT, 2, 2, "Общий огонь", "+10% искр за вклады, пока напарник в сети"),
-            new Node("kl3", Branch.KEEPER, Branch.LIGHT, 3, 3, "Свет Ядра", "Фонарь Света сам заряжается в безопасной зоне"));
+    public static final int RINGS = 7;
+    private static final int[] RING_SIZE = {1, 2, 3, 4, 4, 3, 1};
+
+    private record Minor(String title, String stat, int value) {}
+
+    private record Special(String id, String title, String desc, java.util.Map<String, Integer> stats) {}
+
+    private static final java.util.Map<Branch, List<Minor>> MINORS = java.util.Map.of(
+            Branch.LIGHT, List.of(new Minor("Искра", "sparks", 3), new Minor("Жар", "dmg", 4), new Minor("Чистое пламя", "distort", 6), new Minor("Острый свет", "mining", 6)),
+            Branch.SHADOW, List.of(new Minor("Тишина", "tension", 5), new Minor("Фитиль", "lantern", 15), new Minor("Укус", "dmg", 4), new Minor("Вуаль", "armor", 4)),
+            Branch.KEEPER, List.of(new Minor("Опека", "hp", 2), new Minor("Сытость", "hunger", 6), new Minor("Рука помощи", "rescue", 15), new Minor("Стойкость", "armor", 3), new Minor("Доля", "sparks", 2)),
+            Branch.BINDER, List.of(new Minor("Привязанность", "bond", 8), new Minor("Плечом к плечу", "armor", 3), new Minor("Спокойствие", "tension", 4), new Minor("Чутьё", "mining", 4)));
+
+    private static java.util.Map<String, Integer> st(Object... kv) {
+        java.util.Map<String, Integer> m = new java.util.LinkedHashMap<>();
+        for (int i = 0; i < kv.length; i += 2) m.put((String) kv[i], (Integer) kv[i + 1]);
+        return m;
+    }
+
+    /** Notables by branch and ring. Ids of the first version are kept so saved trees stay valid. */
+    private static Special special(Branch b, int ring) {
+        return switch (b) {
+            case LIGHT -> switch (ring) {
+                case 1 -> new Special("l1", "Тёплые ладони", "+10% искр за любые вклады", st("sparks", 10));
+                case 2 -> new Special("l2", "Ясный свет", "Искажение снаряжения растёт на 40% медленнее", st("distort", 40));
+                case 4 -> new Special("l3", "Пламя Ядра", "+20% урона по теням", st("dmg", 20));
+                case 5 -> new Special("kl3", "Свет Ядра", "Фонарь Света сам заряжается в безопасной зоне", st());
+                case 6 -> new Special("l4", "Сердце света", "Регенерация в безопасной зоне", st());
+                case 7 -> new Special("l7", "Второе солнце", "+25% искр за вклады, но Тьма тянется к тебе: напряжение растёт на 25% быстрее", st("sparks", 25, "tension", -25));
+                default -> null;
+            };
+            case SHADOW -> switch (ring) {
+                case 1 -> new Special("s1", "Тихий шаг", "Напряжение растёт на 30% медленнее", st("tension", 30));
+                case 2 -> new Special("s2", "Долгий фитиль", "Фонарь Тьмы горит вдвое дольше", st("lantern", 100));
+                case 4 -> new Special("s3", "Клинок сумрака", "Клинок Тьмы бьёт теней ещё сильнее и не копит озабоченность", st());
+                case 6 -> new Special("s4", "Кожа тени", "-20% урона от теней", st("armor", 20));
+                case 7 -> new Special("s7", "Своя среди теней", "Тени замечают тебя только вблизи, как с Фонарём Тьмы. Цена: −4 к здоровью", st("hp", -4));
+                default -> null;
+            };
+            case KEEPER -> switch (ring) {
+                case 1 -> new Special("k1", "Сытость Ядра", "Голод Ядра на повторы вдвое слабее", st("hunger", 50));
+                case 2 -> new Special("k2", "Крепкая рука", "Поднимаешь напарника вдвое быстрее", st("rescue", 100));
+                case 4 -> new Special("k3", "Тепло Ядра", "+4 к здоровью", st("hp", 4));
+                case 5 -> new Special("kl2", "Общий огонь", "+10% искр за вклады, пока напарник в сети", st());
+                case 6 -> new Special("k4", "Опора", "Покрыть задание напарника стоит ×1.2 вместо ×1.5, очистка у Ядра втрое быстрее", st());
+                case 7 -> new Special("k7", "Сердце Хранителя", "Рядом с другим игроком (16 бл.) +15% урона и регенерация. В одиночку −10% урона", st());
+                default -> null;
+            };
+            case BINDER -> switch (ring) {
+                case 1 -> new Special("b1", "Первый зов", "Спутники растут на 25% быстрее", st("bond", 25));
+                case 2 -> new Special("b2", "Понимание", "Спутники реже ошибаются и быстрее откликаются на тебя", st());
+                case 4 -> new Special("b3", "Общий щит", "Спутник принимает на себя больше ударов", st());
+                case 5 -> new Special("b5", "Яркий отклик", "Умения спутников восстанавливаются вдвое быстрее", st());
+                case 6 -> new Special("b4", "Зов из Тьмы", "Разбитый спутник возвращается через пару минут, а не ночью", st());
+                case 7 -> new Special("b7", "Узы", "Спутники могут вырасти дальше обычного и почти не ошибаются. Цена: −10% твоего урона", st("dmg", -10));
+                default -> null;
+            };
+        };
+    }
+
+    private static Special seamSpecial(Branch a, int ring) {
+        return switch (a) {
+            case LIGHT -> ring == 2 ? new Special("ls2", "Равновесие", "Перегонный куб отдаёт 3 осколка вместо 2", st())
+                    : ring == 3 ? new Special("ls3", "Сумеречный клинок", "Тень, убитая Клинком Тьмы, в четверти случаев роняет тлеющий уголёк", st()) : null;
+            case SHADOW -> ring == 2 ? new Special("sk2", "Заступник", "-15% урона от теней, когда рядом (8 бл.) есть другой Хранитель", st())
+                    : ring == 3 ? new Special("sk3", "Ночной дозор", "Ночью тени в 16 блоках от тебя видны сквозь стены", st()) : null;
+            case KEEPER -> ring == 2 ? new Special("kb2", "Верный след", "Когда у тебя мало здоровья, спутник понемногу лечит тебя", st())
+                    : ring == 3 ? new Special("kb3", "Дом зовёт", "+2 к здоровью, спутники растут на 15% быстрее", st("hp", 2, "bond", 15)) : null;
+            case BINDER -> ring == 2 ? new Special("bl2", "Отблеск", "Спутник раньше учится искать руду и замечает руду Света", st())
+                    : ring == 3 ? new Special("bl3", "Светлячки", "+5% искр, спутники растут на 10% быстрее", st("sparks", 5, "bond", 10)) : null;
+        };
+    }
+
+    private static final String[] SEAM_NAMES = {"Сумерки", "Тень очага", "Тёплые узы", "Светлый путь"};
+    private static final String[] ROMAN = {"", "I", "II", "III", "IV", "V", "VI", "VII"};
+
+    public static final List<Node> NODES = build();
+
+    private static List<Node> build() {
+        List<Node> out = new ArrayList<>();
+        for (Branch b : Branch.values()) {
+            List<Minor> pool = MINORS.get(b);
+            int k = 0;
+            for (int r = 1; r <= RINGS; r++) {
+                int n = RING_SIZE[r - 1];
+                double step = Math.min(30.0, 72.0 / r);
+                int notableAt = n / 2;
+                for (int j = 0; j < n; j++) {
+                    double a = b.angle + (j - (n - 1) / 2.0) * step;
+                    Special sp = j == notableAt ? special(b, r) : null;
+                    if (sp != null) {
+                        int cost = r == RINGS ? 5 : r >= 4 ? 3 : r >= 2 ? 2 : 1;
+                        out.add(new Node(sp.id, b, null, r, cost, sp.title, sp.desc, sp.stats, a, r == RINGS));
+                    } else {
+                        Minor m = pool.get(k++ % pool.size());
+                        out.add(new Node(b.id.charAt(0) + "m" + r + j, b, null, r, 1, m.title + " " + ROMAN[r], describe(st(m.stat, m.value)), st(m.stat, m.value), a, false));
+                    }
+                }
+            }
+        }
+        for (Branch a : Branch.values()) {
+            Branch b = a.next();
+            double seam = a.angle + 45;
+            for (int r = 2; r <= 5; r++) {
+                Special sp = seamSpecial(a, r);
+                String id = (a.id.charAt(0) + "" + b.id.charAt(0) + r);
+                if (sp != null) {
+                    out.add(new Node(sp.id, a, b, r, r == 2 ? 2 : 3, sp.title, sp.desc, sp.stats, seam, false));
+                } else {
+                    Minor ma = MINORS.get(a).get(r % MINORS.get(a).size());
+                    Minor mb = MINORS.get(b).get((r + 1) % MINORS.get(b).size());
+                    java.util.Map<String, Integer> stats = st(ma.stat, ma.value);
+                    stats.merge(mb.stat, mb.value, Integer::sum);
+                    out.add(new Node(id, a, b, r, 2, SEAM_NAMES[a.ordinal()] + " " + ROMAN[r - 3], describe(stats), stats, seam, false));
+                }
+            }
+        }
+        return List.copyOf(out);
+    }
+
+    public static String describe(java.util.Map<String, Integer> stats) {
+        List<String> parts = new ArrayList<>();
+        stats.forEach((key, v) -> {
+            int a = Math.abs(v);
+            parts.add(switch (key) {
+                case "sparks" -> (v >= 0 ? "+" : "−") + a + "% искр за вклады";
+                case "dmg" -> (v >= 0 ? "+" : "−") + a + "% урона по теням";
+                case "distort" -> "Искажение растёт на " + a + "% " + (v >= 0 ? "медленнее" : "быстрее");
+                case "mining" -> "+" + a + "% к скорости добычи";
+                case "tension" -> "Напряжение растёт на " + a + "% " + (v >= 0 ? "медленнее" : "быстрее");
+                case "lantern" -> "Фонарь Тьмы горит на " + a + "% дольше";
+                case "armor" -> "−" + a + "% урона от теней";
+                case "hp" -> (v >= 0 ? "+" : "−") + a + " к здоровью";
+                case "hunger" -> "Голод Ядра на повторы слабее на " + a + "%";
+                case "rescue" -> "Поднимаешь напарника на " + a + "% быстрее";
+                case "bond" -> "Спутники растут на " + a + "% быстрее";
+                default -> key + " " + v;
+            });
+        });
+        return String.join(", ", parts);
+    }
+
+    /** Sum of a bonus over the player's open nodes. */
+    public static int stat(PlayerRecord r, String key) {
+        if (r == null) return 0;
+        int sum = 0;
+        for (String id : r.rayNodes) {
+            Node n = node(id);
+            if (n != null) sum += n.stats.getOrDefault(key, 0);
+        }
+        return sum;
+    }
+
+    public static int stat(Player p, String key) {
+        if (!(p instanceof ServerPlayer sp)) return 0;
+        return stat(WorldState.get(sp.server).players.get(sp.getUUID()), key);
+    }
+
+    /** Multiplier 1 - stat% (for "slower" bonuses), never below the floor. */
+    public static double less(PlayerRecord r, String key, double floor) {
+        return Math.max(floor, 1.0 - stat(r, key) / 100.0);
+    }
 
     public static Node node(String id) {
         for (Node n : NODES) if (n.id.equals(id)) return n;
@@ -148,15 +303,35 @@ public final class Rays {
         return !main && n.ring > OFF_BRANCH_MAX_RING;
     }
 
-    /** Nodes that must be open first: the previous ring of the path, or both neighbours for a hybrid. */
-    public static List<Node> parents(Node n) {
-        List<Node> out = new ArrayList<>();
-        if (n.ring <= 1) return out;
+    private static double angDist(double a, double b) {
+        double d = Math.abs(a - b) % 360;
+        return d > 180 ? 360 - d : d;
+    }
+
+    private static Node closest(Branch b, int ring, double angle) {
+        Node best = null;
         for (Node o : NODES) {
-            if (o.hybrid() || o.ring != n.ring - 1) continue;
-            if (o.branch == n.branch || (n.second != null && o.branch == n.second)) out.add(o);
+            if (o.hybrid() || o.branch != b || o.ring != ring) continue;
+            if (best == null || angDist(o.angle, angle) < angDist(best.angle, angle)) best = o;
         }
-        return out;
+        return best;
+    }
+
+    /** Nodes that must be open first: the previous ring of the path, or both neighbours for a hybrid. */
+    private static final java.util.Map<String, List<Node>> PARENTS = new java.util.HashMap<>();
+
+    public static List<Node> parents(Node n) {
+        return PARENTS.computeIfAbsent(n.id, k -> {
+            List<Node> out = new ArrayList<>();
+            if (n.ring <= 1) return out;
+            Node a = closest(n.branch, n.ring - 1, n.angle);
+            if (a != null) out.add(a);
+            if (n.second != null) {
+                Node b = closest(n.second, n.ring - 1, n.angle);
+                if (b != null) out.add(b);
+            }
+            return out;
+        });
     }
 
     /** Chat version of the tree (fallback: /core rays chat). */
@@ -202,6 +377,7 @@ public final class Rays {
             case LIGHT -> "Свет и вклады: больше искр, меньше искажения, сильнее против теней";
             case SHADOW -> "Вылазки во Тьму: тише, дольше, опаснее для теней";
             case KEEPER -> "Опора команды: Ядро, напарник, живучесть";
+            case BINDER -> "Тем, кто идёт не один";
         };
     }
 
@@ -257,15 +433,16 @@ public final class Rays {
             PlayerRecord r = state.players.get(p.getUUID());
             AttributeInstance hp = p.getAttribute(Attributes.MAX_HEALTH);
             if (hp != null) {
-                boolean want = has(r, "k3");
-                boolean present = hp.getModifier(KEEPER_HP) != null;
-                if (want && !present) hp.addPermanentModifier(new AttributeModifier(KEEPER_HP, "fadedworld keeper", 4.0, AttributeModifier.Operation.ADDITION));
-                if (!want && present) {
-                    hp.removeModifier(KEEPER_HP);
+                int want = stat(r, "hp");
+                AttributeModifier cur = hp.getModifier(KEEPER_HP);
+                if (cur == null ? want != 0 : cur.getAmount() != want) {
+                    if (cur != null) hp.removeModifier(KEEPER_HP);
+                    if (want != 0) hp.addPermanentModifier(new AttributeModifier(KEEPER_HP, "fadedworld rays", want, AttributeModifier.Operation.ADDITION));
                     if (p.getHealth() > p.getMaxHealth()) p.setHealth(p.getMaxHealth());
                 }
             }
             boolean safe = Border.distToCenter(state, p.position()) < CoreManager.safeRadius(state, state.radius);
+            if (has(r, "k7") && nearOther(p, 16)) p.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 60, 0, true, false));
             if (has(r, "l4") && safe) {
                 p.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 60, 0, true, false));
             }
@@ -283,6 +460,13 @@ public final class Rays {
                 }
             }
         }
+    }
+
+    public static boolean nearOther(ServerPlayer p, double dist) {
+        for (ServerPlayer o : p.serverLevel().players()) {
+            if (o != p && !o.isSpectator() && o.distanceToSqr(p) < dist * dist) return true;
+        }
+        return false;
     }
 
     public static List<String> summary(PlayerRecord r) {

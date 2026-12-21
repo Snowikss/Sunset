@@ -191,6 +191,7 @@ public final class CoreManager {
         if (state.phase.ordinal() >= Phase.GATHERING.ordinal()) Distortion.everySecond(server, state);
         if (state.phase.ordinal() >= Phase.GATHERING.ordinal()) {
             CoreKeys.everySecond(server, state, level);
+            Companions.everySecond(server, state);
             FearDirector.everySecond(server, state);
             DarknessGrowth.everySecond(server, state);
         }
@@ -606,6 +607,7 @@ public final class CoreManager {
             if (r.taskComplete()) {
                 r.tasksDone++;
                 Rays.give(server, r, Rays.RAYS_PER_TASK, "задание выполнено");
+                Companions.onTaskDone(p, r);
                 Voices.say(server, Lines.INSTANCE.pick("task.done"), List.of(p), Map.of("name", r.name));
             } else {
                 feedback(p, state, "Задание: " + r.taskDelivered + "/" + r.taskAmount);
@@ -655,7 +657,7 @@ public final class CoreManager {
             return;
         }
         int repeats = state.hunger.getOrDefault(e.key(), 0);
-        double hungerStep = Config.HUNGER_PER_REPEAT.get() * (Rays.has(r, "k1") ? 0.5 : 1.0);
+        double hungerStep = Config.HUNGER_PER_REPEAT.get() * Rays.less(r, "hunger", 0.2);
         double per = e.value() * Math.max(0.1, Math.pow(1.0 - hungerStep, repeats));
         int n = Math.min(stack.getCount(), Math.max(1, (int) Math.ceil(room / per)));
         stack.shrink(n);
@@ -671,7 +673,7 @@ public final class CoreManager {
     private static void addPoints(MinecraftServer server, WorldState state, PlayerRecord r, double pts, boolean countsToCap) {
         Long until = RETURN_BONUS.get(r.id);
         if (until != null && until > System.currentTimeMillis()) pts *= Config.RETURN_BONUS.get();
-        if (Rays.has(r, "l1")) pts *= 1.1;
+        pts *= Math.max(0.5, 1.0 + Rays.stat(r, "sparks") / 100.0);
         if (Rays.has(r, "kl2") && server.getPlayerList().getPlayerCount() > 1) pts *= 1.1;
         state.stagePoints += pts;
         r.totalContributed += pts;

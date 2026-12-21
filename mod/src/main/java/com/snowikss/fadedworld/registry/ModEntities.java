@@ -28,10 +28,26 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .build("weeper"));
 
+    public static final RegistryObject<EntityType<com.snowikss.fadedworld.entity.EmberWisp>> EMBER_WISP = ENTITIES.register("ember_wisp",
+            () -> EntityType.Builder.of(com.snowikss.fadedworld.entity.EmberWisp::new, MobCategory.MISC)
+                    .sized(0.3F, 0.3F)
+                    .clientTrackingRange(8)
+                    .updateInterval(1)
+                    .build("ember_wisp"));
+
+    public static final RegistryObject<EntityType<com.snowikss.fadedworld.entity.ShadowEcho>> SHADOW_ECHO = ENTITIES.register("shadow_echo",
+            () -> EntityType.Builder.of(com.snowikss.fadedworld.entity.ShadowEcho::new, MobCategory.MISC)
+                    .sized(0.6F, 1.8F)
+                    .clientTrackingRange(8)
+                    .updateInterval(1)
+                    .build("shadow_echo"));
+
     @SubscribeEvent
     public static void attributes(EntityAttributeCreationEvent event) {
         event.put(WHISPERER.get(), WhispererEntity.createAttributes().build());
         event.put(WEEPER.get(), WeeperEntity.createAttributes().build());
+        event.put(EMBER_WISP.get(), com.snowikss.fadedworld.entity.EmberWisp.createAttributes().build());
+        event.put(SHADOW_ECHO.get(), com.snowikss.fadedworld.entity.ShadowEcho.createAttributes().build());
     }
 
     private ModEntities() {}

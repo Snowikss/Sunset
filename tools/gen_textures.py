@@ -320,3 +320,20 @@ for y in range(32):
         d = math.hypot(x - 15.5, y - 15.5)
         if d < 9: px[x, y] = (clamp(90 + d * 8), clamp(170 + d * 5), 230, 255)
 save(c_top, 'block', 'cleansing_workshop_top.png')
+
+# ---- Step 6: a dark figure (player skin layout) ----------------------------------
+echo = Image.new('RGBA', (64, 64), (0, 0, 0, 0)); px = echo.load(); r6 = random.Random(100)
+for y in range(64):
+    for x in range(64):
+        if y < 32 or (16 <= x < 48 and y >= 48) or (y >= 48 and (x < 16 or x >= 48)) or (32 <= y < 48 and x < 56):
+            n = r6.uniform(-8, 8)
+            px[x, y] = (clamp(14 + n), clamp(12 + n), clamp(20 + n * 1.3), 175 + r6.randrange(40))
+# the second skin layer (hat/jacket) stays almost clear: a faint haze
+for y in range(0, 16):
+    for x in range(32, 64):
+        px[x, y] = (30, 20, 50, 40 if r6.random() < 0.5 else 0)
+save(echo, 'entity', 'shadow_echo.png')
+eyes = Image.new('RGBA', (64, 64), (0, 0, 0, 0)); ep = eyes.load()
+for (x, y) in ((10, 12), (13, 12)):
+    ep[x, y] = (190, 150, 255, 255)
+save(eyes, 'entity', 'shadow_echo_eyes.png')

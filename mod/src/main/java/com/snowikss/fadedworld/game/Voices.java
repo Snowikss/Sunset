@@ -63,6 +63,7 @@ public final class Voices {
             case "core" -> "Ядро";
             case "narrator" -> "Рассказчик";
             case "darkness" -> "Тьма";
+            case "wisp" -> "Огонёк";
             default -> voice;
         };
     }

@@ -33,6 +33,7 @@ public final class LightItems {
     }
 
     public static boolean holdingDarkLantern(Player p) {
+        if (p instanceof ServerPlayer sp && Rays.has(sp, "s7")) return true;
         return p.getMainHandItem().is(ModItems.DARK_LANTERN.get()) || p.getOffhandItem().is(ModItems.DARK_LANTERN.get());
     }
 
@@ -72,11 +73,16 @@ public final class LightItems {
     }
 
     /** Dark lantern lets you stand beyond the Wall while it has charge; it burns while you are outside. */
+    private static boolean skipLanternWear(ServerPlayer p) {
+        int l = Rays.stat(p, "lantern");
+        return l > 0 && p.getRandom().nextFloat() < l / (100F + l);
+    }
+
     public static boolean darkLanternPass(ServerPlayer p, boolean outside) {
         ItemStack s = p.getMainHandItem().is(ModItems.DARK_LANTERN.get()) ? p.getMainHandItem()
                 : p.getOffhandItem().is(ModItems.DARK_LANTERN.get()) ? p.getOffhandItem() : ItemStack.EMPTY;
         if (s.isEmpty() || s.getDamageValue() >= s.getMaxDamage() - 1) return false;
-        if (outside && p.tickCount % 20 < 4 && !(Rays.has(p, "s2") && (p.tickCount / 20) % 2 == 1)) {
+        if (outside && p.tickCount % 20 < 4 && !skipLanternWear(p)) {
             s.setDamageValue(s.getDamageValue() + 1);
             if (s.getDamageValue() >= s.getMaxDamage() - 1) {
                 p.displayClientMessage(Component.literal("Фонарь Тьмы выдохся.").withStyle(ChatFormatting.DARK_PURPLE), true);

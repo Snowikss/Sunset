@@ -43,6 +43,7 @@ public final class GameEvents {
         DarknessWorldgen.clear();
         DarknessGrowth.clear();
         Rescue.clear();
+        Companions.clear();
     }
 
     /** A fallen player cannot be hurt and cannot hit. */
@@ -60,6 +61,7 @@ public final class GameEvents {
         if (e.phase != TickEvent.Phase.END) return;
         CoreManager.tick(e.getServer());
         Rescue.tick(e.getServer());
+        Companions.tick(e.getServer());
         DarknessWorldgen.tick(e.getServer());
     }
 
@@ -83,6 +85,7 @@ public final class GameEvents {
         if (e.getEntity() instanceof ServerPlayer sp) {
             CoreManager.onLogout(sp);
             Rescue.forget(sp.getUUID());
+            Companions.onLogout(sp);
         }
     }
 
@@ -124,14 +127,18 @@ public final class GameEvents {
             float mult = Distortion.toolFactor(p);
             if (e.getEntity() instanceof DarkMonster) {
                 mult *= Relics.damageBonus(p);
-                if (Rays.has(p, "l3")) mult *= 1.2F;
+                mult *= Math.max(0.5F, 1F + Rays.stat(p, "dmg") / 100F);
+                if (Rays.has(p, "k7") && p instanceof ServerPlayer sp) mult *= Rays.nearOther(sp, 16) ? 1.15F : 0.9F;
                 if (LightItems.holdingDarkBlade(p)) mult *= Rays.has(p, "s3") ? 2.2F : 1.75F;
             }
             e.setAmount(e.getAmount() * mult);
         }
         if (e.getEntity() instanceof ServerPlayer victim) {
             float mult = Distortion.armorFactor(victim);
-            if (e.getSource().getEntity() instanceof DarkMonster && Rays.has(victim, "s4")) mult *= 0.8F;
+            if (e.getSource().getEntity() instanceof DarkMonster) {
+                mult *= Math.max(0.4F, 1F - Rays.stat(victim, "armor") / 100F);
+                mult = Companions.onOwnerHurt(victim, (DarkMonster) e.getSource().getEntity(), mult, e.getAmount());
+            }
             if (e.getSource().getEntity() instanceof DarkMonster && Rays.has(victim, "sk2")) {
                 for (ServerPlayer o : victim.serverLevel().players()) {
                     if (o != victim && o.distanceToSqr(victim) < 64) {
@@ -145,9 +152,21 @@ public final class GameEvents {
     }
 
     @SubscribeEvent
+    public static void attackEntity(net.minecraftforge.event.entity.player.AttackEntityEvent e) {
+        if (e.getEntity() instanceof ServerPlayer sp) Companions.onOwnerAttack(sp, e.getTarget());
+    }
+
+    @SubscribeEvent
+    public static void blockBreak(net.minecraftforge.event.level.BlockEvent.BreakEvent e) {
+        if (e.getPlayer() instanceof ServerPlayer sp) Companions.onBreak(sp, e.getState());
+    }
+
+    @SubscribeEvent
     public static void breakSpeed(net.minecraftforge.event.entity.player.PlayerEvent.BreakSpeed e) {
         float f = Distortion.get(e.getEntity().getMainHandItem());
         if (f > 0) e.setNewSpeed(e.getNewSpeed() * (1F - f / 100F * 0.5F));
+        int m = Rays.stat(e.getEntity(), "mining");
+        if (m > 0) e.setNewSpeed(e.getNewSpeed() * (1F + m / 100F));
     }
 
     @SubscribeEvent
@@ -161,6 +180,9 @@ public final class GameEvents {
     @SubscribeEvent
     public static void death(LivingDeathEvent e) {
         if (e.getEntity().level().isClientSide) return;
+        if (e.getEntity() instanceof DarkMonster && e.getSource().getEntity() instanceof ServerPlayer killer) {
+            Companions.onShadowKill(killer, LightItems.holdingDarkBlade(killer));
+        }
         if (e.getEntity() instanceof ServerPlayer sp) {
             if (Rescue.onDeath(sp, e.getSource())) e.setCanceled(true);
         } else if (e.getSource().getEntity() instanceof ServerPlayer killer && LightItems.holdingDarkBlade(killer)
