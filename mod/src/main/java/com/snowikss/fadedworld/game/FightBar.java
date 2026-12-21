@@ -1,13 +1,11 @@
 package com.snowikss.fadedworld.game;
 
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ServerBossEvent;
+import com.snowikss.fadedworld.network.FightPacket;
+import com.snowikss.fadedworld.network.Net;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.BossEvent;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -32,26 +30,36 @@ public final class FightBar {
     private static final double SHOW_RADIUS = 96;
 
     private static final class Fight {
+        final String key;
         final String title;
-        final ServerBossEvent bar;
         final List<Entity> mobs = new ArrayList<>();
         BlockPos center;
         int total;
         int emptySeconds;
 
-        Fight(String title, BlockPos center) {
+        Fight(String key, String title, BlockPos center) {
+            this.key = key;
             this.title = title;
             this.center = center;
-            this.bar = new ServerBossEvent(Component.literal(title), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.NOTCHED_10);
+        }
+
+        boolean glow() {
+            return !mobs.isEmpty() && mobs.size() <= GLOW_LEFT && total >= GLOW_MIN_WAVE;
+        }
+
+        String status() {
+            if (mobs.isEmpty()) return title + " · чисто";
+            return title + " · осталось " + mobs.size() + " из " + total + (glow() ? " · видны сквозь стены" : "");
         }
     }
 
     private static final Map<String, Fight> FIGHTS = new HashMap<>();
+    private static final java.util.Set<java.util.UUID> SHOWN = new java.util.HashSet<>();
 
-    /** A mob joins a fight. key groups mobs of one fight, title is what the bar says. */
+    /** A mob joins a fight. key groups mobs of one fight, title is what the panel says. */
     public static void add(String key, String title, Entity mob, BlockPos center) {
         if (mob == null) return;
-        Fight f = FIGHTS.computeIfAbsent(key, k -> new Fight(title, center));
+        Fight f = FIGHTS.computeIfAbsent(key, k -> new Fight(k, title, center));
         f.mobs.removeIf(m -> !m.isAlive());
         if (f.mobs.isEmpty()) f.total = 0; // a new wave after the previous one was cleared
         f.mobs.add(mob);
@@ -61,13 +69,12 @@ public final class FightBar {
     }
 
     public static void end(String key) {
-        Fight f = FIGHTS.remove(key);
-        if (f != null) f.bar.removeAllPlayers();
+        FIGHTS.remove(key);
     }
 
     public static void clear() {
-        for (Fight f : FIGHTS.values()) f.bar.removeAllPlayers();
         FIGHTS.clear();
+        SHOWN.clear();
     }
 
     public static void everySecond(MinecraftServer server) {
@@ -75,42 +82,30 @@ public final class FightBar {
         for (Iterator<Map.Entry<String, Fight>> it = FIGHTS.entrySet().iterator(); it.hasNext(); ) {
             Fight f = it.next().getValue();
             f.mobs.removeIf(m -> !m.isAlive() || m.isRemoved());
-            int left = f.mobs.size();
-            if (left == 0) {
-                f.bar.setName(Component.literal(f.title + " · чисто").withStyle(ChatFormatting.GRAY));
-                f.bar.setProgress(0);
-                if (++f.emptySeconds >= 4) {
-                    f.bar.removeAllPlayers();
-                    it.remove();
-                    continue;
-                }
-            } else {
-                boolean glow = left <= GLOW_LEFT && f.total >= GLOW_MIN_WAVE;
-                f.bar.setName(Component.literal(f.title + " · осталось " + left + " из " + f.total + (glow ? " · видны сквозь стены" : "")));
-                f.bar.setProgress(Math.max(0F, Math.min(1F, left / (float) Math.max(1, f.total))));
-                f.bar.setColor(glow ? BossEvent.BossBarColor.YELLOW : BossEvent.BossBarColor.PURPLE);
-                if (glow) {
-                    for (Entity m : f.mobs) {
-                        if (m instanceof net.minecraft.world.entity.LivingEntity le) {
-                            le.addEffect(new MobEffectInstance(MobEffects.GLOWING, 40, 0, false, false));
-                        }
-                    }
+            if (f.mobs.isEmpty() && ++f.emptySeconds > 3) {
+                it.remove();
+                continue;
+            }
+            if (f.glow()) {
+                for (Entity m : f.mobs) {
+                    if (m instanceof net.minecraft.world.entity.LivingEntity le) le.addEffect(new MobEffectInstance(MobEffects.GLOWING, 40, 0, false, false));
                 }
             }
-            Vec3 c = Vec3.atCenterOf(f.center);
-            for (ServerPlayer p : level.players()) {
-                boolean near = p.position().distanceToSqr(c) < SHOW_RADIUS * SHOW_RADIUS;
-                if (!near) {
-                    for (Entity m : f.mobs) if (m.distanceToSqr(p) < 48 * 48) near = true;
-                }
-                if (near) f.bar.addPlayer(p);
-                else f.bar.removePlayer(p);
+        }
+        for (ServerPlayer p : level.players()) {
+            List<FightPacket.Entry> near = new ArrayList<>();
+            for (Fight f : FIGHTS.values()) {
+                boolean close = p.position().distanceToSqr(Vec3.atCenterOf(f.center)) < SHOW_RADIUS * SHOW_RADIUS;
+                if (!close) for (Entity m : f.mobs) if (m.distanceToSqr(p) < 48 * 48) close = true;
+                if (close) near.add(new FightPacket.Entry(f.key, f.title, f.mobs.size(), f.total, f.glow()));
             }
+            if (!near.isEmpty() || SHOWN.remove(p.getUUID())) Net.to(p, new FightPacket(near));
+            if (!near.isEmpty()) SHOWN.add(p.getUUID());
         }
     }
 
     public static void onLogout(ServerPlayer p) {
-        for (Fight f : FIGHTS.values()) f.bar.removePlayer(p);
+        SHOWN.remove(p.getUUID());
     }
 
     /** Admin/test: a wave of n shadows at the Wall, kill all but 3, report what the bar says. */
@@ -127,7 +122,7 @@ public final class FightBar {
         int spawned = f.mobs.size();
         for (int i = 0; i < spawned - 3; i++) f.mobs.get(i).kill();
         everySecond(server);
-        String name = f.bar.getName().getString();
+        String name = f.status();
         boolean glowing = !f.mobs.isEmpty() && f.mobs.get(0) instanceof net.minecraft.world.entity.LivingEntity le && le.hasEffect(MobEffects.GLOWING);
         for (Entity m : f.mobs) m.discard();
         end("test");
