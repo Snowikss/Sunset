@@ -200,6 +200,7 @@ public final class CoreManager {
             Citadels.everySecond(server, state);
             FalseLights.everySecond(server, state);
             Machines.everySecond(server, state);
+            FightBar.everySecond(server);
             CoreRecipes.everySecond(server, state);
         }
     }

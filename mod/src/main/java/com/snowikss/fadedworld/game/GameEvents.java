@@ -51,6 +51,7 @@ public final class GameEvents {
         Citadels.clear();
         FalseLights.clear();
         CoreRecipes.clear();
+        FightBar.clear();
     }
 
     /** A fallen player cannot be hurt and cannot hit. */
@@ -97,6 +98,7 @@ public final class GameEvents {
             Rescue.forget(sp.getUUID());
             Companions.onLogout(sp);
             NightEvents.onLogout(sp);
+            FightBar.onLogout(sp);
         }
     }
 

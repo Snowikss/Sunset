@@ -440,6 +440,7 @@ public final class NightEvents {
                     EntityType<? extends DarkMonster> type = RANDOM.nextInt(3) == 0 ? ModEntities.WHISPERER.get() : ModEntities.WEEPER.get();
                     DarkMonster m = spawnAt(level, state, type, a + (RANDOM.nextDouble() - 0.5) * 0.6, state.radius + 3);
                     if (m != null) MOBS.add(m);
+                    FightBar.add("siege", "Осада Ядра", m, state.corePos);
                 }
                 tell(server, "Волна " + wave + "/" + waves + " идёт к Ядру.", ChatFormatting.RED);
             }
@@ -559,7 +560,7 @@ public final class NightEvents {
                 level.sendParticles(ParticleTypes.END_ROD, r.getX() + 0.5, r.getY() + 1, r.getZ() + 0.5, 3, 0.3, 0.3, 0.3, 0.02);
                 if (prog % 8 == 0) {
                     double a = Math.atan2(r.getZ() - state.corePos.getZ(), r.getX() - state.corePos.getX());
-                    spawnAt(level, state, ModEntities.WHISPERER.get(), a + (RANDOM.nextDouble() - 0.5) * 0.3, state.radius + 2);
+                    FightBar.add("split" + i, "Разлом", spawnAt(level, state, ModEntities.WHISPERER.get(), a + (RANDOM.nextDouble() - 0.5) * 0.3, state.radius + 2), r);
                 }
                 if (prog >= 30) {
                     removeEventBlock(level, state, r);
