@@ -21,7 +21,7 @@ import java.util.Map;
 import java.util.Random;
 
 /**
- * Darkness has its own level that grows only while someone is online, and every ignition makes it answer a bit
+ * Darkness has its own level that grows all the time the server runs (being online often pays off), and every ignition makes it answer a bit
  * stronger. Stage 1 "Spots": at night single Darkness blocks appear near the edge of the light.
  * Stage 2 "Roots": Darkness creeps into lit places nobody has visited for a while.
  * Stage 3 "Rot" is where tier-1 Light beacons stop holding it back.
@@ -49,13 +49,12 @@ public final class DarknessGrowth {
     public static void everySecond(MinecraftServer server, WorldState state) {
         seconds++;
         ServerLevel level = server.overworld();
-        if (level.players().isEmpty()) return;
         int before = stage(state);
         long add = 1;
         for (ServerPlayer p : level.players()) if (LightItems.holdingDarkLantern(p)) add++;
         state.darkSeconds += add;
         int st = stage(state);
-        if (st > before && lastAnnouncedStage != st) {
+        if (st > before && lastAnnouncedStage != st && !level.players().isEmpty()) {
             lastAnnouncedStage = st;
             List<ServerPlayer> ps = level.players();
             ServerPlayer t = ps.get(RANDOM.nextInt(ps.size()));

@@ -400,7 +400,7 @@ public final class CoreManager {
     public static double stageCost(MinecraftServer server, WorldState state) {
         int a = Math.max(1, activePlayers(server, state).size());
         double mult = a <= 1 ? 0.6 : Math.max(0.6, 1.0 + 0.4 * (a - 2));
-        return Config.BASE_COST.get() * Math.pow(Config.COST_GROWTH.get(), state.stage) * mult;
+        return Config.BASE_COST.get() * Math.pow(1.0 + Config.COST_STEP.get() * state.stage, Config.COST_POWER.get()) * mult;
     }
 
     public static double personalCap(MinecraftServer server, WorldState state) {
