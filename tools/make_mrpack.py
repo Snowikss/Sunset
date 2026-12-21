@@ -16,6 +16,7 @@ OPTIONS = {
     'renderDistance': '10',
     'simulationDistance': '8',
     'maxFps': '120',
+    'gamma': '0.8',
     'tutorialStep': 'none',
     # Keys that would clash with ours: K is the Rays screen, H is the HUD.
     'key_iris.keybind.toggleShaders': 'key.keyboard.f8',

@@ -59,6 +59,7 @@ public final class WorldRenderer {
         int segs = Mth.clamp((int) (r * 2.2), 48, 720);
         float y0 = (float) cp.y - 48, y1 = (float) cp.y + 9;
         float[] layerAlpha = {0.18F, 0.35F, 0.55F, 0.75F, 0.9F};
+        float dark = com.snowikss.fadedworld.client.fx.Shaders.dark(), rC = 0.03F * dark, gC = 0.02F * dark;
         for (int layer = 0; layer < layerAlpha.length; layer++) {
             double rr = r + layer * 1.4;
             for (int i = 0; i < segs; i++) {
@@ -67,21 +68,31 @@ public final class WorldRenderer {
                 double x1 = cx + Math.cos(a1) * rr, z1 = cz + Math.sin(a1) * rr;
                 double mx = (x0 + x1) / 2 - cp.x, mz = (z0 + z1) / 2 - cp.z;
                 if (mx * mx + mz * mz > 110 * 110) continue;
-                float wave = 0.85F + 0.15F * Mth.sin(time * 0.05F + i * 0.4F + layer);
-                float a = layerAlpha[layer] * wave * (ClientState.igniting ? 0.8F : 1F);
-                float rC = 0.03F, gC = 0.02F, bC = 0.05F + 0.03F * Mth.sin(time * 0.03F + i);
-                vc.vertex(m, (float) x0, y0, (float) z0).color(rC, gC, bC, a).endVertex();
-                vc.vertex(m, (float) x1, y0, (float) z1).color(rC, gC, bC, a).endVertex();
-                vc.vertex(m, (float) x1, y1, (float) z1).color(rC, gC, bC, a * 0.85F).endVertex();
-                vc.vertex(m, (float) x0, y1, (float) z0).color(rC, gC, bC, a * 0.85F).endVertex();
+                // Every value depends on the angle of the corner itself, so neighbouring pieces join without stripes.
+                float al0 = layerAlpha[layer] * strength(i, segs, layer, time), al1 = layerAlpha[layer] * strength(i + 1, segs, layer, time);
+                float b0 = blue(i, segs, time) * dark, b1 = blue(i + 1, segs, time) * dark;
+                vc.vertex(m, (float) x0, y0, (float) z0).color(rC, gC, b0, al0).endVertex();
+                vc.vertex(m, (float) x1, y0, (float) z1).color(rC, gC, b1, al1).endVertex();
+                vc.vertex(m, (float) x1, y1, (float) z1).color(rC, gC, b1, al1 * 0.85F).endVertex();
+                vc.vertex(m, (float) x0, y1, (float) z0).color(rC, gC, b0, al0 * 0.85F).endVertex();
                 // Above eye level it thins out into tongues of dark flame: the sky over the light stays open.
                 float t0 = y1 + tongue(i, segs, layer, time), t1 = y1 + tongue(i + 1, segs, layer, time);
-                vc.vertex(m, (float) x0, y1, (float) z0).color(rC, gC, bC, a * 0.85F).endVertex();
-                vc.vertex(m, (float) x1, y1, (float) z1).color(rC, gC, bC, a * 0.85F).endVertex();
-                vc.vertex(m, (float) x1, t1, (float) z1).color(rC, gC, bC, 0F).endVertex();
-                vc.vertex(m, (float) x0, t0, (float) z0).color(rC, gC, bC, 0F).endVertex();
+                vc.vertex(m, (float) x0, y1, (float) z0).color(rC, gC, b0, al0 * 0.85F).endVertex();
+                vc.vertex(m, (float) x1, y1, (float) z1).color(rC, gC, b1, al1 * 0.85F).endVertex();
+                vc.vertex(m, (float) x1, t1, (float) z1).color(rC, gC, b1, 0F).endVertex();
+                vc.vertex(m, (float) x0, t0, (float) z0).color(rC, gC, b0, 0F).endVertex();
             }
         }
+    }
+
+    private static float strength(int i, int segs, int layer, float time) {
+        float a = (i % segs) * Mth.TWO_PI / segs;
+        return (0.88F + 0.12F * Mth.sin(time * 0.03F + a * 11 + layer)) * (ClientState.igniting ? 0.8F : 1);
+    }
+
+    private static float blue(int i, int segs, float time) {
+        float a = (i % segs) * Mth.TWO_PI / segs;
+        return 0.055F + 0.018F * Mth.sin(time * 0.02F + a * 5);
     }
 
     private static float tongue(int i, int segs, int layer, float time) {

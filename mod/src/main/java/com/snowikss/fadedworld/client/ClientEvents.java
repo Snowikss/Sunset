@@ -146,7 +146,7 @@ public final class ClientEvents {
                 // Warm glow on the border of the safe zone.
                 var r = mc.level.random;
                 double a = Math.atan2(dzs, dxs) + (r.nextDouble() - 0.5) * 0.9;
-                mc.level.addParticle(new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(1.0F, 0.62F, 0.25F), 1.2F),
+                mc.level.addParticle(ModParticles.LIGHT_MOTE.get(),
                         ClientState.core.getX() + 0.5 + Math.cos(a) * ClientState.safe, mc.player.getY() - 0.5 + r.nextDouble() * 2.5,
                         ClientState.core.getZ() + 0.5 + Math.sin(a) * ClientState.safe, 0, 0.01, 0);
             }
@@ -189,10 +189,10 @@ public final class ClientEvents {
             if (!ClientState.hasCore) return;
             double edge = WorldRenderer.edgeDistance();
             if (edge < 8) {
-                float k = (float) Math.max(0, Math.min(1, (edge + 2) / 10));
-                e.setRed(e.getRed() * k + 0.080F * (1 - k));
-                e.setGreen(e.getGreen() * k + 0.052F * (1 - k));
-                e.setBlue(e.getBlue() * k + 0.145F * (1 - k));
+                float k = (float) Math.max(0, Math.min(1, (edge + 2) / 10)), dark = com.snowikss.fadedworld.client.fx.Shaders.dark();
+                e.setRed(e.getRed() * k + 0.080F * dark * (1 - k));
+                e.setGreen(e.getGreen() * k + 0.052F * dark * (1 - k));
+                e.setBlue(e.getBlue() * k + 0.145F * dark * (1 - k));
             } else {
                 // Inside the light mornings and evenings are warmer than they should be.
                 Minecraft mc = Minecraft.getInstance();

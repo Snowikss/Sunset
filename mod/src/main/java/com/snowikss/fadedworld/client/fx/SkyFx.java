@@ -81,8 +81,9 @@ public final class SkyFx {
     private static void domeVertex(BufferBuilder b, Matrix4f m, float a, float p, float time) {
         float up = Mth.clamp(p / Mth.HALF_PI, 0, 1);
         float swirl = 0.5F + 0.5F * Mth.sin(a * 3 + time * 0.006F + up * 5) * Mth.sin(a * 5 - time * 0.004F);
+        float dark = Shaders.dark();
         float red = 0.055F + 0.085F * swirl * (1 - up), green = 0.035F + 0.030F * swirl, blue = 0.100F + 0.150F * swirl * (1 - up * 0.6F);
-        b.vertex(m, Mth.cos(a) * Mth.cos(p) * 60, Mth.sin(p) * 60, Mth.sin(a) * Mth.cos(p) * 60).color(red, green, blue, dome * 0.94F).endVertex();
+        b.vertex(m, Mth.cos(a) * Mth.cos(p) * 60, Mth.sin(p) * 60, Mth.sin(a) * Mth.cos(p) * 60).color(red * dark, green * dark, blue * dark, dome * 0.94F).endVertex();
     }
 
     /** Ribbons of northern lights; each ignition makes them brighter. */

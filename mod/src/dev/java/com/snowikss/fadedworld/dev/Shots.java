@@ -124,7 +124,7 @@ public final class Shots {
             Minecraft.getInstance().execute(() -> ScreenFx.onFx(new FxPacket(FxPacket.Kind.LIGHT_WAVE, c, 40)));
         }));
         SHOTS.add(new Shot("fx_aurora", 140, (l, p, c) -> {
-            p.connection.teleport(c.getX() + 0.5, c.getY() + 0.5, c.getZ() + 9.0, 60, -24);
+            p.connection.teleport(c.getX() + 0.5, c.getY() + 0.5, c.getZ() + 9.0, 225, -26);
             hold = () -> world(c, 90, false);
         }));
         SHOTS.add(new Shot("fx_dark", 200, (l, p, c) -> {
