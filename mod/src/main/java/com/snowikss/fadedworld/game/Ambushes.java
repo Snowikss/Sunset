@@ -155,7 +155,7 @@ public final class Ambushes {
             if (s.isEmpty() || LightLanternItem.charge(s) <= 0) continue;
             LightLanternItem.useCharge(s, 3);
             Vec3 c = Vec3.atCenterOf(a.pos);
-            level.sendParticles(ParticleTypes.END_ROD, c.x, c.y + 0.5, c.z, 30, 0.5, 0.5, 0.5, 0.05);
+            level.sendParticles(ModParticles.LIGHT_MOTE.get(), c.x, c.y + 0.5, c.z, 30, 0.5, 0.5, 0.5, 0.05);
             level.playSound(null, a.pos, ModSounds.DARK_BURN.get(), SoundSource.BLOCKS, 1.0F, 0.8F);
             Block.popResource(level, a.pos.above(), new ItemStack(ModItems.SMOLDERING_EMBER.get(), 1 + RANDOM.nextInt(2)));
             if (RANDOM.nextInt(3) == 0) Block.popResource(level, a.pos.above(), new ItemStack(ModItems.DARK_SHARD.get()));

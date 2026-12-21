@@ -1,5 +1,6 @@
 package com.snowikss.fadedworld.game;
 
+import com.snowikss.fadedworld.registry.ModParticles;
 import com.snowikss.fadedworld.registry.ModSounds;
 import com.snowikss.fadedworld.data.PlayerRecord;
 import com.snowikss.fadedworld.data.WorldState;
@@ -99,7 +100,7 @@ public final class Companions {
         if (w != null) w.setWispLevel(after);
         if (after > before && w != null) {
             ServerLevel l = p.serverLevel();
-            l.sendParticles(ParticleTypes.END_ROD, w.getX(), w.getY() + 0.2, w.getZ(), 30, 0.2, 0.2, 0.2, 0.08);
+            l.sendParticles(ModParticles.LIGHT_MOTE.get(), w.getX(), w.getY() + 0.2, w.getZ(), 30, 0.2, 0.2, 0.2, 0.08);
             l.playSound(null, w.blockPosition(), ModSounds.WISP_GROW.get(), SoundSource.NEUTRAL, 1.0F, 0.9F + after * 0.05F);
             w.loopTicks = 60;
             if (after >= 5 && !r.wispSpoke) {
@@ -159,7 +160,7 @@ public final class Companions {
         if (w.pointTicks > 0 && w.pointAt != null) {
             w.pointTicks--;
             target = Vec3.atCenterOf(w.pointAt).add(0, 0.6 + Math.sin(t * 0.3) * 0.15, 0);
-            if (t % 4 == 0) level.sendParticles(ParticleTypes.END_ROD, w.getX(), w.getY(), w.getZ(), 1, 0.05, 0.05, 0.05, 0.0);
+            if (t % 4 == 0) level.sendParticles(ModParticles.LIGHT_MOTE.get(), w.getX(), w.getY(), w.getZ(), 1, 0.05, 0.05, 0.05, 0.0);
         } else {
             boolean crouch = p.isShiftKeyDown();
             double speed = w.loopTicks > 0 ? 0.22 : 0.05;

@@ -105,7 +105,10 @@ public final class Shots {
             p.connection.teleport(c.getX() + 2.5, c.getY() + 5, c.getZ() + 18.0, 176, 8);
             Minecraft.getInstance().execute(() -> ScreenFx.onFx(new FxPacket(FxPacket.Kind.LIGHT_WAVE, c, 40)));
         }));
-        SHOTS.add(new Shot("fx_aurora", 60, (l, p, c) -> p.connection.teleport(c.getX() + 0.5, c.getY() + 2, c.getZ() + 0.5, 60, -30)));
+        SHOTS.add(new Shot("fx_aurora", 140, (l, p, c) -> {
+            p.connection.teleport(c.getX() + 0.5, c.getY() + 0.5, c.getZ() + 9.0, 60, -24);
+            hold = () -> world(c, 90, false);
+        }));
         SHOTS.add(new Shot("fx_dark", 200, (l, p, c) -> {
             l.setDayTime(6000);
             p.connection.teleport(c.getX() + 6, c.getY() + 0.5, c.getZ() + 8.5, 145, -6);

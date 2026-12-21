@@ -1,5 +1,6 @@
 package com.snowikss.fadedworld.game;
 
+import com.snowikss.fadedworld.registry.ModParticles;
 import com.snowikss.fadedworld.network.FxPacket;
 import com.snowikss.fadedworld.registry.ModSounds;
 import com.snowikss.fadedworld.Config;
@@ -272,7 +273,7 @@ public final class NightEvents {
             if (level.getBlockState(q).is(ModBlocks.LIGHT_WARDEN.get())) {
                 level.setBlock(q, ModBlocks.LIGHT_BLOCK.get().defaultBlockState(), 3);
                 pause = 20 * 120;
-                level.sendParticles(ParticleTypes.END_ROD, q.getX() + 0.5, q.getY() + 1, q.getZ() + 0.5, 40, 0.4, 0.6, 0.4, 0.06);
+                level.sendParticles(ModParticles.LIGHT_MOTE.get(), q.getX() + 0.5, q.getY() + 1, q.getZ() + 0.5, 40, 0.4, 0.6, 0.4, 0.06);
                 level.playSound(null, q, ModSounds.ITEM_BEACON.get(), SoundSource.BLOCKS, 1.5F, 1.0F);
                 Ambience.fx(level, FxPacket.Kind.LIGHT_RING, q, 6, 64);
                 tell(server, "Страж света держит Корень. Две минуты.", ChatFormatting.GOLD);
@@ -588,7 +589,7 @@ public final class NightEvents {
             if (someone) {
                 prog++;
                 RIFT_PROGRESS.set(i, prog);
-                level.sendParticles(ParticleTypes.END_ROD, r.getX() + 0.5, r.getY() + 1, r.getZ() + 0.5, 3, 0.3, 0.3, 0.3, 0.02);
+                level.sendParticles(ModParticles.LIGHT_MOTE.get(), r.getX() + 0.5, r.getY() + 1, r.getZ() + 0.5, 3, 0.3, 0.3, 0.3, 0.02);
                 if (prog % 8 == 0) {
                     double a = Math.atan2(r.getZ() - state.corePos.getZ(), r.getX() - state.corePos.getX());
                     FightBar.add("split" + i, "Разлом", spawnAt(level, state, ModEntities.WHISPERER.get(), a + (RANDOM.nextDouble() - 0.5) * 0.3, state.radius + 2), r);

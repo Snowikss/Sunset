@@ -1,5 +1,6 @@
 package com.snowikss.fadedworld.game;
 
+import com.snowikss.fadedworld.registry.ModParticles;
 import com.snowikss.fadedworld.network.FxPacket;
 import com.snowikss.fadedworld.registry.ModSounds;
 import com.snowikss.fadedworld.Config;
@@ -12,7 +13,6 @@ import com.snowikss.fadedworld.registry.ModEntities;
 import com.snowikss.fadedworld.registry.ModItems;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.chat.Component;
@@ -205,7 +205,7 @@ public final class Citadels {
         for (ServerPlayer o : level.players()) if (o.distanceToSqr(Vec3.atCenterOf(heart)) < 64 * 64) bar.addPlayer(o);
         playNear(level, heart, ModSounds.EVENT_SIEGE.get(), 1.0F, 0.95F);
         Ambience.fx(level, FxPacket.Kind.DARK_WAVE, heart, 24, 64);
-        level.sendParticles(ParticleTypes.END_ROD, heart.getX() + 0.5, heart.getY() + 1, heart.getZ() + 0.5, 80, 0.3, 3, 0.3, 0.05);
+        level.sendParticles(ModParticles.LIGHT_MOTE.get(), heart.getX() + 0.5, heart.getY() + 1, heart.getZ() + 0.5, 80, 0.3, 3, 0.3, 0.05);
         for (ServerPlayer o : server.getPlayerList().getPlayers()) Voices.sayTo(o, "darkness", "Вы пришли в мой дом со светом. Тогда держите его крепче.", 120);
         if (Config.DISCORD_IGNITION.get()) Discord.send("⚔ " + p.getGameProfile().getName() + " начал осаду Цитадели Тьмы.");
         return true;
@@ -307,7 +307,7 @@ public final class Citadels {
         cleanse(level, heart, 18);
         Ambience.all(server, ModSounds.EVENT_CITADEL_TAKEN.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
         Ambience.fx(level, FxPacket.Kind.LIGHT_WAVE, heart, 36, 128);
-        level.sendParticles(ParticleTypes.END_ROD, heart.getX() + 0.5, heart.getY() + 1, heart.getZ() + 0.5, 200, 2, 4, 2, 0.1);
+        level.sendParticles(ModParticles.LIGHT_MOTE.get(), heart.getX() + 0.5, heart.getY() + 1, heart.getZ() + 0.5, 200, 2, 4, 2, 0.1);
         Block.popResource(level, heart.above(), new ItemStack(ModItems.LIGHT_SHARD.get(), 6));
         Block.popResource(level, heart.above(), new ItemStack(ModItems.STAR_GLASS.get(), 1 + new Random().nextInt(2)));
         Block.popResource(level, heart.above(), Relics.randomRelic(new Random()));

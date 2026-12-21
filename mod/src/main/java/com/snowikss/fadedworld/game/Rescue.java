@@ -1,5 +1,6 @@
 package com.snowikss.fadedworld.game;
 
+import com.snowikss.fadedworld.registry.ModParticles;
 import com.snowikss.fadedworld.network.FxPacket;
 import com.snowikss.fadedworld.registry.ModSounds;
 import com.snowikss.fadedworld.data.PlayerRecord;
@@ -149,7 +150,7 @@ public final class Rescue {
         p.setHealth(8.0F);
         p.serverLevel().playSound(null, p.blockPosition(), ModSounds.PLAYER_RESCUE.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
         Ambience.fx(p.serverLevel(), FxPacket.Kind.LIGHT_RING, p.blockPosition(), 5, 48);
-        p.serverLevel().sendParticles(ParticleTypes.END_ROD, p.getX(), p.getY() + 1, p.getZ(), 40, 0.4, 0.8, 0.4, 0.05);
+        p.serverLevel().sendParticles(ModParticles.LIGHT_MOTE.get(), p.getX(), p.getY() + 1, p.getZ(), 40, 0.4, 0.8, 0.4, 0.05);
         DECAY.put(p.getUUID(), 10 * 60);
         p.displayClientMessage(Component.literal(helper.getGameProfile().getName() + " вытащил(а) тебя из Тьмы.").withStyle(ChatFormatting.GOLD), false);
         helper.displayClientMessage(Component.literal("Ты поднял(а) " + p.getGameProfile().getName() + ".").withStyle(ChatFormatting.GOLD), true);

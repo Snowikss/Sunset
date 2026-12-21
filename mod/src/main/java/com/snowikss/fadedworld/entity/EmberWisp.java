@@ -1,5 +1,6 @@
 package com.snowikss.fadedworld.entity;
 
+import com.snowikss.fadedworld.registry.ModParticles;
 import com.snowikss.fadedworld.registry.ModSounds;
 import com.snowikss.fadedworld.game.Companions;
 import net.minecraft.core.BlockPos;
@@ -79,7 +80,7 @@ public class EmberWisp extends PathfinderMob {
                         getX() + (random.nextDouble() - 0.5) * 0.15, getY() + 0.15 + (random.nextDouble() - 0.5) * 0.15, getZ() + (random.nextDouble() - 0.5) * 0.15, 0, 0.004, 0);
             }
             if (lvl >= 2 && random.nextInt(6) == 0) {
-                level().addParticle(ParticleTypes.END_ROD, getX(), getY() + 0.15, getZ(), (random.nextDouble() - 0.5) * 0.02, 0.01, (random.nextDouble() - 0.5) * 0.02);
+                level().addParticle(ModParticles.LIGHT_MOTE.get(), getX(), getY() + 0.15, getZ(), (random.nextDouble() - 0.5) * 0.02, 0.01, (random.nextDouble() - 0.5) * 0.02);
             }
             if (lvl >= 4 && random.nextInt(4) == 0) {
                 level().addParticle(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 0.15, getZ(), 0, 0, 0);

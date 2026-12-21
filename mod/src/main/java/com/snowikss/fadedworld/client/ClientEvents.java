@@ -172,10 +172,10 @@ public final class ClientEvents {
             if (!ClientState.hasCore) return;
             double edge = WorldRenderer.edgeDistance();
             if (edge < 8) {
-                float far = (float) Math.max(6, 16 + edge * 6);
+                float far = (float) Math.max(22, 40 + edge * 6);
                 if (far < e.getFarPlaneDistance()) {
                     e.setFarPlaneDistance(far);
-                    e.setNearPlaneDistance(Math.min(e.getNearPlaneDistance(), far * 0.2F));
+                    e.setNearPlaneDistance(Math.min(e.getNearPlaneDistance(), far * 0.1F));
                     e.setCanceled(true);
                 }
             }
@@ -187,9 +187,9 @@ public final class ClientEvents {
             double edge = WorldRenderer.edgeDistance();
             if (edge < 8) {
                 float k = (float) Math.max(0, Math.min(1, (edge + 2) / 10));
-                e.setRed(e.getRed() * k + 0.045F * (1 - k));
-                e.setGreen(e.getGreen() * k + 0.028F * (1 - k));
-                e.setBlue(e.getBlue() * k + 0.085F * (1 - k));
+                e.setRed(e.getRed() * k + 0.080F * (1 - k));
+                e.setGreen(e.getGreen() * k + 0.052F * (1 - k));
+                e.setBlue(e.getBlue() * k + 0.145F * (1 - k));
             } else {
                 // Inside the light mornings and evenings are warmer than they should be.
                 Minecraft mc = Minecraft.getInstance();

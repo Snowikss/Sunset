@@ -1,5 +1,6 @@
 package com.snowikss.fadedworld.game;
 
+import com.snowikss.fadedworld.registry.ModParticles;
 import com.snowikss.fadedworld.network.FxPacket;
 import com.snowikss.fadedworld.registry.ModSounds;
 import com.snowikss.fadedworld.data.WorldState;
@@ -78,7 +79,7 @@ public class EmberForgeBlock extends Block {
                 Block.popResource(level, pos.above(), new ItemStack(ModItems.CORE_KEY.get()));
                 level.playSound(null, pos, ModSounds.BUILD_FORGE_DONE.get(), SoundSource.BLOCKS, 1.2F, 0.9F);
                 Ambience.fx(sl, FxPacket.Kind.LIGHT_RING, pos, 5, 32);
-                sl.sendParticles(ParticleTypes.END_ROD, pos.getX() + 0.5, pos.getY() + 1.2, pos.getZ() + 0.5, 40, 0.3, 0.4, 0.3, 0.05);
+                sl.sendParticles(ModParticles.LIGHT_MOTE.get(), pos.getX() + 0.5, pos.getY() + 1.2, pos.getZ() + 0.5, 40, 0.3, 0.4, 0.3, 0.05);
                 sp.displayClientMessage(Component.literal("Ключ Ядра выкован.").withStyle(ChatFormatting.LIGHT_PURPLE), true);
                 state.addJournal(sp.getGameProfile().getName() + " выковал Ключ Ядра.");
             } else {
@@ -113,7 +114,7 @@ public class EmberForgeBlock extends Block {
         take(p, ModItems.DARK_SHARD.get(), dark);
         Relics.setLevel(relic, lvl + 1);
         level.playSound(null, pos, ModSounds.BUILD_FORGE_DONE.get(), SoundSource.BLOCKS, 1.0F, 1.1F);
-        level.sendParticles(ParticleTypes.END_ROD, pos.getX() + 0.5, pos.getY() + 1.2, pos.getZ() + 0.5, 20, 0.2, 0.3, 0.2, 0.03);
+        level.sendParticles(ModParticles.LIGHT_MOTE.get(), pos.getX() + 0.5, pos.getY() + 1.2, pos.getZ() + 0.5, 20, 0.2, 0.3, 0.2, 0.03);
         p.displayClientMessage(Component.literal("Реликвия стала сильнее: уровень " + (lvl + 1) + ".").withStyle(ChatFormatting.GOLD), true);
     }
 

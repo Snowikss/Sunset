@@ -77,7 +77,7 @@ public final class EventBlocks {
 
         @Override
         public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource r) {
-            if (r.nextInt(2) == 0) level.addParticle(ParticleTypes.END_ROD, pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5, 0, 0.03, 0);
+            if (r.nextInt(2) == 0) level.addParticle(ModParticles.LIGHT_MOTE.get(), pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5, 0, 0.03, 0);
         }
     }
 

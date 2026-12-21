@@ -1,5 +1,6 @@
 package com.snowikss.fadedworld.game;
 
+import com.snowikss.fadedworld.registry.ModParticles;
 import com.snowikss.fadedworld.network.FxPacket;
 import com.snowikss.fadedworld.registry.ModSounds;
 import com.snowikss.fadedworld.FadedWorld;
@@ -7,7 +8,6 @@ import com.snowikss.fadedworld.data.WorldState;
 import com.snowikss.fadedworld.registry.ModItems;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -78,7 +78,7 @@ public final class CoreRecipes {
             out.setDeltaMovement(0, 0.25, 0);
             out.setGlowingTag(true);
             level.addFreshEntity(out);
-            level.sendParticles(ParticleTypes.END_ROD, c.getX() + 0.5, c.getY() + 1.2, c.getZ() + 0.5, 60, 0.6, 0.8, 0.6, 0.08);
+            level.sendParticles(ModParticles.LIGHT_MOTE.get(), c.getX() + 0.5, c.getY() + 1.2, c.getZ() + 0.5, 60, 0.6, 0.8, 0.6, 0.08);
             level.playSound(null, c, ModSounds.MACHINE_ASSEMBLE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
             Ambience.fx(level, FxPacket.Kind.LIGHT_RING, c, 6, 48);
             for (ServerPlayer p : level.players()) {

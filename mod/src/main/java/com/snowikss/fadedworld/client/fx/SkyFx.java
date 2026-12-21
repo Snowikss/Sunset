@@ -81,7 +81,7 @@ public final class SkyFx {
     private static void domeVertex(BufferBuilder b, Matrix4f m, float a, float p, float time) {
         float up = Mth.clamp(p / Mth.HALF_PI, 0, 1);
         float swirl = 0.5F + 0.5F * Mth.sin(a * 3 + time * 0.006F + up * 5) * Mth.sin(a * 5 - time * 0.004F);
-        float red = 0.030F + 0.035F * swirl * (1 - up), green = 0.018F + 0.012F * swirl, blue = 0.055F + 0.070F * swirl * (1 - up * 0.6F);
+        float red = 0.055F + 0.085F * swirl * (1 - up), green = 0.035F + 0.030F * swirl, blue = 0.100F + 0.150F * swirl * (1 - up * 0.6F);
         b.vertex(m, Mth.cos(a) * Mth.cos(p) * 60, Mth.sin(p) * 60, Mth.sin(a) * Mth.cos(p) * 60).color(red, green, blue, dome * 0.94F).endVertex();
     }
 
@@ -221,39 +221,83 @@ public final class SkyFx {
         BufferUploader.drawWithShader(b.end());
     }
 
+    /** Soft blades of light: bright along the middle, nothing at the edges. */
     private static void rays(Matrix4f m, Vec3 c, Vector3f l, Vector3f u, float size, float a, float time) {
         BufferBuilder b = Tesselator.getInstance().getBuilder();
         b.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
-        for (int i = 0; i < 11; i++) {
-            float ang = i * Mth.TWO_PI / 11 + time * (i % 2 == 0 ? 0.0035F : -0.0026F);
-            float len = size * (0.65F + 0.35F * Mth.sin(time * 0.03F + i * 2.1F)), w = 0.05F + 0.03F * (i % 3);
-            b.vertex(m, (float) c.x, (float) c.y, (float) c.z).color(1F, 0.86F, 0.55F, a).endVertex();
-            corner(b, m, c, l, u, Mth.cos(ang - w) * len, Mth.sin(ang - w) * len);
-            corner(b, m, c, l, u, Mth.cos(ang + w) * len, Mth.sin(ang + w) * len);
+        for (int i = 0; i < 13; i++) {
+            float ang = i * Mth.TWO_PI / 13 + time * (i % 2 == 0 ? 0.0035F : -0.0026F);
+            float len = size * (0.6F + 0.4F * Mth.sin(time * 0.03F + i * 2.1F)), w = 0.07F + 0.04F * (i % 3), mid = len * 0.55F;
+            for (int side = -1; side <= 1; side += 2) {
+                b.vertex(m, (float) c.x, (float) c.y, (float) c.z).color(1F, 0.86F, 0.55F, a).endVertex();
+                corner(b, m, c, l, u, Mth.cos(ang) * mid, Mth.sin(ang) * mid, a * 0.45F);
+                corner(b, m, c, l, u, Mth.cos(ang + side * w) * mid, Mth.sin(ang + side * w) * mid, 0);
+                corner(b, m, c, l, u, Mth.cos(ang) * mid, Mth.sin(ang) * mid, a * 0.45F);
+                corner(b, m, c, l, u, Mth.cos(ang) * len, Mth.sin(ang) * len, 0);
+                corner(b, m, c, l, u, Mth.cos(ang + side * w) * mid, Mth.sin(ang + side * w) * mid, 0);
+            }
         }
         BufferUploader.drawWithShader(b.end());
     }
 
     private static void corner(BufferBuilder b, Matrix4f m, Vec3 c, Vector3f l, Vector3f u, float x, float y) {
-        b.vertex(m, (float) c.x + l.x * x + u.x * y, (float) c.y + l.y * x + u.y * y, (float) c.z + l.z * x + u.z * y).color(1F, 0.55F, 0.2F, 0F).endVertex();
+        corner(b, m, c, l, u, x, y, 0);
     }
 
-    /** The column of light during an ignition: two turning shells that fade with height. */
+    private static void corner(BufferBuilder b, Matrix4f m, Vec3 c, Vector3f l, Vector3f u, float x, float y, float a) {
+        b.vertex(m, (float) c.x + l.x * x + u.x * y, (float) c.y + l.y * x + u.y * y, (float) c.z + l.z * x + u.z * y).color(1F, 0.62F, 0.28F, a).endVertex();
+    }
+
+    private static final float[][] BEAM = {   // half width, red, green, blue, strength
+            {1.50F, 1F, 0.45F, 0.15F, 0.16F}, {0.62F, 1F, 0.68F, 0.30F, 0.30F}, {0.20F, 1F, 0.94F, 0.75F, 0.55F}};
+
+    /** The column of light during an ignition: soft layers turned to the camera and threads of light climbing around them. */
     private static void beam(Matrix4f m, Vec3 c, float size, float time) {
+        float len = Math.max(0.01F, Mth.sqrt((float) (c.x * c.x + c.z * c.z)));
+        float sx = (float) -c.z / len, sz = (float) c.x / len;
+        float height = 80;
+        int seg = 20;
         BufferBuilder b = Tesselator.getInstance().getBuilder();
         b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-        for (int s = 0; s < 2; s++) {
-            float r = size * (s == 0 ? 0.35F : 0.75F), al = s == 0 ? 0.5F : 0.2F, h = 70;
-            for (int i = 0; i < 8; i++) {
-                float a0 = i * Mth.TWO_PI / 8 + time * 0.02F * (s == 0 ? 1 : -1), a1 = a0 + Mth.TWO_PI / 8;
-                float x0 = (float) c.x + Mth.cos(a0) * r, z0 = (float) c.z + Mth.sin(a0) * r, x1 = (float) c.x + Mth.cos(a1) * r, z1 = (float) c.z + Mth.sin(a1) * r;
-                b.vertex(m, x0, (float) c.y, z0).color(1F, 0.82F, 0.45F, al).endVertex();
-                b.vertex(m, x1, (float) c.y, z1).color(1F, 0.82F, 0.45F, al).endVertex();
-                b.vertex(m, x1, (float) c.y + h, z1).color(1F, 0.6F, 0.25F, 0F).endVertex();
-                b.vertex(m, x0, (float) c.y + h, z0).color(1F, 0.6F, 0.25F, 0F).endVertex();
+        for (float[] k : BEAM) {
+            for (int i = 0; i < seg; i++) {
+                float t0 = i / (float) seg, t1 = (i + 1) / (float) seg;
+                float a0 = k[4] * fade(t0, time), a1 = k[4] * fade(t1, time);
+                float w0 = size * k[0] * (1 - 0.55F * t0), w1 = size * k[0] * (1 - 0.55F * t1);
+                float y0 = (float) c.y + t0 * height, y1 = (float) c.y + t1 * height;
+                for (int side = -1; side <= 1; side += 2) {
+                    b.vertex(m, (float) c.x, y0, (float) c.z).color(k[1], k[2], k[3], a0).endVertex();
+                    b.vertex(m, (float) c.x + sx * w0 * side, y0, (float) c.z + sz * w0 * side).color(k[1], k[2], k[3], 0F).endVertex();
+                    b.vertex(m, (float) c.x + sx * w1 * side, y1, (float) c.z + sz * w1 * side).color(k[1], k[2], k[3], 0F).endVertex();
+                    b.vertex(m, (float) c.x, y1, (float) c.z).color(k[1], k[2], k[3], a1).endVertex();
+                }
+            }
+        }
+        for (int s = 0; s < 4; s++) {
+            float px = 0, py = 0, pz = 0, pa = 0;
+            for (int i = 0; i <= 60; i++) {
+                float t = i / 60F, y = t * 26;
+                float turn = y * 0.55F - time * 0.07F + s * Mth.HALF_PI, r = size * (1.25F - 0.7F * t);
+                float x = (float) c.x + Mth.cos(turn) * r, z = (float) c.z + Mth.sin(turn) * r;
+                float a = 0.7F * (1 - t) * Mth.clamp(0.5F + 0.5F * Mth.sin(y * 0.8F - time * 0.16F + s * 1.7F), 0.1F, 1);
+                if (i > 0) {
+                    float w = 0.035F * size;
+                    b.vertex(m, px - sx * w, py, pz - sz * w).color(1F, 0.86F, 0.55F, pa).endVertex();
+                    b.vertex(m, px + sx * w, py, pz + sz * w).color(1F, 0.86F, 0.55F, pa).endVertex();
+                    b.vertex(m, x + sx * w, (float) c.y + y, z + sz * w).color(1F, 0.86F, 0.55F, a).endVertex();
+                    b.vertex(m, x - sx * w, (float) c.y + y, z - sz * w).color(1F, 0.86F, 0.55F, a).endVertex();
+                }
+                px = x;
+                py = (float) c.y + y;
+                pz = z;
+                pa = a;
             }
         }
         BufferUploader.drawWithShader(b.end());
+    }
+
+    private static float fade(float t, float time) {
+        return (1 - t) * (1 - t) * (0.88F + 0.12F * Mth.sin(t * 40 - time * 0.25F));
     }
 
     private static void wave(Matrix4f m, ScreenFx.Wave w, Vec3 cp, float pt) {

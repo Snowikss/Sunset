@@ -1,5 +1,6 @@
 package com.snowikss.fadedworld.game;
 
+import com.snowikss.fadedworld.registry.ModParticles;
 import com.snowikss.fadedworld.network.FxPacket;
 import com.snowikss.fadedworld.registry.ModSounds;
 import com.snowikss.fadedworld.Config;
@@ -197,7 +198,7 @@ public final class CoreKeys {
         state.setDirty();
         ServerLevel level = server.overworld();
         BlockPos c = state.corePos;
-        level.sendParticles(ParticleTypes.END_ROD, c.getX() + 0.5, c.getY() + 1, c.getZ() + 0.5, 120, 0.4, 2.5, 0.4, 0.15);
+        level.sendParticles(ModParticles.LIGHT_MOTE.get(), c.getX() + 0.5, c.getY() + 1, c.getZ() + 0.5, 120, 0.4, 2.5, 0.4, 0.15);
         level.sendParticles(ParticleTypes.FLASH, c.getX() + 0.5, c.getY() + 1, c.getZ() + 0.5, 1, 0, 0, 0, 0);
         level.playSound(null, c, ModSounds.CORE_KEY.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         Ambience.fx(level, FxPacket.Kind.LIGHT_WAVE, c, 30, 0);
