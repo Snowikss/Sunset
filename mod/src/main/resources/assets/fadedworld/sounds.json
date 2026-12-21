@@ -1,55 +1,296 @@
 {
-  "voice.narrator": {
-    "category": "voice",
+  "core.loop": {
+    "category": "block",
     "sounds": [
       {
-        "name": "minecraft:block/amethyst/resonate1",
-        "volume": 0.4,
-        "pitch": 0.6
-      }
-    ]
-  },
-  "voice.core": {
-    "category": "voice",
-    "sounds": [
-      {
-        "name": "minecraft:block/beacon/ambient",
-        "volume": 0.6,
-        "pitch": 0.5
-      }
-    ]
-  },
-  "voice.darkness": {
-    "category": "voice",
-    "sounds": [
-      {
-        "name": "minecraft:ambient/soul_sand_valley/mood1",
-        "volume": 0.8
-      },
-      {
-        "name": "minecraft:ambient/soul_sand_valley/mood3",
-        "volume": 0.8
+        "name": "fadedworld:core/loop",
+        "attenuation_distance": 26
       }
     ]
   },
   "core.hum": {
     "category": "block",
+    "subtitle": "subtitles.fadedworld.core",
     "sounds": [
       {
-        "name": "minecraft:block/beacon/ambient",
-        "pitch": 0.5
+        "name": "fadedworld:core/hum"
       }
     ]
   },
   "core.ignite": {
     "category": "block",
+    "subtitle": "subtitles.fadedworld.ignite",
     "sounds": [
       {
-        "name": "minecraft:block/beacon/activate",
-        "pitch": 0.6
+        "name": "fadedworld:core/ignite",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "core.ignite_done": {
+    "category": "block",
+    "subtitle": "subtitles.fadedworld.ignite_done",
+    "sounds": [
+      {
+        "name": "fadedworld:core/ignite_done"
+      }
+    ]
+  },
+  "core.feed": {
+    "category": "block",
+    "subtitle": "subtitles.fadedworld.core",
+    "sounds": [
+      {
+        "name": "fadedworld:core/feed1"
       },
       {
-        "name": "minecraft:fire/ignite"
+        "name": "fadedworld:core/feed2"
+      },
+      {
+        "name": "fadedworld:core/feed3"
+      }
+    ]
+  },
+  "core.special": {
+    "category": "block",
+    "subtitle": "subtitles.fadedworld.core",
+    "sounds": [
+      {
+        "name": "fadedworld:core/special"
+      }
+    ]
+  },
+  "core.seal": {
+    "category": "block",
+    "subtitle": "subtitles.fadedworld.seal",
+    "sounds": [
+      {
+        "name": "fadedworld:core/seal",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "core.hurt": {
+    "category": "block",
+    "subtitle": "subtitles.fadedworld.core_hurt",
+    "sounds": [
+      {
+        "name": "fadedworld:core/hurt",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "core.key": {
+    "category": "block",
+    "subtitle": "subtitles.fadedworld.core_key",
+    "sounds": [
+      {
+        "name": "fadedworld:core/key",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "ambient.dark": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "fadedworld:ambient/dark",
+        "stream": true
+      }
+    ]
+  },
+  "ambient.dark_far": {
+    "category": "ambient",
+    "subtitle": "subtitles.fadedworld.far",
+    "sounds": [
+      {
+        "name": "fadedworld:ambient/dark_far1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "fadedworld:ambient/dark_far2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "fadedworld:ambient/dark_far3",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "fadedworld:ambient/dark_far4",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "fadedworld:ambient/dark_far5",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "fadedworld:ambient/dark_far6",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "wall.pulse": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "fadedworld:wall/pulse"
+      }
+    ]
+  },
+  "dark.spread": {
+    "category": "block",
+    "subtitle": "subtitles.fadedworld.spread",
+    "sounds": [
+      {
+        "name": "fadedworld:dark/spread1"
+      },
+      {
+        "name": "fadedworld:dark/spread2"
+      },
+      {
+        "name": "fadedworld:dark/spread3"
+      }
+    ]
+  },
+  "dark.burn": {
+    "category": "block",
+    "subtitle": "subtitles.fadedworld.burn",
+    "sounds": [
+      {
+        "name": "fadedworld:dark/burn1"
+      },
+      {
+        "name": "fadedworld:dark/burn2"
+      }
+    ]
+  },
+  "event.start": {
+    "category": "hostile",
+    "subtitle": "subtitles.fadedworld.event",
+    "sounds": [
+      {
+        "name": "fadedworld:event/start1"
+      },
+      {
+        "name": "fadedworld:event/start2"
+      }
+    ]
+  },
+  "event.siege": {
+    "category": "hostile",
+    "subtitle": "subtitles.fadedworld.horn",
+    "sounds": [
+      {
+        "name": "fadedworld:event/siege"
+      }
+    ]
+  },
+  "event.split": {
+    "category": "hostile",
+    "subtitle": "subtitles.fadedworld.crack",
+    "sounds": [
+      {
+        "name": "fadedworld:event/split"
+      }
+    ]
+  },
+  "event.rift_close": {
+    "category": "block",
+    "subtitle": "subtitles.fadedworld.rift_close",
+    "sounds": [
+      {
+        "name": "fadedworld:event/rift_close",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "event.won": {
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "fadedworld:event/won"
+      }
+    ]
+  },
+  "event.lost": {
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "fadedworld:event/lost"
+      }
+    ]
+  },
+  "event.citadel_taken": {
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "fadedworld:event/citadel_taken"
+      }
+    ]
+  },
+  "root.creep": {
+    "category": "hostile",
+    "subtitle": "subtitles.fadedworld.root",
+    "sounds": [
+      {
+        "name": "fadedworld:root/creep1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "fadedworld:root/creep2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "fadedworld:root/creep3",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "root.cut": {
+    "category": "hostile",
+    "subtitle": "subtitles.fadedworld.root_cut",
+    "sounds": [
+      {
+        "name": "fadedworld:root/cut",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "root.heart": {
+    "category": "hostile",
+    "subtitle": "subtitles.fadedworld.heart",
+    "sounds": [
+      {
+        "name": "fadedworld:root/heart",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "ambush.crack": {
+    "category": "hostile",
+    "subtitle": "subtitles.fadedworld.ambush",
+    "sounds": [
+      {
+        "name": "fadedworld:ambush/crack1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "fadedworld:ambush/crack2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "fadedworld:ambush/crack3",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "ambush.burst": {
+    "category": "hostile",
+    "subtitle": "subtitles.fadedworld.ambush_burst",
+    "sounds": [
+      {
+        "name": "fadedworld:ambush/burst",
+        "attenuation_distance": 32
       }
     ]
   },
@@ -58,16 +299,28 @@
     "subtitle": "subtitles.fadedworld.whisper",
     "sounds": [
       {
-        "name": "minecraft:ambient/cave/cave3",
-        "volume": 0.7
+        "name": "fadedworld:entity/whisperer/whisper1"
       },
       {
-        "name": "minecraft:ambient/cave/cave7",
-        "volume": 0.7
+        "name": "fadedworld:entity/whisperer/whisper2"
       },
       {
-        "name": "minecraft:ambient/cave/cave13",
-        "volume": 0.7
+        "name": "fadedworld:entity/whisperer/whisper3"
+      },
+      {
+        "name": "fadedworld:entity/whisperer/whisper4"
+      }
+    ]
+  },
+  "entity.whisperer.vanish": {
+    "category": "hostile",
+    "subtitle": "subtitles.fadedworld.vanish",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/whisperer/vanish1"
+      },
+      {
+        "name": "fadedworld:entity/whisperer/vanish2"
       }
     ]
   },
@@ -76,19 +329,20 @@
     "subtitle": "subtitles.fadedworld.weep",
     "sounds": [
       {
-        "name": "minecraft:mob/ghast/moan1",
-        "volume": 0.6,
-        "pitch": 1.4
+        "name": "fadedworld:entity/weeper/weep1",
+        "attenuation_distance": 24
       },
       {
-        "name": "minecraft:mob/ghast/moan4",
-        "volume": 0.6,
-        "pitch": 1.4
+        "name": "fadedworld:entity/weeper/weep2",
+        "attenuation_distance": 24
       },
       {
-        "name": "minecraft:mob/ghast/moan6",
-        "volume": 0.6,
-        "pitch": 1.4
+        "name": "fadedworld:entity/weeper/weep3",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "fadedworld:entity/weeper/weep4",
+        "attenuation_distance": 24
       }
     ]
   },
@@ -97,21 +351,466 @@
     "subtitle": "subtitles.fadedworld.lunge",
     "sounds": [
       {
-        "name": "minecraft:mob/warden/step1",
-        "pitch": 1.4
+        "name": "fadedworld:entity/weeper/lunge1"
       },
       {
-        "name": "minecraft:mob/warden/step3",
-        "pitch": 1.4
+        "name": "fadedworld:entity/weeper/lunge2"
+      },
+      {
+        "name": "fadedworld:entity/weeper/lunge3"
       }
     ]
   },
-  "wall.pulse": {
-    "category": "ambient",
+  "entity.weeper.hurt": {
+    "category": "hostile",
+    "subtitle": "subtitles.fadedworld.weeper_hurt",
     "sounds": [
       {
-        "name": "minecraft:mob/warden/heartbeat1",
-        "volume": 0.8
+        "name": "fadedworld:entity/weeper/hurt1"
+      },
+      {
+        "name": "fadedworld:entity/weeper/hurt2"
+      }
+    ]
+  },
+  "entity.weeper.death": {
+    "category": "hostile",
+    "subtitle": "subtitles.fadedworld.weeper_death",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/weeper/death"
+      }
+    ]
+  },
+  "entity.weeper.freeze": {
+    "category": "hostile",
+    "subtitle": "subtitles.fadedworld.weeper_freeze",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/weeper/freeze"
+      }
+    ]
+  },
+  "build.hearth": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "fadedworld:build/hearth1",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "fadedworld:build/hearth2",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "fadedworld:build/hearth3",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "build.forge_strike": {
+    "category": "block",
+    "subtitle": "subtitles.fadedworld.forge",
+    "sounds": [
+      {
+        "name": "fadedworld:build/forge_strike1"
+      },
+      {
+        "name": "fadedworld:build/forge_strike2"
+      },
+      {
+        "name": "fadedworld:build/forge_strike3"
+      }
+    ]
+  },
+  "build.forge_done": {
+    "category": "block",
+    "subtitle": "subtitles.fadedworld.forge",
+    "sounds": [
+      {
+        "name": "fadedworld:build/forge_done"
+      }
+    ]
+  },
+  "build.cleanse": {
+    "category": "block",
+    "subtitle": "subtitles.fadedworld.cleanse",
+    "sounds": [
+      {
+        "name": "fadedworld:build/cleanse"
+      }
+    ]
+  },
+  "build.tower_bell": {
+    "category": "block",
+    "subtitle": "subtitles.fadedworld.bell",
+    "sounds": [
+      {
+        "name": "fadedworld:build/tower_bell",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "build.observatory": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "fadedworld:build/observatory"
+      }
+    ]
+  },
+  "build.trap": {
+    "category": "block",
+    "subtitle": "subtitles.fadedworld.trap",
+    "sounds": [
+      {
+        "name": "fadedworld:build/trap"
+      }
+    ]
+  },
+  "build.trap_take": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "fadedworld:build/trap_take"
+      }
+    ]
+  },
+  "machine.light": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "fadedworld:machine/light",
+        "attenuation_distance": 10
+      }
+    ]
+  },
+  "machine.shadow": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "fadedworld:machine/shadow",
+        "attenuation_distance": 10
+      }
+    ]
+  },
+  "machine.dusk": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "fadedworld:machine/dusk",
+        "attenuation_distance": 10
+      }
+    ]
+  },
+  "machine.star": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "fadedworld:machine/star",
+        "attenuation_distance": 10
+      }
+    ]
+  },
+  "machine.echo": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "fadedworld:machine/echo",
+        "attenuation_distance": 10
+      }
+    ]
+  },
+  "machine.assemble": {
+    "category": "block",
+    "subtitle": "subtitles.fadedworld.assemble",
+    "sounds": [
+      {
+        "name": "fadedworld:machine/assemble",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "item.beam": {
+    "category": "player",
+    "subtitle": "subtitles.fadedworld.beam",
+    "sounds": [
+      {
+        "name": "fadedworld:item/beam"
+      }
+    ]
+  },
+  "item.flash": {
+    "category": "player",
+    "subtitle": "subtitles.fadedworld.flash",
+    "sounds": [
+      {
+        "name": "fadedworld:item/flash",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "item.recharge": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "fadedworld:item/recharge"
+      }
+    ]
+  },
+  "item.beacon": {
+    "category": "block",
+    "subtitle": "subtitles.fadedworld.beacon",
+    "sounds": [
+      {
+        "name": "fadedworld:item/beacon"
+      }
+    ]
+  },
+  "item.relic": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "fadedworld:item/relic"
+      }
+    ]
+  },
+  "player.heartbeat": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "fadedworld:player/heartbeat"
+      }
+    ]
+  },
+  "player.fall": {
+    "category": "player",
+    "subtitle": "subtitles.fadedworld.fall",
+    "sounds": [
+      {
+        "name": "fadedworld:player/fall",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "player.rescue": {
+    "category": "player",
+    "subtitle": "subtitles.fadedworld.rescue",
+    "sounds": [
+      {
+        "name": "fadedworld:player/rescue",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "ui.rays_loop": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "fadedworld:ui/rays_loop",
+        "stream": true
+      }
+    ]
+  },
+  "ui.rays_open": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "fadedworld:ui/rays_open"
+      }
+    ]
+  },
+  "ui.rays_hover": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "fadedworld:ui/rays_hover"
+      }
+    ]
+  },
+  "ui.rays_unlock": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "fadedworld:ui/rays_unlock1"
+      },
+      {
+        "name": "fadedworld:ui/rays_unlock2"
+      },
+      {
+        "name": "fadedworld:ui/rays_unlock3"
+      }
+    ]
+  },
+  "ui.rays_keystone": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "fadedworld:ui/rays_keystone"
+      }
+    ]
+  },
+  "ui.rays_denied": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "fadedworld:ui/rays_denied"
+      }
+    ]
+  },
+  "ui.page": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "fadedworld:ui/page1"
+      },
+      {
+        "name": "fadedworld:ui/page2"
+      }
+    ]
+  },
+  "entity.wisp.chirp": {
+    "category": "neutral",
+    "subtitle": "subtitles.fadedworld.chirp",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/wisp/chirp1",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "fadedworld:entity/wisp/chirp2",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "fadedworld:entity/wisp/chirp3",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "fadedworld:entity/wisp/chirp4",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "entity.wisp.grow": {
+    "category": "neutral",
+    "subtitle": "subtitles.fadedworld.chirp",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/wisp/grow"
+      }
+    ]
+  },
+  "entity.echo.break": {
+    "category": "neutral",
+    "subtitle": "subtitles.fadedworld.echo_break",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/echo/break"
+      }
+    ]
+  },
+  "voice.narrator": {
+    "category": "voice",
+    "sounds": [
+      {
+        "name": "fadedworld:voice/narrator1"
+      },
+      {
+        "name": "fadedworld:voice/narrator2"
+      },
+      {
+        "name": "fadedworld:voice/narrator3"
+      }
+    ]
+  },
+  "voice.core": {
+    "category": "voice",
+    "sounds": [
+      {
+        "name": "fadedworld:voice/core1"
+      },
+      {
+        "name": "fadedworld:voice/core2"
+      },
+      {
+        "name": "fadedworld:voice/core3"
+      }
+    ]
+  },
+  "voice.darkness": {
+    "category": "voice",
+    "sounds": [
+      {
+        "name": "fadedworld:voice/darkness1"
+      },
+      {
+        "name": "fadedworld:voice/darkness2"
+      },
+      {
+        "name": "fadedworld:voice/darkness3"
+      }
+    ]
+  },
+  "music.warm_circle": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "fadedworld:music/warm_circle",
+        "stream": true
+      }
+    ]
+  },
+  "music.ember_night": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "fadedworld:music/ember_night",
+        "stream": true
+      }
+    ]
+  },
+  "music.beyond_wall": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "fadedworld:music/beyond_wall",
+        "stream": true
+      }
+    ]
+  },
+  "music.awakening": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "fadedworld:music/awakening",
+        "stream": true
+      }
+    ]
+  },
+  "music.rekindling": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "fadedworld:music/rekindling",
+        "stream": true
+      }
+    ]
+  },
+  "music.siege": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "fadedworld:music/siege",
+        "stream": true
+      }
+    ]
+  },
+  "music.creeping": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "fadedworld:music/creeping",
+        "stream": true
       }
     ]
   }

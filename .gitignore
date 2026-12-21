@@ -10,3 +10,4 @@ eclipse/
 *.iws
 dist/
 serverpack/work/
+__pycache__/

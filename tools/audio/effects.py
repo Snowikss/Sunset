@@ -1,0 +1,779 @@
+"""All sound effects. Every function returns samples: mono for sounds placed in the world, stereo for the rest."""
+from synth import *
+
+
+def _wet(x, size=1.2, wet=.25, bright=5000):
+    return mono(reverb(x, size, wet, bright))
+
+
+# ---------------------------------------------------------------- Core
+
+def core_loop():
+    """The living hum of the Core: warm fifths, slow breathing, embers. Seamless."""
+    dur = 14.0
+    t = tl(dur)
+    x = np.zeros(len(t))
+    for f, g in ((73.4, .8), (110, .55), (146.8, .4), (220, .2), (293.7, .12), (440, .05)):
+        x += g * np.sin(2 * np.pi * f * t + .6 * np.sin(2 * np.pi * t / 7)) * (1 + .25 * np.sin(2 * np.pi * t * (1 / 3.5) + f))
+    x = x * .4 + bp(noise(dur), 120, 700) * .06 + crackle(dur, 7) * .5
+    return finish(crossfade_loop(x, 2.0), .6)
+
+
+def core_hum():
+    x = sum(g * sine(f, 2.6) for f, g in ((73.4, 1), (110, .7), (146.8, .5), (220, .25))) * env(2.6, .5, 1.6)
+    return finish(_wet(x + bp(noise(2.6), 200, 900) * .1 * env(2.6, .6, 1.2), 1.6, .3), .7)
+
+
+def core_ignite():
+    d = 5.0
+    t = tl(d)
+    whoosh = varfilter_noise(d, points(d, [(0, 120), (1.4, 1900), (2.2, 900), (d, 200)]), 1.3) * points(d, [(0, 0), (1.35, 1), (1.6, .7), (d, 0)])
+    x = whoosh * .5 + np.concatenate([np.zeros(n_of(1.4)), drum(120, 34, d - 1.4, 1, .5)]) * 1.0
+    x += crackle(d, 45) * points(d, [(0, 0), (1.4, 1), (d, .05)]) * .9
+    for n in ('D3', 'A3', 'D4', 'F#4'):
+        x[n_of(1.4):] += mono(choir(n, 2.0, .5, 'oa', a=.3, r=1.6))[:len(t) - n_of(1.4)] * .4
+    return finish(_wet(x, 2.4, .3), .9)
+
+
+def core_ignite_done():
+    """The light goes outward. Heard by everyone."""
+    d = 10.0
+    m = Mix(d)
+    m.add(drum(140, 28, 3.5, 1, .6), 0, 1.0)
+    sweep = varfilter_noise(2.8, points(2.8, [(0, 2600), (2.8, 180)]), .9) * points(2.8, [(0, 0), (.04, 1), (2.8, 0)])
+    m.add(sweep, 0, .28)
+    for n in ('D2', 'D3', 'A3', 'D4', 'F#4', 'A4'):
+        m.add(strings(n, 4.5, .6, a=.03, r=3, cutoff=2600), 0, .30)
+        if n != 'D2':
+            m.add(choir(n, 4.5, .6, 'oa', a=.1, r=3), .02, .34)
+    at = .5
+    for n, b in (('A5', .28), ('D6', .28), ('E6', .42), ('F#6', .2), ('A6', 1.2)):
+        m.add(bell(n, 4, .5), at, .3, .3)
+        at += b
+    return finish(reverb(m.buf, 3.6, .32)[:n_of(d)] * env(d, .003, 3)[:, None], .92)
+
+
+def core_feed(i):
+    seed(100 + i)
+    root = ('D5', 'E5', 'A5')[i]
+    x = np.zeros(n_of(1.3))
+    b = bell(root, 1.3, .7)
+    x[:len(b)] += b
+    f = varfilter_noise(.5, np.linspace(500, 2400, n_of(.5)), 1.5) * env(.5, .05, .35)
+    x[:len(f)] += f * .14
+    x += crackle(1.3, 25) * env(1.3, .01, 1.0) * .6
+    return finish(_wet(x, 1.2, .25), .7)
+
+
+def core_special():
+    x = Mix(2.6)
+    for i, n in enumerate(('D5', 'F#5', 'A5', 'D6', 'E6')):
+        x.add(bell(n, 2.0, .6), i * .07, .6)
+    x.add(crackle(1.5, 40) * env(1.5, .05, 1), 0, .6)
+    return finish(_wet(mono(x.buf), 1.8, .32), .8)
+
+
+def core_seal():
+    m = Mix(3.2)
+    m.add(drum(150, 45, 1.2, .9, .5), 0, .9)
+    for n in ('D3', 'A3', 'E4'):
+        m.add(choir(n, 1.0, .6, 'ao', a=.04, r=1.6), .02, .4)
+    m.add(bell('D5', 3, .6, 2.41), .03, .5)
+    return finish(_wet(mono(m.buf), 2.2, .3), .85)
+
+
+def core_hurt():
+    d = 3.0
+    f = points(d, [(0, 190), (.3, 150), (d, 62)])
+    x = voiced(f, 'aou', d, rough=.03) * env(d, .02, 2.0) * .5
+    x[:n_of(1.8)] += drum(90, 25, 1.8, 1, .6)
+    x += crackle(d, 60, decay=300) * env(d, .001, 2.4) * .9
+    return finish(_wet(np.tanh(x * 1.2), 2.4, .35, 2800), .9)
+
+
+def core_key():
+    m = Mix(5)
+    for i in range(3):
+        m.add(hp(drum(240 - 30 * i, 150, .3, .7, 1.2), 160), i * .22, .5)
+    for n in ('D3', 'A3', 'D4', 'G4'):
+        m.add(strings(n, 1.8, .6, a=.5, r=1.6, cutoff=2400), .6, .35)
+    for i, n in enumerate(('A5', 'D6', 'G6', 'A6')):
+        m.add(bell(n, 3, .5), .75 + i * .12, .4)
+    m.add(drum(110, 32, 2, 1, .2), .62, .8)
+    return finish(_wet(mono(m.buf), 2.8, .32), .88)
+
+
+# ---------------------------------------------------------------- Darkness
+
+def dark_loop():
+    """Air beyond the Wall. Stereo, seamless."""
+    seed(200)
+    d = 34.0
+    t = tl(d)
+    l = np.zeros((len(t), 2))
+    for ch in (0, 1):
+        x = bp(noise(d), 60, 200) * 1.3 + bp(noise(d), 180, 620) * (.45 + wander(d, .4, .35)) * 1.5
+        x += bp(noise(d), 1500, 3800) * np.clip(wander(d, .5, .5), 0, 1) * .12
+        l[:, ch] = x
+    l += (.5 * np.sin(2 * np.pi * 41 * t) + .7 * np.sin(2 * np.pi * 82 * t) + .6 * np.sin(2 * np.pi * 84.5 * t) + .4 * np.sin(2 * np.pi * 123.4 * t))[:, None] * .09
+    for _ in range(7):
+        w = whisper(int(rng.integers(5, 11)), 5, .85)
+        w = w * env(len(w) / SR, .4, .6)
+        i = rng.integers(0, len(t) - len(w))
+        l[i:i + len(w)] += pan(w, rng.uniform(-.9, .9)) * .09
+    return finish(crossfade_loop(l, 4.0), .55)
+
+
+def dark_far(i):
+    """Things that happen far away in the dark."""
+    seed(210 + i)
+    d = 4.0
+    if i == 0:      # a long wooden groan
+        x = varfilter_noise(d, points(d, [(0, 130), (1.5, 240), (d, 110)]) * (1 + .25 * np.sin(2 * np.pi * 13 * tl(d))), 26) * env(d, .8, 1.8)
+    elif i == 1:    # three knocks
+        x = np.zeros(n_of(d))
+        for k, at in enumerate((.1, .75, 1.4)):
+            h = lp(drum(170, 95, .5, .9, .8), 900)
+            x[n_of(at):n_of(at) + len(h)] += h * (1 - .15 * k)
+    elif i == 2:    # a voice calling, no words
+        x = voiced(points(d, [(0, 210), (.8, 262), (2, 233), (d, 170)]), 'aou', d, .004) * env(d, .7, 1.8)
+    elif i == 3:    # stones settling
+        x = lp(crackle(d, 9, 200, 2400, 160) * env(d, .1, 2.4), 1500)
+    elif i == 4:    # low horn-like breath
+        x = voiced(points(d, [(0, 55), (2, 62), (d, 49)]), 'uo', d, .008, .3) * env(d, 1.2, 1.8)
+    else:           # a child's bell, detuned
+        x = np.zeros(n_of(d))
+        for k, n in enumerate(('A4', 'D5', 'Eb5')):
+            b = bell(n, 2.2, .5, 2.76)
+            x[n_of(k * .7):n_of(k * .7) + len(b)] += b
+        x = lp(x, 1800)
+    return finish(_wet(x / np.max(np.abs(x)), 4.2, .75, 1900)[:n_of(6.5)] * env(6.5, .01, 2), .7)
+
+
+def wall_pulse():
+    x = np.zeros(n_of(1.7))
+    for at, g in ((0, 1), (.32, .7)):
+        h = np.tanh(drum(96, 46, 1.1, 1, .06) * 2.4)
+        x[n_of(at):n_of(at) + len(h)] += h[:len(x) - n_of(at)] * g
+    return finish(_wet(x, 1.4, .3, 1400), .85)
+
+
+def dark_spread(i):
+    seed(230 + i)
+    d = 1.1
+    x = varfilter_noise(d, points(d, [(0, 200), (.5, 700 + 200 * i), (d, 160)]) * (1 + .4 * np.sin(2 * np.pi * (17 + 5 * i) * tl(d))), 6) * env(d, .15, .6)
+    x = x / np.max(np.abs(x)) + crackle(d, 70, 300, 2600, 220) * env(d, .1, .6) * .9
+    return finish(_wet(x, .9, .22, 2600), .65)
+
+
+def dark_burn(i):
+    seed(240 + i)
+    d = 1.5
+    x = hp(noise(d), 1400) * np.exp(-tl(d) * 3.6) * .35 + crackle(d, 90) * np.exp(-tl(d) * 2.2)
+    x += voiced(points(d, [(0, 420 + 60 * i), (d, 130)]), 'ia', d, .05) * np.exp(-tl(d) * 4) * .35
+    return finish(_wet(x, .9, .2), .7)
+
+
+def dark_stinger(i):
+    """A night event begins."""
+    seed(250 + i)
+    m = Mix(6)
+    m.add(drum(75, 24, 4, 1, .25), .9, 1.0)
+    for n in (('D2', 'Eb3', 'A3', 'Bb3'), ('C#2', 'D3', 'G#3', 'A3'))[i]:
+        m.add(strings(n, 2.6, .6, a=.9, r=2.2, cutoff=1500, trem=9), 0, .35)
+        m.add(choir(n, 2.6, .6, 'uo', a=.9, r=2.2, vib=.012), 0, .4)
+    r = bell('D4', 1.1, .7, 1.41)[::-1]
+    m.add(r, 0, .4)
+    return finish(reverb(m.buf, 3.4, .4, 2600)[:n_of(7)] * env(7, .01, 2)[:, None], .88)
+
+
+# ---------------------------------------------------------------- creatures
+
+def whisperer_whisper(i):
+    seed(300 + i)
+    a, b = whisper(9 + i, 6.5, .95), whisper(8 + i, 5.5, .75)
+    n = max(len(a), len(b) + 3000)
+    x = np.zeros(n)
+    x[:len(a)] += a
+    x[3000:3000 + len(b)] += b * .7
+    return finish(_wet(x * env(n / SR, .05, .3), 1.8, .35, 4500), .7)
+
+
+def whisperer_vanish(i):
+    seed(310 + i)
+    w = whisper(4, 8, 1.1)
+    d = len(w) / SR
+    x = w[::-1] * points(d, [(0, 0), (d * .85, 1), (d, 0)])
+    s = varfilter_noise(d, np.linspace(300, 3200, len(w)), 2) * points(d, [(0, 0), (d * .9, 1), (d, 0)])
+    return finish(_wet(x + s / np.max(np.abs(s)) * .6, 1.4, .35), .7)
+
+
+def weeper_weep(i):
+    """Crying far off. Each take is one breath: sobs falling in pitch."""
+    seed(320 + i)
+    parts = []
+    base = (430, 390, 470, 350)[i]
+    for k in range(3 + i % 2):
+        d = rng.uniform(.42, .75) if k else 1.3
+        top = base * (1.12 - .07 * k)
+        f = points(d, [(0, top * .84), (d * .22, top), (d, top * .68)]) * (1 + .022 * np.sin(2 * np.pi * 6.3 * tl(d)))
+        parts.append(voiced(f, ('uae', 'ao', 'uo', 'ou')[k % 4], d, .012, .25) * env(d, .06, d * .55))
+        g = rng.uniform(.06, .16)
+        inh = bp(noise(g + .12), 1200, 4200) * env(g + .12, .08, .05) * .22
+        parts.append(inh)
+    x = np.concatenate(parts)
+    return finish(_wet(x, 2.6, .36, 3200), .75)
+
+
+def weeper_lunge(i):
+    seed(330 + i)
+    d = .9
+    x = np.zeros(n_of(d))
+    for k in range(4):     # joints
+        c = bp(noise(.05), 500, 3000) * np.exp(-tl(.05) * 90)
+        at = n_of(.02 + k * rng.uniform(.035, .06))
+        x[at:at + len(c)] += c * rng.uniform(.6, 1.2)
+    h = drum(120, 48, .6, .8, .7)
+    x[n_of(.2):n_of(.2) + len(h)] += h
+    x += varfilter_noise(d, points(d, [(0, 300), (.2, 1700), (d, 300)]), 2) * env(d, .1, .5) * .25
+    return finish(_wet(x, 1.0, .22, 3000), .85)
+
+
+def weeper_hurt(i):
+    seed(340 + i)
+    d = .8
+    f = points(d, [(0, 520), (.1, 760 - 90 * i), (d, 260)])
+    x = voiced(f, 'ea', d, .06, .4) * env(d, .01, .55)
+    return finish(_wet(np.tanh(x / np.max(np.abs(x)) * 2.2), 1.4, .3, 4000), .8)
+
+
+def weeper_death():
+    seed(345)
+    d = 3.0
+    f = points(d, [(0, 700), (.35, 560), (d, 95)]) * (1 + .03 * np.sin(2 * np.pi * 7 * tl(d)))
+    x = voiced(f, 'eaou', d, .04, .5) * env(d, .01, 1.8)
+    x = np.tanh(x / np.max(np.abs(x)) * 1.8)
+    s = hp(noise(d), 2500) * points(d, [(0, 0), (1.2, .25), (d, 0)])
+    return finish(_wet(x + s, 2.6, .4, 3600), .85)
+
+
+def weeper_freeze():
+    seed(346)
+    m = Mix(1.8)
+    for k in range(9):
+        m.add(bell(rng.uniform(88, 104), .9, .5, 2.76), k * .035 + rng.uniform(0, .02), .4)
+    m.add(crackle(.6, 90, 2500, 9000) * env(.6, .01, .4), 0, 1)
+    return finish(_wet(mono(m.buf), 1.4, .3), .7)
+
+
+# ---------------------------------------------------------------- night events, Citadels, ambushes
+
+def root_creep(i):
+    seed(400 + i)
+    d = 1.6
+    x = varfilter_noise(d, points(d, [(0, 90), (.8, 260 + 60 * i), (d, 120)]) * (1 + .35 * np.sin(2 * np.pi * (9 + 3 * i) * tl(d))), 14) * env(d, .3, .8)
+    x = x / np.max(np.abs(x)) + crackle(d, 35, 250, 2200, 180) * env(d, .2, .8)
+    return finish(_wet(x, 1.2, .25, 2200), .8)
+
+
+def root_cut():
+    seed(405)
+    x = np.concatenate([bp(noise(.12), 300, 3500) * np.exp(-tl(.12) * 30), np.zeros(n_of(1.6))])
+    v = voiced(points(1.4, [(0, 330), (.15, 480), (1.4, 110)]), 'ea', 1.4, .05, .4) * env(1.4, .02, 1.0)
+    x[n_of(.05):n_of(.05) + len(v)] += v / np.max(np.abs(v)) * .7
+    return finish(_wet(x, 1.6, .32, 3000), .8)
+
+
+def root_heart():
+    seed(406)
+    x = np.zeros(n_of(1.6))
+    for at, g in ((0, 1), (.26, .75)):
+        h = drum(105, 52, .8, 1, .1) + np.pad(lp(noise(.2), 700) * env(.2, .01, .15) * .2, (0, n_of(.8) - n_of(.2)))
+        x[n_of(at):n_of(at) + len(h)] += h * g
+    return finish(_wet(np.tanh(x * 3), 1.6, .3, 1600), .85)
+
+
+def siege_horn():
+    """The Darkness calls. Stereo, for everyone."""
+    seed(410)
+    m = Mix(6)
+    for k, (at, d, f0, f1) in enumerate(((0, 1.5, 73, 73), (1.7, 3.0, 73, 69))):
+        t = tl(d + .8)
+        f = np.interp(t, [0, .2, d, d + .8], [f0 * .92, f0, f1, f1 * .9])
+        ph = 2 * np.pi * np.cumsum(f) / SR
+        swell = np.interp(t, [0, .35, d, d + .8], [0, 1, .85, 0])
+        x = sum(np.sin(h * ph) / h ** (1.5 - .6 * swell) for h in range(1, 22))
+        m.add(np.tanh(x * swell * .8), at, .5, -.25 + .5 * k)
+    m.add(drum(80, 26, 3, 1, .2), 1.7, .8)
+    return finish(reverb(m.buf, 4.0, .45, 2600)[:n_of(8)] * env(8, .01, 2.5)[:, None], .88)
+
+
+def split_crack():
+    seed(411)
+    m = Mix(5)
+    for k in range(14):
+        m.add(bp(noise(.12), 250, 5000) * np.exp(-tl(.12) * 38), .04 * k + rng.uniform(0, .05) * k, rng.uniform(.3, .9), rng.uniform(-.8, .8))
+    m.add(rumble(4, 25, 120) * points(4, [(0, 0), (.4, 1), (4, 0)]), .1, 1.2)
+    m.add(drum(70, 22, 3, 1, .4), .5, .9)
+    m.add(sine(points(3, [(0, 900), (3, 220)]), 3) * env(3, .4, 2.2), .5, .06, .4)
+    return finish(reverb(m.buf, 3.0, .32, 3600)[:n_of(6)] * env(6, .002, 2)[:, None], .9)
+
+
+def rift_close():
+    m = Mix(3.2)
+    r = varfilter_noise(1.0, np.linspace(200, 3500, n_of(1.0)), 2) * points(1, [(0, 0), (.95, 1), (1, 0)])
+    m.add(r / np.max(np.abs(r)), 0, .5)
+    m.add(drum(160, 50, 1, .9, .4), .95, .8)
+    for i, n in enumerate(('A4', 'E5', 'A5')):
+        m.add(bell(n, 2, .6), .97 + .05 * i, .5)
+    return finish(_wet(mono(m.buf), 2, .3), .85)
+
+
+def event_won():
+    m = Mix(6)
+    at = 0
+    for n, b in (('A4', .3), ('D5', .3), ('E5', .45), ('F#5', 1.5)):
+        m.add(piano(n, b + .8, .75), at, .8, .15)
+        m.add(bell(n, 3, .5), at, .3, -.3)
+        at += b
+    for n in ('D3', 'A3', 'D4', 'F#4'):
+        m.add(strings(n, 2.2, .6, a=.15, r=2, cutoff=2000), 1.05, .32)
+        m.add(choir(n, 2.2, .6, 'oa', a=.3, r=2), 1.05, .26)
+    return finish(reverb(m.buf, 3, .3)[:n_of(7)] * env(7, .003, 2.5)[:, None], .85)
+
+
+def event_lost():
+    m = Mix(6)
+    at = 0
+    for n, b in (('A4', .4), ('D5', .4), ('Eb5', .6), ('C#5', 1.5)):
+        m.add(piano(n, b + .8, .6), at, .75, -.1)
+        m.add(piano(hz_midi(n) - 12.25, b + .8, .5), at + .02, .5, .1)
+        at += b
+    for n in ('C#2', 'G3', 'A3', 'Bb3'):
+        m.add(choir(n, 2.4, .6, 'uo', a=.6, r=2.4, vib=.012), 1.3, .34)
+    m.add(drum(60, 24, 3, 1, .1), 1.4, .9)
+    return finish(reverb(m.buf, 3.6, .38, 2600)[:n_of(7)] * env(7, .003, 2.5)[:, None], .85)
+
+
+def hz_midi(n):
+    return 69 + 12 * np.log2(hz(n) / 440)
+
+
+def citadel_taken():
+    m = Mix(9)
+    for i, ch in enumerate((('Bb2', 'F3', 'D4'), ('C3', 'G3', 'E4'), ('D3', 'A3', 'F#4', 'D5'))):
+        at = i * .75
+        m.add(drum(110, 36, 1.8, 1, .4), at, .9)
+        for n in ch:
+            m.add(strings(n, .7 if i < 2 else 3.4, .7, a=.03, r=.4 if i < 2 else 3, cutoff=3000), at, .36)
+            m.add(choir(n, .7 if i < 2 else 3.4, .6, 'ao', a=.06, r=.5 if i < 2 else 3), at, .34)
+    for i, n in enumerate(('A5', 'D6', 'E6', 'F#6', 'A6')):
+        m.add(bell(n, 4, .5), 1.7 + i * .2, .3, .5 - i * .2)
+    return finish(reverb(m.buf, 3.4, .32)[:n_of(9)] * env(9, .003, 3)[:, None], .92)
+
+
+def ambush_crack(i):
+    seed(420 + i)
+    d = 1.1
+    x = crackle(d, 28 + 10 * i, 200, 3200, 110) * env(d, .02, .7)
+    for k in range(3):
+        c = bp(noise(.09), 180, 2200) * np.exp(-tl(.09) * 45)
+        at = n_of(rng.uniform(0, .6))
+        x[at:at + len(c)] += c * .5
+    return finish(_wet(x + rumble(d) * .5 * env(d, .2, .5), 1.0, .25, 2600), .8)
+
+
+def ambush_burst():
+    seed(425)
+    d = 2.8
+    x = np.zeros(n_of(d))
+    h = drum(100, 28, 2.2, 1, .9)
+    x[:len(h)] += h
+    x += crackle(d, 160, 200, 4500, 120) * np.exp(-tl(d) * 2.6) * 1.2
+    v = voiced(points(1.8, [(0, 90), (.25, 175), (1.8, 60)]), 'oae', 1.8, .06, .5) * env(1.8, .03, 1.1)
+    x[n_of(.12):n_of(.12) + len(v)] += v / np.max(np.abs(v)) * .8
+    return finish(_wet(np.tanh(x * 1.3), 2, .3, 3200), .92)
+
+
+# ---------------------------------------------------------------- buildings and machines
+
+def hearth(i):
+    seed(500 + i)
+    d = 3.0
+    x = crackle(d, 11) + lp(noise(d), 260) * .10 * (1 + wander(d, 5, .5))
+    return finish(x * env(d, .4, .6), .6)
+
+
+def forge_strike(i):
+    seed(510 + i)
+    d = 1.4
+    t = tl(d)
+    x = np.zeros(len(t))
+    for r, g, k in ((1, 1, 5), (2.76, .7, 7), (5.4, .5, 10), (8.93, .3, 15), (4.07, .4, 9)):
+        x += g * np.sin(2 * np.pi * (410 + 24 * i) * r * t) * np.exp(-t * k)
+    x = x * .4 + hp(noise(d), 1500) * np.exp(-t * 60) * .5
+    h = drum(170, 70, .5, .9, .4)
+    x[:len(h)] += h
+    x += crackle(d, 50) * np.exp(-t * 4) * .6
+    return finish(_wet(x, .9, .2), .85)
+
+
+def forge_done():
+    m = Mix(3.4)
+    m.add(hp(noise(1.4), 1200) * np.exp(-tl(1.4) * 3), 0, .22)
+    for i, n in enumerate(('D4', 'A4', 'D5', 'F#5')):
+        m.add(bell(n, 2.6, .7, 2.41), .1 + i * .09, .5)
+    m.add(drum(130, 45, 1, .8, .3), 0, .7)
+    return finish(_wet(mono(m.buf), 1.8, .28), .85)
+
+
+def cleanse():
+    m = Mix(2.8)
+    w = varfilter_noise(1.4, points(1.4, [(0, 500), (1.4, 5200)]), 1.6) * env(1.4, .3, .8)
+    m.add(w / np.max(np.abs(w)), 0, .28)
+    for i, n in enumerate(('E5', 'A5', 'B5', 'E6')):
+        m.add(bell(n, 2, .6), .1 + i * .13, .5)
+    return finish(_wet(mono(m.buf), 1.8, .34), .75)
+
+
+def tower_bell():
+    d = 4.5
+    t = tl(d)
+    x = sum(g * np.sin(2 * np.pi * 196 * r * t) * np.exp(-t * k) for r, g, k in
+            ((.5, .7, .8), (1, 1, 1.1), (1.19, .7, 1.4), (1.5, .4, 1.8), (2, .6, 2.1), (2.74, .3, 3), (3.76, .2, 4.5), (5.2, .12, 7)))
+    x += bp(noise(d), 800, 4000) * np.exp(-t * 70) * .8
+    return finish(_wet(x, 2.2, .25), .9)
+
+
+def observatory():
+    m = Mix(3.2)
+    for i in range(7):
+        m.add(tick(.6, 1800 + 200 * (i % 3)), i * .11, .5)
+    for i, n in enumerate(('B4', 'F#5', 'C#6', 'G#6')):
+        m.add(bell(n, 2.4, .5, 1.99), .7 + i * .1, .45)
+    return finish(_wet(mono(m.buf), 2.6, .4), .7)
+
+
+def trap(i):
+    seed(520 + i)
+    m = Mix(2.0)
+    if i == 0:
+        s = varfilter_noise(.9, np.linspace(2600, 160, n_of(.9)), 3) * points(.9, [(0, .1), (.8, 1), (.9, 0)])
+        m.add(s / np.max(np.abs(s)), 0, .6)
+        m.add(forge_strike(1)[:n_of(.9)] * env(.9, .001, .5), .88, .7)
+    else:
+        m.add(bell('Eb4', 1.6, .6, 1.41), 0, .5)
+        m.add(whisper(3, 9, .8), .1, .4)
+    return finish(_wet(mono(m.buf), 1.2, .28, 3200), .8)
+
+
+def machine(kind):
+    """One working breath of a machine; the game plays them at random moments."""
+    seed({'light': 530, 'shadow': 531, 'dusk': 532, 'star': 533, 'echo': 534}[kind])
+    d = 2.4
+    t = tl(d)
+    e = env(d, .35, 1.0)
+    if kind == 'light':
+        x = sum(np.sin(2 * np.pi * f * t) * g for f, g in ((147, .6), (294, .4), (441, .25))) * (.7 + .3 * np.sin(2 * np.pi * 9 * t)) * .5
+        x += bp(noise(d), 1500, 4000) * (.5 + .5 * np.sign(np.sin(2 * np.pi * 9 * t))) * .05
+    elif kind == 'shadow':
+        x = varfilter_noise(d, 180 + 90 * np.sin(2 * np.pi * 2.5 * t), 7) * .35 + crackle(d, 24, 200, 1500, 160) * .8
+    elif kind == 'dusk':
+        x = np.zeros(len(t))
+        for _ in range(15):    # bubbles
+            b = .09
+            f = rng.uniform(180, 520)
+            s = np.sin(2 * np.pi * np.cumsum(np.linspace(f, f * 1.9, n_of(b))) / SR) * env(b, .01, .06)
+            at = rng.integers(0, len(t) - len(s))
+            x[at:at + len(s)] += s * rng.uniform(.3, .9)
+        x += lp(noise(d), 300) * .15
+    elif kind == 'star':
+        m = Mix(d)
+        for _ in range(6):
+            m.add(bell(rng.choice(['D6', 'E6', 'A6', 'B6', 'F#6']), 1.6, .5), rng.uniform(0, .9), .5)
+        x = mono(m.buf)
+    else:
+        x = np.zeros(len(t))
+        p = sine(points(.5, [(0, 330), (.5, 311)]), .5) * env(.5, .02, .4)
+        for k in range(5):
+            at = n_of(k * .36)
+            x[at:at + len(p)] += p * .62 ** k
+    return finish(_wet(x * e, 1.4, .3, 3600), .6)
+
+
+def machine_assemble():
+    m = Mix(5)
+    for i in range(6):
+        m.add(forge_strike(i % 3)[:n_of(.7)] * env(.7, .001, .4), .22 * i * (1 - i * .03), .28 + .04 * i)
+    w = varfilter_noise(1.4, np.linspace(200, 3200, n_of(1.4)), 1.5) * points(1.4, [(0, 0), (1.35, 1), (1.4, 0)])
+    m.add(w / np.max(np.abs(w)), 0, .4)
+    m.add(drum(130, 34, 2, 1, .4), 1.4, .9)
+    for n in ('D3', 'A3', 'D4', 'E4', 'A4'):
+        m.add(choir(n, 1.0, .6, 'oa', a=.05, r=2), 1.42, .3)
+    m.add(bell('A5', 3, .6), 1.44, .4)
+    return finish(_wet(mono(m.buf), 2.4, .3), .88)
+
+
+# ---------------------------------------------------------------- items and players
+
+def beam():
+    d = 1.1
+    x = sine(points(d, [(0, 520), (.08, 1320), (d, 860)]), d) * env(d, .01, .9) * .4
+    x += sine(points(d, [(0, 262), (.08, 660), (d, 430)]), d) * env(d, .01, .9) * .4
+    x += hp(noise(d), 2500) * np.exp(-tl(d) * 8) * .2
+    return finish(_wet(x, 1.2, .3), .7)
+
+
+def flash():
+    d = 2.0
+    x = noise(d) * np.exp(-tl(d) * 16) * .7
+    h = drum(180, 40, 1.4, 1, .6)
+    x[:len(h)] += h * .8
+    b = bell('A5', 2.0, .8)
+    x[:len(b)] += b * .7
+    return finish(_wet(x, 1.8, .3), .9)
+
+
+def recharge():
+    m = Mix(1.8)
+    x = sine(points(.9, [(0, 220), (.9, 880)]), .9) * env(.9, .1, .1)
+    m.add(x, 0, .3)
+    m.add(bell('A5', 1.4, .6), .85, .6)
+    m.add(bell('E6', 1.4, .5), .92, .5)
+    return finish(_wet(mono(m.buf), 1.2, .25), .7)
+
+
+def beacon_place():
+    m = Mix(3)
+    for n in ('D4', 'A4', 'E5'):
+        m.add(choir(n, .9, .6, 'oa', a=.15, r=1.4), 0, .4)
+    m.add(bell('D5', 2.6, .7), .05, .5)
+    return finish(_wet(mono(m.buf), 1.8, .3), .8)
+
+
+def heartbeat():
+    x = np.zeros(n_of(1.0))
+    for at, g in ((0, 1), (.24, .65)):
+        h = lp(np.tanh(drum(98, 54, .5, 1, .08) * 2.5), 420)
+        x[n_of(at):n_of(at) + len(h)] += h * g
+    return finish(x, .85)
+
+
+def rescue():
+    m = Mix(4)
+    b = lp(noise(1.0), 1800) * env(1.0, .6, .3)
+    m.add(b, 0, .3)
+    for i, n in enumerate(('A4', 'D5', 'F#5', 'A5')):
+        m.add(piano(n, 1.5, .6), .7 + i * .09, .7)
+    for n in ('D3', 'A3', 'F#4'):
+        m.add(choir(n, 1.2, .6, 'a', a=.3, r=1.4), .7, .36)
+    return finish(_wet(mono(m.buf), 2, .3), .85)
+
+
+def fall():
+    m = Mix(4)
+    m.add(drum(90, 24, 2.6, 1, .4), 0, 1)
+    m.add(piano('Eb3', 2, .7), .05, .7)
+    m.add(piano('A2', 2, .7), .05, .7)
+    r = varfilter_noise(2, np.linspace(1500, 90, n_of(2)), 2) * env(2, .02, 1.6)
+    m.add(r / np.max(np.abs(r)), 0, .5)
+    return finish(_wet(mono(m.buf), 2.6, .4, 2400), .88)
+
+
+def relic():
+    m = Mix(2.6)
+    for i, n in enumerate(('D4', 'G4', 'C5', 'F5')):
+        m.add(bell(n, 2.2, .6, 1.41), i * .05, .5)
+    return finish(_wet(mono(m.buf), 2.2, .4, 3500), .75)
+
+
+# ---------------------------------------------------------------- interface
+
+def rays_loop():
+    """Quiet shimmer behind the Rays tree. Stereo, seamless."""
+    seed(600)
+    d = 24
+    m = Mix(d + 8)
+    for i, ch in enumerate((('D3', 'A3', 'E4'), ('G2', 'D3', 'B3'), ('B2', 'F#3', 'D4'), ('A2', 'E3', 'B3'))):
+        for n in ch:
+            m.add(pad(n, 6, .4, cutoff=800, a=2.2, r=2.6), i * 6, .3)
+    for _ in range(18):
+        m.add(bell(rng.choice(['D6', 'E6', 'F#6', 'A6', 'B5']), 3, .4), rng.uniform(0, d), .10, rng.uniform(-.9, .9))
+    return finish(fold_loop(reverb(m.buf, 3, .4), d), .5)
+
+
+def rays_open():
+    m = Mix(2.4)
+    for i, n in enumerate(('D4', 'A4', 'D5', 'E5', 'A5')):
+        m.add(bell(n, 1.8, .5), i * .055, .4, -.6 + .3 * i)
+    return finish(reverb(m.buf, 1.8, .35)[:n_of(3)] * env(3, .002, 1)[:, None], .55)
+
+
+def rays_hover():
+    return finish(mono(reverb(bell('A6', .35, .5), .4, .2))[:n_of(.5)] * env(.5, .002, .3), .3)
+
+
+def rays_unlock(i):
+    m = Mix(2.6)
+    ns = (('D5', 'A5', 'E6'), ('E5', 'B5', 'F#6'), ('F#5', 'A5', 'D6'))[i]
+    m.add(drum(190, 80, .4, .6, .3), 0, .5)
+    for k, n in enumerate(ns):
+        m.add(bell(n, 2.2, .7), .02 + k * .06, .55, -.4 + .4 * k)
+    return finish(reverb(m.buf, 1.8, .32)[:n_of(3)] * env(3, .002, 1)[:, None], .75)
+
+
+def rays_keystone():
+    m = Mix(5)
+    m.add(drum(120, 34, 2, 1, .4), 0, .9)
+    for n in ('D3', 'A3', 'D4', 'F#4', 'A4'):
+        m.add(choir(n, 1.6, .6, 'oa', a=.08, r=2), 0, .32)
+    for k, n in enumerate(('A5', 'D6', 'E6', 'F#6', 'A6')):
+        m.add(bell(n, 3, .6), .1 + k * .1, .4, -.6 + .3 * k)
+    return finish(reverb(m.buf, 2.8, .32)[:n_of(5)] * env(5, .002, 2)[:, None], .88)
+
+
+def rays_denied():
+    x = (pluck('D3', .4, .7, 700) + pluck('Eb3', .4, .5, 700))
+    return finish(mono(reverb(x, .5, .15)), .5)
+
+
+def page(i):
+    seed(620 + i)
+    d = .35
+    x = varfilter_noise(d, points(d, [(0, 1800), (.15, 4200 + 500 * i), (d, 2200)]), 1.2) * points(d, [(0, 0), (.1, 1), (.18, .5), (d, 0)])
+    return finish(x, .45)
+
+
+# ---------------------------------------------------------------- companions and voices
+
+def chirp(i):
+    seed(700 + i)
+    m = Mix(1.0)
+    f0 = (1180, 1320, 990, 1480)[i]
+    for k in range(1 + i % 3):
+        d = .13
+        s = sine(points(d, [(0, f0 * (1 + .12 * k)), (d, f0 * rng.uniform(1.15, 1.5))]), d) * env(d, .012, .08)
+        m.add(s, k * .12, .5)
+    m.add(bell(hz_midi('A5') + 2 * i, .8, .3), .02, .3)
+    return finish(_wet(mono(m.buf), .8, .25), .55)
+
+
+def wisp_grow():
+    m = Mix(2.4)
+    for i, n in enumerate(('A5', 'D6', 'F#6', 'A6', 'D7')):
+        m.add(bell(n, 1.6, .5), i * .09, .45)
+    m.add(crackle(1.2, 45) * env(1.2, .1, .8), 0, .5)
+    return finish(_wet(mono(m.buf), 1.6, .3), .7)
+
+
+def echo_break():
+    seed(710)
+    m = Mix(2.6)
+    for k in range(16):
+        m.add(bell(rng.uniform(70, 96), 1.0, .4, 2.76), rng.exponential(.12), .28)
+    m.add(whisper(4, 6, .7)[::-1], .1, .5)
+    m.add(drum(100, 40, 1, .8, .5), 0, .6)
+    return finish(_wet(mono(m.buf), 2, .35, 3600), .8)
+
+
+def voice_narrator(i):
+    """Short cue under a subtitle: two low piano notes, like opening a book."""
+    m = Mix(2.4)
+    for k, n in enumerate((('A3', 'D4'), ('D4', 'C4'), ('F3', 'A3'))[i]):
+        m.add(piano(n, 1.4, .45), .22 * k, .7)
+    return finish(reverb(m.buf, 1.8, .3)[:n_of(3)] * env(3, .002, 1.2)[:, None], .5)
+
+
+def voice_core(i):
+    m = Mix(2.4)
+    for n in (('D4', 'A4'), ('E4', 'B4'), ('A3', 'E4'))[i]:
+        m.add(choir(n, .8, .6, ('oa', 'ae', 'uo')[i], a=.18, r=1.0, vib=.004), 0, .5)
+    m.add(crackle(1.2, 22) * env(1.2, .1, .8), 0, .35)
+    return finish(reverb(m.buf, 1.8, .32)[:n_of(3)] * env(3, .002, 1.2)[:, None], .55)
+
+
+def voice_darkness(i):
+    seed(730 + i)
+    m = Mix(3.0)
+    m.add(whisper(6 + i, 5.5, .7), .25, .5, -.5 + .5 * i)
+    m.add(choir(('D2', 'C#2', 'Eb2')[i], 1.2, .7, 'uo', a=.6, r=1.2, vib=.015), 0, .6)
+    m.add(piano('Eb4', 1.0, .5)[::-1][-n_of(1.0):], 0, .3)
+    return finish(reverb(m.buf, 2.6, .42, 2600)[:n_of(3.8)] * env(3.8, .01, 1.4)[:, None], .6)
+
+
+# event -> (sound category, subtitle key or None, takes, options)
+# Options: loop/stream (long files), range (blocks), quality.
+def takes(fn, n):
+    return [(lambda i=i: fn(i)) for i in range(n)]
+
+
+EFFECTS = {
+    'core.loop': ('block', None, [core_loop], {'range': 26, 'quality': 4}),
+    'core.hum': ('block', 'core', [core_hum], {}),
+    'core.ignite': ('block', 'ignite', [core_ignite], {'range': 48}),
+    'core.ignite_done': ('block', 'ignite_done', [core_ignite_done], {}),
+    'core.feed': ('block', 'core', takes(core_feed, 3), {}),
+    'core.special': ('block', 'core', [core_special], {}),
+    'core.seal': ('block', 'seal', [core_seal], {'range': 32}),
+    'core.hurt': ('block', 'core_hurt', [core_hurt], {'range': 48}),
+    'core.key': ('block', 'core_key', [core_key], {'range': 32}),
+    'ambient.dark': ('ambient', None, [dark_loop], {'stream': True, 'quality': 3}),
+    'ambient.dark_far': ('ambient', 'far', takes(dark_far, 6), {'range': 32}),
+    'wall.pulse': ('ambient', None, [wall_pulse], {}),
+    'dark.spread': ('block', 'spread', takes(dark_spread, 3), {}),
+    'dark.burn': ('block', 'burn', takes(dark_burn, 2), {}),
+    'event.start': ('hostile', 'event', takes(dark_stinger, 2), {}),
+    'event.siege': ('hostile', 'horn', [siege_horn], {}),
+    'event.split': ('hostile', 'crack', [split_crack], {}),
+    'event.rift_close': ('block', 'rift_close', [rift_close], {'range': 32}),
+    'event.won': ('neutral', None, [event_won], {}),
+    'event.lost': ('neutral', None, [event_lost], {}),
+    'event.citadel_taken': ('neutral', None, [citadel_taken], {}),
+    'root.creep': ('hostile', 'root', takes(root_creep, 3), {'range': 24}),
+    'root.cut': ('hostile', 'root_cut', [root_cut], {'range': 24}),
+    'root.heart': ('hostile', 'heart', [root_heart], {'range': 28}),
+    'ambush.crack': ('hostile', 'ambush', takes(ambush_crack, 3), {'range': 24}),
+    'ambush.burst': ('hostile', 'ambush_burst', [ambush_burst], {'range': 32}),
+    'entity.whisperer.whisper': ('hostile', 'whisper', takes(whisperer_whisper, 4), {}),
+    'entity.whisperer.vanish': ('hostile', 'vanish', takes(whisperer_vanish, 2), {}),
+    'entity.weeper.weep': ('hostile', 'weep', takes(weeper_weep, 4), {'range': 24}),
+    'entity.weeper.lunge': ('hostile', 'lunge', takes(weeper_lunge, 3), {}),
+    'entity.weeper.hurt': ('hostile', 'weeper_hurt', takes(weeper_hurt, 2), {}),
+    'entity.weeper.death': ('hostile', 'weeper_death', [weeper_death], {}),
+    'entity.weeper.freeze': ('hostile', 'weeper_freeze', [weeper_freeze], {}),
+    'build.hearth': ('block', None, takes(hearth, 3), {'range': 12}),
+    'build.forge_strike': ('block', 'forge', takes(forge_strike, 3), {}),
+    'build.forge_done': ('block', 'forge', [forge_done], {}),
+    'build.cleanse': ('block', 'cleanse', [cleanse], {}),
+    'build.tower_bell': ('block', 'bell', [tower_bell], {'range': 48}),
+    'build.observatory': ('block', None, [observatory], {}),
+    'build.trap': ('block', 'trap', [lambda: trap(0)], {}),
+    'build.trap_take': ('block', None, [lambda: trap(1)], {}),
+    'machine.light': ('block', None, [lambda: machine('light')], {'range': 10}),
+    'machine.shadow': ('block', None, [lambda: machine('shadow')], {'range': 10}),
+    'machine.dusk': ('block', None, [lambda: machine('dusk')], {'range': 10}),
+    'machine.star': ('block', None, [lambda: machine('star')], {'range': 10}),
+    'machine.echo': ('block', None, [lambda: machine('echo')], {'range': 10}),
+    'machine.assemble': ('block', 'assemble', [machine_assemble], {'range': 32}),
+    'item.beam': ('player', 'beam', [beam], {}),
+    'item.flash': ('player', 'flash', [flash], {'range': 32}),
+    'item.recharge': ('player', None, [recharge], {}),
+    'item.beacon': ('block', 'beacon', [beacon_place], {}),
+    'item.relic': ('player', None, [relic], {}),
+    'player.heartbeat': ('player', None, [heartbeat], {}),
+    'player.fall': ('player', 'fall', [fall], {'range': 32}),
+    'player.rescue': ('player', 'rescue', [rescue], {'range': 32}),
+    'ui.rays_loop': ('master', None, [rays_loop], {'stream': True, 'quality': 3}),
+    'ui.rays_open': ('master', None, [rays_open], {}),
+    'ui.rays_hover': ('master', None, [rays_hover], {}),
+    'ui.rays_unlock': ('master', None, takes(rays_unlock, 3), {}),
+    'ui.rays_keystone': ('master', None, [rays_keystone], {}),
+    'ui.rays_denied': ('master', None, [rays_denied], {}),
+    'ui.page': ('master', None, takes(page, 2), {}),
+    'entity.wisp.chirp': ('neutral', 'chirp', takes(chirp, 4), {'range': 12}),
+    'entity.wisp.grow': ('neutral', 'chirp', [wisp_grow], {}),
+    'entity.echo.break': ('neutral', 'echo_break', [echo_break], {}),
+    'voice.narrator': ('voice', None, takes(voice_narrator, 3), {}),
+    'voice.core': ('voice', None, takes(voice_core, 3), {}),
+    'voice.darkness': ('voice', None, takes(voice_darkness, 3), {}),
+}
