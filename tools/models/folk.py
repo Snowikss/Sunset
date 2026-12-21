@@ -208,6 +208,20 @@ def nest():
     json.dump({'variants': v}, open(os.path.join(RES, 'blockstates', 'warm_nest.json'), 'w'), indent=1)
 
 
+def stake():
+    from core import el
+    tile('nest_ribbon', ((150, 40, 34), (196, 62, 48), (222, 92, 66)), 206)
+    T = 'fadedworld:block/'
+    tex = {'particle': T + 'nest_wood', 'wall': T + 'nest_wall', 'roof': T + 'nest_roof', 'wood': T + 'nest_wood', 'ribbon': T + 'nest_ribbon'}
+    post = [el([7, 0, 7], [9, 13, 9], '#wood'), el([6.6, 9.5, 6.6], [9.4, 11.5, 9.4], '#ribbon'), el([9.2, 6, 7.6], [10.7, 11, 8.1], '#ribbon'), el([10.4, 5, 7.7], [11.6, 9.5, 8.2], '#ribbon')]
+    piles = [[], [el([3, 0, 10], [8, 2, 12], '#roof'), el([3.5, 2, 10.2], [7.5, 3.5, 11.8], '#roof')], [el([10, 0, 3.5], [13, 3, 6.5], '#wall'), el([10.5, 0, 10], [13, 2.5, 12.5], '#wall')],
+             [el([3, 0, 3.5], [6, 3, 6.5], '#wall'), el([3.5, 3, 4], [5.8, 5, 6.2], '#wall'), el([4, 3.5, 10.3], [7, 5, 11.6], '#wood')]]
+    for i in range(4):
+        json.dump({'parent': 'minecraft:block/block', 'textures': tex, 'elements': post + sum(piles[:i + 1], [])}, open(os.path.join(RES, 'models', 'block', f'village_stake_{i}.json'), 'w'), separators=(',', ':'))
+    json.dump({'variants': {f'pile={i}': {'model': f'fadedworld:block/village_stake_{i}'} for i in range(4)}}, open(os.path.join(RES, 'blockstates', 'village_stake.json'), 'w'), indent=1)
+    json.dump({'parent': 'fadedworld:block/village_stake_0'}, open(os.path.join(RES, 'models', 'item', 'village_stake.json'), 'w'))
+
+
 if __name__ == '__main__':
-    for f in (warmling, ash_bird, nest):
+    for f in (warmling, ash_bird, nest, stake):
         if not sys.argv[1:] or f.__name__ in sys.argv[1:]: f()

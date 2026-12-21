@@ -1,0 +1,16 @@
+{
+ "variants": {
+  "pile=0": {
+   "model": "fadedworld:block/village_stake_0"
+  },
+  "pile=1": {
+   "model": "fadedworld:block/village_stake_1"
+  },
+  "pile=2": {
+   "model": "fadedworld:block/village_stake_2"
+  },
+  "pile=3": {
+   "model": "fadedworld:block/village_stake_3"
+  }
+ }
+}

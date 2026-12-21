@@ -108,6 +108,17 @@ public final class Shots {
             l.addFreshEntity(b);
             p.connection.teleport(c.getX() + 0.5, c.getY() + 0.4, c.getZ() + 10.2, 180, 8);
         }));
+        SHOTS.add(new Shot("village", 60, (l, p, c) -> {
+            mob(l, p, c, ModEntities.WARMLING.get()).discard();
+            l.setDayTime(5000);
+            BlockPos g = c.above(30);
+            BlockPos.betweenClosed(g.offset(-14, -1, -9), g.offset(14, -1, 14)).forEach(q -> l.setBlock(q, net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState(), 2));
+            var s = com.snowikss.fadedworld.data.WorldState.get(l.getServer());
+            for (int i = 0; i < 6; i++) com.snowikss.fadedworld.game.Village.raise(l, s, i, g.offset((i % 3) * 9 - 9, 0, i < 3 ? 3 : -5), net.minecraft.core.Direction.SOUTH,
+                    "minecraft:stone_bricks", "minecraft:spruce_planks", "minecraft:spruce_log", "minecraft:red_wool", "minecraft:torch");
+            l.setBlock(g.offset(4, 0, 7), ModBlocks.VILLAGE_STAKE.get().defaultBlockState().setValue(com.snowikss.fadedworld.game.StakeBlock.PILE, 3), 3);
+            p.connection.teleport(g.getX() + 0.5, g.getY() + 5, g.getZ() + 13.5, 180, 22);
+        }));
         SHOTS.add(new Shot("guardian", 40, (l, p, c) -> {
             if (mob(l, p, c, ModEntities.WEEPER.get()) instanceof WeeperEntity w) w.setGuardian(true);
         }));

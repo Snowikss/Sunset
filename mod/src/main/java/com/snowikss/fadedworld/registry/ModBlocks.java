@@ -114,5 +114,8 @@ public final class ModBlocks {
             BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(0.6F).sound(SoundType.WOOD).noOcclusion()
                     .lightLevel(s -> s.getValue(com.snowikss.fadedworld.game.WarmNestBlock.LIT) ? 9 : 0)));
 
+    public static final RegistryObject<com.snowikss.fadedworld.game.StakeBlock> VILLAGE_STAKE = BLOCKS.register("village_stake", () -> new com.snowikss.fadedworld.game.StakeBlock(
+            BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(0.3F).sound(SoundType.WOOD).noOcclusion().noCollission()));
+
     private ModBlocks() {}
 }
