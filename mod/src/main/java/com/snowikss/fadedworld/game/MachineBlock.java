@@ -20,19 +20,46 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 
 import javax.annotation.Nullable;
 import java.util.List;
+import java.util.function.Consumer;
 
 /** A Core machine block (Light Drill or Shadow Mill). All its state lives in WorldState, so it works in unloaded chunks too. */
-public class MachineBlock extends Block {
+public class MachineBlock extends Block implements EntityBlock {
+    /** Shown by the model: moving or idle, and the lights on its base. Machines keeps both up to date. */
+    public static final BooleanProperty WORKING = BooleanProperty.create("working");
+    public static final IntegerProperty LEVEL = IntegerProperty.create("level", 1, Machines.MAX_LEVEL);
     private final String kind;
 
     public MachineBlock(String kind, Properties p) {
         super(p);
         this.kind = kind;
+        registerDefaultState(stateDefinition.any().setValue(WORKING, false).setValue(LEVEL, 1));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
+        b.add(WORKING, LEVEL);
+    }
+
+    @Override
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new MachineBlockEntity(pos, state);
+    }
+
+    @Override
+    public RenderShape getRenderShape(BlockState state) {
+        return RenderShape.ENTITYBLOCK_ANIMATED;
     }
 
     public String kind() {
@@ -69,6 +96,7 @@ public class MachineBlock extends Block {
 
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource r) {
+        if (!state.getValue(WORKING)) return;
         if (r.nextInt(12) == 0) level.playLocalSound(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, sound(), SoundSource.BLOCKS, 0.5F, 0.92F + r.nextFloat() * 0.16F, false);
         if (r.nextInt(3) != 0) return;
         double x = pos.getX() + 0.2 + r.nextDouble() * 0.6, z = pos.getZ() + 0.2 + r.nextDouble() * 0.6;
@@ -85,6 +113,16 @@ public class MachineBlock extends Block {
     public static class MachineItem extends BuildingItem {
         public MachineItem(Block block, int needStage, Properties p) {
             super(block, needStage, 0, p);
+        }
+
+        @Override
+        public void initializeClient(Consumer<IClientItemExtensions> out) {
+            out.accept(new IClientItemExtensions() {
+                @Override
+                public net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                    return com.snowikss.fadedworld.client.model.MachineRenderer.Item.get();
+                }
+            });
         }
 
         @Override
