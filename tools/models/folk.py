@@ -79,16 +79,59 @@ NIGHT, STAR = plain((34, 38, 74), (54, 58, 104), seed=50), plain((255, 236, 160)
 SCARVES = [(178, 58, 48), (96, 140, 62), (206, 150, 72), (72, 112, 152), (216, 122, 44), (196, 186, 164), (58, 136, 140), (92, 76, 148)]
 
 
+def steel(px):
+    """Dark hammered plate with worn, warm edges."""
+    rgb = ramp(noise(px.p, .8, 60) * .6 + grain(px.p, 61) * .4, (74, 76, 88), (112, 116, 128), (158, 162, 170)) + speck(px, 62, 8)
+    rgb[px.edge < .5] = (176, 178, 180)
+    return (rgb,)
+
+
+BRASS = plain((150, 98, 40), (204, 146, 62), (238, 190, 100), seed=63)
+POT = plain((132, 70, 46), (172, 98, 64), (196, 122, 84), seed=65)
+EMBLEM = plain((120, 62, 20), (150, 80, 28), seed=66, glow=(110, 60, 20))
+WOOD = plain((84, 58, 38), (124, 88, 56), seed=67)
+
+
+def blade(px):
+    rgb = ramp(px.fv * .5 + noise(px.p, .7, 69) * .5, (126, 132, 146), (188, 194, 204), (226, 228, 230))
+    glow = Z3(len(px.p))
+    core = np.abs(px.v - px.h / 2) < .3
+    if px.face in ('west', 'east'):
+        rgb[core] = (255, 190, 100)
+        glow[core] = (214, 122, 44)
+    return rgb, None, glow
+
+
+def gear(body, head, arms):
+    """What the brave ones put on: a pot and a ladle at first, real things once there is a forge."""
+    h = head.part('pot', (0, -4.5, 0), (0, 0, 5))
+    h.box(-4.5, -3, -4, 9, 3, 8, POT).box(-5, -.5, -4.5, 10, 1, 9, POT).box(-2.5, -3.5, -2, 5, .5, 4, POT)
+    h = head.part('helm', (0, -4.5, 0))
+    h.box(-4.5, -3, -4, 9, 3.5, 8, steel).box(-5, 0, -4.5, 10, .75, 9, BRASS).box(-.5, .5, -4.25, 1, 2, .75, BRASS)
+    h.box(-4.75, .5, -2.5, .75, 3.5, 4.5, steel).box(4, .5, -2.5, .75, 3.5, 4.5, steel).box(-3, .5, 3.5, 6, 2.5, .75, steel).box(-.5, -3.75, -4.25, 1, 3, 8.5, BRASS)
+    b = body.part('cuirass', (0, -3.5, 0))
+    b.box(-3.25, -2.5, -2.75, 6.5, 4.5, 5.5, steel).box(-3.5, 1.5, -3, 7, .75, 6, BRASS).box(-1, -1.5, -3, 2, 2, .5, EMBLEM)
+    for n, s in (('r', -1), ('l', 1)):
+        arms[n].part(f'plate_{n}', (.75 * s, 0, 0)).box(-1.25, -.75, -1.25, 2.5, 2, 2.5, steel)
+    k = arms['r'].part('ladle', (-.75, 4.25, 0))
+    k.box(-.25, -.25, -6, .5, .5, 7, WOOD).box(-1, -.75, -8, 2, 1.5, 2, WOOD)
+    k = arms['r'].part('sword', (-.75, 4.25, 0))
+    k.box(-.25, -.5, -1, .5, 1, 2.5, WOOD).box(-.75, -1.75, -1.75, 1.5, 3.5, .75, BRASS).box(-.25, -.75, -8.5, .5, 1.5, 6.75, blade).box(-.25, -.25, -9.25, .5, .5, .75, blade)
+
+
 def warmling():
-    m = Model('warmling', (128, 64))
+    m = Model('warmling', (128, 128))
     r = m.root
     body = r.part('body', (0, 21, 0))
     body.box(-2.5, -6, -2, 5, 6, 4, clay)
     body.box(-3, -6.25, -2.5, 6, 5, 5, poncho)
     head = body.part('head', (0, -6, 0))
     head.box(-4, -6.5, -3.5, 8, 6.5, 7, face).box(-3.5, -7, -3, 7, .5, 6, clay)
+    arms = {}
+    m.worn = {'pot', 'helm', 'cuirass', 'plate_r', 'plate_l', 'ladle', 'sword'} | {f'hat{i}' for i in range(8)}
     for s, n in ((-1, 'r'), (1, 'l')):
-        body.part(f'arm_{n}', (3 * s, -5, 0), (0, 0, -10 * s)).box(-1.5 if s < 0 else 0, 0, -.75, 1.5, 4.5, 1.5, clay)
+        arms[n] = body.part(f'arm_{n}', (3 * s, -5, 0), (0, 0, -10 * s))
+        arms[n].box(-1.5 if s < 0 else 0, 0, -.75, 1.5, 4.5, 1.5, clay)
         r.part(f'leg_{n}', (1.25 * s, 21, 0)).box(-1, 0, -1.25, 2, 3, 2.5, clay)
     for i, c in enumerate(SCARVES):
         k = body.part(f'scarf{i}', (0, -6, 0))
@@ -115,6 +158,7 @@ def warmling():
     h.box(-4, -1, -4, 8, 1, 8, NIGHT).box(-2.5, -3.5, -2.5, 5, 2.5, 5, NIGHT)
     t = h.part('hat7_tip', (0, -3.5, 0), (-16, 0, 12))
     t.box(-1.5, -3, -1.5, 3, 3, 3, NIGHT).box(-.75, -4.5, -.75, 1.5, 1.5, 1.5, STAR)
+    gear(body, head, arms)
     m.build()
 
 

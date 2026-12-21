@@ -57,7 +57,7 @@ public final class Settlers {
     private static final int WAKE_GAP = 6000;
 
     private static final Random RANDOM = new Random();
-    private static final Warmling[] ALIVE = new Warmling[KINDS];
+    static final Warmling[] ALIVE = new Warmling[KINDS];
     /** Until this game time the one stays inside (scared or asleep). */
     private static final long[] INSIDE = new long[KINDS];
     private static final List<AshBird> BIRDS_ALIVE = new ArrayList<>();
@@ -86,6 +86,8 @@ public final class Settlers {
         testSeconds = 0;
         nightWasLoud = false;
         circle = null;
+        Defence.clear();
+        Friends.clear();
     }
 
     // ------------------------------------------------------------------ what is remembered
@@ -96,7 +98,7 @@ public final class Settlers {
         return s.settlers.getCompound(k);
     }
 
-    private static boolean awake(WorldState s, int kind) {
+    static boolean awake(WorldState s, int kind) {
         return s.settlers.contains("k" + kind) && data(s, kind).getBoolean("awake");
     }
 
@@ -159,6 +161,7 @@ public final class Settlers {
         lastStage = state.stage;
         circle = singing(state, t) && !loud ? gatheringPlace(level, state) : null;
 
+        Defence.everySecond(level, state);
         for (int i = 0; i < KINDS; i++) {
             if (!awake(state, i)) continue;
             checkHome(level, state, i, now);
@@ -169,6 +172,10 @@ public final class Settlers {
                 if (!bedtime && now >= INSIDE[i]) w = comeOut(level, state, i);
                 light(level, state, i, w == null);
                 if (w == null) continue;
+            }
+            if (w.errand > 0) {         // Defence or Friends lead it for now
+                w.errand--;
+                continue;
             }
             if (bedtime) {
                 goHome(level, state, w, loud);
@@ -183,6 +190,7 @@ public final class Settlers {
         }
         if (awake(state, FLOWERS) && seconds % 25 == 0) plant(level, state);
         flock(level, state, t, loud);
+        Friends.everySecond(level, state, !loud && circle == null && (t < 12000 || t > 23600) && state.phase != Phase.IGNITING);
         Village.everySecond(level, state, !loud && (t < 12000 || t > 23600) && state.phase != Phase.IGNITING);
         if (awake(state, STARS) && t >= 13200 && t < bedtime(STARS) && !loud && !level.isRaining() && RANDOM.nextInt(70 - 15 * depth(state, STARS)) == 0) fallingStar(level, state);
     }
@@ -195,7 +203,7 @@ public final class Settlers {
         return t >= 12000 && t < 13800 && count(s) >= 2 && s.phase != Phase.IGNITING;
     }
 
-    private static ServerPlayer nearestTo(ServerLevel level, BlockPos p, double dist) {
+    static ServerPlayer nearestTo(ServerLevel level, BlockPos p, double dist) {
         ServerPlayer best = null;
         double bd = dist * dist;
         for (ServerPlayer q : level.players()) {
@@ -235,6 +243,7 @@ public final class Settlers {
         BEYOND.remove(id);
         GREET.remove(id);
         TELLING.remove(id);
+        Friends.forget(id);
     }
 
     // ------------------------------------------------------------------ waking up
@@ -293,7 +302,7 @@ public final class Settlers {
         return w;
     }
 
-    private static Warmling comeOut(ServerLevel level, WorldState state, int kind) {
+    static Warmling comeOut(ServerLevel level, WorldState state, int kind) {
         Vec3 at = doorstep(level, state, kind);
         if (at == null) {
             BlockPos q = openSpot(level, state, 3.5, 8, 20);
@@ -431,7 +440,7 @@ public final class Settlers {
     }
 
     /** A place on the surface where one can stand, between two distances from the Core. */
-    private static BlockPos openSpot(ServerLevel level, WorldState state, double min, double max, int attempts) {
+    static BlockPos openSpot(ServerLevel level, WorldState state, double min, double max, int attempts) {
         BlockPos c = state.corePos;
         for (int i = 0; i < attempts; i++) {
             double a = RANDOM.nextDouble() * Math.PI * 2, r = min + RANDOM.nextDouble() * Math.max(0.1, max - min);
@@ -449,8 +458,9 @@ public final class Settlers {
 
     private static void goHome(ServerLevel level, WorldState state, Warmling w, boolean hurry) {
         Vec3 door = doorstep(level, state, w.kind());
-        w.setMood(Warmling.CALM, 0);
+        w.setMood(hurry ? Warmling.JOY : Warmling.CALM, hurry ? 25 : 0);     // hurrying home it waves its arms
         w.tagLeft = 0;
+        if (hurry && w.homeward == 0) say(w, "folk.d.panic", 1);
         if (w.homeward == 0 && !hurry && RANDOM.nextInt(3) == 0) say(w, "folk.night", 1);
         w.homeward++;
         if (door == null || w.distanceToSqr(door) < 2.5 || w.homeward > (hurry ? 6 : 25)) {
@@ -567,7 +577,8 @@ public final class Settlers {
             gifts.putLong(id, day);
             state.settlers.put("gifts", gifts);
             state.setDirty();
-            give(level, w, p, gift(w.kind()));
+            Friends.warm(state, p.getUUID(), 1);
+            give(level, w, p, Friends.present(state, p.getUUID(), w.kind()));
             say(w, "folk.gift", 2, p);
             return;
         }
@@ -660,19 +671,19 @@ public final class Settlers {
         w.setYBodyRot((float) Math.toDegrees(Math.atan2(c.getZ() + 0.5 - w.getZ(), c.getX() + 0.5 - w.getX())) - 90);
     }
 
-    private static void walk(Warmling w, Vec3 to, double speed) {
+    static void walk(Warmling w, Vec3 to, double speed) {
         if (w.mood() == Warmling.SIT) w.setMood(Warmling.CALM, 0);
         w.getNavigation().moveTo(to.x, to.y, to.z, speed);
     }
 
     // ------------------------------------------------------------------ words
 
-    private static void say(Warmling w, String key, int weight) {
+    static void say(Warmling w, String key, int weight) {
         say(w, key, weight, w.level() instanceof ServerLevel l ? nearestTo(l, w.blockPosition(), 16) : null);
     }
 
     /** weight 0 = small talk (kept rare), 1 = to the point, 2 = always. */
-    private static void say(Warmling w, String key, int weight, ServerPlayer to) {
+    static void say(Warmling w, String key, int weight, ServerPlayer to) {
         if (w.isRemoved() || !Lines.INSTANCE.has(key)) return;
         if (weight == 0 && (w.quiet > 0 || to == null || circle != null)) return;
         if (weight == 1 && w.speechLeft > 0) return;
@@ -715,7 +726,7 @@ public final class Settlers {
         };
     }
 
-    private static ItemStack gift(int kind) {
+    static ItemStack gift(int kind) {
         Item[] pool = switch (kind) {
             case NAMES -> new Item[]{Items.PAPER, Items.STRING};
             case FLOWERS -> new Item[]{Items.POPPY, Items.DANDELION, Items.CORNFLOWER, Items.OXEYE_DAISY};
@@ -729,7 +740,7 @@ public final class Settlers {
         return new ItemStack(pool[RANDOM.nextInt(pool.length)]);
     }
 
-    private static void give(ServerLevel level, Warmling w, ServerPlayer p, ItemStack s) {
+    static void give(ServerLevel level, Warmling w, ServerPlayer p, ItemStack s) {
         ItemEntity e = new ItemEntity(level, w.getX(), w.getY() + 0.8, w.getZ(), s);
         Vec3 d = p.position().subtract(w.position()).scale(0.08);
         e.setDeltaMovement(d.x, 0.22, d.z);
@@ -754,12 +765,18 @@ public final class Settlers {
         }
         int depth = depth(state, kind);
         ItemStack s = p.getMainHandItem();
+        if (Friends.grant(p, state, w, s)) return;
+        if (w.isArmed()) {
+            say(w, "folk.d.arm", 2, p);
+            return;
+        }
         if (wants(kind, depth, s)) {
             if (!p.isCreative()) {
                 if (s.is(Items.WATER_BUCKET)) p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BUCKET));
                 else s.shrink(1);
             }
             data(state, kind).putInt("depth", depth + 1);
+            Friends.warm(state, p.getUUID(), 8);
             state.setDirty();
             w.getNavigation().stop();
             w.setMood(Warmling.JOY, 120);
@@ -772,6 +789,7 @@ public final class Settlers {
         }
         if (Village.isMaterial(s)) {
             boolean took = Village.accept(p, state, s);
+            if (took) Friends.warm(state, p.getUUID(), 1.5);
             w.setMood(Warmling.JOY, took ? 60 : 1);
             say(w, took ? "folk.v.give" : "folk.v.enough", took ? 1 : 2, p);
             if (!took) Village.status(p, state);
@@ -831,6 +849,7 @@ public final class Settlers {
         w.wander = 8;
         level.sendParticles(ParticleTypes.HAPPY_VILLAGER, w.getX(), w.getY() + 0.7, w.getZ(), 14, 0.4, 0.4, 0.4, 0);
         level.playSound(null, w.blockPosition(), SettlerSounds.happy(), SoundSource.NEUTRAL, 0.8F, 1.5F);
+        Friends.warm(WorldState.get(level.getServer()), p.getUUID(), 1.5);
         say(w, "folk.4.caught", 2, p);
     }
 
@@ -913,6 +932,8 @@ public final class Settlers {
     // ------------------------------------------------------------------ every tick: the game of tag and the evening song
 
     public static void tick(MinecraftServer server) {
+        WorldState ws = WorldState.get(server);
+        if (ws.corePos != null) Defence.tick(server.overworld(), ws);
         Warmling runner = ALIVE[PLAY];
         if (runner != null && !runner.isRemoved() && runner.tagLeft > 0) {
             runner.tagLeft--;
@@ -1154,7 +1175,7 @@ public final class Settlers {
     static Warmling worker(int turn, BlockPos near) {
         for (int i = 0; i < KINDS; i++) {
             Warmling w = ALIVE[(turn + i) % KINDS];
-            if (w != null && !w.isRemoved() && w.sulk == 0 && w.tagLeft == 0 && w.homeward == 0 && w.distanceToSqr(Vec3.atCenterOf(near)) < 60 * 60) return w;
+            if (w != null && !w.isRemoved() && w.sulk == 0 && w.tagLeft == 0 && w.homeward == 0 && w.errand == 0 && w.distanceToSqr(Vec3.atCenterOf(near)) < 60 * 60) return w;
         }
         return null;
     }
@@ -1208,6 +1229,16 @@ public final class Settlers {
         for (BlockPos q : BlockPos.betweenClosed(c.offset(-2, 0, -2), c.offset(2, 1, 2))) level.setBlock(q, Blocks.AIR.defaultBlockState(), 2);
     }
 
+    /** A shadow by the Core; ask again in a while with testDefenceReport. */
+    public static String testDefence(MinecraftServer server, WorldState state) {
+        testSeconds = 120;
+        return Defence.test(server.overworld(), state);
+    }
+
+    public static String testDefenceReport(WorldState state) {
+        return Defence.testReport() + "; " + Friends.test(state);
+    }
+
     public static String testReport(MinecraftServer server, WorldState state) {
         ServerLevel level = server.overworld();
         testPlanting(level, state);
@@ -1219,10 +1250,10 @@ public final class Settlers {
         }
         List<String> missing = new ArrayList<>();
         for (String k : List.of("hello", "back", "gift", "echo", "wisp", "concern", "still", "scared", "night", "after", "home", "homeless", "moved", "ignited", "igniting",
-                "hit", "sulk", "forgiven", "0.listen", "0.tied", "0.pass", "0.alone", "0.online", "0.away", "4.tag", "4.caught", "4.won", "v.give", "v.enough", "v.moved", "6.rain", "7.sky", "7.star", "chat.0")) {
+                "hit", "sulk", "forgiven", "0.listen", "0.tied", "0.pass", "0.alone", "0.online", "0.away", "4.tag", "4.caught", "4.won", "v.give", "v.enough", "v.moved", "d.arm", "d.bite", "d.dizzy", "d.won", "d.panic", "f.wish", "f.thanks", "f.never", "f.visit", "f.dont", "f.wait", "f.tug", "f.run", "f.lifted", "6.rain", "7.sky", "7.star", "chat.0")) {
             if (!Lines.INSTANCE.has("folk." + k)) missing.add(k);
         }
-        for (int i = 0; i < 6; i++) for (String k : List.of("plan", "want", "done")) if (!Lines.INSTANCE.has("folk.v" + i + "." + k)) missing.add("v" + i + "." + k);
+        for (int i = 0; i < 7; i++) for (String k : List.of("plan", "want", "done")) if (!Lines.INSTANCE.has("folk.v" + i + "." + k)) missing.add("v" + i + "." + k);
         for (int i = 0; i < KINDS; i++) for (String k : List.of("wake", "idle", "hint", "got")) if (!Lines.INSTANCE.has("folk." + i + "." + k)) missing.add(i + "." + k);
         return "Life: " + out + " out, " + homes + " homes, " + state.settlers.getLongArray("flowers").length + " flowers, " + BIRDS_ALIVE.size() + " birds, circle "
                 + (circle != null) + ", missing lines " + missing + "; " + Village.report(state);

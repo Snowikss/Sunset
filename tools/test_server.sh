@@ -37,11 +37,13 @@ send "forceload add 0 0" 1
 send "time set 1000" 1
 send "core admin life wake" 75
 send "core admin life" 2
-send "core admin life village" 40
+send "core admin life village" 45
 send "core admin life" 2
 send "time set 12300" 12
 send "core admin life" 2
 send "time set 1000" 1
+send "core admin life defend" 25
+send "core admin life defend report" 2
 send "forceload remove all" 1
 send "core admin citadel 0" 8
 send "core admin machines" 3
@@ -70,9 +72,10 @@ grep -q "Лучей выдано" server.out || { echo "=== rays command failed"
 grep -q "Built Key site" server.out || { echo "=== key site was not built"; FAIL=1; }
 grep -q "Machine test: [1-9][0-9]* items in 1 h, machines left: 0" server.out || { echo "=== machines did not work"; FAIL=1; }
 grep -qE "Life: 8 out, [5-8] homes, [1-9][0-9]* flowers, [1-9] birds, circle false, missing lines \[\]" server.out || { echo "=== life around the Core did not wake"; FAIL=1; }
-grep -q "Village: ok ok ok ok ok ok," server.out || { echo "=== village plans are broken"; FAIL=1; }
+grep -q "Village: ok ok ok ok ok ok ok," server.out || { echo "=== village plans are broken"; FAIL=1; }
 grep -q "guard true" server.out || { echo "=== the village would build over players"; FAIL=1; }
-if grep -q "ok, sites 1" server.out; then grep -qE "Village built: (1|0, building true piece ([5-9]|[1-9][0-9]))" server.out || { echo "=== nobody builds"; FAIL=1; }; fi
+grep -qE "Village built: (1|0, building true piece ([5-9]|[1-9][0-9]))" server.out || { echo "=== nobody builds"; FAIL=1; }
+grep -qE "Defence: armed [1-4], bites [1-5], foe alive true; Friends: top 100, after the dark 60, again 72, present true" server.out || { echo "=== nobody defends the Core"; grep -E "Defence:" server.out; FAIL=1; }
 grep -qE "Life: 8 out, .*circle true" server.out || { echo "=== no evening circle"; FAIL=1; }
 grep -q "Fight test: spawned 12, bar .*осталось 3 из 12.*, glowing true" server.out || { echo "=== fight bar did not work"; grep "Fight test" server.out; FAIL=1; }
 grep -q "Built Citadel" server.out || { echo "=== citadel was not built"; FAIL=1; }

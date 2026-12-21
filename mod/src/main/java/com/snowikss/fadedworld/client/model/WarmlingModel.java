@@ -13,6 +13,7 @@ import net.minecraft.util.Mth;
 public class WarmlingModel extends HierarchicalModel<Warmling> {
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(FadedWorld.id("warmling"), "main");
     private static final int KINDS = 8;
+    private final ModelPart pot, helm, cuirass, plateR, plateL, ladle, sword;
     private final ModelPart root, body, head, armR, armL, legR, legL;
     private final ModelPart[] hats = new ModelPart[KINDS], scarves = new ModelPart[KINDS];
 
@@ -24,6 +25,13 @@ public class WarmlingModel extends HierarchicalModel<Warmling> {
         armL = body.getChild("arm_l");
         legR = root.getChild("leg_r");
         legL = root.getChild("leg_l");
+        pot = head.getChild("pot");
+        helm = head.getChild("helm");
+        cuirass = body.getChild("cuirass");
+        plateR = armR.getChild("plate_r");
+        plateL = armL.getChild("plate_l");
+        ladle = armR.getChild("ladle");
+        sword = armR.getChild("sword");
         for (int i = 0; i < KINDS; i++) {
             hats[i] = head.getChild("hat" + i);
             scarves[i] = body.getChild("scarf" + i);
@@ -86,5 +94,102 @@ public class WarmlingModel extends HierarchicalModel<Warmling> {
             }
             default -> { }
         }
+        gear(e, e.armed(age - (int) age), t, limbAmount);
+    }
+
+    /**
+     * Getting ready for a fight, one thing after another. a = ticks since the alarm: a start, a rummage behind the back,
+     * the helmet (over the ears, then straightened), the cuirass, the weapon with a flourish. Backwards when it is over.
+     */
+    private void gear(Warmling e, float a, float t, float walk) {
+        boolean forged = e.gear() == Warmling.FORGED;
+        ModelPart hat = hats[e.kind()], top = forged ? helm : pot, weapon = forged ? sword : ladle;
+        pot.visible = helm.visible = ladle.visible = sword.visible = cuirass.visible = plateR.visible = plateL.visible = false;
+        if (a <= 0) return;
+
+        float start = bump(a, 0, 9);
+        body.y -= start * 3.5F;
+        legR.y -= start * 3.5F;
+        legL.y -= start * 3.5F;
+        head.xRot -= start * 0.35F;
+        armR.zRot += start * 1.1F;
+        armL.zRot -= start * 1.1F;
+
+        float rummage = ease(a, 9, 14) * (1 - ease(a, 21, 25));
+        body.xRot += rummage * 0.55F;
+        head.xRot += rummage * 0.35F;
+        head.yRot *= 1 - rummage;
+        armR.xRot += rummage * (-0.7F + Mth.sin(a * 1.9F) * 0.45F);
+        armL.xRot += rummage * (-0.7F - Mth.sin(a * 1.9F) * 0.45F);
+
+        // the helmet comes up in both hands and drops
+        float lift = ease(a, 21, 27) * (1 - ease(a, 34, 38));
+        armR.xRot += lift * -2.75F;
+        armL.xRot += lift * -2.75F;
+        armR.x -= lift * 1.9F;
+        armL.x += lift * 1.9F;
+        armR.y -= lift * 1.5F;
+        armL.y -= lift * 1.5F;
+        if (a > 21) {
+            float fall = ease(a, 30, 33);
+            top.visible = true;
+            float grow = ease(a, 21, 25);
+            top.xScale = top.yScale = top.zScale = Math.max(0.01F, grow);
+            top.y += (1 - fall * fall) * -5.5F + bump(a, 32, 40) * 1.6F;       // slides over the eyes
+            top.zRot += bump(a, 32, 41) * 0.22F;
+            hat.y += fall * (e.kind() == 0 ? -0.9F : 0);
+            hat.visible = fall < 0.6F || e.kind() == 0;                         // the candle stays lit on top
+            float squash = bump(a, 32, 37);
+            head.yScale = 1 - squash * 0.16F;
+            head.xScale = head.zScale = 1 + squash * 0.1F;
+        }
+
+        if (forged && a > 40) {
+            float on = ease(a, 40, 46);
+            cuirass.visible = plateR.visible = plateL.visible = true;
+            float s = Math.max(0.01F, on * (1 + bump(a, 43, 49) * 0.25F));
+            cuirass.xScale = cuirass.yScale = cuirass.zScale = s;
+            plateR.xScale = plateR.yScale = plateR.zScale = plateL.xScale = plateL.yScale = plateL.zScale = s;
+            body.yRot += (1 - on) * Mth.TWO_PI;                                  // spins into it
+            head.yRot -= (1 - on) * Mth.TWO_PI;
+            float hop = bump(a, 40, 47) * 2.2F;
+            body.y -= hop;
+            legR.y -= hop;
+            legL.y -= hop;
+        }
+
+        // the weapon: from behind the back, a circle in the air, then on guard
+        if (a > 48) {
+            float reach = bump(a, 48, 56), circle = ease(a, 54, 64), guard = ease(a, 50, 60);
+            weapon.visible = a > 51;
+            armR.xRot += (1 - walk * 0.5F) * guard * -1.15F - reach * 1.9F;
+            armR.zRot += reach * 0.5F + Mth.sin(circle * Mth.TWO_PI) * 0.9F;
+            weapon.xRot += circle * Mth.TWO_PI;
+            armL.zRot -= guard * 0.35F;
+            body.yRot += guard * 0.22F;
+            head.yRot -= guard * 0.22F;
+            body.y += Mth.sin(t * 0.3F) * 0.25F * guard;                          // cannot stand still
+        }
+
+        if (attackTime > 0) {
+            float s = Mth.sin(Mth.sqrt(attackTime) * Mth.PI), wind = Mth.sin(attackTime * Mth.PI);
+            armR.xRot += -1.5F * wind + 2.0F * s * attackTime;
+            armR.zRot -= s * 0.5F;
+            body.yRot -= Mth.sin(attackTime * Mth.TWO_PI) * 0.7F;
+            body.xRot += s * 0.35F;
+            body.y -= wind * 2;
+            legR.y -= wind * 2;
+            legL.y -= wind * 2;
+        }
+    }
+
+    private static float ease(float a, float from, float to) {
+        float k = Math.max(0, Math.min(1, (a - from) / (to - from)));
+        return k * k * (3 - 2 * k);
+    }
+
+    /** 0, up to 1 and back to 0 between two moments. */
+    private static float bump(float a, float from, float to) {
+        return a <= from || a >= to ? 0 : Mth.sin((a - from) / (to - from) * Mth.PI);
     }
 }

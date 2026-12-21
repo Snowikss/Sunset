@@ -43,16 +43,16 @@ import java.util.Random;
  * One thing at a time, a few stacks in all; nothing here gives anything back except a place that looks lived in.
  */
 public final class Village {
-    static final int WELL = 0, TABLE = 1, SQUARE = 2, STAGE = 3, TOWER = 4, FIGURE = 5;
+    static final int WELL = 0, TABLE = 1, SQUARE = 2, FORGE = 3, STAGE = 4, TOWER = 5, FIGURE = 6;
     private static final String[] ROLE = {"камень", "доски", "брёвна", "шерсть", "факелы"};
     private static final int STONE = 0, WOOD = 1, LOG = 2, CLOTH = 3, LIGHT = 4, ROLES = 5;
     /** How many things may stand after so many ignitions. */
-    private static final int[] ALLOWED = {0, 1, 3, 4, 6};
+    private static final int[] ALLOWED = {0, 1, 3, 5, 7};
     private static final Random RANDOM = new Random();
 
     /**
      * Layers from the ground up; the first row looks at the Core. s stone, w stone wall, h stone slab, p planks, f fence, b slab,
-     * t slab in the upper half, l log, c wool, g torch, W water.
+     * t slab in the upper half, l log, c wool, g torch, W water, F campfire.
      */
     private record Plan(String name, String[][] layers) {
         int width() { return layers[0][0].length(); }
@@ -71,6 +71,8 @@ public final class Village {
             new Plan("Общий стол", new String[][]{{".bbb.", "ttttt", ".bbb."}, {".....", "..g..", "....."}}),
             new Plan("Площадь", new String[][]{{"l..h..l", "...h...", "...h...", "hhhhhhh", "...h...", "...h...", "l..h..l"},
                     {"f.....f", ".......", ".......", ".......", ".......", ".......", "f.....f"}, {"g.....g", ".......", ".......", ".......", ".......", ".......", "g.....g"}}),
+            new Plan("Кузня", new String[][]{{"l...l", ".....", ".w...", "lsFsl"}, {"l...l", ".....", ".h...", "ls.sl"}, {"l...l", ".....", ".....", "lsssl"},
+                    {"bbbbb", "bbbbb", "bbbbb", "bbsbb"}, {".....", ".....", ".....", "..s.."}}),
             new Plan("Помост", new String[][]{{"pbbbp", "bbbbb", "pbbbp", "bbbbb", "pbbbp"}, {"g...g", ".....", "l...l", ".....", "l...l"}, {".....", ".....", "l...l", ".....", "l...l"},
                     {".....", ".....", "ccccc", "bbbbb", "bbbbb"}}),
             new Plan("Птичья башня", new String[][]{{"...", ".l.", "..."}, {"...", ".l.", "..."}, {"...", ".l.", "..."}, {"...", ".l.", "..."}, {".t.", "tlt", ".t."},
@@ -251,7 +253,7 @@ public final class Village {
     /** Room for the whole thing and firm ground under it. A wild site also keeps clear of anything built nearby, above or just under the ground. */
     private static boolean fits(ServerLevel level, WorldState s, Plan plan, BlockPos at, boolean wild) {
         Direction f = front(s, at);
-        int m = wild ? 3 : 0;
+        int m = wild ? 2 : 0;
         for (int x = -m; x < plan.width() + m; x++) for (int z = -m; z < plan.depth() + m; z++) {
             boolean in = x >= 0 && z >= 0 && x < plan.width() && z < plan.depth();
             BlockPos g = place(at, plan, f, x, 0, z);
@@ -270,8 +272,8 @@ public final class Village {
 
     private static void chooseSite(ServerLevel level, WorldState s) {
         Plan plan = PLANS[done(s)];
-        double far = Math.max(12, Math.min(CoreManager.safeRadius(s, s.radius) - 2, 30));
-        for (int i = 0; i < 80; i++) {
+        double far = Math.max(14, Math.min(CoreManager.safeRadius(s, s.radius), 30));
+        for (int i = 0; i < 200; i++) {
             double a = RANDOM.nextDouble() * Math.PI * 2, r = 8 + RANDOM.nextDouble() * (far - 8);
             int x = s.corePos.getX() + (int) Math.round(Math.cos(a) * r), z = s.corePos.getZ() + (int) Math.round(Math.sin(a) * r);
             if (!level.hasChunkAt(new BlockPos(x, s.corePos.getY(), z))) continue;
@@ -411,7 +413,7 @@ public final class Village {
             case LOG -> Blocks.OAK_LOG;
             case CLOTH -> Blocks.WHITE_WOOL;
             case LIGHT -> Blocks.TORCH;
-            default -> Blocks.WATER;
+            default -> c == 'F' ? Blocks.CAMPFIRE : Blocks.WATER;
         };
         return switch (c) {
             case 'f' -> kin(full, "_fence").defaultBlockState();
@@ -478,8 +480,16 @@ public final class Village {
         }
         BlockPos.betweenClosed(c.offset(-4, -1, -4), c.offset(4, -1, 4)).forEach(q -> level.setBlock(q, Blocks.AIR.defaultBlockState(), 2));
         int sites = 0;
-        for (int i = 0; i < 40 && site(s) == null && open(s); i++) chooseSite(level, s);
+        for (int i = 0; i < 10 && site(s) == null && open(s); i++) chooseSite(level, s);
         if (site(s) != null) sites++;
+        else if (open(s)) {
+            // No flat wild ground in this test world: a lawn is hung above the Core instead.
+            BlockPos lawn = s.corePos.above(40);
+            BlockPos.betweenClosed(lawn.offset(2, -1, 2), lawn.offset(14, -1, 14)).forEach(q -> level.setBlock(q, Blocks.GRASS_BLOCK.defaultBlockState(), 2));
+            BlockPos at = lawn.offset(8, 0, 8);
+            level.setBlock(at, ModBlocks.VILLAGE_STAKE.get().defaultBlockState(), 3);
+            setSite(level, s, at, false);
+        }
         // Fills the stock so that the neighbours build the first thing by themselves while the test goes on.
         if (gathering(s)) {
             for (int r = 0; r < ROLES; r++) {

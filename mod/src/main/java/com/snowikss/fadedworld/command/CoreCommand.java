@@ -147,6 +147,8 @@ public final class CoreCommand {
                         .then(Commands.literal("life")
                                 .executes(c -> ok(c, com.snowikss.fadedworld.game.Settlers.testReport(c.getSource().getServer(), WorldState.get(c.getSource().getServer()))))
                                 .then(Commands.literal("village").executes(c -> ok(c, com.snowikss.fadedworld.game.Village.test(c.getSource().getServer().overworld(), WorldState.get(c.getSource().getServer())))))
+                                .then(Commands.literal("defend").executes(c -> ok(c, com.snowikss.fadedworld.game.Settlers.testDefence(c.getSource().getServer(), WorldState.get(c.getSource().getServer()))))
+                                        .then(Commands.literal("report").executes(c -> ok(c, com.snowikss.fadedworld.game.Settlers.testDefenceReport(WorldState.get(c.getSource().getServer()))))))
                                 .then(Commands.literal("wake").executes(c -> ok(c, com.snowikss.fadedworld.game.Settlers.testWake(c.getSource().getServer(), WorldState.get(c.getSource().getServer()))))))
                         .then(Commands.literal("keysite").executes(c -> {
                             MinecraftServer server = c.getSource().getServer();

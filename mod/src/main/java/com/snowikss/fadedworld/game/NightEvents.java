@@ -51,7 +51,7 @@ public final class NightEvents {
     private static BlockPos heart;
     private static final List<int[]> PATH = new ArrayList<>();
     private static final List<BlockPos> PLACED = new ArrayList<>();
-    private static int stepTimer, pause, buffer = -1;
+    private static int stepTimer, pause, annoyed, buffer = -1;
 
     // Siege
     private static final List<DarkMonster> MOBS = new ArrayList<>();
@@ -61,6 +61,16 @@ public final class NightEvents {
     private static final List<BlockPos> RIFTS = new ArrayList<>();
     private static final List<Integer> RIFT_PROGRESS = new ArrayList<>();
     private static int splitLeft, splitAge;
+
+    /** The growing end of the Root, or null. */
+    static BlockPos rootHead() {
+        return active == Kind.ROOT && !PLACED.isEmpty() ? PLACED.get(PLACED.size() - 1) : null;
+    }
+
+    /** Somebody small hits the Root: it loses about a quarter of its speed, however many they are. */
+    static void annoyRoot() {
+        annoyed = 40;
+    }
 
     public static boolean isActive() {
         return active != Kind.NONE;
@@ -236,6 +246,7 @@ public final class NightEvents {
             pause--;
             return;
         }
+        if (annoyed > 0 && annoyed-- % 4 == 0) return;
         if (++stepTimer < (solo ? 100 : 50)) return;
         stepTimer = 0;
         int next = PLACED.size();

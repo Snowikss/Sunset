@@ -320,7 +320,23 @@ public class Preview {
         WarmlingModel m = new WarmlingModel(WarmlingModel.createBodyLayer().bakeRoot());
         Warmling e = new Warmling(); e.kind = kind; e.mood = mood;
         m.setupAnim(e, age * .6F, walk, age, 0, 0);
-        entity(m.root(), "warmling", 128, 64, x, 0, z, yaw, 1, false);
+        entity(m.root(), "warmling", 128, 128, x, 0, z, yaw, 1, false);
+    }
+
+    /** One frame of getting ready for a fight; after that two swings. */
+    static BufferedImage armShot(int kind, int gear, int f, int w, int h) throws Exception {
+        begin(w, h, new double[]{.75, 1.0, 2.75}, new double[]{0, .68, 0}, 34, 0x171420);
+        ambient = .8F; lamp = new double[]{.9, 1.6, 1.5, .55};
+        ground("gloom_grass_top", 0, 0, 3);
+        WarmlingModel m = new WarmlingModel(WarmlingModel.createBodyLayer().bakeRoot());
+        Warmling e = new Warmling(); e.kind = kind; e.gear = gear;
+        e.armed = f > 118 ? Math.max(0, 66 - (f - 118) * 3) : Math.max(0, Math.min(66, f - 12));
+        int s = f - 84;
+        m.attackTime = s >= 0 && s < 24 ? s % 12 / 8F : 0;
+        if (m.attackTime >= 1) m.attackTime = 0;
+        m.setupAnim(e, 0, 0, f, 0, 0);
+        entity(m.root(), "warmling", 128, 128, 0, 0, 0, 12, 1, false);
+        return end();
     }
 
     static void bird(boolean aloft, double x, double y, double z, double yaw, float age) throws Exception {
@@ -351,6 +367,16 @@ public class Preview {
     public static void main(String[] a) throws Exception {
         File out = new File(a[0]); out.mkdirs();
         for (String s : a[1].split(",")) {
+            if (s.equals("arm")) {
+                for (int f = 0; f < 150; f++) ImageIO.write(armShot(0, 2, f, 480, 480), "png", new File(out, String.format("arm%03d.png", f)));
+                continue;
+            }
+            if (s.equals("gear")) {
+                BufferedImage[] r = new BufferedImage[4];
+                for (int k = 0; k < 4; k++) r[k] = armShot(new int[]{0, 2, 4, 7}[k], k == 1 ? 1 : 2, 80, 400, 400);
+                ImageIO.write(row(r), "png", new File(out, "gear.png"));
+                continue;
+            }
             BufferedImage i = switch (s) {
                 case "core" -> row(coreShot(0, 0, 40, 420, 560), coreShot(1, 0, 60, 420, 560), coreShot(2, 0, 90, 420, 560), coreShot(3, 0, 120, 420, 560), coreShot(4, 0, 300, 420, 560));
                 case "whisperer" -> row(mobShot("whisperer", 0, 100, 0, 0, 520, 900, 4.6), mobShot("whisperer", 40, 150, .6F, 0, 520, 900, 4.6), mobShot("whisperer", 165, 60, 0, 0, 520, 900, 4.6));

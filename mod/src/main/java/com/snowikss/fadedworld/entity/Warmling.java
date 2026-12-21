@@ -17,18 +17,28 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /** One of those who live near the Core. It walks, speaks in lines above its head and reacts; what it wants is decided in Settlers. */
 public class Warmling extends PathfinderMob {
     public static final int CALM = 0, SIT = 1, JOY = 2, SULK = 3, POINT = 4;
+    public static final int UNARMED = 0, POT = 1, FORGED = 2;
+    /** How long it takes to get ready; the drawing (WarmlingModel.gear) follows the same clock. */
+    public static final int ARMING = 66;
     private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(Warmling.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> MOOD = SynchedEntityData.defineId(Warmling.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<String> SPEECH = SynchedEntityData.defineId(Warmling.class, EntityDataSerializers.STRING);
 
+    private static final EntityDataAccessor<ItemStack> ICON = SynchedEntityData.defineId(Warmling.class, EntityDataSerializers.ITEM_STACK);
+    private static final EntityDataAccessor<Integer> GEAR = SynchedEntityData.defineId(Warmling.class, EntityDataSerializers.INT);
+
+    /** Client side: how far it has got with its gear, and which gear that was. */
+    private int armed, armedBefore, lastGear = POT;
+
     // Server side only: short-lived plans, forgotten together with the entity.
-    public int speechLeft, moodLeft, quiet, wander, sulk, tagLeft, homeward;
+    public int speechLeft, moodLeft, quiet, wander, sulk, tagLeft, homeward, errand, armedTicks, cooldown, dizzy;
     public Vec3 lookAt;
     public int lookLeft;
 
@@ -48,6 +58,8 @@ public class Warmling extends PathfinderMob {
         entityData.define(KIND, 0);
         entityData.define(MOOD, CALM);
         entityData.define(SPEECH, "");
+        entityData.define(GEAR, UNARMED);
+        entityData.define(ICON, ItemStack.EMPTY);
     }
 
     @Override
@@ -72,6 +84,33 @@ public class Warmling extends PathfinderMob {
         moodLeft = ticks;
     }
 
+    /** The gear it wears, or still takes off. */
+    public int gear() {
+        int g = entityData.get(GEAR);
+        return g != UNARMED ? g : lastGear;
+    }
+
+    public boolean isArmed() {
+        return entityData.get(GEAR) != UNARMED;
+    }
+
+    public void setGear(int g) {
+        entityData.set(GEAR, g);
+    }
+
+    public float armed(float partial) {
+        return armedBefore + (armed - armedBefore) * partial;
+    }
+
+    /** What it wishes for, shown over its head. */
+    public ItemStack icon() {
+        return entityData.get(ICON);
+    }
+
+    public void setIcon(ItemStack s) {
+        entityData.set(ICON, s);
+    }
+
     public String speech() {
         return entityData.get(SPEECH);
     }
@@ -89,7 +128,13 @@ public class Warmling extends PathfinderMob {
     @Override
     public void tick() {
         super.tick();
+        updateSwingTime();
         if (level().isClientSide) {
+            armedBefore = armed;
+            if (isArmed()) {
+                lastGear = entityData.get(GEAR);
+                armed = Math.min(ARMING, armed + 1);
+            } else armed = Math.max(0, armed - 3);
             if (random.nextInt(24) == 0) level().addParticle(ParticleTypes.SMALL_FLAME, getRandomX(0.6), getY() + 0.3 + random.nextDouble() * 0.6, getRandomZ(0.6), 0, 0.005, 0);
             return;
         }
