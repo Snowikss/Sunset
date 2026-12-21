@@ -273,6 +273,13 @@ public final class Machines {
             BlockPos pos = BlockPos.of(Long.parseLong(k));
             if (!level.isLoaded(pos)) continue;
             CompoundTag mt = state.machines.getCompound(k);
+            var bs = level.getBlockState(pos);
+            if (bs.getBlock() instanceof MachineBlock) {       // what the model shows
+                String kind = mt.getString("kind");
+                boolean works = blocked(state, kind, pos) == null && state.stage >= mode(kind, mt.getString("mode")).minStage();
+                var look = bs.setValue(MachineBlock.WORKING, works).setValue(MachineBlock.LEVEL, Math.min(MAX_LEVEL, level(state, pos)));
+                if (look != bs) level.setBlock(pos, look, 2);
+            }
             if (mt.getString("kind").equals(STAR)) mt.putBoolean("roofed", !level.canSeeSky(pos.above()));
             for (Direction dir : Direction.values()) {
                 BlockEntity be = level.getBlockEntity(pos.relative(dir));

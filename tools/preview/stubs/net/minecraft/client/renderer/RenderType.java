@@ -1,0 +1,2 @@
+package net.minecraft.client.renderer;
+public class RenderType { public static RenderType entityTranslucent(net.minecraft.resources.ResourceLocation r) { return null; } }
