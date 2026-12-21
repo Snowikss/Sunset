@@ -38,29 +38,29 @@ def fit(n, *xs):
 
 def narrator(path):
     """An old storyteller close to the fire: warm, dry, a little room."""
-    x = load(path, -1.2)
+    x = load(path)
     x = level(x + .5 * bp(x, 110, 320) - .25 * hp(x, 6500), .45)
     return reverb(x, .9, .14, 3800)
 
 
 def core(path):
     """Speech glowing from inside: a low twin, resonances tuned to the Core's chord, a flicker."""
-    a, b = load(path, -2.0), load(path, -7.0)
+    a, b = load(path), load(path, -5.0)
     n = max(len(a), len(b)) + n_of(.6)
     a, b = fit(n, level(a), level(b))
     t = np.arange(n) / SR
     glow = sum(bp(a, f * .985, f * 1.015) * g for f, g in ((146.8, 1.6), (220, 1.8), (293.7, 1.5), (440, 1.2), (587.3, .9), (880, .6)))
-    x = a * .9 + .5 * hp(a, 1800) + b * .25 + glow * .7
+    x = a * .9 + .5 * hp(a, 1800) + b * .18 + glow * .45
     x *= 1 - .16 + .16 * np.sin(2 * np.pi * 9 * t + 2 * np.sin(2 * np.pi * 1.3 * t))
     bed = lp(crackle(n / SR, 16), 5000)[:n] * .05
     d = n_of(.013)
     st = np.stack([x, np.concatenate([np.zeros(d), x[:-d]]) * .9], 1) + bed[:, None]
-    return reverb(st, 2.4, .30, 4200)
+    return reverb(st, 2.2, .22, 4600)
 
 
 def darkness(path):
     """Several mouths at once; the echo comes before the word."""
-    a, b = load(path, -3.5), load(path, -10.0)
+    a, b = load(path, -1.0), load(path, -8.0)
     n = max(len(a), len(b)) + n_of(.5)
     a, b = fit(n, level(a), level(b))
     w = breathy(a)
@@ -68,13 +68,13 @@ def darkness(path):
     dry = np.zeros((lead + n, 2))
     m = Mix((lead + n) / SR)
     m.add(a, .9, .55, 0)
-    m.add(b, .9, .55, -.25)
+    m.add(b, .9, .35, -.25)
     m.add(w, .9 + .045, .8, .8)
     m.add(w, .9 - .06, .7, -.8)
     dry[:] = m.buf[:len(dry)]
     back = reverb(dry[::-1], 1.6, 1.0, 3000)[::-1]       # reversed room: swells into each word
     back = back[len(back) - len(dry):]
-    return reverb(dry + back * .45, 2.8, .34, 2800)
+    return reverb(dry + back * .35, 2.6, .27, 2800)
 
 
 VOICES = {'narrator': narrator, 'core': core, 'darkness': darkness}
