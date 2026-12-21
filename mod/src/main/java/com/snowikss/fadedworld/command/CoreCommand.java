@@ -121,7 +121,26 @@ public final class CoreCommand {
                     else CoreKeys.sendHint(p, s);
                     return 1;
                 }))
+                .then(Commands.literal("decline").executes(c -> {
+                    com.snowikss.fadedworld.game.NightEvents.decline(c.getSource().getPlayerOrException());
+                    return 1;
+                }))
                 .then(Commands.literal("admin").requires(s -> s.hasPermission(2))
+                        .then(Commands.literal("night").then(Commands.argument("kind", StringArgumentType.word()).executes(c -> {
+                            MinecraftServer server = c.getSource().getServer();
+                            String kind = StringArgumentType.getString(c, "kind");
+                            if (kind.equals("end")) {
+                                com.snowikss.fadedworld.game.NightEvents.forceEnd(server);
+                                return ok(c, "Night event ended.");
+                            }
+                            boolean started = com.snowikss.fadedworld.game.NightEvents.forceStart(server, kind);
+                            return ok(c, started ? "Night event started: " + kind : "Could not start night event: " + kind);
+                        })))
+                        .then(Commands.literal("citadel").then(Commands.argument("i", IntegerArgumentType.integer(0, 2)).executes(c -> {
+                            MinecraftServer server = c.getSource().getServer();
+                            BlockPos p = com.snowikss.fadedworld.game.Citadels.forceBuild(server.overworld(), WorldState.get(server), IntegerArgumentType.getInteger(c, "i"));
+                            return ok(c, p == null ? "Citadel not built" : "Citadel at " + p.getX() + " " + p.getY() + " " + p.getZ());
+                        })))
                         .then(Commands.literal("keysite").executes(c -> {
                             MinecraftServer server = c.getSource().getServer();
                             WorldState s = WorldState.get(server);
@@ -231,6 +250,11 @@ public final class CoreCommand {
                             s.forgeLoads.clear();
                             s.hunger.clear();
                             s.journal.clear();
+                            com.snowikss.fadedworld.game.NightEvents.forceEnd(server);
+                            s.lastNightDay = -1;
+                            s.nightShrink = 0;
+                            s.citadels = new net.minecraft.nbt.CompoundTag();
+                            com.snowikss.fadedworld.game.Citadels.clear();
                             for (PlayerRecord r : s.players.values()) {
                                 r.ready = false;
                                 r.heardIntro = false;

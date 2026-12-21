@@ -363,3 +363,60 @@ for y in range(32):
         if math.hypot(x - 15.5, y - 15.5) < 7: px[x, y] = (150, 180, 255, 255)
         if math.hypot(x - 15.5, y - 15.5) < 3: px[x, y] = (20, 20, 40, 255)
 save(o_top, 'block', 'observatory_top.png')
+
+# ---- Step 8: night events, Citadels -------------------------------------------
+root = noisy(32, (24, 18, 30), 8, seed=120); px = root.load()
+for y in range(32):
+    for x in range(32):
+        if (x + y // 3) % 9 in (0, 1): px[x, y] = (70, 34, 96, 255)
+veins(root, (120, 60, 160, 255), 6, 121, 12)
+save(root, 'block', 'dark_root.png')
+rh = noisy(32, (40, 16, 50), 12, seed=122); px = rh.load()
+for y in range(32):
+    for x in range(32):
+        d = math.hypot(x - 15.5, y - 15.5)
+        if d < 9: px[x, y] = (clamp(120 + (9 - d) * 12), 30, clamp(140 + (9 - d) * 10), 255)
+        if d < 3: px[x, y] = (255, 120, 255, 255)
+save(rh, 'block', 'root_heart.png')
+ws = noisy(32, (200, 170, 90), 10, seed=123); px = ws.load()
+for y in range(32):
+    for x in range(32):
+        if x in (0, 31) or y in (0, 31): px[x, y] = (120, 90, 40, 255)
+        if abs(x - 15.5) < 3 and 4 < y < 28: px[x, y] = (255, 245, 200, 255)
+        if abs(y - 12) < 2 and 8 < x < 24: px[x, y] = (255, 245, 200, 255)
+save(ws, 'block', 'light_warden_side.png')
+wt = noisy(32, (220, 190, 110), 8, seed=124); px = wt.load()
+for y in range(32):
+    for x in range(32):
+        if math.hypot(x - 15.5, y - 15.5) < 6: px[x, y] = (255, 250, 220, 255)
+save(wt, 'block', 'light_warden_top.png')
+rf = noisy(32, (6, 4, 10), 4, seed=125); px = rf.load()
+for y in range(32):
+    for x in range(32):
+        if abs(x - 15.5 - math.sin(y / 4) * 4) < 1.5: px[x, y] = (150, 90, 220, 255)
+save(rf, 'block', 'rift.png')
+ch = noisy(32, (20, 18, 24), 6, seed=126); px = ch.load()
+for y in range(32):
+    for x in range(32):
+        d = math.hypot(x - 15.5, y - 15.5)
+        if 6 < d < 8: px[x, y] = (90, 40, 120, 255)
+        if d < 4: px[x, y] = (200, 60, 90, 255)
+veins(ch, (60, 30, 80, 255), 8, 127, 10)
+save(ch, 'block', 'citadel_heart.png')
+sb = Image.new('RGBA', (16, 16)); px = sb.load()
+for y in range(16):
+    for x in range(16):
+        if 6 <= x <= 9 and 7 <= y <= 15: px[x, y] = (110, 80, 50, 255)
+        d = math.hypot(x - 7.5, y - 4.5)
+        if d < 3.6: px[x, y] = (255, clamp(230 - d * 20), 120, 255)
+        if 4 <= x <= 11 and y == 7: px[x, y] = (200, 180, 90, 255)
+save(sb, 'item', 'siege_beacon.png')
+sp = Image.new('RGBA', (16, 16)); px = sp.load()
+for y in range(16):
+    for x in range(16):
+        d = math.hypot(x - 7.5, y - 7.5)
+        if d < 6.5:
+            t = (x + y) / 30
+            px[x, y] = (clamp(90 + 120 * t), clamp(70 + 60 * (1 - t)), clamp(200 - 60 * t), 255)
+        if d < 6.5 and math.hypot(x - 5.5, y - 5) < 1.6: px[x, y] = (250, 250, 255, 255)
+save(sp, 'item', 'sphere.png')

@@ -61,6 +61,12 @@ public final class ModItems {
             () -> new BuildingItem(ModBlocks.GREENHOUSE.get(), 2, 0, new Item.Properties()));
     public static final RegistryObject<Item> OBSERVATORY = ITEMS.register("observatory",
             () -> new BuildingItem(ModBlocks.OBSERVATORY.get(), 3, 0, new Item.Properties()));
+    public static final RegistryObject<Item> LIGHT_WARDEN = ITEMS.register("light_warden",
+            () -> new BlockItem(ModBlocks.LIGHT_WARDEN.get(), new Item.Properties()));
+    public static final RegistryObject<Item> SIEGE_BEACON = ITEMS.register("siege_beacon",
+            () -> new Item(new Item.Properties().rarity(Rarity.RARE).stacksTo(4)));
+    public static final RegistryObject<Item> SPHERE = ITEMS.register("sphere",
+            () -> new com.snowikss.fadedworld.game.EventBlocks.Sphere(new Item.Properties().rarity(Rarity.EPIC).stacksTo(1).fireResistant()));
     public static final RegistryObject<Item> CORE_KEY = ITEMS.register("core_key",
             () -> new Item(new Item.Properties().rarity(Rarity.EPIC).stacksTo(1).fireResistant()));
     public static final RegistryObject<Item> RELIC_WARM_HEART = ITEMS.register("relic_warm_heart",
@@ -122,6 +128,9 @@ public final class ModItems {
                 out.accept(CLEANSING_WORKSHOP.get());
                 out.accept(GREENHOUSE.get());
                 out.accept(OBSERVATORY.get());
+                out.accept(LIGHT_WARDEN.get());
+                out.accept(SIEGE_BEACON.get());
+                out.accept(SPHERE.get());
                 out.accept(CORE_KEY.get());
                 out.accept(RELIC_WARM_HEART.get());
                 out.accept(RELIC_DUSK_EYE.get());

@@ -33,6 +33,13 @@ send "core admin keysite" 5
 send "core admin keys 1" 2
 send "core admin rays 3" 2
 send "core admin raysreset" 2
+send "core admin citadel 0" 8
+send "core admin night root" 6
+send "core admin night end" 2
+send "core admin night siege" 4
+send "core admin night end" 2
+send "core admin night split" 4
+send "core admin night end" 2
 send "stop"
 wait_for 'All dimensions are saved' 120 || true
 sleep 5
@@ -49,5 +56,8 @@ grep -q "Loaded .* voice line groups" server.out || { echo "=== voice lines not 
 grep -q "Разжигание завершено" server.out || { echo "=== console commands did not run"; FAIL=1; }
 grep -q "Лучей выдано" server.out || { echo "=== rays command failed"; FAIL=1; }
 grep -q "Built Key site" server.out || { echo "=== key site was not built"; FAIL=1; }
+grep -q "Built Citadel" server.out || { echo "=== citadel was not built"; FAIL=1; }
+grep -q "Night event started: root" server.out || { echo "=== root night did not start"; FAIL=1; }
+grep -q "Night event started: siege" server.out || { echo "=== siege night did not start"; FAIL=1; }
 grep -q "фаза: GATHERING" server.out || { echo "=== chapter did not reach the tasks phase"; FAIL=1; }
 exit $FAIL

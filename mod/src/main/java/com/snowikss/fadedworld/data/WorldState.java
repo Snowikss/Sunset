@@ -48,6 +48,12 @@ public class WorldState extends SavedData {
     /** The Darkness learns: habit counters of the Keepers and the answers it has found. */
     public final Map<String, Double> habits = new HashMap<>();
     public final java.util.Set<String> adapted = new java.util.HashSet<>();
+    /** Night events: the last night day that had one, the light radius before a Root bit it, blocks to clean up. */
+    public long lastNightDay = -1;
+    public double nightShrink;
+    public final LongOpenHashSet eventBlocks = new LongOpenHashSet();
+    /** Citadels: index -> data (built, taken, sphere given, pos). */
+    public CompoundTag citadels = new CompoundTag();
     public final it.unimi.dsi.fastutil.ints.IntOpenHashSet builtRuins = new it.unimi.dsi.fastutil.ints.IntOpenHashSet();
     public final Map<UUID, PlayerRecord> players = new LinkedHashMap<>();
     /** How many times each item was given outside of tasks in this stage (Core hunger). */
@@ -97,6 +103,10 @@ public class WorldState extends SavedData {
         habits.forEach(hb::putDouble);
         t.put("habits", hb);
         t.putString("adapted", String.join(",", adapted));
+        t.putLong("lastNightDay", lastNightDay);
+        t.putDouble("nightShrink", nightShrink);
+        t.put("eventBlocks", new LongArrayTag(eventBlocks.toLongArray()));
+        t.put("citadels", citadels);
         t.putIntArray("ruins", builtRuins.toIntArray());
         ListTag ps = new ListTag();
         for (PlayerRecord r : players.values()) ps.add(r.save());
@@ -136,6 +146,10 @@ public class WorldState extends SavedData {
         if (t.contains("keySite")) s.keySite = NbtUtils.readBlockPos(t.getCompound("keySite"));
         s.keySiteBuilt = t.getBoolean("keySiteBuilt");
         s.keyGuardSpawned = t.getBoolean("keyGuard");
+        s.lastNightDay = t.contains("lastNightDay") ? t.getLong("lastNightDay") : -1;
+        s.nightShrink = t.getDouble("nightShrink");
+        for (long l : t.getLongArray("eventBlocks")) s.eventBlocks.add(l);
+        s.citadels = t.getCompound("citadels");
         CompoundTag hb = t.getCompound("habits");
         for (String k : hb.getAllKeys()) s.habits.put(k, hb.getDouble(k));
         for (String a : t.getString("adapted").split(",")) if (!a.isEmpty()) s.adapted.add(a);

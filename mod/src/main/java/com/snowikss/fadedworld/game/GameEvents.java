@@ -35,6 +35,7 @@ public final class GameEvents {
     @SubscribeEvent
     public static void serverStarted(ServerStartedEvent e) {
         CoreManager.onServerStarted(e.getServer());
+        NightEvents.onServerStarted(e.getServer());
     }
 
     @SubscribeEvent
@@ -45,6 +46,9 @@ public final class GameEvents {
         Rescue.clear();
         Companions.clear();
         Ambushes.clear();
+        NightEvents.clear();
+        Citadels.clear();
+        FalseLights.clear();
     }
 
     /** A fallen player cannot be hurt and cannot hit. */
@@ -64,6 +68,7 @@ public final class GameEvents {
         Rescue.tick(e.getServer());
         Companions.tick(e.getServer());
         DarknessWorldgen.tick(e.getServer());
+        NightEvents.tick(e.getServer());
     }
 
     @SubscribeEvent
@@ -78,6 +83,7 @@ public final class GameEvents {
         if (e.getEntity() instanceof ServerPlayer sp) {
             CoreManager.onLogin(sp);
             Rays.sync(sp, false);
+            NightEvents.onLogin(sp);
         }
     }
 
@@ -87,6 +93,7 @@ public final class GameEvents {
             CoreManager.onLogout(sp);
             Rescue.forget(sp.getUUID());
             Companions.onLogout(sp);
+            NightEvents.onLogout(sp);
         }
     }
 

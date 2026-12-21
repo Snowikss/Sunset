@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SLS",
+    "LBL",
+    "III"
+  ],
+  "key": {
+    "S": {
+      "item": "fadedworld:light_shard"
+    },
+    "L": {
+      "item": "minecraft:lantern"
+    },
+    "B": {
+      "item": "fadedworld:light_block"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    }
+  },
+  "result": {
+    "item": "fadedworld:light_warden",
+    "count": 1
+  }
+}

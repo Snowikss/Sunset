@@ -196,6 +196,9 @@ public final class CoreManager {
             if (Config.AMBUSHES.get()) Ambushes.everySecond(server, state);
             FearDirector.everySecond(server, state);
             DarknessGrowth.everySecond(server, state);
+            NightEvents.everySecond(server, state);
+            Citadels.everySecond(server, state);
+            FalseLights.everySecond(server, state);
         }
     }
 

@@ -57,6 +57,7 @@ public final class DarknessWorldgen {
         if (++ruinCheck >= 100) {
             ruinCheck = 0;
             Ruins.tryBuild(level, state);
+            Citadels.tryBuild(level, state);
         }
     }
 

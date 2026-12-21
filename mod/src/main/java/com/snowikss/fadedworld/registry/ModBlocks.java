@@ -80,5 +80,20 @@ public final class ModBlocks {
     public static final RegistryObject<com.snowikss.fadedworld.game.ObservatoryBlock> OBSERVATORY = BLOCKS.register("observatory", () -> new com.snowikss.fadedworld.game.ObservatoryBlock(
             BlockBehaviour.Properties.copy(Blocks.STONE_BRICKS).mapColor(MapColor.COLOR_BLUE).lightLevel(s -> 7)));
 
+    public static final RegistryObject<com.snowikss.fadedworld.game.EventBlocks.Root> DARK_ROOT = BLOCKS.register("dark_root", () -> new com.snowikss.fadedworld.game.EventBlocks.Root(
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(0.8F).noOcclusion().noLootTable().sound(SoundType.ROOTS)));
+
+    public static final RegistryObject<com.snowikss.fadedworld.game.EventBlocks.RootHeart> ROOT_HEART = BLOCKS.register("root_heart", () -> new com.snowikss.fadedworld.game.EventBlocks.RootHeart(
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(6.0F).sound(SoundType.SCULK).lightLevel(s -> 3)));
+
+    public static final RegistryObject<com.snowikss.fadedworld.game.EventBlocks.LightWarden> LIGHT_WARDEN = BLOCKS.register("light_warden", () -> new com.snowikss.fadedworld.game.EventBlocks.LightWarden(
+            BlockBehaviour.Properties.copy(Blocks.GLOWSTONE).mapColor(MapColor.GOLD).strength(1.5F).lightLevel(s -> 15)));
+
+    public static final RegistryObject<com.snowikss.fadedworld.game.EventBlocks.Rift> RIFT = BLOCKS.register("rift", () -> new com.snowikss.fadedworld.game.EventBlocks.Rift(
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(-1.0F, 3600000.0F).noLootTable().noOcclusion().lightLevel(s -> 4)));
+
+    public static final RegistryObject<com.snowikss.fadedworld.game.EventBlocks.CitadelHeart> CITADEL_HEART = BLOCKS.register("citadel_heart", () -> new com.snowikss.fadedworld.game.EventBlocks.CitadelHeart(
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(-1.0F, 3600000.0F).noLootTable().lightLevel(s -> 5)));
+
     private ModBlocks() {}
 }
