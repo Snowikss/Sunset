@@ -110,6 +110,25 @@ public final class ClientEvents {
             }
         }
 
+        /** Vanilla windows get a gold frame and an ember glow along the top, like our own panels. */
+        @SubscribeEvent
+        public static void containerFrame(net.minecraftforge.client.event.ContainerScreenEvent.Render.Background e) {
+            var s = e.getContainerScreen();
+            if (s instanceof net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen) return;
+            int x = s.getGuiLeft(), y = s.getGuiTop(), w = s.getXSize(), h = s.getYSize();
+            var g = e.getGuiGraphics();
+            g.fillGradient(x + 3, y + 3, x + w - 3, y + 14, 0x40FF9A40, 0x00FF9A40);
+            int gold = 0xFFD9A85B, dim = 0xFF7A5A30;
+            g.fill(x + 2, y, x + w - 2, y + 1, dim);
+            g.fill(x + 2, y + h - 1, x + w - 2, y + h, dim);
+            g.fill(x, y + 2, x + 1, y + h - 2, dim);
+            g.fill(x + w - 1, y + 2, x + w, y + h - 2, dim);
+            for (int[] c : new int[][]{{x - 1, y - 1}, {x + w - 3, y - 1}, {x - 1, y + h - 3}, {x + w - 3, y + h - 3}}) {
+                g.fill(c[0], c[1], c[0] + 4, c[1] + 4, gold);
+                g.fill(c[0] + 1, c[1] + 1, c[0] + 3, c[1] + 3, 0xFFFFE2A8);
+            }
+        }
+
         @SubscribeEvent
         public static void screenBackground(net.minecraftforge.client.event.ScreenEvent.BackgroundRendered e) {
             if (LoadingDecor.decorates(e.getScreen())) LoadingDecor.background(e.getGuiGraphics(), e.getScreen());

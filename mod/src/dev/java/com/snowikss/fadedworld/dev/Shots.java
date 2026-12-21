@@ -106,7 +106,41 @@ public final class Shots {
             fightScene(l, p, c, true);
             Minecraft.getInstance().execute(() -> com.snowikss.fadedworld.client.FightOverlay.demo("Осада Цитадели", 3, 12, true, 0));
         }));
+        // Vanilla windows in the ash colours.
+        SHOTS.add(new Shot("ui_inventory", 20, (l, p, c) -> {
+            p.setGameMode(GameType.SURVIVAL);
+            p.getInventory().clearContent();
+            Item[] give = {ModItems.LIGHT_LANTERN.get(), ModItems.DARK_BLADE.get(), net.minecraft.world.item.Items.IRON_PICKAXE, ModItems.LIGHT_SHARD.get(),
+                    ModItems.DARK_SHARD.get(), ModItems.SMOLDERING_EMBER.get(), net.minecraft.world.item.Items.BREAD, net.minecraft.world.item.Items.TORCH,
+                    ModItems.LUMEN_RESIN.get(), ModItems.STAR_GLASS.get(), net.minecraft.world.item.Items.COBBLESTONE, ModItems.CORE_LENS.get()};
+            for (int i = 0; i < give.length; i++) p.getInventory().setItem(i < 9 ? i : i + 9, new ItemStack(give[i], give[i].getMaxStackSize() > 1 ? 12 + i : 1));
+            p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new ItemStack(net.minecraft.world.item.Items.IRON_CHESTPLATE));
+            Minecraft.getInstance().execute(() -> {
+                Minecraft mc = Minecraft.getInstance();
+                mc.options.hideGui = false;
+                if (mc.player != null) mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+            });
+        }));
+        SHOTS.add(new Shot("ui_crafting", 30, (l, p, c) -> {
+            Minecraft.getInstance().execute(() -> Minecraft.getInstance().setScreen(null));
+            BlockPos at = c.offset(2, 0, 7);
+            l.setBlock(at, net.minecraft.world.level.block.Blocks.CRAFTING_TABLE.defaultBlockState(), 3);
+            l.getGameRules().getRule(GameRules.RULE_ANNOUNCE_ADVANCEMENTS).set(false, l.getServer());
+            Minecraft.getInstance().execute(() -> {
+                Minecraft.getInstance().getToasts().clear();
+                Minecraft.getInstance().gui.getChat().clearMessages(false);
+            });
+            p.openMenu(l.getBlockState(at).getMenuProvider(l, at));
+            // The Light lantern recipe laid out: a nugget on top, shards around a lantern.
+            Item shard = ModItems.LIGHT_SHARD.get();
+            Item[] grid = {null, net.minecraft.world.item.Items.IRON_NUGGET, null, shard, net.minecraft.world.item.Items.LANTERN, shard, null, shard, null};
+            for (int i = 0; i < 9; i++) if (grid[i] != null) p.containerMenu.getSlot(1 + i).set(new ItemStack(grid[i]));
+            p.containerMenu.slotsChanged(p.containerMenu.getSlot(1).container);
+            p.containerMenu.broadcastChanges();
+        }));
         SHOTS.add(new Shot("fight_clear", 24, (l, p, c) -> {
+            p.closeContainer();
+            p.setGameMode(GameType.SPECTATOR);
             l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(30)).forEach(Mob::discard);
             Minecraft.getInstance().execute(() -> com.snowikss.fadedworld.client.FightOverlay.demo("Осада Цитадели", 0, 12, false, 1));
         }));
