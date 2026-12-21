@@ -1,6 +1,7 @@
 package com.snowikss.fadedworld.dev;
 
 import com.snowikss.fadedworld.FadedWorld;
+import com.snowikss.fadedworld.client.FadedTitleScreen;
 import com.snowikss.fadedworld.entity.EmberWisp;
 import com.snowikss.fadedworld.entity.WeeperEntity;
 import com.snowikss.fadedworld.game.Companions;
@@ -158,7 +159,7 @@ public final class Shots {
         if (!ON || e.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
         if (!opened) {
-            if (!(mc.screen instanceof TitleScreen)) return;
+            if (!(mc.screen instanceof TitleScreen || mc.screen instanceof FadedTitleScreen)) return;
             opened = true;
             mc.createWorldOpenFlows().createFreshLevel("shots", new LevelSettings("shots", GameType.CREATIVE, false, Difficulty.NORMAL, true,
                     new GameRules(), WorldDataConfiguration.DEFAULT), WorldOptions.defaultWithRandomSeed(), WorldPresets::createNormalWorldDimensions);
