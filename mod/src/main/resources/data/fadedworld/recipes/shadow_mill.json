@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "DSD",
+    "BGB",
+    "BBB"
+  ],
+  "key": {
+    "D": {
+      "item": "fadedworld:dark_shard"
+    },
+    "S": {
+      "item": "minecraft:grindstone"
+    },
+    "B": {
+      "item": "minecraft:polished_blackstone"
+    },
+    "G": {
+      "item": "minecraft:gold_ingot"
+    }
+  },
+  "result": {
+    "item": "fadedworld:shadow_mill",
+    "count": 1
+  }
+}

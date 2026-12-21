@@ -36,6 +36,7 @@ public final class GameEvents {
     public static void serverStarted(ServerStartedEvent e) {
         CoreManager.onServerStarted(e.getServer());
         NightEvents.onServerStarted(e.getServer());
+        Machines.onServerStarted(e.getServer());
     }
 
     @SubscribeEvent
@@ -84,6 +85,7 @@ public final class GameEvents {
             CoreManager.onLogin(sp);
             Rays.sync(sp, false);
             NightEvents.onLogin(sp);
+            Machines.onLogin(sp);
         }
     }
 

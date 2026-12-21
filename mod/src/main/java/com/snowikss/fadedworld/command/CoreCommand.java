@@ -136,6 +136,7 @@ public final class CoreCommand {
                             boolean started = com.snowikss.fadedworld.game.NightEvents.forceStart(server, kind);
                             return ok(c, started ? "Night event started: " + kind : "Could not start night event: " + kind);
                         })))
+                        .then(Commands.literal("machines").executes(c -> ok(c, com.snowikss.fadedworld.game.Machines.selfTest(c.getSource().getServer()))))
                         .then(Commands.literal("citadel").then(Commands.argument("i", IntegerArgumentType.integer(0, 2)).executes(c -> {
                             MinecraftServer server = c.getSource().getServer();
                             BlockPos p = com.snowikss.fadedworld.game.Citadels.forceBuild(server.overworld(), WorldState.get(server), IntegerArgumentType.getInteger(c, "i"));
@@ -254,6 +255,7 @@ public final class CoreCommand {
                             s.lastNightDay = -1;
                             s.nightShrink = 0;
                             s.citadels = new net.minecraft.nbt.CompoundTag();
+                            s.machines = new net.minecraft.nbt.CompoundTag();
                             com.snowikss.fadedworld.game.Citadels.clear();
                             for (PlayerRecord r : s.players.values()) {
                                 r.ready = false;

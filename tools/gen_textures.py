@@ -420,3 +420,43 @@ for y in range(16):
             px[x, y] = (clamp(90 + 120 * t), clamp(70 + 60 * (1 - t)), clamp(200 - 60 * t), 255)
         if d < 6.5 and math.hypot(x - 5.5, y - 5) < 1.6: px[x, y] = (250, 250, 255, 255)
 save(sp, 'item', 'sphere.png')
+
+# ---- Step 9: Core machines and their materials --------------------------------
+def machine(base, line, glow, seed, name):
+    side = noisy(32, base, 9, seed=seed); px = side.load()
+    for y in range(32):
+        for x in range(32):
+            if x in (0, 1, 30, 31) or y in (0, 1, 30, 31) or y in (10, 21): px[x, y] = line
+            if 12 <= y <= 19 and abs(x - 15.5) < 5 + (2 if (y % 2) else 0): px[x, y] = glow
+    save(side, 'block', name + '_side.png')
+    top = noisy(32, base, 6, seed=seed + 1); px = top.load()
+    for y in range(32):
+        for x in range(32):
+            d = math.hypot(x - 15.5, y - 15.5)
+            if x in (0, 31) or y in (0, 31): px[x, y] = line
+            if 5 < d < 7 or d < 2.5: px[x, y] = glow
+    save(top, 'block', name + '_top.png')
+machine((150, 140, 120), (90, 80, 60, 255), (255, 230, 140, 255), 130, 'light_drill')
+machine((36, 30, 42), (16, 12, 20, 255), (130, 70, 180, 255), 132, 'shadow_mill')
+
+def blob(colors, seed, name, shape):
+    r = random.Random(seed); img = Image.new('RGBA', (16, 16)); px = img.load()
+    for y in range(16):
+        for x in range(16):
+            if shape(x, y, r):
+                c = r.choice(colors); px[x, y] = c
+    save(img, 'item', name + '.png')
+blob([(120, 110, 150, 255), (90, 80, 120, 255), (160, 150, 190, 255)], 140, 'dusk_dust',
+     lambda x, y, r: math.hypot(x - 7.5, (y - 9) * 1.6) < 6 and r.random() < 0.8)
+blob([(255, 210, 110, 255), (240, 180, 70, 255), (255, 240, 190, 255)], 141, 'lumen_resin',
+     lambda x, y, r: math.hypot(x - 7.5, y - 8.5 - abs(x - 7.5) * 0.3) < 5.2)
+blob([(110, 105, 110, 255), (70, 66, 72, 255), (150, 140, 150, 255)], 142, 'ash_thread',
+     lambda x, y, r: abs((x - 7.5) - math.sin(y / 2.2) * 3) < 1.2 and 1 < y < 15)
+blob([(170, 220, 255, 255), (230, 245, 255, 255), (120, 170, 230, 255)], 143, 'star_glass',
+     lambda x, y, r: abs(x - 7.5) + abs(y - 7.5) < 6.5)
+blob([(70, 200, 190, 255), (20, 120, 130, 255), (180, 255, 240, 255)], 144, 'echo_crystal',
+     lambda x, y, r: abs(x - 7.5) * 1.8 + abs(y - 7.5) < 8)
+blob([(255, 220, 140, 255), (200, 150, 60, 255)], 145, 'core_lens',
+     lambda x, y, r: 4.2 < math.hypot(x - 7.5, y - 7.5) < 6.5 or math.hypot(x - 7.5, y - 7.5) < 2)
+blob([(255, 160, 120, 255), (255, 230, 160, 255), (190, 140, 255, 255)], 146, 'dawn_prism',
+     lambda x, y, r: y > 2 and abs(x - 7.5) < (y - 2) * 0.55)

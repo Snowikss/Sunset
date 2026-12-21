@@ -95,5 +95,11 @@ public final class ModBlocks {
     public static final RegistryObject<com.snowikss.fadedworld.game.EventBlocks.CitadelHeart> CITADEL_HEART = BLOCKS.register("citadel_heart", () -> new com.snowikss.fadedworld.game.EventBlocks.CitadelHeart(
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(-1.0F, 3600000.0F).noLootTable().lightLevel(s -> 5)));
 
+    public static final RegistryObject<com.snowikss.fadedworld.game.MachineBlock> LIGHT_DRILL = BLOCKS.register("light_drill", () -> new com.snowikss.fadedworld.game.MachineBlock(
+            com.snowikss.fadedworld.game.Machines.LIGHT, BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).mapColor(MapColor.GOLD).strength(3.0F).lightLevel(s -> 10)));
+
+    public static final RegistryObject<com.snowikss.fadedworld.game.MachineBlock> SHADOW_MILL = BLOCKS.register("shadow_mill", () -> new com.snowikss.fadedworld.game.MachineBlock(
+            com.snowikss.fadedworld.game.Machines.SHADOW, BlockBehaviour.Properties.copy(Blocks.POLISHED_BLACKSTONE).mapColor(MapColor.COLOR_PURPLE).strength(3.0F).lightLevel(s -> 3)));
+
     private ModBlocks() {}
 }

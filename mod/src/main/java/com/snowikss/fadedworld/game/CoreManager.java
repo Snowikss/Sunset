@@ -199,6 +199,7 @@ public final class CoreManager {
             NightEvents.everySecond(server, state);
             Citadels.everySecond(server, state);
             FalseLights.everySecond(server, state);
+            Machines.everySecond(server, state);
         }
     }
 

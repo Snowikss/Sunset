@@ -44,5 +44,14 @@
   "block.fadedworld.rift": "Разлом",
   "block.fadedworld.citadel_heart": "Сердце Цитадели",
   "item.fadedworld.siege_beacon": "Осадный маяк",
-  "item.fadedworld.sphere": "Сфера забвения"
+  "item.fadedworld.sphere": "Сфера забвения",
+  "block.fadedworld.light_drill": "Световой бур",
+  "block.fadedworld.shadow_mill": "Теневая мельница",
+  "item.fadedworld.dusk_dust": "Сумеречная пыль",
+  "item.fadedworld.lumen_resin": "Светлая смола",
+  "item.fadedworld.ash_thread": "Пепельная нить",
+  "item.fadedworld.star_glass": "Звёздное стекло",
+  "item.fadedworld.echo_crystal": "Эхо-кристалл",
+  "item.fadedworld.core_lens": "Линза Ядра",
+  "item.fadedworld.dawn_prism": "Призма рассвета"
 }
