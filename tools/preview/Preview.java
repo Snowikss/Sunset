@@ -1,0 +1,350 @@
+import com.google.gson.*;
+import com.snowikss.fadedworld.client.model.*;
+import com.snowikss.fadedworld.entity.*;
+import net.minecraft.client.model.geom.ModelPart;
+
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.nio.file.*;
+import java.util.*;
+
+/** Draws the mod's real model classes without the game. Usage: see run.sh. */
+public class Preview {
+    static final String ASSETS = "mod/src/main/resources/assets/fadedworld/";
+    static final int SS = 2;
+
+    // ---------------------------------------------------------------- rasteriser
+    static int W, H;
+    static float[] color, depth;
+    static double[] eye, fwd, right, upv;
+    static double focal;
+    static double[] lamp;              // a point light: x, y, z, strength
+    static float ambient = 0.35F;
+
+    static void begin(int w, int h, double[] from, double[] at, double fov, int rgb) {
+        W = w * SS; H = h * SS;
+        color = new float[W * H * 3]; depth = new float[W * H];
+        Arrays.fill(depth, 1e9F);
+        for (int i = 0; i < W * H; i++) for (int k = 0; k < 3; k++) color[i * 3 + k] = rgb >> (16 - 8 * k) & 255;
+        eye = from; fwd = norm(sub(at, from)); right = norm(cross(fwd, new double[]{0, 1, 0})); upv = cross(right, fwd);
+        focal = H / 2.0 / Math.tan(Math.toRadians(fov) / 2);
+        lamp = null; ambient = 0.35F;
+    }
+
+    interface Shader { int at(double u, double v); }   // argb
+
+    /** mode 0 = cutout, 1 = translucent, 2 = additive */
+    static void quad(double[][] p, double[][] uv, Shader sh, double[] light, int mode) {
+        for (int t = 0; t < 2; t++) {
+            int[] id = t == 0 ? new int[]{0, 1, 2} : new int[]{0, 2, 3};
+            double[][] s = new double[3][];
+            boolean bad = false;
+            for (int i = 0; i < 3; i++) {
+                double[] d = sub(p[id[i]], eye);
+                double z = dot(d, fwd);
+                if (z < 0.02) bad = true;
+                s[i] = new double[]{W / 2.0 + dot(d, right) / z * focal, H / 2.0 - dot(d, upv) / z * focal, 1 / z};
+            }
+            if (bad) continue;
+            double ar = (s[1][0] - s[0][0]) * (s[2][1] - s[0][1]) - (s[1][1] - s[0][1]) * (s[2][0] - s[0][0]);
+            if (Math.abs(ar) < 1e-9) continue;
+            int x0 = (int) Math.max(0, Math.floor(Math.min(s[0][0], Math.min(s[1][0], s[2][0])))), x1 = (int) Math.min(W - 1, Math.ceil(Math.max(s[0][0], Math.max(s[1][0], s[2][0]))));
+            int y0 = (int) Math.max(0, Math.floor(Math.min(s[0][1], Math.min(s[1][1], s[2][1])))), y1 = (int) Math.min(H - 1, Math.ceil(Math.max(s[0][1], Math.max(s[1][1], s[2][1]))));
+            for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) {
+                double px = x + .5, py = y + .5;
+                double b1 = ((px - s[0][0]) * (s[2][1] - s[0][1]) - (py - s[0][1]) * (s[2][0] - s[0][0])) / ar;
+                double b2 = ((s[1][0] - s[0][0]) * (py - s[0][1]) - (s[1][1] - s[0][1]) * (px - s[0][0])) / ar;
+                double b0 = 1 - b1 - b2;
+                if (b0 < 0 || b1 < 0 || b2 < 0) continue;
+                double iz = b0 * s[0][2] + b1 * s[1][2] + b2 * s[2][2];
+                float z = (float) (1 / iz);
+                int i = y * W + x;
+                if (z > depth[i] + (mode == 2 ? 0.002F : 0)) continue;
+                double w0 = b0 * s[0][2] / iz, w1 = b1 * s[1][2] / iz, w2 = b2 * s[2][2] / iz;
+                int c = sh.at(w0 * uv[id[0]][0] + w1 * uv[id[1]][0] + w2 * uv[id[2]][0], w0 * uv[id[0]][1] + w1 * uv[id[1]][1] + w2 * uv[id[2]][1]);
+                float a = (c >>> 24) / 255F;
+                if (a < 0.1F && mode < 2) continue;
+                for (int k = 0; k < 3; k++) {
+                    float v = (c >> (16 - 8 * k) & 255) * (float) light[k];
+                    if (mode == 2) color[i * 3 + k] = Math.min(255, color[i * 3 + k] + v * a);
+                    else if (mode == 1) color[i * 3 + k] = color[i * 3 + k] * (1 - a) + v * a;
+                    else color[i * 3 + k] = v;
+                }
+                if (mode < 2) depth[i] = z;
+            }
+        }
+    }
+
+    static BufferedImage end() {
+        int w = W / SS, h = H / SS;
+        BufferedImage o = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+            int rgb = 0;
+            for (int k = 0; k < 3; k++) {
+                float s = 0;
+                for (int q = 0; q < SS * SS; q++) s += color[((y * SS + q / SS) * W + x * SS + q % SS) * 3 + k];
+                rgb = rgb << 8 | Math.min(255, (int) (s / (SS * SS)));
+            }
+            o.setRGB(x, y, rgb);
+        }
+        return o;
+    }
+
+    static double[] sub(double[] a, double[] b) { return new double[]{a[0] - b[0], a[1] - b[1], a[2] - b[2]}; }
+    static double dot(double[] a, double[] b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+    static double[] cross(double[] a, double[] b) { return new double[]{a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]}; }
+    static double[] norm(double[] a) { double l = Math.sqrt(dot(a, a)); return l < 1e-12 ? new double[]{0, 1, 0} : new double[]{a[0] / l, a[1] / l, a[2] / l}; }
+
+    /** The game's two fixed lights plus the lamp fading with distance. */
+    static double[] shade(double[] n, double[] at) {
+        double l = Math.min(1, 0.4 + 0.6 * (Math.max(0, dot(n, norm(new double[]{.2, 1, -.7}))) + Math.max(0, dot(n, norm(new double[]{-.2, 1, .7})))));
+        double k = ambient, r = k * .85, g = k * .9, b = k;
+        if (lamp != null) {
+            double[] d = sub(new double[]{lamp[0], lamp[1], lamp[2]}, at);
+            double s = lamp[3] / (1 + dot(d, d) * .22);
+            r += s; g += s * .78; b += s * .5;
+        }
+        return new double[]{Math.min(1, l * r), Math.min(1, l * g), Math.min(1, l * b)};
+    }
+
+    // ---------------------------------------------------------------- entity models
+    record Tex(BufferedImage i, int w, int h) implements Shader {
+        public int at(double u, double v) {
+            int x = (int) Math.floor(u / w * i.getWidth()), y = (int) Math.floor(v / h * i.getHeight());
+            return i.getRGB(Math.max(0, Math.min(i.getWidth() - 1, x)), Math.max(0, Math.min(i.getHeight() - 1, y)));
+        }
+    }
+
+    static double[][] mul(double[][] a, double[][] b) {
+        double[][] o = new double[3][4];
+        for (int i = 0; i < 3; i++) for (int j = 0; j < 4; j++) o[i][j] = a[i][0] * b[0][j] + a[i][1] * b[1][j] + a[i][2] * b[2][j] + (j == 3 ? a[i][3] : 0);
+        return o;
+    }
+    static double[] apply(double[][] m, double x, double y, double z) {
+        double[] o = new double[3];
+        for (int i = 0; i < 3; i++) o[i] = m[i][0] * x + m[i][1] * y + m[i][2] * z + m[i][3];
+        return o;
+    }
+
+    record Face(double[][] p, double[][] uv, double[] n) {}
+
+    static void collect(ModelPart p, double[][] m, List<Face> out) {
+        if (!p.visible) return;
+        double cx = Math.cos(p.xRot), sx = Math.sin(p.xRot), cy = Math.cos(p.yRot), sy = Math.sin(p.yRot), cz = Math.cos(p.zRot), sz = Math.sin(p.zRot);
+        double[][] r = {{cz * cy, cz * sy * sx - sz * cx, cz * sy * cx + sz * sx, p.x}, {sz * cy, sz * sy * sx + cz * cx, sz * sy * cx - cz * sx, p.y}, {-sy, cy * sx, cy * cx, p.z}};
+        for (int i = 0; i < 3; i++) { r[i][0] *= p.xScale; r[i][1] *= p.yScale; r[i][2] *= p.zScale; }
+        m = mul(m, r);
+        for (float[] c : p.cubes) {
+            double g = c[8], x0 = c[2] - g, y0 = c[3] - g, z0 = c[4] - g, x1 = c[2] + c[5] + g, y1 = c[3] + c[6] + g, z1 = c[4] + c[7] + g, w = c[5], h = c[6], d = c[7];
+            double[] a7 = {x0, y0, z0}, a0 = {x1, y0, z0}, a1 = {x1, y1, z0}, a2 = {x0, y1, z0}, a3 = {x0, y0, z1}, a4 = {x1, y0, z1}, a5 = {x1, y1, z1}, a6 = {x0, y1, z1};
+            double u0 = c[0], u1 = u0 + d, u2 = u1 + w, u22 = u2 + w, u3 = u2 + d, u4 = u3 + w, v0 = c[1], v1 = v0 + d, v2 = v1 + h;
+            face(out, m, new double[][]{a4, a3, a7, a0}, u1, v0, u2, v1, 0, -1, 0);
+            face(out, m, new double[][]{a1, a2, a6, a5}, u2, v1, u22, v0, 0, 1, 0);
+            face(out, m, new double[][]{a7, a3, a6, a2}, u0, v1, u1, v2, -1, 0, 0);
+            face(out, m, new double[][]{a0, a7, a2, a1}, u1, v1, u2, v2, 0, 0, -1);
+            face(out, m, new double[][]{a4, a0, a1, a5}, u2, v1, u3, v2, 1, 0, 0);
+            face(out, m, new double[][]{a3, a4, a5, a6}, u3, v1, u4, v2, 0, 0, 1);
+        }
+        for (ModelPart k : p.children.values()) collect(k, m, out);
+    }
+
+    static void face(List<Face> out, double[][] m, double[][] p, double u1, double v1, double u2, double v2, double nx, double ny, double nz) {
+        if (u1 == u2 || v1 == v2) return;
+        double[][] q = new double[4][];
+        for (int i = 0; i < 4; i++) q[i] = apply(m, p[i][0], p[i][1], p[i][2]);
+        double[] o = apply(m, 0, 0, 0);
+        out.add(new Face(q, new double[][]{{u2, v1}, {u1, v1}, {u1, v2}, {u2, v2}}, norm(sub(apply(m, nx, ny, nz), o))));
+    }
+
+    static void entity(ModelPart root, String tex, int tw, int th, double x, double y, double z, double yaw, double scale, boolean translucent) throws Exception {
+        double a = Math.toRadians(180 - yaw), c = Math.cos(a), s = Math.sin(a), k = scale / 16;
+        // the same steps as LivingEntityRenderer: turn, flip x and y, lift by 1.501 blocks
+        double[][] turn = {{c, 0, s, x}, {0, 1, 0, y}, {-s, 0, c, z}};
+        double[][] flip = {{-k, 0, 0, 0}, {0, -k, 0, 1.501 * scale}, {0, 0, k, 0}};
+        List<Face> f = new ArrayList<>();
+        collect(root, mul(turn, flip), f);
+        Tex t = new Tex(ImageIO.read(new File(ASSETS + "textures/entity/" + tex + ".png")), tw, th), e = new Tex(ImageIO.read(new File(ASSETS + "textures/entity/" + tex + "_eyes.png")), tw, th);
+        for (Face q : f) quad(q.p, q.uv, t, shade(q.n, q.p[0]), translucent ? 1 : 0);
+        for (Face q : f) quad(q.p, q.uv, e, new double[]{1, 1, 1}, 2);
+    }
+
+    // ---------------------------------------------------------------- the Core and blocks
+    static void core(double x, double y, double z, float glow, float rush, float time) {
+        double[] c = {x, y + CoreShape.center(glow, time), z};
+        double[] cam = sub(eye, c);
+        CoreShape.core(sink(c, 1), glow, rush, time, new float[]{(float) cam[0], (float) cam[1], (float) cam[2]}, true);
+    }
+
+    static CoreShape.Sink sink(double[] c, double scale) {
+        return new CoreShape.Sink() {
+            double[][] pts(float[] v) {
+                double[][] p = new double[4][];
+                for (int i = 0; i < 4; i++) p[i] = new double[]{c[0] + v[i * 3] * scale, c[1] + v[i * 3 + 1] * scale, c[2] + v[i * 3 + 2] * scale};
+                return p;
+            }
+            public void solid(float[] v, float nx, float ny, float nz, int rgb, float glow) {
+                double[][] p = pts(v);
+                double[] l = shade(new double[]{nx, ny, nz}, p[0]);
+                for (int i = 0; i < 3; i++) l[i] += (1 - l[i]) * glow;
+                quad(p, new double[4][2], (a, b) -> 0xFF000000 | rgb, l, 0);
+            }
+            public void light(float[] v, int rgb, float a0, float a1, float a2, float a3) {
+                quad(pts(v), new double[][]{{a0, 0}, {a1, 0}, {a2, 0}, {a3, 0}}, (a, b) -> (int) (Math.max(0, Math.min(1, a)) * 255) << 24 | rgb, new double[]{1, 1, 1}, 2);
+            }
+        };
+    }
+
+    static void block(String model, double x, double y, double z) throws Exception {
+        JsonObject j = JsonParser.parseString(Files.readString(Path.of(ASSETS + "models/block/" + model + ".json"))).getAsJsonObject();
+        Map<String, Tex> tex = new HashMap<>();
+        for (var e : j.getAsJsonObject("textures").entrySet()) tex.put("#" + e.getKey(), new Tex(ImageIO.read(new File(ASSETS + "textures/" + e.getValue().getAsString().split(":")[1] + ".png")), 16, 16));
+        for (var el : j.getAsJsonArray("elements")) {
+            JsonObject o = el.getAsJsonObject();
+            double[] a = arr(o, "from"), b = arr(o, "to");
+            for (var fe : o.getAsJsonObject("faces").entrySet()) {
+                JsonObject f = fe.getValue().getAsJsonObject();
+                double[] uv = arr(f, "uv");
+                double[][] p; double[] n;
+                switch (fe.getKey()) {
+                    case "up" -> { p = new double[][]{{a[0], b[1], a[2]}, {b[0], b[1], a[2]}, {b[0], b[1], b[2]}, {a[0], b[1], b[2]}}; n = new double[]{0, 1, 0}; }
+                    case "down" -> { p = new double[][]{{a[0], a[1], b[2]}, {b[0], a[1], b[2]}, {b[0], a[1], a[2]}, {a[0], a[1], a[2]}}; n = new double[]{0, -1, 0}; }
+                    case "north" -> { p = new double[][]{{b[0], b[1], a[2]}, {a[0], b[1], a[2]}, {a[0], a[1], a[2]}, {b[0], a[1], a[2]}}; n = new double[]{0, 0, -1}; }
+                    case "south" -> { p = new double[][]{{a[0], b[1], b[2]}, {b[0], b[1], b[2]}, {b[0], a[1], b[2]}, {a[0], a[1], b[2]}}; n = new double[]{0, 0, 1}; }
+                    case "west" -> { p = new double[][]{{a[0], b[1], a[2]}, {a[0], b[1], b[2]}, {a[0], a[1], b[2]}, {a[0], a[1], a[2]}}; n = new double[]{-1, 0, 0}; }
+                    default -> { p = new double[][]{{b[0], b[1], b[2]}, {b[0], b[1], a[2]}, {b[0], a[1], a[2]}, {b[0], a[1], b[2]}}; n = new double[]{1, 0, 0}; }
+                }
+                if (o.has("rotation")) {
+                    JsonObject r = o.getAsJsonObject("rotation");
+                    double[] c = arr(r, "origin");
+                    double t = Math.toRadians(r.get("angle").getAsDouble());
+                    int ax = "xyz".indexOf(r.get("axis").getAsString()), i1 = (ax + 1) % 3, i2 = (ax + 2) % 3;
+                    for (double[] q : p) { double u = q[i1] - c[i1], v = q[i2] - c[i2]; q[i1] = c[i1] + u * Math.cos(t) - v * Math.sin(t); q[i2] = c[i2] + u * Math.sin(t) + v * Math.cos(t); }
+                    double u = n[i1], v = n[i2]; n[i1] = u * Math.cos(t) - v * Math.sin(t); n[i2] = u * Math.sin(t) + v * Math.cos(t);
+                }
+                for (double[] q : p) { q[0] = q[0] / 16 - .5 + x; q[1] = q[1] / 16 + y; q[2] = q[2] / 16 - .5 + z; }
+                quad(p, new double[][]{{uv[0], uv[1]}, {uv[2], uv[1]}, {uv[2], uv[3]}, {uv[0], uv[3]}}, tex.get(f.get("texture").getAsString()), shade(n, new double[]{x + n[0] * .5, y + .3, z + n[2] * .5}), 0);
+            }
+        }
+    }
+
+    static double[] arr(JsonObject o, String k) { JsonArray a = o.getAsJsonArray(k); double[] d = new double[a.size()]; for (int i = 0; i < d.length; i++) d[i] = a.get(i).getAsDouble(); return d; }
+
+    static void ground(String tex, double cx, double cz, int r) throws Exception {
+        Tex t = new Tex(ImageIO.read(new File(ASSETS + "textures/block/" + tex + ".png")), 1, 1);
+        for (int i = -r; i <= r; i++) for (int j = -r; j <= r; j++) for (int q = 0; q < 16; q++) {
+            double x = cx + i - .5 + q % 4 / 4.0, z = cz + j - .5 + q / 4 / 4.0, u = q % 4 / 4.0, v = q / 4 / 4.0;
+            double[] l = shade(new double[]{0, 1, 0}, new double[]{x, 0, z});
+            quad(new double[][]{{x, 0, z}, {x + .25, 0, z}, {x + .25, 0, z + .25}, {x, 0, z + .25}}, new double[][]{{u, v}, {u + .25, v}, {u + .25, v + .25}, {u, v + .25}}, t, l, 0);
+        }
+    }
+
+    // ---------------------------------------------------------------- scenes
+    static WhispererModel whisperer = new WhispererModel(WhispererModel.createBodyLayer().bakeRoot());
+    static WeeperModel weeper = new WeeperModel(WeeperModel.createBodyLayer().bakeRoot());
+    static EchoModel echo = new EchoModel(EchoModel.createBodyLayer().bakeRoot());
+
+    static void whisperer(double x, double z, double yaw, float age, float walk) throws Exception {
+        whisperer.setupAnim(new WhispererEntity(), age * .3F, walk, age, 0, 0);
+        entity(whisperer.root(), "whisperer", 128, 64, x, 0, z, yaw, 1, true);
+    }
+
+    static void weeper(double x, double z, double yaw, float age, float walk, float hide, boolean guardian) throws Exception {
+        WeeperEntity e = new WeeperEntity(); e.hide = hide; e.guardian = guardian;
+        weeper.prepareMobModel(e, 0, 0, 0);
+        weeper.setupAnim(e, age * .5F, walk, age, 0, 0);
+        entity(weeper.root(), "weeper", 128, 64, x, 0, z, yaw, guardian ? 1.25 : 1, false);
+    }
+
+    static void echo(double x, double z, double yaw, float age, float walk) throws Exception {
+        echo.setupAnim(new ShadowEcho(), age * .5F, walk, age, 0, 0);
+        entity(echo.all, "shadow_echo", 128, 32, x, 0, z, yaw, .94, true);
+    }
+
+    static BufferedImage row(BufferedImage... a) {
+        int w = 0; for (var i : a) w += i.getWidth();
+        BufferedImage o = new BufferedImage(w, a[0].getHeight(), BufferedImage.TYPE_INT_RGB);
+        int x = 0; for (var i : a) { o.getGraphics().drawImage(i, x, 0, null); x += i.getWidth(); }
+        return o;
+    }
+
+    /** A plain grey figure of a player's size, for scale. */
+    static void figure(double x, double z) {
+        double[][] b = {{-.25, 0, -.125, .25, .75, .125}, {-.5, .75, -.125, .5, 1.4, .125}, {-.25, 1.4, -.25, .25, 1.88, .25}};
+        for (double[] q : b) for (int f = 0; f < 6; f++) {
+            int ax = f / 2, i1 = (ax + 1) % 3, i2 = (ax + 2) % 3;
+            double[] n = new double[3]; n[ax] = f % 2 * 2 - 1;
+            double[][] p = new double[4][3];
+            for (int k = 0; k < 4; k++) { p[k][ax] = q[ax + f % 2 * 3]; p[k][i1] = q[i1 + (k == 1 || k == 2 ? 3 : 0)]; p[k][i2] = q[i2 + (k > 1 ? 3 : 0)]; }
+            for (double[] v : p) { v[0] += x; v[2] += z; }
+            quad(p, new double[4][2], (u, v) -> 0xFF8C8C96, shade(n, p[0]), 0);
+        }
+    }
+
+    static BufferedImage coreShot(float glow, float rush, float time, int w, int h) throws Exception {
+        begin(w, h, new double[]{3.6, 2.6, 8.2}, new double[]{0, 2.75, 0}, 46, 0x07060B);
+        ambient = .42F; lamp = new double[]{0, CoreShape.center(glow, 0) * .6, 0, new double[]{0, .35, .8, 1.6, 2.6}[(int) glow]};
+        ground("gloom_grass_top", 0, 0, 7);
+        figure(1.9, 1.2);
+        block(glow < .5 ? "core_dormant" : "core_lit", 0, 0, 0);
+        core(0, 0, 0, glow, rush, time);
+        return end();
+    }
+
+    static BufferedImage machineShot(MachineModel.Kind k, int w, int h) throws Exception {
+        begin(w, h, new double[]{1.7, 2.2, 2.8}, new double[]{0, .85, 0}, 40, 0x0D0C13);
+        ambient = .8F; lamp = new double[]{-1.4, 2.2, 1.8, .6};
+        ground("gloom_grass_top", 0, 0, 3);
+        MachineModel m = new MachineModel(k, k.mesh.get().bakeRoot());
+        m.animate(47, 1, 3);
+        entity(m.root, k.texture, 128, 64, 0, 0, 0, 0, 1, false);
+        return end();
+    }
+
+    static float bright = .75F;
+
+    static BufferedImage mobShot(String kind, double yaw, float age, float walk, float hide, int w, int h, double dist) throws Exception {
+        begin(w, h, new double[]{0, 1.9, dist}, new double[]{0, kind.equals("echo") ? 1.0 : 1.62, 0}, 45, 0x0D0C13);
+        ambient = bright; lamp = new double[]{1.6, 2.4, 2.6, .55};
+        ground("gloom_grass_top", 0, 0, 3);
+        switch (kind) {
+            case "whisperer" -> whisperer(0, 0, yaw, age, walk);
+            case "weeper" -> weeper(0, 0, yaw, age, walk, hide, false);
+            case "guardian" -> weeper(0, 0, yaw, age, walk, hide, true);
+            default -> echo(0, 0, yaw, age, walk);
+        }
+        return end();
+    }
+
+    public static void main(String[] a) throws Exception {
+        File out = new File(a[0]); out.mkdirs();
+        for (String s : a[1].split(",")) {
+            BufferedImage i = switch (s) {
+                case "core" -> row(coreShot(0, 0, 40, 420, 560), coreShot(1, 0, 60, 420, 560), coreShot(2, 0, 90, 420, 560), coreShot(3, 0, 120, 420, 560), coreShot(4, 0, 300, 420, 560));
+                case "whisperer" -> row(mobShot("whisperer", 0, 100, 0, 0, 520, 900, 4.6), mobShot("whisperer", 40, 150, .6F, 0, 520, 900, 4.6), mobShot("whisperer", 165, 60, 0, 0, 520, 900, 4.6));
+                case "weeper" -> row(mobShot("weeper", 0, 100, 0, 0, 520, 900, 4.8), mobShot("weeper", 40, 157, .7F, 0, 520, 900, 4.8), mobShot("weeper", 25, 90, 0, 1, 520, 900, 4.8), mobShot("weeper", 160, 60, 0, 0, 520, 900, 4.8));
+                case "mobs" -> { bright = 1.15F; yield row(mobShot("weeper", 8, 100, 0, 0, 480, 860, 5.0), mobShot("weeper", 40, 157, .7F, 0, 560, 860, 5.0), mobShot("whisperer", 0, 100, 0, 0, 480, 860, 5.0), mobShot("whisperer", 40, 150, .5F, 0, 480, 860, 5.0)); }
+                case "guardian" -> row(mobShot("guardian", 0, 100, 0, 0, 520, 900, 5.6), mobShot("guardian", 40, 157, .7F, 0, 520, 900, 5.6));
+                case "echo" -> row(mobShot("echo", 0, 100, 0, 0, 520, 900, 3.8), mobShot("echo", 40, 157, .7F, 0, 520, 900, 3.8), mobShot("echo", 165, 60, .3F, 0, 520, 900, 3.8));
+                case "machines" -> {
+                    BufferedImage[] r = new BufferedImage[5];
+                    for (var k : MachineModel.Kind.values()) r[k.ordinal()] = machineShot(k, 460, 620);
+                    yield row(r);
+                }
+                case "drill" -> machineShot(MachineModel.Kind.LIGHT, 900, 1000);
+                case "wisp" -> {
+                    BufferedImage[] r = new BufferedImage[4];
+                    for (int k = 0; k < 4; k++) {
+                        begin(420, 420, new double[]{.25, .25, 1.0}, new double[]{0, .05, 0}, 40, 0x0D0C13);
+                        double[] f = norm(new double[]{.3 - k * .2, .1, 1});
+                        WispShape.draw(sink(new double[3], 1), 1 + k * 5 / 3, false, 40 + k * 17, new float[]{(float) f[0], (float) f[1], (float) f[2]}, new float[]{k * .02F, 0, 0}, new float[]{.25F, .25F, 1});
+                        r[k] = end();
+                    }
+                    yield row(r);
+                }
+                default -> throw new IllegalArgumentException(s);
+            };
+            ImageIO.write(i, "png", new File(out, s + ".png"));
+        }
+    }
+}

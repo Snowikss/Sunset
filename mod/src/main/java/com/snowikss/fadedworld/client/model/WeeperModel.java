@@ -1,48 +1,44 @@
 package com.snowikss.fadedworld.client.model;
 
 import com.snowikss.fadedworld.FadedWorld;
+import com.snowikss.fadedworld.client.model.mesh.WeeperMesh;
 import com.snowikss.fadedworld.entity.WeeperEntity;
 import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.model.geom.PartPose;
-import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
-import net.minecraft.client.model.geom.builders.MeshDefinition;
-import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.util.Mth;
 
-/** Placeholder model: a hunched, gaunt figure with a veil of hair and very long arms; twitches in jerks. */
+/**
+ * A gaunt hunched figure in a torn burial dress, face behind wet hair. Sobs while it stands, reaches out and opens its jaw
+ * when it runs, hides its face in its hands when light holds it.
+ */
 public class WeeperModel extends HierarchicalModel<WeeperEntity> {
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(FadedWorld.id("weeper"), "main");
-    private final ModelPart root, upper, head, armR, armL, legR, legL;
+    private final ModelPart root, upper, chest, neck, head, jaw, crown, heart;
+    private final ModelPart[] spikes = new ModelPart[4];
+    private final Limbs right, left;
+    private final Strips hair, skirt;
+    private float hide;
 
     public WeeperModel(ModelPart root) {
         this.root = root;
         this.upper = root.getChild("upper");
-        this.head = upper.getChild("head");
-        this.armR = upper.getChild("arm_r");
-        this.armL = upper.getChild("arm_l");
-        this.legR = root.getChild("leg_r");
-        this.legL = root.getChild("leg_l");
+        this.chest = upper.getChild("chest");
+        this.neck = chest.getChild("neck");
+        this.head = neck.getChild("head");
+        this.jaw = head.getChild("jaw");
+        this.crown = head.getChild("crown");
+        this.heart = chest.getChild("heart");
+        for (int i = 0; i < 4; i++) spikes[i] = chest.getChild("spike" + i);
+        this.right = new Limbs(root, chest, "r");
+        this.left = new Limbs(root, chest, "l");
+        this.hair = Strips.hung(head, "hair", 11);
+        this.skirt = Strips.hung(root.getChild("hips"), "skirt", 10);
     }
 
     public static LayerDefinition createBodyLayer() {
-        MeshDefinition mesh = new MeshDefinition();
-        PartDefinition r = mesh.getRoot();
-        PartDefinition upper = r.addOrReplaceChild("upper", CubeListBuilder.create().texOffs(0, 16).addBox(-3.5F, -15, -2, 7, 15, 4),
-                PartPose.offsetAndRotation(0, -4, 0, 0.35F, 0, 0));
-        PartDefinition head = upper.addOrReplaceChild("head", CubeListBuilder.create().texOffs(0, 0).addBox(-3.5F, -9, -3.5F, 7, 9, 7),
-                PartPose.offsetAndRotation(0, -15, -1, -0.2F, 0, 0));
-        head.addOrReplaceChild("veil", CubeListBuilder.create().texOffs(0, 36).addBox(-4, -9.5F, -4, 8, 14, 1),
-                PartPose.ZERO);
-        head.addOrReplaceChild("veil_back", CubeListBuilder.create().texOffs(20, 36).addBox(-4, -9.5F, 3.5F, 8, 16, 1),
-                PartPose.ZERO);
-        upper.addOrReplaceChild("arm_r", CubeListBuilder.create().texOffs(32, 0).addBox(-1, -1, -1, 2, 24, 2), PartPose.offset(-4.5F, -14, 0));
-        upper.addOrReplaceChild("arm_l", CubeListBuilder.create().texOffs(40, 0).addBox(-1, -1, -1, 2, 24, 2), PartPose.offset(4.5F, -14, 0));
-        r.addOrReplaceChild("leg_r", CubeListBuilder.create().texOffs(48, 0).addBox(-1, 0, -1, 2, 28, 2), PartPose.offset(-2, -4, 0));
-        r.addOrReplaceChild("leg_l", CubeListBuilder.create().texOffs(56, 0).addBox(-1, 0, -1, 2, 28, 2), PartPose.offset(2, -4, 0));
-        return LayerDefinition.create(mesh, 64, 64);
+        return WeeperMesh.create();
     }
 
     @Override
@@ -51,25 +47,69 @@ public class WeeperModel extends HierarchicalModel<WeeperEntity> {
     }
 
     @Override
+    public void prepareMobModel(WeeperEntity e, float limbSwing, float limbAmount, float partial) {
+        hide = e.hideAmount(partial);
+    }
+
+    @Override
     public void setupAnim(WeeperEntity e, float limbSwing, float limbAmount, float age, float yaw, float pitch) {
         root.getAllParts().forEach(ModelPart::resetPose);
-        if (e.isFrozen()) {
-            head.zRot = 0.5F;
-            armR.xRot = -0.3F;
-            armL.xRot = -0.2F;
-            return;
+        boolean guardian = e.isGuardian();
+        crown.visible = guardian;
+        heart.visible = guardian;
+        for (ModelPart s : spikes) s.visible = guardian;
+
+        float t = age + e.getId() * 23;
+        float run = Math.min(1, limbAmount * 1.6F) * (1 - hide), calm = 1 - Math.max(run, hide);
+        float strike = attackTime > 0 ? Mth.sin(attackTime * Mth.PI) : 0;
+
+        // Sobbing: the shoulders shake in short fits.
+        float fit = Math.max(0, Mth.sin(t * 0.05F));
+        float sob = Mth.sin(t * 0.75F) * fit * calm;
+        upper.xRot += Mth.sin(t * 0.05F) * 0.03F + sob * 0.03F + run * 0.22F;
+        chest.xRot += sob * 0.035F + run * 0.1F;
+
+        // The head snaps to a new angle every few ticks.
+        float twitch = jerk((int) (t / 7)) * (1 - hide);
+        neck.yRot += yaw * Mth.DEG_TO_RAD * 0.3F * (1 - hide);
+        head.yRot += yaw * Mth.DEG_TO_RAD * 0.4F * (1 - hide);
+        head.xRot += pitch * Mth.DEG_TO_RAD * 0.5F * (1 - hide) - run * 0.30F + hide * 0.42F + calm * 0.10F;
+        head.zRot += twitch * (0.16F + 0.42F * run) + calm * 0.12F;
+        jaw.xRot += run * 0.62F + strike * 0.5F + calm * fit * 0.12F;
+
+        for (Limbs l : new Limbs[]{right, left}) {
+            float s = l == right ? 1 : -1;
+            float step = Mth.cos(limbSwing * 0.55F) * s;
+            // walking and reaching
+            l.arm.xRot += run * (-0.72F + 0.22F * step) + sob * 0.05F - strike * 0.7F;
+            l.arm.zRot += s * (0.05F + run * 0.10F);
+            l.fore.xRot += run * 0.05F - strike * 0.35F;
+            l.hand.xRot += run * 0.55F;
+            l.fingers(t + s * 20, 0.08F + run * 0.10F, 0.12F * calm - 0.22F * run);
+            // hands over the face
+            if (hide > 0) {
+                l.arm.xRot = Mth.lerp(hide, l.arm.xRot, -0.88F);
+                l.arm.zRot = Mth.lerp(hide, l.arm.zRot, s * 0.06F);
+                l.arm.yRot = Mth.lerp(hide, l.arm.yRot, s * -0.10F);
+                l.fore.xRot = Mth.lerp(hide, l.fore.xRot, -2.32F);
+                l.fore.zRot = Mth.lerp(hide, l.fore.zRot, s * 0.27F);
+                l.hand.xRot = Mth.lerp(hide, l.hand.xRot, 0.05F);
+            }
+            l.leg.xRot -= step * 0.75F * limbAmount;
+            l.shin.xRot += Math.max(0, Mth.sin(limbSwing * 0.55F) * s) * 0.9F * limbAmount;
         }
-        // Twitchy: the head snaps to a new angle every few ticks.
-        int step = (int) (age / 7);
-        float twitch = (float) ((Math.sin(step * 12.9898) * 43758.5453) % 1.0);
-        head.zRot = twitch * 0.6F;
-        head.yRot = yaw * Mth.DEG_TO_RAD * 0.6F;
-        upper.xRot = 0.35F + Mth.sin(age * 0.08F) * 0.05F;
-        armR.xRot = -0.35F + Mth.cos(limbSwing * 0.6F) * 0.5F * limbAmount;
-        armL.xRot = -0.35F - Mth.cos(limbSwing * 0.6F) * 0.5F * limbAmount;
-        armR.zRot = 0.1F;
-        armL.zRot = -0.1F;
-        legR.xRot = Mth.cos(limbSwing * 0.6F) * 0.7F * limbAmount;
-        legL.xRot = -Mth.cos(limbSwing * 0.6F) * 0.7F * limbAmount;
+        hair.sway(t, 0.035F + run * 0.16F, 0.08F + run * 0.2F);
+        hair.lean(-0.38F * run);
+        skirt.sway(t, 0.04F + run * 0.20F, 0.06F + run * 0.25F);
+        if (guardian) {
+            float b = 1 + 0.18F * (float) Math.pow(Math.max(0, Mth.sin(t * 0.16F)), 4);
+            heart.xScale = heart.yScale = heart.zScale = b;
+        }
+    }
+
+    private static float jerk(int step) {
+        double v = Math.sin(step * 12.9898) * 43758.5453;
+        float f = (float) (v - Math.floor(v)) * 2 - 1;
+        return Math.abs(f) < 0.45F ? 0 : f;
     }
 }

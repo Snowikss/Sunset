@@ -58,6 +58,10 @@ public class EmberWisp extends PathfinderMob {
         entityData.set(LEVEL, l);
     }
 
+    public boolean isPale() {
+        return entityData.get(PALE);
+    }
+
     public void setPale(boolean p) {
         entityData.set(PALE, p);
     }
@@ -70,7 +74,7 @@ public class EmberWisp extends PathfinderMob {
         if (level().isClientSide) {
             int lvl = wispLevel();
             boolean pale = entityData.get(PALE);
-            if (random.nextInt(3) < 1 + lvl / 2) {
+            if (random.nextInt(9) < 1 + lvl / 2) {
                 level().addParticle(pale ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.SMALL_FLAME,
                         getX() + (random.nextDouble() - 0.5) * 0.15, getY() + 0.15 + (random.nextDouble() - 0.5) * 0.15, getZ() + (random.nextDouble() - 0.5) * 0.15, 0, 0.004, 0);
             }
