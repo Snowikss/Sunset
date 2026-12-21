@@ -2,6 +2,7 @@ package com.snowikss.fadedworld.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.snowikss.fadedworld.client.model.GlowTypes;
 import com.snowikss.fadedworld.game.CoreBlock;
 import com.snowikss.fadedworld.game.LightItems;
 import net.minecraft.client.Camera;
@@ -25,6 +26,11 @@ public final class WorldRenderer {
     public static void render(RenderLevelStageEvent e) {
         if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) return;
         Minecraft mc = Minecraft.getInstance();
+        drawWorld(e, mc);
+        GlowTypes.drawLights(mc.renderBuffers().bufferSource());
+    }
+
+    private static void drawWorld(RenderLevelStageEvent e, Minecraft mc) {
         if (mc.level == null || mc.player == null || !ClientState.hasCore) return;
         if (mc.level.dimension() != net.minecraft.world.level.Level.OVERWORLD) return;
         Camera cam = e.getCamera();

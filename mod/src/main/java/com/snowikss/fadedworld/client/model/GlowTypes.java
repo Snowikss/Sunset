@@ -9,6 +9,7 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,24 +27,24 @@ public final class GlowTypes extends RenderType {
                     .setCullState(NO_CULL)
                     .createCompositeState(false));
 
+    private record Light(float[] v, int rgb, float a0, float a1, float a2, float a3) {}
+
+    private static final List<Light> WAITING = new ArrayList<>();
+
     private GlowTypes() {
         super("fadedworld_unused", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 0, false, false, () -> {}, () -> {});
     }
 
     /** Draws opaque quads at once and keeps the light for {@link #flush}, because two buffers cannot be open together. */
     public static final class Painter implements CoreShape.Sink {
-        private record Light(float[] v, int rgb, float a0, float a1, float a2, float a3) {}
-
         private final PoseStack.Pose pose;
-        private final MultiBufferSource buffers;
         private final VertexConsumer solid;
         private final int light;
         private final IntUnaryOperator tint;
         private final List<Light> lights = new ArrayList<>();
 
         public Painter(PoseStack ps, MultiBufferSource buffers, int light, IntUnaryOperator tint) {
-            this.pose = ps.last();
-            this.buffers = buffers;
+            this.pose = ps.last();       // stays on the stack until flush
             this.solid = buffers.getBuffer(SOLID);
             this.light = light;
             this.tint = tint;
@@ -69,16 +70,34 @@ public final class GlowTypes extends RenderType {
             lights.add(new Light(v, tint.applyAsInt(rgb), a0, a1, a2, a3));
         }
 
+        /** Hands the light over to {@link #drawLights}. */
         public void flush() {
-            if (lights.isEmpty()) return;
-            VertexConsumer vc = buffers.getBuffer(GLOW);
             for (Light q : lights) {
-                float[] a = {q.a0, q.a1, q.a2, q.a3};
-                for (int i = 0; i < 4; i++) {
-                    vc.vertex(pose.pose(), q.v[i * 3], q.v[i * 3 + 1], q.v[i * 3 + 2])
-                            .color(q.rgb >> 16 & 255, q.rgb >> 8 & 255, q.rgb & 255, (int) (Math.max(0, Math.min(1, a[i])) * 255)).endVertex();
+                float[] v = new float[12];
+                Vector3f p = new Vector3f();
+                for (int i = 0; i < 12; i += 3) {
+                    pose.pose().transformPosition(q.v[i], q.v[i + 1], q.v[i + 2], p);
+                    v[i] = p.x;
+                    v[i + 1] = p.y;
+                    v[i + 2] = p.z;
                 }
+                WAITING.add(new Light(v, q.rgb, q.a0, q.a1, q.a2, q.a3));
             }
         }
+    }
+
+    /** Light writes no depth, so it is drawn last in the frame: otherwise the Wall behind it would paint over it. */
+    public static void drawLights(MultiBufferSource.BufferSource buffers) {
+        if (WAITING.isEmpty()) return;
+        VertexConsumer vc = buffers.getBuffer(GLOW);
+        for (Light q : WAITING) {
+            float[] a = {q.a0, q.a1, q.a2, q.a3};
+            for (int i = 0; i < 4; i++) {
+                vc.vertex(q.v[i * 3], q.v[i * 3 + 1], q.v[i * 3 + 2])
+                        .color(q.rgb >> 16 & 255, q.rgb >> 8 & 255, q.rgb & 255, (int) (Math.max(0, Math.min(1, a[i])) * 255)).endVertex();
+            }
+        }
+        WAITING.clear();
+        buffers.endBatch(GLOW);
     }
 }

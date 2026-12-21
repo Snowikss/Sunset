@@ -291,6 +291,16 @@ public class Preview {
         return end();
     }
 
+    static BufferedImage machineShot(MachineModel.Kind k, int w, int h) throws Exception {
+        begin(w, h, new double[]{1.7, 2.2, 2.8}, new double[]{0, .85, 0}, 40, 0x0D0C13);
+        ambient = .8F; lamp = new double[]{-1.4, 2.2, 1.8, .6};
+        ground("gloom_grass_top", 0, 0, 3);
+        MachineModel m = new MachineModel(k, k.mesh.get().bakeRoot());
+        m.animate(47, 1, 3);
+        entity(m.root, k.texture, 128, 64, 0, 0, 0, 0, 1, false);
+        return end();
+    }
+
     static float bright = .75F;
 
     static BufferedImage mobShot(String kind, double yaw, float age, float walk, float hide, int w, int h, double dist) throws Exception {
@@ -316,6 +326,12 @@ public class Preview {
                 case "mobs" -> { bright = 1.15F; yield row(mobShot("weeper", 8, 100, 0, 0, 480, 860, 5.0), mobShot("weeper", 40, 157, .7F, 0, 560, 860, 5.0), mobShot("whisperer", 0, 100, 0, 0, 480, 860, 5.0), mobShot("whisperer", 40, 150, .5F, 0, 480, 860, 5.0)); }
                 case "guardian" -> row(mobShot("guardian", 0, 100, 0, 0, 520, 900, 5.6), mobShot("guardian", 40, 157, .7F, 0, 520, 900, 5.6));
                 case "echo" -> row(mobShot("echo", 0, 100, 0, 0, 520, 900, 3.8), mobShot("echo", 40, 157, .7F, 0, 520, 900, 3.8), mobShot("echo", 165, 60, .3F, 0, 520, 900, 3.8));
+                case "machines" -> {
+                    BufferedImage[] r = new BufferedImage[5];
+                    for (var k : MachineModel.Kind.values()) r[k.ordinal()] = machineShot(k, 460, 620);
+                    yield row(r);
+                }
+                case "drill" -> machineShot(MachineModel.Kind.LIGHT, 900, 1000);
                 case "wisp" -> {
                     BufferedImage[] r = new BufferedImage[4];
                     for (int k = 0; k < 4; k++) {

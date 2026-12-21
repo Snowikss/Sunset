@@ -1,5 +1,5 @@
 """Generates the placeholder textures of the prototype (procedural pixel art).
-Run: python3 tools/gen_textures.py   (needs Pillow). Mobs and the Core are made by tools/models."""
+Run: python3 tools/gen_textures.py   (needs Pillow). Mobs, machines, their materials and the Core are made by tools/models."""
 import os, random, math
 from PIL import Image
 
@@ -402,20 +402,6 @@ def blob(colors, seed, name, shape):
             if shape(x, y, r):
                 c = r.choice(colors); px[x, y] = c
     save(img, 'item', name + '.png')
-blob([(120, 110, 150, 255), (90, 80, 120, 255), (160, 150, 190, 255)], 140, 'dusk_dust',
-     lambda x, y, r: math.hypot(x - 7.5, (y - 9) * 1.6) < 6 and r.random() < 0.8)
-blob([(255, 210, 110, 255), (240, 180, 70, 255), (255, 240, 190, 255)], 141, 'lumen_resin',
-     lambda x, y, r: math.hypot(x - 7.5, y - 8.5 - abs(x - 7.5) * 0.3) < 5.2)
-blob([(110, 105, 110, 255), (70, 66, 72, 255), (150, 140, 150, 255)], 142, 'ash_thread',
-     lambda x, y, r: abs((x - 7.5) - math.sin(y / 2.2) * 3) < 1.2 and 1 < y < 15)
-blob([(170, 220, 255, 255), (230, 245, 255, 255), (120, 170, 230, 255)], 143, 'star_glass',
-     lambda x, y, r: abs(x - 7.5) + abs(y - 7.5) < 6.5)
-blob([(70, 200, 190, 255), (20, 120, 130, 255), (180, 255, 240, 255)], 144, 'echo_crystal',
-     lambda x, y, r: abs(x - 7.5) * 1.8 + abs(y - 7.5) < 8)
-blob([(255, 220, 140, 255), (200, 150, 60, 255)], 145, 'core_lens',
-     lambda x, y, r: 4.2 < math.hypot(x - 7.5, y - 7.5) < 6.5 or math.hypot(x - 7.5, y - 7.5) < 2)
-blob([(255, 160, 120, 255), (255, 230, 160, 255), (190, 140, 255, 255)], 146, 'dawn_prism',
-     lambda x, y, r: y > 2 and abs(x - 7.5) < (y - 2) * 0.55)
 machine((60, 44, 76), (30, 20, 40, 255), (200, 120, 220, 255), 134, 'dusk_crucible')
 machine((200, 180, 110), (120, 100, 50, 255), (170, 220, 255, 255), 136, 'star_collector')
 machine((20, 40, 48), (8, 20, 26, 255), (60, 220, 200, 255), 138, 'echo_resonator')

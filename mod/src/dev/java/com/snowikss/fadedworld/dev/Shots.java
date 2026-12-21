@@ -1,10 +1,14 @@
 package com.snowikss.fadedworld.dev;
 
 import com.snowikss.fadedworld.FadedWorld;
+import com.snowikss.fadedworld.entity.EmberWisp;
 import com.snowikss.fadedworld.entity.WeeperEntity;
+import com.snowikss.fadedworld.game.Companions;
 import com.snowikss.fadedworld.game.CoreBlock;
+import com.snowikss.fadedworld.game.MachineBlock;
 import com.snowikss.fadedworld.registry.ModBlocks;
 import com.snowikss.fadedworld.registry.ModEntities;
+import com.snowikss.fadedworld.registry.ModItems;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -14,10 +18,14 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraftforge.api.distmarker.Dist;
@@ -52,6 +60,27 @@ public final class Shots {
                 p.connection.teleport(c.getX() + 3.5, c.getY() + 1.0, c.getZ() + 8.0, 158, glow < 2 ? 8 : -12);
             }));
         }
+        SHOTS.add(new Shot("machines", 90, (l, p, c) -> {
+            Block[] all = {ModBlocks.LIGHT_DRILL.get(), ModBlocks.SHADOW_MILL.get(), ModBlocks.DUSK_CRUCIBLE.get(), ModBlocks.STAR_COLLECTOR.get(), ModBlocks.ECHO_RESONATOR.get()};
+            l.setBlock(c, ModBlocks.CORE.get().defaultBlockState().setValue(CoreBlock.GLOW, 1), 3);
+            for (int i = 0; i < 5; i++) {
+                l.setBlock(c.offset(i * 2 - 4, 0, 4), all[i].defaultBlockState().setValue(MachineBlock.WORKING, true).setValue(MachineBlock.LEVEL, 3), 3);
+                show(l, c, i * 1.2 - 2.4, 0.2, new ItemStack(all[i]));
+            }
+            show(l, c, 3.6, 0.2, new ItemStack(ModBlocks.CORE.get()));
+            Item[] made = {ModItems.LUMEN_RESIN.get(), ModItems.ASH_THREAD.get(), ModItems.DUSK_DUST.get(), ModItems.STAR_GLASS.get(), ModItems.ECHO_CRYSTAL.get(),
+                    ModItems.CORE_LENS.get(), ModItems.DAWN_PRISM.get()};
+            for (int i = 0; i < made.length; i++) show(l, c, i * 0.6 - 1.8, -0.2, new ItemStack(made[i]));
+            l.setDayTime(6000);
+            p.connection.teleport(c.getX() + 0.5, c.getY() + 0.9, c.getZ() + 9.5, 180, 20);
+        }));
+        for (int i = 0; i < 5; i++) {
+            int x = i * 2 - 4;
+            SHOTS.add(new Shot("machine" + i, 30, (l, p, c) -> {
+                l.getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(20)).forEach(ItemEntity::discard);
+                p.connection.teleport(c.getX() + x + 1.7, c.getY() + 0.1, c.getZ() + 6.6, 150, 24);
+            }));
+        }
         SHOTS.add(new Shot("weeper", 40, (l, p, c) -> mob(l, p, c, ModEntities.WEEPER.get())));
         SHOTS.add(new Shot("whisperer", 40, (l, p, c) -> mob(l, p, c, ModEntities.WHISPERER.get())));
         SHOTS.add(new Shot("echo", 40, (l, p, c) -> mob(l, p, c, ModEntities.SHADOW_ECHO.get())));
@@ -61,10 +90,20 @@ public final class Shots {
         }));
     }
 
+    private static void show(ServerLevel l, BlockPos c, double x, double y, ItemStack stack) {
+        ItemEntity e = new ItemEntity(l, c.getX() + 0.5 + x, c.getY() + y, c.getZ() + 7, stack, 0, 0, 0);
+        e.setNoGravity(true);
+        e.setNeverPickUp();
+        l.addFreshEntity(e);
+    }
+
     private static Mob mob(ServerLevel l, ServerPlayer p, BlockPos c, EntityType<? extends Mob> type) {
         l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(20)).forEach(Mob::discard);
+        l.getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(20)).forEach(ItemEntity::discard);
+        for (int i = 0; i < 5; i++) l.removeBlock(c.offset(i * 2 - 4, 0, 4), false);
         l.setBlock(c, ModBlocks.CORE.get().defaultBlockState().setValue(CoreBlock.GLOW, 1), 3);
         l.setBlock(c.offset(-3, 0, 6), ModBlocks.LIGHT_BLOCK.get().defaultBlockState(), 3);
+        l.setDayTime(14000);
         Mob m = type.create(l);
         if (m == null) throw new IllegalStateException("cannot create " + type);
         boolean small = type == ModEntities.EMBER_WISP.get();
@@ -74,6 +113,20 @@ public final class Shots {
         m.setYBodyRot(0);
         m.setYHeadRot(0);
         l.addFreshEntity(m);
+        if (m instanceof EmberWisp w) {
+            w.owner = p.getUUID();
+            w.setWispLevel(4);
+            w.pointAt = c.offset(0, 1, 6);      // hovers in front of the camera
+            w.pointTicks = 100000;
+            try {
+                var field = Companions.class.getDeclaredField("WISPS");
+                field.setAccessible(true);
+                @SuppressWarnings("unchecked") var wisps = (java.util.Map<java.util.UUID, EmberWisp>) field.get(null);
+                wisps.put(p.getUUID(), w);
+            } catch (ReflectiveOperationException ex) {
+                throw new IllegalStateException(ex);
+            }
+        }
         p.connection.teleport(c.getX() + 0.5, c.getY() + 0.2, c.getZ() + 8.3, 180, 0);
         return m;
     }
@@ -95,6 +148,8 @@ public final class Shots {
         wait = 0;
         if (index < 0) {
             mc.options.hideGui = true;
+            mc.options.fov().set(50);
+            mc.options.gamma().set(1.0);
             BlockPos at = mc.player.blockPosition();
             core = new BlockPos(at.getX(), 200, at.getZ());
             server.execute(() -> {
