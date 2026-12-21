@@ -81,6 +81,7 @@ public final class FightBar {
         ServerLevel level = server.overworld();
         for (Iterator<Map.Entry<String, Fight>> it = FIGHTS.entrySet().iterator(); it.hasNext(); ) {
             Fight f = it.next().getValue();
+            for (Entity m : f.mobs) if (!m.isAlive() || m.isRemoved()) unglow(level, m);
             f.mobs.removeIf(m -> !m.isAlive() || m.isRemoved());
             if (f.mobs.isEmpty() && ++f.emptySeconds > 3) {
                 it.remove();
@@ -89,6 +90,7 @@ public final class FightBar {
             if (f.glow()) {
                 for (Entity m : f.mobs) {
                     if (m instanceof net.minecraft.world.entity.LivingEntity le) le.addEffect(new MobEffectInstance(MobEffects.GLOWING, 40, 0, false, false));
+                    level.getScoreboard().addPlayerToTeam(m.getScoreboardName(), glowTeam(level));
                 }
             }
         }
@@ -102,6 +104,23 @@ public final class FightBar {
             if (!near.isEmpty() || SHOWN.remove(p.getUUID())) Net.to(p, new FightPacket(near));
             if (!near.isEmpty()) SHOWN.add(p.getUUID());
         }
+    }
+
+    /** The last shadows glow gold, not white: the outline takes the colour of their team. */
+    private static net.minecraft.world.scores.PlayerTeam glowTeam(ServerLevel level) {
+        var sb = level.getScoreboard();
+        var team = sb.getPlayerTeam("fw_last_shadows");
+        if (team == null) {
+            team = sb.addPlayerTeam("fw_last_shadows");
+            team.setColor(net.minecraft.ChatFormatting.GOLD);
+        }
+        return team;
+    }
+
+    private static void unglow(ServerLevel level, Entity m) {
+        var sb = level.getScoreboard();
+        var team = sb.getPlayersTeam(m.getScoreboardName());
+        if (team != null && team.getName().equals("fw_last_shadows")) sb.removePlayerFromTeam(m.getScoreboardName(), team);
     }
 
     public static void onLogout(ServerPlayer p) {
@@ -124,7 +143,10 @@ public final class FightBar {
         everySecond(server);
         String name = f.status();
         boolean glowing = !f.mobs.isEmpty() && f.mobs.get(0) instanceof net.minecraft.world.entity.LivingEntity le && le.hasEffect(MobEffects.GLOWING);
-        for (Entity m : f.mobs) m.discard();
+        for (Entity m : f.mobs) {
+            unglow(level, m);
+            m.discard();
+        }
         end("test");
         return "Fight test: spawned " + spawned + ", bar '" + name + "', glowing " + glowing;
     }
