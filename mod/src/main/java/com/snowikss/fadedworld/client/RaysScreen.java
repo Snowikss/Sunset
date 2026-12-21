@@ -29,9 +29,9 @@ public class RaysScreen extends Screen {
     public static String rayClass = "";
     public static final Set<String> NODES = new HashSet<>();
 
-    private static final int NODE = 22;
+    private static final int NODE = 18;
     private int cx, cy;
-    private float ring;
+    private float ring, ringX, ringY;
     private int age;
     private String flash = "";
     private int flashAge;
@@ -84,11 +84,11 @@ public class RaysScreen extends Screen {
     }
 
     private int nodeX(Rays.Node n) {
-        return cx + (int) Math.round(Math.cos(nodeAngle(n)) * ring * n.ring());
+        return cx + (int) Math.round(Math.cos(nodeAngle(n)) * ringX * n.ring());
     }
 
     private int nodeY(Rays.Node n) {
-        return cy + (int) Math.round(Math.sin(nodeAngle(n)) * ring * n.ring());
+        return cy + (int) Math.round(Math.sin(nodeAngle(n)) * ringY * n.ring());
     }
 
     private static int nodeColor(Rays.Node n) {
@@ -107,7 +107,10 @@ public class RaysScreen extends Screen {
         clearWidgets();
         cx = width / 2;
         cy = height / 2 + 8;
-        ring = Math.max(24, (Math.min(width, height - 40) / 2F - 20) / 4.4F);
+        // An ellipse: screens are wider than tall, so the tree uses the width too.
+        ringY = Math.max(20, ((height - 56) / 2F - 12) / 4.2F);
+        ringX = Math.max(ringY, Math.min(ringY * 1.8F, (width / 2F - 70) / 4.2F));
+        ring = ringY;
         if (rayClass.isEmpty()) {
             int bw = 120, gap = 8, total = bw * 3 + gap * 2;
             int x = (width - total) / 2;
@@ -162,7 +165,7 @@ public class RaysScreen extends Screen {
         g.drawString(font, pts, width - 10 - font.width(pts), 8, rays > 0 ? 0xFFF0C060 : 0x888888);
 
         // Rings.
-        for (int r = 1; r <= 4; r++) ringCircle(g, cx, cy, ring * r, 0x22FFFFFF);
+        for (int r = 1; r <= 4; r++) ringCircle(g, cx, cy, ringX * r, ringY * r, 0x22FFFFFF);
 
         // Links: Core -> ring 1, ring -> next ring, both neighbours -> hybrid. Lit links carry flowing sparks.
         Rays.Node hovered = nodeAt(mouseX, mouseY);
@@ -196,8 +199,13 @@ public class RaysScreen extends Screen {
         // Branch names.
         for (Rays.Branch b : Rays.Branch.values()) {
             double a = angle(b);
-            int lx = cx + (int) (Math.cos(a) * ring * 4.75);
-            int ly = cy + (int) (Math.sin(a) * ring * 4.75) - 4;
+            int lx = cx + (int) (Math.cos(a) * (ringX * 4 + 18)) + (Math.cos(a) < -0.1 ? -30 : Math.cos(a) > 0.1 ? 30 : 0);
+            int ly = cy + (int) (Math.sin(a) * (ringY * 4 + 18)) - 4;
+            if (Math.abs(Math.cos(a)) < 0.1) {
+                // Straight down/up: put the name beside the last node instead of under it.
+                lx = cx + NODE + 8 + font.width(b.title) / 2;
+                ly = cy + (int) (Math.sin(a) * ringY * 4) - 4;
+            }
             lx = Mth.clamp(lx, 50, width - 50);
             ly = Mth.clamp(ly, 22, height - 40);
             g.drawCenteredString(font, Component.literal(b.title).withStyle(ChatFormatting.BOLD), lx, ly, color(b));
@@ -330,12 +338,12 @@ public class RaysScreen extends Screen {
         }
     }
 
-    private static void ringCircle(GuiGraphics g, int x, int y, float r, int color) {
-        int steps = Math.max(24, (int) (r * 0.8F));
+    private static void ringCircle(GuiGraphics g, int x, int y, float rx, float ry, int color) {
+        int steps = Math.max(24, (int) (rx * 0.8F));
         for (int i = 0; i < steps; i++) {
             if (i % 2 == 1) continue;
             double a = i * Math.PI * 2 / steps;
-            int px = x + (int) Math.round(Math.cos(a) * r), py = y + (int) Math.round(Math.sin(a) * r);
+            int px = x + (int) Math.round(Math.cos(a) * rx), py = y + (int) Math.round(Math.sin(a) * ry);
             g.fill(px, py, px + 1, py + 1, color);
         }
     }
