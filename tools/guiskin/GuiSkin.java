@@ -288,13 +288,21 @@ public class GuiSkin {
                 int argb = img.getRGB(x, y);
                 int a = argb >>> 24;
                 int r = (argb >> 16) & 0xFF, g = (argb >> 8) & 0xFF, b = argb & 0xFF;
-                if (a == 0 || r != g || g != b) {
+                boolean selector = w == 256 && x < 24 && y >= 22 && y < 46;
+                if (a > 0 && selector) {
+                    double t = (r * 0.3 + g * 0.59 + b * 0.11) / 255.0;
+                    dst.setRGB(x, y, (a << 24) | rgb(60 + t * 195, 36 + t * 180, 16 + t * 110));
+                    continue;
+                }
+                boolean bar = w == 256 && ((y < 22 && x < 182) || (y >= 22 && y < 46 && x >= 24 && x < 76));
+                if (a == 0 || (!bar && (r != g || g != b))) {
                     dst.setRGB(x, y, argb);
                     continue;
                 }
-                double t = Math.pow(r / 255.0, 1.15);
+                double t = Math.pow((r * 0.3 + g * 0.59 + b * 0.11) / 255.0, 1.15);
                 double n = hash(x, y, 41) * 3;
-                int col = rgb(22 + t * 200 + n, 16 + t * 160 + n, 20 + t * 105 + n);
+                int col = bar ? rgb(16 + t * 150 + n, 10 + t * 120 + n, 18 + t * 120 + n)
+                        : rgb(22 + t * 200 + n, 16 + t * 160 + n, 20 + t * 105 + n);
                 dst.setRGB(x, y, (a << 24) | col);
             }
         }

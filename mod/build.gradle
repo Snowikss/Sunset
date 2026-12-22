@@ -127,7 +127,6 @@ tasks.register('tintVanillaGui') {
         def java = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(17) }.get().executablePath.asFile
         def skin = rootProject.file('../tools/guiskin/GuiSkin.java')
         def proc = new ProcessBuilder(java.path, skin.path, client.path, out.path).redirectErrorStream(true)
-        proc.environment().put('FW_SKIN_DUMP', '1')
         def p = proc.start()
         p.inputStream.eachLine { logger.lifecycle(it) }
         if (p.waitFor() != 0) throw new GradleException('GuiSkin failed')
