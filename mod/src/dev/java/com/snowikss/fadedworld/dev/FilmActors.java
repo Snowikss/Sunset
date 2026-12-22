@@ -37,6 +37,12 @@ final class FilmActors {
             return true;
         }
 
+        /** Running, a player throws the legs out like a doll; on film shorter steps look better. */
+        @Override
+        protected void updateWalkAnimation(float moved) {
+            super.updateWalkAnimation(Math.min(moved, 0.13F));
+        }
+
         /** The thread between partners starts at the camera otherwise. */
         @Override
         public double distanceToSqr(Entity e) {
