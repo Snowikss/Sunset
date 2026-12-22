@@ -180,6 +180,7 @@ public final class Shots {
         SHOTS.add(new Shot("ui_beacon", 30, (l, p, c) -> station(l, p, c.offset(16, 0, 7), net.minecraft.world.level.block.Blocks.BEACON)));
         SHOTS.add(new Shot("ui_inventory_clean", 40, (l, p, c) -> {
             p.closeContainer();
+            p.setGameMode(GameType.SURVIVAL);
             Minecraft.getInstance().execute(() -> {
                 Minecraft mc = Minecraft.getInstance();
                 mc.getToasts().clear();
@@ -193,6 +194,7 @@ public final class Shots {
 
     private static void station(ServerLevel l, ServerPlayer p, BlockPos at, net.minecraft.world.level.block.Block block) {
         p.closeContainer();
+        p.setGameMode(GameType.SURVIVAL);
         l.setBlock(at, block.defaultBlockState(), 3);
         var mp = l.getBlockState(at).getMenuProvider(l, at);
         if (mp != null) p.openMenu(mp);
