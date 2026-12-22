@@ -273,7 +273,7 @@ public final class Quiet {
         for (int i = 0; i < 60 && blooms.size() < wanted; i++) {
             double a = i * golden, r = 4.6 + (RADIUS - 5.6) * Math.sqrt((i % 23) / 23.0);
             BlockPos b = ground(level, o, (int) Math.round(o.getX() + Math.cos(a) * r), (int) Math.round(o.getZ() + Math.sin(a) * r));
-            if (b == null || blooms.contains(b.asLong()) || plan.containsKey(b)) continue;
+            if (b == null || blooms.contains(b.asLong()) || plan.containsKey(b) || Settlers.looksBuilt(level, b.below())) continue;
             BlockState at = level.getBlockState(b);
             if (!at.isAir() && !(at.canBeReplaced() && at.getFluidState().isEmpty()) && !at.is(BlockTags.FLOWERS)) continue;
             level.setBlock(b, ModBlocks.HUSH_BLOOM.get().defaultBlockState(), 2);
@@ -299,10 +299,18 @@ public final class Quiet {
 
     // ------------------------------------------------------------------ finding a place
 
+    /** Why places were turned down, for the log and the self test. */
+    private static final Map<String, Integer> REFUSED = new java.util.TreeMap<>();
+
+    private static boolean no(String why) {
+        REFUSED.merge(why, 1, Integer::sum);
+        return false;
+    }
+
     private static boolean suits(ServerLevel level, WorldState s, BlockPos at) {
-        if (s.keySite != null && s.keySite.atY(0).distSqr(at.atY(0)) < 26 * 26) return false;
-        for (int i = 0; i < Citadels.count(); i++) if (Citadels.position(level, s, i).distSqr(at.atY(0)) < 34 * 34) return false;
-        for (Ruins.Site r : Ruins.sites()) if (Ruins.position(level, s, r).distSqr(at.atY(0)) < 20 * 20) return false;
+        if (s.keySite != null && s.keySite.atY(0).distSqr(at.atY(0)) < 26 * 26) return no("key");
+        for (int i = 0; i < Citadels.count(); i++) if (Citadels.position(level, s, i).distSqr(at.atY(0)) < 34 * 34) return no("citadel");
+        for (Ruins.Site r : Ruins.sites()) if (Ruins.position(level, s, r).distSqr(at.atY(0)) < 20 * 20) return no("ruin");
         int lo = 999, hi = -999;
         for (int x = -RADIUS; x <= RADIUS; x += 2) for (int z = -RADIUS; z <= RADIUS; z += 2) {
             if (x * x + z * z > RADIUS * RADIUS) continue;
@@ -314,13 +322,13 @@ public final class Quiet {
                 b = b.below();
                 st = level.getBlockState(b);
             }
-            if (near && !st.getFluidState().isEmpty()) return false;
-            if (st.getFluidState().isEmpty() && (!Settlers.isWild(level, b) || Settlers.looksBuilt(level, b))) return false;
+            if (near && !st.getFluidState().isEmpty()) return no("water");
+            if (st.getFluidState().isEmpty() && (!Settlers.isWild(level, b) || near && Settlers.looksBuilt(level, b))) return no("made");
             // nothing made by hand may hide under a natural looking top
             for (int y = b.getY() + 1, top = level.getHeight(Heightmap.Types.MOTION_BLOCKING, gx, gz); y < top; y++) {
                 BlockPos up = new BlockPos(gx, y, gz);
                 BlockState u = level.getBlockState(up);
-                if (!u.isAir() && !Settlers.isWild(level, up) || u.hasProperty(LeavesBlock.PERSISTENT) && u.getValue(LeavesBlock.PERSISTENT)) return false;
+                if (!u.isAir() && !Settlers.isWild(level, up) || u.hasProperty(LeavesBlock.PERSISTENT) && u.getValue(LeavesBlock.PERSISTENT)) return no("made above");
             }
             if (near) {
                 lo = Math.min(lo, b.getY());
@@ -329,10 +337,11 @@ public final class Quiet {
         }
         for (int cx = at.getX() - RADIUS >> 4; cx <= at.getX() + RADIUS >> 4; cx++) for (int cz = at.getZ() - RADIUS >> 4; cz <= at.getZ() + RADIUS >> 4; cz++) {
             for (BlockPos be : level.getChunk(cx, cz).getBlockEntitiesPos()) {
-                if (be.getY() > lo - 6 && be.atY(0).distSqr(at.atY(0)) < (RADIUS + 3) * (RADIUS + 3)) return false;
+                if (be.getY() > lo - 6 && be.atY(0).distSqr(at.atY(0)) < (RADIUS + 3) * (RADIUS + 3)) return no("chest");
             }
         }
-        return hi - lo <= 5;
+        // after many failures a steeper slope will do
+        return hi - lo <= (q(s).getInt("tries") >= 4 ? 8 : 5) || no("steep");
     }
 
     private static double light(WorldState s) {
@@ -385,7 +394,7 @@ public final class Quiet {
                 }
             } else {
                 BlockPos b = ground(level, o, o.getX() + x, o.getZ() + z);
-                if (b == null || RANDOM.nextDouble() > 1.5 - d / RADIUS) continue;
+                if (b == null || RANDOM.nextDouble() > 1.5 - d / RADIUS || Settlers.looksBuilt(level, b.below())) continue;
                 var dark = DarknessGrowth.darkFor(level.getBlockState(b.below()));
                 if (dark != null) level.setBlock(b.below(), dark.defaultBlockState(), 2);
             }
@@ -1061,8 +1070,9 @@ public final class Quiet {
         if (s.corePos == null) return "no Core";
         q(s).putDouble("growth", GROWTH[Math.max(0, Math.min(MAX_LEVEL, lvl))]);
         q(s).putLong("shutUntil", 0);
-        for (int i = 0; i < 8 && !exists(s); i++) settle(server, s, level, true);
-        if (!exists(s)) return "no room";
+        REFUSED.clear();
+        for (int i = 0; i < 10 && !exists(s); i++) settle(server, s, level, true);
+        if (!exists(s)) return "no room " + REFUSED;
         raise(level, s);
         if (!q(s).contains("fruits")) ripen(server, level, s);
         BlockPos o = center(s);
