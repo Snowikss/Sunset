@@ -93,6 +93,8 @@ public final class ClientEvents {
             if (e.getNewScreen() != null && e.getNewScreen().getClass() == net.minecraft.client.gui.screens.TitleScreen.class) {
                 e.setNewScreen(new FadedTitleScreen());
             }
+            var ours = com.snowikss.fadedworld.client.ui.FadedScreens.replace(e.getNewScreen());
+            if (ours != null) e.setNewScreen(ours);
             if (e.getNewScreen() != null && LoadingDecor.decorates(e.getNewScreen()) && !LoadingDecor.decorates(e.getCurrentScreen())) {
                 LoadingDecor.reset();
             }
