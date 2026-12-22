@@ -55,11 +55,18 @@ public final class ModEntities {
                     .updateInterval(1)
                     .build("ash_bird"));
 
+    public static final RegistryObject<EntityType<com.snowikss.fadedworld.entity.Stillkin>> STILLKIN = ENTITIES.register("stillkin",
+            () -> EntityType.Builder.of(com.snowikss.fadedworld.entity.Stillkin::new, MobCategory.MISC)
+                    .sized(0.6F, 2.1F)
+                    .clientTrackingRange(6)
+                    .build("stillkin"));
+
     @SubscribeEvent
     public static void attributes(EntityAttributeCreationEvent event) {
         event.put(WHISPERER.get(), WhispererEntity.createAttributes().build());
         event.put(WEEPER.get(), WeeperEntity.createAttributes().build());
         event.put(WARMLING.get(), com.snowikss.fadedworld.entity.Warmling.createAttributes().build());
+        event.put(STILLKIN.get(), com.snowikss.fadedworld.entity.Stillkin.createAttributes().build());
         event.put(ASH_BIRD.get(), com.snowikss.fadedworld.entity.AshBird.createAttributes().build());
         event.put(EMBER_WISP.get(), com.snowikss.fadedworld.entity.EmberWisp.createAttributes().build());
         event.put(SHADOW_ECHO.get(), com.snowikss.fadedworld.entity.ShadowEcho.createAttributes().build());

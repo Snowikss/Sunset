@@ -344,6 +344,31 @@ public class Preview {
         return end();
     }
 
+    /** SPOILERS: one of the quiet place, for the look and for the four poses. */
+    static BufferedImage stillShot(int pose, double yaw, int w, int h) throws Exception {
+        begin(w, h, new double[]{0, 1.7, 4.4}, new double[]{0, 1.1, 0}, 36, 0x121826);
+        ambient = 1.0F; lamp = new double[]{1.4, 2.4, 2.4, .5};
+        ground("gloom_grass_top", 0, 0, 3);
+        StillkinModel m = new StillkinModel(StillkinModel.createBodyLayer().bakeRoot());
+        Stillkin e = new Stillkin(); e.pose = pose;
+        m.setupAnim(e, 0, 0, 40, 0, 0);
+        entity(m.root(), "stillkin", 128, 64, 0, 0, 0, yaw, 1, true);
+        return end();
+    }
+
+    static BufferedImage quietSheet() throws Exception {
+        String[] names = {"silent_wood_shut", "silent_wood_open", "quiet_hollow", "hush_bloom_1", "hush_bloom_2", "quiet_fruit_0", "quiet_fruit_1", "quiet_fruit_2", "quiet_sprout"};
+        BufferedImage[] r = new BufferedImage[names.length];
+        for (int i = 0; i < r.length; i++) {
+            begin(230, 260, new double[]{-1.3, 1.5, -2.6}, new double[]{0, .5, 0}, 34, 0x121826);
+            ambient = 1.0F; lamp = new double[]{-1, 2, -1.6, .4};
+            ground("gloom_grass_top", 0, 0, 3);
+            block(names[i], 0, 0, 0);
+            r[i] = end();
+        }
+        return row(r);
+    }
+
     static void bird(boolean aloft, double x, double y, double z, double yaw, float age) throws Exception {
         AshBirdModel m = new AshBirdModel(AshBirdModel.createBodyLayer().bakeRoot());
         AshBird e = new AshBird(); e.aloft = aloft;
@@ -447,6 +472,8 @@ public class Preview {
                 case "folk3" -> folkShot(0, 25);
                 case "village" -> villageSheet();
                 case "guest" -> guestSheet();
+                case "stillkin" -> row(stillShot(0, 0, 420, 620), stillShot(0, 40, 420, 620), stillShot(0, 160, 420, 620), stillShot(1, 40, 420, 620), stillShot(2, 30, 420, 620), stillShot(3, 40, 420, 620));
+                case "quiet" -> quietSheet();
                 case "nest" -> row(nestShot(1.3, -3), nestShot(-1.6, 3));
                 case "drill" -> machineShot(MachineModel.Kind.LIGHT, 900, 1000);
                 case "wisp" -> {

@@ -70,6 +70,17 @@ public final class ModItems {
         ModBlocks.GUEST.forEach((name, block) -> ITEMS.register("guest_" + name, () -> new BlockItem(block.get(), new Item.Properties())));
     }
 
+    public static final RegistryObject<Item> SILENT_WOOD = ITEMS.register("silent_wood",
+            () -> new BlockItem(ModBlocks.SILENT_WOOD.get(), new Item.Properties()));
+    public static final RegistryObject<Item> SILENT_CROWN = ITEMS.register("silent_crown",
+            () -> new BlockItem(ModBlocks.SILENT_CROWN.get(), new Item.Properties()));
+    public static final RegistryObject<Item> SILENT_VEIL = ITEMS.register("silent_veil",
+            () -> new BlockItem(ModBlocks.SILENT_VEIL.get(), new Item.Properties()));
+    public static final RegistryObject<Item> QUIET_SPROUT = ITEMS.register("quiet_sprout",
+            () -> new BlockItem(ModBlocks.QUIET_SPROUT.get(), new Item.Properties()));
+    public static final RegistryObject<Item> HUSH_PETAL = ITEMS.register("hush_petal",
+            () -> new com.snowikss.fadedworld.game.QuietBlocks.Petal(new Item.Properties().rarity(Rarity.UNCOMMON)));
+
     public static final RegistryObject<Item> LIGHT_WARDEN = ITEMS.register("light_warden",
             () -> new BlockItem(ModBlocks.LIGHT_WARDEN.get(), new Item.Properties()));
     public static final RegistryObject<Item> SIEGE_BEACON = ITEMS.register("siege_beacon",

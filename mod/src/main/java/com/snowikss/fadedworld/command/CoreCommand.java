@@ -150,6 +150,10 @@ public final class CoreCommand {
                                 .then(Commands.literal("defend").executes(c -> ok(c, com.snowikss.fadedworld.game.Settlers.testDefence(c.getSource().getServer(), WorldState.get(c.getSource().getServer()))))
                                         .then(Commands.literal("report").executes(c -> ok(c, com.snowikss.fadedworld.game.Settlers.testDefenceReport(WorldState.get(c.getSource().getServer()))))))
                                 .then(Commands.literal("wake").executes(c -> ok(c, com.snowikss.fadedworld.game.Settlers.testWake(c.getSource().getServer(), WorldState.get(c.getSource().getServer()))))))
+                        .then(Commands.literal("quiet")
+                                .then(Commands.literal("test").executes(c -> ok(c, com.snowikss.fadedworld.game.Quiet.selfTest(c.getSource().getServer()))))
+                                .then(Commands.argument("level", IntegerArgumentType.integer(0, 4)).executes(c ->
+                                        ok(c, com.snowikss.fadedworld.game.Quiet.force(c.getSource().getServer(), IntegerArgumentType.getInteger(c, "level"))))))
                         .then(Commands.literal("keysite").executes(c -> {
                             MinecraftServer server = c.getSource().getServer();
                             WorldState s = WorldState.get(server);
@@ -266,6 +270,7 @@ public final class CoreCommand {
                             s.machines = new net.minecraft.nbt.CompoundTag();
                             com.snowikss.fadedworld.game.Citadels.clear();
                             com.snowikss.fadedworld.game.Settlers.reset(server.overworld(), s);
+                            com.snowikss.fadedworld.game.Quiet.reset(server.overworld(), s);
                             for (PlayerRecord r : s.players.values()) {
                                 r.ready = false;
                                 r.heardIntro = false;

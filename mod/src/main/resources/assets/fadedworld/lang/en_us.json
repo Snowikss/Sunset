@@ -91,5 +91,14 @@
   "block.fadedworld.guest_floor_lamp": "Shaded Lamp",
   "block.fadedworld.guest_shelf": "Shelf of Trifles",
   "block.fadedworld.guest_rug": "Little Rug",
-  "block.fadedworld.guest_rocking_horse": "Rocking Horse"
+  "block.fadedworld.guest_rocking_horse": "Rocking Horse",
+  "block.fadedworld.silent_wood": "Silent Wood",
+  "block.fadedworld.silent_crown": "Silent Crown",
+  "block.fadedworld.silent_veil": "Pale Threads",
+  "block.fadedworld.hush_bloom": "Hush Bloom",
+  "block.fadedworld.quiet_fruit": "Quiet Fruit",
+  "block.fadedworld.quiet_hollow": "Hollow",
+  "block.fadedworld.quiet_sprout": "Quiet Sprout",
+  "item.fadedworld.hush_petal": "Hush Petal",
+  "entity.fadedworld.stillkin": "Stillkin"
 }

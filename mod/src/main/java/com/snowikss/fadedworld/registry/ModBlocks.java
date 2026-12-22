@@ -117,6 +117,27 @@ public final class ModBlocks {
     public static final RegistryObject<com.snowikss.fadedworld.game.StakeBlock> VILLAGE_STAKE = BLOCKS.register("village_stake", () -> new com.snowikss.fadedworld.game.StakeBlock(
             BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(0.3F).sound(SoundType.WOOD).noOcclusion().noCollission()));
 
+    public static final RegistryObject<com.snowikss.fadedworld.game.QuietBlocks.Wood> SILENT_WOOD = BLOCKS.register("silent_wood", () -> new com.snowikss.fadedworld.game.QuietBlocks.Wood(
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(2.0F).sound(SoundType.CHERRY_WOOD)));
+
+    public static final RegistryObject<com.snowikss.fadedworld.game.QuietBlocks.Crown> SILENT_CROWN = BLOCKS.register("silent_crown", () -> new com.snowikss.fadedworld.game.QuietBlocks.Crown(
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(0.2F).noOcclusion().sound(SoundType.CHERRY_LEAVES).isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p) -> false).isValidSpawn((s, l, p, t) -> false)));
+
+    public static final RegistryObject<com.snowikss.fadedworld.game.QuietBlocks.Veil> SILENT_VEIL = BLOCKS.register("silent_veil", () -> new com.snowikss.fadedworld.game.QuietBlocks.Veil(
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).instabreak().noCollission().noOcclusion().sound(SoundType.CHERRY_LEAVES).pushReaction(PushReaction.DESTROY)));
+
+    public static final RegistryObject<com.snowikss.fadedworld.game.QuietBlocks.Bloom> HUSH_BLOOM = BLOCKS.register("hush_bloom", () -> new com.snowikss.fadedworld.game.QuietBlocks.Bloom(
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).instabreak().noCollission().noOcclusion().sound(SoundType.CHERRY_LEAVES).pushReaction(PushReaction.DESTROY).lightLevel(s -> s.getValue(com.snowikss.fadedworld.game.QuietBlocks.Bloom.STAGE) == 2 ? 5 : 0)));
+
+    public static final RegistryObject<com.snowikss.fadedworld.game.QuietBlocks.Fruit> QUIET_FRUIT = BLOCKS.register("quiet_fruit", () -> new com.snowikss.fadedworld.game.QuietBlocks.Fruit(
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(-1.0F, 3600000.0F).noLootTable().noCollission().noOcclusion().sound(SoundType.SLIME_BLOCK).lightLevel(s -> 7)));
+
+    public static final RegistryObject<com.snowikss.fadedworld.game.QuietBlocks.Hollow> QUIET_HOLLOW = BLOCKS.register("quiet_hollow", () -> new com.snowikss.fadedworld.game.QuietBlocks.Hollow(
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(-1.0F, 3600000.0F).noLootTable().sound(SoundType.CHERRY_WOOD)));
+
+    public static final RegistryObject<com.snowikss.fadedworld.game.QuietBlocks.Sprout> QUIET_SPROUT = BLOCKS.register("quiet_sprout", () -> new com.snowikss.fadedworld.game.QuietBlocks.Sprout(
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).instabreak().noCollission().noOcclusion().sound(SoundType.CHERRY_LEAVES).pushReaction(PushReaction.DESTROY).lightLevel(s -> 4)));
+
     /** The things of the small village, by name (see game/Village). */
     public static final java.util.Map<String, RegistryObject<com.snowikss.fadedworld.game.VillagePieceBlock>> VILLAGE = new java.util.LinkedHashMap<>();
 

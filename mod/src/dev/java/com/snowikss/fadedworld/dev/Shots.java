@@ -355,6 +355,10 @@ public final class Shots {
             p.setGameMode(GameType.SPECTATOR);
             room(l, p, c, false);
         }));
+        for (int k = 0; k < 3; k++) {
+            int view = k;
+            SHOTS.add(new Shot("quiet_" + k, k == 0 ? 160 : 60, (l, p, c) -> quiet(l, p, view)));
+        }
         SHOTS.add(new Shot("film_scold", 80, (l, p, c) -> scold(l, p, c, false, 1)));
         SHOTS.add(new Shot("film_scold_own", 80, (l, p, c) -> scold(l, p, c, true, 1)));
         SHOTS.add(new Shot("film_pet_own", 80, (l, p, c) -> scold(l, p, c, true, 0)));
@@ -385,6 +389,53 @@ public final class Shots {
             l.addFreshEntity(m);
         }
         p.connection.teleport(c.getX() + 0.5, c.getY() + 1.5, c.getZ() + 9.5, 180, 6);
+    }
+
+    /** The place beyond the Wall on the real ground, grown up: from outside, under the crown, and disturbed. */
+    private static void quiet(ServerLevel l, ServerPlayer p, int view) {
+        var s = com.snowikss.fadedworld.data.WorldState.get(l.getServer());
+        l.setDayTime(view == 0 ? 23200 : 14000);
+        if (view == 0) {
+            if (s.corePos == null) s.corePos = l.getSharedSpawnPos();
+            FadedWorld.LOGGER.info("Shot place: {}", com.snowikss.fadedworld.game.Quiet.force(l.getServer(), 4));
+        }
+        BlockPos o = com.snowikss.fadedworld.game.Quiet.center(s);
+        if (o == null) return;
+        l.getEntitiesOfClass(com.snowikss.fadedworld.entity.Stillkin.class, p.getBoundingBox().inflate(80)).forEach(net.minecraft.world.entity.Entity::discard);
+        double dx = s.corePos.getX() - o.getX(), dz = s.corePos.getZ() - o.getZ(), d = Math.sqrt(dx * dx + dz * dz);
+        dx /= d;
+        dz /= d;
+        double back = view == 0 ? 17 : 8.5;
+        for (long b : s.quiet.getLongArray("blooms")) {
+            BlockPos at = BlockPos.of(b);
+            if (l.getBlockState(at).is(ModBlocks.HUSH_BLOOM.get())) l.setBlock(at, ModBlocks.HUSH_BLOOM.get().defaultBlockState().setValue(com.snowikss.fadedworld.game.QuietBlocks.Bloom.STAGE, 2), 3);
+        }
+        double[][] folk = {{4.6, 2.6, 0}, {5.4, -3.2, view == 2 ? 2 : 1}};
+        for (double[] f : folk) {
+            var k = ModEntities.STILLKIN.get().create(l);
+            if (k == null) continue;
+            double x = o.getX() + 0.5 + dx * f[0] - dz * f[1], z = o.getZ() + 0.5 + dz * f[0] + dx * f[1];
+            float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz)) + (float) f[1] * 9;
+            k.setNoAi(true);
+            k.home = o;
+            k.setPose((int) f[2], 100000);
+            k.moveTo(x, l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(x), (int) Math.floor(z)), z, yaw, 0);
+            k.setYBodyRot(yaw);
+            k.setYHeadRot(yaw);
+            l.addFreshEntity(k);
+        }
+        p.setGameMode(GameType.SPECTATOR);
+        double px = o.getX() + 0.5 + dx * back, pz = o.getZ() + 0.5 + dz * back;
+        double py = Math.max(o.getY() + 0.4, l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(px), (int) Math.floor(pz)) + 0.2);
+        p.connection.teleport(px, py, pz, (float) Math.toDegrees(Math.atan2(dx, -dz)), view == 0 ? -6 : -4);
+        Minecraft mc = Minecraft.getInstance();
+        mc.execute(() -> {
+            mc.setScreen(null);
+            mc.options.hideGui = true;
+            mc.getWindow().setWindowed(1280, 720);
+            com.snowikss.fadedworld.client.QuietView.set(o);
+            com.snowikss.fadedworld.client.QuietView.inside = 1;
+        });
     }
 
     private static void show(ServerLevel l, BlockPos c, double x, double y, ItemStack stack) {

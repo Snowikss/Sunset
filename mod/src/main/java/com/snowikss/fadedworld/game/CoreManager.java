@@ -203,6 +203,7 @@ public final class CoreManager {
             FightBar.everySecond(server);
             CoreRecipes.everySecond(server, state);
             Settlers.everySecond(server, state);
+            Quiet.everySecond(server, state);
         }
     }
 

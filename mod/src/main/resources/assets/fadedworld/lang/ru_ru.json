@@ -91,5 +91,14 @@
   "block.fadedworld.guest_floor_lamp": "Лампа с абажуром",
   "block.fadedworld.guest_shelf": "Этажерка с мелочами",
   "block.fadedworld.guest_rug": "Коврик",
-  "block.fadedworld.guest_rocking_horse": "Лошадка-качалка"
+  "block.fadedworld.guest_rocking_horse": "Лошадка-качалка",
+  "block.fadedworld.silent_wood": "Молчащее дерево",
+  "block.fadedworld.silent_crown": "Молчащая крона",
+  "block.fadedworld.silent_veil": "Бледные нити",
+  "block.fadedworld.hush_bloom": "Тихоцвет",
+  "block.fadedworld.quiet_fruit": "Тихий плод",
+  "block.fadedworld.quiet_hollow": "Дупло",
+  "block.fadedworld.quiet_sprout": "Тихий росток",
+  "item.fadedworld.hush_petal": "Лепесток тихоцвета",
+  "entity.fadedworld.stillkin": "Тихий"
 }

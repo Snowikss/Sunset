@@ -47,6 +47,7 @@ public final class Config {
     public static final ForgeConfigSpec.BooleanValue NIGHT_EVENTS;
     public static final ForgeConfigSpec.BooleanValue CITADELS;
     public static final ForgeConfigSpec.BooleanValue FALSE_LIGHTS;
+    public static final ForgeConfigSpec.BooleanValue QUIET;
     public static final ForgeConfigSpec.BooleanValue CORE_LIFE;
     public static final ForgeConfigSpec.BooleanValue LIFE_HUNT;
     public static final ForgeConfigSpec.BooleanValue LIFE_MISCHIEF;
@@ -151,6 +152,7 @@ public final class Config {
         NIGHT_EVENTS = b.comment("Night events (at most one per night, only while someone is online).").define("nightEvents", true);
         CITADELS = b.comment("Darkness Citadels in the world beyond the Wall.").define("citadels", true);
         FALSE_LIGHTS = b.comment("Lures in the Darkness at night.").define("falseLights", true);
+        QUIET = b.comment("There is more beyond the Wall than enemies.").define("quietPlace", true);
         FEAR_LEVEL = b.comment("Fear multiplier. 0 turns the fear director off, 1 is normal, 2 is twice as often.")
                 .defineInRange("fearLevel", 1.0, 0.0, 5.0);
         TENSION_THRESHOLD = b.comment("Tension needed for an encounter (grows ~1 per second near the edge of the light).")

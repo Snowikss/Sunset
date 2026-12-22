@@ -52,6 +52,7 @@ public final class ClientEvents {
         public static void layers(EntityRenderersEvent.RegisterLayerDefinitions e) {
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.WarmlingModel.LAYER, com.snowikss.fadedworld.client.model.WarmlingModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.AshBirdModel.LAYER, com.snowikss.fadedworld.client.model.AshBirdModel::createBodyLayer);
+            e.registerLayerDefinition(com.snowikss.fadedworld.client.model.StillkinModel.LAYER, com.snowikss.fadedworld.client.model.StillkinModel::createBodyLayer);
             e.registerLayerDefinition(WhispererModel.LAYER, WhispererModel::createBodyLayer);
             for (MachineModel.Kind k : MachineModel.Kind.values()) e.registerLayerDefinition(k.layer, k.mesh);
             e.registerLayerDefinition(EchoModel.LAYER, EchoModel::createBodyLayer);
@@ -64,6 +65,7 @@ public final class ClientEvents {
             e.registerBlockEntityRenderer(ModBlockEntities.MACHINE.get(), MachineRenderer::new);
             e.registerEntityRenderer(ModEntities.WARMLING.get(), com.snowikss.fadedworld.client.model.WarmlingRenderer::new);
             e.registerEntityRenderer(ModEntities.ASH_BIRD.get(), com.snowikss.fadedworld.client.model.WarmlingRenderer.Bird::new);
+            e.registerEntityRenderer(ModEntities.STILLKIN.get(), com.snowikss.fadedworld.client.model.StillkinRenderer::new);
             e.registerEntityRenderer(ModEntities.WHISPERER.get(), DarkMobRenderers.Whisperer::new);
             e.registerEntityRenderer(ModEntities.WEEPER.get(), DarkMobRenderers.Weeper::new);
             e.registerEntityRenderer(ModEntities.EMBER_WISP.get(), DarkMobRenderers.Wisp::new);
@@ -143,6 +145,7 @@ public final class ClientEvents {
         public static void tick(TickEvent.ClientTickEvent e) {
             if (e.phase != TickEvent.Phase.END) return;
             ClientState.tick();
+            QuietView.tick();
             Minecraft mc = Minecraft.getInstance();
             if (mc.level == null || mc.player == null || !ClientState.hasCore || mc.isPaused()) return;
             double dxs = mc.player.getX() - ClientState.core.getX() - 0.5, dzs = mc.player.getZ() - ClientState.core.getZ() - 0.5;
@@ -180,7 +183,7 @@ public final class ClientEvents {
             if (!ClientState.hasCore) return;
             double edge = WorldRenderer.edgeDistance();
             if (edge < 8) {
-                float far = (float) Math.max(6, 16 + edge * 6);
+                float far = QuietView.fog((float) Math.max(6, 16 + edge * 6));
                 if (far < e.getFarPlaneDistance()) {
                     e.setFarPlaneDistance(far);
                     e.setNearPlaneDistance(Math.min(e.getNearPlaneDistance(), far * 0.2F));
@@ -198,12 +201,14 @@ public final class ClientEvents {
                 e.setRed(e.getRed() * k);
                 e.setGreen(e.getGreen() * k);
                 e.setBlue(e.getBlue() * k + 0.02F * (1 - k));
+                QuietView.color(e);
             }
         }
 
         @SubscribeEvent
         public static void logout(ClientPlayerNetworkEvent.LoggingOut e) {
             ClientState.reset();
+            QuietView.reset();
         }
     }
 

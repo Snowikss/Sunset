@@ -88,7 +88,7 @@ public final class Friends {
         s.setDirty();
     }
 
-    private static void cool(WorldState s, UUID id, double by) {
+    static void cool(WorldState s, UUID id, double by) {
         CompoundTag b = bond(s, id);
         double v = b.getDouble("v"), floor = b.getDouble("peak") * KEEP;
         if (v <= floor) return;

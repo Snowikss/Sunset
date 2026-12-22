@@ -52,6 +52,7 @@ public final class GameEvents {
         FalseLights.clear();
         CoreRecipes.clear();
         Settlers.clear();
+        Quiet.clear();
         FightBar.clear();
     }
 
@@ -84,6 +85,7 @@ public final class GameEvents {
         DarknessWorldgen.tick(e.getServer());
         NightEvents.tick(e.getServer());
         Settlers.tick(e.getServer());
+        Quiet.tick(e.getServer());
     }
 
     @SubscribeEvent
@@ -156,6 +158,7 @@ public final class GameEvents {
     @SubscribeEvent
     public static void hurt(LivingHurtEvent e) {
         if (e.getSource().getEntity() instanceof Player p && !p.level().isClientSide) {
+            if (p instanceof ServerPlayer sp) Quiet.loud(sp, 25);
             float mult = Distortion.toolFactor(p);
             if (e.getEntity() instanceof DarkMonster) {
                 mult *= Relics.damageBonus(p);
@@ -191,6 +194,16 @@ public final class GameEvents {
     @SubscribeEvent
     public static void blockBreak(net.minecraftforge.event.level.BlockEvent.BreakEvent e) {
         if (e.getPlayer() instanceof ServerPlayer sp) Companions.onBreak(sp, e.getState());
+    }
+
+    @SubscribeEvent
+    public static void blockBroken(net.minecraftforge.event.level.BlockEvent.BreakEvent e) {
+        if (e.getPlayer() instanceof ServerPlayer sp) Quiet.loud(sp, 18);
+    }
+
+    @SubscribeEvent
+    public static void itemExpired(net.minecraftforge.event.entity.item.ItemExpireEvent e) {
+        Quiet.onLost(e.getEntity());
     }
 
     @SubscribeEvent

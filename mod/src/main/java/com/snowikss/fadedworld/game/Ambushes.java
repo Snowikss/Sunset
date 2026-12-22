@@ -67,7 +67,7 @@ public final class Ambushes {
             if (p.isSpectator() || p.isCreative() || Rescue.isFallen(p.getUUID())) continue;
             int cd = COOLDOWN.merge(p.getUUID(), -1, Integer::sum);
             if (cd > 0) continue;
-            if (Border.distToCenter(state, p.position()) < CoreManager.safeRadius(state, state.radius)) continue;
+            if (Quiet.calm(state, p) || Border.distToCenter(state, p.position()) < CoreManager.safeRadius(state, state.radius)) continue;
             boolean underground = !level.canSeeSky(p.blockPosition()) && p.getY() < level.getSeaLevel() - 4;
             boolean inRuin = nearRuin(level, state, p);
             if (!underground && !inRuin) continue;
