@@ -2,7 +2,7 @@
 Run: python3 tools/trailer_cut.py takes/ music.wav voices/ out.mp4 [--at 12.5,40]   (--at writes stills out_01.jpg … instead)
 An out.wav gets the sound alone.
 takes/ holds a1_stone.mkv …; voices/ holds 1.mp3 (the narrator), 2.mp3 (the Core) and 3.mp3 (the Darkness),
-and what tools/audio/trailer_voice.py makes of tools/audio/trailer_lines.json: life.ogg, carrot.ogg, dusk.ogg, end.ogg."""
+and what tools/audio/trailer_voice.py makes of tools/audio/trailer_lines.json: start.ogg, life.ogg, carrot.ogg, dusk.ogg, end.ogg."""
 import json
 import pathlib
 import subprocess
@@ -31,16 +31,16 @@ SHOTS = [
 ]
 # title, from, to, seconds to fade in and out
 TITLES = [
-    ('t1', 2.0, 5.6, .6), ('t2', 11.8, 14.4, .4), ('t3', 17.6, 20.8, .4), ('t4', 25.6, 28.6, .4), ('t5', 53.0, 55.6, .5),
+    ('t1', 2.0, 5.6, .6), ('t2', 11.8, 14.4, .4), ('t3', 19.0, 21.8, .4), ('t4', 25.6, 28.6, .4), ('t5', 53.0, 55.6, .5),
     ('logo', 85.6, 92.4, .8), ('s1', 1.0, 5.6, .25), ('s2', 6.4, 11.2, .25), ('s3', 64.5, 70.2, .25),
-    ('life', 22.2, 25.4, .25), ('carrot', 45.9, 48.4, .25), ('dusk', 51.8, 56.0, .25), ('end', 82.4, 87.0, .25),
+    ('start', 16.9, 19.6, .25), ('life', 22.2, 25.4, .25), ('carrot', 45.9, 48.4, .25), ('dusk', 51.8, 56.0, .25), ('end', 82.4, 87.0, .25),
 ]
 # at, seconds, strength: the screen is gold for a moment when the wave of light passes the camera
-FLASHES = [(9.67, .4, .15), (16.3, .5, .6), (80.42, .5, .55)]
+FLASHES = [(9.67, .4, .15), (16.57, .5, .5), (80.42, .5, .55)]
 # sound, at, volume, seconds (0: all of it)
 SOUND = [
     ('ambient/wind', 0, .55, 15), ('ambient/dark', 0, .4, 11), ('core/feed1', 9.05, .7, 0), ('core/ignite', 11.4, .55, 0),
-    ('core/ignite_done', 15.95, .8, 0), ('ambient/bird1', 22.3, .5, 0), ('ambient/bird3', 25.2, .5, 0), ('ambient/bird2', 37, .4, 0),
+    ('core/ignite_done', 15.95, .8, 0), ('core/feed2', 18.95, .8, 0), ('core/feed3', 19.95, .8, 0), ('core/special', 20.95, .7, 0), ('ambient/bird1', 22.3, .5, 0), ('ambient/bird3', 25.2, .5, 0), ('ambient/bird2', 37, .4, 0),
     ('machine/light', 31, .45, 2), ('machine/shadow', 32.5, .45, 2), ('machine/star', 34, .45, 2.4),
     ('ambient/wind', 51, .5, 13), ('ambient/crickets', 52, .35, 4), ('dark/spread1', 53.4, .5, 0),
     ('entity/weeper/weep2', 55.6, .9, 4.3), ('entity/weeper/move1', 60.05, .9, 0), ('entity/weeper/move2', 60.7, 1, 0),
@@ -50,7 +50,7 @@ SOUND = [
     ('ambient/bird4', 83, .3, 0), ('core/hum', 88.6, .4, 0),
 ]
 VOICES = [(1, .9, 1.0), (2, 6.3, 1.0), (3, 64.3, 1.0),
-          ('life', 22.2, 1.0), ('carrot', 45.9, 1.0), ('dusk', 51.7, 1.0), ('end', 82.3, 1.0)]
+          ('start', 16.8, 1.3), ('life', 22.2, 1.0), ('carrot', 45.9, 1.0), ('dusk', 51.7, 1.0), ('end', 82.3, 1.0)]
 
 SERIF = '/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf'
 ITALIC = '/usr/share/fonts/truetype/liberation/LiberationSerif-Italic.ttf'
@@ -91,7 +91,7 @@ def subtitle(text, colour):
 
 def pictures():
     return {
-        't1': title('МИР ПОГАС', y=290), 't2': title('НО ОСТАЛАСЬ ИСКРА', 80, 300), 't3': title('ВЕРНИТЕ СВЕТ', 104, 880),
+        't1': title('МИР ПОГАС', y=290), 't2': title('НО ОСТАЛАСЬ ИСКРА', 80, 300), 't3': title('ВЕРНИТЕ СВЕТ', 104, 300),
         't4': title('ВЕРНИТЕ ЖИЗНЬ', 84, 900), 't5': title('ТЬМА НИКУДА НЕ ДЕЛАСЬ', 70, 300),
         'logo': title('УГАСШИЙ МИР', 150, 290, 12, 'Ядро ждёт своих Хранителей'),
         's1': subtitle('Ночь прошла. Угли ещё тёплые, и это уже хорошо.', (214, 200, 180)),
