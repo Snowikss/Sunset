@@ -33,6 +33,12 @@ public class FadedCraftingScreen extends FadedContainerScreen<CraftingMenu> {
     }
 
     @Override
+    protected void init() {
+        super.init();
+        button(8, 120, 52, "Сорт.", () -> send("sortbag", 0));
+    }
+
+    @Override
     protected void drawDecor(GuiGraphics g, int mx, int my) {
         int x = leftPos, y = topPos;
         outlineGrid(g, x + 41, y + 23, 62, 62);
