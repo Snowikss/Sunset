@@ -195,6 +195,7 @@ public final class Shots {
     private static void station(ServerLevel l, ServerPlayer p, BlockPos at, net.minecraft.world.level.block.Block block) {
         p.closeContainer();
         p.setGameMode(GameType.SURVIVAL);
+        at = p.blockPosition().offset(0, 0, 2); // within reach, or the menu closes at once
         l.setBlock(at, block.defaultBlockState(), 3);
         var mp = l.getBlockState(at).getMenuProvider(l, at);
         if (mp != null) p.openMenu(mp);
