@@ -85,7 +85,7 @@ public final class Shots {
         // kind, x, height, z, turn, mood
         double h = 5 / 16.0;
         double[][] folk = door ? new double[][]{{0, 0, 0, -5.2, 0, 11}, {4, -0.7, 0, -6.1, 0, 11}, {1, 0.7, 0, -6.2, 0, 11}}
-                : new double[][]{{0, -1, h, -1, 0, 1}, {2, 1, h, -1, 0, 5}, {4, 3, 0.5, 0, 90, 1}, {7, -3, 0, -1.9, 180, 12}, {6, 2.1, 0, -2.2, 200, 12}};
+                : new double[][]{{0, -1, h, -1, 0, 1}, {2, 1, h, -1, 0, 5}, {4, 3, 0.5, 0, 90, 1}, {7, -2.6, 0, -1.9, 170, 12}, {6, 2.1, 0, -2.2, 200, 12}};
         for (int i = 0; i < folk.length; i++) {
             double[] f = folk[i];
             var w = ModEntities.WARMLING.get().create(l);
@@ -141,7 +141,7 @@ public final class Shots {
         if (first) {
             p.getInventory().clearContent();
             p.connection.teleport(g.getX() + 0.5, g.getY(), g.getZ() + 16.7, 180, 17);
-        } else p.connection.teleport(g.getX() + 0.6, g.getY() - 0.5, g.getZ() + 17.7, 180, 4);
+        } else p.connection.teleport(g.getX() + 0.6, g.getY() - 0.5, g.getZ() + 17.9, 180, 0);
         Minecraft mc = Minecraft.getInstance();
         mc.execute(() -> {
             mc.getWindow().setWindowed(854, 480);

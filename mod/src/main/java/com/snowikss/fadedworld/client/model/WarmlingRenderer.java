@@ -56,7 +56,7 @@ public class WarmlingRenderer extends MobRenderer<Warmling, WarmlingModel> {
         super.render(e, yaw, partial, pose, buffers, light);
         icon(e, partial, pose, buffers);
         String text = e.speech();
-        if (text.isEmpty() || entityRenderDispatcher.distanceToSqr(e) > 18 * 18) return;
+        if (text.isEmpty() || e.choice() != Warmling.NOTHING || entityRenderDispatcher.distanceToSqr(e) > 18 * 18) return;
         Font font = getFont();
         List<FormattedCharSequence> lines = font.split(Component.literal(text), 150);
         pose.pushPose();
@@ -65,7 +65,7 @@ public class WarmlingRenderer extends MobRenderer<Warmling, WarmlingModel> {
         pose.scale(-0.022F, -0.022F, 0.022F);
         int y = 0;
         for (FormattedCharSequence l : lines) {
-            font.drawInBatch(l, -font.width(l) / 2F, y, 0xFFFFE3B0, false, pose.last().pose(), buffers, e.choice() != Warmling.NOTHING ? Font.DisplayMode.SEE_THROUGH : Font.DisplayMode.NORMAL, 0x70140C10, LightTexture.FULL_BRIGHT);
+            font.drawInBatch(l, -font.width(l) / 2F, y, 0xFFFFE3B0, false, pose.last().pose(), buffers, Font.DisplayMode.NORMAL, 0x70140C10, LightTexture.FULL_BRIGHT);
             y += 10;
         }
         pose.popPose();
