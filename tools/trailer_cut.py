@@ -1,5 +1,6 @@
 """Cuts the trailer: the takes of the "Film the trailer" workflow, the score of tools/audio/trailer.py, voices, sounds, titles.
-Run: python3 tools/trailer_cut.py takes/ music.wav voices/ out.mp4 [--at 12.5,40]   (--at writes stills out_12.5.jpg instead)
+Run: python3 tools/trailer_cut.py takes/ music.wav voices/ out.mp4 [--at 12.5,40]   (--at writes stills out_01.jpg … instead)
+An out.wav gets the sound alone.
 takes/ holds a1_stone.mkv …; voices/ holds 1.mp3 (the narrator), 2.mp3 (the Core) and 3.mp3 (the Darkness)."""
 import pathlib
 import subprocess
@@ -114,13 +115,13 @@ def main(takes, music, voices, out, at=None):
         else:
             graph.append(f'color=black:s={W}x{H}:r={FPS}:d={length},format=yuv420p,setsar=1[v{i}]')
         parts.append(f'[v{i}]')
-    graph.append(''.join(parts) + f'concat=n={len(parts)}:v=1:a=0,vignette=PI/6,fade=in:st=.5:d=1.6,'
+    graph.append(''.join(parts) + f'concat=n={len(parts)}:v=1:a=0,vignette=PI/6,fade=in:st=0.5:d=1.6,'
                  f'fade=out:st=88.4:d=1.6,drawbox=0:0:{W}:{BAR}:black:fill,drawbox=0:{H - BAR}:{W}:{BAR}:black:fill[p0]')
     images = pictures()
     for i, (name, a, b, f) in enumerate(TITLES):
         images[name].save(tmp / f'{name}.png')
         k = add('-loop', 1, '-framerate', FPS, '-t', b - a, '-i', tmp / f'{name}.png')
-        graph.append(f'[{k}:v]format=rgba,fade=in:d={f}:alpha=1,fade=out:st={b - a - f}:d={f}:alpha=1,setpts=PTS+{a}/TB[t{i}]')
+        graph.append(f'[{k}:v]format=rgba,fade=in:d={f}:alpha=1,fade=out:st={b - a - f:.3f}:d={f}:alpha=1,setpts=PTS+{a}/TB[t{i}]')
         graph.append(f'[p{i}][t{i}]overlay=eof_action=pass[p{i + 1}]')
     last = f'p{len(TITLES)}'
 
@@ -128,7 +129,7 @@ def main(takes, music, voices, out, at=None):
         times = '+'.join(f'eq(n,{round(float(t) * FPS)})' for t in at.split(','))
         graph.append(f"[{last}]select='{times}'[out]")
         cmd += ['-filter_complex', ';'.join(graph), '-map', '[out]', '-fps_mode', 'passthrough', '-q:v', 3, f'{pathlib.Path(out).with_suffix("")}_%02d.jpg']
-        return subprocess.run(list(map(str, cmd)), check=True)
+        sys.exit(subprocess.run(list(map(str, cmd))).returncode)
 
     # The sound: the score steps back while someone speaks
     wide = 'aresample=48000,aformat=channel_layouts=stereo'
@@ -144,14 +145,17 @@ def main(takes, music, voices, out, at=None):
     noise = []
     for i, (name, start, volume, length) in enumerate(SOUND):
         k = add('-i', SOUNDS / f'{name}.ogg')
-        cut = f'atrim=duration={length},afade=in:d=.05,afade=out:st={max(0, length - .7)}:d=.7,' if length else ''
+        cut = f'atrim=duration={length},afade=in:d=0.05,afade=out:st={length - 0.7:.3f}:d=0.7,' if length else ''
         graph.append(f'[{k}:a]{wide},{cut}volume={volume},adelay={round(start * 1000)}:all=1[n{i}]')
         noise.append(f'[n{i}]')
     graph.append(f'[bed][say]{"".join(noise)}amix={len(noise) + 2}:normalize=0,atrim=duration={END},afade=out:st={END - 2}:d=2,'
-                 f'loudnorm=I=-15:TP=-1.5:LRA=14,aresample=48000[sound]')
+                 f'alimiter=limit=0.84:attack=3:release=120:level=0,aresample=48000[sound]')
+    if out.endswith('.wav'):
+        only = [g for g in graph if any(m in g for m in (":a]", "[key]", "[bed]"))]
+        sys.exit(subprocess.run(list(map(str, cmd + ['-filter_complex', ';'.join(only), '-map', '[sound]', out]))).returncode)
     cmd += ['-filter_complex', ';'.join(graph), '-map', f'[{last}]', '-map', '[sound]', '-t', END, '-c:v', 'libx264', '-preset', 'medium',
             '-crf', 19, '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '224k', '-movflags', '+faststart', out]
-    subprocess.run(list(map(str, cmd)), check=True)
+    sys.exit(subprocess.run(list(map(str, cmd))).returncode)
 
 
 if __name__ == '__main__':

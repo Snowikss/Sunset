@@ -17,6 +17,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayDeque;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
@@ -131,6 +132,7 @@ final class FilmSet {
     private void level(ServerLevel l) {
         int far = radius + blend;
         Random r = new Random(7);
+        if (radius > 20) for (int dx = -far - 8; dx <= far + 8; dx += 2) for (int dz = -far - 8; dz <= far + 8; dz += 2) uproot(l, origin.getX() + dx, origin.getZ() + dz);
         for (int dx = -far; dx <= far; dx++) for (int dz = -far; dz <= far; dz++) {
             double d = Math.sqrt(dx * dx + dz * dz);
             if (d > far) continue;
@@ -173,6 +175,29 @@ final class FilmSet {
             double a = r.nextDouble() * Math.PI * 2, d = radius + 5 + r.nextDouble() * (blend - 3);
             tree(l, new BlockPos(origin.getX() + (int) (Math.cos(a) * d), 0, origin.getZ() + (int) (Math.sin(a) * d)), r.nextInt(3) == 0 ? TreeFeatures.FANCY_OAK : r.nextInt(3) == 0 ? TreeFeatures.BIRCH : TreeFeatures.OAK);
         }
+    }
+
+    /** Takes a whole tree away, with every branch, so that the levelling leaves no halves in the sky. A thick forest is left alone. */
+    private static void uproot(ServerLevel l, int x, int z) {
+        BlockPos top = new BlockPos(x, l.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - 1, z);
+        if (!ofTree(l.getBlockState(top))) return;
+        Set<BlockPos> all = new HashSet<>(Set.of(top));
+        ArrayDeque<BlockPos> next = new ArrayDeque<>(all);
+        while (!next.isEmpty()) {
+            BlockPos p = next.poll();
+            for (BlockPos n : BlockPos.betweenClosed(p.offset(-1, -1, -1), p.offset(1, 1, 1))) {
+                if (all.contains(n) || !ofTree(l.getBlockState(n))) continue;
+                BlockPos q = n.immutable();
+                all.add(q);
+                next.add(q);
+            }
+            if (all.size() > 6000) return;
+        }
+        for (BlockPos p : all) l.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16);
+    }
+
+    private static boolean ofTree(BlockState s) {
+        return s.is(BlockTags.LOGS) || s.is(BlockTags.LEAVES) || s.is(Blocks.VINE);
     }
 
     private static void tree(ServerLevel l, BlockPos at, ResourceKey<ConfiguredFeature<?, ?>> kind) {

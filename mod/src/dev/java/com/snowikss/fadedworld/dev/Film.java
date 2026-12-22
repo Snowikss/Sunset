@@ -20,8 +20,10 @@ import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.client.event.ViewportEvent;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -181,8 +183,8 @@ public final class Film {
         now().frame(0);
         place(mc, 0);
         mc.level.setDayTime(dayTime);
-        boolean ready = waited > 140 && mc.levelRenderer.hasRenderedAllChunks();
-        if (ready || waited > 1200) roll(mc);
+        boolean ready = waited > 400 && mc.levelRenderer.hasRenderedAllChunks();
+        if (ready || waited > 2400) roll(mc);
     }
 
     private static void open(Minecraft mc) {
@@ -283,6 +285,32 @@ public final class Film {
         }
     }
 
+    private static Runnable shown = () -> { };
+
+    /** What the scene says about the Core; the server's own word can come in the middle of a frame. */
+    private static void remember() {
+        boolean has = ClientState.hasCore, igniting = ClientState.igniting;
+        var core = ClientState.core;
+        int stage = ClientState.stage;
+        float radius = ClientState.radius, drawn = ClientState.shownRadius, safe = ClientState.safe;
+        var label = ClientState.label;
+        shown = () -> {
+            ClientState.hasCore = has;
+            ClientState.igniting = igniting;
+            ClientState.core = core;
+            ClientState.stage = stage;
+            ClientState.radius = radius;
+            ClientState.shownRadius = drawn;
+            ClientState.safe = safe;
+            ClientState.label = label;
+        };
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void level(RenderLevelStageEvent e) {
+        if (ON && rolling) shown.run();
+    }
+
     @SubscribeEvent
     public static void draw(TickEvent.RenderTickEvent e) {
         if (!ON || !rolling) return;
@@ -292,6 +320,7 @@ public final class Film {
         double t = frame / (double) FPS;
         if (e.phase == TickEvent.Phase.START) {
             s.frame(t);
+            remember();
             mc.level.setDayTime(dayTime);
             place(mc, t);
             return;
