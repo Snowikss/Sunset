@@ -92,6 +92,21 @@ menu() {
   wait_for 'Sound engine started\|Error starting SoundSystem' game/client.out 300 && sleep 25
 }
 click() { xdotool mousemove "$1" "$2"; sleep 1; xdotool click ${3:+--repeat "$3" --delay 120} 1; sleep 3; }
+# Joins from the server list, as people do. (Joining straight from the command line breaks the replay mod: it tidies its folder after the start
+# and moves the recording that has already begun.)
+join_from_menu() {
+  python3 - game/servers.dat <<'PY'
+import sys
+def text(name, value):
+    return b'\x08' + len(name).to_bytes(2, 'big') + name + len(value).to_bytes(2, 'big') + value
+open(sys.argv[1], 'wb').write(b'\x0a\x00\x00' + b'\x09\x00\x07servers\x0a' + (1).to_bytes(4, 'big') + text(b'name', b'Test') + text(b'ip', b'127.0.0.2:25565') + b'\x00\x00')
+PY
+  menu || return 1
+  click 427 345
+  shot replay_servers
+  click 427 100 2
+  wait_for "Keeper joined the game" server/server.out 90
+}
 # The visit was recorded by itself; now it has to be saved, listed in the menu and played back. LEAVE = menu (as a player does) or kick.
 replay_check() {
   local seen; seen=$(wc -l < game/client.out)
@@ -99,7 +114,7 @@ replay_check() {
   if [ "${LEAVE:-menu}" = menu ]; then
     xdotool mousemove 427 100 key Escape; sleep 4
     shot replay_pause
-    click 427 348
+    click 427 384
   else
     send "kick Keeper"
   fi
@@ -120,13 +135,30 @@ replay_check() {
   sleep 40
   shot replay_playing
   sleep 15
+  xdotool keydown s; sleep 2; xdotool keyup s
+  sleep 2
   shot replay_playing_later
+  # A short flight between two points, saved as a video. Only for information: the log and the pictures show how far it went.
+  xdotool key t; sleep 2
+  click 140 103; click 192 103
+  shot replay_path_start
+  xdotool key Escape; sleep 1
+  xdotool keydown d keydown space; sleep 1; xdotool keyup d keyup space
+  xdotool key t; sleep 2
+  click 330 103
+  click 600 40; sleep 15
+  click 140 103; click 192 103
+  shot replay_path_end
+  click 94 103
+  shot replay_render_settings
+  xdotool key Escape
   echo "=== the client with a replay"; tail -60 game/client.out
   leave
 }
 leave() { pkill -f 'username Keeper'; sleep 8; }
 FAIL=0
-if join; then
+if [ "$CLIENT" = fadedworld-client-replay ]; then JOIN=join_from_menu; else JOIN=join; fi
+if $JOIN; then
   sleep 45
   shot joined
   free joined

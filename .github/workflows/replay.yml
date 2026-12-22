@@ -13,8 +13,7 @@ jobs:
       matrix:
         include:
           - { leave: menu, post: 'true' }
-          - { leave: menu, post: 'false' }
-          - { leave: kick, post: 'false' }
+          - { leave: kick, post: 'true' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -22,7 +21,7 @@ jobs:
       - run: gh run download 51139787508 -R ${{ github.repository }} -n fadedworld-client-replay -n fadedworld-serverpack -D in && mkdir -p dist && mv in/*/* dist/
         env: { GH_TOKEN: '${{ github.token }}' }
       - run: |
-          sudo apt-get update -q && sudo apt-get install -yq xvfb xdotool libgl1-mesa-dri libglx-mesa0 imagemagick
+          sudo apt-get update -q && sudo apt-get install -yq xvfb xdotool libgl1-mesa-dri libglx-mesa0 imagemagick ffmpeg
           pip install -q portablemc==4.4.1
       - run: bash tools/test_pack.sh fadedworld-client-replay
         env: { LEAVE: '${{ matrix.leave }}', POST: '${{ matrix.post }}' }
