@@ -161,8 +161,25 @@ public final class Shots {
             l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(30)).forEach(Mob::discard);
             Minecraft.getInstance().execute(() -> com.snowikss.fadedworld.client.FightOverlay.demo("Осада Цитадели", 0, 12, false, 1));
         }));
+        SHOTS.add(new Shot("ui_brewing", 30, (l, p, c) -> station(l, p, c.offset(6, 0, 7), net.minecraft.world.level.block.Blocks.BREWING_STAND)));
+        SHOTS.add(new Shot("ui_hopper", 30, (l, p, c) -> station(l, p, c.offset(8, 0, 7), net.minecraft.world.level.block.Blocks.HOPPER)));
+        SHOTS.add(new Shot("ui_inventory_clean", 40, (l, p, c) -> {
+            p.closeContainer();
+            Minecraft.getInstance().execute(() -> {
+                Minecraft mc = Minecraft.getInstance();
+                mc.getToasts().clear();
+                mc.gui.getChat().clearMessages(false);
+                if (mc.player != null) mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+            });
+        }));
         SHOTS.add(new Shot("ui_pause", 30, (l, p, c) -> Minecraft.getInstance().execute(() ->
                 Minecraft.getInstance().setScreen(new net.minecraft.client.gui.screens.PauseScreen(true)))));
+    }
+
+    private static void station(ServerLevel l, ServerPlayer p, BlockPos at, net.minecraft.world.level.block.Block block) {
+        p.closeContainer();
+        l.setBlock(at, block.defaultBlockState(), 3);
+        if (l.getBlockEntity(at) instanceof net.minecraft.world.MenuProvider mp) p.openMenu(mp);
     }
 
     private static void fightScene(ServerLevel l, ServerPlayer p, BlockPos c, boolean glow) {
