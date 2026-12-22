@@ -39,6 +39,8 @@ send "core admin life wake" 75
 send "core admin life" 2
 send "core admin life village" 45
 send "core admin life" 2
+# When the test world has no flat ground, the site hangs in the air, nobody can walk there and every piece takes about ten seconds longer.
+for _ in 1 2 3; do grep -qE "Village built: (1|0, building true piece ([3-9]|[1-9][0-9]))" server.out && break; sleep 15; send "core admin life" 2; done
 send "time set 12300" 12
 send "core admin life" 2
 send "time set 1000" 1
