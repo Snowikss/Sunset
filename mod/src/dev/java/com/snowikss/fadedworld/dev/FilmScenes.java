@@ -577,7 +577,7 @@ final class FilmScenes {
                 if (at(t, 1.7)) a.folk().setMood(Warmling.TEND, 100000);
                 b.face(180, 15).look(180 + 25 * Math.sin(t * 1.4), 10);
                 c.look(35 * Math.sin(t * 1.1), 30);
-                e.walk(t, 1 / 16.0, new double[]{0.6, 23.9, -6.6}, new double[]{3.4, 21.8, -6.9}).lookAt(23.5, 2.6, -6.5);
+                e.walk(t, 1 / 16.0, new double[]{0.6, 23.9, -6.6}, new double[]{3.4, 21.8, -6.9}).look(90 + 38 * Math.sin(t * 1.5), -14);
             }
 
             @Override
