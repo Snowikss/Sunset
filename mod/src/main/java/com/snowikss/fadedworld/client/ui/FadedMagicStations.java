@@ -293,7 +293,7 @@ public final class FadedMagicStations {
                     if (tier == 3 && e == primary) g.drawString(font, "II", p[0] + 11, p[1] + 10, 0xFFFFFFFF, true);
                 }
             }
-            label(g, "плата: слиток/самоцвет", 190, 84);
+            label(g, "плата", 222, 82);
             label(g, "ступени: " + menu.getLevels(), 208, 46);
         }
 

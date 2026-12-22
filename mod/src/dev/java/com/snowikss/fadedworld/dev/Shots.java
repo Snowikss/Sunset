@@ -196,6 +196,7 @@ public final class Shots {
         p.closeContainer();
         p.setGameMode(GameType.SURVIVAL);
         at = p.blockPosition().offset(0, 0, 2); // within reach, or the menu closes at once
+        l.setBlock(at.below(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
         l.setBlock(at, block.defaultBlockState(), 3);
         var mp = l.getBlockState(at).getMenuProvider(l, at);
         if (mp != null) p.openMenu(mp);
