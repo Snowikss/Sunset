@@ -1,0 +1,26 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="fadedmarks"
+version="${version}"
+displayName="Метки для монтажа"
+authors="Snowikss"
+description='''Включает запись в OBS и помечает моменты прохождения: файлы меток ложатся рядом с видео.'''
+# Client only: servers and other players do not need it.
+displayTest="IGNORE_ALL_VERSION"
+
+[[dependencies.fadedmarks]]
+    modId="forge"
+    mandatory=true
+    versionRange="[47,)"
+    ordering="NONE"
+    side="CLIENT"
+
+[[dependencies.fadedmarks]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="[1.20.1,1.21)"
+    ordering="NONE"
+    side="CLIENT"

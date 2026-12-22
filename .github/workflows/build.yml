@@ -3,7 +3,10 @@ name: Build mod and test server
 on:
   push:
     branches: [ main, 'claude/**' ]
+    # The video marks mod lives on its own and has its own check.
+    paths-ignore: [ 'recorder/**', '.github/workflows/recorder.yml' ]
   pull_request:
+    paths-ignore: [ 'recorder/**', '.github/workflows/**' ]
   workflow_dispatch:
 
 jobs:
