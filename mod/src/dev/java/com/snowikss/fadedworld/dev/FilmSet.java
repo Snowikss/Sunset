@@ -132,7 +132,7 @@ final class FilmSet {
     private void level(ServerLevel l) {
         int far = radius + blend;
         Random r = new Random(7);
-        if (radius > 20) for (int dx = -far - 8; dx <= far + 8; dx += 2) for (int dz = -far - 8; dz <= far + 8; dz += 2) uproot(l, origin.getX() + dx, origin.getZ() + dz);
+        if (radius > 20) for (int dx = -far - 8; dx <= far + 8; dx += 2) for (int dz = -far - 8; dz <= far + 8; dz += 2) uproot(l, origin.getX() + dx, origin.getZ() + dz, false);
         for (int dx = -far; dx <= far; dx++) for (int dz = -far; dz <= far; dz++) {
             double d = Math.sqrt(dx * dx + dz * dz);
             if (d > far) continue;
@@ -170,6 +170,7 @@ final class FilmSet {
                 }
             }
         }
+        for (int dx = -far - 24; dx <= far + 24; dx++) for (int dz = -far - 24; dz <= far + 24; dz++) uproot(l, origin.getX() + dx, origin.getZ() + dz, true);
         // Trees on the slopes, where the levelling has taken them away.
         for (int i = 0; i < blend * 3; i++) {
             double a = r.nextDouble() * Math.PI * 2, d = radius + 5 + r.nextDouble() * (blend - 3);
@@ -177,14 +178,16 @@ final class FilmSet {
         }
     }
 
-    /** Takes a whole tree away, with every branch, so that the levelling leaves no halves in the sky. A thick forest is left alone. */
-    private static void uproot(ServerLevel l, int x, int z) {
+    /** Takes a whole tree away, with every branch, so that the levelling leaves no halves in the sky; or only what hangs in the air. A thick forest is left alone. */
+    private static void uproot(ServerLevel l, int x, int z, boolean onlyFloating) {
         BlockPos top = new BlockPos(x, l.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - 1, z);
         if (!ofTree(l.getBlockState(top))) return;
         Set<BlockPos> all = new HashSet<>(Set.of(top));
         ArrayDeque<BlockPos> next = new ArrayDeque<>(all);
         while (!next.isEmpty()) {
             BlockPos p = next.poll();
+            BlockState under = l.getBlockState(p.below());
+            if (onlyFloating && l.getBlockState(p).is(BlockTags.LOGS) && !under.isAir() && !ofTree(under)) return;
             for (BlockPos n : BlockPos.betweenClosed(p.offset(-1, -1, -1), p.offset(1, 1, 1))) {
                 if (all.contains(n) || !ofTree(l.getBlockState(n))) continue;
                 BlockPos q = n.immutable();

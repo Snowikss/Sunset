@@ -112,6 +112,7 @@ public final class Film {
     private static volatile boolean built;
     private static boolean opened, first, asked;
     private static int index = -1, waited, frame, ticks;
+    private static int steady;
     private static long gameTime, dayTime;
     private static double camRoll, camFov = 60;
     private static Process ffmpeg;
@@ -183,8 +184,9 @@ public final class Film {
         now().frame(0);
         place(mc, 0);
         mc.level.setDayTime(dayTime);
-        boolean ready = waited > 400 && mc.levelRenderer.hasRenderedAllChunks();
-        if (ready || waited > 2400) roll(mc);
+        steady = mc.levelRenderer.hasRenderedAllChunks() ? steady + 1 : 0;         // the light comes later than the blocks
+        boolean ready = waited > 400 && steady > 200;
+        if (ready || waited > 3000) roll(mc);
     }
 
     private static void open(Minecraft mc) {
