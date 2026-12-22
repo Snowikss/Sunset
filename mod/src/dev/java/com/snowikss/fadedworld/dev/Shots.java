@@ -55,7 +55,7 @@ public final class Shots {
 
     /** A Keeper's room: the small ones at the open door, or already sitting inside. */
     private static void room(ServerLevel l, ServerPlayer p, BlockPos c, boolean door) {
-        BlockPos g = c.above(45);
+        BlockPos g = c.above(75);
         l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(80)).forEach(Mob::discard);
         var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
         for (BlockPos q : BlockPos.betweenClosed(g.offset(-5, -1, -9), g.offset(5, 4, 5))) {

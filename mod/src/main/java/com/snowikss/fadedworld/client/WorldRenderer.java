@@ -28,6 +28,7 @@ public final class WorldRenderer {
         Minecraft mc = Minecraft.getInstance();
         drawWorld(e, mc);
         GlowTypes.drawLights(mc.renderBuffers().bufferSource());
+        Choices.render(e);
     }
 
     private static void drawWorld(RenderLevelStageEvent e, Minecraft mc) {

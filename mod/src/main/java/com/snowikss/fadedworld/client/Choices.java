@@ -1,5 +1,6 @@
 package com.snowikss.fadedworld.client;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.snowikss.fadedworld.FadedWorld;
@@ -37,10 +38,8 @@ public final class Choices {
     private static int hovered = -1;
     private static boolean hoveredFirst;
 
-    /** After everything else: the Wall of Darkness would cover them otherwise. */
-    @SubscribeEvent
-    public static void render(RenderLevelStageEvent e) {
-        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL) return;
+    /** Called by WorldRenderer right after the Wall of Darkness, which would cover them otherwise. */
+    static void render(RenderLevelStageEvent e) {
         hovered = -1;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null || mc.player.isSpectator()) return;
@@ -65,9 +64,12 @@ public final class Choices {
             }
         }
         MultiBufferSource.BufferSource buf = mc.renderBuffers().bufferSource();
+        // "No depth test" of a render type only means that it does not switch the test on.
+        RenderSystem.disableDepthTest();
         for (Entity q : mc.level.entitiesForRendering())
             if (q instanceof Warmling w && w.choice() != 0 && w.distanceTo(mc.player) <= REACH) draw(e.getPoseStack(), buf, mc.font, cam, w, right, e.getPartialTick());
         buf.endBatch();
+        RenderSystem.enableDepthTest();
     }
 
     /** Far plates grow a little, so that they are always easy to press. */
