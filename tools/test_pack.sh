@@ -32,6 +32,7 @@ for folder in ('overrides/', 'client-overrides/'):
             out.write_bytes(pack.read(name))
 print(len(list((game / 'mods').iterdir())), 'client mods')
 PY
+[ -n "${POST:-}" ] && echo "{\"recording\":{\"autoPostProcess\":$POST}}" > game/config/replaymod.json
 # A runner without a graphics card: small picture, short sight, nothing that waits for a click.
 printf 'onboardAccessibility:false\npauseOnLostFocus:false\nskipMultiplayerWarning:true\njoinedFirstServer:true\nsoundCategory_master:0.0\n' >> game/options.txt
 sed -i 's/^renderDistance:.*/renderDistance:5/; s/^simulationDistance:.*/simulationDistance:5/' game/options.txt
@@ -88,27 +89,39 @@ menu() {
   : > game/client.out
   portablemc --main-dir mc --work-dir game start forge:1.20.1-47.4.0 --jvm "$JAVA_HOME/bin/java" --jvm-args=-Xmx4G \
     -u Keeper --resolution 854x480 > game/client.out 2>&1 &
-  wait_for 'Sound engine started' game/client.out 300 && sleep 25
+  wait_for 'Sound engine started\|Error starting SoundSystem' game/client.out 300 && sleep 25
 }
 click() { xdotool mousemove "$1" "$2"; sleep 1; xdotool click ${3:+--repeat "$3" --delay 120} 1; sleep 3; }
-# The visit was recorded by itself; now it has to be saved, listed in the menu and played back.
+# The visit was recorded by itself; now it has to be saved, listed in the menu and played back. LEAVE = menu (as a player does) or kick.
 replay_check() {
-  send "kick Keeper" 25
+  local seen; seen=$(wc -l < game/client.out)
+  find game/replay_recordings -type f -exec ls -l {} +
+  if [ "${LEAVE:-menu}" = menu ]; then
+    xdotool mousemove 427 100 key Escape; sleep 4
+    shot replay_pause
+    click 427 348
+  else
+    send "kick Keeper"
+  fi
+  sleep 8
+  shot replay_saving
+  sleep 25
   shot replay_saved
-  ls -l game/replay_recordings; cat game/config/replaymod.json
-  ls game/replay_recordings/*.mcpr > /dev/null 2>&1 || { echo "=== the visit was not recorded"; FAIL=1; }
-  "$JAVA_HOME/bin/javap" -cp game/mods/replaymod-*.jar com.replaymod.replay.gui.screen.GuiReplayViewer com.replaymod.replay.ReplayModReplay | grep -E "public.*(GuiReplayViewer\(|instance)"
+  echo "=== the client after leaving"; tail -n +"$seen" game/client.out | head -120
+  echo "=== recordings"; find game/replay_recordings -type f -exec ls -l {} +
+  find game/replay_recordings -maxdepth 1 -name '*.mcpr' -type f | grep -q . || { echo "=== the visit was not saved"; FAIL=1; }
   leave
   menu || { echo "=== no main menu"; FAIL=1; }
   shot replay_menu
-  click 337 338
+  if grep -q 'offering recovery' game/client.out; then FAIL=1; click 268 293; sleep 20; shot replay_recovered; fi
+  click 334 394
   shot replay_list
   click 400 90 2
   sleep 40
   shot replay_playing
   sleep 15
   shot replay_playing_later
-  grep -iE "replay" game/client.out | tail -40
+  echo "=== the client with a replay"; tail -60 game/client.out
   leave
 }
 leave() { pkill -f 'username Keeper'; sleep 8; }
