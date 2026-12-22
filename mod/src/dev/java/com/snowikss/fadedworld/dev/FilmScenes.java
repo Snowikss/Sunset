@@ -743,7 +743,7 @@ final class FilmScenes {
             @Override
             void frame(double t) {
                 Film.day(18000);
-                light(WOOD, 0, 60, 48.5, 1, false);
+                light(WOOD, 0, 60, 45, 1, false);      // the Wall must stay behind the camera
             }
         });
 
