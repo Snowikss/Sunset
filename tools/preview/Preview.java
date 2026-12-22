@@ -386,6 +386,23 @@ public class Preview {
         return o;
     }
 
+    /** The furniture for guests, the same way. */
+    static BufferedImage guestSheet() throws Exception {
+        String[] names = {"stool", "armchair", "sofa", "tea_table", "daybed", "floor_lamp", "shelf", "rug", "rocking_horse"};
+        int c = 6, w = 300, h = 330;
+        BufferedImage o = new BufferedImage(c * w, 2 * h, BufferedImage.TYPE_INT_RGB);
+        for (int i = 0; i < names.length; i++) {
+            boolean big = names[i].equals("forge");
+            begin(w, h, new double[]{-1.5, big ? 2.2 : 1.7, big ? -4 : -2.9}, new double[]{big ? 0 : .3, big ? .8 : .6, 0}, 34, 0x1B1822);
+            ambient = .95F; lamp = new double[]{-1, 2, -1.6, .4};
+            ground("gloom_grass_top", 0, 0, 3);
+            block("guest_" + names[i], 0, 0, 0);
+            warmling(i % 8, 0, big ? 1.7 : 1.05, 0, 180, 40, 0);
+            o.getGraphics().drawImage(end(), i % c * w, i / c * h, null);
+        }
+        return o;
+    }
+
     public static void main(String[] a) throws Exception {
         File out = new File(a[0]); out.mkdirs();
         for (String s : a[1].split(",")) {
@@ -429,6 +446,7 @@ public class Preview {
                 case "folk2" -> folkShot(4, 0);
                 case "folk3" -> folkShot(0, 25);
                 case "village" -> villageSheet();
+                case "guest" -> guestSheet();
                 case "nest" -> row(nestShot(1.3, -3), nestShot(-1.6, 3));
                 case "drill" -> machineShot(MachineModel.Kind.LIGHT, 900, 1000);
                 case "wisp" -> {

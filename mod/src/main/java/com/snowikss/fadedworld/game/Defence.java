@@ -181,7 +181,7 @@ public final class Defence {
         if (at == null) at = s.corePos.offset(3, 0, 3);
         testFoe = NightEvents.spawnAtPos(level, s, ModEntities.WEEPER.get(), at.getX(), at.getZ());
         if (testFoe != null) testFoe.setNoAi(true);
-        return "Defence: foe " + (testFoe != null) + "; " + Hunt.test(level, s) + "; " + Mischief.test(level, s);
+        return "Defence: foe " + (testFoe != null) + "; " + Hunt.test(level, s) + "; " + Mischief.test(level, s) + "; " + Guests.test(level, s);
     }
 
     static String testReport() {

@@ -117,5 +117,14 @@
   "subtitles.fadedworld.bird": "Птица поёт",
   "subtitles.fadedworld.rift_close": "Трещина закрывается",
   "subtitles.fadedworld.rescue": "Кого-то подняли",
-  "subtitles.fadedworld.trap": "Ловушка захлопнулась"
+  "subtitles.fadedworld.trap": "Ловушка захлопнулась",
+  "block.fadedworld.guest_stool": "Guest Stool",
+  "block.fadedworld.guest_armchair": "Little Armchair",
+  "block.fadedworld.guest_sofa": "Little Sofa",
+  "block.fadedworld.guest_tea_table": "Tea Table",
+  "block.fadedworld.guest_daybed": "Guest Daybed",
+  "block.fadedworld.guest_floor_lamp": "Shaded Lamp",
+  "block.fadedworld.guest_shelf": "Shelf of Trifles",
+  "block.fadedworld.guest_rug": "Little Rug",
+  "block.fadedworld.guest_rocking_horse": "Rocking Horse"
 }

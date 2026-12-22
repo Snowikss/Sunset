@@ -23,7 +23,9 @@ import net.minecraft.world.phys.Vec3;
 
 /** One of those who live near the Core. It walks, speaks in lines above its head and reacts; what it wants is decided in Settlers. */
 public class Warmling extends PathfinderMob {
-    public static final int CALM = 0, SIT = 1, JOY = 2, SULK = 3, POINT = 4, EAT = 5, COOK = 6, BUILD = 7, TEND = 8, SORRY = 9, PURR = 10;
+    public static final int CALM = 0, SIT = 1, JOY = 2, SULK = 3, POINT = 4, EAT = 5, COOK = 6, BUILD = 7, TEND = 8, SORRY = 9, PURR = 10, WAIT = 11, WONDER = 12;
+    /** What it asks; the player answers with one of two plates (client/Choices). */
+    public static final int NOTHING = 0, MAY_WE_IN = 1, FORGIVE = 2;
     public static final int UNARMED = 0, POT = 1, FORGED = 2;
     /** How long it takes to get ready; the drawing (WarmlingModel.gear) follows the same clock. */
     public static final int ARMING = 66;
@@ -33,6 +35,8 @@ public class Warmling extends PathfinderMob {
 
     private static final EntityDataAccessor<ItemStack> ICON = SynchedEntityData.defineId(Warmling.class, EntityDataSerializers.ITEM_STACK);
     private static final EntityDataAccessor<Integer> GEAR = SynchedEntityData.defineId(Warmling.class, EntityDataSerializers.INT);
+
+    private static final EntityDataAccessor<Integer> CHOICE = SynchedEntityData.defineId(Warmling.class, EntityDataSerializers.INT);
 
     /** Client side: how far it has got with its gear, and which gear that was. */
     private int armed, armedBefore, lastGear = POT;
@@ -60,6 +64,7 @@ public class Warmling extends PathfinderMob {
         entityData.define(SPEECH, "");
         entityData.define(GEAR, UNARMED);
         entityData.define(ICON, ItemStack.EMPTY);
+        entityData.define(CHOICE, NOTHING);
     }
 
     @Override
@@ -109,6 +114,14 @@ public class Warmling extends PathfinderMob {
 
     public void setIcon(ItemStack s) {
         entityData.set(ICON, s);
+    }
+
+    public int choice() {
+        return entityData.get(CHOICE);
+    }
+
+    public void setChoice(int c) {
+        entityData.set(CHOICE, c);
     }
 
     public String speech() {

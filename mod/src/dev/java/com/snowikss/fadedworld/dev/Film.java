@@ -241,6 +241,7 @@ public final class Film {
             try {
                 ServerLevel l = server.overworld();
                 List<net.minecraft.world.entity.Entity> out = new java.util.ArrayList<>();
+                player(l).setGameMode(GameType.SPECTATOR);
                 s.at.ensure(l);
                 s.build(l);
                 for (var x : l.getAllEntities()) if (!(x instanceof ServerPlayer)) out.add(x);

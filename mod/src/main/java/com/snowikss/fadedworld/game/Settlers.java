@@ -94,6 +94,7 @@ public final class Settlers {
         Household.clear();
         Hunt.clear();
         Mischief.clear();
+        Guests.clear();
     }
 
     // ------------------------------------------------------------------ what is remembered
@@ -200,6 +201,7 @@ public final class Settlers {
         Household.everySecond(level, state, t, calm);
         Hunt.everySecond(level, state, t, calm);
         Mischief.everySecond(level, state, t, calm);
+        Guests.everySecond(level, state, t, calm);
         Friends.everySecond(level, state, calm);
         Village.everySecond(level, state, !loud && (t < 12000 || t > 23600) && state.phase != Phase.IGNITING);
         if (awake(state, STARS) && t >= 13200 && t < bedtime(STARS) && !loud && !level.isRaining() && RANDOM.nextInt(70 - 15 * depth(state, STARS)) == 0) fallingStar(level, state);
@@ -827,7 +829,7 @@ public final class Settlers {
         if (ALIVE[kind] != w) return;
         ServerLevel level = p.serverLevel();
         WorldState state = WorldState.get(p.server);
-        if (Mischief.onTouch(p, w)) return;
+        if (Mischief.onTouch(p, w) || Guests.answer(level, p, w, true)) return;
         if (p.isShiftKeyDown() && p.getMainHandItem().isEmpty() && w.tagLeft == 0 && !w.isArmed()) {
             Mischief.pet(p, w);
             return;
@@ -897,6 +899,13 @@ public final class Settlers {
         else if (kind == NAMES && roll == 0) aboutPartner(state, w, p);
         else if (depth < Math.min(MAX_DEPTH, hints.size()) && roll <= 2) speak(w, Voices.fill(hints.get(depth).text(), Map.of("name", p.getGameProfile().getName())), hints.get(depth).ticks());
         else say(w, "folk." + kind + ".idle", 2, p);
+    }
+
+    /** One of the two plates over its head was pressed. */
+    public static void onChoice(ServerPlayer p, Warmling w, boolean first) {
+        if (ALIVE[w.kind()] != w || w.choice() == Warmling.NOTHING) return;
+        if (w.choice() == Warmling.MAY_WE_IN) Guests.answer(p.serverLevel(), p, w, first);
+        else Mischief.answer(p, w, first);
     }
 
     public static void onHit(ServerPlayer p, Warmling w) {
@@ -1348,7 +1357,7 @@ public final class Settlers {
         }
         List<String> missing = new ArrayList<>();
         for (String k : List.of("hello", "back", "gift", "echo", "wisp", "concern", "still", "scared", "night", "after", "home", "homeless", "moved", "ignited", "igniting",
-                "hit", "sulk", "forgiven", "0.listen", "0.tied", "0.pass", "0.alone", "0.online", "0.away", "4.tag", "4.caught", "4.won", "v.give", "v.enough", "v.moved", "v.here", "m.give", "m.cook", "m.ready", "m.feast", "m.after", "m.tend", "m.field", "t.grab", "t.away", "t.caught", "t.sorry", "t.never", "t.forgiven", "p.pet", "h.go", "h.got", "h.lost", "d.arm", "d.bite", "d.dizzy", "d.won", "d.panic", "f.wish", "f.thanks", "f.never", "f.visit", "f.dont", "f.wait", "f.tug", "f.run", "f.lifted", "6.rain", "7.sky", "7.star", "chat.0")) {
+                "hit", "sulk", "forgiven", "0.listen", "0.tied", "0.pass", "0.alone", "0.online", "0.away", "4.tag", "4.caught", "4.won", "v.give", "v.enough", "v.moved", "v.here", "m.give", "m.cook", "m.ready", "m.feast", "m.after", "m.tend", "m.field", "g.knock", "g.whisper", "g.later", "g.no", "g.in", "g.thanks", "g.seat", "g.ours", "g.chest", "g.furnace", "g.bench", "g.bed", "g.flower", "g.books", "g.thing", "t.grab", "t.away", "t.caught", "t.sorry", "t.never", "t.forgiven", "p.pet", "h.go", "h.got", "h.lost", "d.arm", "d.bite", "d.dizzy", "d.won", "d.panic", "f.wish", "f.thanks", "f.never", "f.dont", "f.wait", "f.tug", "f.run", "f.lifted", "6.rain", "7.sky", "7.star", "chat.0")) {
             if (!Lines.INSTANCE.has("folk." + k)) missing.add(k);
         }
         for (int i = 0; i < Village.plans(); i++) for (String k : List.of("plan", "want", "done")) if (!Lines.INSTANCE.has("folk.v" + i + "." + k)) missing.add("v" + i + "." + k);

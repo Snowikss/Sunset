@@ -67,6 +67,7 @@ public final class ModItems {
             () -> new BlockItem(ModBlocks.VILLAGE_STAKE.get(), new Item.Properties()));
     static {
         ModBlocks.VILLAGE.forEach((name, block) -> ITEMS.register("village_" + name, () -> new BlockItem(block.get(), new Item.Properties())));
+        ModBlocks.GUEST.forEach((name, block) -> ITEMS.register("guest_" + name, () -> new BlockItem(block.get(), new Item.Properties())));
     }
 
     public static final RegistryObject<Item> LIGHT_WARDEN = ITEMS.register("light_warden",
@@ -155,6 +156,7 @@ public final class ModItems {
                 out.accept(SHADOW_TRAP.get());
                 out.accept(DISTILLER.get());
                 out.accept(HEARTH.get());
+                ModBlocks.GUEST.values().forEach(b -> out.accept(b.get()));
                 out.accept(EMBER_FORGE.get());
                 out.accept(WATCHTOWER.get());
                 out.accept(CLEANSING_WORKSHOP.get());

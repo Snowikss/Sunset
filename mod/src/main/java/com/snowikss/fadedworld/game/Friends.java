@@ -23,7 +23,7 @@ import java.util.UUID;
 
 /**
  * SPOILERS. How fond the neighbours are of each Keeper (0-100) and what they do about it: small wishes shown as an icon, better trifles,
- * a visit to the Keeper's house, a tug at the sleeve before the Wall and, for a close friend once a day, a hand out of the Darkness.
+ * a tug at the sleeve before the Wall and, for a close friend once a day, a hand out of the Darkness.
  * An ignored wish costs nothing. Long walks in the Darkness cool them down a little, but never below most of what was once earned.
  */
 public final class Friends {
@@ -65,7 +65,7 @@ public final class Friends {
 
     // ------------------------------------------------------------------ fondness
 
-    private static CompoundTag bond(WorldState s, UUID id) {
+    static CompoundTag bond(WorldState s, UUID id) {
         CompoundTag all = s.settlers.getCompound("bonds");
         s.settlers.put("bonds", all);
         CompoundTag b = all.getCompound(id.toString());
@@ -80,6 +80,7 @@ public final class Friends {
     static void warm(WorldState s, UUID id, double by) {
         CompoundTag b = bond(s, id);
         double v = b.getDouble("v"), peak = b.getDouble("peak");
+        if (Rays.has(s.players.get(id), "kf1")) by *= 1.5;
         // What was lost comes back twice as fast.
         v = Math.min(100, v + (v < peak ? by * 2 : by));
         b.putDouble("v", v);
@@ -91,6 +92,7 @@ public final class Friends {
         CompoundTag b = bond(s, id);
         double v = b.getDouble("v"), floor = b.getDouble("peak") * KEEP;
         if (v <= floor) return;
+        if (Rays.has(s.players.get(id), "kf4")) by *= 0.25;
         b.putDouble("v", Math.max(floor, v - by));
         s.setDirty();
     }
@@ -106,7 +108,7 @@ public final class Friends {
     }
 
     static boolean busy(Warmling w) {
-        if (w == escort) return true;
+        if (w == escort || Guests.has(w)) return true;
         for (Rescuers r : RESCUES.values()) if (r.who.contains(w)) return true;
         return false;
     }
@@ -124,10 +126,9 @@ public final class Friends {
         if (escort != null) escortSecond(level, s);
         if (asker != null) askSecond(level, s, calm);
         else if (calm && level.getGameTime() % 100 < 20 && RANDOM.nextInt(80) == 0) ask(level, s);
-        if (calm && level.getGameTime() % 600 < 20) visit(level, s);
     }
 
-    private static boolean free(Warmling w) {
+    static boolean free(Warmling w) {
         return w != null && !w.isRemoved() && w.sulk == 0 && w.tagLeft == 0 && w.errand == 0 && w.homeward == 0 && !w.isArmed() && w != asker && !busy(w);
     }
 
@@ -226,26 +227,6 @@ public final class Friends {
             case 4 -> new ItemStack(Items.LANTERN);
             default -> new ItemStack(Items.COOKIE, 4);
         };
-    }
-
-    // ------------------------------------------------------------------ a visit to the Keeper's house
-
-    private static void visit(ServerLevel level, WorldState s) {
-        for (ServerPlayer p : level.players()) {
-            BlockPos bed = p.getRespawnPosition();
-            if (bed == null || p.getRespawnDimension() != level.dimension() || level(s, p.getUUID()) < FRIEND) continue;
-            if (Border.distToCenter(s, Vec3.atCenterOf(bed)) > Math.max(16, CoreManager.safeRadius(s, s.radius)) || p.distanceToSqr(Vec3.atCenterOf(bed)) > 20 * 20) continue;
-            Warmling w = nearestFree(Vec3.atCenterOf(bed), 48);
-            if (w == null || !today(level, s, p.getUUID(), "visit")) continue;
-            w.errand = 22;
-            Settlers.walk(w, Vec3.atBottomCenterOf(bed), 1.3);
-            Scheduler.later(400, () -> {
-                if (w.isRemoved() || p.hasDisconnected() || w.isArmed()) return;
-                Settlers.give(level, w, p, present(s, p.getUUID(), w.kind()));
-                Settlers.say(w, "folk.f.visit", 2, p);
-            });
-            return;
-        }
     }
 
     // ------------------------------------------------------------------ a tug at the sleeve

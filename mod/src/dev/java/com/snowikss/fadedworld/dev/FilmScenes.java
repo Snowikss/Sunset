@@ -510,10 +510,9 @@ final class FilmScenes {
             });
         }
 
-        // 8. Guests at the door.
-        s.add(new Film.Scene("b6_guests", 4, new double[]{0, 27.4, 1.35, 1.6, 23.3, 0.85, -2.2, 50}, new double[]{4, 26.6, 1.15, 1.9, 23.4, 0.95, -2.2, 46}) {
+        // 8. Guests at the door, as the owner of the house sees them.
+        s.add(new Film.Scene("b6_guests", 4, new double[]{0, 24.0, 1.5, -7.6, 23.3, 0.75, -2.2, 52}, new double[]{2.1, 23.7, 1.5, -6.7, 23.6, 1.35, -2.2, 47}, new double[]{4, 23.6, 1.5, -6.5, 23.6, 1.25, -2.2, 46}) {
             final List<Actor> g = new ArrayList<>();
-            Actor k;
 
             { at = HOME; }
 
@@ -521,22 +520,23 @@ final class FilmScenes {
             void build(ServerLevel l) {
                 house(l);
                 core(l, 4);
+                Film.player(l).setGameMode(net.minecraft.world.level.GameType.CREATIVE);        // the plates are hidden from spectators
             }
 
             @Override
             void begin() {
                 g.clear();
-                double[][] who = {{0, 22.7, -0.6}, {2, 23.6, -1.0}, {5, 24.4, -0.5}, {4, 23.1, 0.4}, {7, 24.1, 0.5}};
-                for (double[] w : who) g.add(FilmActors.folk(HOME, (int) w[0], w[1], -1 / 16.0, w[2], 180, Warmling.CALM).lookAt(23.5, 1.6, -2.9));
-                k = FilmActors.keeper(HOME, 3, 23.5, 0, -7.5, 0);
+                double[][] who = {{0, 23.5, -2.2}, {4, 22.7, -1.4}, {5, 24.4, -1.5}, {2, 23.2, -0.5}, {7, 24.0, -0.4}};
+                for (double[] w : who) g.add(FilmActors.folk(HOME, (int) w[0], w[1], -1 / 16.0, w[2], 180, Warmling.WAIT).lookAt(23.8, 1.5, -6.8));
+                g.get(0).folk().setChoice(Warmling.MAY_WE_IN);
             }
 
             @Override
             void tick(double t) {
-                k.walk(t, 0, new double[]{0, 23.5, -6.4}, new double[]{1.3, 23.5, -2.9}).face(0, 40 * ease(t, 1, 1.5));
-                if (at(t, 1.9)) g.get(3).folk().setMood(Warmling.JOY, 100000);
-                if (at(t, 2.3)) k.body.swing(InteractionHand.MAIN_HAND);
-                if (at(t, 2.6)) for (Actor a : g) a.folk().setMood(Warmling.JOY, 100000);
+                if (at(t, 2.8)) {
+                    g.get(0).folk().setChoice(Warmling.NOTHING);
+                    for (Actor a : g) a.folk().setMood(Warmling.JOY, 100000);
+                }
             }
 
             @Override
@@ -561,10 +561,10 @@ final class FilmScenes {
             @Override
             void begin() {
                 a = FilmActors.folk(HOME, 0, 20.5, 0, -7.4, 180, Warmling.CALM);
-                b = FilmActors.folk(HOME, 2, 22.6, 1 / 16.0, -8.6, 180, Warmling.CALM);
-                c = FilmActors.folk(HOME, 5, 25.5, 1, -9.5, 0, Warmling.CALM);
+                b = FilmActors.folk(HOME, 2, 22.6, 1 / 16.0, -8.6, 180, Warmling.WONDER);
+                c = FilmActors.folk(HOME, 5, 25.5, 1, -9.5, 0, Warmling.WONDER);
                 d = FilmActors.folk(HOME, 4, 27.5, 9 / 16.0, -7.2, 90, Warmling.JOY);
-                e = FilmActors.folk(HOME, 7, 23.6, 1 / 16.0, -6.6, 90, Warmling.CALM);
+                e = FilmActors.folk(HOME, 7, 23.6, 1 / 16.0, -6.6, 90, Warmling.WONDER);
             }
 
             @Override

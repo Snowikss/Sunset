@@ -21,6 +21,15 @@
     "fadedworld:village_barrel",
     "fadedworld:village_statue",
     "fadedworld:village_oven",
-    "fadedworld:village_counter"
+    "fadedworld:village_counter",
+    "fadedworld:guest_stool",
+    "fadedworld:guest_armchair",
+    "fadedworld:guest_sofa",
+    "fadedworld:guest_tea_table",
+    "fadedworld:guest_daybed",
+    "fadedworld:guest_floor_lamp",
+    "fadedworld:guest_shelf",
+    "fadedworld:guest_rug",
+    "fadedworld:guest_rocking_horse"
   ]
 }

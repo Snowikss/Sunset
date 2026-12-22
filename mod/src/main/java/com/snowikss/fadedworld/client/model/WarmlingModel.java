@@ -102,6 +102,27 @@ public class WarmlingModel extends HierarchicalModel<Warmling> {
                 legL.yRot = 0.25F;
                 legL.xRot = Math.max(0, Mth.sin(t * 0.14F)) * -0.35F;
             }
+            case Warmling.WAIT -> {
+                // on tiptoe before a big door, hands together, peeks to one side and then to the other
+                float up = Math.max(0, Mth.sin(t * 0.13F));
+                body.y -= up * 0.9F;
+                head.xRot = -0.22F - up * 0.12F;
+                head.yRot += Mth.sin(t * 0.065F) * 0.35F;
+                head.zRot = Mth.sin(t * 0.065F) * 0.12F;
+                armR.xRot = armL.xRot = -0.8F;
+                armR.zRot = -0.55F + Mth.sin(t * 0.4F) * 0.05F;
+                armL.zRot = 0.55F - Mth.sin(t * 0.4F) * 0.05F;
+            }
+            case Warmling.WONDER -> {
+                // so big! hands go up to the cheeks, the head turns to take it all in
+                float in = 0.5F + 0.5F * Mth.sin(t * 0.09F);
+                head.xRot -= 0.25F + in * 0.12F;
+                head.zRot = Mth.sin(t * 0.07F) * 0.2F;
+                body.xRot = 0.1F + in * 0.08F;
+                armR.xRot = armL.xRot = -1.5F - in * 0.35F;
+                armR.zRot = -0.35F;
+                armL.zRot = 0.35F;
+            }
             case Warmling.PURR -> {
                 // leans into the hand
                 head.xRot = -0.18F + Mth.sin(t * 0.42F) * 0.06F;

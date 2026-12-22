@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","pattern":["W  ","WWP","S S"],"key":{"W":{"tag":"minecraft:wool"},"P":{"tag":"minecraft:planks"},"S":{"item":"minecraft:stick"}},"result":{"item":"fadedworld:guest_armchair","count":1}}
