@@ -13,7 +13,7 @@ import net.minecraft.util.Mth;
 public class WarmlingModel extends HierarchicalModel<Warmling> {
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(FadedWorld.id("warmling"), "main");
     private static final int KINDS = 8;
-    private final ModelPart pot, helm, cuirass, plateR, plateL, ladle, sword;
+    private final ModelPart pot, helm, cuirass, plateR, plateL, ladle, sword, hammer, snack;
     private final ModelPart root, body, head, armR, armL, legR, legL;
     private final ModelPart[] hats = new ModelPart[KINDS], scarves = new ModelPart[KINDS];
 
@@ -32,6 +32,8 @@ public class WarmlingModel extends HierarchicalModel<Warmling> {
         plateL = armL.getChild("plate_l");
         ladle = armR.getChild("ladle");
         sword = armR.getChild("sword");
+        hammer = armR.getChild("hammer");
+        snack = armR.getChild("snack");
         for (int i = 0; i < KINDS; i++) {
             hats[i] = head.getChild("hat" + i);
             scarves[i] = body.getChild("scarf" + i);
@@ -67,13 +69,45 @@ public class WarmlingModel extends HierarchicalModel<Warmling> {
         armR.zRot += Mth.sin(t * 0.08F) * 0.05F;
         armL.zRot -= Mth.sin(t * 0.08F) * 0.05F;
         switch (e.mood()) {
-            case Warmling.SIT -> {
+            case Warmling.SIT, Warmling.EAT -> {
                 legR.xRot = legL.xRot = -1.45F;
                 legR.y = legL.y = 22.6F;
                 body.y += 1.8F;
                 body.zRot = Mth.sin(t * 0.09F) * 0.1F;      // sways to the tune
                 head.zRot = -body.zRot * 0.8F;
                 armR.xRot = armL.xRot = -0.7F;
+                if (e.mood() == Warmling.EAT) {
+                    // a bite, then it chews with its whole head
+                    float bite = Math.max(0, Mth.sin(t * 0.16F));
+                    body.zRot = head.zRot = 0;
+                    armR.xRot = -1.0F - bite * 1.25F;
+                    armR.zRot = -bite * 0.55F;
+                    head.xRot = 0.12F + bite * 0.12F;
+                    if (bite == 0) head.y += Math.abs(Mth.sin(t * 0.7F)) * 0.45F;
+                }
+            }
+            case Warmling.COOK -> {
+                body.xRot = 0.2F;
+                head.xRot = 0.35F;
+                armR.xRot = -1.25F + Mth.cos(t * 0.3F) * 0.25F;     // round and round in the pot
+                armR.zRot = Mth.sin(t * 0.3F) * 0.4F;
+                armL.xRot = -0.4F;
+                body.zRot = Mth.sin(t * 0.3F) * 0.05F;
+            }
+            case Warmling.BUILD -> {
+                float hit = (t * 0.0714F) % 1;                        // one blow in 14 ticks: slowly up, quickly down
+                float up = hit < 0.7F ? hit / 0.7F : 1 - (hit - 0.7F) / 0.3F;
+                armR.xRot = -0.7F - up * 1.7F;
+                armL.xRot = -0.9F;
+                body.xRot = 0.28F - up * 0.22F;
+                head.xRot = 0.35F;
+                body.y -= up * 0.5F;
+            }
+            case Warmling.TEND -> {
+                body.xRot = 0.75F;
+                head.xRot = 0.1F;
+                armR.xRot = -1.3F + Mth.sin(t * 0.22F) * 0.35F;
+                armL.xRot = -1.3F - Mth.sin(t * 0.22F) * 0.35F;
             }
             case Warmling.JOY -> {
                 body.y -= Math.abs(Mth.sin(t * 0.35F)) * 3;
@@ -95,6 +129,9 @@ public class WarmlingModel extends HierarchicalModel<Warmling> {
             default -> { }
         }
         gear(e, e.armed(age - (int) age), t, limbAmount);
+        hammer.visible = e.mood() == Warmling.BUILD;
+        snack.visible = e.mood() == Warmling.EAT;
+        if (e.mood() == Warmling.COOK) ladle.visible = true;
     }
 
     /**

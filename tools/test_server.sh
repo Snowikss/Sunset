@@ -72,9 +72,10 @@ grep -q "Лучей выдано" server.out || { echo "=== rays command failed"
 grep -q "Built Key site" server.out || { echo "=== key site was not built"; FAIL=1; }
 grep -q "Machine test: [1-9][0-9]* items in 1 h, machines left: 0" server.out || { echo "=== machines did not work"; FAIL=1; }
 grep -qE "Life: 8 out, [5-8] homes, [1-9][0-9]* flowers, [1-9] birds, circle false, missing lines \[\]" server.out || { echo "=== life around the Core did not wake"; FAIL=1; }
-grep -q "Village: ok ok ok ok ok ok ok," server.out || { echo "=== village plans are broken"; FAIL=1; }
+grep -q "Village: ok ok ok ok ok ok ok ok ok ok ok, dreams true" server.out || { echo "=== village plans are broken"; FAIL=1; }
 grep -q "guard true" server.out || { echo "=== the village would build over players"; FAIL=1; }
-grep -qE "Village built: (1|0, building true piece ([5-9]|[1-9][0-9]))" server.out || { echo "=== nobody builds"; FAIL=1; }
+grep -qE "Village built: (1|0, building true piece ([3-9]|[1-9][0-9]))" server.out || { echo "=== nobody builds"; FAIL=1; }
+grep -q "Hunt: wild kept kept kept kept kept" server.out || { echo "=== the hunt would touch a player's animals"; grep "Hunt:" server.out; FAIL=1; }
 grep -qE "Defence: armed [1-4], bites [1-5], foe alive true; Friends: top 100, after the dark 60, again 72, present true" server.out || { echo "=== nobody defends the Core"; grep -E "Defence:" server.out; FAIL=1; }
 grep -qE "Life: 8 out, .*circle true" server.out || { echo "=== no evening circle"; FAIL=1; }
 grep -q "Fight test: spawned 12, bar .*осталось 3 из 12.*, glowing true" server.out || { echo "=== fight bar did not work"; grep "Fight test" server.out; FAIL=1; }

@@ -198,12 +198,13 @@ public class Preview {
     static void block(String model, double x, double y, double z) throws Exception {
         JsonObject j = JsonParser.parseString(Files.readString(Path.of(ASSETS + "models/block/" + model + ".json"))).getAsJsonObject();
         Map<String, Tex> tex = new HashMap<>();
-        for (var e : j.getAsJsonObject("textures").entrySet()) tex.put("#" + e.getKey(), new Tex(ImageIO.read(new File(ASSETS + "textures/" + e.getValue().getAsString().split(":")[1] + ".png")), 16, 16));
+        for (var e : j.getAsJsonObject("textures").entrySet()) if (e.getValue().getAsString().startsWith("fadedworld:")) tex.put("#" + e.getKey(), new Tex(ImageIO.read(new File(ASSETS + "textures/" + e.getValue().getAsString().split(":")[1] + ".png")), 16, 16));
         for (var el : j.getAsJsonArray("elements")) {
             JsonObject o = el.getAsJsonObject();
             double[] a = arr(o, "from"), b = arr(o, "to");
             for (var fe : o.getAsJsonObject("faces").entrySet()) {
                 JsonObject f = fe.getValue().getAsJsonObject();
+                if (!tex.containsKey(f.get("texture").getAsString())) continue;     // a texture of the game itself
                 double[] uv = arr(f, "uv");
                 double[][] p; double[] n;
                 switch (fe.getKey()) {
@@ -317,10 +318,14 @@ public class Preview {
     }
 
     static void warmling(int kind, int mood, double x, double z, double yaw, float age, float walk) throws Exception {
+        warmling(kind, mood, x, 0, z, yaw, age, walk);
+    }
+
+    static void warmling(int kind, int mood, double x, double y, double z, double yaw, float age, float walk) throws Exception {
         WarmlingModel m = new WarmlingModel(WarmlingModel.createBodyLayer().bakeRoot());
         Warmling e = new Warmling(); e.kind = kind; e.mood = mood;
         m.setupAnim(e, age * .6F, walk, age, 0, 0);
-        entity(m.root(), "warmling", 128, 128, x, 0, z, yaw, 1, false);
+        entity(m.root(), "warmling", 128, 128, x, y, z, yaw, 1, false);
     }
 
     /** One frame of getting ready for a fight; after that two swings. */
@@ -364,11 +369,42 @@ public class Preview {
         return end();
     }
 
+    /** All pieces of the village on one sheet, each next to a neighbour for scale. */
+    static BufferedImage villageSheet() throws Exception {
+        String[] names = {"fire_pit", "stump", "bench", "table", "well", "steps", "lamp", "forge", "anvil", "rack", "woodpile", "stall", "garden", "birdhouse", "clothesline", "signpost", "barrel", "statue", "oven", "counter"};
+        int c = 6, w = 300, h = 330;
+        BufferedImage o = new BufferedImage(c * w, 4 * h, BufferedImage.TYPE_INT_RGB);
+        for (int i = 0; i < names.length; i++) {
+            boolean big = names[i].equals("forge");
+            begin(w, h, new double[]{-1.5, big ? 2.2 : 1.7, big ? -4 : -2.9}, new double[]{big ? 0 : .3, big ? .8 : .6, 0}, 34, 0x1B1822);
+            ambient = .95F; lamp = new double[]{-1, 2, -1.6, .4};
+            ground("gloom_grass_top", 0, 0, 3);
+            block("village_" + names[i], 0, 0, 0);
+            warmling(i % 8, 0, big ? 1.7 : 1.05, 0, 180, 40, 0);
+            o.getGraphics().drawImage(end(), i % c * w, i / c * h, null);
+        }
+        return o;
+    }
+
     public static void main(String[] a) throws Exception {
         File out = new File(a[0]); out.mkdirs();
         for (String s : a[1].split(",")) {
             if (s.equals("arm")) {
                 for (int f = 0; f < 150; f++) ImageIO.write(armShot(0, 2, f, 480, 480), "png", new File(out, String.format("arm%03d.png", f)));
+                continue;
+            }
+            if (s.equals("work")) {
+                for (int f = 0; f < 120; f++) {
+                    begin(900, 420, new double[]{0, 1.15, 4.4}, new double[]{0, .5, 0}, 26, 0x171420);
+                    ambient = .85F; lamp = new double[]{0, 2, 2.4, .5};
+                    ground("gloom_grass_top", 0, 0, 4);
+                    warmling(4, 7, -1.6, -.2, 25, f / 1F, 0);
+                    block("village_oven", .35, 0, -.5);
+                    warmling(2, 6, -.35, .15, 100, f, 0);
+                    block("village_stump", 1.5, 0, 0);
+                    warmling(0, 5, 1.5, 5 / 16.0, 0, 10, f, 0);
+                    ImageIO.write(end(), "png", new File(out, String.format("work%03d.png", f)));
+                }
                 continue;
             }
             if (s.equals("gear")) {
@@ -392,6 +428,7 @@ public class Preview {
                 case "folk" -> folkShot(0, 0);
                 case "folk2" -> folkShot(4, 0);
                 case "folk3" -> folkShot(0, 25);
+                case "village" -> villageSheet();
                 case "nest" -> row(nestShot(1.3, -3), nestShot(-1.6, 3));
                 case "drill" -> machineShot(MachineModel.Kind.LIGHT, 900, 1000);
                 case "wisp" -> {

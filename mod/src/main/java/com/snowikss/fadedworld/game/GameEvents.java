@@ -66,6 +66,16 @@ public final class GameEvents {
     }
 
     @SubscribeEvent
+    public static void animalTouched(net.minecraftforge.event.entity.player.PlayerInteractEvent.EntityInteract e) {
+        if (!e.getLevel().isClientSide) Hunt.keep(e.getTarget());
+    }
+
+    @SubscribeEvent
+    public static void animalBorn(net.minecraftforge.event.entity.living.BabyEntitySpawnEvent e) {
+        for (var a : new net.minecraft.world.entity.Entity[]{e.getParentA(), e.getParentB(), e.getChild()}) if (a != null) Hunt.keep(a);
+    }
+
+    @SubscribeEvent
     public static void serverTick(TickEvent.ServerTickEvent e) {
         if (e.phase != TickEvent.Phase.END) return;
         CoreManager.tick(e.getServer());

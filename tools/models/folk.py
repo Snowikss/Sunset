@@ -115,6 +115,10 @@ def gear(body, head, arms):
         arms[n].part(f'plate_{n}', (.75 * s, 0, 0)).box(-1.25, -.75, -1.25, 2.5, 2, 2.5, steel)
     k = arms['r'].part('ladle', (-.75, 4.25, 0))
     k.box(-.25, -.25, -6, .5, .5, 7, WOOD).box(-1, -.75, -8, 2, 1.5, 2, WOOD)
+    k = arms['r'].part('hammer', (-.75, 4.25, 0))
+    k.box(-.25, -.25, -5, .5, .5, 6, WOOD).box(-1, -1.75, -6.5, 2, 3.5, 2, steel)
+    k = arms['r'].part('snack', (-.75, 4.5, -.5))
+    k.box(-1.25, -1, -2, 2.5, 1.5, 2.5, CRUST)
     k = arms['r'].part('sword', (-.75, 4.25, 0))
     k.box(-.25, -.5, -1, .5, 1, 2.5, WOOD).box(-.75, -1.75, -1.75, 1.5, 3.5, .75, BRASS).box(-.25, -.75, -8.5, .5, 1.5, 6.75, blade).box(-.25, -.25, -9.25, .5, .5, .75, blade)
 
@@ -128,7 +132,7 @@ def warmling():
     head = body.part('head', (0, -6, 0))
     head.box(-4, -6.5, -3.5, 8, 6.5, 7, face).box(-3.5, -7, -3, 7, .5, 6, clay)
     arms = {}
-    m.worn = {'pot', 'helm', 'cuirass', 'plate_r', 'plate_l', 'ladle', 'sword'} | {f'hat{i}' for i in range(8)}
+    m.worn = {'pot', 'helm', 'cuirass', 'plate_r', 'plate_l', 'ladle', 'sword', 'hammer', 'snack'} | {f'hat{i}' for i in range(8)}
     for s, n in ((-1, 'r'), (1, 'l')):
         arms[n] = body.part(f'arm_{n}', (3 * s, -5, 0), (0, 0, -10 * s))
         arms[n].box(-1.5 if s < 0 else 0, 0, -.75, 1.5, 4.5, 1.5, clay)

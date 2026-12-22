@@ -50,7 +50,7 @@ public final class Defence {
         foes = level.getEntitiesOfClass(DarkMonster.class, new AABB(s.corePos).inflate(r, 14, r), m -> m.isAlive() && Border.distToCenter(s, m.position()) < r);
         boolean event = NightEvents.active == NightEvents.Kind.SIEGE || NightEvents.active == NightEvents.Kind.ROOT;
         if (!event && foes.isEmpty()) {
-            if (++calm == 6) standDown();
+            if (++calm == 6) standDown(s);
             return;
         }
         calm = 0;
@@ -79,8 +79,9 @@ public final class Defence {
         if (!w.isRemoved()) level.playSound(null, w.blockPosition(), SoundEvents.ARMOR_EQUIP_IRON, SoundSource.NEUTRAL, 0.8F, pitch);
     }
 
-    private static void standDown() {
+    private static void standDown(WorldState s) {
         boolean fought = bites > 0;
+        if (fought) Village.afterFight(s);
         bites = 0;
         for (Warmling w : Settlers.ALIVE) {
             if (w == null || w.isRemoved() || !w.isArmed()) continue;
@@ -100,6 +101,7 @@ public final class Defence {
             Warmling w = Settlers.ALIVE[i];
             if (w == null || w.isRemoved() || !w.isArmed()) continue;
             w.armedTicks++;
+            if (w == Hunt.hunter) continue;
             if (w.cooldown > 0) w.cooldown--;
             if (w.dizzy > 0 && --w.dizzy == 0) w.setMood(Warmling.CALM, 0);
             if (think && w.armedTicks > Warmling.ARMING && w.dizzy == 0 && !Friends.busy(w)) fight(level, s, w, i);
@@ -179,7 +181,7 @@ public final class Defence {
         if (at == null) at = s.corePos.offset(3, 0, 3);
         testFoe = NightEvents.spawnAtPos(level, s, ModEntities.WEEPER.get(), at.getX(), at.getZ());
         if (testFoe != null) testFoe.setNoAi(true);
-        return "Defence: foe " + (testFoe != null);
+        return "Defence: foe " + (testFoe != null) + "; " + Hunt.test(level, s);
     }
 
     static String testReport() {

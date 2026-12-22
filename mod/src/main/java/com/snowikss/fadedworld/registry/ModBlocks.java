@@ -117,5 +117,36 @@ public final class ModBlocks {
     public static final RegistryObject<com.snowikss.fadedworld.game.StakeBlock> VILLAGE_STAKE = BLOCKS.register("village_stake", () -> new com.snowikss.fadedworld.game.StakeBlock(
             BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(0.3F).sound(SoundType.WOOD).noOcclusion().noCollission()));
 
+    /** The things of the small village, by name (see game/Village). */
+    public static final java.util.Map<String, RegistryObject<com.snowikss.fadedworld.game.VillagePieceBlock>> VILLAGE = new java.util.LinkedHashMap<>();
+
+    private static void piece(String name, int width, int height, boolean solid, boolean seat, double fire, int light) {
+        VILLAGE.put(name, BLOCKS.register("village_" + name, () -> new com.snowikss.fadedworld.game.VillagePieceBlock(
+                BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(0.6F).sound(SoundType.WOOD).noOcclusion().lightLevel(s -> light), width, height, solid, seat, fire)));
+    }
+
+    static {
+        piece("fire_pit", 14, 6, true, false, 0.7, 13);
+        piece("stump", 10, 5, true, true, 0, 0);
+        piece("bench", 15, 5, true, true, 0, 0);
+        piece("table", 16, 8, true, false, 0, 0);
+        piece("well", 14, 14, true, false, 0, 0);
+        piece("steps", 15, 1, false, false, 0, 0);
+        piece("lamp", 5, 16, true, false, 0, 11);
+        piece("forge", 16, 16, true, false, 1.75, 10);
+        piece("anvil", 12, 9, true, false, 0, 0);
+        piece("rack", 14, 13, true, false, 0, 0);
+        piece("woodpile", 15, 10, true, false, 0, 0);
+        piece("stall", 15, 16, true, false, 0, 0);
+        piece("garden", 15, 3, false, false, 0, 0);
+        piece("birdhouse", 9, 16, true, false, 0, 0);
+        piece("clothesline", 15, 14, false, false, 0, 0);
+        piece("signpost", 6, 16, true, false, 0, 0);
+        piece("oven", 14, 14, true, false, 1.4, 8);
+        piece("counter", 15, 12, true, false, 0, 0);
+        piece("barrel", 9, 10, true, false, 0, 0);
+        piece("statue", 13, 16, true, false, 0, 7);
+    }
+
     private ModBlocks() {}
 }

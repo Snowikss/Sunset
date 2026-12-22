@@ -65,6 +65,10 @@ public final class ModItems {
             () -> new BlockItem(ModBlocks.WARM_NEST.get(), new Item.Properties()));
     public static final RegistryObject<Item> VILLAGE_STAKE = ITEMS.register("village_stake",
             () -> new BlockItem(ModBlocks.VILLAGE_STAKE.get(), new Item.Properties()));
+    static {
+        ModBlocks.VILLAGE.forEach((name, block) -> ITEMS.register("village_" + name, () -> new BlockItem(block.get(), new Item.Properties())));
+    }
+
     public static final RegistryObject<Item> LIGHT_WARDEN = ITEMS.register("light_warden",
             () -> new BlockItem(ModBlocks.LIGHT_WARDEN.get(), new Item.Properties()));
     public static final RegistryObject<Item> SIEGE_BEACON = ITEMS.register("siege_beacon",

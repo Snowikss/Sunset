@@ -202,18 +202,20 @@ public final class Shots {
                 if (h < 5) l.setBlock(q.above(), (h == 0 ? net.minecraft.world.level.block.Blocks.DANDELION : h == 1 ? net.minecraft.world.level.block.Blocks.POPPY
                         : net.minecraft.world.level.block.Blocks.GRASS).defaultBlockState(), 2);
             }
-            int[][] at = {{0, -8}, {-5, 1}, {8, -9}, {7, 0}, {-9, -9}, {3, -16}, {-3, -19}};
-            for (int i = 0; i < 7; i++) {
-                BlockPos b = g.offset(at[i][0], 0, at[i][1]);
-                BlockPos.betweenClosed(b.offset(-4, 0, -4), b.offset(4, 0, 4)).forEach(q -> l.removeBlock(q, false));
+            // fire, table, kitchen, forge, well, stall, garden, birds, laundry
+            int[][] at = {{0, -1, 3}, {2, -6, 1}, {4, -6, -4}, {3, 5, -1}, {1, 0, -7}, {5, 9, -7}, {6, -12, -2}, {7, 5, -11}, {8, -3, -11}};
+            for (int[] a : at) {
+                BlockPos b = g.offset(a[1], 0, a[2]);
+                BlockPos.betweenClosed(b.offset(-3, 0, -3), b.offset(3, 0, 3)).forEach(q -> l.removeBlock(q, false));
             }
-            for (int i = 0; i < 7; i++) com.snowikss.fadedworld.game.Village.raise(l, s, i, g.offset(at[i][0], 0, at[i][1]), net.minecraft.core.Direction.SOUTH,
-                    "minecraft:stone_bricks", "minecraft:spruce_planks", "minecraft:spruce_log", "minecraft:red_wool", "minecraft:torch");
-            int[][] homes = {{1, 6}, {-2, -3}, {3, -4}};
+            for (int[] a : at) com.snowikss.fadedworld.game.Village.raise(l, a[0], g.offset(a[1], 0, a[2]), net.minecraft.core.Direction.SOUTH,
+                    "minecraft:cobblestone", "minecraft:spruce_planks", "minecraft:spruce_log");
+            int[][] homes = {{3, 5}, {-3, -7}, {3, -5}, {8, 2}};
             for (int[] h : homes) l.setBlock(g.offset(h[0], 0, h[1]), ModBlocks.WARM_NEST.get().defaultBlockState().setValue(com.snowikss.fadedworld.game.WarmNestBlock.STEP, 2)
                     .setValue(com.snowikss.fadedworld.game.WarmNestBlock.LIT, true).setValue(com.snowikss.fadedworld.game.WarmNestBlock.FACING, net.minecraft.core.Direction.SOUTH), 3);
             // kind, x, height, z, turn, mood
-            double[][] folk = {{0, -0.5, 0, 7.1, 0, 0}, {2, -6, 0.5, -0.9, 0, 1}, {1, -4, 0.5, -0.9, 0, 1}, {3, -5, 0.5, 3.1, 180, 1}, {4, 2.9, 0, 3, 20, 2}, {7, 6.5, 0, 2.2, 0, 0}, {6, 0.6, 0, -4.6, 0, 0}};
+            double s5 = 5 / 16.0;
+            double[][] folk = {{0, 1.9, 0, 5.8, 20, 0}, {3, -3, s5, 2, -90, 1}, {1, -2, s5, 1, -30, 1}, {6, 1, s5, 2, 70, 1}, {2, -5.6, 0, -3, 0, 0}, {4, 3, 0, 1.6, 0, 2}, {7, 4, 0, -1, -60, 0}, {5, -7, s5, 0, 0, 1}};
             for (double[] f : folk) {
                 var w = ModEntities.WARMLING.get().create(l);
                 w.setNoAi(true);
@@ -224,7 +226,7 @@ public final class Shots {
                 w.setYHeadRot((float) f[4]);
                 l.addFreshEntity(w);
             }
-            p.connection.teleport(g.getX() + 0.5, g.getY() + 0.9, g.getZ() + 11.2, 180, 9);
+            p.connection.teleport(g.getX() + 0.5, g.getY() + 1.6, g.getZ() + 10.6, 180, 14);
         }));
     }
 
