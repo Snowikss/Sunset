@@ -110,5 +110,84 @@ public final class ModBlocks {
     public static final RegistryObject<com.snowikss.fadedworld.game.MachineBlock> ECHO_RESONATOR = BLOCKS.register("echo_resonator", () -> new com.snowikss.fadedworld.game.MachineBlock(
             com.snowikss.fadedworld.game.Machines.ECHO, BlockBehaviour.Properties.of().sound(SoundType.SCULK_SENSOR).mapColor(MapColor.COLOR_CYAN).strength(3.0F).noOcclusion().lightLevel(s -> 4)));
 
+    public static final RegistryObject<com.snowikss.fadedworld.game.WarmNestBlock> WARM_NEST = BLOCKS.register("warm_nest", () -> new com.snowikss.fadedworld.game.WarmNestBlock(
+            BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(0.6F).sound(SoundType.WOOD).noOcclusion()
+                    .lightLevel(s -> s.getValue(com.snowikss.fadedworld.game.WarmNestBlock.LIT) ? 9 : 0)));
+
+    public static final RegistryObject<com.snowikss.fadedworld.game.StakeBlock> VILLAGE_STAKE = BLOCKS.register("village_stake", () -> new com.snowikss.fadedworld.game.StakeBlock(
+            BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(0.3F).sound(SoundType.WOOD).noOcclusion().noCollission()));
+
+    public static final RegistryObject<com.snowikss.fadedworld.game.QuietBlocks.Wood> SILENT_WOOD = BLOCKS.register("silent_wood", () -> new com.snowikss.fadedworld.game.QuietBlocks.Wood(
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(2.0F).sound(SoundType.CHERRY_WOOD)));
+
+    public static final RegistryObject<com.snowikss.fadedworld.game.QuietBlocks.Crown> SILENT_CROWN = BLOCKS.register("silent_crown", () -> new com.snowikss.fadedworld.game.QuietBlocks.Crown(
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(0.2F).noOcclusion().sound(SoundType.CHERRY_LEAVES).isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p) -> false).isValidSpawn((s, l, p, t) -> false)));
+
+    public static final RegistryObject<com.snowikss.fadedworld.game.QuietBlocks.Veil> SILENT_VEIL = BLOCKS.register("silent_veil", () -> new com.snowikss.fadedworld.game.QuietBlocks.Veil(
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).instabreak().noCollission().noOcclusion().sound(SoundType.CHERRY_LEAVES).pushReaction(PushReaction.DESTROY)));
+
+    public static final RegistryObject<com.snowikss.fadedworld.game.QuietBlocks.Bloom> HUSH_BLOOM = BLOCKS.register("hush_bloom", () -> new com.snowikss.fadedworld.game.QuietBlocks.Bloom(
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).instabreak().noCollission().noOcclusion().sound(SoundType.CHERRY_LEAVES).pushReaction(PushReaction.DESTROY).lightLevel(s -> s.getValue(com.snowikss.fadedworld.game.QuietBlocks.Bloom.STAGE) == 2 ? 5 : 0)));
+
+    public static final RegistryObject<com.snowikss.fadedworld.game.QuietBlocks.Fruit> QUIET_FRUIT = BLOCKS.register("quiet_fruit", () -> new com.snowikss.fadedworld.game.QuietBlocks.Fruit(
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(-1.0F, 3600000.0F).noLootTable().noCollission().noOcclusion().sound(SoundType.SLIME_BLOCK).lightLevel(s -> 7)));
+
+    public static final RegistryObject<com.snowikss.fadedworld.game.QuietBlocks.Hollow> QUIET_HOLLOW = BLOCKS.register("quiet_hollow", () -> new com.snowikss.fadedworld.game.QuietBlocks.Hollow(
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(-1.0F, 3600000.0F).noLootTable().sound(SoundType.CHERRY_WOOD)));
+
+    public static final RegistryObject<com.snowikss.fadedworld.game.QuietBlocks.Sprout> QUIET_SPROUT = BLOCKS.register("quiet_sprout", () -> new com.snowikss.fadedworld.game.QuietBlocks.Sprout(
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).instabreak().noCollission().noOcclusion().sound(SoundType.CHERRY_LEAVES).pushReaction(PushReaction.DESTROY).lightLevel(s -> 4)));
+
+    /** The things of the small village, by name (see game/Village). */
+    public static final java.util.Map<String, RegistryObject<com.snowikss.fadedworld.game.VillagePieceBlock>> VILLAGE = new java.util.LinkedHashMap<>();
+
+    private static void piece(String name, int width, int height, boolean solid, boolean seat, double fire, int light) {
+        VILLAGE.put(name, BLOCKS.register("village_" + name, () -> new com.snowikss.fadedworld.game.VillagePieceBlock(
+                BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(0.6F).sound(SoundType.WOOD).noOcclusion().lightLevel(s -> light), width, height, solid, seat, fire)));
+    }
+
+    static {
+        piece("fire_pit", 14, 6, true, false, 0.7, 13);
+        piece("stump", 10, 5, true, true, 0, 0);
+        piece("bench", 15, 5, true, true, 0, 0);
+        piece("table", 16, 8, true, false, 0, 0);
+        piece("well", 14, 14, true, false, 0, 0);
+        piece("steps", 15, 1, false, false, 0, 0);
+        piece("lamp", 5, 16, true, false, 0, 11);
+        piece("forge", 16, 16, true, false, 1.75, 10);
+        piece("anvil", 12, 9, true, false, 0, 0);
+        piece("rack", 14, 13, true, false, 0, 0);
+        piece("woodpile", 15, 10, true, false, 0, 0);
+        piece("stall", 15, 16, true, false, 0, 0);
+        piece("garden", 15, 3, false, false, 0, 0);
+        piece("birdhouse", 9, 16, true, false, 0, 0);
+        piece("clothesline", 15, 14, false, false, 0, 0);
+        piece("signpost", 6, 16, true, false, 0, 0);
+        piece("oven", 14, 14, true, false, 1.4, 8);
+        piece("counter", 15, 12, true, false, 0, 0);
+        piece("barrel", 9, 10, true, false, 0, 0);
+        piece("statue", 13, 16, true, false, 0, 7);
+    }
+
+    /** Furniture that the Keeper makes for small guests (see game/Guests). */
+    public static final java.util.Map<String, RegistryObject<com.snowikss.fadedworld.game.GuestFurnitureBlock>> GUEST = new java.util.LinkedHashMap<>();
+
+    private static void guest(String name, int width, int height, boolean solid, int seat, int light) {
+        GUEST.put(name, BLOCKS.register("guest_" + name, () -> new com.snowikss.fadedworld.game.GuestFurnitureBlock(
+                BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(0.6F).sound(SoundType.WOOD).noOcclusion().lightLevel(s -> light), width, height, solid, seat)));
+    }
+
+    static {
+        guest("stool", 9, 5, true, 5, 0);
+        guest("armchair", 13, 5, true, 5, 0);
+        guest("sofa", 16, 5, true, 5, 0);
+        guest("tea_table", 14, 6, true, 0, 0);
+        guest("daybed", 14, 4, true, 4, 0);
+        guest("floor_lamp", 9, 16, true, 0, 12);
+        guest("shelf", 14, 15, true, 0, 3);
+        guest("rug", 16, 1, false, 0, 0);
+        guest("rocking_horse", 8, 8, true, 8, 0);
+    }
+
     private ModBlocks() {}
 }

@@ -198,12 +198,13 @@ public class Preview {
     static void block(String model, double x, double y, double z) throws Exception {
         JsonObject j = JsonParser.parseString(Files.readString(Path.of(ASSETS + "models/block/" + model + ".json"))).getAsJsonObject();
         Map<String, Tex> tex = new HashMap<>();
-        for (var e : j.getAsJsonObject("textures").entrySet()) tex.put("#" + e.getKey(), new Tex(ImageIO.read(new File(ASSETS + "textures/" + e.getValue().getAsString().split(":")[1] + ".png")), 16, 16));
+        for (var e : j.getAsJsonObject("textures").entrySet()) if (e.getValue().getAsString().startsWith("fadedworld:")) tex.put("#" + e.getKey(), new Tex(ImageIO.read(new File(ASSETS + "textures/" + e.getValue().getAsString().split(":")[1] + ".png")), 16, 16));
         for (var el : j.getAsJsonArray("elements")) {
             JsonObject o = el.getAsJsonObject();
             double[] a = arr(o, "from"), b = arr(o, "to");
             for (var fe : o.getAsJsonObject("faces").entrySet()) {
                 JsonObject f = fe.getValue().getAsJsonObject();
+                if (!tex.containsKey(f.get("texture").getAsString())) continue;     // a texture of the game itself
                 double[] uv = arr(f, "uv");
                 double[][] p; double[] n;
                 switch (fe.getKey()) {
@@ -316,9 +317,162 @@ public class Preview {
         return end();
     }
 
+    static void warmling(int kind, int mood, double x, double z, double yaw, float age, float walk) throws Exception {
+        warmling(kind, mood, x, 0, z, yaw, age, walk);
+    }
+
+    static void warmling(int kind, int mood, double x, double y, double z, double yaw, float age, float walk) throws Exception {
+        WarmlingModel m = new WarmlingModel(WarmlingModel.createBodyLayer().bakeRoot());
+        Warmling e = new Warmling(); e.kind = kind; e.mood = mood;
+        m.setupAnim(e, age * .6F, walk, age, 0, 0);
+        entity(m.root(), "warmling", 128, 128, x, y, z, yaw, 1, false);
+    }
+
+    /** One frame of getting ready for a fight; after that two swings. */
+    static BufferedImage armShot(int kind, int gear, int f, int w, int h) throws Exception {
+        begin(w, h, new double[]{.75, 1.0, 2.75}, new double[]{0, .68, 0}, 34, 0x171420);
+        ambient = .8F; lamp = new double[]{.9, 1.6, 1.5, .55};
+        ground("gloom_grass_top", 0, 0, 3);
+        WarmlingModel m = new WarmlingModel(WarmlingModel.createBodyLayer().bakeRoot());
+        Warmling e = new Warmling(); e.kind = kind; e.gear = gear;
+        e.armed = f > 118 ? Math.max(0, 66 - (f - 118) * 3) : Math.max(0, Math.min(66, f - 12));
+        int s = f - 84;
+        m.attackTime = s >= 0 && s < 24 ? s % 12 / 8F : 0;
+        if (m.attackTime >= 1) m.attackTime = 0;
+        m.setupAnim(e, 0, 0, f, 0, 0);
+        entity(m.root(), "warmling", 128, 128, 0, 0, 0, 12, 1, false);
+        return end();
+    }
+
+    /** SPOILERS: one of the quiet place, for the look and for the four poses. */
+    static BufferedImage stillShot(int pose, double yaw, int w, int h) throws Exception {
+        begin(w, h, new double[]{0, 1.7, 4.4}, new double[]{0, 1.1, 0}, 36, 0x121826);
+        ambient = 1.0F; lamp = new double[]{1.4, 2.4, 2.4, .5};
+        ground("gloom_grass_top", 0, 0, 3);
+        StillkinModel m = new StillkinModel(StillkinModel.createBodyLayer().bakeRoot());
+        Stillkin e = new Stillkin(); e.pose = pose;
+        m.setupAnim(e, 0, 0, 40, 0, 0);
+        entity(m.root(), "stillkin", 128, 64, 0, 0, 0, yaw, 1, true);
+        return end();
+    }
+
+    static BufferedImage quietSheet() throws Exception {
+        String[] names = {"silent_wood_shut", "silent_wood_open", "quiet_hollow", "hush_bloom_1", "hush_bloom_2", "quiet_fruit_0", "quiet_fruit_1", "quiet_fruit_2", "quiet_sprout"};
+        BufferedImage[] r = new BufferedImage[names.length];
+        for (int i = 0; i < r.length; i++) {
+            begin(230, 260, new double[]{-1.3, 1.5, -2.6}, new double[]{0, .5, 0}, 34, 0x121826);
+            ambient = 1.0F; lamp = new double[]{-1, 2, -1.6, .4};
+            ground("gloom_grass_top", 0, 0, 3);
+            block(names[i], 0, 0, 0);
+            r[i] = end();
+        }
+        return row(r);
+    }
+
+    static void bird(boolean aloft, double x, double y, double z, double yaw, float age) throws Exception {
+        AshBirdModel m = new AshBirdModel(AshBirdModel.createBodyLayer().bakeRoot());
+        AshBird e = new AshBird(); e.aloft = aloft;
+        m.setupAnim(e, 0, 0, age, 0, 0);
+        entity(m.root(), "ash_bird", 32, 32, x, y, z, yaw, 1, false);
+    }
+
+    static BufferedImage folkShot(int first, double turn) throws Exception {
+        begin(1300, 420, new double[]{0, 1.1, 4.2}, new double[]{0, .5, 0}, 26, 0x1B1822);
+        ambient = .85F; lamp = new double[]{0, 2, 2.4, .5};
+        ground("gloom_grass_top", 0, 0, 4);
+        for (int i = 0; i < 4; i++) warmling(first + i, turn == 0 ? 0 : i + 1, -2 + i * 1.15, 0, turn + i * 8, 50 + i * 9, 0);
+        bird(false, 2.35, 0, .3, 50, 10);
+        bird(true, 2.3, .9, 0, 40, 4);
+        return end();
+    }
+
+    static BufferedImage nestShot(double x, double z) throws Exception {
+        begin(520, 420, new double[]{x, 1.4, z}, new double[]{0, .45, 0}, 32, 0x1B1822);
+        ambient = .85F; lamp = new double[]{x * .6, 2, z * .6, .5};
+        ground("gloom_grass_top", 0, 0, 4);
+        block("warm_nest_2_lit", 0, 0, 0); block("warm_nest_1", 1.3, 0, .3); block("warm_nest_0", -1.3, 0, .3);
+        return end();
+    }
+
+    /** All pieces of the village on one sheet, each next to a neighbour for scale. */
+    static BufferedImage villageSheet() throws Exception {
+        String[] names = {"fire_pit", "stump", "bench", "table", "well", "steps", "lamp", "forge", "anvil", "rack", "woodpile", "stall", "garden", "birdhouse", "clothesline", "signpost", "barrel", "statue", "oven", "counter"};
+        int c = 6, w = 300, h = 330;
+        BufferedImage o = new BufferedImage(c * w, 4 * h, BufferedImage.TYPE_INT_RGB);
+        for (int i = 0; i < names.length; i++) {
+            boolean big = names[i].equals("forge");
+            begin(w, h, new double[]{-1.5, big ? 2.2 : 1.7, big ? -4 : -2.9}, new double[]{big ? 0 : .3, big ? .8 : .6, 0}, 34, 0x1B1822);
+            ambient = .95F; lamp = new double[]{-1, 2, -1.6, .4};
+            ground("gloom_grass_top", 0, 0, 3);
+            block("village_" + names[i], 0, 0, 0);
+            warmling(i % 8, 0, big ? 1.7 : 1.05, 0, 180, 40, 0);
+            o.getGraphics().drawImage(end(), i % c * w, i / c * h, null);
+        }
+        return o;
+    }
+
+    /** The furniture for guests, the same way. */
+    static BufferedImage guestSheet() throws Exception {
+        String[] names = {"stool", "armchair", "sofa", "tea_table", "daybed", "floor_lamp", "shelf", "rug", "rocking_horse"};
+        int c = 6, w = 300, h = 330;
+        BufferedImage o = new BufferedImage(c * w, 2 * h, BufferedImage.TYPE_INT_RGB);
+        for (int i = 0; i < names.length; i++) {
+            boolean big = names[i].equals("forge");
+            begin(w, h, new double[]{-1.5, big ? 2.2 : 1.7, big ? -4 : -2.9}, new double[]{big ? 0 : .3, big ? .8 : .6, 0}, 34, 0x1B1822);
+            ambient = .95F; lamp = new double[]{-1, 2, -1.6, .4};
+            ground("gloom_grass_top", 0, 0, 3);
+            block("guest_" + names[i], 0, 0, 0);
+            warmling(i % 8, 0, big ? 1.7 : 1.05, 0, 180, 40, 0);
+            o.getGraphics().drawImage(end(), i % c * w, i / c * h, null);
+        }
+        return o;
+    }
+
     public static void main(String[] a) throws Exception {
         File out = new File(a[0]); out.mkdirs();
         for (String s : a[1].split(",")) {
+            if (s.equals("arm")) {
+                for (int f = 0; f < 150; f++) ImageIO.write(armShot(0, 2, f, 480, 480), "png", new File(out, String.format("arm%03d.png", f)));
+                continue;
+            }
+            if (s.equals("walk")) {
+                // kind, mood, speed in blocks a tick, lane, start: a stroll, a slow one who has just marvelled at something, a run
+                double[][] go = {{0, 0, .1, .15, 0}, {2, 0, .1, .15, 1.5}, {7, 12, .05, 1.0, 3}, {4, 0, .25, -.8, 2}};
+                for (int f = 0; f < 120; f++) {
+                    begin(900, 420, new double[]{2.6, 1.25, 4.0}, new double[]{.1, .42, .1}, 30, 0x171420);
+                    ambient = .95F; lamp = new double[]{0, 2, 2.4, .5};
+                    ground("gloom_grass_top", 0, 0, 5);
+                    for (double[] g : go) {
+                        WarmlingModel m = new WarmlingModel(WarmlingModel.createBodyLayer().bakeRoot());
+                        Warmling e = new Warmling(); e.kind = (int) g[0]; e.mood = (int) g[1];
+                        float limb = (float) Math.min(1, g[2] * 4);
+                        m.setupAnim(e, limb * f, limb, f, 0, 0);
+                        entity(m.root(), "warmling", 128, 128, (g[4] + g[2] * f) % 6 - 3, 0, g[3], -90, 1, false);
+                    }
+                    ImageIO.write(end(), "png", new File(out, String.format("walk%03d.png", f)));
+                }
+                continue;
+            }
+            if (s.equals("work")) {
+                for (int f = 0; f < 120; f++) {
+                    begin(900, 420, new double[]{0, 1.15, 4.4}, new double[]{0, .5, 0}, 26, 0x171420);
+                    ambient = .85F; lamp = new double[]{0, 2, 2.4, .5};
+                    ground("gloom_grass_top", 0, 0, 4);
+                    warmling(4, 7, -1.6, -.2, 25, f / 1F, 0);
+                    block("village_oven", .35, 0, -.5);
+                    warmling(2, 6, -.35, .15, 100, f, 0);
+                    block("village_stump", 1.5, 0, 0);
+                    warmling(0, 5, 1.5, 5 / 16.0, 0, 10, f, 0);
+                    ImageIO.write(end(), "png", new File(out, String.format("work%03d.png", f)));
+                }
+                continue;
+            }
+            if (s.equals("gear")) {
+                BufferedImage[] r = new BufferedImage[4];
+                for (int k = 0; k < 4; k++) r[k] = armShot(new int[]{0, 2, 4, 7}[k], k == 1 ? 1 : 2, 80, 400, 400);
+                ImageIO.write(row(r), "png", new File(out, "gear.png"));
+                continue;
+            }
             BufferedImage i = switch (s) {
                 case "core" -> row(coreShot(0, 0, 40, 420, 560), coreShot(1, 0, 60, 420, 560), coreShot(2, 0, 90, 420, 560), coreShot(3, 0, 120, 420, 560), coreShot(4, 0, 300, 420, 560));
                 case "whisperer" -> row(mobShot("whisperer", 0, 100, 0, 0, 520, 900, 4.6), mobShot("whisperer", 40, 150, .6F, 0, 520, 900, 4.6), mobShot("whisperer", 165, 60, 0, 0, 520, 900, 4.6));
@@ -331,6 +485,14 @@ public class Preview {
                     for (var k : MachineModel.Kind.values()) r[k.ordinal()] = machineShot(k, 460, 620);
                     yield row(r);
                 }
+                case "folk" -> folkShot(0, 0);
+                case "folk2" -> folkShot(4, 0);
+                case "folk3" -> folkShot(0, 25);
+                case "village" -> villageSheet();
+                case "guest" -> guestSheet();
+                case "stillkin" -> row(stillShot(0, 0, 420, 620), stillShot(0, 40, 420, 620), stillShot(0, 160, 420, 620), stillShot(1, 40, 420, 620), stillShot(2, 30, 420, 620), stillShot(3, 40, 420, 620));
+                case "quiet" -> quietSheet();
+                case "nest" -> row(nestShot(1.3, -3), nestShot(-1.6, 3));
                 case "drill" -> machineShot(MachineModel.Kind.LIGHT, 900, 1000);
                 case "wisp" -> {
                     BufferedImage[] r = new BufferedImage[4];

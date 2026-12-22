@@ -204,6 +204,8 @@ public final class CoreManager {
             Machines.everySecond(server, state);
             FightBar.everySecond(server);
             CoreRecipes.everySecond(server, state);
+            Settlers.everySecond(server, state);
+            Quiet.everySecond(server, state);
         }
     }
 

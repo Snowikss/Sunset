@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "fadedworld:warm_nest"
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:block_state_property",
+          "block": "fadedworld:warm_nest",
+          "properties": {
+            "step": "2"
+          }
+        }
+      ]
+    }
+  ]
+}

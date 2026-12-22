@@ -48,6 +48,7 @@ public final class FearDirector {
                 COOLDOWN.put(id, cd - 1);
                 continue;
             }
+            if (Quiet.calm(state, p)) continue;
             double edge = state.radius - Border.distToCenter(state, p.position());
             double t = TENSION.getOrDefault(id, 0.0);
             if (edge < 10) {
@@ -130,6 +131,12 @@ public final class FearDirector {
             return mob;
         }
         return null;
+    }
+
+    /** All the fear at once, and a short rest from it. */
+    static void quiet(UUID id) {
+        TENSION.put(id, 0.0);
+        COOLDOWN.merge(id, 60, Math::max);
     }
 
     /** Near a Hearth: fear goes away. */

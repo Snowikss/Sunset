@@ -56,7 +56,9 @@ public final class Rescue {
         PlayerRecord r = state.player(p.getUUID());
         r.concern = Math.min(100, r.concern + 15);
         state.setDirty();
-        if (!partner) return false;
+        // Alone there may still be somebody who comes, now and then.
+        boolean friends = !partner && Friends.willRescue(p);
+        if (!partner && !friends) return false;
         FALLEN.put(p.getUUID(), new Fallen());
         DarknessMind.add(WorldState.get(p.server), "fall", 40);
         p.setHealth(1.0F);
@@ -67,7 +69,7 @@ public final class Rescue {
         p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, FALL_TICKS + 40, 0, false, false));
         p.addEffect(new MobEffectInstance(MobEffects.GLOWING, FALL_TICKS + 40, 0, false, false));
         p.serverLevel().playSound(null, p.blockPosition(), ModSounds.PLAYER_FALL.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
-        p.displayClientMessage(Component.literal("Ты падаешь во Тьму. Напарник может поднять тебя.").withStyle(ChatFormatting.DARK_PURPLE), false);
+        p.displayClientMessage(Component.literal(friends ? "Ты падаешь во Тьму. Но от Ядра кто-то бежит." : "Ты падаешь во Тьму. Напарник может поднять тебя.").withStyle(ChatFormatting.DARK_PURPLE), false);
         if (com.snowikss.fadedworld.Config.DISCORD_FALLS.get()) {
             Discord.send("🕯️ " + p.getGameProfile().getName() + " упал(а) во Тьму и ждёт помощи (минута).");
         }
@@ -110,17 +112,24 @@ public final class Rescue {
                 }
                 if (f.progress >= RESCUE_TICKS) {
                     it.remove();
+                    Friends.endRescue(p.getUUID());
                     standUp(p, helper);
                     continue;
                 }
             } else {
                 f.progress = Math.max(0, f.progress - 2);
             }
+            if (Friends.pull(p)) {
+                it.remove();
+                lifted(p);
+                continue;
+            }
             if (f.ticksLeft % 20 == 0) {
                 p.displayClientMessage(Component.literal("Тьма тянет тебя: " + f.ticksLeft / 20 + " с").withStyle(ChatFormatting.DARK_PURPLE), true);
             }
             if (f.ticksLeft <= 0) {
                 it.remove();
+                Friends.endRescue(p.getUUID());
                 wakeAtCore(p);
             }
         }
@@ -154,6 +163,14 @@ public final class Rescue {
         DECAY.put(p.getUUID(), 10 * 60);
         p.displayClientMessage(Component.literal(helper.getGameProfile().getName() + " вытащил(а) тебя из Тьмы.").withStyle(ChatFormatting.GOLD), false);
         helper.displayClientMessage(Component.literal("Ты поднял(а) " + p.getGameProfile().getName() + ".").withStyle(ChatFormatting.GOLD), true);
+    }
+
+    /** Pulled out by small hands: weaker than after a partner's help, and the concern stays. */
+    private static void lifted(ServerPlayer p) {
+        clearFallEffects(p);
+        p.setHealth(5.0F);
+        p.serverLevel().sendParticles(ParticleTypes.END_ROD, p.getX(), p.getY() + 1, p.getZ(), 24, 0.4, 0.6, 0.4, 0.03);
+        p.displayClientMessage(Component.literal("Тебя подняли. Руки были маленькие, но их хватило.").withStyle(ChatFormatting.GOLD), false);
     }
 
     private static void wakeAtCore(ServerPlayer p) {

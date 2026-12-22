@@ -198,7 +198,23 @@ public final class Rays {
                 }
             }
         }
+        // About the neighbours around the Core, not about strength: a side path that nothing else needs, open to every path.
+        double k = Branch.KEEPER.angle;
+        out.add(new Node("kf1", Branch.KEEPER, null, 2, 1, "Доброе слово", "Жители у Ядра быстрее к тебе привыкают", st(), k, false));
+        out.add(new Node("kf2", Branch.KEEPER, null, 3, 1, "Открытая дверь", "Жители чаще заглядывают к тебе в гости", st(), k - 12, false));
+        out.add(new Node("kf3", Branch.KEEPER, null, 3, 1, "Полный дом", "В гости приходит больше жителей, и сидят они дольше", st(), k + 12, false));
+        out.add(new Node("kf4", Branch.KEEPER, null, 4, 1, "Долгая память", "Жители почти не остывают к тебе, даже если ты надолго ушёл во Тьму", st(), k, false));
+        // The same for those who do not only fight on the other side.
+        double q = Branch.SHADOW.angle;
+        out.add(new Node("sf1", Branch.SHADOW, null, 2, 1, "Лёгкая поступь", "Там, где ценят тишину, тебя почти не слышно", st(), q, false));
+        out.add(new Node("sf2", Branch.SHADOW, null, 3, 1, "Честный торг", "Сделки с Тьмой обходятся тебе дешевле", st(), q - 12, false));
+        out.add(new Node("sf3", Branch.SHADOW, null, 3, 1, "Глубокие корни", "Посаженное тобой за Стеной укрывает больше места", st(), q + 12, false));
         return List.copyOf(out);
+    }
+
+    /** The side paths about neighbours, on both sides. */
+    private static boolean folk(Node n) {
+        return n.id.startsWith("kf") || n.id.startsWith("sf");
     }
 
     public static String describe(java.util.Map<String, Integer> stats) {
@@ -298,7 +314,7 @@ public final class Rays {
 
     /** Off-path limit: other paths only up to ring 2; a hybrid of ring 3 needs your own path on one side. */
     public static boolean lockedFor(String rayClass, Node n) {
-        if (rayClass.isEmpty()) return false;
+        if (rayClass.isEmpty() || folk(n)) return false;
         boolean main = n.branch.id.equals(rayClass) || (n.second != null && n.second.id.equals(rayClass));
         return !main && n.ring > OFF_BRANCH_MAX_RING;
     }
@@ -311,7 +327,7 @@ public final class Rays {
     private static Node closest(Branch b, int ring, double angle) {
         Node best = null;
         for (Node o : NODES) {
-            if (o.hybrid() || o.branch != b || o.ring != ring) continue;
+            if (o.hybrid() || folk(o) || o.branch != b || o.ring != ring) continue;
             if (best == null || angDist(o.angle, angle) < angDist(best.angle, angle)) best = o;
         }
         return best;
@@ -324,6 +340,10 @@ public final class Rays {
         return PARENTS.computeIfAbsent(n.id, k -> {
             List<Node> out = new ArrayList<>();
             if (n.ring <= 1) return out;
+            if (folk(n)) {
+                out.add(n.id.equals("sf1") ? node("s1") : n.id.startsWith("sf") ? node("sf1") : n.id.equals("kf1") ? node("k1") : n.id.equals("kf4") ? node("kf2") : node("kf1"));
+                return out;
+            }
             Node a = closest(n.branch, n.ring - 1, n.angle);
             if (a != null) out.add(a);
             if (n.second != null) {

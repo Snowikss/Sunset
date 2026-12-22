@@ -33,7 +33,22 @@ send "core admin keysite" 5
 send "core admin keys 1" 2
 send "core admin rays 3" 2
 send "core admin raysreset" 2
+send "forceload add 0 0" 1
+send "time set 1000" 1
+send "core admin life wake" 75
+send "core admin life" 2
+send "core admin life village" 45
+send "core admin life" 2
+# When the test world has no flat ground, the site hangs in the air, nobody can walk there and every piece takes about ten seconds longer.
+for _ in 1 2 3; do grep -qE "Village built: (1|0, building true piece ([3-9]|[1-9][0-9]))" server.out && break; sleep 15; send "core admin life" 2; done
+send "time set 12300" 12
+send "core admin life" 2
+send "time set 1000" 1
+send "core admin life defend" 25
+send "core admin life defend report" 2
+send "forceload remove all" 1
 send "core admin citadel 0" 8
+send "core admin quiet test" 10
 send "core admin machines" 3
 send "core admin fight 12" 3
 send "core admin night root" 6
@@ -59,6 +74,16 @@ grep -q "Разжигание завершено" server.out || { echo "=== cons
 grep -q "Лучей выдано" server.out || { echo "=== rays command failed"; FAIL=1; }
 grep -q "Built Key site" server.out || { echo "=== key site was not built"; FAIL=1; }
 grep -q "Machine test: [1-9][0-9]* items in 1 h, machines left: 0" server.out || { echo "=== machines did not work"; FAIL=1; }
+grep -qE "Life: 8 out, [5-8] homes, [1-9][0-9]* flowers, [1-9] birds, circle false, missing lines \[\]" server.out || { echo "=== life around the Core did not wake"; FAIL=1; }
+grep -q "Village: ok ok ok ok ok ok ok ok ok ok ok, dreams true" server.out || { echo "=== village plans are broken"; FAIL=1; }
+grep -q "guard true" server.out || { echo "=== the village would build over players"; FAIL=1; }
+grep -qE "Village built: (1|0, building true piece ([3-9]|[1-9][0-9]))" server.out || { echo "=== nobody builds"; FAIL=1; }
+grep -q "Mischief: found true, stolen true, left 8" server.out || { echo "=== mischief is broken"; grep "Mischief:" server.out; FAIL=1; }
+grep -q "Guests: door true, asked true, opened true, sights 3, sits true, left true" server.out || { echo "=== guests are broken"; grep "Guests:" server.out; FAIL=1; }
+grep -q "Hunt: wild kept kept kept kept kept" server.out || { echo "=== the hunt would touch a player's animals"; grep "Hunt:" server.out; FAIL=1; }
+grep -qE "Defence: armed [1-4], bites [1-5], foe alive true; Friends: top 100, after the dark 60, again 72, present true" server.out || { echo "=== nobody defends the Core"; grep -E "Defence:" server.out; FAIL=1; }
+grep -q "Quiet: 0 ok, 1 ok, 2 ok, 3 ok, 4 ok, allows true false, eyes true, shut true false, deals true, kept true, left 0 false" server.out || { echo "=== the place beyond the Wall is broken"; grep "Quiet" server.out; FAIL=1; }
+grep -qE "Life: 8 out, .*circle true" server.out || { echo "=== no evening circle"; FAIL=1; }
 grep -q "Fight test: spawned 12, bar .*осталось 3 из 12.*, glowing true" server.out || { echo "=== fight bar did not work"; grep "Fight test" server.out; FAIL=1; }
 grep -q "Built Citadel" server.out || { echo "=== citadel was not built"; FAIL=1; }
 grep -q "Night event started: root" server.out || { echo "=== root night did not start"; FAIL=1; }

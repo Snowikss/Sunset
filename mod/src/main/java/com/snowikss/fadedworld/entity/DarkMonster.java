@@ -43,6 +43,7 @@ public abstract class DarkMonster extends Monster {
     @Override
     public boolean canAttack(LivingEntity target) {
         if (target instanceof Player p && LightItems.holdingDarkLantern(p) && distanceToSqr(p) > 4.5 * 4.5) return false;
+        if (target instanceof ServerPlayer p && com.snowikss.fadedworld.game.Quiet.hides(p, position())) return false;
         return super.canAttack(target);
     }
 

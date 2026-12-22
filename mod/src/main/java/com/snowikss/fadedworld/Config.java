@@ -47,6 +47,10 @@ public final class Config {
     public static final ForgeConfigSpec.BooleanValue NIGHT_EVENTS;
     public static final ForgeConfigSpec.BooleanValue CITADELS;
     public static final ForgeConfigSpec.BooleanValue FALSE_LIGHTS;
+    public static final ForgeConfigSpec.BooleanValue QUIET;
+    public static final ForgeConfigSpec.BooleanValue CORE_LIFE;
+    public static final ForgeConfigSpec.BooleanValue LIFE_HUNT;
+    public static final ForgeConfigSpec.BooleanValue LIFE_MISCHIEF;
     public static final ForgeConfigSpec.IntValue TENSION_THRESHOLD;
     public static final ForgeConfigSpec.IntValue FEAR_COOLDOWN_SECONDS;
     public static final ForgeConfigSpec.IntValue WAVE_INTERVAL_SECONDS;
@@ -148,6 +152,7 @@ public final class Config {
         NIGHT_EVENTS = b.comment("Night events (at most one per night, only while someone is online).").define("nightEvents", true);
         CITADELS = b.comment("Darkness Citadels in the world beyond the Wall.").define("citadels", true);
         FALSE_LIGHTS = b.comment("Lures in the Darkness at night.").define("falseLights", true);
+        QUIET = b.comment("There is more beyond the Wall than enemies.").define("quietPlace", true);
         FEAR_LEVEL = b.comment("Fear multiplier. 0 turns the fear director off, 1 is normal, 2 is twice as often.")
                 .defineInRange("fearLevel", 1.0, 0.0, 5.0);
         TENSION_THRESHOLD = b.comment("Tension needed for an encounter (grows ~1 per second near the edge of the light).")
@@ -156,6 +161,12 @@ public final class Config {
                 .defineInRange("cooldownSeconds", 420, 0, 100000);
         WAVE_INTERVAL_SECONDS = b.comment("During an ignition, a shadow wave comes this often (while someone is online).")
                 .defineInRange("waveIntervalSeconds", 120, 10, 100000);
+        b.pop();
+
+        b.push("life");
+        CORE_LIFE = b.comment("The growing Core brings life back around it. Only for company, does not change the balance.").define("coreLife", true);
+        LIFE_MISCHIEF = b.comment("Every few days one of them may pull a single ripe crop out of a field. It can be caught.").define("coreLifeMischief", true);
+        LIFE_HUNT = b.comment("They may now and then hunt a wild animal for themselves. Never one that a player has named, fed, led or fenced in.").define("coreLifeHunts", true);
         b.pop();
 
         SPEC = b.build();

@@ -53,7 +53,7 @@ public final class NightEvents {
     private static BlockPos heart;
     private static final List<int[]> PATH = new ArrayList<>();
     private static final List<BlockPos> PLACED = new ArrayList<>();
-    private static int stepTimer, pause, buffer = -1;
+    private static int stepTimer, pause, annoyed, buffer = -1;
 
     // Siege
     private static final List<DarkMonster> MOBS = new ArrayList<>();
@@ -63,6 +63,20 @@ public final class NightEvents {
     private static final List<BlockPos> RIFTS = new ArrayList<>();
     private static final List<Integer> RIFT_PROGRESS = new ArrayList<>();
     private static int splitLeft, splitAge;
+
+    /** The growing end of the Root, or null. */
+    static BlockPos rootHead() {
+        return active == Kind.ROOT && !PLACED.isEmpty() ? PLACED.get(PLACED.size() - 1) : null;
+    }
+
+    /** Somebody small hits the Root: it loses about a quarter of its speed, however many they are. */
+    static void annoyRoot() {
+        annoyed = 40;
+    }
+
+    public static boolean isActive() {
+        return active != Kind.NONE;
+    }
 
     public static boolean isNight(ServerLevel level) {
         long t = level.getDayTime() % 24000;
@@ -247,6 +261,7 @@ public final class NightEvents {
             pause--;
             return;
         }
+        if (annoyed > 0 && annoyed-- % 4 == 0) return;
         if (++stepTimer < (solo ? 100 : 50)) return;
         stepTimer = 0;
         int next = PLACED.size();
@@ -403,14 +418,19 @@ public final class NightEvents {
     private static void coreBitten(MinecraftServer server, WorldState state) {
         double cost = CoreManager.stageCost(server, state);
         state.stagePoints = Math.max(0, state.stagePoints - cost * 0.1);
-        if (state.nightShrink <= 0) state.nightShrink = state.targetRadius;
-        state.targetRadius = Math.max(CoreManager.radii().get(0), state.targetRadius * 0.8);
-        state.setDirty();
+        dim(state, 0.8);
         Ambience.fx(server.overworld(), FxPacket.Kind.HURT, state.corePos, 1, 0);
         lost(server);
         say(server, "core", "Больно... Я сжимаюсь. До утра мой свет будет меньше.");
         tell(server, "Корень ранил Ядро: −10% искр этого разжигания, свет меньше до рассвета.", ChatFormatting.RED);
         if (Config.DISCORD_IGNITION.get()) Discord.send("⚠ Корень Тьмы добрался до Ядра.");
+    }
+
+    /** The Core shines less until morning. */
+    static void dim(WorldState state, double part) {
+        if (state.nightShrink <= 0) state.nightShrink = state.targetRadius;
+        state.targetRadius = Math.max(CoreManager.radii().get(0), state.targetRadius * part);
+        state.setDirty();
     }
 
     /** During a Root the Wall lets Keepers through along the root line. */

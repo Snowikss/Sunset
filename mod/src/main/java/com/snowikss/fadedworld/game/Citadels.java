@@ -97,6 +97,10 @@ public final class Citadels {
         return false;
     }
 
+    static boolean taken(WorldState s, int i) {
+        return data(s, i).getBoolean("taken");
+    }
+
     public static int count() {
         return DIST.length;
     }

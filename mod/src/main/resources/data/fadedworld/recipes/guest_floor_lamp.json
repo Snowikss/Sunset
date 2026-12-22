@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","pattern":[" W ","WTW"," S "],"key":{"W":{"tag":"minecraft:wool"},"S":{"item":"minecraft:stick"},"T":{"item":"minecraft:torch"}},"result":{"item":"fadedworld:guest_floor_lamp","count":1}}

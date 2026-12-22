@@ -112,6 +112,7 @@ class Model:
     def __init__(self, name, size):
         self.name, self.size = name, size
         self.parts, self.boxes = [], []
+        self.worn = set()     # parts put on and taken off in the game: they cast no baked shade
         self.root = Part(self, 'root', None, (0, 0, 0), (0, 0, 0))
 
     def pack(self):
@@ -129,7 +130,7 @@ class Model:
     def occluders(self):
         out = []
         for b in self.boxes:
-            if min(b.s) < 0.4: continue       # cloth and hair cast no baked shade
+            if min(b.s) < 0.4 or b.part.name in self.worn: continue       # cloth and hair cast no baked shade
             c = b.part.world[:3, :3] @ (b.o + b.s / 2) + b.part.world[:3, 3]
             out.append((np.linalg.inv(b.part.world), b.o, b.o + b.s, c, np.linalg.norm(b.s) / 2))
         return out

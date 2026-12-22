@@ -27,7 +27,7 @@ public final class Border {
             double dx = p.getX() - cx, dz = p.getZ() - cz;
             double d = Math.sqrt(dx * dx + dz * dz);
             if (d < r - 0.6) continue;
-            if (NightEvents.allowsPassage(state, p.position()) || Citadels.inOutpost(state, p.position())) continue;
+            if (NightEvents.allowsPassage(state, p.position()) || Citadels.inOutpost(state, p.position()) || Quiet.allows(state, p.position())) continue;
             if (LightItems.darkLanternPass(p, d > r)) {
                 continue;
             }

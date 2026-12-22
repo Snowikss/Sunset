@@ -51,6 +51,8 @@ public final class GameEvents {
         Citadels.clear();
         FalseLights.clear();
         CoreRecipes.clear();
+        Settlers.clear();
+        Quiet.clear();
         FightBar.clear();
     }
 
@@ -65,6 +67,16 @@ public final class GameEvents {
     }
 
     @SubscribeEvent
+    public static void animalTouched(net.minecraftforge.event.entity.player.PlayerInteractEvent.EntityInteract e) {
+        if (!e.getLevel().isClientSide) Hunt.keep(e.getTarget());
+    }
+
+    @SubscribeEvent
+    public static void animalBorn(net.minecraftforge.event.entity.living.BabyEntitySpawnEvent e) {
+        for (var a : new net.minecraft.world.entity.Entity[]{e.getParentA(), e.getParentB(), e.getChild()}) if (a != null) Hunt.keep(a);
+    }
+
+    @SubscribeEvent
     public static void serverTick(TickEvent.ServerTickEvent e) {
         if (e.phase != TickEvent.Phase.END) return;
         CoreManager.tick(e.getServer());
@@ -72,6 +84,8 @@ public final class GameEvents {
         Companions.tick(e.getServer());
         DarknessWorldgen.tick(e.getServer());
         NightEvents.tick(e.getServer());
+        Settlers.tick(e.getServer());
+        Quiet.tick(e.getServer());
     }
 
     @SubscribeEvent
@@ -88,6 +102,7 @@ public final class GameEvents {
             Rays.sync(sp, false);
             NightEvents.onLogin(sp);
             Machines.onLogin(sp);
+            Settlers.onLogin(sp);
         }
     }
 
@@ -98,6 +113,7 @@ public final class GameEvents {
             Rescue.forget(sp.getUUID());
             Companions.onLogout(sp);
             NightEvents.onLogout(sp);
+            Settlers.onLogout(sp);
             FightBar.onLogout(sp);
         }
     }
@@ -110,6 +126,11 @@ public final class GameEvents {
     @SubscribeEvent
     public static void commands(RegisterCommandsEvent e) {
         CoreCommand.register(e.getDispatcher());
+    }
+
+    @SubscribeEvent
+    public static void chat(net.minecraftforge.event.ServerChatEvent e) {
+        if (Settlers.onChat(e.getPlayer(), e.getRawText())) e.setCanceled(true);
     }
 
     /** Before the scene nothing hostile spawns; afterwards the lit circle is safe from natural spawns. */
@@ -137,6 +158,7 @@ public final class GameEvents {
     @SubscribeEvent
     public static void hurt(LivingHurtEvent e) {
         if (e.getSource().getEntity() instanceof Player p && !p.level().isClientSide) {
+            if (p instanceof ServerPlayer sp) Quiet.loud(sp, 25);
             float mult = Distortion.toolFactor(p);
             if (e.getEntity() instanceof DarkMonster) {
                 mult *= Relics.damageBonus(p);
@@ -172,6 +194,16 @@ public final class GameEvents {
     @SubscribeEvent
     public static void blockBreak(net.minecraftforge.event.level.BlockEvent.BreakEvent e) {
         if (e.getPlayer() instanceof ServerPlayer sp) Companions.onBreak(sp, e.getState());
+    }
+
+    @SubscribeEvent
+    public static void blockBroken(net.minecraftforge.event.level.BlockEvent.BreakEvent e) {
+        if (e.getPlayer() instanceof ServerPlayer sp) Quiet.loud(sp, 18);
+    }
+
+    @SubscribeEvent
+    public static void itemExpired(net.minecraftforge.event.entity.item.ItemExpireEvent e) {
+        Quiet.onLost(e.getEntity());
     }
 
     @SubscribeEvent

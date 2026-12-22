@@ -61,6 +61,26 @@ public final class ModItems {
             () -> new BuildingItem(ModBlocks.GREENHOUSE.get(), 2, 0, new Item.Properties()));
     public static final RegistryObject<Item> OBSERVATORY = ITEMS.register("observatory",
             () -> new BuildingItem(ModBlocks.OBSERVATORY.get(), 3, 0, new Item.Properties()));
+    public static final RegistryObject<Item> WARM_NEST = ITEMS.register("warm_nest",
+            () -> new BlockItem(ModBlocks.WARM_NEST.get(), new Item.Properties()));
+    public static final RegistryObject<Item> VILLAGE_STAKE = ITEMS.register("village_stake",
+            () -> new BlockItem(ModBlocks.VILLAGE_STAKE.get(), new Item.Properties()));
+    static {
+        ModBlocks.VILLAGE.forEach((name, block) -> ITEMS.register("village_" + name, () -> new BlockItem(block.get(), new Item.Properties())));
+        ModBlocks.GUEST.forEach((name, block) -> ITEMS.register("guest_" + name, () -> new BlockItem(block.get(), new Item.Properties())));
+    }
+
+    public static final RegistryObject<Item> SILENT_WOOD = ITEMS.register("silent_wood",
+            () -> new BlockItem(ModBlocks.SILENT_WOOD.get(), new Item.Properties()));
+    public static final RegistryObject<Item> SILENT_CROWN = ITEMS.register("silent_crown",
+            () -> new BlockItem(ModBlocks.SILENT_CROWN.get(), new Item.Properties()));
+    public static final RegistryObject<Item> SILENT_VEIL = ITEMS.register("silent_veil",
+            () -> new BlockItem(ModBlocks.SILENT_VEIL.get(), new Item.Properties()));
+    public static final RegistryObject<Item> QUIET_SPROUT = ITEMS.register("quiet_sprout",
+            () -> new BlockItem(ModBlocks.QUIET_SPROUT.get(), new Item.Properties()));
+    public static final RegistryObject<Item> HUSH_PETAL = ITEMS.register("hush_petal",
+            () -> new com.snowikss.fadedworld.game.QuietBlocks.Petal(new Item.Properties().rarity(Rarity.UNCOMMON)));
+
     public static final RegistryObject<Item> LIGHT_WARDEN = ITEMS.register("light_warden",
             () -> new BlockItem(ModBlocks.LIGHT_WARDEN.get(), new Item.Properties()));
     public static final RegistryObject<Item> SIEGE_BEACON = ITEMS.register("siege_beacon",
@@ -147,6 +167,7 @@ public final class ModItems {
                 out.accept(SHADOW_TRAP.get());
                 out.accept(DISTILLER.get());
                 out.accept(HEARTH.get());
+                ModBlocks.GUEST.values().forEach(b -> out.accept(b.get()));
                 out.accept(EMBER_FORGE.get());
                 out.accept(WATCHTOWER.get());
                 out.accept(CLEANSING_WORKSHOP.get());
