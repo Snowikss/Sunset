@@ -187,7 +187,6 @@ public final class Film {
 
     private static void open(Minecraft mc) {
         opened = true;
-        com.snowikss.fadedworld.Config.DARKNESS_DENSITY.set(List.of("20:0.0", "1024:0.0"));      // the land stays green
         mc.getWindow().setWindowed(W, H);
         mc.createWorldOpenFlows().createFreshLevel("film", new LevelSettings("film", GameType.CREATIVE, false, Difficulty.NORMAL, true,
                 new GameRules(), WorldDataConfiguration.DEFAULT), new WorldOptions(SEED, true, false), WorldPresets::createNormalWorldDimensions);
