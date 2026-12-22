@@ -115,6 +115,7 @@ public final class Shots {
                     ModItems.LUMEN_RESIN.get(), ModItems.STAR_GLASS.get(), net.minecraft.world.item.Items.COBBLESTONE, ModItems.CORE_LENS.get()};
             for (int i = 0; i < give.length; i++) p.getInventory().setItem(i < 9 ? i : i + 9, new ItemStack(give[i], give[i].getMaxStackSize() > 1 ? 12 + i : 1));
             p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new ItemStack(net.minecraft.world.item.Items.IRON_CHESTPLATE));
+            com.snowikss.fadedworld.game.Relics.attach(p, new ItemStack(ModItems.RELIC_DUSK_EYE.get()), com.snowikss.fadedworld.game.Relics.Kind.DUSK_EYE);
             Minecraft.getInstance().execute(() -> {
                 Minecraft mc = Minecraft.getInstance();
                 mc.options.hideGui = false;
@@ -138,12 +139,62 @@ public final class Shots {
             p.containerMenu.slotsChanged(p.containerMenu.getSlot(1).container);
             p.containerMenu.broadcastChanges();
         }));
+        SHOTS.add(new Shot("ui_chest", 30, (l, p, c) -> {
+            p.closeContainer();
+            BlockPos at = c.offset(4, 0, 7);
+            l.setBlock(at, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 3);
+            if (l.getBlockEntity(at) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
+                Item[] loot = {ModItems.DUSK_DUST.get(), ModItems.ASH_THREAD.get(), net.minecraft.world.item.Items.RAW_IRON, net.minecraft.world.item.Items.COAL,
+                        ModItems.ECHO_CRYSTAL.get(), net.minecraft.world.item.Items.BONE, net.minecraft.world.item.Items.STRING};
+                for (int i = 0; i < loot.length; i++) chest.setItem(i * 3 + 1, new ItemStack(loot[i], 5 + i * 3));
+                p.openMenu(chest);
+            }
+        }));
+        SHOTS.add(new Shot("ui_furnace", 30, (l, p, c) -> {
+            p.closeContainer();
+            BlockPos at = c.offset(-2, 0, 7);
+            l.setBlock(at, net.minecraft.world.level.block.Blocks.FURNACE.defaultBlockState(), 3);
+            if (l.getBlockEntity(at) instanceof net.minecraft.world.level.block.entity.FurnaceBlockEntity f) {
+                f.setItem(0, new ItemStack(net.minecraft.world.item.Items.RAW_IRON, 16));
+                f.setItem(1, new ItemStack(net.minecraft.world.item.Items.COAL, 8));
+                p.openMenu(f);
+            }
+        }));
         SHOTS.add(new Shot("fight_clear", 24, (l, p, c) -> {
             p.closeContainer();
             p.setGameMode(GameType.SPECTATOR);
             l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(30)).forEach(Mob::discard);
             Minecraft.getInstance().execute(() -> com.snowikss.fadedworld.client.FightOverlay.demo("Осада Цитадели", 0, 12, false, 1));
         }));
+        SHOTS.add(new Shot("ui_brewing", 30, (l, p, c) -> station(l, p, c.offset(6, 0, 7), net.minecraft.world.level.block.Blocks.BREWING_STAND)));
+        SHOTS.add(new Shot("ui_hopper", 30, (l, p, c) -> station(l, p, c.offset(8, 0, 7), net.minecraft.world.level.block.Blocks.HOPPER)));
+        SHOTS.add(new Shot("ui_anvil", 30, (l, p, c) -> station(l, p, c.offset(10, 0, 7), net.minecraft.world.level.block.Blocks.ANVIL)));
+        SHOTS.add(new Shot("ui_enchanting", 30, (l, p, c) -> {
+            station(l, p, c.offset(12, 0, 7), net.minecraft.world.level.block.Blocks.ENCHANTING_TABLE);
+            p.containerMenu.getSlot(0).set(new ItemStack(net.minecraft.world.item.Items.IRON_SWORD));
+            p.containerMenu.getSlot(1).set(new ItemStack(net.minecraft.world.item.Items.LAPIS_LAZULI, 3));
+            p.containerMenu.slotsChanged(p.containerMenu.getSlot(0).container);
+            p.containerMenu.broadcastChanges();
+        }));
+        SHOTS.add(new Shot("ui_stonecutter", 30, (l, p, c) -> {
+            station(l, p, c.offset(14, 0, 7), net.minecraft.world.level.block.Blocks.STONECUTTER);
+            p.containerMenu.getSlot(0).set(new ItemStack(net.minecraft.world.item.Items.STONE, 8));
+            p.containerMenu.slotsChanged(p.containerMenu.getSlot(0).container);
+            p.containerMenu.broadcastChanges();
+        }));
+        SHOTS.add(new Shot("ui_beacon", 30, (l, p, c) -> station(l, p, c.offset(16, 0, 7), net.minecraft.world.level.block.Blocks.BEACON)));
+        SHOTS.add(new Shot("ui_inventory_clean", 40, (l, p, c) -> {
+            p.closeContainer();
+            p.setGameMode(GameType.SURVIVAL);
+            Minecraft.getInstance().execute(() -> {
+                Minecraft mc = Minecraft.getInstance();
+                mc.getToasts().clear();
+                mc.gui.getChat().clearMessages(false);
+                if (mc.player != null) mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+            });
+        }));
+        SHOTS.add(new Shot("ui_pause", 30, (l, p, c) -> Minecraft.getInstance().execute(() ->
+                Minecraft.getInstance().setScreen(new net.minecraft.client.gui.screens.PauseScreen(true)))));
         SHOTS.add(new Shot("fx_ignition", 80, (l, p, c) -> {
             l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(20)).forEach(Mob::discard);
             l.setBlock(c, ModBlocks.CORE.get().defaultBlockState().setValue(CoreBlock.GLOW, 3), 3);
@@ -174,6 +225,16 @@ public final class Shots {
         ClientState.stage = 4;
         ClientState.radius = ClientState.shownRadius = radius;
         ClientState.igniting = igniting;
+    }
+
+    private static void station(ServerLevel l, ServerPlayer p, BlockPos at, net.minecraft.world.level.block.Block block) {
+        p.closeContainer();
+        p.setGameMode(GameType.SURVIVAL);
+        at = p.blockPosition().offset(0, 0, 2); // within reach, or the menu closes at once
+        l.setBlock(at.below(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+        l.setBlock(at, block.defaultBlockState(), 3);
+        var mp = l.getBlockState(at).getMenuProvider(l, at);
+        if (mp != null) p.openMenu(mp);
     }
 
     private static void fightScene(ServerLevel l, ServerPlayer p, BlockPos c, boolean glow) {
