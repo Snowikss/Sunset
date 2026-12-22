@@ -40,6 +40,7 @@ cd server
 unzip -q "$ROOT/dist/fadedworld-serverpack.zip"
 sed -i 's/-Xmx5G/-Xmx3G/' user_jvm_args.txt
 sed -i 's/^online-mode=.*/online-mode=false/; s/^view-distance=.*/view-distance=5/' server.properties
+echo 'server-ip=127.0.0.1' >> server.properties
 bash install.sh > install.log 2>&1 || { tail -50 install.log; exit 1; }
 mkfifo console
 ./run.sh nogui < console > server.out 2>&1 &
@@ -50,13 +51,15 @@ send() { echo "$1" >&3; sleep "${2:-1}"; }
 wait_for 'Done (' server/server.out 420 || { echo "Server did not start"; tail -100 server/server.out; exit 1; }
 
 # ---- play
+# The client joins the way a guest does through a tunnel program: the game and the voice chat are passed on by a relay.
+python3 "$ROOT/tools/relay.py" 25565 24454 > relay.out 2>&1 &
 export LIBGL_ALWAYS_SOFTWARE=1 DISPLAY=:77
 Xvfb :77 -screen 0 854x480x24 > /dev/null 2>&1 &
 shot() { import -window root shot.png && convert shot.png -quality 80 shot.jpg && echo "SHOT pack_$1 $(base64 -w0 shot.jpg)"; }
 join() {
   : > game/client.out
   portablemc --main-dir mc --work-dir game start forge:1.20.1-47.4.0 --jvm "$JAVA_HOME/bin/java" --jvm-args=-Xmx4G \
-    -u Keeper --resolution 854x480 -s 127.0.0.1 -p 25565 > game/client.out 2>&1 &
+    -u Keeper --resolution 854x480 -s 127.0.0.2 -p 25565 > game/client.out 2>&1 &
   local before; before=$(grep -c "Keeper joined the game" server/server.out)
   for _ in $(seq 1 600); do
     [ "$(grep -c "Keeper joined the game" server/server.out)" -gt "$before" ] && return 0
@@ -64,6 +67,13 @@ join() {
     sleep 1
   done
   return 1
+}
+memory() {
+  echo "=== memory: $1"
+  for pid in $(pgrep -x java); do
+    ps -o rss=,args= -p "$pid" | awk '{print "process MB:", int($1/1024), ($0 ~ /nogui/ ? "server" : "client")}'
+    "$JAVA_HOME/bin/jcmd" "$pid" GC.heap_info | grep -m1 used
+  done
 }
 leave() { pkill -f 'username Keeper'; sleep 8; }
 FAIL=0
@@ -95,6 +105,7 @@ if join; then
   shot shaders_above
   send "time set 14500" 15
   shot shaders_above_night
+  memory 'both, after 5 minutes of play'
   leave
   sed -i 's/^enableShaders=.*/enableShaders=false/' game/config/oculus.properties
   send "time set 6000"
@@ -111,6 +122,8 @@ else
 fi
 send "stop"
 wait_for 'All dimensions are saved' server/server.out 60 || true
+echo "=== voice chat through the tunnel"; cat relay.out; grep -hi voicechat server/server.out game/client.out | grep -iE "connect|auth|listen|start|port" | head -20
+grep -q "voice: 10 packets to guest" relay.out || { echo "The voice chat did not work through the tunnel"; FAIL=1; }
 echo "=== shader settings"; cat game/config/oculus.properties
 echo "=== configs written by the mods"; ls game/config; grep -n 'mode' game/config/ryoamiclights.toml; echo '=== shader options'; cat game/shaderpacks/*.txt
 echo "=== errors"
