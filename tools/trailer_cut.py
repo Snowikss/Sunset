@@ -14,7 +14,7 @@ W, H, FPS, END = 1920, 1080, 30, 93.0
 BAR = 104
 SOUNDS = pathlib.Path(__file__).parent.parent / 'mod/src/main/resources/assets/fadedworld/sounds'
 
-NIGHT, DAY, DEEP = 'eq=gamma=1.35:contrast=1.05:saturation=1.1', 'eq=contrast=1.06:saturation=1.12', 'eq=gamma=1.45:contrast=1.12'
+NIGHT, DAY, FOREST, DEEP = 'eq=gamma=1.35:contrast=1.05:saturation=1.1', 'eq=contrast=1.06:saturation=1.12', 'eq=gamma=1.22:contrast=1.14', 'eq=gamma=1.45:contrast=1.12'
 DOWN = f',pad={W}:{H + 90}:0:90,crop={W}:{H}:0:0'      # the upper black bar must not cut the heads
 # take, start in the trailer, start in the take, grade. A shot lasts until the next one starts.
 SHOTS = [
@@ -22,8 +22,8 @@ SHOTS = [
     ('b0_above', 22, 1, DAY), ('b1_village', 25, 1, DAY), ('b2_hello', 29, .5, DAY + DOWN),
     ('b3_drill', 31, .6, DAY), ('b4_mill', 32.5, .6, DAY), ('b5_star', 34, .4, NIGHT),
     ('b6_guests', 36, .4, DAY), ('b7_inside', 39.5, .5, DAY), ('b8_thief', 43.5, .3, DAY + DOWN), ('b9_sorry', 48, 0, DAY),
-    ('c1_dusk', 52, .5, DAY), ('c2_weeper', 56, .5, NIGHT), ('c3_rush', 61.5, .3, NIGHT), (None, 63, 0, ''),
-    ('c4_behind', 64, .3, NIGHT), ('d1_arms', 68.5, .3, NIGHT), ('d2_horde', 72, .5, NIGHT), ('d3_fight', 75, .8, NIGHT),
+    ('c1_dusk', 52, .5, DAY), ('c2_weeper', 56, .5, FOREST), ('c3_rush', 61.5, .3, FOREST), (None, 63, 0, ''),
+    ('c4_behind', 64, .3, FOREST), ('d1_arms', 68.5, .3, NIGHT), ('d2_horde', 72, .5, NIGHT), ('d3_fight', 75, .8, NIGHT),
     ('d4_answer', 78.7, 0, NIGHT), ('e1_together', 82, 0, DAY), (None, 90, 0, ''),
 ]
 # title, from, to, seconds to fade in and out
