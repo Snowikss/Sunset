@@ -1312,7 +1312,7 @@ public final class Settlers {
             if (home(state, i) == null) data(state, i).putLong("nextHome", now);
             INSIDE[i] = 0;
         }
-        testSeconds = 200;
+        testSeconds = 260;
         // A test world may start on a shore or a cliff: then there is a lawn around the Core.
         boolean lawn = homeSpot(level, state) == null && homeSpot(level, state) == null;
         if (lawn) for (BlockPos q : BlockPos.betweenClosed(state.corePos.offset(-14, -5, -14), state.corePos.offset(14, 12, 14))) {

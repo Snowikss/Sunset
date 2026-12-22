@@ -1,5 +1,6 @@
 package com.snowikss.fadedworld.client;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.snowikss.fadedworld.FadedWorld;
@@ -37,9 +38,8 @@ public final class Choices {
     private static int hovered = -1;
     private static boolean hoveredFirst;
 
-    @SubscribeEvent
-    public static void render(RenderLevelStageEvent e) {
-        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
+    /** Called by WorldRenderer right after the Wall of Darkness, which would cover them otherwise. */
+    static void render(RenderLevelStageEvent e) {
         hovered = -1;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null || mc.player.isSpectator()) return;
@@ -64,9 +64,12 @@ public final class Choices {
             }
         }
         MultiBufferSource.BufferSource buf = mc.renderBuffers().bufferSource();
+        // "No depth test" of a render type only means that it does not switch the test on.
+        RenderSystem.disableDepthTest();
         for (Entity q : mc.level.entitiesForRendering())
             if (q instanceof Warmling w && w.choice() != 0 && w.distanceTo(mc.player) <= REACH) draw(e.getPoseStack(), buf, mc.font, cam, w, right, e.getPartialTick());
         buf.endBatch();
+        RenderSystem.enableDepthTest();
     }
 
     /** Far plates grow a little, so that they are always easy to press. */
@@ -82,6 +85,18 @@ public final class Choices {
     private static void draw(PoseStack ps, MultiBufferSource buf, Font font, Camera cam, Warmling w, Vec3 right, float partial) {
         Vec3 eye = cam.getPosition();
         double size = size(w, eye, partial);
+        if (!w.speech().isEmpty()) {
+            // The question itself is heard through the door too.
+            var lines = font.split(net.minecraft.network.chat.Component.literal(w.speech()), 150);
+            Vec3 at = w.getPosition(partial).add(0, w.getBbHeight() + 0.35 + lines.size() * 0.22, 0).subtract(eye);
+            ps.pushPose();
+            ps.translate(at.x, at.y, at.z);
+            ps.mulPose(cam.rotation());
+            ps.scale(-0.022F, -0.022F, 0.022F);
+            for (int k = 0; k < lines.size(); k++)
+                font.drawInBatch(lines.get(k), -font.width(lines.get(k)) / 2F, k * 10, 0xFFFFE3B0, false, ps.last().pose(), buf, Font.DisplayMode.SEE_THROUGH, 0xB0140C10, LightTexture.FULL_BRIGHT);
+            ps.popPose();
+        }
         for (int i = 0; i < 2; i++) {
             boolean on = hovered == w.getId() && hoveredFirst == (i == 0);
             Vec3 at = plate(w, i, size, eye, right, partial).subtract(eye);

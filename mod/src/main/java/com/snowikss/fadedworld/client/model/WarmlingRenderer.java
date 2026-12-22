@@ -56,7 +56,7 @@ public class WarmlingRenderer extends MobRenderer<Warmling, WarmlingModel> {
         super.render(e, yaw, partial, pose, buffers, light);
         icon(e, partial, pose, buffers);
         String text = e.speech();
-        if (text.isEmpty() || entityRenderDispatcher.distanceToSqr(e) > 18 * 18) return;
+        if (text.isEmpty() || e.choice() != Warmling.NOTHING || entityRenderDispatcher.distanceToSqr(e) > 18 * 18) return;
         Font font = getFont();
         List<FormattedCharSequence> lines = font.split(Component.literal(text), 150);
         pose.pushPose();

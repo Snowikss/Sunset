@@ -410,6 +410,24 @@ public class Preview {
                 for (int f = 0; f < 150; f++) ImageIO.write(armShot(0, 2, f, 480, 480), "png", new File(out, String.format("arm%03d.png", f)));
                 continue;
             }
+            if (s.equals("walk")) {
+                // kind, mood, speed in blocks a tick, lane, start: a stroll, a slow one who has just marvelled at something, a run
+                double[][] go = {{0, 0, .1, .15, 0}, {2, 0, .1, .15, 1.5}, {7, 12, .05, 1.0, 3}, {4, 0, .25, -.8, 2}};
+                for (int f = 0; f < 120; f++) {
+                    begin(900, 420, new double[]{2.6, 1.25, 4.0}, new double[]{.1, .42, .1}, 30, 0x171420);
+                    ambient = .95F; lamp = new double[]{0, 2, 2.4, .5};
+                    ground("gloom_grass_top", 0, 0, 5);
+                    for (double[] g : go) {
+                        WarmlingModel m = new WarmlingModel(WarmlingModel.createBodyLayer().bakeRoot());
+                        Warmling e = new Warmling(); e.kind = (int) g[0]; e.mood = (int) g[1];
+                        float limb = (float) Math.min(1, g[2] * 4);
+                        m.setupAnim(e, limb * f, limb, f, 0, 0);
+                        entity(m.root(), "warmling", 128, 128, (g[4] + g[2] * f) % 6 - 3, 0, g[3], -90, 1, false);
+                    }
+                    ImageIO.write(end(), "png", new File(out, String.format("walk%03d.png", f)));
+                }
+                continue;
+            }
             if (s.equals("work")) {
                 for (int f = 0; f < 120; f++) {
                     begin(900, 420, new double[]{0, 1.15, 4.4}, new double[]{0, .5, 0}, 26, 0x171420);
