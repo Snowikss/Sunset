@@ -410,7 +410,7 @@ public final class Quiet {
             BlockPos b = new BlockPos(o.getX() + x, y, o.getZ() + z);
             BlockState st = level.getBlockState(b);
             boolean leaf = st.hasProperty(LeavesBlock.PERSISTENT) && !st.getValue(LeavesBlock.PERSISTENT);
-            if (leaf && !ours(st) || st.is(BlockTags.LOGS) && d <= RADIUS && Settlers.isWild(level, b)) wild.add(b);
+            if (leaf && !ours(st) || st.is(BlockTags.LOGS) && Settlers.isWild(level, b)) wild.add(b);
         }
         for (BlockPos b : wild) level.setBlock(b, Blocks.AIR.defaultBlockState(), 2);
     }
