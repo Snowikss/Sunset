@@ -5,7 +5,7 @@ set -uo pipefail
 cd "$(dirname "$0")/../mod"
 mkdir -p run
 printf 'onboardAccessibility:false\ntutorialStep:none\npauseOnLostFocus:false\nrenderDistance:4\nmaxFps:30\nsoundCategory_master:0.0\n' > run/options.txt
-LIBGL_ALWAYS_SOFTWARE=1 timeout 1200 xvfb-run -a -s '-screen 0 1280x800x24' ./gradlew runClient -Pshots --no-daemon > client.out 2>&1
+LIBGL_ALWAYS_SOFTWARE=1 timeout 1500 xvfb-run -a -s '-screen 0 1280x800x24' ./gradlew runClient -Pshots --no-daemon > client.out 2>&1
 FAIL=0
 grep -q "All shots saved" client.out || { echo "=== the client did not finish"; tail -120 client.out; FAIL=1; }
 if grep -E "Exception|Caused by|ERROR" client.out | grep -iE "fadedworld|snowikss"; then echo "=== mod errors found"; FAIL=1; fi

@@ -93,6 +93,7 @@ public final class Settlers {
         Friends.clear();
         Household.clear();
         Hunt.clear();
+        Mischief.clear();
     }
 
     // ------------------------------------------------------------------ what is remembered
@@ -198,6 +199,7 @@ public final class Settlers {
         boolean calm = !loud && circle == null && (t < 12000 || t > 23600) && state.phase != Phase.IGNITING;
         Household.everySecond(level, state, t, calm);
         Hunt.everySecond(level, state, t, calm);
+        Mischief.everySecond(level, state, t, calm);
         Friends.everySecond(level, state, calm);
         Village.everySecond(level, state, !loud && (t < 12000 || t > 23600) && state.phase != Phase.IGNITING);
         if (awake(state, STARS) && t >= 13200 && t < bedtime(STARS) && !loud && !level.isRaining() && RANDOM.nextInt(70 - 15 * depth(state, STARS)) == 0) fallingStar(level, state);
@@ -825,6 +827,11 @@ public final class Settlers {
         if (ALIVE[kind] != w) return;
         ServerLevel level = p.serverLevel();
         WorldState state = WorldState.get(p.server);
+        if (Mischief.onTouch(p, w)) return;
+        if (p.isShiftKeyDown() && p.getMainHandItem().isEmpty() && w.tagLeft == 0 && !w.isArmed()) {
+            Mischief.pet(p, w);
+            return;
+        }
         if (w.sulk > 0) {
             say(w, "folk.sulk", 1, p);
             return;
@@ -836,12 +843,13 @@ public final class Settlers {
         }
         int depth = depth(state, kind);
         ItemStack s = p.getMainHandItem();
+        boolean letter = kind == NAMES && p.isShiftKeyDown() && s.is(Items.PAPER);
         if (Friends.grant(p, state, w, s)) return;
         if (w.isArmed()) {
             say(w, "folk.d.arm", 2, p);
             return;
         }
-        if (wants(kind, depth, s)) {
+        if (!letter && wants(kind, depth, s)) {
             if (!p.isCreative()) {
                 if (s.is(Items.WATER_BUCKET)) p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BUCKET));
                 else s.shrink(1);
@@ -870,7 +878,7 @@ public final class Settlers {
             Friends.warm(state, p.getUUID(), 1);
             return;
         }
-        if (kind == NAMES && p.isShiftKeyDown()) {
+        if (letter) {
             TELLING.put(p.getUUID(), level.getGameTime() + 800);
             say(w, "folk.0.listen", 2, p);
             return;
@@ -893,6 +901,7 @@ public final class Settlers {
 
     public static void onHit(ServerPlayer p, Warmling w) {
         if (ALIVE[w.kind()] != w) return;
+        if (Mischief.onTouch(p, w)) return;
         if (w.tagLeft > 0) {
             caught(p.serverLevel(), w, p);
             return;
@@ -1020,6 +1029,16 @@ public final class Settlers {
             return;
         }
         if (server.getTickCount() % 5 == 0) song(server.overworld(), WorldState.get(server));
+    }
+
+    /** Runs from somebody, along the ground and inside the light. */
+    static void flee(ServerLevel level, WorldState state, Warmling w, ServerPlayer p, double speed) {
+        Vec3 d = w.position().subtract(p.position()).multiply(1, 0, 1);
+        double a = Math.atan2(d.z, d.x) + (RANDOM.nextDouble() - 0.5) * 1.4, far = Math.max(12, CoreManager.safeRadius(state, state.radius));
+        Vec3 to = w.position().add(Math.cos(a) * 7, 0, Math.sin(a) * 7);
+        if (Border.distToCenter(state, to) > far) to = w.position().add(Vec3.atCenterOf(state.corePos).subtract(w.position()).multiply(1, 0, 1).normalize().yRot(RANDOM.nextBoolean() ? 0.9F : -0.9F).scale(7));
+        BlockPos q = BlockPos.containing(to);
+        if (level.isLoaded(q)) walk(w, new Vec3(to.x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, q.getX(), q.getZ()), to.z), speed);
     }
 
     private static void runAway(ServerLevel level, WorldState state, Warmling w) {
@@ -1329,7 +1348,7 @@ public final class Settlers {
         }
         List<String> missing = new ArrayList<>();
         for (String k : List.of("hello", "back", "gift", "echo", "wisp", "concern", "still", "scared", "night", "after", "home", "homeless", "moved", "ignited", "igniting",
-                "hit", "sulk", "forgiven", "0.listen", "0.tied", "0.pass", "0.alone", "0.online", "0.away", "4.tag", "4.caught", "4.won", "v.give", "v.enough", "v.moved", "v.here", "m.give", "m.cook", "m.ready", "m.feast", "m.after", "m.tend", "m.field", "h.go", "h.got", "h.lost", "d.arm", "d.bite", "d.dizzy", "d.won", "d.panic", "f.wish", "f.thanks", "f.never", "f.visit", "f.dont", "f.wait", "f.tug", "f.run", "f.lifted", "6.rain", "7.sky", "7.star", "chat.0")) {
+                "hit", "sulk", "forgiven", "0.listen", "0.tied", "0.pass", "0.alone", "0.online", "0.away", "4.tag", "4.caught", "4.won", "v.give", "v.enough", "v.moved", "v.here", "m.give", "m.cook", "m.ready", "m.feast", "m.after", "m.tend", "m.field", "t.grab", "t.away", "t.caught", "t.sorry", "t.never", "t.forgiven", "p.pet", "h.go", "h.got", "h.lost", "d.arm", "d.bite", "d.dizzy", "d.won", "d.panic", "f.wish", "f.thanks", "f.never", "f.visit", "f.dont", "f.wait", "f.tug", "f.run", "f.lifted", "6.rain", "7.sky", "7.star", "chat.0")) {
             if (!Lines.INSTANCE.has("folk." + k)) missing.add(k);
         }
         for (int i = 0; i < Village.plans(); i++) for (String k : List.of("plan", "want", "done")) if (!Lines.INSTANCE.has("folk.v" + i + "." + k)) missing.add("v" + i + "." + k);

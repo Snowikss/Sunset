@@ -86,6 +86,31 @@ public class WarmlingModel extends HierarchicalModel<Warmling> {
                     if (bite == 0) head.y += Math.abs(Mth.sin(t * 0.7F)) * 0.45F;
                 }
             }
+            case Warmling.SORRY -> {
+                // looks at its own feet, wrings its hands, sobs, digs the ground with one toe
+                float sob = Math.max(0, Mth.sin(t * 0.11F)) * Math.abs(Mth.sin(t * 0.55F));
+                head.xRot = 0.62F + sob * 0.1F;
+                head.yRot = Mth.sin(t * 0.06F) * 0.18F;
+                head.zRot = 0.14F;
+                body.xRot = 0.14F;
+                body.y += 0.5F - sob * 0.5F;
+                armR.xRot = -0.95F + Mth.sin(t * 0.3F) * 0.12F;
+                armL.xRot = -0.95F - Mth.sin(t * 0.3F) * 0.12F;
+                armR.zRot = -0.62F;
+                armL.zRot = 0.62F;
+                legR.yRot = -0.25F;
+                legL.yRot = 0.25F;
+                legL.xRot = Math.max(0, Mth.sin(t * 0.14F)) * -0.35F;
+            }
+            case Warmling.PURR -> {
+                // leans into the hand
+                head.xRot = -0.18F + Mth.sin(t * 0.42F) * 0.06F;
+                head.zRot = Mth.sin(t * 0.42F) * 0.2F;
+                body.zRot = Mth.sin(t * 0.42F) * 0.08F;
+                body.y += 0.6F;
+                armR.zRot = 0.5F;
+                armL.zRot = -0.5F;
+            }
             case Warmling.COOK -> {
                 body.xRot = 0.2F;
                 head.xRot = 0.35F;

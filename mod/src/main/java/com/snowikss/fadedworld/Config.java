@@ -49,6 +49,7 @@ public final class Config {
     public static final ForgeConfigSpec.BooleanValue FALSE_LIGHTS;
     public static final ForgeConfigSpec.BooleanValue CORE_LIFE;
     public static final ForgeConfigSpec.BooleanValue LIFE_HUNT;
+    public static final ForgeConfigSpec.BooleanValue LIFE_MISCHIEF;
     public static final ForgeConfigSpec.IntValue TENSION_THRESHOLD;
     public static final ForgeConfigSpec.IntValue FEAR_COOLDOWN_SECONDS;
     public static final ForgeConfigSpec.IntValue WAVE_INTERVAL_SECONDS;
@@ -162,6 +163,7 @@ public final class Config {
 
         b.push("life");
         CORE_LIFE = b.comment("The growing Core brings life back around it. Only for company, does not change the balance.").define("coreLife", true);
+        LIFE_MISCHIEF = b.comment("Every few days one of them may pull a single ripe crop out of a field. It can be caught.").define("coreLifeMischief", true);
         LIFE_HUNT = b.comment("They may now and then hunt a wild animal for themselves. Never one that a player has named, fed, led or fenced in.").define("coreLifeHunts", true);
         b.pop();
 

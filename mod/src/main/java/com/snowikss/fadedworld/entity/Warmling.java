@@ -23,7 +23,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** One of those who live near the Core. It walks, speaks in lines above its head and reacts; what it wants is decided in Settlers. */
 public class Warmling extends PathfinderMob {
-    public static final int CALM = 0, SIT = 1, JOY = 2, SULK = 3, POINT = 4, EAT = 5, COOK = 6, BUILD = 7, TEND = 8;
+    public static final int CALM = 0, SIT = 1, JOY = 2, SULK = 3, POINT = 4, EAT = 5, COOK = 6, BUILD = 7, TEND = 8, SORRY = 9, PURR = 10;
     public static final int UNARMED = 0, POT = 1, FORGED = 2;
     /** How long it takes to get ready; the drawing (WarmlingModel.gear) follows the same clock. */
     public static final int ARMING = 66;

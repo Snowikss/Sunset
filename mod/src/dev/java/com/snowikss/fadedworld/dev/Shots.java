@@ -45,6 +45,56 @@ public final class Shots {
         void run(ServerLevel level, ServerPlayer player, BlockPos core);
     }
 
+    /** A row of frames instead of one picture: name -> what to do before each. Two ticks of the scene per frame. */
+    private static final int FRAMES = 32;
+    private static int frame;
+
+    private static boolean film(String name) {
+        return name.startsWith("film");
+    }
+
+    private static void scold(ServerLevel l, ServerPlayer p, BlockPos c, boolean first, int gesture) {
+        BlockPos g = c.above(30);
+        l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(60)).forEach(Mob::discard);
+        for (BlockPos q : BlockPos.betweenClosed(g.offset(-6, -1, 8), g.offset(6, 2, 20))) l.setBlock(q, (q.getY() < g.getY() ? net.minecraft.world.level.block.Blocks.GRASS_BLOCK : net.minecraft.world.level.block.Blocks.AIR).defaultBlockState(), 2);
+        for (int i = 0; i < 21; i++) {
+            BlockPos q = g.offset(i % 7 - 3, 0, 10 + i / 7);
+            l.setBlock(q.below(), net.minecraft.world.level.block.Blocks.FARMLAND.defaultBlockState(), 2);
+            l.setBlock(q, ((net.minecraft.world.level.block.CropBlock) net.minecraft.world.level.block.Blocks.CARROTS).getStateForAge(i == 17 ? 0 : 7), 2);
+        }
+        var w = ModEntities.WARMLING.get().create(l);
+        w.setNoAi(true);
+        w.setKind(4);
+        w.setMood(gesture == 1 ? com.snowikss.fadedworld.entity.Warmling.SORRY : com.snowikss.fadedworld.entity.Warmling.PURR, 100000);
+        if (gesture == 1) w.setSpeech(first ? "Прости... Она так пахла... Больше не буду..." : "Поймали... Я только подержать.", 100000);
+        w.moveTo(g.getX() + 0.5, g.getY(), g.getZ() + 14.2, 0, 0);
+        w.setYBodyRot(first ? 0 : -90);
+        w.setYHeadRot(first ? 0 : -90);
+        if (!first) w.moveTo(g.getX() - 0.3, g.getY(), g.getZ() + 14.5, -90, 0);
+        l.addFreshEntity(w);
+        if (first) {
+            p.setGameMode(GameType.CREATIVE);
+            p.getInventory().clearContent();
+            p.connection.teleport(g.getX() + 0.5, g.getY(), g.getZ() + 16.3, 180, 28);
+        } else p.connection.teleport(g.getX() + 0.6, g.getY() - 0.5, g.getZ() + 18.6, 180, 5);
+        Minecraft mc = Minecraft.getInstance();
+        mc.execute(() -> {
+            mc.getWindow().setWindowed(854, 480);
+            mc.options.hideGui = !first;
+            com.snowikss.fadedworld.client.Gestures.frozen = 0;
+            if (first) com.snowikss.fadedworld.client.Gestures.start(mc.player.getId(), gesture);
+            else {
+                var actor = new net.minecraft.client.player.RemotePlayer(mc.level, new com.mojang.authlib.GameProfile(new java.util.UUID(3, 8), "Keeper"));
+                actor.moveTo(g.getX() + 1.7, g.getY(), g.getZ() + 14.5, 90, 32);
+                actor.setYBodyRot(90);
+                actor.yBodyRotO = actor.yHeadRot = actor.yHeadRotO = 90;
+                actor.setOldPosAndRot();
+                mc.level.addPlayer(-77, actor);
+                com.snowikss.fadedworld.client.Gestures.start(actor.getId(), gesture);
+            }
+        });
+    }
+
     private record Shot(String name, int delay, Action action) {}
 
     private static final List<Shot> SHOTS = new ArrayList<>();
@@ -228,6 +278,9 @@ public final class Shots {
             }
             p.connection.teleport(g.getX() + 0.5, g.getY() + 1.6, g.getZ() + 10.6, 180, 14);
         }));
+        SHOTS.add(new Shot("film_scold", 80, (l, p, c) -> scold(l, p, c, false, 1)));
+        SHOTS.add(new Shot("film_scold_own", 80, (l, p, c) -> scold(l, p, c, true, 1)));
+        SHOTS.add(new Shot("film_pet_own", 80, (l, p, c) -> scold(l, p, c, true, 0)));
     }
 
     private static void fightScene(ServerLevel l, ServerPlayer p, BlockPos c, boolean glow) {
@@ -311,7 +364,11 @@ public final class Shots {
         }
         var server = mc.getSingleplayerServer();
         if (mc.level == null || mc.player == null || server == null) return;
-        if (++wait < (index < 0 ? 100 : SHOTS.get(index).delay)) return;
+        if (index >= 0 && film(SHOTS.get(index).name) && frame > 0) {
+            com.snowikss.fadedworld.client.Gestures.frozen = frame * 2;
+            for (var e2 : mc.level.entitiesForRendering()) if (e2 instanceof com.snowikss.fadedworld.entity.Warmling) e2.tickCount = 200 + frame * 2;
+        }
+        if (++wait < (index < 0 ? 100 : frame > 0 ? 4 : SHOTS.get(index).delay)) return;
         wait = 0;
         if (index < 0) {
             mc.options.hideGui = true;
@@ -330,12 +387,14 @@ public final class Shots {
             File dir = new File(mc.gameDirectory, "shots");
             dir.mkdirs();
             try (var image = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
-                image.writeToFile(new File(dir, SHOTS.get(index).name + ".png"));
+                image.writeToFile(new File(dir, SHOTS.get(index).name + (film(SHOTS.get(index).name) ? String.format("_%02d", frame) : "") + ".png"));
                 FadedWorld.LOGGER.info("Shot saved: {}", SHOTS.get(index).name);
             } catch (java.io.IOException ex) {
                 throw new java.io.UncheckedIOException(ex);
             }
         }
+        if (index >= 0 && film(SHOTS.get(index).name) && ++frame < FRAMES) return;
+        frame = 0;
         if (++index >= SHOTS.size()) {
             FadedWorld.LOGGER.info("All shots saved");
             mc.stop();
