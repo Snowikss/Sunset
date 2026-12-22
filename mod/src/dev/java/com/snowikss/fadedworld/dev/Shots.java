@@ -163,6 +163,21 @@ public final class Shots {
         }));
         SHOTS.add(new Shot("ui_brewing", 30, (l, p, c) -> station(l, p, c.offset(6, 0, 7), net.minecraft.world.level.block.Blocks.BREWING_STAND)));
         SHOTS.add(new Shot("ui_hopper", 30, (l, p, c) -> station(l, p, c.offset(8, 0, 7), net.minecraft.world.level.block.Blocks.HOPPER)));
+        SHOTS.add(new Shot("ui_anvil", 30, (l, p, c) -> station(l, p, c.offset(10, 0, 7), net.minecraft.world.level.block.Blocks.ANVIL)));
+        SHOTS.add(new Shot("ui_enchanting", 30, (l, p, c) -> {
+            station(l, p, c.offset(12, 0, 7), net.minecraft.world.level.block.Blocks.ENCHANTING_TABLE);
+            p.containerMenu.getSlot(0).set(new ItemStack(net.minecraft.world.item.Items.IRON_SWORD));
+            p.containerMenu.getSlot(1).set(new ItemStack(net.minecraft.world.item.Items.LAPIS_LAZULI, 3));
+            p.containerMenu.slotsChanged(p.containerMenu.getSlot(0).container);
+            p.containerMenu.broadcastChanges();
+        }));
+        SHOTS.add(new Shot("ui_stonecutter", 30, (l, p, c) -> {
+            station(l, p, c.offset(14, 0, 7), net.minecraft.world.level.block.Blocks.STONECUTTER);
+            p.containerMenu.getSlot(0).set(new ItemStack(net.minecraft.world.item.Items.STONE, 8));
+            p.containerMenu.slotsChanged(p.containerMenu.getSlot(0).container);
+            p.containerMenu.broadcastChanges();
+        }));
+        SHOTS.add(new Shot("ui_beacon", 30, (l, p, c) -> station(l, p, c.offset(16, 0, 7), net.minecraft.world.level.block.Blocks.BEACON)));
         SHOTS.add(new Shot("ui_inventory_clean", 40, (l, p, c) -> {
             p.closeContainer();
             Minecraft.getInstance().execute(() -> {
@@ -179,7 +194,8 @@ public final class Shots {
     private static void station(ServerLevel l, ServerPlayer p, BlockPos at, net.minecraft.world.level.block.Block block) {
         p.closeContainer();
         l.setBlock(at, block.defaultBlockState(), 3);
-        if (l.getBlockEntity(at) instanceof net.minecraft.world.MenuProvider mp) p.openMenu(mp);
+        var mp = l.getBlockState(at).getMenuProvider(l, at);
+        if (mp != null) p.openMenu(mp);
     }
 
     private static void fightScene(ServerLevel l, ServerPlayer p, BlockPos c, boolean glow) {

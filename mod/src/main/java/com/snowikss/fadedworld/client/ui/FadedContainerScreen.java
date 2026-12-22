@@ -251,13 +251,13 @@ public abstract class FadedContainerScreen<T extends AbstractContainerMenu> exte
 
     @Override
     public boolean keyPressed(int key, int scan, int mods) {
-        if (search != null && search.isFocused()) {
+        if (getFocused() instanceof EditBox box && box.isFocused()) {
             if (key == 256) {
-                search.setFocused(false);
+                box.setFocused(false);
                 setFocused(null);
                 return true;
             }
-            search.keyPressed(key, scan, mods);
+            box.keyPressed(key, scan, mods);
             return true;
         }
         return super.keyPressed(key, scan, mods);

@@ -3,7 +3,11 @@ package com.snowikss.fadedworld.client.ui;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractFurnaceScreen;
+import net.minecraft.client.gui.screens.inventory.AnvilScreen;
+import net.minecraft.client.gui.screens.inventory.BeaconScreen;
 import net.minecraft.client.gui.screens.inventory.BlastFurnaceScreen;
+import net.minecraft.client.gui.screens.inventory.EnchantmentScreen;
+import net.minecraft.client.gui.screens.inventory.StonecutterScreen;
 import net.minecraft.client.gui.screens.inventory.BrewingStandScreen;
 import net.minecraft.client.gui.screens.inventory.CartographyTableScreen;
 import net.minecraft.client.gui.screens.inventory.DispenserScreen;
@@ -67,6 +71,22 @@ public final class FadedScreens {
         if (c == CartographyTableScreen.class) {
             var cs = (CartographyTableScreen) s;
             return new FadedSimpleStations.Cartography(cs.getMenu(), inv, cs.getTitle());
+        }
+        if (c == AnvilScreen.class) {
+            var cs = (AnvilScreen) s;
+            return new FadedMagicStations.Anvil(cs.getMenu(), inv, cs.getTitle());
+        }
+        if (c == EnchantmentScreen.class) {
+            var cs = (EnchantmentScreen) s;
+            return new FadedMagicStations.Enchanting(cs.getMenu(), inv, cs.getTitle());
+        }
+        if (c == StonecutterScreen.class) {
+            var cs = (StonecutterScreen) s;
+            return new FadedMagicStations.Stonecutter(cs.getMenu(), inv, cs.getTitle());
+        }
+        if (c == BeaconScreen.class) {
+            var cs = (BeaconScreen) s;
+            return new FadedMagicStations.Beacon(cs.getMenu(), inv, cs.getTitle());
         }
         return null;
     }
