@@ -42,7 +42,10 @@ public final class WorldRenderer {
         com.snowikss.fadedworld.client.fx.SkyFx.skyBehindWorld(ps, mc, time, e.getPartialTick());
         ps.pushPose();
         ps.translate(-cp.x, -cp.y, -cp.z);
-        drawWall(ps.last().pose(), buf.getBuffer(RenderType.debugQuads()), cp, time);
+        drawWall(ps.last().pose(), buf.getBuffer(GlowTypes.GLOOM), cp, time, false);
+        buf.endBatch(GlowTypes.GLOOM);
+        // An almost invisible sheet that only marks the depth, so clouds and rain beyond the Wall are not drawn over it.
+        drawWall(ps.last().pose(), buf.getBuffer(RenderType.debugQuads()), cp, time, true);
         buf.endBatch(RenderType.debugQuads());
         drawThreads(ps, buf, mc, e.getPartialTick());
         ps.popPose();
@@ -52,7 +55,7 @@ public final class WorldRenderer {
         buf.endBatch();
     }
 
-    private static void drawWall(Matrix4f m, VertexConsumer vc, Vec3 cp, float time) {
+    private static void drawWall(Matrix4f m, VertexConsumer vc, Vec3 cp, float time, boolean depth) {
         double cx = ClientState.core.getX() + 0.5, cz = ClientState.core.getZ() + 0.5;
         double r = ClientState.shownRadius;
         double dCam = Math.sqrt((cp.x - cx) * (cp.x - cx) + (cp.z - cz) * (cp.z - cz));
@@ -61,7 +64,7 @@ public final class WorldRenderer {
         float y0 = (float) cp.y - 48, y1 = (float) cp.y + 9;
         float[] layerAlpha = {0.18F, 0.35F, 0.55F, 0.75F, 0.9F};
         float dark = com.snowikss.fadedworld.client.fx.Shaders.dark(), rC = 0.03F * dark, gC = 0.02F * dark;
-        for (int layer = 0; layer < layerAlpha.length; layer++) {
+        for (int layer = depth ? layerAlpha.length - 1 : 0; layer < layerAlpha.length; layer++) {
             double rr = r + layer * 1.4;
             for (int i = 0; i < segs; i++) {
                 double a0 = i * Math.PI * 2 / segs, a1 = (i + 1) * Math.PI * 2 / segs;
@@ -71,11 +74,14 @@ public final class WorldRenderer {
                 if (mx * mx + mz * mz > 110 * 110) continue;
                 // Every value depends on the angle of the corner itself, so neighbouring pieces join without stripes.
                 float al0 = layerAlpha[layer] * strength(i, segs, layer, time) * near(x0 - cp.x, z0 - cp.z), al1 = layerAlpha[layer] * strength(i + 1, segs, layer, time) * near(x1 - cp.x, z1 - cp.z);
+                if (depth) al0 = al1 = al0 + al1 > 1 ? 0.012F : 0;
+                if (depth && al0 == 0) continue;
                 float b0 = blue(i, segs, time) * dark, b1 = blue(i + 1, segs, time) * dark;
                 vc.vertex(m, (float) x0, y0, (float) z0).color(rC, gC, b0, al0).endVertex();
                 vc.vertex(m, (float) x1, y0, (float) z1).color(rC, gC, b1, al1).endVertex();
                 vc.vertex(m, (float) x1, y1, (float) z1).color(rC, gC, b1, al1 * 0.85F).endVertex();
                 vc.vertex(m, (float) x0, y1, (float) z0).color(rC, gC, b0, al0 * 0.85F).endVertex();
+                if (depth) continue;
                 // Above eye level it thins out into tongues of dark flame: the sky over the light stays open.
                 float t0 = y1 + tongue(i, segs, layer, time), t1 = y1 + tongue(i + 1, segs, layer, time);
                 vc.vertex(m, (float) x0, y1, (float) z0).color(rC, gC, b0, al0 * 0.85F).endVertex();
