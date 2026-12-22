@@ -1,5 +1,7 @@
 package com.snowikss.fadedworld.game;
 
+import com.snowikss.fadedworld.registry.ModParticles;
+import com.snowikss.fadedworld.registry.ModSounds;
 import com.snowikss.fadedworld.data.PlayerRecord;
 import com.snowikss.fadedworld.data.WorldState;
 import com.snowikss.fadedworld.entity.DarkMonster;
@@ -98,8 +100,8 @@ public final class Companions {
         if (w != null) w.setWispLevel(after);
         if (after > before && w != null) {
             ServerLevel l = p.serverLevel();
-            l.sendParticles(ParticleTypes.END_ROD, w.getX(), w.getY() + 0.2, w.getZ(), 30, 0.2, 0.2, 0.2, 0.08);
-            l.playSound(null, w.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.NEUTRAL, 1.0F, 1.0F + after * 0.1F);
+            l.sendParticles(ModParticles.LIGHT_MOTE.get(), w.getX(), w.getY() + 0.2, w.getZ(), 30, 0.2, 0.2, 0.2, 0.08);
+            l.playSound(null, w.blockPosition(), ModSounds.WISP_GROW.get(), SoundSource.NEUTRAL, 1.0F, 0.9F + after * 0.05F);
             w.loopTicks = 60;
             if (after >= 5 && !r.wispSpoke) {
                 r.wispSpoke = true;
@@ -158,7 +160,7 @@ public final class Companions {
         if (w.pointTicks > 0 && w.pointAt != null) {
             w.pointTicks--;
             target = Vec3.atCenterOf(w.pointAt).add(0, 0.6 + Math.sin(t * 0.3) * 0.15, 0);
-            if (t % 4 == 0) level.sendParticles(ParticleTypes.END_ROD, w.getX(), w.getY(), w.getZ(), 1, 0.05, 0.05, 0.05, 0.0);
+            if (t % 4 == 0) level.sendParticles(ModParticles.LIGHT_MOTE.get(), w.getX(), w.getY(), w.getZ(), 1, 0.05, 0.05, 0.05, 0.0);
         } else {
             boolean crouch = p.isShiftKeyDown();
             double speed = w.loopTicks > 0 ? 0.22 : 0.05;
@@ -339,7 +341,7 @@ public final class Companions {
                 r.echoHp = 20;
                 r.echoReturnAt = Rays.has(r, "b4") ? System.currentTimeMillis() + 120_000L : 0;
                 p.serverLevel().sendParticles(ParticleTypes.LARGE_SMOKE, e.getX(), e.getY() + 1, e.getZ(), 40, 0.4, 0.9, 0.4, 0.04);
-                p.serverLevel().playSound(null, e.blockPosition(), SoundEvents.GLASS_BREAK, SoundSource.HOSTILE, 0.8F, 0.5F);
+                p.serverLevel().playSound(null, e.blockPosition(), ModSounds.ECHO_BREAK.get(), SoundSource.HOSTILE, 0.9F, 1.0F);
                 e.discard();
                 ECHOES.remove(p.getUUID());
             }

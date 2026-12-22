@@ -1,5 +1,8 @@
 package com.snowikss.fadedworld.game;
 
+import com.snowikss.fadedworld.registry.ModParticles;
+import com.snowikss.fadedworld.network.FxPacket;
+import com.snowikss.fadedworld.registry.ModSounds;
 import com.snowikss.fadedworld.Config;
 import com.snowikss.fadedworld.FadedWorld;
 import com.snowikss.fadedworld.data.PlayerRecord;
@@ -10,7 +13,6 @@ import com.snowikss.fadedworld.registry.ModEntities;
 import com.snowikss.fadedworld.registry.ModItems;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.chat.Component;
@@ -18,7 +20,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -77,6 +78,18 @@ public final class Citadels {
         double base = DarknessWorldgen.hash(level.getSeed(), state.corePos.getX(), 23, state.corePos.getZ()) * Math.PI * 2;
         double a = base + i * Math.PI * 2 / 3 + 0.4;
         return new BlockPos((int) Math.floor(state.corePos.getX() + Math.cos(a) * DIST[i]), 0, (int) Math.floor(state.corePos.getZ() + Math.sin(a) * DIST[i]));
+    }
+
+    /** Is this player inside a running siege of a Citadel (for music)? */
+    static boolean siegeNear(ServerPlayer p) {
+        return siegeIndex >= 0 && bar != null && bar.getPlayers().contains(p);
+    }
+
+    /** Everyone taking part in the siege hears it at full volume. */
+    private static void playNear(ServerLevel level, BlockPos at, net.minecraft.sounds.SoundEvent sound, float volume, float pitch) {
+        for (ServerPlayer p : level.players()) {
+            if (p.distanceToSqr(Vec3.atCenterOf(at)) < 64 * 64) p.playNotifySound(sound, SoundSource.HOSTILE, volume, pitch);
+        }
     }
 
     public static boolean anyTaken(WorldState s) {
@@ -190,8 +203,9 @@ public final class Citadels {
         bar = new ServerBossEvent(Component.literal("Осада Цитадели"), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.NOTCHED_10);
         ServerLevel level = p.serverLevel();
         for (ServerPlayer o : level.players()) if (o.distanceToSqr(Vec3.atCenterOf(heart)) < 64 * 64) bar.addPlayer(o);
-        level.playSound(null, heart, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 2F, 0.6F);
-        level.sendParticles(ParticleTypes.END_ROD, heart.getX() + 0.5, heart.getY() + 1, heart.getZ() + 0.5, 80, 0.3, 3, 0.3, 0.05);
+        playNear(level, heart, ModSounds.EVENT_SIEGE.get(), 1.0F, 0.95F);
+        Ambience.fx(level, FxPacket.Kind.DARK_WAVE, heart, 24, 64);
+        level.sendParticles(ModParticles.LIGHT_MOTE.get(), heart.getX() + 0.5, heart.getY() + 1, heart.getZ() + 0.5, 80, 0.3, 3, 0.3, 0.05);
         for (ServerPlayer o : server.getPlayerList().getPlayers()) Voices.sayTo(o, "darkness", "Вы пришли в мой дом со светом. Тогда держите его крепче.", 120);
         if (Config.DISCORD_IGNITION.get()) Discord.send("⚔ " + p.getGameProfile().getName() + " начал осаду Цитадели Тьмы.");
         return true;
@@ -247,7 +261,8 @@ public final class Citadels {
                         guardian.setCustomName(Component.literal("Страж Цитадели").withStyle(ChatFormatting.DARK_PURPLE));
                         guardian.setCustomNameVisible(true);
                         guardian.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 20 * 60 * 30, 0, false, false));
-                        level.playSound(null, heart, SoundEvents.WARDEN_EMERGE, SoundSource.HOSTILE, 2F, 0.7F);
+                        playNear(level, heart, ModSounds.AMBUSH_BURST.get(), 1.0F, 0.7F);
+                        Ambience.fx(level, FxPacket.Kind.RUMBLE, heart, 1.2F, 64);
                     }
                 }
             }
@@ -290,8 +305,9 @@ public final class Citadels {
         d.putBoolean("taken", true);
         level.setBlock(heart, ModBlocks.LIGHT_BEACON.get().defaultBlockState().setValue(LightBeaconBlock.TIER, 3), 3);
         cleanse(level, heart, 18);
-        level.playSound(null, heart, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.5F, 1F);
-        level.sendParticles(ParticleTypes.END_ROD, heart.getX() + 0.5, heart.getY() + 1, heart.getZ() + 0.5, 200, 2, 4, 2, 0.1);
+        Ambience.all(server, ModSounds.EVENT_CITADEL_TAKEN.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
+        Ambience.fx(level, FxPacket.Kind.LIGHT_WAVE, heart, 36, 128);
+        level.sendParticles(ModParticles.LIGHT_MOTE.get(), heart.getX() + 0.5, heart.getY() + 1, heart.getZ() + 0.5, 200, 2, 4, 2, 0.1);
         Block.popResource(level, heart.above(), new ItemStack(ModItems.LIGHT_SHARD.get(), 6));
         Block.popResource(level, heart.above(), new ItemStack(ModItems.STAR_GLASS.get(), 1 + new Random().nextInt(2)));
         Block.popResource(level, heart.above(), Relics.randomRelic(new Random()));
@@ -338,6 +354,7 @@ public final class Citadels {
         if (taken.isEmpty()) return false;
         counterIndex = taken.get(RANDOM.nextInt(taken.size()));
         counterLeft = 180;
+        Ambience.all(server, ModSounds.EVENT_START.get(), SoundSource.HOSTILE, 0.9F, 1.0F);
         String dir = "";
         BlockPos h = BlockPos.of(data(state, counterIndex).getLong("pos"));
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
@@ -365,6 +382,7 @@ public final class Citadels {
         if (counterLeft > 0) return true;
         boolean defended = false;
         for (ServerPlayer p : level.players()) if (p.distanceToSqr(Vec3.atCenterOf(h)) < 32 * 32) defended = true;
+        Ambience.all(server, defended ? ModSounds.EVENT_WON.get() : ModSounds.EVENT_LOST.get(), SoundSource.NEUTRAL, 0.9F, 1.0F);
         if (defended) {
             for (ServerPlayer p : server.getPlayerList().getPlayers()) {
                 p.sendSystemMessage(Component.literal("Аванпост удержан.").withStyle(ChatFormatting.GOLD));

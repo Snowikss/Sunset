@@ -1,5 +1,6 @@
 package com.snowikss.fadedworld.game;
 
+import com.snowikss.fadedworld.registry.ModParticles;
 import com.snowikss.fadedworld.client.model.CoreShape;
 import com.snowikss.fadedworld.data.WorldState;
 import net.minecraft.ChatFormatting;
@@ -101,7 +102,7 @@ public class CoreBlock extends Block implements EntityBlock {
                     Math.cos(a) * w * 0.012, 0.01 + r.nextDouble() * 0.02, Math.sin(a) * w * 0.012);
         }
         if (glow >= 2 && r.nextInt(3) == 0) {
-            level.addParticle(ParticleTypes.END_ROD, x + r.nextGaussian() * size, y + r.nextDouble() * size, z + r.nextGaussian() * 0.6, 0, 0.02, 0);
+            level.addParticle(ModParticles.LIGHT_MOTE.get(), x + r.nextGaussian() * size, y + r.nextDouble() * size, z + r.nextGaussian() * 0.6, 0, 0.02, 0);
         }
     }
 }

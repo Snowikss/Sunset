@@ -39,8 +39,13 @@ minecraft {
 
         client {
             property 'forge.enabledGameTestNamespaces', mod_id
-            if (project.hasProperty('shots')) {
-                property 'fadedworld.shots', 'true'
+            if (project.hasProperty('shots') || project.hasProperty('film')) {
+                if (project.hasProperty('shots')) property 'fadedworld.shots', 'true'
+                else {
+                    property 'fadedworld.film', project.film            // draft or full, see tools/film.sh
+                    property 'fadedworld.film.only', project.findProperty('filmOnly') ?: ''
+                    property 'fadedworld.film.scout', project.hasProperty('filmScout').toString()
+                }
                 mods {
                     "${mod_id}" {
                         source sourceSets.dev

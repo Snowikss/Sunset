@@ -1,5 +1,6 @@
 package com.snowikss.fadedworld;
 
+import com.snowikss.fadedworld.registry.ModParticles;
 import com.mojang.logging.LogUtils;
 import com.snowikss.fadedworld.network.Net;
 import com.snowikss.fadedworld.registry.ModBlockEntities;
@@ -29,8 +30,10 @@ public class FadedWorld {
         ModItems.TABS.register(modBus);
         ModEntities.ENTITIES.register(modBus);
         ModSounds.SOUNDS.register(modBus);
+        ModParticles.PARTICLES.register(modBus);
         modBus.addListener(this::commonSetup);
         ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, Config.SPEC);
+        ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {

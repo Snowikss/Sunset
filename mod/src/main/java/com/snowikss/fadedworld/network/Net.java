@@ -29,6 +29,12 @@ public final class Net {
         CHANNEL.messageBuilder(RaysActionPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(RaysActionPacket::encode).decoder(RaysActionPacket::decode)
                 .consumerMainThread(RaysActionPacket::handle).add();
+        CHANNEL.messageBuilder(AmbiencePacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(AmbiencePacket::encode).decoder(AmbiencePacket::decode)
+                .consumerMainThread(AmbiencePacket::handle).add();
+        CHANNEL.messageBuilder(FxPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(FxPacket::encode).decoder(FxPacket::decode)
+                .consumerMainThread(FxPacket::handle).add();
         CHANNEL.messageBuilder(HudPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(HudPacket::encode).decoder(HudPacket::decode)
                 .consumerMainThread(HudPacket::handle).add();

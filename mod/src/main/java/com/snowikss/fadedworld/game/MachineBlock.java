@@ -1,5 +1,8 @@
 package com.snowikss.fadedworld.game;
 
+import net.minecraft.sounds.SoundSource;
+import com.snowikss.fadedworld.registry.ModParticles;
+import com.snowikss.fadedworld.registry.ModSounds;
 import com.snowikss.fadedworld.data.WorldState;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -81,13 +84,25 @@ public class MachineBlock extends Block implements EntityBlock {
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
+    private net.minecraft.sounds.SoundEvent sound() {
+        return switch (kind) {
+            case Machines.LIGHT -> ModSounds.MACHINE_LIGHT.get();
+            case Machines.SHADOW -> ModSounds.MACHINE_SHADOW.get();
+            case Machines.DUSK -> ModSounds.MACHINE_DUSK.get();
+            case Machines.STAR -> ModSounds.MACHINE_STAR.get();
+            default -> ModSounds.MACHINE_ECHO.get();
+        };
+    }
+
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource r) {
-        if (!state.getValue(WORKING) || r.nextInt(3) != 0) return;
+        if (!state.getValue(WORKING)) return;
+        if (r.nextInt(12) == 0) level.playLocalSound(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, sound(), SoundSource.BLOCKS, 0.5F, 0.92F + r.nextFloat() * 0.16F, false);
+        if (r.nextInt(3) != 0) return;
         double x = pos.getX() + 0.2 + r.nextDouble() * 0.6, z = pos.getZ() + 0.2 + r.nextDouble() * 0.6;
         switch (kind) {
-            case Machines.LIGHT -> level.addParticle(ParticleTypes.END_ROD, x, pos.getY() + 1.05, z, 0, 0.02, 0);
-            case Machines.SHADOW -> level.addParticle(ParticleTypes.SMOKE, x, pos.getY() + 1.05, z, 0, 0.01, 0);
+            case Machines.LIGHT -> level.addParticle(ModParticles.LIGHT_MOTE.get(), x, pos.getY() + 1.05, z, 0, 0.02, 0);
+            case Machines.SHADOW -> level.addParticle(ModParticles.DARK_WISP.get(), x, pos.getY() + 1.05, z, 0, 0.01, 0);
             case Machines.DUSK -> level.addParticle(ParticleTypes.WITCH, x, pos.getY() + 1.05, z, 0, 0.02, 0);
             case Machines.STAR -> level.addParticle(ParticleTypes.ELECTRIC_SPARK, x, pos.getY() + 1.05, z, 0, 0.05, 0);
             default -> level.addParticle(ParticleTypes.SCULK_SOUL, x, pos.getY() + 1.05, z, 0, 0.01, 0);

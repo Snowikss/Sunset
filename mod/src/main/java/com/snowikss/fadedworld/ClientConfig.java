@@ -1,0 +1,36 @@
+package com.snowikss.fadedworld;
+
+import net.minecraftforge.common.ForgeConfigSpec;
+
+/** Per-player settings: config/fadedworld-client.toml. Everything here can be switched off on a weak computer. */
+public final class ClientConfig {
+    public static final ForgeConfigSpec SPEC;
+
+    public static final ForgeConfigSpec.BooleanValue MUSIC;
+    public static final ForgeConfigSpec.BooleanValue AMBIENT_SOUNDS;
+    public static final ForgeConfigSpec.BooleanValue SKY;
+    public static final ForgeConfigSpec.BooleanValue GLOW;
+    public static final ForgeConfigSpec.BooleanValue WORLD_PARTICLES;
+    public static final ForgeConfigSpec.DoubleValue PARTICLE_AMOUNT;
+    public static final ForgeConfigSpec.DoubleValue SCREEN_SHAKE;
+    public static final ForgeConfigSpec.DoubleValue SCREEN_TINT;
+
+    static {
+        ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
+        b.push("sound");
+        MUSIC = b.comment("The modpack's own music instead of the vanilla one (volume: the Music slider).").define("music", true);
+        AMBIENT_SOUNDS = b.comment("Wind, night grass, birds and the voice of the Darkness (volume: the Ambient slider).").define("ambientSounds", true);
+        b.pop();
+        b.push("visuals");
+        SKY = b.comment("Dark sky beyond the Wall, northern lights and falling stars above the light.").define("sky", true);
+        GLOW = b.comment("Glow and rays of light around the Core.").define("glow", true);
+        WORLD_PARTICLES = b.comment("Fireflies, falling leaves, pollen and morning mist.").define("worldParticles", true);
+        PARTICLE_AMOUNT = b.comment("Amount of the mod's ambient particles: 0.5 is half, 0 is none.").defineInRange("particleAmount", 1.0, 0.0, 2.0);
+        SCREEN_SHAKE = b.comment("Camera shake strength. 0 turns it off.").defineInRange("screenShake", 1.0, 0.0, 2.0);
+        SCREEN_TINT = b.comment("Strength of screen flashes, vignette and tint. 0 turns them off (photosensitivity).").defineInRange("screenTint", 1.0, 0.0, 1.0);
+        b.pop();
+        SPEC = b.build();
+    }
+
+    private ClientConfig() {}
+}

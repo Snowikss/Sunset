@@ -1,14 +1,14 @@
 package com.snowikss.fadedworld.game;
 
+import com.snowikss.fadedworld.registry.ModParticles;
+import com.snowikss.fadedworld.registry.ModSounds;
 import com.snowikss.fadedworld.entity.DarkMonster;
 import com.snowikss.fadedworld.registry.ModBlocks;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -123,7 +123,7 @@ public class LightLanternItem extends Item {
         }
         BlockState beacon = ModBlocks.LIGHT_BEACON.get().defaultBlockState().setValue(LightBeaconBlock.TIER, tier(s));
         level.setBlock(pos, beacon, 3);
-        level.playSound(null, pos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1.0F, 1.3F);
+        level.playSound(null, pos, ModSounds.ITEM_BEACON.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         return InteractionResult.CONSUME;
     }
 
@@ -143,9 +143,9 @@ public class LightLanternItem extends Item {
         Vec3 cur = eye;
         for (int i = 0; i < to.distanceTo(eye) / 0.6; i++) {
             cur = cur.add(step);
-            level.sendParticles(ParticleTypes.END_ROD, cur.x, cur.y, cur.z, 1, 0, 0, 0, 0);
+            level.sendParticles(ModParticles.LIGHT_MOTE.get(), cur.x, cur.y, cur.z, 2, 0.03, 0.03, 0.03, 0.004);
         }
-        level.playSound(null, p.blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 0.6F, 2.0F);
+        level.playSound(null, p.blockPosition(), ModSounds.ITEM_BEAM.get(), SoundSource.PLAYERS, 0.8F, 1.0F);
         if (hit != null) {
             Entity e = hit.getEntity();
             if (e instanceof DarkMonster m) m.onLightBeam(p, 2 + tier * 2);

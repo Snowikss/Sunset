@@ -1,0 +1,166 @@
+package com.snowikss.fadedworld.dev;
+
+import com.mojang.authlib.GameProfile;
+import com.snowikss.fadedworld.client.Gestures;
+import com.snowikss.fadedworld.entity.Warmling;
+import com.snowikss.fadedworld.entity.WeeperEntity;
+import com.snowikss.fadedworld.registry.ModEntities;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.RemotePlayer;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.PlayerModelPart;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+/** Those who play in the scenes. They exist only on the client and go where they are told, with the walk the game gives them. */
+final class FilmActors {
+    static final List<Actor> ALL = new ArrayList<>();
+    private static int nextId = -1000;
+
+    /** A Keeper: a player nobody controls. */
+    private static final class Keeper extends RemotePlayer {
+        Keeper(ClientLevel level, int skin) {
+            super(level, new GameProfile(new UUID(skin, 0), "Keeper"));
+        }
+
+        @Override
+        public boolean isModelPartShown(PlayerModelPart part) {
+            return true;
+        }
+
+        /** The thread between partners starts at the camera otherwise. */
+        @Override
+        public double distanceToSqr(Entity e) {
+            return e == Minecraft.getInstance().player ? 1e6 : super.distanceToSqr(e);
+        }
+    }
+
+    static final class Actor {
+        final LivingEntity body;
+        private final FilmSet set;
+        private double x, y, z, yaw, look, pitch;
+
+        Actor(FilmSet set, LivingEntity body, double x, double y, double z, double yaw) {
+            this.set = set;
+            this.body = body;
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            this.yaw = look = yaw;
+            Vec3 p = set.at(x, y, z);
+            float w = set.yaw(yaw);
+            body.moveTo(p.x, p.y, p.z, w, 0);
+            body.yBodyRot = body.yBodyRotO = body.yHeadRot = body.yHeadRotO = w;
+            body.setOldPosAndRot();
+        }
+
+        Actor face(double yaw, double pitch) {
+            this.yaw = look = yaw;
+            this.pitch = pitch;
+            return this;
+        }
+
+        /** Only the head turns. */
+        Actor look(double yaw, double pitch) {
+            look = yaw;
+            this.pitch = pitch;
+            return this;
+        }
+
+        /** Looks at a local point. */
+        Actor lookAt(double tx, double ty, double tz) {
+            look = Mth.atan2(tz - z, tx - x) * Mth.RAD_TO_DEG - 90;
+            pitch = -Mth.atan2(ty - y - body.getEyeHeight(), Math.hypot(tx - x, tz - z)) * Mth.RAD_TO_DEG;
+            return this;
+        }
+
+        Actor to(double x, double y, double z) {
+            if (Math.hypot(x - this.x, z - this.z) > 0.004) yaw = look = Mth.atan2(z - this.z, x - this.x) * Mth.RAD_TO_DEG - 90;
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            return this;
+        }
+
+        /** Goes along points {time, x, z}, standing before the first and after the last. */
+        Actor walk(double t, double y, double[]... way) {
+            int i = 0;
+            while (i < way.length - 2 && t > way[i + 1][0]) i++;
+            double k = Mth.clamp((t - way[i][0]) / (way[i + 1][0] - way[i][0]), 0, 1);
+            return to(way[i][1] + (way[i + 1][1] - way[i][1]) * k, y, way[i][2] + (way[i + 1][2] - way[i][2]) * k);
+        }
+
+        private void send() {
+            Vec3 p = set.at(x, y, z);
+            body.lerpTo(p.x, p.y, p.z, set.yaw(yaw), (float) pitch, 1, false);
+            body.lerpHeadTo(set.yaw(look), 2);
+        }
+
+        Warmling folk() {
+            return (Warmling) body;
+        }
+    }
+
+    static Actor keeper(FilmSet set, int skin, double x, double y, double z, double yaw) {
+        ClientLevel l = Minecraft.getInstance().level;
+        Keeper k = new Keeper(l, skin);
+        k.setId(--nextId);
+        Actor a = new Actor(set, k, x, y, z, yaw);
+        l.addPlayer(k.getId(), k);
+        ALL.add(a);
+        return a;
+    }
+
+    static Actor mob(FilmSet set, EntityType<? extends Mob> type, double x, double y, double z, double yaw) {
+        ClientLevel l = Minecraft.getInstance().level;
+        Mob m = type.create(l);
+        m.setId(--nextId);
+        m.setNoAi(true);
+        m.setSilent(true);
+        Actor a = new Actor(set, m, x, y, z, yaw);
+        l.putNonPlayerEntity(m.getId(), m);
+        ALL.add(a);
+        return a;
+    }
+
+    static Actor folk(FilmSet set, int kind, double x, double y, double z, double yaw, int mood) {
+        Actor a = mob(set, ModEntities.WARMLING.get(), x, y, z, yaw);
+        a.folk().setKind(kind);
+        a.folk().setMood(mood, 1000000);
+        return a;
+    }
+
+    static void freeze(Actor weeper, boolean on) {
+        try {
+            var f = WeeperEntity.class.getDeclaredField("FROZEN");
+            f.setAccessible(true);
+            @SuppressWarnings("unchecked") var key = (EntityDataAccessor<Boolean>) f.get(null);
+            weeper.body.getEntityData().set(key, on);
+        } catch (ReflectiveOperationException ex) {
+            throw new IllegalStateException(ex);
+        }
+    }
+
+    /** Hands the new places over right before the world ticks. */
+    static void send() {
+        for (Actor a : ALL) a.send();
+    }
+
+    static void clear() {
+        ClientLevel l = Minecraft.getInstance().level;
+        for (Actor a : ALL) if (l != null) l.removeEntity(a.body.getId(), Entity.RemovalReason.DISCARDED);
+        ALL.clear();
+        Gestures.frozen = -1;
+    }
+
+    private FilmActors() {}
+}

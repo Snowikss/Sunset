@@ -1,5 +1,6 @@
 package com.snowikss.fadedworld.client;
 
+import com.snowikss.fadedworld.registry.ModSounds;
 import com.snowikss.fadedworld.game.Rays;
 import com.snowikss.fadedworld.network.Net;
 import com.snowikss.fadedworld.network.RaysActionPacket;
@@ -11,7 +12,6 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 
@@ -35,6 +35,7 @@ public class RaysScreen extends Screen {
     private int age;
     private String flash = "";
     private int flashAge;
+    private String lastHover = "";
 
     public RaysScreen() {
         super(Component.literal("Древо Лучей"));
@@ -47,7 +48,10 @@ public class RaysScreen extends Screen {
         NODES.clear();
         NODES.addAll(p.nodes());
         Minecraft mc = Minecraft.getInstance();
-        if (p.open() && !(mc.screen instanceof RaysScreen)) mc.setScreen(new RaysScreen());
+        if (p.open() && !(mc.screen instanceof RaysScreen)) {
+            mc.setScreen(new RaysScreen());
+            mc.getSoundManager().play(SimpleSoundInstance.forUI(ModSounds.UI_RAYS_OPEN.get(), 1.0F, 0.7F));
+        }
         else if (mc.screen instanceof RaysScreen s) {
             if (gained) s.flash("");
             s.rebuild();
@@ -196,6 +200,16 @@ public class RaysScreen extends Screen {
         String pts = "Лучи: " + rays;
         g.drawString(font, pts, width - 10 - font.width(pts), 8, rays > 0 ? 0xFFF0C060 : 0x888888);
 
+        // Dust of light drifting behind the tree.
+        for (int i = 0; i < 70; i++) {
+            float sp = 0.05F + (i % 7) * 0.025F;
+            int sx = Math.floorMod((int) (i * 97.3F + Mth.sin(t * 0.01F + i) * 14 + panX * sp * 2), Math.max(1, width));
+            int sy = Math.floorMod((int) (i * 61.7F - t * sp + panY * sp * 2), Math.max(1, height));
+            int al = (int) (26 + 30 * Mth.sin(t * 0.05F + i * 1.7F));
+            int size = i % 9 == 0 ? 2 : 1;
+            if (al > 4) g.fill(sx, sy, sx + size, sy + size, al << 24 | (i % 3 == 0 ? 0xFFD28A : 0xB8A8E8));
+        }
+
         // Rings.
         for (int r = 1; r <= Rays.RINGS; r++) ringCircle(g, cx, cy, ringX * r, ringY * r, 0x22FFFFFF);
 
@@ -203,6 +217,11 @@ public class RaysScreen extends Screen {
         Rays.Node hovered = nodeAt(mouseX, mouseY);
         Set<String> pathIds = new HashSet<>();
         if (hovered != null) collectPath(hovered, pathIds);
+        String hoverId = hovered == null ? "" : hovered.id();
+        if (!hoverId.equals(lastHover)) {
+            lastHover = hoverId;
+            if (hovered != null) Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(ModSounds.UI_RAYS_HOVER.get(), 0.75F + hovered.ring() * 0.07F, 0.35F));
+        }
         for (Rays.Node n : Rays.NODES) {
             List<int[]> from = new ArrayList<>();
             if (n.ring() == 1) from.add(new int[]{cx, cy});
@@ -332,9 +351,8 @@ public class RaysScreen extends Screen {
                         Net.CHANNEL.sendToServer(new RaysActionPacket("unlock", n.id()));
                         bursts.put(n.id(), 0);
                         flash("Открыто: " + n.title());
-                        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_BLOCK_CHIME, 1.4F));
                     } else {
-                        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 0.6F));
+                        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(ModSounds.UI_RAYS_DENIED.get(), 1.0F));
                     }
                     return true;
                 }

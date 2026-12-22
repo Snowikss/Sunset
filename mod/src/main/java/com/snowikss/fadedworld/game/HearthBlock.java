@@ -1,5 +1,8 @@
 package com.snowikss.fadedworld.game;
 
+import net.minecraft.sounds.SoundSource;
+import com.snowikss.fadedworld.registry.ModParticles;
+import com.snowikss.fadedworld.registry.ModSounds;
 import com.snowikss.fadedworld.data.PlayerRecord;
 import com.snowikss.fadedworld.data.WorldState;
 import net.minecraft.core.BlockPos;
@@ -42,6 +45,8 @@ public class HearthBlock extends Block {
 
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource r) {
+        if (r.nextInt(5) == 0) level.playLocalSound(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, ModSounds.BUILD_HEARTH.get(), SoundSource.BLOCKS, 0.9F, 0.9F + r.nextFloat() * 0.2F, false);
+        if (r.nextInt(2) == 0) level.addParticle(ModParticles.LIGHT_MOTE.get(), pos.getX() + r.nextDouble(), pos.getY() + 1.1, pos.getZ() + r.nextDouble(), 0, 0.03, 0);
         level.addParticle(ParticleTypes.FLAME, pos.getX() + 0.3 + r.nextDouble() * 0.4, pos.getY() + 1.0, pos.getZ() + 0.3 + r.nextDouble() * 0.4, 0, 0.02, 0);
         if (r.nextInt(3) == 0) level.addParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE, pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5, 0, 0.05, 0);
     }

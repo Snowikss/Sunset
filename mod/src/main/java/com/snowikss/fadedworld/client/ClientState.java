@@ -1,5 +1,6 @@
 package com.snowikss.fadedworld.client;
 
+import com.snowikss.fadedworld.client.fx.VoicePlayer;
 import com.snowikss.fadedworld.network.FadePacket;
 import com.snowikss.fadedworld.network.StatePacket;
 import com.snowikss.fadedworld.network.SubtitlePacket;
@@ -44,6 +45,7 @@ public final class ClientState {
     public static List<String> label = List.of();
 
     public static void onSubtitle(SubtitlePacket p) {
+        VoicePlayer.say(p.voice(), p.recording());
         SUBS.removeIf(s -> s.voice.equals(p.voice()));
         SUBS.add(new Sub(p.voice(), p.text(), Math.max(20, p.ticks()), RANDOM));
         JOURNAL.add(p.voice() + ": " + p.text());

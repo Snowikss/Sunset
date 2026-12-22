@@ -33,10 +33,10 @@
 
 ## Как играть
 
-Клиент: Minecraft 1.20.1 + Forge 47.4.0 (Prism Launcher или CurseForge), в папку `mods` кладётся `fadedworld-*.jar`.
+Клиент: файл `fadedworld-client.mrpack` открывается в Prism Launcher или Modrinth App.
 Сервер: архив `fadedworld-serverpack.zip`, внутри `README.txt`.
 
-Готовые файлы собирает GitHub Actions: вкладка **Actions → последний запуск → Artifacts** (`fadedworld-mod`, `fadedworld-serverpack`).
+Готовые файлы собирает GitHub Actions: вкладка **Actions → последний запуск → Artifacts** (`fadedworld-client`, `fadedworld-serverpack`, `fadedworld-mod`).
 
 ## Команды
 
@@ -94,3 +94,17 @@
 - `tools/gen_textures.py` — генератор временных текстур блоков и предметов; `tools/models/` — модели и текстуры Ядра и мобов; `tools/preview/run.sh` — рендеры моделей без игры (есть спойлеры); `tools/test_client.sh` — проверка клиента и снимки моделей в CI; `tools/test_server.sh` — проверка сервера в CI.
 
 Ядро и мобы получили настоящие модели, текстуры блоков и предметов пока временные. Озвучки пока нет: вместо голосов звучат тихие звуки-заглушки, текст идёт субтитрами.
+
+## Звук, свет и клиентский пакет
+
+- **Клиентский пакет:** `fadedworld-client.mrpack` (Actions → Artifacts → `fadedworld-client`). Открой его в Prism Launcher или Modrinth App, остальные моды скачаются сами.
+- **Шейдеры** включены сразу, лёгкие (MakeUp Ultra Fast). Клавиша **F8** включает и выключает, **O** открывает выбор. Complementary Reimagined ставится по желанию, она красивее и тяжелее.
+- **Слабый компьютер:** выключи шейдеры, а в `config/fadedworld-client.toml` уменьши `particleAmount` или отключи `worldParticles`, `sky`, `glow`, `screenShake`.
+- **Голосовой чат:** V — меню, Caps Lock — говорить. Серверу нужен открытый порт 24454 UDP.
+- **Музыка и звуки** написаны для этой сборки и создаются кодом из `tools/audio` (`python3 tools/audio/gen_audio.py`). Чужих записей нет.
+- **Голоса** придуманы по описанию и записаны моделью Qwen3-TTS (Apache-2.0), настоящих людей не копируют. Новые реплики озвучивает задача "Voice lines" в Actions, затем `tools/audio/voice_import.py`. Громкость: ползунок «Голос/речь».
+
+### Чужие моды в пакете
+
+Файлы не лежат в репозитории: список, версии, лицензии и контрольные суммы в `modpack/lock.json`, лаунчер и `install.sh` скачивают их с Modrinth.
+Скорость: Embeddium, ModernFix, FerriteCore, Entity Culling, ImmediatelyFast. Вид: Oculus, MakeUp Ultra Fast (XavierFST), Complementary Reimagined (EminGT), RyoamicLights, Falling Leaves, Particle Rain, Visuality, AmbientSounds, Not Enough Animations, Fresh Animations (FreshLX) с Entity Model/Texture Features. Вместе: Jade, Lootr, Simple Voice Chat.

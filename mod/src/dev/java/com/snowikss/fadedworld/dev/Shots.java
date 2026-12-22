@@ -1,12 +1,15 @@
 package com.snowikss.fadedworld.dev;
 
 import com.snowikss.fadedworld.FadedWorld;
+import com.snowikss.fadedworld.client.ClientState;
 import com.snowikss.fadedworld.client.FadedTitleScreen;
+import com.snowikss.fadedworld.client.fx.ScreenFx;
 import com.snowikss.fadedworld.entity.EmberWisp;
 import com.snowikss.fadedworld.entity.WeeperEntity;
 import com.snowikss.fadedworld.game.Companions;
 import com.snowikss.fadedworld.game.CoreBlock;
 import com.snowikss.fadedworld.game.MachineBlock;
+import com.snowikss.fadedworld.network.FxPacket;
 import com.snowikss.fadedworld.registry.ModBlocks;
 import com.snowikss.fadedworld.registry.ModEntities;
 import com.snowikss.fadedworld.registry.ModItems;
@@ -98,6 +101,8 @@ public final class Shots {
     private record Shot(String name, int delay, Action action) {}
 
     private static final List<Shot> SHOTS = new ArrayList<>();
+    /** Runs every client tick: keeps the client believing what the current picture needs. */
+    private static Runnable hold = () -> { };
     private static final boolean ON = Boolean.getBoolean("fadedworld.shots");
     private static BlockPos core;
     private static boolean opened;
@@ -236,6 +241,28 @@ public final class Shots {
         }));
         SHOTS.add(new Shot("ui_pause", 30, (l, p, c) -> Minecraft.getInstance().execute(() ->
                 Minecraft.getInstance().setScreen(new net.minecraft.client.gui.screens.PauseScreen(true)))));
+        SHOTS.add(new Shot("fx_ignition", 80, (l, p, c) -> {
+            l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(20)).forEach(Mob::discard);
+            l.setBlock(c, ModBlocks.CORE.get().defaultBlockState().setValue(CoreBlock.GLOW, 3), 3);
+            for (int x = -5; x <= 5; x++) for (int y = 0; y < 3; y++) l.removeBlock(c.offset(x, y, 2), false);
+            Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true);
+            l.setDayTime(18000);
+            p.connection.teleport(c.getX() + 2.5, c.getY() + 0.3, c.getZ() + 18.0, 176, -22);
+            hold = () -> world(c, 60, true);
+        }));
+        SHOTS.add(new Shot("fx_wave", 24, (l, p, c) -> {
+            p.connection.teleport(c.getX() + 2.5, c.getY() + 5, c.getZ() + 18.0, 176, 8);
+            Minecraft.getInstance().execute(() -> ScreenFx.onFx(new FxPacket(FxPacket.Kind.LIGHT_WAVE, c, 40)));
+        }));
+        SHOTS.add(new Shot("fx_aurora", 140, (l, p, c) -> {
+            p.connection.teleport(c.getX() + 0.5, c.getY() + 0.5, c.getZ() + 9.0, 225, -26);
+            hold = () -> world(c, 90, false);
+        }));
+        SHOTS.add(new Shot("fx_dark", 200, (l, p, c) -> {
+            l.setDayTime(6000);
+            p.connection.teleport(c.getX() + 6, c.getY() + 0.5, c.getZ() + 8.5, 145, -6);
+            hold = () -> world(c.offset(60, 0, 60), 20, false);
+        }));
         // Last, because it moves the edge of the light far away: a small village by day, as a Keeper would see it.
         SHOTS.add(new Shot("village", 120, (l, p, c) -> {
             mob(l, p, c, ModEntities.WARMLING.get()).discard();
@@ -285,6 +312,14 @@ public final class Shots {
         SHOTS.add(new Shot("film_scold", 80, (l, p, c) -> scold(l, p, c, false, 1)));
         SHOTS.add(new Shot("film_scold_own", 80, (l, p, c) -> scold(l, p, c, true, 1)));
         SHOTS.add(new Shot("film_pet_own", 80, (l, p, c) -> scold(l, p, c, true, 0)));
+    }
+
+    private static void world(BlockPos at, float radius, boolean igniting) {
+        ClientState.hasCore = true;
+        ClientState.core = at;
+        ClientState.stage = 4;
+        ClientState.radius = ClientState.shownRadius = radius;
+        ClientState.igniting = igniting;
     }
 
     private static void fightScene(ServerLevel l, ServerPlayer p, BlockPos c, boolean glow) {
@@ -368,6 +403,7 @@ public final class Shots {
         }
         var server = mc.getSingleplayerServer();
         if (mc.level == null || mc.player == null || server == null) return;
+        hold.run();
         if (index >= 0 && film(SHOTS.get(index).name) && frame > 0) {
             com.snowikss.fadedworld.client.Gestures.frozen = frame * 2;
             for (var e2 : mc.level.entitiesForRendering()) if (e2 instanceof com.snowikss.fadedworld.entity.Warmling) e2.tickCount = 200 + frame * 2;

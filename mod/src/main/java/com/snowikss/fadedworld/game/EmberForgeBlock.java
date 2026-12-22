@@ -1,5 +1,8 @@
 package com.snowikss.fadedworld.game;
 
+import com.snowikss.fadedworld.registry.ModParticles;
+import com.snowikss.fadedworld.network.FxPacket;
+import com.snowikss.fadedworld.registry.ModSounds;
 import com.snowikss.fadedworld.data.WorldState;
 import com.snowikss.fadedworld.registry.ModItems;
 import net.minecraft.ChatFormatting;
@@ -69,13 +72,14 @@ public class EmberForgeBlock extends Block {
             }
             load[3]++;
             state.setDirty();
-            level.playSound(null, pos, SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 1.0F, 0.6F + load[3] * 0.1F);
+            level.playSound(null, pos, ModSounds.BUILD_FORGE_STRIKE.get(), SoundSource.BLOCKS, 1.0F, 0.85F + load[3] * 0.06F);
             sl.sendParticles(ParticleTypes.LAVA, pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5, 6, 0.2, 0.1, 0.2, 0.0);
             if (load[3] >= STRIKES) {
                 state.forgeLoads.remove(pos.asLong());
                 Block.popResource(level, pos.above(), new ItemStack(ModItems.CORE_KEY.get()));
-                level.playSound(null, pos, SoundEvents.END_PORTAL_FRAME_FILL, SoundSource.BLOCKS, 1.5F, 1.0F);
-                sl.sendParticles(ParticleTypes.END_ROD, pos.getX() + 0.5, pos.getY() + 1.2, pos.getZ() + 0.5, 40, 0.3, 0.4, 0.3, 0.05);
+                level.playSound(null, pos, ModSounds.BUILD_FORGE_DONE.get(), SoundSource.BLOCKS, 1.2F, 0.9F);
+                Ambience.fx(sl, FxPacket.Kind.LIGHT_RING, pos, 5, 32);
+                sl.sendParticles(ModParticles.LIGHT_MOTE.get(), pos.getX() + 0.5, pos.getY() + 1.2, pos.getZ() + 0.5, 40, 0.3, 0.4, 0.3, 0.05);
                 sp.displayClientMessage(Component.literal("Ключ Ядра выкован.").withStyle(ChatFormatting.LIGHT_PURPLE), true);
                 state.addJournal(sp.getGameProfile().getName() + " выковал Ключ Ядра.");
             } else {
@@ -109,8 +113,8 @@ public class EmberForgeBlock extends Block {
         take(p, ModItems.LIGHT_SHARD.get(), light);
         take(p, ModItems.DARK_SHARD.get(), dark);
         Relics.setLevel(relic, lvl + 1);
-        level.playSound(null, pos, SoundEvents.SMITHING_TABLE_USE, SoundSource.BLOCKS, 1.0F, 0.9F);
-        level.sendParticles(ParticleTypes.END_ROD, pos.getX() + 0.5, pos.getY() + 1.2, pos.getZ() + 0.5, 20, 0.2, 0.3, 0.2, 0.03);
+        level.playSound(null, pos, ModSounds.BUILD_FORGE_DONE.get(), SoundSource.BLOCKS, 1.0F, 1.1F);
+        level.sendParticles(ModParticles.LIGHT_MOTE.get(), pos.getX() + 0.5, pos.getY() + 1.2, pos.getZ() + 0.5, 20, 0.2, 0.3, 0.2, 0.03);
         p.displayClientMessage(Component.literal("Реликвия стала сильнее: уровень " + (lvl + 1) + ".").withStyle(ChatFormatting.GOLD), true);
     }
 

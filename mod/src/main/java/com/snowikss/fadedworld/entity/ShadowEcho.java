@@ -1,6 +1,6 @@
 package com.snowikss.fadedworld.entity;
 
-import net.minecraft.core.particles.ParticleTypes;
+import com.snowikss.fadedworld.registry.ModParticles;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -30,7 +30,7 @@ public class ShadowEcho extends PathfinderMob {
     public void tick() {
         super.tick();
         if (level().isClientSide && random.nextInt(5) == 0) {
-            level().addParticle(ParticleTypes.SMOKE, getRandomX(0.4), getY() + random.nextDouble() * 1.8, getRandomZ(0.4), 0, 0.01, 0);
+            level().addParticle(ModParticles.DARK_WISP.get(), getRandomX(0.4), getY() + random.nextDouble() * 1.8, getRandomZ(0.4), 0, 0.01, 0);
         }
     }
 

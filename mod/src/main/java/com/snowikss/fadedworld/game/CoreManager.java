@@ -1,5 +1,7 @@
 package com.snowikss.fadedworld.game;
 
+import com.snowikss.fadedworld.network.FxPacket;
+import com.snowikss.fadedworld.registry.ModParticles;
 import com.snowikss.fadedworld.Config;
 import com.snowikss.fadedworld.FadedWorld;
 import com.snowikss.fadedworld.data.Phase;
@@ -26,7 +28,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
@@ -177,6 +178,7 @@ public final class CoreManager {
         }
         state.setDirty();
         Net.toAll(new StatePacket(true, state.corePos, (float) state.radius, (float) safeRadius(state, state.radius), state.phase == Phase.IGNITING, state.stage, label(server, state)));
+        Ambience.everySecond(server, state);
         // Nobody online: the world holds its breath (no day/night, no events). Ignition and Darkness growth go on.
         if (state.phase.ordinal() >= Phase.FIRST_EVENING.ordinal()) {
             boolean anyone = !server.getPlayerList().getPlayers().isEmpty();
@@ -246,6 +248,7 @@ public final class CoreManager {
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             state.player(p.getUUID()).heardIntro = true;
         }
+        Ambience.everySecond(server, state);
         state.setDirty();
     }
 
@@ -292,15 +295,16 @@ public final class CoreManager {
             }
             case "core_wake" -> {
                 setGlow(level, state, 1);
-                level.playSound(null, state.corePos, ModSounds.CORE_IGNITE.get(), SoundSource.BLOCKS, 1.5F, 0.7F);
+                level.playSound(null, state.corePos, ModSounds.CORE_IGNITE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
+                Ambience.fx(level, FxPacket.Kind.LIGHT_WAVE, state.corePos, 16, 0);
                 level.sendParticles(ParticleTypes.FLAME, state.corePos.getX() + 0.5, state.corePos.getY() + 0.7, state.corePos.getZ() + 0.5, 40, 0.4, 0.4, 0.4, 0.02);
             }
             case "core_flicker" -> {
                 level.playSound(null, state.corePos, ModSounds.CORE_HUM.get(), SoundSource.BLOCKS, 1.0F, 0.8F);
                 level.sendParticles(ParticleTypes.SMALL_FLAME, state.corePos.getX() + 0.5, state.corePos.getY() + 0.7, state.corePos.getZ() + 0.5, 12, 0.3, 0.3, 0.3, 0.01);
             }
-            case "wind" -> playAll(server, SoundEvents.ELYTRA_FLYING, 0.35F, 0.5F);
-            case "heartbeat" -> playAll(server, SoundEvents.WARDEN_HEARTBEAT, 0.8F, 0.7F);
+            case "wind" -> playAll(server, ModSounds.AMBIENT_WIND.get(), 0.6F, 0.9F);
+            case "heartbeat" -> playAll(server, ModSounds.PLAYER_HEARTBEAT.get(), 0.8F, 0.85F);
             default -> FadedWorld.LOGGER.warn("Unknown scene event {}", event);
         }
     }
@@ -400,6 +404,7 @@ public final class CoreManager {
         state.phase = Phase.GATHERING;
         state.phaseTicks = 0;
         state.setDirty();
+        Net.toAll(new FadePacket(0.0F, 20));     // the scene may have been skipped while the screen was dark
         sayAll(server, "morning", Map.of());
         Scheduler.later(140, () -> assignAllTasks(server, state));
     }
@@ -601,7 +606,7 @@ public final class CoreManager {
             double pts = special * n;
             stack.shrink(n);
             addPoints(server, state, r, pts, false);
-            feedback(p, state, "+" + fmt(pts) + " искр (особый ресурс)");
+            feedback(p, state, "+" + fmt(pts) + " искр (особый ресурс)", ModSounds.CORE_SPECIAL.get());
             Voices.say(server, Lines.INSTANCE.pick("contribute.special"), List.of(p), Map.of("name", r.name));
             afterChange(server, state);
             return;
@@ -615,6 +620,7 @@ public final class CoreManager {
             addPoints(server, state, r, n * valueOf(r.taskKey), false);
             if (r.taskComplete()) {
                 r.tasksDone++;
+                p.serverLevel().playSound(null, state.corePos, ModSounds.CORE_SPECIAL.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
                 Rays.give(server, r, Rays.RAYS_PER_TASK, "задание выполнено");
                 Companions.onTaskDone(p, r);
                 Voices.say(server, Lines.INSTANCE.pick("task.done"), List.of(p), Map.of("name", r.name));
@@ -634,7 +640,7 @@ public final class CoreManager {
                 double mult = Rays.has(r, "k4") ? Math.min(1.2, Config.COVER_MULTIPLIER.get()) : Config.COVER_MULTIPLIER.get();
                 int units = Math.min(o.taskRemaining(), (int) Math.floor(stack.getCount() / mult));
                 if (units <= 0) {
-                    feedback(p, state, "Чтобы покрыть задание " + o.name + ", нужно минимум " + (int) Math.ceil(mult) + " шт.");
+                    refuse(p, state, "Чтобы покрыть задание " + o.name + ", нужно минимум " + (int) Math.ceil(mult) + " шт.");
                     return;
                 }
                 int used = (int) Math.ceil(units * mult);
@@ -652,16 +658,16 @@ public final class CoreManager {
         // Free contribution with Core hunger and the personal cap.
         TaskPool.Entry e = TaskPool.find(stack);
         if (e == null) {
-            feedback(p, state, "Ядро не принимает это.");
+            refuse(p, state, "Ядро не принимает это.");
             return;
         }
         if (state.stagePoints >= cost) {
-            feedback(p, state, "Ядру хватает. Ему нужны ваши личные задания.");
+            refuse(p, state, "Ядру хватает. Ему нужны ваши личные задания.");
             return;
         }
         double room = Math.min(personalCap(server, state) - r.stageContributed, cost - state.stagePoints);
         if (room <= 0.01) {
-            feedback(p, state, "Ядро не берёт больше от тебя одного. Пусть поможет напарник.");
+            refuse(p, state, "Ядро не берёт больше от тебя одного. Пусть поможет напарник.");
             Voices.say(server, Lines.INSTANCE.pick("contribute.cap"), List.of(p), Map.of("name", r.name));
             return;
         }
@@ -691,8 +697,16 @@ public final class CoreManager {
     }
 
     private static void feedback(ServerPlayer p, WorldState state, String text) {
+        feedback(p, state, text, ModSounds.CORE_FEED.get());
+    }
+
+    private static void refuse(ServerPlayer p, WorldState state, String text) {
+        feedback(p, state, text, ModSounds.CORE_HUM.get());
+    }
+
+    private static void feedback(ServerPlayer p, WorldState state, String text, net.minecraft.sounds.SoundEvent sound) {
         p.displayClientMessage(Component.literal(text).withStyle(ChatFormatting.GOLD), true);
-        p.serverLevel().playSound(null, state.corePos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.8F, 0.8F + RANDOM.nextFloat() * 0.3F);
+        p.serverLevel().playSound(null, state.corePos, sound, SoundSource.BLOCKS, 0.8F, 0.95F + RANDOM.nextFloat() * 0.1F);
     }
 
     private static boolean readyAnnounced;
@@ -700,6 +714,7 @@ public final class CoreManager {
     private static void afterChange(MinecraftServer server, WorldState state) {
         ServerLevel level = server.overworld();
         level.sendParticles(ParticleTypes.FLAME, state.corePos.getX() + 0.5, state.corePos.getY() + 0.8, state.corePos.getZ() + 0.5, 8, 0.2, 0.2, 0.2, 0.02);
+        level.sendParticles(ModParticles.LIGHT_MOTE.get(), state.corePos.getX() + 0.5, state.corePos.getY() + 0.9, state.corePos.getZ() + 0.5, 16, 0.35, 0.3, 0.35, 0.04);
         if (ignitionReady(server, state)) {
             if (!readyAnnounced) {
                 readyAnnounced = true;
@@ -744,13 +759,14 @@ public final class CoreManager {
     private static void seal(ServerPlayer p, WorldState state, PlayerRecord r) {
         MinecraftServer server = p.server;
         if (r.sealed) {
-            feedback(p, state, "Твоя печать уже стоит. Печати: " + sealCount(server, state) + "/" + sealsRequired(server, state));
+            refuse(p, state, "Твоя печать уже стоит. Печати: " + sealCount(server, state) + "/" + sealsRequired(server, state));
             return;
         }
         r.sealed = true;
         if (state.firstSealMillis == 0) state.firstSealMillis = System.currentTimeMillis();
         state.setDirty();
-        p.serverLevel().playSound(null, state.corePos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1.0F, 1.4F);
+        p.serverLevel().playSound(null, state.corePos, ModSounds.CORE_SEAL.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
+        Ambience.fx(p.serverLevel(), FxPacket.Kind.LIGHT_RING, state.corePos, 7, 64);
         int have = sealCount(server, state), need = sealsRequired(server, state);
         for (ServerPlayer o : server.getPlayerList().getPlayers()) {
             o.sendSystemMessage(Component.literal(r.name + " ставит печать на Ядро. Печати: " + have + "/" + need).withStyle(ChatFormatting.GOLD));
@@ -785,7 +801,8 @@ public final class CoreManager {
         waveTimer = 0;
         state.setDirty();
         ServerLevel level = server.overworld();
-        level.playSound(null, state.corePos, ModSounds.CORE_IGNITE.get(), SoundSource.BLOCKS, 2.0F, 0.8F);
+        level.playSound(null, state.corePos, ModSounds.CORE_IGNITE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
+        Ambience.fx(level, FxPacket.Kind.LIGHT_WAVE, state.corePos, 14, 0);
         sayAll(server, "ignite.start", Map.of());
         if (Config.DISCORD_IGNITION.get()) Discord.send("✨ Разжигание началось. Осталось " + time(state.ignitionTotalTicks / 20) + ".");
     }
@@ -852,7 +869,8 @@ public final class CoreManager {
             level.sendParticles(ParticleTypes.LARGE_SMOKE, m.getX(), m.getY() + 1, m.getZ(), 20, 0.3, 0.8, 0.3, 0.02);
             m.discard();
         }
-        level.playSound(null, c, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 2.0F, 0.6F);
+        Ambience.all(server, ModSounds.CORE_IGNITE_DONE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
+        Ambience.fx(level, FxPacket.Kind.LIGHT_WAVE, c, (float) state.targetRadius + 12, 0);
         DarknessGrowth.onIgnition(state);
         boolean last = state.stage >= radii.size() - 1;
         state.phase = last ? Phase.CHAPTER_DONE : Phase.GATHERING;

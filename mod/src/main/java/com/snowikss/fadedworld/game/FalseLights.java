@@ -1,5 +1,6 @@
 package com.snowikss.fadedworld.game;
 
+import com.snowikss.fadedworld.registry.ModParticles;
 import com.snowikss.fadedworld.data.WorldState;
 import com.snowikss.fadedworld.registry.ModEntities;
 import com.snowikss.fadedworld.registry.ModSounds;
@@ -80,7 +81,7 @@ public final class FalseLights {
             for (ServerPlayer p : level.players()) if (p.distanceToSqr(l.pos) < 5 * 5) near = p;
             if (near != null) {
                 level.playSound(null, BlockPos.containing(l.pos), ModSounds.WHISPER.get(), SoundSource.HOSTILE, 1.0F, 0.7F);
-                level.sendParticles(ParticleTypes.LARGE_SMOKE, l.pos.x, l.pos.y, l.pos.z, 20, 0.2, 0.3, 0.2, 0.02);
+                level.sendParticles(ModParticles.DARK_WISP.get(), l.pos.x, l.pos.y, l.pos.z, 20, 0.2, 0.3, 0.2, 0.02);
                 Vec3 behind = near.position().subtract(near.getLookAngle().multiply(1, 0, 1).normalize().scale(3));
                 NightEvents.spawnAtPos(level, state, ModEntities.WHISPERER.get(), (int) Math.floor(behind.x), (int) Math.floor(behind.z));
                 it.remove();
