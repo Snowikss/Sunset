@@ -68,19 +68,22 @@ public final class Shots {
         w.setMood(gesture == 1 ? com.snowikss.fadedworld.entity.Warmling.SORRY : com.snowikss.fadedworld.entity.Warmling.PURR, 100000);
         if (gesture == 1) w.setSpeech(first ? "Прости... Она так пахла... Больше не буду..." : "Поймали... Я только подержать.", 100000);
         w.moveTo(g.getX() + 0.5, g.getY(), g.getZ() + 14.2, 0, 0);
-        w.setYBodyRot(first ? 0 : -90);
-        w.setYHeadRot(first ? 0 : -90);
-        if (!first) w.moveTo(g.getX() - 0.3, g.getY(), g.getZ() + 14.5, -90, 0);
+        w.setYBodyRot(first ? 0 : -58);
+        w.setYHeadRot(first ? 0 : -58);
+        if (!first) w.moveTo(g.getX() - 0.3, g.getY(), g.getZ() + 14.5, -58, 0);
         l.addFreshEntity(w);
         if (first) {
             p.setGameMode(GameType.CREATIVE);
             p.getInventory().clearContent();
-            p.connection.teleport(g.getX() + 0.5, g.getY(), g.getZ() + 16.3, 180, 28);
+            p.connection.teleport(g.getX() + 0.5, g.getY(), g.getZ() + 16.4, 180, 20);
         } else p.connection.teleport(g.getX() + 0.6, g.getY() - 0.5, g.getZ() + 18.6, 180, 5);
         Minecraft mc = Minecraft.getInstance();
         mc.execute(() -> {
             mc.getWindow().setWindowed(854, 480);
             mc.options.hideGui = !first;
+            com.snowikss.fadedworld.client.Gestures.reset();
+            com.snowikss.fadedworld.client.FightOverlay.reset();
+            mc.level.removeEntity(-77, net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
             com.snowikss.fadedworld.client.Gestures.frozen = 0;
             if (first) com.snowikss.fadedworld.client.Gestures.start(mc.player.getId(), gesture);
             else {

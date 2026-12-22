@@ -38,7 +38,7 @@ public class GestureModel<T extends LivingEntity> extends PlayerModel<T> {
         finger.visible = kind == GesturePacket.SCOLD;
         if (kind == GesturePacket.SCOLD) {
             float wag = wag(time);
-            rightArm.xRot = Mth.lerp(k, rightArm.xRot, -2.0F + wag * 0.1F);
+            rightArm.xRot = Mth.lerp(k, rightArm.xRot, -1.9F + wag * 0.26F);
             rightArm.yRot = Mth.lerp(k, rightArm.yRot, -0.25F);
             rightArm.zRot = Mth.lerp(k, rightArm.zRot, wag * 0.32F);
             leftArm.xRot = Mth.lerp(k, leftArm.xRot, 0.35F);        // the other hand on the hip

@@ -54,6 +54,10 @@ public final class Gestures {
         ACTIVE.put(player, new Gesture(kind));
     }
 
+    public static void reset() {
+        ACTIVE.clear();
+    }
+
     private static float time(Gesture g, float partial) {
         return frozen >= 0 ? frozen : g.age + partial;
     }
@@ -120,13 +124,12 @@ public final class Gestures {
         pose.pushPose();
         if (g.kind == GesturePacket.SCOLD) {
             // a raised finger, wagging from the wrist
-            pose.translate(0.42, -1.55 + 0.62 * k, -1.0);
+            pose.translate(0.5, -1.6 + 0.78 * k, -0.95);
             pose.mulPose(Axis.XP.rotationDegrees(-14));
-            pose.mulPose(Axis.ZP.rotationDegrees(8 + GestureModel.wag(t) * 15));
-            pose.mulPose(Axis.ZP.rotationDegrees(180));
+            pose.mulPose(Axis.ZP.rotationDegrees(10 + GestureModel.wag(t) * 15));
         } else {
             // an open hand going to and fro over a warm head
-            pose.translate(0.5, -0.95 + 0.42 * k + Math.abs(GestureModel.stroke(t)) * 0.03, -0.35);
+            pose.translate(0.44, -0.95 + 0.58 * k + Math.abs(GestureModel.stroke(t)) * 0.03, -0.42);
             pose.mulPose(Axis.YP.rotationDegrees(16 + GestureModel.stroke(t) * 11));
             pose.mulPose(Axis.XP.rotationDegrees(-98 + Mth.cos(t * 0.42F) * 5));
             pose.translate(0, GestureModel.stroke(t) * 0.05, 0);

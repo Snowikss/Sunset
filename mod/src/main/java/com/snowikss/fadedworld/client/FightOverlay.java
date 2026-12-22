@@ -211,6 +211,10 @@ public class FightOverlay implements IGuiOverlay {
     }
 
     /** For the in-game screenshot only. */
+    public static void reset() {
+        VIEWS.clear();
+    }
+
     public static void demo(String title, int left, int total, boolean glow, int justFell) {
         VIEWS.clear();
         onPacket(new FightPacket(List.of(new FightPacket.Entry("demo", title, left + justFell, total, false))));

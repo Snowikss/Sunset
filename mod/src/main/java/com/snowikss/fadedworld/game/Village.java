@@ -94,6 +94,7 @@ public final class Village {
     private record Piece(BlockPos at, char what, Direction front) {}
 
     private static int wait;
+    private static Warmling builder;
     private static boolean hammering;
 
     // ------------------------------------------------------------------ state
@@ -508,7 +509,8 @@ public final class Village {
             return;
         }
         Piece piece = all.get(next);
-        Warmling w = Settlers.worker(next, piece.at);
+        // Who hammered, also puts it there.
+        Warmling w = hammering && builder != null && !builder.isRemoved() && !builder.isArmed() ? builder : Settlers.worker(next, piece.at);
         if (w == null) return;
         if (w.distanceToSqr(Vec3.atCenterOf(piece.at)) > 5 * 5 && wait > -6) {
             Settlers.sendTo(w, Vec3.atBottomCenterOf(at), piece.at);
@@ -517,6 +519,7 @@ public final class Village {
         if (!hammering) {
             // First the hammer, then the thing.
             hammering = true;
+            builder = w;
             wait = 3;
             w.getNavigation().stop();
             w.errand = 4;
