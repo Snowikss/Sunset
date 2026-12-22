@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 # CI check of the finished pack: installs the server and the client packs exactly as a player would, joins, photographs the screen
-# with shaders on and off. The pictures go to the log as text: grep SHOT and decode base64.
+# with shaders on and off. With the argument fadedworld-client-replay it checks the replay mod instead: a visit is recorded and opened again. The pictures go to the log as text: grep SHOT and decode base64.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 ROOT=$PWD
+CLIENT=${1:-fadedworld-client}
 rm -rf dist/play && mkdir -p dist/play/server dist/play/game dist/play/mc
 cd dist/play
 
 # ---- the client pack, unpacked by the rules of the .mrpack format
-python3 - "$ROOT/dist/fadedworld-client.mrpack" game <<'PY' || exit 1
+python3 - "$ROOT/dist/$CLIENT.mrpack" game <<'PY' || exit 1
 import hashlib, json, sys, urllib.request, zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -82,6 +83,34 @@ free() { send "execute as Keeper at @s anchored eyes positioned ^ ^ ^ if block ~
   grep -q "EYES FREE $1" server/server.out && echo "eyes free: $1" || { echo "=== the player's head is inside a block: $1"; FAIL=1; }; }
 # The camera stands on the ground beside the Core and looks at it.
 stand() { send "execute in minecraft:overworld positioned $((X + $1)) 0 $((Z + $2)) positioned over motion_blocking_no_leaves run tp Keeper ~ ~$3 ~ facing $X $((Y + 4)) $Z" "$4"; }
+# Starts the client without a server and waits for the main menu.
+menu() {
+  : > game/client.out
+  portablemc --main-dir mc --work-dir game start forge:1.20.1-47.4.0 --jvm "$JAVA_HOME/bin/java" --jvm-args=-Xmx4G \
+    -u Keeper --resolution 854x480 > game/client.out 2>&1 &
+  wait_for 'Sound engine started' game/client.out 300 && sleep 25
+}
+click() { xdotool mousemove "$1" "$2"; sleep 1; xdotool click ${3:+--repeat "$3" --delay 120} 1; sleep 3; }
+# The visit was recorded by itself; now it has to be saved, listed in the menu and played back.
+replay_check() {
+  send "kick Keeper" 25
+  shot replay_saved
+  ls -l game/replay_recordings; cat game/config/replaymod.json
+  ls game/replay_recordings/*.mcpr > /dev/null 2>&1 || { echo "=== the visit was not recorded"; FAIL=1; }
+  "$JAVA_HOME/bin/javap" -cp game/mods/replaymod-*.jar com.replaymod.replay.gui.screen.GuiReplayViewer com.replaymod.replay.ReplayModReplay | grep -E "public.*(GuiReplayViewer\(|instance)"
+  leave
+  menu || { echo "=== no main menu"; FAIL=1; }
+  shot replay_menu
+  click 337 338
+  shot replay_list
+  click 400 90 2
+  sleep 40
+  shot replay_playing
+  sleep 15
+  shot replay_playing_later
+  grep -iE "replay" game/client.out | tail -40
+  leave
+}
 leave() { pkill -f 'username Keeper'; sleep 8; }
 FAIL=0
 if join; then
@@ -104,6 +133,11 @@ if join; then
   stand 1 12 0.1 25
   free day
   shot shaders_day
+  if [ "$CLIENT" = fadedworld-client-replay ]; then
+    stand 12 1 6 10
+    memory 'with the recording on'
+    replay_check
+  else
   send "time set 18000" 15
   shot shaders_night
   send "core admin finish" 3
@@ -130,6 +164,7 @@ if join; then
     leave
   else
     echo "=== the client did not join with shaders off"; tail -60 game/client.out; shot failed; FAIL=1
+  fi
   fi
 else
   echo "=== the client did not join"; tail -150 game/client.out; shot failed; FAIL=1

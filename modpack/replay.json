@@ -1,0 +1,10 @@
+{
+  "project": "Recordium (unofficial Forge port of the Replay Mod)",
+  "page": "https://www.curseforge.com/minecraft/mc-mods/recordium",
+  "source": "https://github.com/Tfarcenim/ReplayModForge-1201",
+  "license": "GPL-3.0",
+  "file": "replaymod-1.20.1-1-shadow.jar",
+  "url": "https://edge.forgecdn.net/files/5338/821/replaymod-1.20.1-1-shadow.jar",
+  "size": 10635243,
+  "sha512": "ec416fef77fb05bd7686522b698935bde69c4ad06905015d753434b752b5e4dd0a31e497912d570cd93803f9dd8bf760f386fb136989a0ab36f1d003985a4370"
+}

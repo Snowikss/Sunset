@@ -1,5 +1,6 @@
 package com.snowikss.fadedworld.client;
 
+import com.mojang.logging.LogUtils;
 import com.snowikss.fadedworld.FadedWorld;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -12,6 +13,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
+import net.minecraftforge.fml.ModList;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -51,7 +53,10 @@ public class FadedTitleScreen extends Screen {
                 b -> minecraft.setScreen(new SelectWorldScreen(this))));
         addRenderableWidget(new UiTheme.FadedButton(x, y + (bh + gap), bw, bh, Component.literal("Сетевая игра"),
                 b -> minecraft.setScreen(new JoinMultiplayerScreen(this))));
-        addRenderableWidget(new UiTheme.FadedButton(x, y + 2 * (bh + gap), bw, bh, Component.literal("Моды"),
+        // The replay mod adds its button to the vanilla menu only, so ours has its own one.
+        boolean replays = ModList.get().isLoaded("replaymod");
+        if (replays) addRenderableWidget(new UiTheme.FadedButton(x, y + 2 * (bh + gap), bw / 2 - 2, bh, Component.literal("Повторы"), b -> openReplays()));
+        addRenderableWidget(new UiTheme.FadedButton(replays ? x + bw / 2 + 2 : x, y + 2 * (bh + gap), replays ? bw / 2 - 2 : bw, bh, Component.literal("Моды"),
                 b -> minecraft.setScreen(new net.minecraftforge.client.gui.ModListScreen(this))));
         addRenderableWidget(new UiTheme.FadedButton(x, y + 3 * (bh + gap), bw / 2 - 2, bh, Component.literal("Настройки"),
                 b -> minecraft.setScreen(new OptionsScreen(this, minecraft.options))));
@@ -67,6 +72,18 @@ public class FadedTitleScreen extends Screen {
         }
         stars = new int[90][];
         for (int i = 0; i < stars.length; i++) stars[i] = new int[]{r.nextInt(Math.max(1, width)), r.nextInt(Math.max(1, (int) (height * 0.7))), r.nextInt(1000)};
+    }
+
+    /** Opens the list of replays. By reflection: the replay mod is only in the pack for filming. */
+    private static void openReplays() {
+        try {
+            Class<?> mod = Class.forName("com.replaymod.replay.ReplayModReplay");
+            Class<?> viewer = Class.forName("com.replaymod.replay.gui.screen.GuiReplayViewer");
+            Object screen = viewer.getConstructor(mod).newInstance(mod.getField("instance").get(null));
+            viewer.getMethod("display").invoke(screen);
+        } catch (ReflectiveOperationException e) {
+            LogUtils.getLogger().error("Could not open the list of replays", e);
+        }
     }
 
     @Override

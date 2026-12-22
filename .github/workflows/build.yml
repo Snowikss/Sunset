@@ -34,6 +34,15 @@ jobs:
       - name: Assemble the server pack and the client pack
         run: bash serverpack/make_pack.sh && python3 tools/make_mrpack.py
 
+      - name: Keep the replay mod between runs
+        uses: actions/cache@v4
+        with:
+          path: cache
+          key: replay-${{ hashFiles('modpack/replay.json') }}
+
+      - name: Assemble the client pack with replays
+        run: python3 tools/make_mrpack.py --replay
+
       - name: Start a dedicated server and play the chapter through console commands
         run: bash tools/test_server.sh
 
@@ -59,6 +68,14 @@ jobs:
         with:
           name: fadedworld-client
           path: dist/fadedworld-client.mrpack
+          if-no-files-found: ignore
+
+      - name: Upload the client pack with replays
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fadedworld-client-replay
+          path: dist/fadedworld-client-replay.mrpack
           if-no-files-found: ignore
 
       - name: Upload the test server log
@@ -90,6 +107,10 @@ jobs:
 
   pack:
     needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        client: [ fadedworld-client, fadedworld-client-replay ]
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -102,7 +123,7 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with:
-          name: fadedworld-client
+          name: ${{ matrix.client }}
           path: dist
 
       - uses: actions/download-artifact@v4
@@ -116,4 +137,4 @@ jobs:
           pip install -q portablemc==4.4.1
 
       - name: Play the whole pack on a real server
-        run: bash tools/test_pack.sh
+        run: bash tools/test_pack.sh ${{ matrix.client }}
