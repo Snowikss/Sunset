@@ -14,13 +14,14 @@ W, H, FPS, END = 1920, 1080, 30, 93.0
 BAR = 104
 SOUNDS = pathlib.Path(__file__).parent.parent / 'mod/src/main/resources/assets/fadedworld/sounds'
 
-NIGHT, DAY, DEEP = 'eq=gamma=1.35:contrast=1.05:saturation=1.1', 'eq=contrast=1.06:saturation=1.12', 'eq=gamma=1.6:contrast=1.08'
+NIGHT, DAY, DEEP = 'eq=gamma=1.35:contrast=1.05:saturation=1.1', 'eq=contrast=1.06:saturation=1.12', 'eq=gamma=1.45:contrast=1.12'
+DOWN = f',pad={W}:{H + 90}:0:90,crop={W}:{H}:0:0'      # the upper black bar must not cut the heads
 # take, start in the trailer, start in the take, grade. A shot lasts until the next one starts.
 SHOTS = [
     ('a1_stone', .5, 0, DEEP), ('a2_touch', 6.5, 0, DEEP), ('a3_ignite', 11.5, .5, NIGHT), ('a4_wave', 15, 0, DAY),
-    ('b0_above', 22, 1, DAY), ('b1_village', 25, 1, DAY), ('b2_hello', 29, .5, DAY),
+    ('b0_above', 22, 1, DAY), ('b1_village', 25, 1, DAY), ('b2_hello', 29, .5, DAY + DOWN),
     ('b3_drill', 31, .6, DAY), ('b4_mill', 32.5, .6, DAY), ('b5_star', 34, .4, NIGHT),
-    ('b6_guests', 36, .4, DAY), ('b7_inside', 39.5, .5, DAY), ('b8_thief', 43.5, .3, DAY), ('b9_sorry', 48, 0, DAY),
+    ('b6_guests', 36, .4, DAY), ('b7_inside', 39.5, .5, DAY), ('b8_thief', 43.5, .3, DAY + DOWN), ('b9_sorry', 48, 0, DAY),
     ('c1_dusk', 52, .5, DAY), ('c2_weeper', 56, .5, NIGHT), ('c3_rush', 61.5, .3, NIGHT), (None, 63, 0, ''),
     ('c4_behind', 64, .3, NIGHT), ('d1_arms', 68.5, .3, NIGHT), ('d2_horde', 72, .5, NIGHT), ('d3_fight', 75, .8, NIGHT),
     ('d4_answer', 78.7, 0, NIGHT), ('e1_together', 82, 0, DAY), (None, 90, 0, ''),
@@ -30,6 +31,8 @@ TITLES = [
     ('t1', 2.0, 5.6, .6), ('t2', 11.8, 14.4, .4), ('t3', 17.6, 20.8, .4), ('t4', 25.6, 28.6, .4), ('t5', 53.0, 55.6, .5),
     ('logo', 85.6, 92.4, .8), ('s1', 1.0, 5.6, .25), ('s2', 6.4, 11.2, .25), ('s3', 64.5, 70.2, .25),
 ]
+# at, seconds, strength: the screen is gold for a moment when the wave of light passes the camera
+FLASHES = [(9.67, .4, .15), (16.3, .5, .6), (80.42, .5, .55)]
 # sound, at, volume, seconds (0: all of it)
 SOUND = [
     ('ambient/wind', 0, .55, 15), ('ambient/dark', 0, .4, 11), ('core/feed1', 9.05, .7, 0), ('core/ignite', 11.4, .55, 0),
@@ -83,9 +86,9 @@ def subtitle(text, colour):
 
 def pictures():
     return {
-        't1': title('МИР ПОГАС', y=430), 't2': title('НО ОСТАЛАСЬ ИСКРА', 80, 300), 't3': title('ВЕРНИТЕ СВЕТ', 104, 880),
+        't1': title('МИР ПОГАС', y=290), 't2': title('НО ОСТАЛАСЬ ИСКРА', 80, 300), 't3': title('ВЕРНИТЕ СВЕТ', 104, 880),
         't4': title('ВЕРНИТЕ ЖИЗНЬ', 84, 900), 't5': title('ТЬМА НИКУДА НЕ ДЕЛАСЬ', 70, 300),
-        'logo': title('УГАСШИЙ МИР', 150, 540, 12, 'Ядро ждёт своих Хранителей'),
+        'logo': title('УГАСШИЙ МИР', 150, 290, 12, 'Ядро ждёт своих Хранителей'),
         's1': subtitle('Ночь прошла. Угли ещё тёплые, и это уже хорошо.', (214, 200, 180)),
         's2': subtitle('Подойди ближе. Я чувствую тепло твоих рук.', (255, 196, 110)),
         's3': subtitle('Тише. Я слышу, как ты дышишь.', (186, 150, 230)),
@@ -116,7 +119,12 @@ def main(takes, music, voices, out, at=None):
             graph.append(f'color=black:s={W}x{H}:r={FPS}:d={length},format=yuv420p,setsar=1[v{i}]')
         parts.append(f'[v{i}]')
     graph.append(''.join(parts) + f'concat=n={len(parts)}:v=1:a=0,vignette=PI/6,fade=in:st=0.5:d=1.6,'
-                 f'fade=out:st=88.4:d=1.6,drawbox=0:0:{W}:{BAR}:black:fill,drawbox=0:{H - BAR}:{W}:{BAR}:black:fill[p0]')
+                 f'fade=out:st=88.4:d=1.6[cut]')
+    for i, (a, length, strength) in enumerate(FLASHES):
+        graph.append(f'color=0xFFE6B0:s={W}x{H}:r={FPS}:d={length},format=rgba,colorchannelmixer=aa={strength},fade=out:d={length}:alpha=1,'
+                     f'setpts=PTS+{a}/TB[f{i}]')
+        graph.append(f'[{"cut" if i == 0 else f"g{i - 1}"}][f{i}]overlay=eof_action=pass[g{i}]')
+    graph.append(f'[g{len(FLASHES) - 1}]drawbox=0:0:{W}:{BAR}:black:fill,drawbox=0:{H - BAR}:{W}:{BAR}:black:fill[p0]')
     images = pictures()
     for i, (name, a, b, f) in enumerate(TITLES):
         images[name].save(tmp / f'{name}.png')

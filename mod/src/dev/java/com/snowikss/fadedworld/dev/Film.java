@@ -164,7 +164,8 @@ public final class Film {
             prepare(mc);
             String only = System.getProperty("fadedworld.film.only", "");
             scenes = FilmScenes.all();
-            if (!only.isEmpty()) scenes = scenes.stream().filter(s -> Arrays.stream(only.split(",")).anyMatch(s.name::startsWith)).toList();
+            List<Scene> all = scenes;       // in the order they were asked for
+            if (!only.isEmpty()) scenes = Arrays.stream(only.split(",")).flatMap(o -> all.stream().filter(s -> s.name.startsWith(o))).toList();
             next(mc);
             return;
         }
