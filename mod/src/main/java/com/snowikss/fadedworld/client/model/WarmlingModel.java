@@ -15,6 +15,8 @@ public class WarmlingModel extends HierarchicalModel<Warmling> {
     private static final int KINDS = 8;
     private final ModelPart pot, helm, cuirass, plateR, plateL, ladle, sword, hammer, snack;
     private final ModelPart root, body, head, armR, armL, legR, legL;
+    private static final float[][] WALK = new float[6][6];
+    private final ModelPart[] moving;
     private final ModelPart[] hats = new ModelPart[KINDS], scarves = new ModelPart[KINDS];
 
     public WarmlingModel(ModelPart root) {
@@ -25,6 +27,7 @@ public class WarmlingModel extends HierarchicalModel<Warmling> {
         armL = body.getChild("arm_l");
         legR = root.getChild("leg_r");
         legL = root.getChild("leg_l");
+        moving = new ModelPart[]{body, head, armR, armL, legR, legL};
         pot = head.getChild("pot");
         helm = head.getChild("helm");
         cuirass = body.getChild("cuirass");
@@ -58,16 +61,10 @@ public class WarmlingModel extends HierarchicalModel<Warmling> {
         head.yRot = yaw * Mth.DEG_TO_RAD;
         head.xRot = pitch * Mth.DEG_TO_RAD;
         head.zRot = Mth.sin(t * 0.045F) * 0.06F;
-        // walking is a waddle
-        float step = limbSwing * 1.3F;
-        legR.xRot = Mth.cos(step) * 1.1F * limbAmount;
-        legL.xRot = -Mth.cos(step) * 1.1F * limbAmount;
-        body.zRot = Mth.sin(step) * 0.16F * limbAmount;
-        body.y -= Math.abs(Mth.sin(step)) * 0.8F * limbAmount;
-        armR.xRot = -Mth.cos(step) * 0.8F * limbAmount;
-        armL.xRot = Mth.cos(step) * 0.8F * limbAmount;
+        walk(kind, limbSwing, limbAmount);
         armR.zRot += Mth.sin(t * 0.08F) * 0.05F;
         armL.zRot -= Mth.sin(t * 0.08F) * 0.05F;
+        for (int i = 0; i < moving.length; i++) keep(moving[i], WALK[i]);
         switch (e.mood()) {
             case Warmling.SIT, Warmling.EAT -> {
                 legR.xRot = legL.xRot = -1.45F;
@@ -174,10 +171,57 @@ public class WarmlingModel extends HierarchicalModel<Warmling> {
             }
             default -> { }
         }
+        // Whoever goes somewhere, goes: hands are not carried stiffly in front from what was done a moment ago. Joy may wave on the run.
+        if (e.mood() != Warmling.JOY) {
+            float going = ease(limbAmount, 0.02F, 0.14F);
+            for (int i = 0; i < moving.length; i++) blend(moving[i], WALK[i], going);
+        }
         gear(e, e.armed(age - (int) age), t, limbAmount);
         hammer.visible = e.mood() == Warmling.BUILD;
         snack.visible = e.mood() == Warmling.EAT;
         if (e.mood() == Warmling.COOK) ladle.visible = true;
+    }
+
+    /**
+     * Short legs, many small steps: every foot is lifted, the weight rolls over the other one, the head stays level and nods a little.
+     * In a run it leans forward and the arms trail behind.
+     */
+    private void walk(int kind, float swing, float amount) {
+        float amp = Math.min(1, amount * 2.6F), run = ease(amount, 0.55F, 0.95F);
+        float step = swing * (2.0F - run * 0.2F), s = Mth.sin(step), c = Mth.cos(step);
+        legR.xRot = c * (0.8F + run * 0.25F) * amp;
+        legL.xRot = -c * (0.8F + run * 0.25F) * amp;
+        legR.y -= Math.max(0, s) * 1.3F * amp;
+        legL.y -= Math.max(0, -s) * 1.3F * amp;
+        body.y -= Math.abs(s) * (kind == 4 ? 1.5F : 0.8F) * amp;
+        body.zRot = s * 0.12F * amp * (1 - run * 0.4F);
+        body.yRot = c * 0.12F * amp;
+        body.xRot = amp * 0.05F + run * 0.2F;
+        head.yRot -= body.yRot;
+        head.zRot -= body.zRot * 0.75F;
+        head.xRot += -body.xRot * 0.8F + Mth.cos(step * 2) * 0.05F * amp;
+        armR.xRot = Mth.lerp(run, -c * 0.6F * amp, 0.95F + s * 0.18F);
+        armL.xRot = Mth.lerp(run, c * 0.6F * amp, 0.95F - s * 0.18F);
+        armR.zRot += amp * 0.22F + run * 0.2F + Math.abs(s) * 0.08F * amp;
+        armL.zRot -= amp * 0.22F + run * 0.2F + Math.abs(s) * 0.08F * amp;
+    }
+
+    private static void keep(ModelPart p, float[] to) {
+        to[0] = p.x;
+        to[1] = p.y;
+        to[2] = p.z;
+        to[3] = p.xRot;
+        to[4] = p.yRot;
+        to[5] = p.zRot;
+    }
+
+    private static void blend(ModelPart p, float[] to, float k) {
+        p.x = Mth.lerp(k, p.x, to[0]);
+        p.y = Mth.lerp(k, p.y, to[1]);
+        p.z = Mth.lerp(k, p.z, to[2]);
+        p.xRot = Mth.lerp(k, p.xRot, to[3]);
+        p.yRot = Mth.lerp(k, p.yRot, to[4]);
+        p.zRot = Mth.lerp(k, p.zRot, to[5]);
     }
 
     /**
@@ -245,7 +289,7 @@ public class WarmlingModel extends HierarchicalModel<Warmling> {
         if (a > 48) {
             float reach = bump(a, 48, 56), circle = ease(a, 54, 64), guard = ease(a, 50, 60);
             weapon.visible = a > 51;
-            armR.xRot += (1 - walk * 0.5F) * guard * -1.15F - reach * 1.9F;
+            armR.xRot += (1 - Math.min(1, walk * 2) * 0.7F) * guard * -1.15F - reach * 1.9F;
             armR.zRot += reach * 0.5F + Mth.sin(circle * Mth.TWO_PI) * 0.9F;
             weapon.xRot += circle * Mth.TWO_PI;
             armL.zRot -= guard * 0.35F;
