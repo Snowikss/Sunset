@@ -104,7 +104,20 @@ public final class ClientEvents {
 
         @SubscribeEvent
         public static void screenBackground(net.minecraftforge.client.event.ScreenEvent.BackgroundRendered e) {
-            if (LoadingDecor.decorates(e.getScreen())) LoadingDecor.background(e.getGuiGraphics(), e.getScreen());
+            var s = e.getScreen();
+            if (LoadingDecor.decorates(s)) {
+                LoadingDecor.background(e.getGuiGraphics(), s);
+            } else if (Minecraft.getInstance().level == null && !(s instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen)) {
+                // Menus outside the world (world list, servers, options): the same night sky as the main menu.
+                LoadingDecor.background(e.getGuiGraphics(), s);
+                e.getGuiGraphics().fillGradient(0, s.height - 60, s.width, s.height, 0x00000000, 0x90000000);
+            } else if (s instanceof net.minecraft.client.gui.screens.PauseScreen) {
+                // Pause: the world fades into ash, a thin gold line under the title.
+                var g = e.getGuiGraphics();
+                g.fillGradient(0, 0, s.width, s.height, 0x60100C14, 0xB0100C14);
+                g.fill(s.width / 2 - 70, 34, s.width / 2 + 70, 35, 0xFFD9A85B);
+                UiTheme.disc(g, s.width / 2, 34, 2, 0xFFFFC870);
+            }
         }
 
         @SubscribeEvent

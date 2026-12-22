@@ -53,6 +53,7 @@ public class GuiSkin {
                 || n.equals("assets/minecraft/textures/gui/widgets.png")
                 || n.equals("assets/minecraft/textures/gui/recipe_book.png")
                 || n.equals("assets/minecraft/textures/gui/toasts.png")
+                || n.equals("assets/minecraft/textures/gui/recipe_button.png")
                 || n.equals("assets/minecraft/textures/gui/demo_background.png");
     }
 
@@ -62,7 +63,8 @@ public class GuiSkin {
             img = ImageIO.read(in);
         }
         if (img == null) return 0;
-        BufferedImage dst = name.endsWith("widgets.png") || name.endsWith("toasts.png") ? widgets(img) : container(img);
+        BufferedImage dst = name.endsWith("recipe_button.png") ? recipeButton(img)
+                : name.endsWith("widgets.png") || name.endsWith("toasts.png") ? widgets(img) : container(img);
         File f = new File(out, name);
         f.getParentFile().mkdirs();
         ImageIO.write(dst, "png", f);
@@ -103,77 +105,74 @@ public class GuiSkin {
 
     // ------------------------------------------------------------------ containers
 
+    static boolean black(BufferedImage img, int x, int y) {
+        int c = img.getRGB(x, y);
+        return (c >>> 24) > 0 && (c & 0xFFFFFF) == OUT;
+    }
+
+    /** The main window sits at 0,0; its right and bottom edges are long black lines. Sprites lie outside it. */
+    static int[] panelRect(BufferedImage img) {
+        int w = img.getWidth(), h = img.getHeight();
+        int pw = -1, ph = -1;
+        for (int x = 100; x < w && pw < 0; x++) {
+            int y0 = 1;
+            while (y0 < 5 && !black(img, x, y0)) y0++;
+            int run = 0;
+            for (int y = y0; y < h && black(img, x, y); y++) run++;
+            if (run >= 50) pw = x + 1;
+        }
+        if (pw < 0) return null;
+        for (int y = 60; y < h && ph < 0; y++) {
+            int x0 = 1;
+            while (x0 < 5 && !black(img, x0, y)) x0++;
+            int run = 0;
+            for (int x = x0; x < pw && black(img, x, y); x++) run++;
+            if (run >= pw * 0.6) ph = y + 1;
+        }
+        if (ph < 0) return null;
+        return new int[]{0, 0, pw - 1, ph - 1};
+    }
+
     static BufferedImage container(BufferedImage img) {
         int w = img.getWidth(), h = img.getHeight();
         BufferedImage dst = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
-        int[] comp = new int[w * h];
-        java.util.Arrays.fill(comp, -1);
-        int nComp = 0;
-        java.util.List<int[]> boxes = new java.util.ArrayList<>();
-        java.util.List<Integer> areas = new java.util.ArrayList<>();
-        // Connected opaque regions.
-        for (int y = 0; y < h; y++) {
-            for (int x = 0; x < w; x++) {
-                if (comp[y * w + x] != -1 || alpha(img, x, y) == 0) continue;
-                int id = nComp++;
-                int[] box = {x, y, x, y};
-                int area = 0;
-                ArrayDeque<int[]> q = new ArrayDeque<>();
-                q.add(new int[]{x, y});
-                comp[y * w + x] = id;
-                while (!q.isEmpty()) {
-                    int[] p = q.poll();
-                    area++;
-                    box[0] = Math.min(box[0], p[0]);
-                    box[1] = Math.min(box[1], p[1]);
-                    box[2] = Math.max(box[2], p[0]);
-                    box[3] = Math.max(box[3], p[1]);
-                    for (int[] dd : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
-                        int nx = p[0] + dd[0], ny = p[1] + dd[1];
-                        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
-                        if (comp[ny * w + nx] != -1 || alpha(img, nx, ny) == 0) continue;
-                        comp[ny * w + nx] = id;
-                        q.add(new int[]{nx, ny});
-                    }
-                }
-                boxes.add(box);
-                areas.add(area);
-            }
-        }
-        // Distance (in steps) from every opaque pixel to the outside of its region.
+        int[] box = panelRect(img);
         int[] dist = new int[w * h];
-        java.util.Arrays.fill(dist, Integer.MAX_VALUE);
-        ArrayDeque<Integer> q = new ArrayDeque<>();
-        for (int y = 0; y < h; y++) {
-            for (int x = 0; x < w; x++) {
-                if (comp[y * w + x] == -1) continue;
-                boolean edge = false;
-                for (int dy = -1; dy <= 1 && !edge; dy++) {
-                    for (int dx = -1; dx <= 1; dx++) {
-                        int nx = x + dx, ny = y + dy;
-                        if (nx < 0 || ny < 0 || nx >= w || ny >= h || comp[ny * w + nx] == -1) {
-                            edge = true;
-                            break;
+        if (box != null) {
+            // Distance (in steps) from every panel pixel to the outside of the panel.
+            java.util.Arrays.fill(dist, Integer.MAX_VALUE);
+            ArrayDeque<Integer> q = new ArrayDeque<>();
+            for (int y = 0; y <= box[3]; y++) {
+                for (int x = 0; x <= box[2]; x++) {
+                    if (alpha(img, x, y) == 0) continue;
+                    boolean edge = false;
+                    for (int dy = -1; dy <= 1 && !edge; dy++) {
+                        for (int dx = -1; dx <= 1; dx++) {
+                            int nx = x + dx, ny = y + dy;
+                            if (nx < 0 || ny < 0 || nx > box[2] || ny > box[3] || alpha(img, nx, ny) == 0) {
+                                edge = true;
+                                break;
+                            }
                         }
                     }
-                }
-                if (edge) {
-                    dist[y * w + x] = 1;
-                    q.add(y * w + x);
+                    if (edge) {
+                        dist[y * w + x] = 1;
+                        q.add(y * w + x);
+                    }
                 }
             }
-        }
-        while (!q.isEmpty()) {
-            int i = q.poll();
-            int x = i % w, y = i / w;
-            for (int dy = -1; dy <= 1; dy++) {
-                for (int dx = -1; dx <= 1; dx++) {
-                    int nx = x + dx, ny = y + dy;
-                    if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
-                    int j = ny * w + nx;
-                    if (comp[j] == -1 || dist[j] <= dist[i] + 1) continue;
-                    dist[j] = dist[i] + 1;
-                    q.add(j);
+            while (!q.isEmpty()) {
+                int i = q.poll();
+                int x = i % w, y = i / w;
+                for (int dy = -1; dy <= 1; dy++) {
+                    for (int dx = -1; dx <= 1; dx++) {
+                        int nx = x + dx, ny = y + dy;
+                        if (nx < 0 || ny < 0 || nx > box[2] || ny > box[3]) continue;
+                        int j = ny * w + nx;
+                        if (alpha(img, nx, ny) == 0 || dist[j] <= dist[i] + 1) continue;
+                        dist[j] = dist[i] + 1;
+                        q.add(j);
+                    }
                 }
             }
         }
@@ -186,17 +185,13 @@ public class GuiSkin {
                     continue;
                 }
                 int c = argb & 0xFFFFFF;
-                int id = comp[y * w + x];
-                boolean panel = areas.get(id) >= 3000;
-                int col = panel ? panelPixel(c, x, y, dist[y * w + x], boxes.get(id)) : sprite(c);
+                boolean panel = box != null && x <= box[2] && y <= box[3];
+                int col = panel ? panelPixel(c, x, y, dist[y * w + x], box) : sprite(c);
                 dst.setRGB(x, y, (a << 24) | col);
             }
         }
-        // Gold rivets in the corners of every panel.
-        for (int i = 0; i < boxes.size(); i++) {
-            if (areas.get(i) < 3000) continue;
-            int[] b = boxes.get(i);
-            int[][] corners = {{b[0] + 1, b[1] + 1}, {b[2] - 4, b[1] + 1}, {b[0] + 1, b[3] - 4}, {b[2] - 4, b[3] - 4}};
+        if (box != null) {
+            int[][] corners = {{box[0] + 1, box[1] + 1}, {box[2] - 4, box[1] + 1}, {box[0] + 1, box[3] - 4}, {box[2] - 4, box[3] - 4}};
             for (int[] p : corners) rivet(dst, p[0], p[1]);
         }
         return dst;
@@ -274,8 +269,43 @@ public class GuiSkin {
     static int sprite(int c) {
         int r = (c >> 16) & 0xFF, g = (c >> 8) & 0xFF, b = c & 0xFF;
         if (r != g || g != b) return c;
+        if (c == BG) return rgb(190, 172, 140); // sprite backgrounds sit on the parchment
         double t = r / 255.0;
-        return rgb(20 + t * (255 - 20), 14 + t * (222 - 14), 12 + t * (160 - 12));
+        return rgb(20 + t * (255 - 20), 14 + t * (196 - 14), 12 + t * (104 - 12));
+    }
+
+    /** Recipe book button: a small wooden plate with a gold edge and an open book of parchment. Normal and hover. */
+    static BufferedImage recipeButton(BufferedImage img) {
+        BufferedImage dst = new BufferedImage(img.getWidth(), img.getHeight(), BufferedImage.TYPE_INT_ARGB);
+        for (int state = 0; state < 2; state++) {
+            int oy = state * 19;
+            for (int y = 0; y < 18; y++) {
+                for (int x = 0; x < 20; x++) {
+                    boolean corner = (x == 0 || x == 19) && (y == 0 || y == 17);
+                    if (corner) continue;
+                    int col;
+                    if (x == 0 || x == 19 || y == 0 || y == 17) col = 0x120C0A;
+                    else if (x == 1 || x == 18 || y == 1 || y == 16) col = state == 1 ? 0xFFD890 : 0xB08040;
+                    else {
+                        double n = hash(x, y, 51) * 5;
+                        col = state == 1 ? rgb(84 + n, 56 + n, 40 + n) : rgb(58 + n, 38 + n, 28 + n);
+                    }
+                    dst.setRGB(x, oy + y, 0xFF000000 | col);
+                }
+            }
+            // open book: two pages with a spine and a few lines
+            for (int y = 5; y <= 12; y++) {
+                for (int x = 4; x <= 15; x++) {
+                    int col;
+                    if (x == 9 || x == 10) col = 0x6A4420;
+                    else if (y == 5 || y == 12 || x == 4 || x == 15) col = 0x8A6A40;
+                    else col = ((y == 7 || y == 9) && x != 5 && x != 14) ? 0x9A8462 : 0xE6D6B0;
+                    dst.setRGB(x, oy + y + (x == 4 || x == 15 ? 0 : 0), 0xFF000000 | col);
+                }
+            }
+            if (state == 1) dst.setRGB(10, oy + 3, 0xFFFFE8B0);
+        }
+        return dst;
     }
 
     // ------------------------------------------------------------------ buttons, hotbar, toasts

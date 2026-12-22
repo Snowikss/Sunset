@@ -234,6 +234,8 @@ public final class Shots {
             l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(30)).forEach(Mob::discard);
             Minecraft.getInstance().execute(() -> com.snowikss.fadedworld.client.FightOverlay.demo("Осада Цитадели", 0, 12, false, 1));
         }));
+        SHOTS.add(new Shot("ui_pause", 30, (l, p, c) -> Minecraft.getInstance().execute(() ->
+                Minecraft.getInstance().setScreen(new net.minecraft.client.gui.screens.PauseScreen(true)))));
         // Last, because it moves the edge of the light far away: a small village by day, as a Keeper would see it.
         SHOTS.add(new Shot("village", 120, (l, p, c) -> {
             mob(l, p, c, ModEntities.WARMLING.get()).discard();
@@ -242,6 +244,8 @@ public final class Shots {
             s.radius = s.targetRadius = 90;
             Minecraft mc = Minecraft.getInstance();
             mc.execute(() -> {
+                mc.setScreen(null);
+                mc.options.hideGui = true;
                 com.snowikss.fadedworld.client.ClientState.shownRadius = com.snowikss.fadedworld.client.ClientState.radius = 90;
                 mc.getWindow().setWindowed(1280, 720);
             });
