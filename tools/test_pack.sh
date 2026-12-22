@@ -32,7 +32,6 @@ for folder in ('overrides/', 'client-overrides/'):
             out.write_bytes(pack.read(name))
 print(len(list((game / 'mods').iterdir())), 'client mods')
 PY
-[ -n "${POST:-}" ] && echo "{\"recording\":{\"autoPostProcess\":$POST}}" > game/config/replaymod.json
 # A runner without a graphics card: small picture, short sight, nothing that waits for a click.
 printf 'onboardAccessibility:false\npauseOnLostFocus:false\nskipMultiplayerWarning:true\njoinedFirstServer:true\nsoundCategory_master:0.0\n' >> game/options.txt
 sed -i 's/^renderDistance:.*/renderDistance:5/; s/^simulationDistance:.*/simulationDistance:5/' game/options.txt
@@ -124,7 +123,7 @@ replay_check() {
   shot replay_saved
   echo "=== the client after leaving"; tail -n +"$seen" game/client.out | head -120
   echo "=== recordings"; find game/replay_recordings -type f -exec ls -l {} +
-  find game/replay_recordings -maxdepth 1 -name '*.mcpr' -type f | grep -q . || { echo "=== the visit was not saved"; FAIL=1; }
+  find game/replay_recordings -name '*.mcpr' -type f | grep -q . || { echo "=== the visit was not saved"; FAIL=1; }
   leave
   menu || { echo "=== no main menu"; FAIL=1; }
   shot replay_menu
@@ -145,13 +144,20 @@ replay_check() {
   xdotool key Escape; sleep 1
   xdotool keydown d keydown space; sleep 1; xdotool keyup d keyup space
   xdotool key t; sleep 2
-  click 330 103
+  click 242 103
   click 600 40; sleep 15
   click 140 103; click 192 103
   shot replay_path_end
   click 94 103
   shot replay_render_settings
-  xdotool key Escape
+  click 425 400
+  for _ in $(seq 40); do
+    sleep 10
+    ffprobe -v error -show_entries stream=width,height,nb_frames -of csv=p=0 game/replay_videos/*.mp4 2>/dev/null && break
+  done
+  shot replay_rendering
+  echo "=== the video"; ls -l game/replay_videos
+  ffmpeg -v error -y -sseof -1 -i "$(ls game/replay_videos/*.mp4 | head -1)" -frames:v 1 -vf scale=1280:-1 frame.jpg && echo "SHOT pack_replay_video $(base64 -w0 frame.jpg)"
   echo "=== the client with a replay"; tail -60 game/client.out
   leave
 }

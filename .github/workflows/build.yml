@@ -3,7 +3,6 @@ name: Build mod and test server
 on:
   push:
     branches: [ main, 'claude/**' ]
-    paths-ignore: [ '.github/workflows/replay.yml', '.github/workflows/build.yml', 'tools/test_pack.sh' ]
   pull_request:
   workflow_dispatch:
 
@@ -134,7 +133,7 @@ jobs:
 
       - name: Install a virtual screen and a launcher
         run: |
-          sudo apt-get update -q && sudo apt-get install -yq xvfb xdotool libgl1-mesa-dri libglx-mesa0 imagemagick
+          sudo apt-get update -q && sudo apt-get install -yq xvfb xdotool libgl1-mesa-dri libglx-mesa0 imagemagick ffmpeg
           pip install -q portablemc==4.4.1
 
       - name: Play the whole pack on a real server

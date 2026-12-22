@@ -34,9 +34,10 @@
 ## Как играть
 
 Клиент: файл `fadedworld-client.mrpack` открывается в Prism Launcher или Modrinth App.
+Клиент для съёмок: `fadedworld-client-replay.mrpack`, тот же пакет плюс мод повторов Recordium (`modpack/replay.json`, лицензия GPL-3.0). Нужен только тому, кто снимает. На сервер заходить через «Сетевую игру»: при быстром входе из лаунчера запись не сохраняется сама. Для видео из повтора нужен ffmpeg.
 Сервер: архив `fadedworld-serverpack.zip`, внутри `README.txt`.
 
-Готовые файлы собирает GitHub Actions: вкладка **Actions → последний запуск → Artifacts** (`fadedworld-client`, `fadedworld-serverpack`, `fadedworld-mod`).
+Готовые файлы собирает GitHub Actions: вкладка **Actions → последний запуск → Artifacts** (`fadedworld-client`, `fadedworld-client-replay`, `fadedworld-serverpack`, `fadedworld-mod`).
 
 ## Команды
 
