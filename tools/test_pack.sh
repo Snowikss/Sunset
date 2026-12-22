@@ -77,27 +77,38 @@ memory() {
     "$JAVA_HOME/bin/jcmd" "$pid" GC.heap_info | grep -m1 used
   done
 }
+# Is the head of the player in free air? A camera inside a block sees the world through the ground.
+free() { send "execute as Keeper at @s anchored eyes positioned ^ ^ ^ if block ~ ~ ~ #minecraft:replaceable run say EYES FREE $1" 2
+  grep -q "EYES FREE $1" server/server.out && echo "eyes free: $1" || { echo "=== the player's head is inside a block: $1"; FAIL=1; }; }
+# The camera stands on the ground beside the Core and looks at it.
+stand() { send "execute in minecraft:overworld positioned $((X + $1)) 0 $((Z + $2)) positioned over motion_blocking_no_leaves run tp Keeper ~ ~$3 ~ facing $X $((Y + 4)) $Z" "$4"; }
 leave() { pkill -f 'username Keeper'; sleep 8; }
 FAIL=0
 if join; then
   sleep 45
   shot joined
-  send "gamemode spectator Keeper"
+  free joined
   send "gamerule doDaylightCycle false"
   send "core admin start" 40
   send "core admin morning" 12
-  send "time set 5000"
-  send "core admin points 100000"
-  send "core admin ignite" 4
   AT=$(grep -oE "Placed the Core at .*" server/server.out | grep -oE -- "-?[0-9]+" | head -3 | tr '\n' ' ')
   read -r X Y Z <<< "$AT"
   echo "Core at $AT"
-  send "execute in minecraft:overworld run tp Keeper $((X + 1)) $((Y + 1)) $((Z + 14)) 180 -4" 25
+  free morning
+  send "execute as Keeper at @s run tp @s ~ ~ ~ facing $X $((Y + 4)) $Z" 4
+  shot start
+  send "gamemode creative Keeper"
+  send "time set 5000"
+  send "core admin points 100000"
+  send "core admin ignite" 4
+  stand 1 12 0.1 25
+  free day
   shot shaders_day
   send "time set 18000" 15
   shot shaders_night
   send "core admin finish" 3
   shot shaders_finish
+  send "gamemode spectator Keeper"
   send "execute in minecraft:overworld run tp Keeper $((X + 1)) $((Y + 12)) $((Z + 62)) 150 6"
   send "core admin night end"
   send "time set 6000" 25
@@ -113,7 +124,8 @@ if join; then
   send "time set 6000"
   if join; then
     sleep 45
-    send "execute in minecraft:overworld run tp Keeper $((X + 1)) $((Y + 1)) $((Z + 14)) 180 -4" 20
+    send "gamemode creative Keeper"
+    stand 1 12 0.1 20
     shot plain_day
     leave
   else
