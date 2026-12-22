@@ -51,8 +51,8 @@ public class FadedFurnaceScreen<T extends AbstractFurnaceMenu> extends FadedCont
         UiTheme.disc(g, fx, fy - 1, lit > 0.3F ? 4 : 3, lit > 0 ? 0xFFE07A2A : 0xFF2A2026);
         if (lit > 0.6F) UiTheme.disc(g, fx, fy - 4, 2, 0xFFFFC870);
         if (lit > 0) UiTheme.disc(g, fx, fy + 1, 2, 0xFFFFE6A8);
-        g.drawString(font, "плавится", x + 96, y + 28, 0xFF6E6458, false);
-        g.drawString(font, "топливо", x + 96, y + 70, 0xFF6E6458, false);
+        g.drawString(font, "плавится", x + 100, y + 28, 0xFF6E6458, false);
+        g.drawString(font, "топливо", x + 100, y + 70, 0xFF6E6458, false);
         emberLine(g, x + 108, x + 172, y + 52, burn);
         if (menu.getSlot(2).hasItem()) UiTheme.glow(g, x + 192, y + 53, 18, 0xFFB050, 0.8F);
     }
