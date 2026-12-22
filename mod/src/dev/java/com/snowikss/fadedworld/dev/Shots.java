@@ -110,17 +110,6 @@ public final class Shots {
             l.addFreshEntity(b);
             p.connection.teleport(c.getX() + 0.5, c.getY() + 0.4, c.getZ() + 10.2, 180, 8);
         }));
-        SHOTS.add(new Shot("village", 60, (l, p, c) -> {
-            mob(l, p, c, ModEntities.WARMLING.get()).discard();
-            l.setDayTime(5000);
-            BlockPos g = c.above(30);
-            BlockPos.betweenClosed(g.offset(-17, -1, -12), g.offset(17, -1, 15)).forEach(q -> l.setBlock(q, net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState(), 2));
-            var s = com.snowikss.fadedworld.data.WorldState.get(l.getServer());
-            for (int i = 0; i < 7; i++) com.snowikss.fadedworld.game.Village.raise(l, s, i, g.offset((i % 4) * 8 - 12, 0, i < 4 ? 2 : -7), net.minecraft.core.Direction.SOUTH,
-                    "minecraft:stone_bricks", "minecraft:spruce_planks", "minecraft:spruce_log", "minecraft:red_wool", "minecraft:torch");
-            l.setBlock(g.offset(4, 0, 7), ModBlocks.VILLAGE_STAKE.get().defaultBlockState().setValue(com.snowikss.fadedworld.game.StakeBlock.PILE, 3), 3);
-            p.connection.teleport(g.getX() + 0.5, g.getY() + 6, g.getZ() + 14.5, 180, 22);
-        }));
         SHOTS.add(new Shot("guardian", 40, (l, p, c) -> {
             if (mob(l, p, c, ModEntities.WEEPER.get()) instanceof WeeperEntity w) w.setGuardian(true);
         }));
@@ -208,6 +197,48 @@ public final class Shots {
         e.setNoGravity(true);
         e.setNeverPickUp();
         l.addFreshEntity(e);
+        // Last, because it moves the edge of the light far away: a small village by day, as a Keeper would see it.
+        SHOTS.add(new Shot("village", 120, (l, p, c) -> {
+            mob(l, p, c, ModEntities.WARMLING.get()).discard();
+            l.setDayTime(3000);
+            var s = com.snowikss.fadedworld.data.WorldState.get(l.getServer());
+            s.radius = s.targetRadius = 90;
+            Minecraft mc = Minecraft.getInstance();
+            mc.execute(() -> {
+                com.snowikss.fadedworld.client.ClientState.shownRadius = com.snowikss.fadedworld.client.ClientState.radius = 90;
+                mc.getWindow().setWindowed(1280, 720);
+            });
+            BlockPos g = c.above(30);
+            for (BlockPos q : BlockPos.betweenClosed(g.offset(-24, -1, -26), g.offset(24, -1, 15))) {
+                l.setBlock(q, net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState(), 2);
+                int h = Math.floorMod(q.getX() * 31 + q.getZ() * 17 + q.getX() * q.getZ(), 29);
+                if (h < 5) l.setBlock(q.above(), (h == 0 ? net.minecraft.world.level.block.Blocks.DANDELION : h == 1 ? net.minecraft.world.level.block.Blocks.POPPY
+                        : net.minecraft.world.level.block.Blocks.GRASS).defaultBlockState(), 2);
+            }
+            int[][] at = {{0, -8}, {-5, 1}, {8, -9}, {7, 0}, {-9, -9}, {3, -16}, {-3, -19}};
+            for (int i = 0; i < 7; i++) {
+                BlockPos b = g.offset(at[i][0], 0, at[i][1]);
+                BlockPos.betweenClosed(b.offset(-4, 0, -4), b.offset(4, 0, 4)).forEach(q -> l.removeBlock(q, false));
+            }
+            for (int i = 0; i < 7; i++) com.snowikss.fadedworld.game.Village.raise(l, s, i, g.offset(at[i][0], 0, at[i][1]), net.minecraft.core.Direction.SOUTH,
+                    "minecraft:stone_bricks", "minecraft:spruce_planks", "minecraft:spruce_log", "minecraft:red_wool", "minecraft:torch");
+            int[][] homes = {{1, 6}, {-2, -3}, {3, -4}};
+            for (int[] h : homes) l.setBlock(g.offset(h[0], 0, h[1]), ModBlocks.WARM_NEST.get().defaultBlockState().setValue(com.snowikss.fadedworld.game.WarmNestBlock.STEP, 2)
+                    .setValue(com.snowikss.fadedworld.game.WarmNestBlock.LIT, true).setValue(com.snowikss.fadedworld.game.WarmNestBlock.FACING, net.minecraft.core.Direction.SOUTH), 3);
+            // kind, x, height, z, turn, mood
+            double[][] folk = {{0, -0.5, 0, 7.1, 0, 0}, {2, -6, 0.5, -0.9, 0, 1}, {1, -4, 0.5, -0.9, 0, 1}, {3, -5, 0.5, 3.1, 180, 1}, {4, 2.9, 0, 3, 20, 2}, {7, 6.5, 0, 2.2, 0, 0}, {6, 0.6, 0, -4.6, 0, 0}};
+            for (double[] f : folk) {
+                var w = ModEntities.WARMLING.get().create(l);
+                w.setNoAi(true);
+                w.setKind((int) f[0]);
+                w.setMood((int) f[5], 100000);
+                w.moveTo(g.getX() + 0.5 + f[1], g.getY() + f[2], g.getZ() + 0.5 + f[3], (float) f[4], 0);
+                w.setYBodyRot((float) f[4]);
+                w.setYHeadRot((float) f[4]);
+                l.addFreshEntity(w);
+            }
+            p.connection.teleport(g.getX() + 0.5, g.getY() + 0.9, g.getZ() + 11.2, 180, 9);
+        }));
     }
 
     private static Mob mob(ServerLevel l, ServerPlayer p, BlockPos c, EntityType<? extends Mob> type) {

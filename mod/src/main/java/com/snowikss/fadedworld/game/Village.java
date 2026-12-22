@@ -68,8 +68,8 @@ public final class Village {
 
     private static final Plan[] PLANS = {
             new Plan("Колодец", new String[][]{{"sss", "sWs", "sss"}, {"f..", "...", "..f"}, {"f..", "...", "..f"}, {"bbb", "bbb", "bbb"}}),
-            new Plan("Общий стол", new String[][]{{".bbb.", "ttttt", ".bbb."}, {".....", "..g..", "....."}}),
-            new Plan("Площадь", new String[][]{{"l..h..l", "...h...", "...h...", "hhhhhhh", "...h...", "...h...", "l..h..l"},
+            new Plan("Общий стол", new String[][]{{".bbb.", ".....", "ltttl", ".....", ".bbb."}, {".....", ".....", "..g..", ".....", "....."}}),
+            new Plan("Площадь", new String[][]{{"l.hhh.l", ".hhhhh.", "hhhhhhh", "hhhhhhh", "hhhhhhh", ".hhhhh.", "l.hhh.l"},
                     {"f.....f", ".......", ".......", ".......", ".......", ".......", "f.....f"}, {"g.....g", ".......", ".......", ".......", ".......", ".......", "g.....g"}}),
             new Plan("Кузня", new String[][]{{"l...l", ".....", ".w...", "lsFsl"}, {"l...l", ".....", ".h...", "ls.sl"}, {"l...l", ".....", ".....", "lsssl"},
                     {"bbbbb", "bbbbb", "bbbbb", "bbsbb"}, {".....", ".....", ".....", "..s.."}}),
@@ -137,6 +137,15 @@ public final class Village {
     static BlockPos built(WorldState s, int plan) {
         String k = "at" + plan;
         return data(s).contains(k) ? BlockPos.of(data(s).getLong(k)) : null;
+    }
+
+    /** A place on one of the two benches at the common table, or null. */
+    static Vec3 bench(ServerLevel level, WorldState s, int i) {
+        BlockPos at = built(s, TABLE);
+        if (at == null) return null;
+        BlockPos q = place(at, PLANS[TABLE], front(s, at), 1 + i % 3, 0, i % 6 < 3 ? 0 : 4);
+        // Only while the bench is really there.
+        return level.isLoaded(q) && level.getBlockState(q).getBlock() instanceof SlabBlock && level.getBlockState(q.above()).isAir() ? Vec3.atBottomCenterOf(q).add(0, 0.5, 0) : null;
     }
 
     static List<BlockPos> allBuilt(WorldState s) {

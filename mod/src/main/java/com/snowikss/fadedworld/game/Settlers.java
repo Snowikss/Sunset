@@ -645,6 +645,21 @@ public final class Settlers {
             List<BlockPos> places = Village.allBuilt(state);
             if (!places.isEmpty() && RANDOM.nextInt(3) > 0) {
                 BlockPos b = places.get(RANDOM.nextInt(places.size()));
+                if (b.equals(Village.built(state, Village.TABLE))) {
+                    Vec3 seat = Village.bench(level, state, w.kind());
+                    if (seat != null) {
+                        walk(w, seat, 1.1);
+                        w.wander = 30;
+                        Scheduler.later(140, () -> {
+                            if (w.isRemoved() || w.errand > 0 || w.homeward > 0 || w.sulk > 0 || w.tagLeft > 0 || circle != null || w.distanceToSqr(seat) > 6) return;
+                            w.getNavigation().stop();
+                            w.setPos(seat.x, seat.y, seat.z);
+                            w.lookFor(Vec3.atCenterOf(b), 400);
+                            w.setMood(Warmling.SIT, 400);
+                        });
+                        return;
+                    }
+                }
                 walk(w, Vec3.atBottomCenterOf(b).add(RANDOM.nextInt(5) - 2, 0, RANDOM.nextInt(5) - 2), 1.0);
                 w.lookFor(Vec3.atCenterOf(b), 160);
                 return;
