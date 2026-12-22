@@ -11,6 +11,5 @@ eclipse/
 dist/
 serverpack/work/
 mod/client.out
-recorder/build/
 mod/shot.jpg
 __pycache__/

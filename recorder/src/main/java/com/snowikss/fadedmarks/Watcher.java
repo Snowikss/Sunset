@@ -127,8 +127,9 @@ final class Watcher {
         now = null;
         boolean worth = session.size() > 5;
         disk.execute(session.save(obs.fps, session.video ? video : null));
+        // Marks by the clock end exactly when our recording begins, so only the end of a video clears this.
+        if (session.video) ours = false;
         session = null;
-        ours = false;
         if (worth) toast(mc, "Метки сохранены", video != null ? "Лежат рядом с видео" : "Папка marks в папке игры");
     }
 

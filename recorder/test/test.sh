@@ -42,6 +42,8 @@ echo "scene: digs in silence"
 send "execute as Keeper at @s run tp @s ~ ~ ~ 0 90"
 xdotool mousedown 1; sleep 35; xdotool mouseup 1
 echo "scene: a zombie nearby, the player stands still"
+# Out of the hole, otherwise they do not see each other.
+send "execute as Keeper at @s run tp @s ~6 -60 ~ 0 0"
 send "execute at Keeper run summon zombie ~3 ~3 ~ {Invulnerable:1b}" 8
 send "kill @e[type=zombie]"
 sleep 20
