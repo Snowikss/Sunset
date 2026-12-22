@@ -111,8 +111,8 @@ public final class ClientEvents {
                 // Pause: the world fades into ash, a thin gold line under the title.
                 var g = e.getGuiGraphics();
                 g.fillGradient(0, 0, s.width, s.height, 0x60100C14, 0xB0100C14);
-                g.fill(s.width / 2 - 70, 34, s.width / 2 + 70, 35, 0xFFD9A85B);
-                UiTheme.disc(g, s.width / 2, 34, 2, 0xFFFFC870);
+                g.fill(s.width / 2 - 70, 53, s.width / 2 + 70, 54, 0xFFD9A85B);
+                UiTheme.disc(g, s.width / 2, 53, 2, 0xFFFFC870);
             }
         }
 
