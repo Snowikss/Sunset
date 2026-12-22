@@ -63,6 +63,15 @@ public class KeeperBookScreen extends Screen {
         e("Постройки", () -> ModItems.WATCHTOWER.get(), "Подсвечивает тени вокруг и звонит, когда они близко.");
         e("Особое", () -> ModItems.CORE_KEY.get(), "Найти во Тьме (/core key) или выковать в Кузне руками: 12 осколков Тьмы, 8 угольков, 4 осколка Света, потом 5 ударов сидя.");
         e("Особое", () -> ModItems.SPHERE.get(), "Из отбитой Цитадели. Сбрасывает древо Лучей и возвращает все Лучи.");
+        e("Для гостей", () -> com.snowikss.fadedworld.registry.ModBlocks.GUEST.get("stool").get().asItem(), "Для самых маленьких гостей. Доска в руке меняет дерево мебели, краситель меняет ткань, и ничего не тратится.");
+        e("Для гостей", () -> com.snowikss.fadedworld.registry.ModBlocks.GUEST.get("armchair").get().asItem(), "Большому сюда не сесть, а маленькому в самый раз.");
+        e("Для гостей", () -> com.snowikss.fadedworld.registry.ModBlocks.GUEST.get("sofa").get().asItem(), "Мягкий и немного скрипучий.");
+        e("Для гостей", () -> com.snowikss.fadedworld.registry.ModBlocks.GUEST.get("tea_table").get().asItem(), "Чай на нём не остывает.");
+        e("Для гостей", () -> com.snowikss.fadedworld.registry.ModBlocks.GUEST.get("daybed").get().asItem(), "Вдруг гости устанут.");
+        e("Для гостей", () -> com.snowikss.fadedworld.registry.ModBlocks.GUEST.get("floor_lamp").get().asItem(), "Тёплый свет для уютного угла.");
+        e("Для гостей", () -> com.snowikss.fadedworld.registry.ModBlocks.GUEST.get("shelf").get().asItem(), "Книжки, баночки и чей-то портрет.");
+        e("Для гостей", () -> com.snowikss.fadedworld.registry.ModBlocks.GUEST.get("rug").get().asItem(), "Ноги вытирать не обязательно.");
+        e("Для гостей", () -> com.snowikss.fadedworld.registry.ModBlocks.GUEST.get("rocking_horse").get().asItem(), "Кто-то точно будет на ней качаться.");
     }
 
     private int selected;

@@ -95,7 +95,10 @@ public final class Mischief {
     private static void step(ServerLevel level, WorldState s, boolean calm) {
         Warmling w = thief;
         if (w.isRemoved() || w.isArmed() || (!calm && phase != CAUGHT)) {
-            if (!w.isRemoved()) w.setIcon(ItemStack.EMPTY);
+            if (!w.isRemoved()) {
+                w.setIcon(ItemStack.EMPTY);
+                w.setChoice(Warmling.NOTHING);
+            }
             thief = null;
             return;
         }
@@ -139,6 +142,7 @@ public final class Mischief {
                 if (left % 3 == 0) level.sendParticles(ParticleTypes.FALLING_WATER, w.getX(), w.getY() + 0.62, w.getZ(), 2, 0.12, 0.02, 0.12, 0);
                 if (left % 7 == 0) level.playSound(null, w.blockPosition(), SettlerSounds.upset(), SoundSource.NEUTRAL, 0.35F, 1.7F);
                 if (left <= 0) {
+                    w.setChoice(Warmling.NOTHING);
                     w.setMood(Warmling.CALM, 0);
                     Settlers.say(w, "folk.t.never", 2, p);
                     thief = null;
@@ -159,17 +163,25 @@ public final class Mischief {
             left = 30;
             w.getNavigation().stop();
             w.setMood(Warmling.SORRY, 60);
+            w.setChoice(Warmling.FORGIVE);
             w.lookFor(p.position(), 60);
             Settlers.say(w, "folk.t.caught", 2, p);
             return true;
         }
-        if (p.isShiftKeyDown()) {
+        answer(p, w, !p.isShiftKeyDown());
+        return true;
+    }
+
+    static void answer(ServerPlayer p, Warmling w, boolean scold) {
+        if (w != thief || phase != CAUGHT) return;
+        w.setChoice(Warmling.NOTHING);
+        if (!scold) {
             pet(p, w);
             thief = null;
             Settlers.say(w, "folk.t.forgiven", 2, p);
-            return true;
+            return;
         }
-        if (told) return true;
+        if (told) return;
         told = true;
         left = Math.max(left, 14);
         gesture(p, GesturePacket.SCOLD);
@@ -177,7 +189,6 @@ public final class Mischief {
         Scheduler.later(30, () -> {
             if (!w.isRemoved()) Settlers.say(w, "folk.t.sorry", 2, p);
         });
-        return true;
     }
 
     /** A warm hand on a warm head. Heals any offence. */

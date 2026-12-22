@@ -53,6 +53,65 @@ public final class Shots {
         return name.startsWith("film");
     }
 
+    /** A Keeper's room: the small ones at the open door, or already sitting inside. */
+    private static void room(ServerLevel l, ServerPlayer p, BlockPos c, boolean door) {
+        BlockPos g = c.above(45);
+        l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(80)).forEach(Mob::discard);
+        var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+        for (BlockPos q : BlockPos.betweenClosed(g.offset(-5, -1, -9), g.offset(5, 4, 5))) {
+            int x = q.getX() - g.getX(), y = q.getY() - g.getY(), z = q.getZ() - g.getZ();
+            boolean yard = z < -4, wall = !yard && (Math.abs(x) == 5 || z == -4 || z == 5);
+            var b = y == -1 ? (yard ? net.minecraft.world.level.block.Blocks.GRASS_BLOCK : net.minecraft.world.level.block.Blocks.SPRUCE_PLANKS).defaultBlockState()
+                    : yard ? air : y == 4 ? net.minecraft.world.level.block.Blocks.DARK_OAK_PLANKS.defaultBlockState()
+                    : wall ? (Math.abs(x) == 2 && y == 1 && z == -4 ? net.minecraft.world.level.block.Blocks.GLASS : net.minecraft.world.level.block.Blocks.STRIPPED_SPRUCE_LOG).defaultBlockState() : air;
+            l.setBlock(q, b, 2);
+        }
+        var d = net.minecraft.world.level.block.Blocks.SPRUCE_DOOR.defaultBlockState().setValue(net.minecraft.world.level.block.DoorBlock.FACING, net.minecraft.core.Direction.SOUTH)
+                .setValue(net.minecraft.world.level.block.DoorBlock.OPEN, door);
+        l.setBlock(g.offset(0, 0, -4), d, 2 | 16);
+        l.setBlock(g.offset(0, 1, -4), d.setValue(net.minecraft.world.level.block.DoorBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), 2 | 16);
+        l.setBlock(g.offset(-4, 0, -3), net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState().setValue(net.minecraft.world.level.block.ChestBlock.FACING, net.minecraft.core.Direction.SOUTH), 2);
+        l.setBlock(g.offset(-3, 0, -3), net.minecraft.world.level.block.Blocks.FURNACE.defaultBlockState().setValue(net.minecraft.world.level.block.FurnaceBlock.FACING, net.minecraft.core.Direction.SOUTH), 2);
+        for (int x : new int[]{-3, 3}) l.setBlock(g.offset(x, 3, -1), net.minecraft.world.level.block.Blocks.LANTERN.defaultBlockState().setValue(net.minecraft.world.level.block.LanternBlock.HANGING, true), 2);
+        put(l, g.offset(3, 0, -3), "shelf", 3, 0);
+        put(l, g.offset(4, 0, -3), "floor_lamp", 3, 0);
+        put(l, g.offset(0, 0, 0), "tea_table", 3, 5);
+        put(l, g.offset(-1, 0, -1), "armchair", 3, 5);
+        put(l, g.offset(1, 0, -1), "sofa", 3, 5);
+        put(l, g.offset(2, 0, 1), "rocking_horse", 0, 1);
+        put(l, g.offset(-2, 0, 0), "stool", 1, 1);
+        put(l, g.offset(-4, 0, 0), "daybed", 2, 3);
+        put(l, g.offset(0, 0, 1), "rug", 3, 5);
+        // kind, x, height, z, turn, mood
+        double h = 5 / 16.0;
+        double[][] folk = door ? new double[][]{{0, 0, 0, -5.2, 0, 11}, {4, -0.7, 0, -6.1, 0, 11}, {1, 0.7, 0, -6.2, 0, 11}}
+                : new double[][]{{0, -1, h, -1, 0, 1}, {2, 1, h, -1, 0, 5}, {4, 2, 0.5, 1, 180, 2}, {7, -3, 0, -1.9, 180, 12}, {6, 2.6, 0, -1.9, 180, 12}};
+        for (int i = 0; i < folk.length; i++) {
+            double[] f = folk[i];
+            var w = ModEntities.WARMLING.get().create(l);
+            w.setNoAi(true);
+            w.setKind((int) f[0]);
+            w.setMood((int) f[5], 100000);
+            if (door && i == 0) {
+                w.setChoice(com.snowikss.fadedworld.entity.Warmling.MAY_WE_IN);
+                w.setSpeech("Тук-тук. Можно?", 100000);
+            }
+            if (!door && i == 3) w.setSpeech("В таком сундуке можно жить втроём.", 100000);
+            w.moveTo(g.getX() + 0.5 + f[1], g.getY() + f[2], g.getZ() + 0.5 + f[3], (float) f[4], 0);
+            w.setYBodyRot((float) f[4]);
+            w.setYHeadRot((float) f[4]);
+            l.addFreshEntity(w);
+        }
+        if (door) p.connection.teleport(g.getX() + 0.75, g.getY(), g.getZ() - 1.2, 176, -3);
+        else p.connection.teleport(g.getX() + 0.5, g.getY(), g.getZ() + 4.2, 180, 17);
+    }
+
+    private static void put(ServerLevel l, BlockPos at, String name, int facing, int cloth) {
+        var dirs = new net.minecraft.core.Direction[]{net.minecraft.core.Direction.NORTH, net.minecraft.core.Direction.EAST, net.minecraft.core.Direction.WEST, net.minecraft.core.Direction.SOUTH};
+        l.setBlock(at, ModBlocks.GUEST.get(name).get().defaultBlockState().setValue(com.snowikss.fadedworld.game.GuestFurnitureBlock.FACING, dirs[facing])
+                .setValue(com.snowikss.fadedworld.game.GuestFurnitureBlock.CLOTH, com.snowikss.fadedworld.game.GuestFurnitureBlock.Cloth.values()[cloth]), 2);
+    }
+
     private static void scold(ServerLevel l, ServerPlayer p, BlockPos c, boolean first, int gesture) {
         BlockPos g = c.above(30);
         l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(60)).forEach(Mob::discard);
@@ -285,6 +344,8 @@ public final class Shots {
             }
             p.connection.teleport(g.getX() + 0.5, g.getY() + 1.6, g.getZ() + 10.6, 180, 14);
         }));
+        SHOTS.add(new Shot("guests", 100, (l, p, c) -> room(l, p, c, true)));
+        SHOTS.add(new Shot("furniture", 100, (l, p, c) -> room(l, p, c, false)));
         SHOTS.add(new Shot("film_scold", 80, (l, p, c) -> scold(l, p, c, false, 1)));
         SHOTS.add(new Shot("film_scold_own", 80, (l, p, c) -> scold(l, p, c, true, 1)));
         SHOTS.add(new Shot("film_pet_own", 80, (l, p, c) -> scold(l, p, c, true, 0)));

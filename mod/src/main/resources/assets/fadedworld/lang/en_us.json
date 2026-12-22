@@ -82,5 +82,14 @@
   "block.fadedworld.village_barrel": "Little Barrel",
   "block.fadedworld.village_statue": "Stone Figure",
   "block.fadedworld.village_oven": "Little Oven",
-  "block.fadedworld.village_counter": "Kitchen Counter"
+  "block.fadedworld.village_counter": "Kitchen Counter",
+  "block.fadedworld.guest_stool": "Guest Stool",
+  "block.fadedworld.guest_armchair": "Little Armchair",
+  "block.fadedworld.guest_sofa": "Little Sofa",
+  "block.fadedworld.guest_tea_table": "Tea Table",
+  "block.fadedworld.guest_daybed": "Guest Daybed",
+  "block.fadedworld.guest_floor_lamp": "Shaded Lamp",
+  "block.fadedworld.guest_shelf": "Shelf of Trifles",
+  "block.fadedworld.guest_rug": "Little Rug",
+  "block.fadedworld.guest_rocking_horse": "Rocking Horse"
 }

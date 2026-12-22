@@ -148,5 +148,25 @@ public final class ModBlocks {
         piece("statue", 13, 16, true, false, 0, 7);
     }
 
+    /** Furniture that the Keeper makes for small guests (see game/Guests). */
+    public static final java.util.Map<String, RegistryObject<com.snowikss.fadedworld.game.GuestFurnitureBlock>> GUEST = new java.util.LinkedHashMap<>();
+
+    private static void guest(String name, int width, int height, boolean solid, int seat, int light) {
+        GUEST.put(name, BLOCKS.register("guest_" + name, () -> new com.snowikss.fadedworld.game.GuestFurnitureBlock(
+                BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(0.6F).sound(SoundType.WOOD).noOcclusion().lightLevel(s -> light), width, height, solid, seat)));
+    }
+
+    static {
+        guest("stool", 9, 5, true, 5, 0);
+        guest("armchair", 13, 5, true, 5, 0);
+        guest("sofa", 16, 5, true, 5, 0);
+        guest("tea_table", 14, 6, true, 0, 0);
+        guest("daybed", 14, 4, true, 4, 0);
+        guest("floor_lamp", 9, 16, true, 0, 12);
+        guest("shelf", 14, 15, true, 0, 3);
+        guest("rug", 16, 1, false, 0, 0);
+        guest("rocking_horse", 8, 8, true, 8, 0);
+    }
+
     private ModBlocks() {}
 }
