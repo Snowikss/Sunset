@@ -27,6 +27,15 @@ public final class GlowTypes extends RenderType {
                     .setCullState(NO_CULL)
                     .createCompositeState(false));
 
+    /** Layers of darkness one behind another. They write no depth: a near layer would cut holes in the ones behind it. */
+    public static final RenderType GLOOM = create("fadedworld_gloom", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 65536, false, false,
+            CompositeState.builder()
+                    .setShaderState(POSITION_COLOR_SHADER)
+                    .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                    .setWriteMaskState(COLOR_WRITE)
+                    .setCullState(NO_CULL)
+                    .createCompositeState(false));
+
     private record Light(float[] v, int rgb, float a0, float a1, float a2, float a3) {}
 
     private static final List<Light> WAITING = new ArrayList<>();
