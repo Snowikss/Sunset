@@ -80,6 +80,8 @@ def main():
         z.write(jar, f'overrides/mods/{jar.name}')
         if replay:
             z.write(replay_mod(), f'client-overrides/mods/{replay_mod().name}')
+            # Drawing the HUD in batches leaves the replay mod's own timeline on the exported video.
+            z.writestr('client-overrides/config/immediatelyfast.json', '{"hud_batching": false}')
         for name, text in overrides(lock).items():
             z.writestr(f'client-overrides/{name}', text)
     print('Client pack:', out.relative_to(ROOT))

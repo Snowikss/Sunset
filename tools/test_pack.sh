@@ -139,6 +139,9 @@ replay_check() {
   shot replay_playing_later
   # A short flight between two points, saved as a video. Only for information: the log and the pictures show how far it went.
   xdotool key t; sleep 2
+  # Back to the beginning: later the opening scene covers the world with black.
+  click 300 40; sleep 12
+  shot replay_rewound
   click 140 103; click 192 103
   shot replay_path_start
   xdotool key Escape; sleep 1
@@ -156,7 +159,7 @@ replay_check() {
     ffprobe -v error -show_entries stream=width,height,nb_frames -of csv=p=0 game/replay_videos/*.mp4 2>/dev/null && break
   done
   shot replay_rendering
-  echo "=== the video"; ls -l game/replay_videos
+  echo "=== the video"; ls -l game/replay_videos; cat game/config/immediatelyfast.json
   ffmpeg -v error -y -sseof -1 -i "$(ls game/replay_videos/*.mp4 | head -1)" -frames:v 1 -vf scale=1280:-1 frame.jpg && echo "SHOT pack_replay_video $(base64 -w0 frame.jpg)"
   echo "=== the client with a replay"; tail -60 game/client.out
   leave
