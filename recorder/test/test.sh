@@ -21,7 +21,7 @@ cd ..
 wait_for() { for _ in $(seq 1 "$3"); do grep -qE "$1" "$2" 2>/dev/null && return 0; sleep 1; done; echo "=== waited in vain for: $1"; return 1; }
 send() { echo "$1" >&3; sleep "${2:-1}"; }
 wait_for 'Done \(' server/server.out 420 || { tail -80 server/server.out; exit 1; }
-send "gamerule doImmediateRespawn true"; send "gamerule doDaylightCycle false"; send "time set 6000"
+send "gamerule doDaylightCycle false"; send "time set 6000"
 
 export LIBGL_ALWAYS_SOFTWARE=1 DISPLAY=:78
 Xvfb :78 -screen 0 1280x720x24 > /dev/null 2>&1 &
@@ -68,6 +68,8 @@ send "stop" 5
 echo "=== OBS"; cat obs.out
 echo "=== files"; ls -la video game/marks
 TEXT=$(ls video/*метки.txt | head -1); cat "$TEXT"; echo "=== srt"; cat video/*.srt; echo "=== edl"; head -20 video/*.edl; echo "=== seconds"; cat "$(ls game/marks/*.csv | tail -1)"
+# The artifact store is not always reachable, so the small jar goes to the log as text too.
+echo "JAR $(sha256sum game/mods/fadedmarks-*.jar | cut -d' ' -f1) $(base64 -w0 game/mods/fadedmarks-*.jar)"
 for expected in 'Метка 1' 'Молча копает' 'Замер, рядом' 'АФК' 'Впервые в руках: Алмаз' 'Ты умер'; do
   grep -q "$expected" "$TEXT" || { echo "=== missing in the marks: $expected"; FAIL=1; }
 done
