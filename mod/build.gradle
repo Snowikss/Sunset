@@ -124,41 +124,12 @@ tasks.register('tintVanillaGui') {
             logger.warn('tintVanillaGui: Minecraft client jar not found, vanilla windows keep their look')
             return
         }
-        int count = 0
-        new java.util.zip.ZipFile(client).withCloseable { zip ->
-            zip.entries().each { e ->
-                def n = e.name
-                boolean want = (n.startsWith('assets/minecraft/textures/gui/container/') && n.endsWith('.png')) ||
-                        n == 'assets/minecraft/textures/gui/widgets.png' ||
-                        n == 'assets/minecraft/textures/gui/recipe_book.png' ||
-                        n == 'assets/minecraft/textures/gui/toasts.png' ||
-                        n == 'assets/minecraft/textures/gui/demo_background.png'
-                if (!want || e.isDirectory()) return
-                def img = javax.imageio.ImageIO.read(zip.getInputStream(e))
-                if (img == null) return
-                def dst = new java.awt.image.BufferedImage(img.width, img.height, java.awt.image.BufferedImage.TYPE_INT_ARGB)
-                for (int y = 0; y < img.height; y++) {
-                    for (int x = 0; x < img.width; x++) {
-                        int argb = img.getRGB(x, y)
-                        int a = (argb >>> 24) & 0xFF, r = (argb >> 16) & 0xFF, g = (argb >> 8) & 0xFF, b = argb & 0xFF
-                        if (a > 0 && r == g && g == b) {
-                            // sepia ash: darker mid tones, gold-tinted highlights, brown shadows
-                            double t = Math.pow(r / 255.0, 1.25)
-                            int nr = (int) (16 + t * (238 - 16))
-                            int ng = (int) (11 + t * (214 - 11))
-                            int nb = (int) (12 + t * (168 - 12))
-                            argb = (a << 24) | (nr << 16) | (ng << 8) | nb
-                        }
-                        dst.setRGB(x, y, argb)
-                    }
-                }
-                def f = new File(out, n)
-                f.parentFile.mkdirs()
-                javax.imageio.ImageIO.write(dst, 'png', f)
-                count++
-            }
-        }
-        logger.lifecycle("tintVanillaGui: recoloured ${count} textures from ${client.name}")
+        def java = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(17) }.get().executablePath.asFile
+        def skin = rootProject.file('../tools/guiskin/GuiSkin.java')
+        def proc = new ProcessBuilder(java.path, skin.path, client.path, out.path).redirectErrorStream(true)
+        def p = proc.start()
+        p.inputStream.eachLine { logger.lifecycle(it) }
+        if (p.waitFor() != 0) throw new GradleException('GuiSkin failed')
     }
 }
 tasks.named('processResources').configure { dependsOn 'tintVanillaGui' }
