@@ -34,6 +34,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.BlockHitResult;
@@ -311,7 +312,13 @@ public final class Quiet {
                 st = level.getBlockState(b);
             }
             if (near && !st.getFluidState().isEmpty()) return false;
-            if (st.getFluidState().isEmpty() && (!Settlers.isWild(level, b) || near && Settlers.looksBuilt(level, b))) return false;
+            if (st.getFluidState().isEmpty() && (!Settlers.isWild(level, b) || Settlers.looksBuilt(level, b))) return false;
+            // nothing made by hand may hide under a natural looking top
+            for (int y = b.getY() + 1, top = level.getHeight(Heightmap.Types.MOTION_BLOCKING, gx, gz); y < top; y++) {
+                BlockPos up = new BlockPos(gx, y, gz);
+                BlockState u = level.getBlockState(up);
+                if (!u.isAir() && !Settlers.isWild(level, up) || u.hasProperty(LeavesBlock.PERSISTENT) && u.getValue(LeavesBlock.PERSISTENT)) return false;
+            }
             if (near) {
                 lo = Math.min(lo, b.getY());
                 hi = Math.max(hi, b.getY());
@@ -358,6 +365,7 @@ public final class Quiet {
         int y = 999;
         for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) y = Math.min(y, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.getX() + x, at.getZ() + z));
         BlockPos o = new BlockPos(at.getX(), y, at.getZ());
+        clearing(level, o);
         BlockState grass = ModBlocks.GLOOM_GRASS.get().defaultBlockState(), soil = ModBlocks.ASH_SOIL.get().defaultBlockState();
         for (int x = -RADIUS; x <= RADIUS; x++) for (int z = -RADIUS; z <= RADIUS; z++) {
             double d = Math.sqrt(x * x + z * z);
@@ -390,6 +398,21 @@ public final class Quiet {
         noise = 0;
         raise(level, s);
         FadedWorld.LOGGER.info("The quiet place stands at {}", o);
+    }
+
+    /** Wild trees make room; what is left of their crowns falls by itself. Anything placed by hand stays. */
+    private static void clearing(ServerLevel level, BlockPos o) {
+        int r = RADIUS + 2;
+        List<BlockPos> wild = new ArrayList<>();       // first look, then cut: a trunk is known by its leaves
+        for (int y = o.getY() + 26; y >= o.getY() - 5; y--) for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) {
+            double d = Math.sqrt(x * x + z * z);
+            if (d > r) continue;
+            BlockPos b = new BlockPos(o.getX() + x, y, o.getZ() + z);
+            BlockState st = level.getBlockState(b);
+            boolean leaf = st.hasProperty(LeavesBlock.PERSISTENT) && !st.getValue(LeavesBlock.PERSISTENT);
+            if (leaf && !ours(st) || st.is(BlockTags.LOGS) && d <= RADIUS && Settlers.isWild(level, b)) wild.add(b);
+        }
+        for (BlockPos b : wild) level.setBlock(b, Blocks.AIR.defaultBlockState(), 2);
     }
 
     /** The light came too close: everything is folded up, only a cutting stays behind. */

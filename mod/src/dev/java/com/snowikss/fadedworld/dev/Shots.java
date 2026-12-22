@@ -394,7 +394,7 @@ public final class Shots {
     /** The place beyond the Wall on the real ground, grown up: from outside, under the crown, and disturbed. */
     private static void quiet(ServerLevel l, ServerPlayer p, int view) {
         var s = com.snowikss.fadedworld.data.WorldState.get(l.getServer());
-        l.setDayTime(view == 0 ? 23200 : 14000);
+        l.setDayTime(14000);
         if (view == 0) {
             if (s.corePos == null) s.corePos = l.getSharedSpawnPos();
             FadedWorld.LOGGER.info("Shot place: {}", com.snowikss.fadedworld.game.Quiet.force(l.getServer(), 4));
@@ -405,12 +405,17 @@ public final class Shots {
         double dx = s.corePos.getX() - o.getX(), dz = s.corePos.getZ() - o.getZ(), d = Math.sqrt(dx * dx + dz * dz);
         dx /= d;
         dz /= d;
-        double back = view == 0 ? 17 : 8.5;
+        double back = view == 0 ? 13 : view == 1 ? 7.5 : 11;
         for (long b : s.quiet.getLongArray("blooms")) {
             BlockPos at = BlockPos.of(b);
             if (l.getBlockState(at).is(ModBlocks.HUSH_BLOOM.get())) l.setBlock(at, ModBlocks.HUSH_BLOOM.get().defaultBlockState().setValue(com.snowikss.fadedworld.game.QuietBlocks.Bloom.STAGE, 2), 3);
         }
-        double[][] folk = {{4.6, 2.6, 0}, {5.4, -3.2, view == 2 ? 2 : 1}};
+        for (long b : s.quiet.getLongArray("tree")) {
+            BlockPos at = BlockPos.of(b);
+            var st = l.getBlockState(at);
+            if (view == 2 && st.is(ModBlocks.SILENT_WOOD.get()) && st.getValue(com.snowikss.fadedworld.game.QuietBlocks.Wood.EYE) == 1) l.setBlock(at, st.setValue(com.snowikss.fadedworld.game.QuietBlocks.Wood.EYE, 2), 3);
+        }
+        double[][] folk = {{3.6, 1.9, 0}, {4.6, -3.0, view == 2 ? 2 : 1}};
         for (double[] f : folk) {
             var k = ModEntities.STILLKIN.get().create(l);
             if (k == null) continue;
@@ -427,7 +432,7 @@ public final class Shots {
         p.setGameMode(GameType.SPECTATOR);
         double px = o.getX() + 0.5 + dx * back, pz = o.getZ() + 0.5 + dz * back;
         double py = Math.max(o.getY() + 0.4, l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(px), (int) Math.floor(pz)) + 0.2);
-        p.connection.teleport(px, py, pz, (float) Math.toDegrees(Math.atan2(dx, -dz)), view == 0 ? -6 : -4);
+        p.connection.teleport(px, py, pz, (float) Math.toDegrees(Math.atan2(dx, -dz)), view == 0 ? -16 : -5);
         Minecraft mc = Minecraft.getInstance();
         mc.execute(() -> {
             mc.setScreen(null);

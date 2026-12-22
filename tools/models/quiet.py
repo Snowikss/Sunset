@@ -115,7 +115,7 @@ def flat(name, stops, seed, scale=.5, jitter=10, n=16):
 def bark():
     x, y, p = grid()
     n = noise(p * (1.1, .16, 1), 1, 71) * .75 + noise(p, .9, 72) * .25
-    rgb = ramp(n, (13, 15, 24), (27, 31, 46), (47, 54, 74)).reshape(16, 16, 3) + (np.random.default_rng(7).random((16, 16)) - .5)[..., None] * 7
+    rgb = ramp(n, (19, 22, 35), (39, 45, 66), (66, 76, 103)).reshape(16, 16, 3) + (np.random.default_rng(7).random((16, 16)) - .5)[..., None] * 7
     full = np.full((16, 16), 255.)
     save(rgb, full, 'silent_wood')
     r = np.hypot(x - 7.5, y - 7.5)
@@ -176,6 +176,10 @@ def lit(e, by=12):
 
 
 def model(name, tex, elements, item=True):
+    for e in elements:
+        for f in e['faces'].values():       # parts outside the block still need some texture
+            for a, b in ((0, 2), (1, 3)):
+                if abs(f['uv'][a] - f['uv'][b]) < .01: f['uv'][a], f['uv'][b] = (15, 16) if f['uv'][a] > 8 else (0, 1)
     json.dump({'parent': 'minecraft:block/block', 'render_type': 'minecraft:cutout', 'textures': {'particle': next(iter(tex.values())), **tex}, 'elements': elements},
               open(os.path.join(RES, 'models', 'block', name + '.json'), 'w'), separators=(',', ':'))
     if item: put('models/item/' + name + '.json', {'parent': T + name})
