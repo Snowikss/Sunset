@@ -133,6 +133,27 @@ public final class Shots {
             p.containerMenu.slotsChanged(p.containerMenu.getSlot(1).container);
             p.containerMenu.broadcastChanges();
         }));
+        SHOTS.add(new Shot("ui_chest", 30, (l, p, c) -> {
+            p.closeContainer();
+            BlockPos at = c.offset(4, 0, 7);
+            l.setBlock(at, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 3);
+            if (l.getBlockEntity(at) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
+                Item[] loot = {ModItems.DUSK_DUST.get(), ModItems.ASH_THREAD.get(), net.minecraft.world.item.Items.RAW_IRON, net.minecraft.world.item.Items.COAL,
+                        ModItems.ECHO_CRYSTAL.get(), net.minecraft.world.item.Items.BONE, net.minecraft.world.item.Items.STRING};
+                for (int i = 0; i < loot.length; i++) chest.setItem(i * 3 + 1, new ItemStack(loot[i], 5 + i * 3));
+                p.openMenu(chest);
+            }
+        }));
+        SHOTS.add(new Shot("ui_furnace", 30, (l, p, c) -> {
+            p.closeContainer();
+            BlockPos at = c.offset(-2, 0, 7);
+            l.setBlock(at, net.minecraft.world.level.block.Blocks.FURNACE.defaultBlockState(), 3);
+            if (l.getBlockEntity(at) instanceof net.minecraft.world.level.block.entity.FurnaceBlockEntity f) {
+                f.setItem(0, new ItemStack(net.minecraft.world.item.Items.RAW_IRON, 16));
+                f.setItem(1, new ItemStack(net.minecraft.world.item.Items.COAL, 8));
+                p.openMenu(f);
+            }
+        }));
         SHOTS.add(new Shot("fight_clear", 24, (l, p, c) -> {
             p.closeContainer();
             p.setGameMode(GameType.SPECTATOR);
