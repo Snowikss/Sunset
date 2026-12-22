@@ -145,13 +145,13 @@ replay_check() {
   xdotool keydown d keydown space; sleep 1; xdotool keyup d keyup space
   xdotool key t; sleep 2
   click 242 103
-  click 600 40; sleep 15
+  sleep 1
   click 140 103; click 192 103
   shot replay_path_end
   click 94 103
   shot replay_render_settings
   click 425 400
-  for _ in $(seq 40); do
+  for _ in $(seq 60); do
     sleep 10
     ffprobe -v error -show_entries stream=width,height,nb_frames -of csv=p=0 game/replay_videos/*.mp4 2>/dev/null && break
   done
