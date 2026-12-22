@@ -78,14 +78,14 @@ public final class Shots {
         put(l, g.offset(0, 0, 0), "tea_table", 3, 5);
         put(l, g.offset(-1, 0, -1), "armchair", 3, 5);
         put(l, g.offset(1, 0, -1), "sofa", 3, 5);
-        put(l, g.offset(2, 0, 1), "rocking_horse", 0, 1);
+        put(l, g.offset(3, 0, 0), "rocking_horse", 2, 1);
         put(l, g.offset(-2, 0, 0), "stool", 1, 1);
         put(l, g.offset(-4, 0, 0), "daybed", 2, 3);
         put(l, g.offset(0, 0, 1), "rug", 3, 5);
         // kind, x, height, z, turn, mood
         double h = 5 / 16.0;
         double[][] folk = door ? new double[][]{{0, 0, 0, -5.2, 0, 11}, {4, -0.7, 0, -6.1, 0, 11}, {1, 0.7, 0, -6.2, 0, 11}}
-                : new double[][]{{0, -1, h, -1, 0, 1}, {2, 1, h, -1, 0, 5}, {4, 2, 0.5, 1, 180, 2}, {7, -3, 0, -1.9, 180, 12}, {6, 2.6, 0, -1.9, 180, 12}};
+                : new double[][]{{0, -1, h, -1, 0, 1}, {2, 1, h, -1, 0, 5}, {4, 3, 0.5, 0, 90, 1}, {7, -3, 0, -1.9, 180, 12}, {6, 2.1, 0, -2.2, 200, 12}};
         for (int i = 0; i < folk.length; i++) {
             double[] f = folk[i];
             var w = ModEntities.WARMLING.get().create(l);
@@ -102,7 +102,10 @@ public final class Shots {
             w.setYHeadRot((float) f[4]);
             l.addFreshEntity(w);
         }
-        if (door) p.connection.teleport(g.getX() + 0.75, g.getY(), g.getZ() - 1.2, 176, -3);
+        if (door) {
+            p.setGameMode(GameType.CREATIVE);
+            p.connection.teleport(g.getX() + 0.5, g.getY(), g.getZ() + 0.6, 180, 6);
+        }
         else p.connection.teleport(g.getX() + 0.5, g.getY(), g.getZ() + 4.2, 180, 17);
     }
 
@@ -111,6 +114,8 @@ public final class Shots {
         l.setBlock(at, ModBlocks.GUEST.get(name).get().defaultBlockState().setValue(com.snowikss.fadedworld.game.GuestFurnitureBlock.FACING, dirs[facing])
                 .setValue(com.snowikss.fadedworld.game.GuestFurnitureBlock.CLOTH, com.snowikss.fadedworld.game.GuestFurnitureBlock.Cloth.values()[cloth]), 2);
     }
+
+    private static net.minecraft.client.player.RemotePlayer actor;
 
     private static void scold(ServerLevel l, ServerPlayer p, BlockPos c, boolean first, int gesture) {
         BlockPos g = c.above(30);
@@ -130,23 +135,24 @@ public final class Shots {
         w.setYBodyRot(first ? 0 : -58);
         w.setYHeadRot(first ? 0 : -58);
         if (!first) w.moveTo(g.getX() - 0.3, g.getY(), g.getZ() + 14.5, -58, 0);
+        if (gesture == 1 && !first) w.setIcon(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CARROT));
         l.addFreshEntity(w);
+        p.setGameMode(first ? GameType.CREATIVE : GameType.SPECTATOR);
         if (first) {
-            p.setGameMode(GameType.CREATIVE);
             p.getInventory().clearContent();
-            p.connection.teleport(g.getX() + 0.5, g.getY(), g.getZ() + 16.4, 180, 20);
-        } else p.connection.teleport(g.getX() + 0.6, g.getY() - 0.5, g.getZ() + 18.6, 180, 5);
+            p.connection.teleport(g.getX() + 0.5, g.getY(), g.getZ() + 16.7, 180, 17);
+        } else p.connection.teleport(g.getX() + 0.6, g.getY() - 0.5, g.getZ() + 17.7, 180, 4);
         Minecraft mc = Minecraft.getInstance();
         mc.execute(() -> {
             mc.getWindow().setWindowed(854, 480);
             mc.options.hideGui = !first;
             com.snowikss.fadedworld.client.Gestures.reset();
             com.snowikss.fadedworld.client.FightOverlay.reset();
-            mc.level.removeEntity(-77, net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
+            if (actor != null) actor.discard();
             com.snowikss.fadedworld.client.Gestures.frozen = 0;
             if (first) com.snowikss.fadedworld.client.Gestures.start(mc.player.getId(), gesture);
             else {
-                var actor = new net.minecraft.client.player.RemotePlayer(mc.level, new com.mojang.authlib.GameProfile(new java.util.UUID(3, 8), "Keeper"));
+                actor = new net.minecraft.client.player.RemotePlayer(mc.level, new com.mojang.authlib.GameProfile(new java.util.UUID(3, 8), "Keeper"));
                 actor.moveTo(g.getX() + 1.7, g.getY(), g.getZ() + 14.5, 90, 32);
                 actor.setYBodyRot(90);
                 actor.yBodyRotO = actor.yHeadRot = actor.yHeadRotO = 90;
@@ -345,7 +351,10 @@ public final class Shots {
             p.connection.teleport(g.getX() + 0.5, g.getY() + 1.6, g.getZ() + 10.6, 180, 14);
         }));
         SHOTS.add(new Shot("guests", 100, (l, p, c) -> room(l, p, c, true)));
-        SHOTS.add(new Shot("furniture", 100, (l, p, c) -> room(l, p, c, false)));
+        SHOTS.add(new Shot("furniture", 100, (l, p, c) -> {
+            p.setGameMode(GameType.SPECTATOR);
+            room(l, p, c, false);
+        }));
         SHOTS.add(new Shot("film_scold", 80, (l, p, c) -> scold(l, p, c, false, 1)));
         SHOTS.add(new Shot("film_scold_own", 80, (l, p, c) -> scold(l, p, c, true, 1)));
         SHOTS.add(new Shot("film_pet_own", 80, (l, p, c) -> scold(l, p, c, true, 0)));

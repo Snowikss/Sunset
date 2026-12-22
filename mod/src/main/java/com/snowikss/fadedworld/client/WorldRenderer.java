@@ -84,7 +84,7 @@ public final class WorldRenderer {
         Matrix4f m = ps.last().pose();
         boolean any = false;
         for (Player o : mc.level.players()) {
-            if (o == me || o.isSpectator() || o.distanceToSqr(me) > 16 * 16) continue;
+            if (o == me || o.isSpectator() || o.distanceToSqr(me) > 16 * 16 || Gestures.frozen >= 0) continue;
             Vec3 a = me.getPosition(pt).add(0, 1.1, 0), b = o.getPosition(pt).add(0, 1.1, 0);
             Vec3 n = b.subtract(a).normalize();
             int steps = 12;

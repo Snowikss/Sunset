@@ -129,7 +129,7 @@ public final class Gestures {
             pose.mulPose(Axis.ZP.rotationDegrees(10 + GestureModel.wag(t) * 15));
         } else {
             // an open hand going to and fro over a warm head
-            pose.translate(0.44, -0.95 + 0.58 * k + Math.abs(GestureModel.stroke(t)) * 0.03, -0.42);
+            pose.translate(0.34, -0.95 + 0.66 * k + Math.abs(GestureModel.stroke(t)) * 0.03, -0.62);
             pose.mulPose(Axis.YP.rotationDegrees(16 + GestureModel.stroke(t) * 11));
             pose.mulPose(Axis.XP.rotationDegrees(-98 + Mth.cos(t * 0.42F) * 5));
             pose.translate(0, GestureModel.stroke(t) * 0.05, 0);
