@@ -377,8 +377,8 @@ final class FilmScenes {
             }
         });
 
-        // 4. The wall of Darkness runs away and the morning comes after it.
-        s.add(new Film.Scene("a4_wave", 8, new double[]{0, 0.5, 1.5, 11.5, 0.5, 4.6, 0.5, 68}, new double[]{2.0, 0.6, 3.2, 14, 0.5, 5.4, -4, 70}, new double[]{5, 0.5, 11, 19, 0.5, 6, -14, 72}, new double[]{8, 0.5, 15, 21, 0.5, 6, -22, 72}) {
+        // 4. A small island of light in the Darkness; every ignition pushes the Wall further, as in the game: 18, 32, 48, 80.
+        s.add(new Film.Scene("a4_wave", 8, new double[]{0, 0.5, 1.5, 11.5, 0.5, 4.6, 0.5, 68}, new double[]{1.6, 0.6, 3.4, 13, 0.5, 5.0, -3, 70}, new double[]{3.6, 0.5, 11, 16.3, 0.5, 3.0, -3, 76}, new double[]{5, 0.5, 14, 18, 0.5, 4, -10, 75}, new double[]{8, 0.5, 17.5, 23, 0.5, 5, -24, 72}) {
             final List<Map.Entry<BlockPos, BlockState>> left = new ArrayList<>();
             double r;
 
@@ -397,20 +397,23 @@ final class FilmScenes {
                 FilmActors.keeper(HOME, 3, 3.6, 0, 7.2, 170).lookAt(0.5, 4, 0.5);
                 left.clear();
                 left.addAll(GREEN.entrySet());
-                r = 20;
+                r = 14;
             }
 
             @Override
             void tick(double t) {
-                if (at(t, 1.0)) {
+                if (at(t, 1.0)) fx(HOME, FxPacket.Kind.LIGHT_WAVE, 0.5, 0.3, 0.5, 18);
+                if (at(t, 4.0)) fx(HOME, FxPacket.Kind.LIGHT_RING, 0.5, 0.3, 0.5, 32);
+                if (at(t, 5.0)) fx(HOME, FxPacket.Kind.LIGHT_RING, 0.5, 0.3, 0.5, 48);
+                if (at(t, 6.0)) {
                     coreNow(4);
-                    fx(HOME, FxPacket.Kind.LIGHT_WAVE, 0.5, 0.3, 0.5, 100);
+                    fx(HOME, FxPacket.Kind.LIGHT_WAVE, 0.5, 0.3, 0.5, 80);
                 }
                 if (t < 1.0) embers(6, 5);
                 Vec3 c = HOME.at(0.5, 0, 0.5);
                 left.removeIf(e -> {
                     BlockPos p = e.getKey();
-                    if (Math.hypot(p.getX() + 0.5 - c.x, p.getZ() + 0.5 - c.z) > r - 20 * (1 - ease(t, 1.0, 1.6))) return false;
+                    if (Math.hypot(p.getX() + 0.5 - c.x, p.getZ() + 0.5 - c.z) > r - 14 * (1 - ease(t, 1.0, 1.4))) return false;
                     mc().level.setBlock(p, e.getValue(), 2 | 16);
                     return true;
                 });
@@ -418,10 +421,9 @@ final class FilmScenes {
 
             @Override
             void frame(double t) {
-                double u = Mth.clamp((t - 1.0) / 5.5, 0, 1);
-                r = t < 1.0 ? 20 : Math.max(20, 100 * (1 - (1 - u) * (1 - u)));
-                Film.day(22300 + 4300 * ease(t, 1.2, 7.2));
-                light(HOME, 0, 0, t > 6 ? 100 + (t - 6) * 90 : r, 4, t < 1.0);
+                r = 14 + 4 * ease(t, 1.0, 1.6) + 14 * ease(t, 4.0, 4.6) + 16 * ease(t, 5.0, 5.6) + 32 * ease(t, 6.0, 6.8);
+                Film.day(22300 + 4300 * ease(t, 3.8, 7.2));
+                light(HOME, 0, 0, r + 160 * ease(t, 7.0, 8.0), t < 6 ? 3 : 4, t < 1.0);
             }
         });
 
