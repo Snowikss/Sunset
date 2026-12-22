@@ -105,33 +105,29 @@ public final class ClientEvents {
             if (e.getNewScreen() != null && e.getNewScreen().getClass() == net.minecraft.client.gui.screens.TitleScreen.class) {
                 e.setNewScreen(new FadedTitleScreen());
             }
+            var ours = com.snowikss.fadedworld.client.ui.FadedScreens.replace(e.getNewScreen());
+            if (ours != null) e.setNewScreen(ours);
             if (e.getNewScreen() != null && LoadingDecor.decorates(e.getNewScreen()) && !LoadingDecor.decorates(e.getCurrentScreen())) {
                 LoadingDecor.reset();
             }
         }
 
-        /** Vanilla windows get a gold frame and an ember glow along the top, like our own panels. */
-        @SubscribeEvent
-        public static void containerFrame(net.minecraftforge.client.event.ContainerScreenEvent.Render.Background e) {
-            var s = e.getContainerScreen();
-            if (s instanceof net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen) return;
-            int x = s.getGuiLeft(), y = s.getGuiTop(), w = s.getXSize(), h = s.getYSize();
-            var g = e.getGuiGraphics();
-            g.fillGradient(x + 3, y + 3, x + w - 3, y + 14, 0x40FF9A40, 0x00FF9A40);
-            int gold = 0xFFD9A85B, dim = 0xFF7A5A30;
-            g.fill(x + 2, y, x + w - 2, y + 1, dim);
-            g.fill(x + 2, y + h - 1, x + w - 2, y + h, dim);
-            g.fill(x, y + 2, x + 1, y + h - 2, dim);
-            g.fill(x + w - 1, y + 2, x + w, y + h - 2, dim);
-            for (int[] c : new int[][]{{x - 1, y - 1}, {x + w - 3, y - 1}, {x - 1, y + h - 3}, {x + w - 3, y + h - 3}}) {
-                g.fill(c[0], c[1], c[0] + 4, c[1] + 4, gold);
-                g.fill(c[0] + 1, c[1] + 1, c[0] + 3, c[1] + 3, 0xFFFFE2A8);
-            }
-        }
-
         @SubscribeEvent
         public static void screenBackground(net.minecraftforge.client.event.ScreenEvent.BackgroundRendered e) {
-            if (LoadingDecor.decorates(e.getScreen())) LoadingDecor.background(e.getGuiGraphics(), e.getScreen());
+            var s = e.getScreen();
+            if (LoadingDecor.decorates(s)) {
+                LoadingDecor.background(e.getGuiGraphics(), s);
+            } else if (Minecraft.getInstance().level == null && !(s instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen)) {
+                // Menus outside the world (world list, servers, options): the same night sky as the main menu.
+                LoadingDecor.background(e.getGuiGraphics(), s);
+                e.getGuiGraphics().fillGradient(0, s.height - 60, s.width, s.height, 0x00000000, 0x90000000);
+            } else if (s instanceof net.minecraft.client.gui.screens.PauseScreen) {
+                // Pause: the world fades into ash, a thin gold line under the title.
+                var g = e.getGuiGraphics();
+                g.fillGradient(0, 0, s.width, s.height, 0x60100C14, 0xB0100C14);
+                g.fill(s.width / 2 - 70, 53, s.width / 2 + 70, 54, 0xFFD9A85B);
+                UiTheme.disc(g, s.width / 2, 53, 2, 0xFFFFC870);
+            }
         }
 
         @SubscribeEvent

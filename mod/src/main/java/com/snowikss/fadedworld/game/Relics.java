@@ -121,6 +121,18 @@ public final class Relics {
     }
 
     public static void take(ServerPlayer p, int index) {
+        take(p, index, true);
+    }
+
+    /** Worn relics as "KIND:level", for the Keeper's inventory screen. */
+    public static java.util.List<String> worn(Player p) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        ListTag l = list(p);
+        for (int i = 0; i < l.size(); i++) out.add(l.getCompound(i).getString("id") + ":" + Math.max(1, l.getCompound(i).getInt("lvl")));
+        return out;
+    }
+
+    public static void take(ServerPlayer p, int index, boolean chat) {
         ListTag l = list(p);
         if (index < 0 || index >= l.size()) return;
         CompoundTag t = l.getCompound(index);
@@ -132,10 +144,10 @@ public final class Relics {
             if (!p.getInventory().add(s)) p.drop(s, false);
         }
         apply(p);
-        show(p);
+        if (chat) show(p);
     }
 
-    private static Kind kind(String id) {
+    public static Kind kind(String id) {
         try {
             return Kind.valueOf(id);
         } catch (IllegalArgumentException e) {
@@ -143,7 +155,7 @@ public final class Relics {
         }
     }
 
-    private static net.minecraft.world.item.Item item(Kind k) {
+    public static net.minecraft.world.item.Item item(Kind k) {
         return switch (k) {
             case WARM_HEART -> ModItems.RELIC_WARM_HEART.get();
             case DUSK_EYE -> ModItems.RELIC_DUSK_EYE.get();
