@@ -257,6 +257,7 @@ public final class Shots {
                     ModItems.LUMEN_RESIN.get(), ModItems.STAR_GLASS.get(), net.minecraft.world.item.Items.COBBLESTONE, ModItems.CORE_LENS.get()};
             for (int i = 0; i < give.length; i++) p.getInventory().setItem(i < 9 ? i : i + 9, new ItemStack(give[i], give[i].getMaxStackSize() > 1 ? 12 + i : 1));
             p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new ItemStack(net.minecraft.world.item.Items.IRON_CHESTPLATE));
+            com.snowikss.fadedworld.game.Relics.attach(p, new ItemStack(ModItems.RELIC_DUSK_EYE.get()), com.snowikss.fadedworld.game.Relics.Kind.DUSK_EYE);
             Minecraft.getInstance().execute(() -> {
                 Minecraft mc = Minecraft.getInstance();
                 mc.options.hideGui = false;
