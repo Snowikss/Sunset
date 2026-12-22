@@ -163,40 +163,6 @@ public final class Shots {
             l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(30)).forEach(Mob::discard);
             Minecraft.getInstance().execute(() -> com.snowikss.fadedworld.client.FightOverlay.demo("Осада Цитадели", 0, 12, false, 1));
         }));
-    }
-
-    private static void fightScene(ServerLevel l, ServerPlayer p, BlockPos c, boolean glow) {
-        l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(30)).forEach(Mob::discard);
-        l.getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(30)).forEach(ItemEntity::discard);
-        l.setDayTime(14000);
-        // A low wall of blackstone, shadows behind it.
-        for (int x = -5; x <= 5; x++) for (int y = 0; y < 3; y++) l.setBlock(c.offset(x, y, 2), net.minecraft.world.level.block.Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState(), 3);
-        int n = glow ? 3 : 5;
-        for (int i = 0; i < n; i++) {
-            Mob m = (i % 2 == 0 ? ModEntities.WHISPERER.get() : ModEntities.WEEPER.get()).create(l);
-            if (m == null) continue;
-            m.setNoAi(true);
-            m.setPersistenceRequired();
-            m.moveTo(c.getX() - 3.5 + i * (7.0 / Math.max(1, n - 1)), c.getY(), c.getZ() - 1.5 - (i % 2), 0, 0);
-            if (glow) {
-                m.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.GLOWING, 100000, 0, false, false));
-                var team = l.getScoreboard().getPlayerTeam("fw_last_shadows");
-                if (team == null) {
-                    team = l.getScoreboard().addPlayerTeam("fw_last_shadows");
-                    team.setColor(net.minecraft.ChatFormatting.GOLD);
-                }
-                l.getScoreboard().addPlayerToTeam(m.getScoreboardName(), team);
-            }
-            l.addFreshEntity(m);
-        }
-        p.connection.teleport(c.getX() + 0.5, c.getY() + 1.5, c.getZ() + 9.5, 180, 6);
-    }
-
-    private static void show(ServerLevel l, BlockPos c, double x, double y, ItemStack stack) {
-        ItemEntity e = new ItemEntity(l, c.getX() + 0.5 + x, c.getY() + y, c.getZ() + 7, stack, 0, 0, 0);
-        e.setNoGravity(true);
-        e.setNeverPickUp();
-        l.addFreshEntity(e);
         // Last, because it moves the edge of the light far away: a small village by day, as a Keeper would see it.
         SHOTS.add(new Shot("village", 120, (l, p, c) -> {
             mob(l, p, c, ModEntities.WARMLING.get()).discard();
@@ -239,6 +205,40 @@ public final class Shots {
             }
             p.connection.teleport(g.getX() + 0.5, g.getY() + 0.9, g.getZ() + 11.2, 180, 9);
         }));
+    }
+
+    private static void fightScene(ServerLevel l, ServerPlayer p, BlockPos c, boolean glow) {
+        l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(30)).forEach(Mob::discard);
+        l.getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(30)).forEach(ItemEntity::discard);
+        l.setDayTime(14000);
+        // A low wall of blackstone, shadows behind it.
+        for (int x = -5; x <= 5; x++) for (int y = 0; y < 3; y++) l.setBlock(c.offset(x, y, 2), net.minecraft.world.level.block.Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState(), 3);
+        int n = glow ? 3 : 5;
+        for (int i = 0; i < n; i++) {
+            Mob m = (i % 2 == 0 ? ModEntities.WHISPERER.get() : ModEntities.WEEPER.get()).create(l);
+            if (m == null) continue;
+            m.setNoAi(true);
+            m.setPersistenceRequired();
+            m.moveTo(c.getX() - 3.5 + i * (7.0 / Math.max(1, n - 1)), c.getY(), c.getZ() - 1.5 - (i % 2), 0, 0);
+            if (glow) {
+                m.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.GLOWING, 100000, 0, false, false));
+                var team = l.getScoreboard().getPlayerTeam("fw_last_shadows");
+                if (team == null) {
+                    team = l.getScoreboard().addPlayerTeam("fw_last_shadows");
+                    team.setColor(net.minecraft.ChatFormatting.GOLD);
+                }
+                l.getScoreboard().addPlayerToTeam(m.getScoreboardName(), team);
+            }
+            l.addFreshEntity(m);
+        }
+        p.connection.teleport(c.getX() + 0.5, c.getY() + 1.5, c.getZ() + 9.5, 180, 6);
+    }
+
+    private static void show(ServerLevel l, BlockPos c, double x, double y, ItemStack stack) {
+        ItemEntity e = new ItemEntity(l, c.getX() + 0.5 + x, c.getY() + y, c.getZ() + 7, stack, 0, 0, 0);
+        e.setNoGravity(true);
+        e.setNeverPickUp();
+        l.addFreshEntity(e);
     }
 
     private static Mob mob(ServerLevel l, ServerPlayer p, BlockPos c, EntityType<? extends Mob> type) {
