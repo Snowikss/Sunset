@@ -57,12 +57,19 @@ public final class QuietBlocks {
         }
     }
 
-    /** Pale threads that hang from the branches. */
+    /** Pale threads that hang from the branches. PART: 0 goes on below, 1 the loose ends, 2 a stalk that holds a fruit. */
     public static class Veil extends Block {
+        public static final IntegerProperty PART = IntegerProperty.create("part", 0, 2);
         private static final VoxelShape SHAPE = Block.box(3, 0, 3, 13, 16, 13);
 
         public Veil(Properties p) {
             super(p);
+            registerDefaultState(stateDefinition.any().setValue(PART, 1));
+        }
+
+        @Override
+        protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
+            b.add(PART);
         }
 
         @Override

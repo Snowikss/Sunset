@@ -213,7 +213,7 @@ public final class Quiet {
             BlockPos f = fruitPos(o, lvl, i), end = f.atY(o.getY() + low);
             for (Direction d : Direction.Plane.HORIZONTAL) if (DarknessWorldgen.hash(seed ^ 9, end.getX() + d.getStepX(), i, end.getZ() + d.getStepZ()) < 0.7) out.putIfAbsent(end.relative(d), crown);
             out.putIfAbsent(end.above(), crown);
-            for (int y = f.getY() + 1; y < end.getY(); y++) out.putIfAbsent(f.atY(y), veil);
+            for (int y = f.getY() + 1; y < end.getY(); y++) out.put(f.atY(y), veil.setValue(QuietBlocks.Veil.PART, 2));
         }
         // threads under the crown, never lower than a head
         Map<BlockPos, BlockState> threads = new LinkedHashMap<>();
@@ -229,7 +229,10 @@ public final class Quiet {
                 threads.put(t, veil);
             }
         }
-        threads.forEach(out::putIfAbsent);
+        threads.forEach((b, st) -> {
+            BlockState under = threads.get(b.below());
+            out.putIfAbsent(b, st.setValue(QuietBlocks.Veil.PART, under != null ? 0 : 1));
+        });
         for (int i = 0; i < 3; i++) out.remove(fruitPos(o, lvl, i));
         return out;
     }

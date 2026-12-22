@@ -156,16 +156,19 @@ def crown():
     rgb = ramp(n, (66, 74, 98), (112, 122, 150), (166, 176, 202)).reshape(16, 16, 3) + (np.random.default_rng(8).random((16, 16)) - .5)[..., None] * 26
     a = np.where(np.random.default_rng(9).random((16, 16)) + n.reshape(16, 16) * .5 < .36, 0, 255.)
     save(rgb, a, 'silent_crown')
-    rgb, a = np.zeros((16, 16, 3)), np.zeros((16, 16))
-    for i, c in enumerate((1, 4, 6, 9, 12, 14)):
-        for yy in range(16):
-            xx = c + (1 if (yy + i * 5) % 16 in (5, 6, 7, 8) else 0)
-            rgb[yy, xx] = np.array((132, 146, 180)) * (.75 + .25 * ((yy + i) % 3) / 2)
-            a[yy, xx] = 255
-            if (yy + i * 7) % 8 == 0:
-                rgb[yy, max(0, xx - 1)] = rgb[yy, xx] = (196, 210, 238)
-                a[yy, max(0, xx - 1)] = 255
-    save(rgb, a, 'silent_veil')
+    # threads: one pixel of 32 wide, no two alike; the last block lets them end at different heights
+    n, rnd = 32, np.random.default_rng(12)
+    for name in ('silent_veil', 'silent_veil_end'):
+        rgb, a = np.zeros((n, n, 3)), np.zeros((n, n))
+        for i, c in enumerate((3, 8, 11, 17, 20, 26, 29)):
+            end = n if name == 'silent_veil' else (14, 27, 9, 31, 19, 24, 12)[i]
+            for yy in range(end):
+                xx = c + round(math.sin((yy / n + i * .37) * 2 * math.pi) * (.9 if i % 2 else .5))     # joins the next block
+                tone = (.62, 1, .74, .9, .66, .95, .7)[i]
+                rgb[yy, xx] = np.array((134, 148, 184)) * tone
+                a[yy, xx] = 255
+            if end < n: rgb[end - 1, xx] = (214, 226, 248)       # a pale drop at the tip
+        save(rgb, a, name)
 
 
 def lit(e, by=12):
@@ -260,7 +263,11 @@ def blocks():
     put('blockstates/silent_crown.json', {'variants': {'': {'model': T + 'silent_crown'}}})
     put('models/block/silent_veil.json', {'parent': 'minecraft:block/cross', 'render_type': 'minecraft:cutout', 'textures': {'cross': T + 'silent_veil'}})
     put('models/item/silent_veil.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': T + 'silent_veil'}})
-    put('blockstates/silent_veil.json', {'variants': {'': {'model': T + 'silent_veil'}}})
+    put('models/block/silent_veil_end.json', {'parent': 'minecraft:block/cross', 'render_type': 'minecraft:cutout', 'textures': {'cross': T + 'silent_veil_end'}})
+    # a woody stalk, a little crooked, thicker at the branch
+    model('silent_veil_stalk', {'stem': T + 'quiet_stem'}, [el([7, 10, 7], [9, 16, 9], '#stem'), el([7.4, 5, 7.2], [9, 10.5, 8.8], '#stem'), el([7.5, 0, 7.5], [8.5, 5.5, 8.5], '#stem'),
+          el([8.6, 6, 7.6], [11.5, 6.6, 8.4], '#stem', ('z', 22.5, [8.6, 6, 8])), el([4.8, 11, 7.5], [7.4, 11.7, 8.3], '#stem', ('z', -22.5, [7.4, 11, 8]))], False)
+    put('blockstates/silent_veil.json', {'variants': {f'part={i}': {'model': T + 'silent_veil' + s} for i, s in enumerate(('', '_end', '_stalk'))}})
     B = {'stem': T + 'quiet_stem', 'petal': T + 'quiet_petal', 'heart': T + 'quiet_heart'}
     for i in range(3): model(f'hush_bloom_{i}', B, bloom(i), False)
     put('blockstates/hush_bloom.json', {'variants': {f'stage={i}': [{'model': T + f'hush_bloom_{i}', 'y': y} for y in (0, 90, 180, 270)] for i in range(3)}})

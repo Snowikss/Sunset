@@ -1,7 +1,13 @@
 {
  "variants": {
-  "": {
+  "part=0": {
    "model": "fadedworld:block/silent_veil"
+  },
+  "part=1": {
+   "model": "fadedworld:block/silent_veil_end"
+  },
+  "part=2": {
+   "model": "fadedworld:block/silent_veil_stalk"
   }
  }
 }
