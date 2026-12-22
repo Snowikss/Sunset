@@ -18,7 +18,8 @@ for f in run/film/*.mp4; do
   n=$(basename "$f" .mp4)
   cat "run/film/$n.log"
   if [ "$MODE" = draft ]; then
-    ffmpeg -v error -y -i "$f" -vf "select='not(mod(n,2))',scale=640:-1,tile=4x4:padding=4" -frames:v 1 -q:v 4 "$n.jpg" && send "$n.jpg" "$n.jpg"
+    all=$(ffprobe -v error -select_streams v -count_packets -show_entries stream=nb_read_packets -of csv=p=0 "$f")
+    ffmpeg -v error -y -i "$f" -vf "select='not(mod(n,$(((all + 7) / 8))))',scale=640:-1,tile=4x2:padding=4" -frames:v 1 -q:v 4 "$n.jpg" && send "$n.jpg" "$n.jpg"
   else
     ffmpeg -v error -y -i "$f" -c:v libx265 -preset medium -crf 19 -x265-params log-level=error -pix_fmt yuv420p10le "$n.mkv" && send "$n.mkv" "$n.mkv"
   fi

@@ -73,6 +73,11 @@ final class FilmSet {
         l.setBlock(block(x, y, z), s.rotate(turn), 2 | 16);
     }
 
+    /** Cuts the tall grass in a rectangle, flowers stay. */
+    void mow(ServerLevel l, int x0, int z0, int x1, int z1) {
+        for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) if (l.getBlockState(block(x, 0, z)).is(Blocks.GRASS)) set(l, x, 0, z, Blocks.AIR.defaultBlockState());
+    }
+
     void fill(ServerLevel l, int x0, int y0, int z0, int x1, int y1, int z1, BlockState s) {
         for (int x = x0; x <= x1; x++) for (int y = y0; y <= y1; y++) for (int z = z0; z <= z1; z++) set(l, x, y, z, s);
     }
@@ -83,6 +88,7 @@ final class FilmSet {
     }
 
     private static int ground(ServerLevel l, int x, int z) {
+        l.getChunk(x >> 4, z >> 4);
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, l.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1, z);
         while (p.getY() > l.getMinBuildHeight()) {
             BlockState s = l.getBlockState(p);

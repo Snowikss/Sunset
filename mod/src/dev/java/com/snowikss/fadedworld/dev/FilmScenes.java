@@ -158,9 +158,11 @@ final class FilmScenes {
         green(l);
         if (!HOME.need("village")) return;
         BlockPos g = HOME.block(0, 0, 22);
-        int[][] at = {{0, -1, 3}, {2, -6, 1}, {4, -6, -4}, {3, 5, -1}, {1, 0, -7}, {5, 9, -7}, {6, -12, -2}, {7, 5, -11}, {8, -3, -11}};
+        int[][] at = {{0, -1, 3}, {2, -6, 1}, {4, -6, -4}, {3, 5, -1}, {1, -14, 3}, {5, 9, -7}, {6, -12, -2}, {7, 13, -9}, {8, -13, -9}};
         for (int[] a : at) HOME.fill(l, a[1] - 3, 0, 22 + a[2] - 3, a[1] + 3, 1, 22 + a[2] + 3, Blocks.AIR.defaultBlockState());
         for (int[] a : at) Village.raise(l, a[0], HOME.block(a[1], 0, 22 + a[2]), HOME.face(Direction.SOUTH), "minecraft:cobblestone", "minecraft:spruce_planks", "minecraft:spruce_log");
+        HOME.mow(l, -8, 23, 9, 35);
+        HOME.mow(l, -5, 12, 6, 21);
         int[][] homes = {{3, 5}, {-3, -7}, {3, -5}, {8, 2}, {-9, 5}, {11, -2}};
         for (int[] h : homes) HOME.set(l, h[0], 0, 22 + h[1], ModBlocks.WARM_NEST.get().defaultBlockState().setValue(WarmNestBlock.STEP, 2).setValue(WarmNestBlock.LIT, true)
                 .setValue(WarmNestBlock.FACING, Direction.SOUTH));
@@ -262,8 +264,8 @@ final class FilmScenes {
             int h = 9 + Math.floorMod(t[0] * 5 + t[1], 6);
             for (int y = -1; y < h; y++) WOOD.set(l, t[0], y, t[1], Blocks.DARK_OAK_LOG.defaultBlockState());
         }
-        lamp(l, WOOD, 0, 5, -10, 7);
-        lamp(l, WOOD, 2, 4, -4, 5);
+        lamp(l, WOOD, 1, 4, -9, 10);
+        lamp(l, WOOD, 2, 4, -3, 6);
     }
 
     private static List<Actor> neighbours() {
@@ -879,7 +881,7 @@ final class FilmScenes {
         });
 
         // 19. Side by side.
-        s.add(new Film.Scene("d3_fight", 5, new double[]{0, 7.6, 1.3, 9.5, 0, 1.4, 5.6, 56}, new double[]{5, 3.2, 1.0, 12.2, 0, 1.6, 5.2, 58}) {
+        s.add(new Film.Scene("d3_fight", 5, new double[]{0, 5.6, 1.1, 9.4, -0.4, 1.5, 5.2, 56}, new double[]{5, 2.4, 0.9, 10.6, 0.1, 1.7, 5.0, 58}) {
             Actor a, b;
             final List<Actor> folk = new ArrayList<>(), dark = new ArrayList<>();
             final double[][] spot = {{-3.3, 4.2}, {2.9, 3.4}, {0.2, 1.8}, {-5.2, 6.4}, {5.4, 5.2}};
@@ -890,7 +892,7 @@ final class FilmScenes {
             void build(ServerLevel l) {
                 green(l);
                 core(l, 3);
-                HOME.fill(l, -8, 0, 2, 8, 1, 12, Blocks.AIR.defaultBlockState());
+                HOME.mow(l, -9, 2, 9, 14);
             }
 
             @Override
@@ -992,14 +994,14 @@ final class FilmScenes {
         });
 
         // 21. Together.
-        s.add(new Film.Scene("e1_together", 8, new double[]{0, 0.7, 0.9, 13.5, 0.5, 3.6, 0.5, 58}, new double[]{8, 0.5, 2.6, 20.5, 0.5, 5.6, 0.5, 60}) {
+        s.add(new Film.Scene("e1_together", 8, new double[]{0, 0.7, 0.9, 13.5, 0.5, 3.6, 0.5, 58}, new double[]{8, 0.5, 1.9, 17.8, 0.5, 5.2, 0.5, 58}) {
             { at = HOME; }
 
             @Override
             void build(ServerLevel l) {
                 green(l);
                 core(l, 4);
-                HOME.fill(l, -8, 0, 6, 8, 0, 13, Blocks.AIR.defaultBlockState());
+                HOME.mow(l, -8, 4, 8, 18);
             }
 
             @Override
