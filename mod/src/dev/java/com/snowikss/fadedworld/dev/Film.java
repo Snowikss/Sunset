@@ -166,6 +166,12 @@ public final class Film {
             return;
         }
         if (!built) return;
+        if (waited == 100) server.execute(() -> {
+            // animals and dropped things that came with the land
+            List<net.minecraft.world.entity.Entity> out = new java.util.ArrayList<>();
+            for (var x : server.overworld().getAllEntities()) if (!(x instanceof ServerPlayer)) out.add(x);
+            out.forEach(net.minecraft.world.entity.Entity::discard);
+        });
         if (!asked) {
             asked = true;
             waited = 0;
@@ -175,12 +181,13 @@ public final class Film {
         now().frame(0);
         place(mc, 0);
         mc.level.setDayTime(dayTime);
-        boolean ready = waited > 60 && mc.levelRenderer.hasRenderedAllChunks();
+        boolean ready = waited > 140 && mc.levelRenderer.hasRenderedAllChunks();
         if (ready || waited > 1200) roll(mc);
     }
 
     private static void open(Minecraft mc) {
         opened = true;
+        com.snowikss.fadedworld.Config.DARKNESS_DENSITY.set(List.of("20:0.0", "1024:0.0"));      // the land stays green
         mc.getWindow().setWindowed(W, H);
         mc.createWorldOpenFlows().createFreshLevel("film", new LevelSettings("film", GameType.CREATIVE, false, Difficulty.NORMAL, true,
                 new GameRules(), WorldDataConfiguration.DEFAULT), new WorldOptions(SEED, true, false), WorldPresets::createNormalWorldDimensions);
@@ -233,8 +240,11 @@ public final class Film {
         server.execute(() -> {
             try {
                 ServerLevel l = server.overworld();
+                List<net.minecraft.world.entity.Entity> out = new java.util.ArrayList<>();
                 s.at.ensure(l);
                 s.build(l);
+                for (var x : l.getAllEntities()) if (!(x instanceof ServerPlayer)) out.add(x);
+                out.forEach(net.minecraft.world.entity.Entity::discard);
                 Vec3 c = s.at.at(s.camera[0][1], s.camera[0][2], s.camera[0][3]);
                 player(l).connection.teleport(c.x, c.y, c.z, 0, 0);
             } catch (RuntimeException ex) {
@@ -253,6 +263,8 @@ public final class Film {
         gameTime = 24000L * 40 + index * 4000L;
         mc.level.setGameTime(gameTime);
         mc.particleEngine.setLevel(mc.level);
+        long hour = dayTime % 24000;
+        mc.options.gamma().set(hour > 12500 && hour < 23000 ? 1.0 : 0.5);
         first = true;
         SERVER.drainPermits();
         rolling = true;

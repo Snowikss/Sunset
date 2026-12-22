@@ -243,6 +243,7 @@ final class FilmScenes {
         Block[] all = {ModBlocks.LIGHT_DRILL.get(), ModBlocks.SHADOW_MILL.get(), ModBlocks.STAR_COLLECTOR.get()};
         for (int i = 0; i < 3; i++) {
             HOME.fill(l, MACHINES[i] - 1, 0, -5, MACHINES[i] + 1, 4, 0, Blocks.AIR.defaultBlockState());
+            HOME.mow(l, MACHINES[i] - 4, -4, MACHINES[i] + 5, 4);
             HOME.set(l, MACHINES[i], 0, -3, all[i].defaultBlockState().setValue(MachineBlock.WORKING, true).setValue(MachineBlock.LEVEL, 3));
         }
     }
@@ -264,8 +265,8 @@ final class FilmScenes {
             int h = 9 + Math.floorMod(t[0] * 5 + t[1], 6);
             for (int y = -1; y < h; y++) WOOD.set(l, t[0], y, t[1], Blocks.DARK_OAK_LOG.defaultBlockState());
         }
-        lamp(l, WOOD, 1, 4, -9, 10);
-        lamp(l, WOOD, 2, 4, -3, 6);
+        lamp(l, WOOD, 2, 4, -8, 13);
+        lamp(l, WOOD, -2, 4, -2, 8);
     }
 
     private static List<Actor> neighbours() {
@@ -425,7 +426,7 @@ final class FilmScenes {
         });
 
         // 5. The village.
-        s.add(new Film.Scene("b1_village", 6, new double[]{0, -6.5, 1.0, 32.5, 1, 1.0, 20, 58}, new double[]{6, 3.8, 1.5, 32, 0, 2.6, 10, 56}) {
+        s.add(new Film.Scene("b1_village", 6, new double[]{0, -5.4, 0.8, 30.2, 0, 0.9, 20, 60}, new double[]{6, 3.4, 1.15, 29.9, -0.2, 2.2, 10, 58}) {
             List<Actor> all;
 
             { at = HOME; }
@@ -443,7 +444,7 @@ final class FilmScenes {
 
             @Override
             void tick(double t) {
-                all.get(0).walk(t, 0, new double[]{0, 6.5, 28.5}, new double[]{4.6, 0.8, 28.6});
+                all.get(0).walk(t, 0, new double[]{0, 6.5, 28.2}, new double[]{5.2, 0.4, 28.4});
                 all.get(6).walk(t, 0, new double[]{0.5, 4.5, 20}, new double[]{5, 7, 25.5});
                 if (RANDOM.nextInt(3) == 0) puff(HOME, ParticleTypes.CLOUD, 1, -0.5, 1.1, 25.5, 0.2, 0.05);
             }
@@ -510,7 +511,7 @@ final class FilmScenes {
         }
 
         // 8. Guests at the door.
-        s.add(new Film.Scene("b6_guests", 4, new double[]{0, 23.0, 0.75, 2.6, 23.5, 1.1, -4, 56}, new double[]{4, 23.9, 0.8, 1.7, 23.5, 1.25, -4, 52}) {
+        s.add(new Film.Scene("b6_guests", 4, new double[]{0, 27.4, 1.35, 1.6, 23.3, 0.85, -2.2, 50}, new double[]{4, 26.6, 1.15, 1.9, 23.4, 0.95, -2.2, 46}) {
             final List<Actor> g = new ArrayList<>();
             Actor k;
 
@@ -525,14 +526,14 @@ final class FilmScenes {
             @Override
             void begin() {
                 g.clear();
-                double[][] who = {{0, 22.7, -1.3}, {2, 23.6, -1.7}, {5, 24.4, -1.1}, {4, 23.2, -0.4}, {7, 24.1, -0.2}};
-                for (double[] w : who) g.add(FilmActors.folk(HOME, (int) w[0], w[1], -1 / 16.0, w[2], 180, Warmling.CALM).lookAt(23.5, 1.6, -4.2));
+                double[][] who = {{0, 22.7, -0.6}, {2, 23.6, -1.0}, {5, 24.4, -0.5}, {4, 23.1, 0.4}, {7, 24.1, 0.5}};
+                for (double[] w : who) g.add(FilmActors.folk(HOME, (int) w[0], w[1], -1 / 16.0, w[2], 180, Warmling.CALM).lookAt(23.5, 1.6, -2.9));
                 k = FilmActors.keeper(HOME, 3, 23.5, 0, -7.5, 0);
             }
 
             @Override
             void tick(double t) {
-                k.walk(t, 0, new double[]{0, 23.5, -7.2}, new double[]{1.3, 23.5, -4.3}).face(0, 40 * ease(t, 1, 1.5));
+                k.walk(t, 0, new double[]{0, 23.5, -6.4}, new double[]{1.3, 23.5, -2.9}).face(0, 40 * ease(t, 1, 1.5));
                 if (at(t, 1.9)) g.get(3).folk().setMood(Warmling.JOY, 100000);
                 if (at(t, 2.3)) k.body.swing(InteractionHand.MAIN_HAND);
                 if (at(t, 2.6)) for (Actor a : g) a.folk().setMood(Warmling.JOY, 100000);
@@ -585,7 +586,7 @@ final class FilmScenes {
         });
 
         // 10. The thief.
-        s.add(new Film.Scene("b8_thief", 5, new double[]{0, 14.6, 0.75, 13.4, 18.4, 0.4, 9.4, 50}, new double[]{2.4, 15.2, 0.7, 13.0, 18.2, 0.45, 9.4, 46}, new double[]{5, 14.0, 0.8, 13.6, 13.4, 0.6, 10.6, 58}) {
+        s.add(new Film.Scene("b8_thief", 5, new double[]{0, 14.6, 0.75, 13.4, 18.4, 0.4, 9.4, 50}, new double[]{2.4, 15.2, 0.7, 13.0, 18.2, 0.45, 9.4, 46}, new double[]{3.4, 15.0, 0.75, 13.8, 17.0, 0.7, 10.8, 54}, new double[]{5, 14.4, 0.9, 14.6, 16.0, 0.9, 11.4, 60}) {
             Actor w, k;
 
             { at = HOME; }
@@ -594,6 +595,7 @@ final class FilmScenes {
             void build(ServerLevel l) {
                 house(l);
                 core(l, 4);
+                HOME.mow(l, 9, 10, 26, 17);
                 HOME.set(l, 18, 0, 10, ((CropBlock) Blocks.CARROTS).getStateForAge(7));
             }
 
@@ -616,7 +618,7 @@ final class FilmScenes {
                     w.folk().setMood(Warmling.CALM, 100000);
                     w.folk().setIcon(new ItemStack(Items.CARROT));
                 }
-                if (t > 2.3) k.walk(t, 0, new double[]{2.3, 25, 12.0}, new double[]{5, 14.2, 11.9});
+                if (t > 2.3) k.walk(t, 0, new double[]{2.3, 23.5, 12.0}, new double[]{4.8, 13.4, 11.9});
             }
 
             @Override
@@ -839,7 +841,7 @@ final class FilmScenes {
         });
 
         // 18. They come.
-        s.add(new Film.Scene("d2_horde", 4, new double[]{0, 7.5, 1.2, -13, 0, 1.6, -30, 58}, new double[]{4, 5.0, 1.0, -9, -1, 1.7, -22, 62}) {
+        s.add(new Film.Scene("d2_horde", 4, new double[]{0, 4.5, 0.9, -15, -1, 1.8, -30, 56}, new double[]{4, 2.5, 0.8, -11.5, -1, 2.0, -24, 62}) {
             final List<Actor> g = new ArrayList<>();
             double[][] from;
 
@@ -849,7 +851,8 @@ final class FilmScenes {
             void build(ServerLevel l) {
                 green(l);
                 core(l, 3);
-                for (int x = -9; x <= 9; x += 6) lamp(l, HOME, x, 4, -24, 7);
+                for (int z = -28; z <= -16; z += 6) for (int x = -12; x <= 12; x += 6) lamp(l, HOME, x, 4, z, 10);
+                HOME.mow(l, -14, -34, 14, -6);
             }
 
             @Override

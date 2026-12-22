@@ -151,6 +151,23 @@ final class FilmSet {
             Block plant = n < 24 ? Blocks.GRASS : n < 26 ? Blocks.OXEYE_DAISY : n < 28 ? Blocks.CORNFLOWER : n < 29 ? Blocks.POPPY : n < 31 ? Blocks.DANDELION : n < 32 ? Blocks.AZURE_BLUET : null;
             if (plant != null) l.setBlock(top.above(), plant.defaultBlockState(), 2 | 16);
         }
+        // Crowns that have lost their trunks.
+        for (int dx = -far - 12; dx <= far + 12; dx++) for (int dz = -far - 12; dz <= far + 12; dz++) {
+            int x = origin.getX() + dx, z = origin.getZ() + dz, g = ground(l, x, z);
+            for (int q = g + 1; q < g + 34; q++) {
+                BlockPos p = new BlockPos(x, q, z);
+                BlockState s = l.getBlockState(p);
+                if (s.is(Blocks.VINE)) l.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16);
+                else if (s.is(BlockTags.LEAVES)) {
+                    boolean held = false;
+                    for (BlockPos n : BlockPos.betweenClosed(p.offset(-3, -3, -3), p.offset(3, 2, 3))) if (l.getBlockState(n).is(BlockTags.LOGS)) {
+                        held = true;
+                        break;
+                    }
+                    if (!held) l.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16);
+                }
+            }
+        }
         // Trees on the slopes, where the levelling has taken them away.
         for (int i = 0; i < blend * 3; i++) {
             double a = r.nextDouble() * Math.PI * 2, d = radius + 5 + r.nextDouble() * (blend - 3);
