@@ -127,7 +127,7 @@ final class HoldBuilds {
         for (int[] g : new int[][]{{9, 3}, {9, -3}, {-9, 3}, {-9, -3}, {3, 9}, {-3, 9}, {3, -9}, {-3, -9}}) {
             int h = r.nextInt(4) == 0 ? 3 : 5;
             for (int y = 0; y < h; y++) set(g[0], y, g[1], y == h - 1 ? Blocks.CHISELED_DEEPSLATE : Blocks.POLISHED_DEEPSLATE);
-            if (h == 5) set(g[0], h, g[1], lantern(false));
+            if (h == 5) set(g[0], h, g[1], Math.abs(g[0]) == 9 ? lantern(false) : Blocks.LANTERN.defaultBlockState());
         }
         for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) {
             boolean rim = Math.max(Math.abs(x), Math.abs(z)) == 3;
@@ -144,6 +144,7 @@ final class HoldBuilds {
             if (k != 0) set(e, 4, k, stairs(Blocks.DARK_OAK_STAIRS, k < 0 ? Direction.NORTH : Direction.SOUTH).setValue(StairBlock.HALF, Half.TOP));
         }
         for (int k = -1; k <= 1; k++) set(k, 5, 0, along.setValue(RotatedPillarBlock.AXIS, Direction.Axis.X));
+        for (int k : new int[]{-1, 1}) set(k, 4, 0, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
         set(0, 4, 0, Blocks.CHAIN);
         set(0, 3, 0, Blocks.BELL.defaultBlockState().setValue(BellBlock.ATTACHMENT, BellAttachType.CEILING));
         step(3, 6, Blocks.DEEPSLATE_TILE_STAIRS);
@@ -265,6 +266,7 @@ final class HoldBuilds {
         for (int y = 0; y <= 13; y++) set(0, y, -2, Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, Direction.SOUTH));
         set(0, 14, 0, fire(false));
         set(2, 0, 0, Blocks.BARREL);
+        for (int[] g : new int[][]{{3, 3}, {-3, 3}}) set(g[0], 12, g[1], Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
         set(0, 7, 2, lantern(true));
         set(0, 8, 2, Blocks.CHAIN);
         set(0, 9, 2, Blocks.SPRUCE_PLANKS);

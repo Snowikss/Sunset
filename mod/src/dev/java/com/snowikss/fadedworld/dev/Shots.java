@@ -1133,6 +1133,7 @@ public final class Shots {
         for (BlockPos q : BlockPos.betweenClosed(o.offset(-17, -1, -17), o.offset(17, -1, 17))) l.setBlock(q, ModBlocks.GLOOM_GRASS.get().defaultBlockState(), 2);
         com.snowikss.fadedworld.game.Holds.show(l, o, k);
         l.setDayTime(12900);
+        hold = () -> cinema(o, 44, false);       // no Wall between the camera and the place
         p.setGameMode(GameType.SPECTATOR);
         double x = from[0], y = from[1], z = from[2], look = k == com.snowikss.fadedworld.game.Holds.Kind.LAMPS ? 8 : 3;
         p.connection.teleport(o.getX() + 0.5 + x, o.getY() + y, o.getZ() + 0.5 + z, (float) Math.toDegrees(Math.atan2(x, -z)), (float) Math.toDegrees(Math.atan2(y + 1.6 - look, Math.hypot(x, z))));
