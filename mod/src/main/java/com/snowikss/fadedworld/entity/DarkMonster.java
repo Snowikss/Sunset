@@ -25,6 +25,8 @@ public abstract class DarkMonster extends Monster {
     /** An ordinary guest from the Wall: it does not go into the safe zone and returns to the dark when there is nobody to follow. */
     private boolean wary;
     private int idle;
+    /** What it came for instead of the Keepers: then it minds only those who stand in its way or hit it. */
+    private net.minecraft.core.BlockPos errand;
 
     protected DarkMonster(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -42,6 +44,10 @@ public abstract class DarkMonster extends Monster {
             hp.addPermanentModifier(new AttributeModifier(STAGE_HEALTH, "darkness stage", bonus, AttributeModifier.Operation.MULTIPLY_TOTAL));
             setHealth(getMaxHealth());
         }
+    }
+
+    public void setErrand(net.minecraft.core.BlockPos to) {
+        errand = to;
     }
 
     public void setWary(boolean w) {
@@ -92,6 +98,7 @@ public abstract class DarkMonster extends Monster {
             WorldState s = WorldState.get(level().getServer());
             if (s.corePos != null && level() == level().getServer().overworld() && Border.distToCenter(s, target.position()) < CoreManager.safeRadius(s, s.radius)) return false;
         }
+        if (errand != null && target != getLastHurtByMob() && distanceToSqr(target) > 4.5 * 4.5) return false;
         return super.canAttack(target);
     }
 
