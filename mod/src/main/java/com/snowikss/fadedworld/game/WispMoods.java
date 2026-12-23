@@ -200,8 +200,8 @@ public final class WispMoods {
         double y = Math.max(eye.y - 0.2, Math.min(log.y, eye.y + 1.5)) + Math.sin(t * 0.09) * 0.12 + hop(m);
         for (int i = 0; i < 2; i++) {
             int s = i == 0 ? m.side : -m.side;
-            for (double wide = 2.6; wide > 1.3; wide -= 0.6) {
-                Vec3 q = log.add(side.scale(s * wide)).subtract(fwd.scale(0.6));
+            for (double wide = 2.2; wide > 1.1; wide -= 0.5) {
+                Vec3 q = log.add(side.scale(s * wide)).add(fwd.scale(0.3)); // far enough aside, yet in sight
                 q = new Vec3(q.x, y, q.z);
                 if (free(l, q) && clear(p, q, log)) {
                     m.side = s;
@@ -258,7 +258,7 @@ public final class WispMoods {
         }
         if (turn == 40) m.side = -m.side;
         double shake = Math.sin(w.tickCount * 1.7) * 0.04;
-        return eye.add(side.scale(m.side * (0.95 + shake))).add(fwd.scale(0.7)).add(0, -0.3 + Math.sin(w.tickCount * 0.35) * 0.08, 0);
+        return eye.add(side.scale(m.side * (1.15 + shake))).add(fwd.scale(1.0)).add(0, -0.3 + Math.sin(w.tickCount * 0.35) * 0.08, 0);
     }
 
     // ------------------------------------------------------------------ a lair
