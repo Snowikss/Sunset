@@ -201,13 +201,18 @@ public final class Shots {
         SHOTS.add(new Shot("fallen_body", 50, (l, p, c) -> {
             p.closeContainer();
             p.setGameMode(GameType.SURVIVAL);
-            p.connection.teleport(c.getX() + 3.5, c.getY(), c.getZ() + 3.5, 0F, 0F);
+            BlockPos at = c.offset(0, 0, -6);
+            for (int dx = -3; dx <= 3; dx++) for (int dz = -3; dz <= 3; dz++) {
+                l.setBlock(at.offset(dx, -1, dz), net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState(), 3);
+                for (int dy = 0; dy <= 5; dy++) l.setBlock(at.offset(dx, dy, dz), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            }
+            p.connection.teleport(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0F, 55F);
             com.snowikss.fadedworld.game.Rescue.fall(p);
             Minecraft.getInstance().execute(() -> {
                 Minecraft mc = Minecraft.getInstance();
                 mc.setScreen(null);
                 mc.options.hideGui = true;
-                mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
+                mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
             });
         }));
         SHOTS.add(new Shot("fallen_self", 20, (l, p, c) -> Minecraft.getInstance().execute(() -> {
