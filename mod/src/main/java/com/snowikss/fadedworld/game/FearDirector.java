@@ -90,7 +90,8 @@ public final class FearDirector {
         if (night && RANDOM.nextDouble() < 0.4) {
             wary(spawnNear(level, state, p, ModEntities.WEEPER.get(), 6, 1.2));
         } else {
-            wary(spawnNear(level, state, p, ModEntities.WHISPERER.get(), 3, 0.6));
+            EntityType<? extends DarkMonster> type = RANDOM.nextInt(3) == 0 ? ModEntities.FOLDED.get() : ModEntities.WHISPERER.get();
+            wary(spawnNear(level, state, p, type, 3, 0.6));
         }
         if (RANDOM.nextDouble() < 0.35) {
             Voices.say(server, Lines.INSTANCE.pick("whisper.edge"), List.of(p), Map.of("name", p.getGameProfile().getName()));
@@ -143,7 +144,7 @@ public final class FearDirector {
     }
 
     /** All the fear at once, and a short rest from it. */
-    static void quiet(UUID id) {
+    public static void quiet(UUID id) {
         TENSION.put(id, 0.0);
         COOLDOWN.merge(id, 60, Math::max);
     }

@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "minecraft:block/emerald_ore"
+      },
+      {
+        "model": "minecraft:block/emerald_ore_turned"
+      }
+    ]
+  }
+}

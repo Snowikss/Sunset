@@ -10,6 +10,7 @@ public final class Config {
 
     public static final ForgeConfigSpec.IntValue MIN_PLAYERS_TO_START;
     public static final ForgeConfigSpec.IntValue START_COUNTDOWN_SECONDS;
+    public static final ForgeConfigSpec.BooleanValue PRELUDE;
     public static final ForgeConfigSpec.IntValue QUESTION_WINDOW_SECONDS;
 
     public static final ForgeConfigSpec.ConfigValue<List<? extends Integer>> STAGE_RADII;
@@ -76,7 +77,9 @@ public final class Config {
         b.push("start");
         MIN_PLAYERS_TO_START = b.comment("How many online players must be ready before the opening scene starts by itself. Admins can always use /core start.")
                 .defineInRange("minPlayersToStart", 2, 1, 16);
-        START_COUNTDOWN_SECONDS = b.defineInRange("countdownSeconds", 10, 0, 120);
+        START_COUNTDOWN_SECONDS = b.defineInRange("countdownSeconds", 3, 0, 120);
+        PRELUDE = b.comment("New worlds start on the nine blocks around the Core, in Darkness; the circle opens in the opening scene.")
+                .define("prelude", true);
         QUESTION_WINDOW_SECONDS = b.comment("How long the Core waits for questions before the first evening begins.")
                 .defineInRange("questionWindowSeconds", 90, 10, 1200);
         b.pop();
@@ -224,8 +227,8 @@ public final class Config {
                 .defineInRange("ignitionKillCap", 0.33, 0.0, 0.9);
         IGNITION_FUEL_CAP = b.comment("Coal, embers and Light shards given to the Core during an ignition shorten it by at most this share. 0 turns it off.")
                 .defineInRange("ignitionFuelCap", 0.25, 0.0, 0.9);
-        IGNITION_CHARGE_SECONDS = b.comment("When the timer ends, the Core gathers strength this long before the flash.")
-                .defineInRange("ignitionChargeSeconds", 6, 0, 60);
+        IGNITION_CHARGE_SECONDS = b.comment("When the timer ends, the closing scene goes on this long before the flash.")
+                .defineInRange("ignitionSceneSeconds", 12, 0, 60);
         WALL_SHADOWS = b.comment("Shadows step out of the Wall by themselves, without an event. They keep out of the safe zone.").define("wallShadows", true);
         WALL_SHADOWS_CAP = b.comment("None come while this many shadows of any kind are already near the player.")
                 .defineInRange("wallShadowsCap", 2, 1, 16);

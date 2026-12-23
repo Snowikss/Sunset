@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "minecraft:block/nether_quartz_ore"
+      },
+      {
+        "model": "minecraft:block/nether_quartz_ore_turned"
+      }
+    ]
+  }
+}

@@ -45,11 +45,14 @@ public final class ClientEvents {
         @SubscribeEvent
         public static void lanterns(net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent e) {
             var drained = new net.minecraft.resources.ResourceLocation(FadedWorld.MODID, "drained");
+            com.snowikss.fadedworld.client.fx.Prelude.hideWhile = com.snowikss.fadedworld.client.fx.Cinema::far;
             e.enqueueWork(() -> {
                 net.minecraft.client.renderer.item.ItemProperties.register(com.snowikss.fadedworld.registry.ModItems.LIGHT_LANTERN.get(), drained,
                         (s, level, who, seed) -> com.snowikss.fadedworld.game.LightLanternItem.drained(s));
                 net.minecraft.client.renderer.item.ItemProperties.register(com.snowikss.fadedworld.registry.ModItems.DARK_LANTERN.get(), drained,
                         (s, level, who, seed) -> com.snowikss.fadedworld.game.DarkLanternItem.drained(s));
+                net.minecraft.client.renderer.item.ItemProperties.register(com.snowikss.fadedworld.registry.ModItems.STRANGE_CANDLE.get(), drained,
+                        (s, level, who, seed) -> com.snowikss.fadedworld.game.StrangeCandleItem.look(s));
             });
         }
 
@@ -94,6 +97,10 @@ public final class ClientEvents {
             for (MachineModel.Kind k : MachineModel.Kind.values()) e.registerLayerDefinition(k.layer, k.mesh);
             e.registerLayerDefinition(EchoModel.LAYER, EchoModel::createBodyLayer);
             e.registerLayerDefinition(WeeperModel.LAYER, WeeperModel::createBodyLayer);
+            e.registerLayerDefinition(com.snowikss.fadedworld.client.model.GluttonModel.LAYER, com.snowikss.fadedworld.client.model.GluttonModel::createBodyLayer);
+            e.registerLayerDefinition(com.snowikss.fadedworld.client.model.FoldedModel.LAYER, com.snowikss.fadedworld.client.model.FoldedModel::createBodyLayer);
+            e.registerLayerDefinition(com.snowikss.fadedworld.client.model.GuideModel.LAYER, com.snowikss.fadedworld.client.model.GuideModel::createBodyLayer);
+            e.registerLayerDefinition(com.snowikss.fadedworld.client.model.CandlerModel.LAYER, com.snowikss.fadedworld.client.model.CandlerModel::createBodyLayer);
         }
 
         @SubscribeEvent
@@ -105,6 +112,10 @@ public final class ClientEvents {
             e.registerEntityRenderer(ModEntities.STILLKIN.get(), com.snowikss.fadedworld.client.model.StillkinRenderer::new);
             e.registerEntityRenderer(ModEntities.WHISPERER.get(), DarkMobRenderers.Whisperer::new);
             e.registerEntityRenderer(ModEntities.WEEPER.get(), DarkMobRenderers.Weeper::new);
+            e.registerEntityRenderer(ModEntities.GLUTTON.get(), DarkMobRenderers.Glutton::new);
+            e.registerEntityRenderer(ModEntities.FOLDED.get(), DarkMobRenderers.Folded::new);
+            e.registerEntityRenderer(ModEntities.GUIDE.get(), DarkMobRenderers.Guide::new);
+            e.registerEntityRenderer(ModEntities.CANDLER.get(), DarkMobRenderers.Candler::new);
             e.registerEntityRenderer(ModEntities.EMBER_WISP.get(), DarkMobRenderers.Wisp::new);
             e.registerEntityRenderer(ModEntities.SHADOW_ECHO.get(), DarkMobRenderers.Echo::new);
         }
@@ -232,6 +243,12 @@ public final class ClientEvents {
         @SubscribeEvent
         public static void fog(ViewportEvent.RenderFog e) {
             if (!ClientState.hasCore) return;
+            if (com.snowikss.fadedworld.client.fx.Cinema.far()) {
+                e.setNearPlaneDistance(6);
+                e.setFarPlaneDistance(Math.min(e.getFarPlaneDistance(), 78));
+                e.setCanceled(true);
+                return;
+            }
             double edge = WorldRenderer.edgeDistance();
             if (edge < 8) {
                 float far = QuietView.fog((float) Math.max(22, 40 + edge * 6));

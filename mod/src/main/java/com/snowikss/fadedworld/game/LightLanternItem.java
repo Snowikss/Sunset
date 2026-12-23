@@ -57,9 +57,9 @@ public class LightLanternItem extends Item {
 
     private static int maxCharge(int tier) {
         return switch (tier) {
-            case 1 -> 100;
-            case 2 -> 160;
-            default -> 240;
+            case 1 -> 300;
+            case 2 -> 480;
+            default -> 720;
         };
     }
 
@@ -130,7 +130,7 @@ public class LightLanternItem extends Item {
         if (level.isClientSide) return InteractionResult.SUCCESS;
         BlockPos pos = ctx.getClickedPos().relative(ctx.getClickedFace());
         if (!level.getBlockState(pos).canBeReplaced()) return InteractionResult.FAIL;
-        if (!useCharge(s, 60)) {
+        if (!useCharge(s, 90)) {
             fail((ServerPlayer) player, s);
             return InteractionResult.FAIL;
         }

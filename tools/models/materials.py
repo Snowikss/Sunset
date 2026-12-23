@@ -381,6 +381,25 @@ def sphere():
     finish(i, 'sphere', (22, 22, 46), 38, 3)
 
 
-for f in (dark_blade, core_key, relic_warm_heart, relic_dusk_eye, relic_dawn_shard, relic_ash_feather, siege_beacon, sphere,
+def strange_candle():
+    """A leaning candle in a pool of its own wax, in four states."""
+    for name, top, fire in (('full', 10, 7), ('low', 10, 4), ('out', 10, 0), ('stub', 23, 3)):
+        i = new(); d = ImageDraw.Draw(i)
+        d.polygon([(5, 27), (9, 24), (22, 24), (27, 27), (23, 30), (8, 30)], fill=(196, 172, 128, 255)); d.line([(8, 25), (22, 25)], fill=(236, 218, 180, 255))
+        for x, c in zip(range(11, 21), ((250, 238, 206), (246, 230, 194), (240, 222, 184), (232, 212, 172), (224, 202, 160), (214, 190, 148), (202, 176, 134), (190, 162, 120), (174, 146, 106), (156, 128, 92))):
+            d.line([(x, top + (x % 3 == 0)), (x, 27)], fill=c + (255,))
+        for x, y in ((12, 17), (17, 20), (19, 15)):
+            if y > top: d.line([(x, y), (x, y + 5)], fill=(252, 242, 214, 255))
+        d.line([(15, top - 2), (15, top)], fill=(48, 34, 30, 255), width=2)
+        if fire:
+            if name != 'out': d.rectangle([11, top, 20, top + 2], fill=(255, 196, 112, 255))
+            y = top - 2
+            d.polygon([(12, y), (13, y - fire * .6), (15.5, y - fire), (18, y - fire * .55), (19, y), (15.5, y + 1)], fill=(255, 150, 50, 255))
+            d.polygon([(14, y), (15.5, y - fire * .62), (17, y)], fill=(255, 238, 176, 255))
+        else: d.line([(15, 6), (16, 4), (15, 2)], fill=(120, 116, 122, 255))
+        finish(i, 'strange_candle_' + name, (52, 32, 22), 41, 4)
+
+
+for f in (strange_candle, dark_blade, core_key, relic_warm_heart, relic_dusk_eye, relic_dawn_shard, relic_ash_feather, siege_beacon, sphere,
           light_shard, dark_shard, smoldering_ember, star_glass, echo_crystal, dawn_prism, core_lens, lumen_resin, ash_thread, dusk_dust,
           ash_loaf, ember_fruit, baked_roots, hearth_stew, smoked_meat, sun_comb): f()

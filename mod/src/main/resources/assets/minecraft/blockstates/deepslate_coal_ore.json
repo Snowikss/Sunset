@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "minecraft:block/deepslate_coal_ore"
+      },
+      {
+        "model": "minecraft:block/deepslate_coal_ore_turned"
+      }
+    ]
+  }
+}

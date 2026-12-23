@@ -92,11 +92,15 @@ leave() { pkill -f 'username Keeper'; sleep 8; }
 FAIL=0
 if [ -n "${OLD_JAR:-}" ]; then . "$ROOT/tools/test_old_world.sh"; exit "$FAIL"; fi
 if join; then
-  sleep 45
+  # a new world begins with the flight to the Core, then the player stands on the nine blocks beside it
+  for k in 1 2 3 4 5; do sleep 5; shot "prologue$k"; done
+  sleep 20
   shot joined
   free joined
   send "gamerule doDaylightCycle false"
-  send "core admin start" 40
+  send "core admin start" 6
+  for k in 1 2 3 4; do shot "reveal$k"; sleep 3; done
+  sleep 20
   send "core admin morning" 12
   AT=$(grep -oE "Placed the Core at .*" server/server.out | grep -oE -- "-?[0-9]+" | head -3 | tr '\n' ' ')
   read -r X Y Z <<< "$AT"
@@ -113,8 +117,31 @@ if join; then
   shot shaders_day
   send "time set 18000" 15
   shot shaders_night
-  send "core admin finish" 3
+  # the real end of an ignition: the timer runs out, the camera flies, a blow does nothing, the camera comes back
+  send "gamemode survival Keeper"
+  send "core admin charge" 3
+  shot shaders_scene1
+  send "damage Keeper 4 minecraft:mob_attack" 1
+  send "data get entity Keeper Health" 3
+  grep "has the following entity data: " server/server.out | tail -1 | grep -q "20.0f" || { echo "=== the player was hurt during the scene"; FAIL=1; }
+  shot shaders_scene2
+  sleep 4
   shot shaders_finish
+  sleep 2
+  shot shaders_scene3
+  sleep 8
+  shot shaders_scene_end
+  send "gamemode creative Keeper"
+  stand 1 12 0.1 2
+  send "core admin night end" 2     # the night may have begun something by itself
+  send "core admin night siege" 3
+  shot shaders_attack
+  send "core admin night end" 6
+  send "core admin citadel 0" 4
+  AT=$(grep -oE "Citadel at .*" server/server.out | tail -1 | grep -oE -- "-?[0-9]+" | tr '\n' ' '); read -r CX CY CZ <<< "$AT"
+  send "execute in minecraft:overworld positioned $((CX + 36)) 0 $CZ positioned over motion_blocking_no_leaves run tp Keeper ~ ~0.1 ~ facing $CX $CY $CZ" 7
+  shot shaders_citadel1; sleep 2; shot shaders_citadel2; sleep 6
+  stand 1 12 0.1 4
   # small events with a real player, by day and with nobody hostile near
   send "core admin night end"
   send "gamerule doMobSpawning false"
@@ -123,9 +150,14 @@ if join; then
   for m in fadedworld:whisperer fadedworld:weeper minecraft:zombie minecraft:skeleton minecraft:creeper minecraft:spider; do send "kill @e[type=$m]" 0.3; done
   sleep 3
   send "clear Keeper"
+  # this one waits while a player swims or something hostile is near: dry stone by the Core, no monsters of any kind
+  send "difficulty peaceful"
+  send "execute in minecraft:overworld run tp Keeper $X $Y $((Z + 3)) 180 0" 3
   send "execute at Keeper run core admin happening breath here" 17
   send "clear Keeper fadedworld:dark_shard 0" 2
   grep -qE "Found 1 matching item.* on player Keeper" server/server.out || { echo "=== a patient player got nothing"; FAIL=1; }
+  send "difficulty normal"
+  stand 2 14 0.1 2
   send "execute at Keeper run core admin happening crack here" 16
   grep -rqh "Трещина закрыта" game/client.out game/logs/latest.log || { echo "=== the crack did not close"; FAIL=1; }
   send "core admin happening wind" 6
@@ -172,7 +204,7 @@ if join; then
   send "item replace entity Keeper weapon.mainhand with fadedworld:smoldering_ember 16"
   send "execute in minecraft:overworld run tp Keeper $X $Y $((Z + 2)) 180 30" 3
   send "gamemode survival Keeper"
-  xdotool click 3; sleep 1; shot stoke
+  xdotool click 3; sleep 2.5; shot stoke
   send "clear Keeper fadedworld:smoldering_ember 0" 2
   grep -q "Found 15 matching item" server/server.out || { echo "=== the Core did not take the fuel"; FAIL=1; }
   send "gamemode creative Keeper"

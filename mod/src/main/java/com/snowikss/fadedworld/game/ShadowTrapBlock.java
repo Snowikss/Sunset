@@ -54,6 +54,7 @@ public class ShadowTrapBlock extends Block {
         int e = state.getValue(EMBERS), s = state.getValue(SHARDS);
         if (e >= 3 && s >= 3) return;
         for (DarkMonster m : level.getEntitiesOfClass(DarkMonster.class, new AABB(pos).inflate(DarknessMind.knows(com.snowikss.fadedworld.data.WorldState.get(level.getServer()), "trap") ? 2 : 4))) {
+            if (m instanceof com.snowikss.fadedworld.entity.GluttonEntity) continue;      // does not fit
             boolean weeper = m instanceof WeeperEntity;
             if (weeper ? s >= 3 : e >= 3) continue;
             level.sendParticles(ParticleTypes.REVERSE_PORTAL, m.getX(), m.getY() + 1, m.getZ(), 40, 0.3, 0.8, 0.3, 0.1);

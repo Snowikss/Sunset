@@ -52,6 +52,10 @@ public final class ScreenFx {
         double dist = Math.sqrt(mc.player.distanceToSqr(c));
         switch (p.kind()) {
             case LIGHT_WAVE -> {
+                if (IgnitionFx.charging()) {
+                    IgnitionFx.burst(p.pos());
+                    WAVES.add(new Wave(c, p.strength() * 1.5F, 30, false, Math.max(50, (int) (p.strength() * 1.9F))));
+                }
                 WAVES.add(new Wave(c, p.strength(), 14, false, Math.max(30, (int) (p.strength() * 1.1F))));
                 flash(0xFFD98A, 0.55F, 0.02F);
                 addShake(near(dist, 160) * 1.2F);
@@ -71,6 +75,7 @@ public final class ScreenFx {
             }
             case HUSH -> Soundscape.hush((int) (p.strength() * 20));
             case WALL_STIR -> WallStir.add(p.pos(), p.strength());
+            case CHARGE -> IgnitionFx.begin(p.pos(), p.strength());
             case RUMBLE -> addShake(p.strength() * near(dist, 32));
         }
     }
@@ -81,6 +86,11 @@ public final class ScreenFx {
 
     private static void addShake(float s) {
         shake = Math.min(1.6F, shake + s);
+    }
+
+    /** Shakes at least this much. */
+    static void tremble(float s) {
+        shake = Math.max(shake, s);
     }
 
     private static void flash(int rgb, float strength, float fade) {
@@ -129,7 +139,16 @@ public final class ScreenFx {
     /** Drawn under the HUD text: tint, vignette, flash. */
     public static void draw(GuiGraphics g, float pt, int w, int h) {
         float k = (float) (double) ClientConfig.SCREEN_TINT.get();
-        if (k <= 0) return;
+        if (k > 0) tint(g, pt, w, h, k);
+        Cinema.draw(g, pt, w, h);
+    }
+
+    private static void tint(GuiGraphics g, float pt, int w, int h, float k) {
+        float dim = Math.max(IgnitionFx.dim(pt), Cinema.dim(pt)) * k;
+        if (dim > 0.01F) {
+            g.fill(0, 0, w, h, argb(dim * 0.5F, 0x05030A));
+            vignette(g, w, h, dim, 0x030206);
+        }
         float c = Mth.lerp(pt, coldO, cold) * k;
         if (c > 0.01F) {
             g.fill(0, 0, w, h, argb(c * 0.13F, 0x0C1230));
