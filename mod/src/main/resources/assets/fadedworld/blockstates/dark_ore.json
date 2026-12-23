@@ -1,7 +1,12 @@
 {
   "variants": {
-    "": {
-      "model": "fadedworld:block/dark_ore"
-    }
+    "": [
+      {
+        "model": "fadedworld:block/dark_ore"
+      },
+      {
+        "model": "fadedworld:block/dark_ore_turned"
+      }
+    ]
   }
 }

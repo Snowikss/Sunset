@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "minecraft:block/lapis_ore"
+      },
+      {
+        "model": "minecraft:block/lapis_ore_turned"
+      }
+    ]
+  }
+}
