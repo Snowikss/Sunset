@@ -155,16 +155,17 @@ public final class Memory {
 
     private static BlockPos doorSpot(ServerLevel level, WorldState state) {
         BlockPos c = state.corePos;
-        for (int r = 4; r <= 7; r++) for (int i = 0; i < 8; i++) {
+        // First a little away from the Core, then farther up or down a slope, at last on the stone floor under the Core itself.
+        for (int r : new int[]{4, 5, 6, 7, 3, 9, 11, 2}) for (int i = 0; i < 8; i++) {
             double a = Math.PI / 2 + i * Math.PI / 4;
             BlockPos q = new BlockPos((int) Math.round(c.getX() + Math.cos(a) * r), c.getY(), (int) Math.round(c.getZ() + Math.sin(a) * r));
-            for (int dy = 2; dy >= -2; dy--) {
+            for (int dy = 4; dy >= -4; dy--) {
                 BlockPos p = q.above(dy);
                 if (level.getBlockState(p.below()).isFaceSturdy(level, p.below(), net.minecraft.core.Direction.UP)
                         && free(level, p) && free(level, p.above())) return p;
             }
         }
-        return c.south(3);
+        return c.south(2);
     }
 
     private static boolean free(ServerLevel level, BlockPos p) {
