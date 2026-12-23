@@ -11,7 +11,7 @@ public final class WispWear {
         switch (kind) {
             case SCARF -> scarf(out, r, high, time, sway, front);
             case CROWN -> crown(out, r, high, time, sway, front);
-            case GOGGLES -> goggles(out, r, high, time, sway, front, 0.10F + Math.max(-0.30F, Math.min(0.42F, face[1] * 0.45F)) * 0.32F);
+            case GOGGLES -> goggles(out, r, high, time, sway, front, WispShape.eyes(face));
             case SNUFFER -> snuffer(out, r, high, time, sway, front);
             default -> { }
         }

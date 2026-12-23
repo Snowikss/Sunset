@@ -866,8 +866,8 @@ public final class Shots {
     private static void moodReport(ServerPlayer p, String scene) {
         for (EmberWisp w : p.serverLevel().getEntitiesOfClass(EmberWisp.class, p.getBoundingBox().inflate(12))) {
             Vec3 to = w.position().add(0, 0.15, 0).subtract(p.getEyePosition());
-            FadedWorld.LOGGER.info("Wisp mood test: {}, mood {}, off crosshair {}, away {}, in the way {}", scene, w.mood(),
-                    Math.round(Math.toDegrees(Math.acos(p.getViewVector(1).dot(to.normalize())))), String.format(java.util.Locale.ROOT, "%.1f", to.length()), w.isPickable());
+            FadedWorld.LOGGER.info("Wisp mood test: {}, mood {}, off crosshair {}, away {}, in the way {}, feels {}", scene, w.mood(),
+                    Math.round(Math.toDegrees(Math.acos(p.getViewVector(1).dot(to.normalize())))), String.format(java.util.Locale.ROOT, "%.1f", to.length()), w.isPickable(), w.feel());
         }
     }
 

@@ -2,6 +2,7 @@ package com.snowikss.fadedworld.entity;
 
 import com.snowikss.fadedworld.registry.ModParticles;
 import com.snowikss.fadedworld.registry.ModSounds;
+import com.snowikss.fadedworld.client.model.WispFace;
 import com.snowikss.fadedworld.game.Companions;
 import com.snowikss.fadedworld.game.WispMoods;
 import com.snowikss.fadedworld.game.WispTree;
@@ -50,6 +51,9 @@ public class EmberWisp extends PathfinderMob {
     private static final EntityDataAccessor<Vector3f> LOOK = SynchedEntityData.defineId(EmberWisp.class, EntityDataSerializers.VECTOR3);
     private static final Vector3f NOWHERE = new Vector3f(0, -9999, 0);
 
+    /** What its face shows, a kind of {@link WispFace}. */
+    private static final EntityDataAccessor<Integer> FEEL = SynchedEntityData.defineId(EmberWisp.class, EntityDataSerializers.INT);
+
     /** Direction to a lair it feels, as long as the feeling is strong (0..1). */
     private static final EntityDataAccessor<Vector3f> SCENT = SynchedEntityData.defineId(EmberWisp.class, EntityDataSerializers.VECTOR3);
 
@@ -59,6 +63,10 @@ public class EmberWisp extends PathfinderMob {
     /** Client, smoothed 0..1: how strongly it feels a lair, how angry it is. */
     public float chill, chillOld, anger, angerOld;
     private Vec3 drawn = Vec3.ZERO;
+    /** Client: where the face is turned while the eyes look along {@link #gaze}, its feelings on the way from one to another, how sleepy it is. */
+    public Vec3 face = gaze, faceOld = gaze;
+    public WispFace feels = WispFace.of(WispFace.CALM), feelsOld = feels;
+    public float doze, dozeOld;
 
     /** Server: what is on its mind. */
     public final WispMoods.Mind mind = new WispMoods.Mind();
@@ -97,6 +105,7 @@ public class EmberWisp extends PathfinderMob {
         entityData.define(WEAR, 0);
         entityData.define(CARRY, ItemStack.EMPTY);
         entityData.define(MOOD, CALM);
+        entityData.define(FEEL, WispFace.CALM);
         entityData.define(LOOK, new Vector3f(NOWHERE));
         entityData.define(SCENT, new Vector3f());
     }
@@ -133,6 +142,14 @@ public class EmberWisp extends PathfinderMob {
             if (s != null) all += 1 << s.path().ordinal() * 3;
         }
         return all;
+    }
+
+    public int feel() {
+        return entityData.get(FEEL);
+    }
+
+    public void setFeel(int f) {
+        entityData.set(FEEL, f);
     }
 
     public int mood() {
@@ -182,6 +199,15 @@ public class EmberWisp extends PathfinderMob {
         return out;
     }
 
+    /** Its face goes after its eyes, but never so far that whoever is near sees only the back of its head: the eyes go the rest. */
+    private Vec3 turned(Player near) {
+        if (near == null) return gaze;
+        double to = Math.atan2(near.getZ() - getZ(), near.getX() - getX()), look = Math.atan2(gaze.z, gaze.x);
+        double off = Math.IEEEremainder(look - to, 2 * Math.PI), a = to + Math.max(-0.85, Math.min(0.85, off * 0.7));
+        double flat = Math.sqrt(Math.max(0.05, 1 - gaze.y * gaze.y));
+        return new Vec3(Math.cos(a) * flat, gaze.y * 0.6, Math.sin(a) * flat).normalize();
+    }
+
     private void smooth() {
         swayOld = sway;
         gazeOld = gaze;
@@ -198,6 +224,14 @@ public class EmberWisp extends PathfinderMob {
             // looking the opposite way: turn through the side, never through nothing
             gaze = next.lengthSqr() < 0.05 ? new Vec3(-gaze.z, 0, gaze.x) : next.normalize();
         }
+        faceOld = face;
+        Vec3 turn = turned(near);
+        Vec3 now = face.lerp(turn, 0.3);
+        face = now.lengthSqr() < 0.05 ? new Vec3(-face.z, 0, face.x) : now.normalize();
+        feelsOld = feels;
+        feels = feels.to(WispFace.of(feel()), 0.3F);
+        dozeOld = doze;
+        doze += ((feel() == WispFace.SLEEP ? 1 : 0) - doze) * 0.06F;
         grown = grown == 0 ? wispLevel() : grown + (wispLevel() + (mood() == FIGHT ? 1.2F : 0) - grown) * (mood() == FIGHT ? 0.2F : 0.05F);
         if (grownOld == 0) grownOld = grown;
     }

@@ -159,23 +159,29 @@ public final class DarkMobRenderers {
         public void render(EmberWisp e, float yaw, float partial, PoseStack ps, MultiBufferSource buffers, int light) {
             float time = e.level().getGameTime() % 720000 + partial;
             Vec3 at = e.getPosition(partial).add(0, 0.15, 0);
-            Vec3 face = e.gazeOld.lerp(e.gaze, partial).normalize();
+            Vec3 face = e.faceOld.lerp(e.face, partial).normalize(), look = e.gazeOld.lerp(e.gaze, partial).normalize();
+            WispFace feels = e.feelsOld.to(e.feels, partial);
             float grown = Math.max(1, e.grownOld + (e.grown - e.grownOld) * partial);
             Vec3 cam = entityRenderDispatcher.camera.getPosition().subtract(at);
             boolean pale = e.isPale();
             ps.pushPose();
-            ps.translate(0, 0.15, 0);
+            float own = time + e.getId() * 37 % 1000, tall = feels.tall(own), wide = (float) Math.sqrt(1 / tall);
+            // the way it carries itself: hops, tilts its head, stretches or sinks
+            ps.translate(-face.z * feels.shake(own), 0.15 + feels.hop(own), face.x * feels.shake(own));
+            ps.mulPose(com.mojang.math.Axis.of(new org.joml.Vector3f((float) face.x, 0, (float) face.z).normalize()).rotation(feels.tilt(own)));
+            ps.scale(wide, tall, wide);
+            float doze = e.dozeOld + (e.doze - e.dozeOld) * partial;
             float cold = e.chillOld + (e.chill - e.chillOld) * partial, hot = e.angerOld + (e.anger - e.angerOld) * partial;
             // Near a lair the fire loses its warmth; a light that is cold already turns violet. In a fight it reddens.
             java.util.function.IntUnaryOperator tint = c -> {
                 int base = pale ? pale(c) : c;
                 if (cold > 0.02F) base = CoreShape.mix(base, pale ? violet(c) : pale(c), cold * 0.85F);
+                if (doze > 0.02F) base = CoreShape.mix(base, 0x401810, doze * 0.3F);
                 return hot > 0.02F ? CoreShape.mix(base, red(c), hot * 0.55F) : base;
             };
             GlowTypes.Painter painter = new GlowTypes.Painter(ps, buffers, LightTexture.FULL_BRIGHT, tint);
-            float own = time + e.getId() * 37 % 1000;
             float[] sway = vec(e.swayOld.lerp(e.sway, partial));
-            WispShape.draw(painter, grown, e.learned(), pale, e.wear(), own, vec(face), sway, vec(cam));
+            WispShape.draw(painter, grown, e.learned(), pale, e.wear(), own, vec(face), vec(look), feels, sway, vec(cam));
             painter.flush();
             if (e.wear() != 0) {
                 GlowTypes.Painter cloth = new GlowTypes.Painter(ps, buffers, LightTexture.FULL_BRIGHT, c -> c);

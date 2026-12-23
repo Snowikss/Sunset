@@ -37,8 +37,12 @@ public final class WispShape {
         draw(out, level, learned, pale, WispWear.NONE, time, face, sway, cam);
     }
 
-    /** The same, leaving room for a thing it wears, one of {@link WispWear}: that is drawn on its own, because it keeps its colours in any fire. */
     public static void draw(CoreShape.Sink out, float level, int learned, boolean pale, int wear, float time, float[] face, float[] sway, float[] cam) {
+        draw(out, level, learned, pale, wear, time, face, face, WispFace.of(WispFace.CALM), sway, cam);
+    }
+
+    /** The same, leaving room for a thing it wears, one of {@link WispWear}: that is drawn on its own, because it keeps its colours in any fire. */
+    public static void draw(CoreShape.Sink out, float level, int learned, boolean pale, int wear, float time, float[] face, float[] look, WispFace feels, float[] sway, float[] cam) {
         boolean hat = wear == WispWear.SNUFFER;
         int sense = learned & 7, fervor = learned >> 3 & 7, ward = learned >> 6 & 7;
         float grown = Math.max(0, Math.min(1, (level - 1) / 5)), r = size(level);
@@ -64,7 +68,9 @@ public final class WispShape {
         }
         coal(out, r, level, blue, time, view);
         flame(out, new float[3], r, high, sway, time, 0.88F + 0.12F * grown, blue, view, 28, 26, hat ? 0.62F : 1);
-        eyes(out, r, high, time, face, sway);
+        // the face is turned to one side, the eyes go further, to what it looks at
+        float off = (float) Math.IEEEremainder(Math.atan2(look[2], look[0]) - front, 2 * Math.PI);
+        feels.draw(out, r, high, time, sway, front, eyes(face), Math.max(-1, Math.min(1, off * 1.1F)), Math.max(-1, Math.min(1, (look[1] - face[1]) * 1.6F)));
 
         // a scrap of fire tears off the tip now and then and goes out
         float[] tip = spine(new float[3], r, high, sway, time, 0.93F);
@@ -201,40 +207,11 @@ public final class WispShape {
         }
     }
 
-    // ------------------------------------------------------------------ the face
+    // ------------------------------------------------------------------ the skin
 
-    /** Tall soft eyes with a glint, drawn on the body itself. They blink, and narrow a little when it rushes. */
-    private static void eyes(CoreShape.Sink out, float r, float high, float time, float[] face, float[] sway) {
-        float beat = time % 113, open = beat < 5 ? Math.abs(beat - 2.5F) / 2.5F : beat > 101 && beat < 105 ? Math.abs(beat - 103) / 2 : 1;
-        float rush = Math.min(0.35F, (Math.abs(sway[0]) + Math.abs(sway[2])) * 1.2F);
-        open = Math.max(0.10F, open * (1 - rush));
-        float flat = (float) Math.sqrt(face[0] * face[0] + face[2] * face[2]);
-        float turn = (float) Math.atan2(face[2], face[0]), up = Math.max(-0.30F, Math.min(0.42F, face[1] * 0.45F));
-        if (flat < 1.0E-3F) turn = (float) Math.PI / 2;
-        float mid = 0.10F + up * 0.32F;                                  // height on the flame, in parts of it
-        for (int e = -1; e <= 1; e += 2) {
-            float a = turn + e * 0.40F;
-            ellipse(out, r, high, time, sway, a, mid, 0.15F, 0.125F * open, 1.035F, 0x32110A);
-            if (open > 0.5F) ellipse(out, r, high, time, sway, a + 0.055F, mid + 0.050F * open, 0.05F, 0.034F, 1.055F, 0xFFF3D0);
-        }
-    }
-
-    /** A patch on the surface of the body: a, q its middle, da and dq its half sizes. */
-    private static void ellipse(CoreShape.Sink out, float r, float high, float time, float[] sway, float a, float q, float da, float dq, float lift, int rgb) {
-        int n = 10;
-        float[] prevL = null, prevR = null;
-        for (int j = 0; j <= n; j++) {
-            float t = -1 + 2F * j / n, w = (float) Math.sqrt(Math.max(0, 1 - t * t)) * da;
-            if (j == 0 || j == n) w = da * 0.35F;
-            float[] left = onBody(r, high, time, sway, a - w, q + t * dq, lift), right = onBody(r, high, time, sway, a + w, q + t * dq, lift);
-            if (prevL != null) {
-                float[] m0 = onBody(r, high, time, sway, a, q + (t - 2F / n) * dq, lift + 0.01F), m1 = onBody(r, high, time, sway, a, q + t * dq, lift + 0.01F);
-                out.solid(join(prevL, m0, m1, left), 0, 1, 0, rgb, 1);
-                out.solid(join(m0, prevR, right, m1), 0, 1, 0, rgb, 1);
-            }
-            prevL = left;
-            prevR = right;
-        }
+    /** Height of its eyes on the flame, in parts of it. */
+    static float eyes(float[] face) {
+        return 0.10F + Math.max(-0.30F, Math.min(0.42F, face[1] * 0.45F)) * 0.32F;
     }
 
     /** A point on the skin of the body: a the angle, q the height; lift 1 lies on it, more stands off. */
