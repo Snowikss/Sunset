@@ -13,6 +13,7 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> CORE_LOOP = reg("core.loop");
     public static final RegistryObject<SoundEvent> CORE_HUM = reg("core.hum");
     public static final RegistryObject<SoundEvent> CORE_IGNITE = reg("core.ignite");
+    public static final RegistryObject<SoundEvent> CORE_IGNITE_RISE = reg("core.ignite_rise");
     public static final RegistryObject<SoundEvent> CORE_IGNITE_DONE = reg("core.ignite_done");
     public static final RegistryObject<SoundEvent> CORE_FEED = reg("core.feed");
     public static final RegistryObject<SoundEvent> CORE_SPECIAL = reg("core.special");

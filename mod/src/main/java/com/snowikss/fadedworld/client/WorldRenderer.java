@@ -46,7 +46,7 @@ public final class WorldRenderer {
         ps.translate(-cp.x, -cp.y, -cp.z);
         // As far as the world is drawn: a Wall that ends earlier would show the land behind it.
         float reach = mc.options.getEffectiveRenderDistance() * 16 + 24;
-        if (Math.abs(edgeOf(cp)) < reach) {
+        if (Math.abs(edgeOf(cp)) < reach && !com.snowikss.fadedworld.client.fx.Cinema.far()) {
             drawWall(ps.last().pose(), buf.getBuffer(RenderType.debugQuads()), cp, time, reach, true);
             buf.endBatch(RenderType.debugQuads());
             VertexConsumer gloom = buf.getBuffer(GlowTypes.GLOOM);
@@ -58,9 +58,10 @@ public final class WorldRenderer {
             buf.endBatch(RenderType.debugQuads());
         }
         com.snowikss.fadedworld.client.fx.PartnerThread.draw(ps, buf, mc, cp, e.getPartialTick());
+        com.snowikss.fadedworld.client.fx.IgnitionFx.draw(ps, buf, mc, cp, e.getPartialTick());
         ps.popPose();
 
-        drawLabel(ps, buf, mc, cp);
+        if (!com.snowikss.fadedworld.client.fx.Cinema.playing()) drawLabel(ps, buf, mc, cp);
         drawCaption(ps, buf, mc, cp, e.getPartialTick());
         buf.endBatch();
     }

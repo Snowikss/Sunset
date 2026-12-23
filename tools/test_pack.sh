@@ -113,8 +113,21 @@ if join; then
   shot shaders_day
   send "time set 18000" 15
   shot shaders_night
-  send "core admin finish" 3
+  # the real end of an ignition: the timer runs out, the camera flies, a blow does nothing, the camera comes back
+  send "gamemode survival Keeper"
+  send "core admin charge" 3
+  shot shaders_scene1
+  send "damage Keeper 4 minecraft:mob_attack" 1
+  send "data get entity Keeper Health" 3
+  grep "has the following entity data: " server/server.out | tail -1 | grep -q "20.0f" || { echo "=== the player was hurt during the scene"; FAIL=1; }
+  shot shaders_scene2
+  sleep 4
   shot shaders_finish
+  sleep 2
+  shot shaders_scene3
+  sleep 8
+  shot shaders_scene_end
+  send "gamemode creative Keeper"
   send "gamemode spectator Keeper"
   stand 1 46 14 1
   send "core admin night end"

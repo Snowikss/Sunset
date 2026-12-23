@@ -29,6 +29,8 @@ public class CoreRenderer implements BlockEntityRenderer<CoreBlockEntity> {
                 .subtract(be.getBlockPos().getX() + 0.5, be.getBlockPos().getY() + y, be.getBlockPos().getZ() + 0.5);
         ps.pushPose();
         ps.translate(0.5, y, 0.5);
+        float size = com.snowikss.fadedworld.client.fx.IgnitionFx.size(be.getBlockPos(), partial);
+        if (size != 1) ps.scale(size, size, size);
         GlowTypes.Painter painter = new GlowTypes.Painter(ps, buffers, LevelRenderer.getLightColor(be.getLevel(), be.getBlockPos().above()), c -> c);
         CoreShape.core(painter, be.glow(), be.rush(), time, new float[]{(float) cam.x, (float) cam.y, (float) cam.z}, cam.lengthSqr() < 48 * 48);
         painter.flush();

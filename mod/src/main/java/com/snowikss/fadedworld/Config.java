@@ -213,8 +213,8 @@ public final class Config {
                 .defineInRange("ignitionKillSeconds", 3, 0, 600);
         IGNITION_KILL_CAP = b.comment("Kills can cut at most this share of the ignition time.")
                 .defineInRange("ignitionKillCap", 0.33, 0.0, 0.9);
-        IGNITION_CHARGE_SECONDS = b.comment("When the timer ends, the Core gathers strength this long before the flash.")
-                .defineInRange("ignitionChargeSeconds", 6, 0, 60);
+        IGNITION_CHARGE_SECONDS = b.comment("When the timer ends, the closing scene goes on this long before the flash.")
+                .defineInRange("ignitionSceneSeconds", 12, 0, 60);
         WALL_SHADOWS = b.comment("Shadows step out of the Wall by themselves, without an event. They keep out of the safe zone.").define("wallShadows", true);
         WALL_SHADOWS_CAP = b.comment("None come while this many shadows of any kind are already near the player.")
                 .defineInRange("wallShadowsCap", 2, 1, 16);

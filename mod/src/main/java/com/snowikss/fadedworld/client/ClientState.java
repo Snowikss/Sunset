@@ -83,7 +83,7 @@ public final class ClientState {
         } else {
             fade = fadeTarget;
         }
-        shownRadius += (radius - shownRadius) * 0.2F;
+        shownRadius += (radius * com.snowikss.fadedworld.client.fx.IgnitionFx.squeeze() - shownRadius) * 0.2F;
     }
 
     public static void reset() {

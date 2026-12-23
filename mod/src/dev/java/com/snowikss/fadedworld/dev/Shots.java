@@ -491,7 +491,50 @@ public final class Shots {
             p.connection.teleport(c.getX() + 2.5, c.getY() + 5, c.getZ() + 18.0, 176, 8);
             Minecraft.getInstance().execute(() -> ScreenFx.onFx(new FxPacket(FxPacket.Kind.LIGHT_WAVE, c, 40)));
         }));
+        // The closing scene of an ignition, moment by moment, with the flying camera. The flash comes 240 ticks after the start.
+        SHOTS.add(new Shot("cinema_1", 75, (l, p, c) -> {
+            p.setGameMode(GameType.CREATIVE);
+            p.connection.teleport(c.getX() + 1.5, c.getY(), c.getZ() + 9.0, 176, -8);
+            hold = () -> cinema(c, 19, true);
+            com.snowikss.fadedworld.game.Ambience.fx(l, FxPacket.Kind.CHARGE, c, 240, 0);
+            com.snowikss.fadedworld.game.Cinema.play(List.of(p), "ignition", c, 370);
+        }));
+        SHOTS.add(new Shot("cinema_2", 100, (l, p, c) -> { }));
+        SHOTS.add(new Shot("cinema_3", 42, (l, p, c) -> { }));
+        SHOTS.add(new Shot("cinema_4", 8, (l, p, c) -> {
+            FadedWorld.LOGGER.info("Cinema test: watching {}, safe {}, hurt {}", com.snowikss.fadedworld.game.Cinema.watching(p), com.snowikss.fadedworld.game.Cinema.safe(p),
+                    p.hurt(p.damageSources().starve(), 1));
+            hold = () -> cinema(c, 34, false);
+            l.setBlock(c, ModBlocks.CORE.get().defaultBlockState().setValue(CoreBlock.GLOW, 4), 3);
+            com.snowikss.fadedworld.game.Ambience.fx(l, FxPacket.Kind.LIGHT_WAVE, c, 46, 0);
+        }));
+        SHOTS.add(new Shot("cinema_5", 45, (l, p, c) -> { }));
+        SHOTS.add(new Shot("cinema_end", 95, (l, p, c) -> { }));
+        SHOTS.add(new Shot("prologue_1", 60, (l, p, c) -> {
+            FadedWorld.LOGGER.info("Cinema test: camera back {}, watching {}", Minecraft.getInstance().getCameraEntity() == Minecraft.getInstance().player,
+                    com.snowikss.fadedworld.game.Cinema.watching(p));
+            l.setBlock(c, ModBlocks.CORE.get().defaultBlockState().setValue(CoreBlock.GLOW, 0), 3);
+            l.setDayTime(3000);
+            hold = () -> cinema(c, 1.6F, false);
+            com.snowikss.fadedworld.game.Cinema.play(List.of(p), "prologue", c, 560);
+        }));
+        SHOTS.add(new Shot("prologue_2", 200, (l, p, c) -> { }));
+        SHOTS.add(new Shot("prologue_3", 180, (l, p, c) -> { }));
+        SHOTS.add(new Shot("reveal_1", 45, (l, p, c) -> {
+            hold = () -> cinema(c, Math.min(18, ClientState.radius + 0.1F), false);
+            com.snowikss.fadedworld.game.Cinema.play(List.of(p), "reveal", c, 300);
+        }));
+        SHOTS.add(new Shot("reveal_2", 130, (l, p, c) -> {
+            l.setBlock(c, ModBlocks.CORE.get().defaultBlockState().setValue(CoreBlock.GLOW, 1), 3);
+            Minecraft.getInstance().execute(com.snowikss.fadedworld.client.fx.Cinema::stop);
+            com.snowikss.fadedworld.game.Cinema.play(List.of(p), "reveal", c, 300);
+        }));
         SHOTS.add(new Shot("wall_out", 60, (l, p, c) -> {
+            Minecraft.getInstance().execute(() -> {
+                com.snowikss.fadedworld.client.fx.Cinema.stop();
+                Minecraft.getInstance().options.hideGui = true;
+            });
+            p.setGameMode(GameType.SPECTATOR);
             l.setDayTime(13200);
             for (BlockPos q : BlockPos.betweenClosed(c.offset(-14, -1, 10), c.offset(14, -1, 34))) l.setBlock(q, net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState(), 2);
             mob(l, p, c, ModEntities.WEEPER.get()).moveTo(c.getX() + 0.5, c.getY(), c.getZ() + 20.0, 180, 0);
@@ -665,6 +708,14 @@ public final class Shots {
             mc.options.setCameraType(front ? net.minecraft.client.CameraType.THIRD_PERSON_FRONT : net.minecraft.client.CameraType.FIRST_PERSON);
             if (mc.player != null) mc.player.getInventory().selected = 0;
         });
+    }
+
+    /** As {@link #world}, but the Wall moves by itself, as it does in a scene. */
+    private static void cinema(BlockPos at, float radius, boolean igniting) {
+        float shown = ClientState.shownRadius;
+        world(at, radius, igniting);
+        ClientState.shownRadius = Math.abs(shown - radius) > 40 ? radius : shown;
+        Minecraft.getInstance().options.hideGui = false;
     }
 
     private static void world(BlockPos at, float radius, boolean igniting) {

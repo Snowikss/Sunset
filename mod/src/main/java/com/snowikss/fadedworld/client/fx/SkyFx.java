@@ -407,14 +407,20 @@ public final class SkyFx {
         RenderSystem.enableDepthTest();
         RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
         if (near && ClientConfig.GLOW.get()) {
+            if (glow == 0 && Cinema.far()) {
+                // Seen from the dark land: the last spark there is.
+                float power = 0.30F + 0.08F * Mth.sin(time * 0.13F) + 0.05F * Mth.sin(time * 0.37F);
+                halo(m, c, cam.getLeftVector(), cam.getUpVector(), 2.6F, power);
+                rays(m, c, cam.getLeftVector(), cam.getUpVector(), 3.4F, power * 0.6F, time);
+            }
             if (glow > 0) {
                 Vector3f left = cam.getLeftVector(), up = cam.getUpVector();
                 // The sphere has a corona of its own: this is the wide, soft light around it.
-                float size = CoreShape.radius(glow), boost = ClientState.igniting ? 1.35F : 1;
+                float size = CoreShape.radius(glow), boost = (ClientState.igniting ? 1.35F : 1) * IgnitionFx.glow(pt);
                 float power = (0.14F + glow * 0.05F) * boost;
                 halo(m, c, left, up, size * 3.2F * boost, power * (0.9F + 0.1F * Mth.sin(time * 0.09F)));
                 rays(m, c, left, up, size * 3.6F * boost, power * 0.8F, time);
-                if (ClientState.igniting) beam(m, c, size, time);
+                if (ClientState.igniting) beam(m, c, size * Math.min(1.5F, IgnitionFx.glow(pt)), time);
             }
         }
         for (ScreenFx.Wave w : ScreenFx.WAVES) wave(m, w, cp, pt);

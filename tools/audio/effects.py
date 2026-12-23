@@ -35,6 +35,34 @@ def core_ignite():
     return finish(_wet(x, 2.4, .3), .9)
 
 
+def core_ignite_rise():
+    """Twelve seconds before the flash: the light of the world is drawn in. It grows, falls into silence, and holds its breath."""
+    d = 12.0
+    t = tl(d)
+    m = Mix(d)
+    up = points(d, [(0, 0), (1.5, .12), (6, .45), (10.2, 1), (10.5, .9), (11.0, 0), (d, 0)])
+    # a low fifth that slides up a whole octave, and voices that join it one by one
+    bend = 2 ** points(d, [(0, 0), (4, .05), (10.4, 1), (d, 1)])
+    ph = 2 * np.pi * np.cumsum(bend) / SR
+    low = sum(g * np.sin(f * ph + .5 * np.sin(2 * np.pi * .9 * t)) for f, g in ((36.7, 1), (55, .7), (73.4, .45), (110, .22), (146.8, .12)))
+    m.add(low * up * .30, 0, 1.0)
+    for i, (n, at) in enumerate((('D3', 1.0), ('A3', 2.8), ('D4', 4.4), ('F#4', 6.0), ('A4', 7.4), ('E5', 8.6))):
+        left = 10.9 - at
+        v = choir(n, left, .5, 'oa', a=left * .75, r=.35)
+        m.add(v, at, .17 + .02 * i)
+    rush = varfilter_noise(d, points(d, [(0, 180), (5, 500), (10.4, 5200), (d, 5200)]), 1.1) * up ** 1.6
+    m.add(rush, 0, .16)
+    # the beats come closer together
+    at, gap = 1.2, 1.35
+    while at < 10.3:
+        m.add(drum(95, 34, 1.1, .7, .3), at, .30 + .045 * at)
+        at += gap
+        gap = max(.24, gap * .86)
+    m.add(crackle(10.6, 30) * points(10.6, [(0, 0), (5, .3), (10.3, 1), (10.6, 0)]), 0, .5)
+    m.add(bell('D7', 1.4, .4), 10.95, .10)
+    return finish(reverb(m.buf, 1.6, .20)[:n_of(d)] * env(d, .02, .15)[:, None], .9)
+
+
 def core_ignite_done():
     """The light goes outward. Heard by everyone."""
     d = 10.0
@@ -909,6 +937,7 @@ EFFECTS = {
     'core.loop': ('block', None, [core_loop], {'range': 26, 'quality': 4}),
     'core.hum': ('block', 'core', [core_hum], {}),
     'core.ignite': ('block', 'ignite', [core_ignite], {'range': 48}),
+    'core.ignite_rise': ('block', None, [core_ignite_rise], {}),
     'core.ignite_done': ('block', 'ignite_done', [core_ignite_done], {}),
     'core.feed': ('block', 'core', takes(core_feed, 3), {}),
     'core.special': ('block', 'core', [core_special], {}),

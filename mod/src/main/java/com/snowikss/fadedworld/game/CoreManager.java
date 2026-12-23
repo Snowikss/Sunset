@@ -992,24 +992,49 @@ public final class CoreManager {
         return state.phase == Phase.IGNITING && state.ignitionTicks >= state.ignitionTotalTicks;
     }
 
-    /** Light is pulled into the Core, its hum rises, then finishIgnition gives the flash. */
+    /** Those who have been offered the closing scene of this ignition. */
+    private static final java.util.Set<UUID> SCENE_SHOWN = new java.util.HashSet<>();
+    /** Ticks of the closing scene after the flash: the wave runs out and the camera comes back. */
+    private static final int AFTER_FLASH = 130;
+
+    /** The closing scene: the light of the world runs into the Core, then finishIgnition gives the flash. */
     private static void chargeFx(ServerLevel level, WorldState state, int t) {
         int total = Math.max(1, Config.IGNITION_CHARGE_SECONDS.get() * 20);
-        float k = Math.min(1F, t / (float) total);
         BlockPos c = state.corePos;
+        if (t == 1) {
+            SCENE_SHOWN.clear();
+            Ambience.fx(level, FxPacket.Kind.CHARGE, c, total, 0);
+        }
+        // The second time for those who have just come back from another world.
+        if ((t == 1 || t == 30) && total - t >= 60) {
+            double reach = Math.min(48, state.radius + 10);
+            List<ServerPlayer> near = new ArrayList<>();
+            for (ServerPlayer p : level.players()) {
+                if (Math.hypot(p.getX() - c.getX() - 0.5, p.getZ() - c.getZ() - 0.5) < reach && Math.abs(p.getY() - c.getY()) < 24 && SCENE_SHOWN.add(p.getUUID())) near.add(p);
+            }
+            if (!near.isEmpty()) Cinema.play(near, "ignition", c, total - t + AFTER_FLASH, () -> {
+                if (charging(state)) chargeTicks = Math.max(chargeTicks, total);
+            });
+        }
+        // The shadows inside the circle stand and look: what comes out of the Core will burn them.
+        if (t % 10 == 1) {
+            double r = state.radius + 24;
+            for (DarkMonster m : level.getEntitiesOfClass(DarkMonster.class, new AABB(c).inflate(r, 48, r))) {
+                m.setTarget(null);
+                m.getNavigation().stop();
+                m.getLookControl().setLookAt(c.getX() + 0.5, c.getY() + 3, c.getZ() + 0.5);
+            }
+        }
+        float k = Math.min(1F, t / (float) total);
         double ox = c.getX() + 0.5, oy = c.getY() + 1.5 + state.stage * 0.8, oz = c.getZ() + 0.5;
-        if (t == 1) level.playSound(null, c, ModSounds.CORE_IGNITE.get(), SoundSource.BLOCKS, 2.0F, 0.5F);
-        if (t % 10 == 0) level.playSound(null, c, ModSounds.CORE_HUM.get(), SoundSource.BLOCKS, 1.2F + k, 0.6F + k * 1.2F);
-        int n = 2 + (int) (k * 10);
+        int n = 1 + (int) (k * 5);
         for (int i = 0; i < n; i++) {
             double a = RANDOM.nextDouble() * Math.PI * 2, b = (RANDOM.nextDouble() - 0.5) * Math.PI;
             double r = 7 - k * 3;
             double dx = Math.cos(a) * Math.cos(b), dy = Math.sin(b), dz = Math.sin(a) * Math.cos(b);
             // count 0: the offsets are the velocity, so each spark flies into the Core.
             level.sendParticles(ParticleTypes.END_ROD, ox + dx * r, oy + dy * r, oz + dz * r, 0, -dx, -dy, -dz, 0.25 + k * 0.2);
-            if (RANDOM.nextFloat() < k) level.sendParticles(ParticleTypes.FLAME, ox + dx * r * 0.6, oy + dy * r * 0.6, oz + dz * r * 0.6, 0, -dx, -dy, -dz, 0.15);
         }
-        if (t % 4 == 0) level.sendParticles(ParticleTypes.FLASH, ox, oy, oz, 1, 0, 0, 0, 0);
     }
 
     /** Waves come a bit more often with more Keepers; solo stays as it was. */

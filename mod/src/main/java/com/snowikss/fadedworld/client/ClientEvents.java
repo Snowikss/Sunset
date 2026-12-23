@@ -236,6 +236,12 @@ public final class ClientEvents {
         @SubscribeEvent
         public static void fog(ViewportEvent.RenderFog e) {
             if (!ClientState.hasCore) return;
+            if (com.snowikss.fadedworld.client.fx.Cinema.far()) {
+                e.setNearPlaneDistance(6);
+                e.setFarPlaneDistance(Math.min(e.getFarPlaneDistance(), 78));
+                e.setCanceled(true);
+                return;
+            }
             double edge = WorldRenderer.edgeDistance();
             if (edge < 8) {
                 float far = QuietView.fog((float) Math.max(22, 40 + edge * 6));

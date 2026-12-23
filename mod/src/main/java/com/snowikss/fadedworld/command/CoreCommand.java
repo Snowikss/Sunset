@@ -248,6 +248,18 @@ public final class CoreCommand {
                             CoreManager.startIgnition(c.getSource().getServer(), WorldState.get(c.getSource().getServer()));
                             return ok(c, "Разжигание запущено.");
                         }))
+                        .then(Commands.literal("charge").executes(c -> {
+                            WorldState s = WorldState.get(c.getSource().getServer());
+                            s.ignitionTicks = s.ignitionTotalTicks;
+                            return ok(c, "Таймер разжигания: ноль.");
+                        }))
+                        .then(Commands.literal("cinema").then(Commands.argument("scene", com.mojang.brigadier.arguments.StringArgumentType.word())
+                                .then(Commands.argument("ticks", IntegerArgumentType.integer(0, 2400)).executes(c -> {
+                                    MinecraftServer server = c.getSource().getServer();
+                                    com.snowikss.fadedworld.game.Cinema.play(server.getPlayerList().getPlayers(), com.mojang.brigadier.arguments.StringArgumentType.getString(c, "scene"),
+                                            WorldState.get(server).corePos, IntegerArgumentType.getInteger(c, "ticks"));
+                                    return ok(c, "Сцена запущена.");
+                                }))))
                         .then(Commands.literal("finish").executes(c -> {
                             CoreManager.finishIgnition(c.getSource().getServer(), WorldState.get(c.getSource().getServer()));
                             return ok(c, "Разжигание завершено.");

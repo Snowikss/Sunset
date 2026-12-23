@@ -27,6 +27,14 @@
       }
     ]
   },
+  "core.ignite_rise": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "fadedworld:core/ignite_rise"
+      }
+    ]
+  },
   "core.ignite_done": {
     "category": "block",
     "subtitle": "subtitles.fadedworld.ignite_done",
