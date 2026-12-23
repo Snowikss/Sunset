@@ -660,7 +660,7 @@ public final class Shots {
             SHOTS.add(new Shot("hold_" + k.name().toLowerCase(java.util.Locale.ROOT), 130, (l, p, c) -> hold(l, p, c, k, f)));
         }
         SHOTS.add(new Shot("hold_inside", 60, (l, p, c) -> {
-            BlockPos o = c.offset(HOLD * 48, -50, 0);
+            BlockPos o = c.offset(2 * 48, -50, 0);      // the house stands second in the row
             p.connection.teleport(o.getX() + 3.0, o.getY() + 0.6, o.getZ() + 2.8, 140, 14);
         }));
     }
@@ -1127,9 +1127,6 @@ public final class Shots {
         p.connection.teleport(c.getX() + 0.5, c.getY() + 0.2, c.getZ() + 8.3, 180, 0);
         return m;
     }
-
-    /** The house stands second in the row. */
-    private static final int HOLD = 2;
 
     private static void hold(ServerLevel l, ServerPlayer p, BlockPos c, com.snowikss.fadedworld.game.Holds.Kind k, double[] from) {
         BlockPos o = c.offset((k.ordinal() + 1) * 48, -50, 0);
