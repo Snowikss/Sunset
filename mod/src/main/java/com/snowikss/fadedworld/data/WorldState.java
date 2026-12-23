@@ -28,6 +28,7 @@ public class WorldState extends SavedData {
     public boolean coreMoved;
     /** The Core spot whose light circle was last checked for trees, water and animals. */
     public BlockPos groveFor;
+    public boolean veinPending = true; // a sure vein of Darkness ore near the edge is still to be laid
     public int herdPending;        // animals still to come into the newly lit ground
     public long herdEmptySince;    // game time since the circle has had no animals (0 = it has some)
     public Phase phase = Phase.DORMANT;
@@ -101,6 +102,7 @@ public class WorldState extends SavedData {
         t.putBoolean("coreMoved", coreMoved);
         if (groveFor != null) t.put("groveFor", NbtUtils.writeBlockPos(groveFor));
         t.putInt("herdPending", herdPending);
+        t.putBoolean("veinDone", !veinPending);
         t.putLong("herdEmptySince", herdEmptySince);
         t.putString("phase", phase.name());
         t.putInt("stage", stage);
@@ -157,6 +159,7 @@ public class WorldState extends SavedData {
         s.coreMoved = t.getBoolean("coreMoved");
         if (t.contains("groveFor")) s.groveFor = NbtUtils.readBlockPos(t.getCompound("groveFor"));
         s.herdPending = t.getInt("herdPending");
+        s.veinPending = !t.getBoolean("veinDone");
         s.herdEmptySince = t.getLong("herdEmptySince");
         try {
             s.phase = Phase.valueOf(t.getString("phase"));

@@ -18,6 +18,7 @@ import net.minecraftforge.event.AddReloadListenerEvent;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityTeleportEvent;
+import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.living.MobSpawnEvent;
@@ -230,6 +231,11 @@ public final class GameEvents {
         if (f >= 0.5F) {
             e.getToolTip().add(Component.literal("Искажение: " + Math.round(f) + "%").withStyle(ChatFormatting.DARK_PURPLE));
         }
+    }
+
+    @SubscribeEvent
+    public static void fallenSafe(LivingAttackEvent e) {
+        if (e.getEntity() instanceof ServerPlayer p && Rescue.ignoresDamage(p, e.getSource())) e.setCanceled(true);
     }
 
     /** Ender pearls and chorus fruit do not carry anyone through the Wall. */
