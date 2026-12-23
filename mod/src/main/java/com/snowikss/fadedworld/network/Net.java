@@ -50,6 +50,9 @@ public final class Net {
         CHANNEL.messageBuilder(WispActionPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(WispActionPacket::encode).decoder(WispActionPacket::decode)
                 .consumerMainThread(WispActionPacket::handle).add();
+        CHANNEL.messageBuilder(OrePointPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(OrePointPacket::encode).decoder(OrePointPacket::decode)
+                .consumerMainThread(OrePointPacket::handle).add();
     }
 
     public static void to(ServerPlayer player, Object msg) {

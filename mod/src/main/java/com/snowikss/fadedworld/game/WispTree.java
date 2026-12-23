@@ -56,7 +56,7 @@ public final class WispTree {
     private static final double[] SPARK_AT = {0, 3, 8, 15, 25, 35, 45, 55, 65, 75, 85, 95};
 
     public static final List<Skill> SKILLS = List.of(
-            new Skill("ore", Path.SENSE, 1, "Нюх на руду", "Подлетает к руде рядом с тобой и ждёт там.", "находит руду", 4),
+            new Skill("ore", Path.SENSE, 1, "Нюх на руду", "Находит руду рядом и показывает тебе дорогу: руда светится сквозь камень.", "находит руду", 4),
             new Skill("pull", Path.SENSE, 2, "Тёплая тяга", "Подтягивает к тебе вещи, что лежат рядом. Брошенное игроками не трогает. Присядь, чтобы не тянул.", "подтягивает вещи", 40),
             new Skill("zeal", Path.SENSE, 3, "Азарт", "Добыл руду, и огонёк ненадолго ускоряет твои руки.", "ты добываешь руду", 15),
             new Skill("vein", Path.SENSE, 4, "Щедрая жила", "Иногда руда отдаёт на одну добычу больше. С шёлковым касанием не работает.", "жила щедрится", 4),
@@ -97,7 +97,7 @@ public final class WispTree {
     /** What the skill does at this rank, in numbers. */
     public static String effect(String id, int rank) {
         return switch (id) {
-            case "ore" -> "Чует на " + oreRadius(rank) + " бл.";
+            case "ore" -> "Чует на " + oreRadius(rank) + " бл., светит " + oreSeconds(rank) + " с";
             case "pull" -> "Тянет с " + pullRadius(rank) + " бл.";
             case "zeal" -> "Ускорение на " + zealSeconds(rank) + " с";
             case "vein" -> "Шанс " + veinPercent(rank) + "%";
@@ -114,6 +114,7 @@ public final class WispTree {
     }
 
     public static int oreRadius(int rank) { return 6 + rank; }
+    public static int oreSeconds(int rank) { return 6 + rank * 2; }
     public static int pullRadius(int rank) { return 3 + rank; }
     public static int zealSeconds(int rank) { return 3 + rank * 2; }
     public static int veinPercent(int rank) { return 4 + rank * 4; }

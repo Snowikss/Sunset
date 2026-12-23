@@ -31,6 +31,8 @@ public class EmberWisp extends PathfinderMob {
     public UUID owner;
     public int lookTicks, lookCooldown, abilityCooldown, loopTicks, pointTicks;
     public BlockPos pointAt;
+    /** Set while it points at ore: then it hangs before its Keeper instead of flying into the stone. */
+    public boolean pointOre;
 
     public EmberWisp(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);

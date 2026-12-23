@@ -5,6 +5,8 @@ import com.snowikss.fadedworld.data.WorldState;
 import com.snowikss.fadedworld.entity.DarkMonster;
 import com.snowikss.fadedworld.entity.EmberWisp;
 import com.snowikss.fadedworld.entity.ShadowEcho;
+import com.snowikss.fadedworld.network.Net;
+import com.snowikss.fadedworld.network.OrePointPacket;
 import com.snowikss.fadedworld.registry.ModBlocks;
 import com.snowikss.fadedworld.registry.ModEntities;
 import com.snowikss.fadedworld.registry.ModItems;
@@ -165,7 +167,18 @@ public final class Companions {
         if (w.abilityCooldown > 0) w.abilityCooldown--;
         int t = w.tickCount;
         Vec3 target;
-        if (w.pointTicks > 0 && w.pointAt != null) {
+        if (w.pointTicks > 0 && w.pointAt != null && w.pointOre) {
+            // Hangs before its Keeper, on the straight way to the ore; the way itself is drawn on the owner's screen.
+            w.pointTicks--;
+            Vec3 way = Vec3.atCenterOf(w.pointAt).subtract(p.getEyePosition());
+            double dist = way.length();
+            target = p.getEyePosition().add(way.scale(pointDistance(dist) / Math.max(dist, 0.01))).add(0, -0.25 + Math.sin(t * 0.3) * 0.04, 0);
+            if (level.getBlockState(w.pointAt).isAir() || dist > 24) {
+                w.pointTicks = 0;
+                w.loopTicks = 20;
+                Net.to(p, new OrePointPacket(w.pointAt, 0));
+            }
+        } else if (w.pointTicks > 0 && w.pointAt != null) {
             w.pointTicks--;
             target = Vec3.atCenterOf(w.pointAt).add(0, 0.6 + Math.sin(t * 0.3) * 0.15, 0);
             if (t % 4 == 0) level.sendParticles(ParticleTypes.END_ROD, w.getX(), w.getY(), w.getZ(), 1, 0.05, 0.05, 0.05, 0.0);
@@ -196,6 +209,11 @@ public final class Companions {
         } else if (w.lookTicks > 0) {
             w.lookTicks--;
         }
+    }
+
+    /** How far from its Keeper's eyes the light hangs while it points at something that far away. */
+    public static double pointDistance(double dist) {
+        return Math.max(0.6, Math.min(2.2, dist - 0.9));
     }
 
     private static boolean lookedAt(ServerPlayer p, EmberWisp w) {
@@ -318,7 +336,9 @@ public final class Companions {
                 // Staying by the same ore teaches it nothing new.
                 if (!at.equals(w.pointAt)) WispTree.used(p, r, "ore", 1);
                 w.pointAt = at;
-                w.pointTicks = 120;
+                w.pointOre = true;
+                w.pointTicks = WispTree.oreSeconds(ore) * 20;
+                Net.to(p, new OrePointPacket(at, w.pointTicks));
                 w.abilityCooldown = 20 * 20 * (quick ? 1 : 2);
                 w.chirp(1.8F);
             }
@@ -370,6 +390,7 @@ public final class Companions {
                     Scheduler.later(i, () -> l.sendParticles(ParticleTypes.END_ROD, q.x, q.y, q.z, 1, 0.02, 0.02, 0.02, 0.0));
                 }
                 w.pointAt = BlockPos.containing(from.add(dir.scale(2.5)));
+                w.pointOre = false;
                 w.pointTicks = 60;
                 w.chirp(1.4F);
                 p.displayClientMessage(Component.literal("Огонёк тянется к дому: " + Math.round(fromCore) + " бл.").withStyle(ChatFormatting.GOLD), true);

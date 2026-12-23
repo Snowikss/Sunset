@@ -49,6 +49,7 @@ public final class ClientEvents {
             e.registerAboveAll("subtitles", new SubtitleOverlay());
             e.registerAboveAll("faded_hud", new HudOverlay());
             e.registerAboveAll("faded_fight", new FightOverlay());
+            e.registerAboveAll("ore_guide", OreGuide::overlay);
         }
 
         @SubscribeEvent
