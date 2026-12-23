@@ -672,6 +672,41 @@ public final class Shots {
             BlockPos o = c.offset(2 * 48, -50, 0);      // the house stands second in the row
             p.connection.teleport(o.getX() + 3.0, o.getY() + 0.6, o.getZ() + 2.8, 140, 14);
         }));
+        SHOTS.add(new Shot("armour", 90, (l, p, c) -> armour(l, p, c, false)));
+        SHOTS.add(new Shot("armour_back", 40, (l, p, c) -> armour(l, p, c, true)));
+    }
+
+    /** Every kind of armour on a stand, the bow or the crossbow in the hand. */
+    private static void armour(ServerLevel l, ServerPlayer p, BlockPos c, boolean back) {
+        BlockPos g = c.above(60);
+        p.closeContainer();
+        p.getInventory().clearContent();
+        l.getEntitiesOfClass(net.minecraft.world.entity.decoration.ArmorStand.class, p.getBoundingBox().inflate(40)).forEach(net.minecraft.world.entity.Entity::discard);
+        for (BlockPos q : BlockPos.betweenClosed(g.offset(-9, 0, -6), g.offset(9, 6, 8))) l.setBlock(q, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+        for (BlockPos q : BlockPos.betweenClosed(g.offset(-6, -1, -3), g.offset(6, -1, 6))) l.setBlock(q, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
+        var item = (java.util.function.Function<String, Item>) n -> net.minecraft.core.registries.BuiltInRegistries.ITEM.get(new net.minecraft.resources.ResourceLocation(n));
+        String[] tiers = {"leather", "chainmail", "iron", "golden", "diamond", "netherite"}, parts = {"helmet", "chestplate", "leggings", "boots"};
+        var slots = new net.minecraft.world.entity.EquipmentSlot[]{net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.entity.EquipmentSlot.CHEST,
+                net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET};
+        for (int i = 0; i < tiers.length; i++) {
+            var stand = new net.minecraft.world.entity.decoration.ArmorStand(l, g.getX() + 0.5 + (i - 2.5) * 1.1, g.getY(), g.getZ() + 0.5);
+            stand.moveTo(stand.getX(), stand.getY(), stand.getZ(), back ? 150 : 20, 0);
+            for (int k = 0; k < 4; k++) stand.setItemSlot(slots[k], new ItemStack(item.apply(tiers[i] + "_" + parts[k])));
+            l.addFreshEntity(stand);
+        }
+        String[] hand = {"bow", "crossbow", "arrow", "leather_chestplate", "chainmail_helmet", "iron_chestplate", "golden_helmet", "diamond_chestplate", "netherite_helmet"};
+        for (int i = 0; i < 9; i++) p.getInventory().setItem(i, new ItemStack(item.apply(hand[i])));
+        p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, ItemStack.EMPTY);
+        p.setGameMode(GameType.CREATIVE);
+        l.setDayTime(6000);
+        p.connection.teleport(g.getX() + 0.5, g.getY() + 0.1, g.getZ() + 4.2, 180, 8);
+        Minecraft.getInstance().execute(() -> {
+            Minecraft mc = Minecraft.getInstance();
+            mc.setScreen(null);
+            mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+            mc.options.hideGui = false;
+            if (mc.player != null) mc.player.getInventory().selected = back ? 1 : 0;
+        });
     }
 
     /** A wall of every ore, stone tools in the hands; or the bag open with all tools, metals and gems. */

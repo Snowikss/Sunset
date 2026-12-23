@@ -11,6 +11,7 @@ K = .70711
 WOOD, CORD, BRASS = ['2e221d', '4d3a30', '6d5545', '8d7360'], ['5a4a44', '8c7a70'], ['3e2a16', '7c5726', 'b98a42', 'ecc87e']
 IRON = ['2f3036', '565961', '888c95', 'b9bdc4', 'e9ecef']
 CRYSTAL = ['104852', '23828e', '49bcc0', '98ece4', 'f0fffb']
+STRING = 'b8aca0'                                 # a bowstring gets no dark outline, or it turns into a rope in the hand
 EMBER = ['a83c14', 'f08030', 'ffd488']
 ROOT = ['3a2619', '5c3d28', '86603f', 'b48a5c', 'dcb988']
 FLINT = ['2a292d', '474549', '69676b', '918f91', 'c2c0bd']
@@ -23,14 +24,15 @@ rgb = lambda s: tuple(int(s[k:k + 2], 16) for k in (0, 2, 4))
 
 class Icon:
     """Points are given as (a, b): a runs up the handle to the top right, b across it to the bottom right."""
-    def __init__(self, flat=False):
-        self.i = Image.new('RGBA', (32 * S, 32 * S), (0, 0, 0, 0)); self.d = ImageDraw.Draw(self.i); self.flat = flat
+    def __init__(self, flat=False, size=(32, 32), squeeze=True):
+        self.w, self.h = size; self.flat, self.squeeze, self.org, self.clip = flat, squeeze, (0, 0), None
+        self.i = Image.new('RGBA', (self.w * S, self.h * S), (0, 0, 0, 0)); self.d = ImageDraw.Draw(self.i)
 
     def at(self, p):
         a, b = p
-        if self.flat: return a * S, b * S
+        if self.flat: return (a + self.org[0]) * S, (b + self.org[1]) * S
         up = a - b
-        if up > 15: up = 15 + (up - 15) * .6       # wide axe heads stay inside the picture
+        if up > 15 and self.squeeze: up = 15 + (up - 15) * .6       # wide axe heads stay inside the picture
         return (16 + (a + b) * K) * S, (16 - up * K) * S
 
     def poly(self, c, *pts): self.d.polygon([self.at(p) for p in pts], fill=rgb(c) + (255,)); return self
@@ -38,36 +40,36 @@ class Icon:
 
     def plate(self, pal, pts, bevel=1.6, base=.55, chips=0.):
         """A solid piece: bevelled along its edges and lit from the top left. chips makes the faces uneven, as in broken stone."""
-        q = [self.at(p) for p in pts]; n = 32 * S
-        m = Image.new('L', (n, n), 0); ImageDraw.Draw(m).polygon(q, fill=255); m = np.array(m) > 0
-        y, x = np.mgrid[0:n, 0:n].astype(float); d = np.full((n, n), 1e9)
+        q = [self.at(p) for p in pts]; w, n = self.w * S, self.h * S
+        m = Image.new('L', (w, n), 0); ImageDraw.Draw(m).polygon(q, fill=255); m = np.array(m) > 0
+        y, x = np.mgrid[0:n, 0:w].astype(float); d = np.full((n, w), 1e9)
         for (x1, y1), (x2, y2) in zip(q, q[1:] + q[:1]):
             dx, dy = x2 - x1, y2 - y1; t = np.clip(((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy + 1e-9), 0, 1)
             d = np.minimum(d, np.hypot(x - x1 - t * dx, y - y1 - t * dy))
         gy, gx = np.gradient(np.minimum(d, bevel * S)); lit = base + (gx + gy) * .3
         if chips:                                 # flat flakes: every spot takes the tone of its nearest centre
-            r = np.random.default_rng(int(abs(sum(a * 7 + b * 13 for a, b in pts)) * 10)); c = r.random((26, 2)) * n
+            r = np.random.default_rng(int(abs(sum(a * 7 + b * 13 for a, b in pts)) * 10)); c = r.random((26, 2)) * (w, n)
             k = np.argmin([(x - a) ** 2 + (y - b) ** 2 for a, b in c], 0); lit = lit + (r.random(26)[k] - .5) * chips
         c = np.array([rgb(v) for v in pal], np.uint8)[(np.clip(lit, 0, .99) * 5).astype(int)]
-        a = np.array(self.i); a[m] = np.dstack([c, np.full((n, n), 255, np.uint8)])[m]
+        a = np.array(self.i); a[m] = np.dstack([c, np.full((n, w), 255, np.uint8)])[m]
         self.i = Image.fromarray(a); self.d = ImageDraw.Draw(self.i); return self
 
-    def save(self, name, line='17141a', grain=5):
-        r, src, out = random.Random(zlib.crc32(name.encode())), self.i.load(), Image.new('RGBA', (32, 32), (0, 0, 0, 0))
-        px = out.load()
-        for y in range(32):
-            for x in range(32):
+    def save(self, name, line='17141a', grain=5, folder=OUT):
+        r, src, out = random.Random(zlib.crc32(name.encode())), self.i.load(), Image.new('RGBA', (self.w, self.h), (0, 0, 0, 0))
+        px, thin = out.load(), set()
+        for y in range(self.h):
+            for x in range(self.w):
                 n = {}
                 for v in range(S):
                     for u in range(S): c = src[x * S + u, y * S + v]; n[c] = n.get(c, 0) + 1
                 if sum(k for c, k in n.items() if c[3]) * 2 >= S * S:
-                    c = max((c for c in n if c[3]), key=n.get); g = r.randint(-grain, grain)
+                    c = max((c for c in n if c[3]), key=n.get); thin |= {(x, y)} if c[:3] == rgb(STRING) else set(); g = r.randint(-grain, grain)
                     px[x, y] = tuple(max(0, min(255, q + g)) for q in c[:3]) + (255,)
         s = out.copy().load()
-        for y in range(32):
+        for y in range(32 if line else 0):
             for x in range(32):
-                if not s[x, y][3] and any(0 <= x + a < 32 and 0 <= y + b < 32 and s[x + a, y + b][3] for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))): px[x, y] = rgb(line) + (255,)
-        os.makedirs(OUT, exist_ok=True); out.save(os.path.join(OUT, name + '.png'))
+                if not s[x, y][3] and any(0 <= x + a < 32 and 0 <= y + b < 32 and s[x + a, y + b][3] and (x + a, y + b) not in thin for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))): px[x, y] = rgb(line) + (255,)
+        os.makedirs(folder, exist_ok=True); out.save(os.path.join(folder, name + '.png'))
 
 
 def handle(i, top, bottom=-18.5):
@@ -335,9 +337,56 @@ def metals():
     for n, p, o in (('iron_nugget', IRON, '17141a'), ('gold_nugget', GOLD, '3a200a')): i = new(); i.plate(p, [(9, 18), (11, 12), (17, 9), (23, 13), (22, 20), (15, 23)], 3, .66); i.save(n, o)
 
 
+# ---- bow and crossbow: ash wood and horn, brass at the tips, the Core's ember in the grip. They shoot towards -b
+def arrow(i, nock, tip):
+    i.line(WOOD[0], 1.7, (.5, nock), (.5, tip)).line(WOOD[3], .9, (-.1, nock), (-.1, tip))
+    for s in (-1, 1): i.poly(IRON[3 if s > 0 else 2], (0, nock - .6), (1.9 * s, nock + .6), (1.9 * s, nock - 3), (0, nock - 4.6))
+    i.plate(FLINT, [(0, tip - 3.6), (2.7, tip + 1.6), (0, tip + .8), (-2.7, tip + 1.6)], .9, .8)
+
+
+def bow(name, pull):
+    i = Icon(squeeze=False); tip, back = 18 - pull * 1.3, .4 + pull * 1.5
+    nock = back + (0, 5, 7.5, 10)[pull]
+    i.line(STRING, 1.3, (tip, back), (0, nock), (-tip, back))
+    for s in (-1, 1):
+        i.plate(ROOT, [(0, -9.8), (6 * s, -9.4), (12 * s, -6.6 + pull * .5), ((tip + 1.4) * s, back - .8), ((tip - .6) * s, back + 1), (11 * s, -3.8 + pull * .5), (6 * s, -6.4), (0, -7)], 1.2, .5)
+        i.plate(['5c4a48', '9a8480', 'cbb8b0', 'ece0d8', 'fffaf4'], [(5 * s, -10), (12.4 * s, -7 + pull * .5), (tip * s, back - 1.6), (12 * s, -5.8 + pull * .5), (6 * s, -8.6)], .8, .5)
+        i.plate(BRASS + ['ecc87e'], [((tip - 2) * s, back - 2.6), ((tip + 1.6) * s, back - 1), ((tip + .4) * s, back + 1.4), ((tip - 3) * s, back - .6)], .9)
+        i.line(CORD[0], 1.1, (7.4 * s, -9.8), (7.8 * s, -5.6)); i.line(CORD[1], .8, (8.6 * s, -9.4), (9 * s, -5.2))
+    i.plate(BRASS + ['ecc87e'], [(-4, -10.6), (4, -10.6), (4.4, -6.4), (-4.4, -6.4)], 1.1); i.poly(EMBER[1], (0, -10), (1.5, -8.5), (0, -7), (-1.5, -8.5)).poly(EMBER[2], (0, -9.4), (.7, -8.6), (0, -8), (-.7, -8.6))
+    if pull: arrow(i, nock, nock - 20)
+    i.save(name)
+
+
+def crossbow(name, pull, load=None):
+    i = Icon(squeeze=False); nock = (-2.6, 1, 4.6, 8)[pull]; tip, back = 16 - pull * .7, -1.6 + pull * .7
+    i.plate(ROOT, [(-2.6, -9), (2.6, -9), (3, 6), (2, 10), (2.6, 18), (-2.6, 18), (-2, 10), (-3, 6)], 1.4, .4)
+    i.line(WOOD[0], 1.2, (0, -8), (0, 8)); i.plate(BRASS + ['ecc87e'], [(-2.9, 16), (2.9, 16), (2.4, 19.4), (-2.4, 19.4)], 1)
+    for s in (-1, 1):
+        i.plate(IRON, [(0, -11), (7 * s, -9.6), (13 * s, -5.6), ((tip + 1) * s, back - .6), ((tip - 1) * s, back + .8), (11.6 * s, -3.8), (6 * s, -7), (0, -8)], 1.2, .55)
+        i.plate(BRASS + ['ecc87e'], [((tip - 1.6) * s, back - 2.4), ((tip + 1.6) * s, back - .8), (tip * s, back + 1.4), ((tip - 2.6) * s, back - .4)], .9)
+    i.line(STRING, 1.3, (tip, back), (0, nock), (-tip, back))
+    if load == 'arrow': arrow(i, 8, -11)
+    if load == 'firework':
+        i.plate(['5a1410', '8a2018', 'c03424', 'e85a3a', 'ffb090'], [(-2.8, 6), (2.8, 6), (2.8, -8), (0, -14.6), (-2.8, -8)], 1.4, .5)
+        for b in (3, -1, -5): i.line(IRON[4], 1.1, (-2.6, b), (2.6, b - 1.6))
+    i.plate(BRASS + ['ecc87e'], [(-3.4, -11), (3.4, -11), (3.2, -7.6), (-3.2, -7.6)], 1) if load != 'firework' else None
+    if not load: i.poly(EMBER[1], (0, -10.6), (1.3, -9.3), (0, -8), (-1.3, -9.3))
+    i.save(name)
+
+
+def arrows():
+    i = Icon(); i.line(WOOD[0], 1.8, (-15, .5), (13, .5)).line(WOOD[3], .9, (-15, -.1), (13, -.1))
+    for s in (-1, 1): i.poly(IRON[4 if s < 0 else 2], (-18.4, 2.6 * s), (-16, 0), (-8, 0), (-11.4, 2.6 * s))
+    i.plate(FLINT, [(19, 0), (12, -3.8), (13.4, 0), (12, 3.8)], 1.4, .62); i.line(CORD[1], 1, (12, -1.3), (11, 1.4)); i.line(CORD[1], 1, (10.4, -1.3), (9.4, 1.4)); i.save('arrow')
+
+
 if __name__ == '__main__':
     for f in (iron_pickaxe, diamond_pickaxe, iron_sword, diamond_sword, raw_iron, iron_ingot, metals): f()
     for f in (wooden, stone, golden, netherite):
         for k in ('sword', 'pickaxe', 'axe', 'shovel', 'hoe'): f(k)
     for f in (iron_more, diamond_more):
         for k in ('axe', 'shovel', 'hoe'): f(k)
+    for n, k in (('bow', 0), ('bow_pulling_0', 1), ('bow_pulling_1', 2), ('bow_pulling_2', 3)): bow(n, k)
+    for n, k, l in (('standby', 0, None), ('pulling_0', 1, None), ('pulling_1', 2, None), ('pulling_2', 3, None), ('arrow', 3, 'arrow'), ('firework', 3, 'firework')): crossbow('crossbow_' + n, k, l)
+    arrows()
