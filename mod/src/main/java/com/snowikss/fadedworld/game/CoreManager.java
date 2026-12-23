@@ -443,6 +443,7 @@ public final class CoreManager {
                     .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/core ask " + q[0]))
                     .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal("Стоя рядом с Ядром")))));
         }
+        if (Trades.available(WorldState.get(p.server))) msg.append(Trades.link());
         p.sendSystemMessage(msg);
     }
 
@@ -665,7 +666,9 @@ public final class CoreManager {
             msg.append(Component.literal("[попросить другое]").withStyle(Style.EMPTY.withColor(ChatFormatting.DARK_AQUA)
                     .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/core reroll"))
                     .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal("Один раз за разжигание")))));
+            msg.append(" ");
         }
+        msg.append(Trades.link());
         p.sendSystemMessage(msg);
     }
 
@@ -676,6 +679,11 @@ public final class CoreManager {
         PlayerRecord r = state.player(p.getUUID());
         r.name = p.getGameProfile().getName();
         ItemStack stack = p.getItemInHand(hand);
+        // Crouching with an empty hand: barter.
+        if (stack.isEmpty() && p.isShiftKeyDown() && Trades.available(state)) {
+            Trades.open(p);
+            return;
+        }
         switch (state.phase) {
             case DORMANT, COUNTDOWN -> {
                 if (!r.ready) {

@@ -188,6 +188,13 @@ public final class Shots {
                 if (mc.player != null) mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
             });
         }));
+        SHOTS.add(new Shot("ui_trade", 40, (l, p, c) -> {
+            p.closeContainer();
+            p.getInventory().add(new ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 64));
+            p.getInventory().add(new ItemStack(net.minecraft.world.item.Items.COAL, 14));
+            p.getInventory().add(new ItemStack(net.minecraft.world.item.Items.RAW_IRON, 5));
+            com.snowikss.fadedworld.game.Trades.sync(p, true);
+        }));
         SHOTS.add(new Shot("sky_sun", 40, (l, p, c) -> {
             p.closeContainer();
             p.setGameMode(GameType.SPECTATOR);

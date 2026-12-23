@@ -61,6 +61,12 @@ public class KeeperBookScreen extends Screen {
         e("Постройки", () -> ModItems.GREENHOUSE.get(), "Ускоряет рост посевов вокруг.");
         e("Постройки", () -> ModItems.OBSERVATORY.get(), "Показывает, что творится во Тьме.");
         e("Постройки", () -> ModItems.WATCHTOWER.get(), "Подсвечивает тени вокруг и звонит, когда они близко.");
+        e("Еда у Ядра", () -> ModItems.ASH_LOAF.get(), "Испечена прямо в золе. Хрустит на зубах, но греет. Обмен у Ядра: Shift+ПКМ пустой рукой.");
+        e("Еда у Ядра", () -> ModItems.EMBER_FRUIT.get(), "Сладкий, с дымком. Косточка внутри ещё светится. Обмен у Ядра: Shift+ПКМ пустой рукой.");
+        e("Еда у Ядра", () -> ModItems.BAKED_ROOTS.get(), "Их пекли на углях задолго до того, как погас свет. Обмен у Ядра: Shift+ПКМ пустой рукой.");
+        e("Еда у Ядра", () -> ModItems.HEARTH_STEW.get(), "Густая и горячая. Одной миски хватает надолго. Обмен у Ядра: Shift+ПКМ пустой рукой.");
+        e("Еда у Ядра", () -> ModItems.SMOKED_MEAT.get(), "Провисело ночь над жаром Ядра. Обмен у Ядра: Shift+ПКМ пустой рукой.");
+        e("Еда у Ядра", () -> ModItems.SUN_COMB.get(), "Мёд, который помнит прежнее солнце. Обмен у Ядра: Shift+ПКМ пустой рукой.");
         e("Особое", () -> ModItems.CORE_KEY.get(), "Найти во Тьме (/core key) или выковать в Кузне руками: 12 осколков Тьмы, 8 угольков, 4 осколка Света, потом 5 ударов сидя.");
         e("Особое", () -> ModItems.SPHERE.get(), "Из отбитой Цитадели. Сбрасывает древо Лучей и возвращает все Лучи.");
     }
@@ -105,7 +111,7 @@ public class KeeperBookScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mx, double my, double delta) {
-        int total = ENTRIES.size() + 6;
+        int total = ENTRIES.size() + (int) ENTRIES.stream().map(Entry::group).distinct().count();
         scroll = Math.max(0, Math.min(Math.max(0, total - rows()), scroll - (int) Math.signum(delta)));
         return true;
     }
