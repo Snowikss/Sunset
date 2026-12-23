@@ -525,7 +525,7 @@ public final class Shots {
             com.snowikss.fadedworld.game.Ambience.fx(l, FxPacket.Kind.LIGHT_WAVE, c, 46, 0);
         }));
         SHOTS.add(new Shot("cinema_5", 45, (l, p, c) -> { }));
-        SHOTS.add(new Shot("cinema_end", 95, (l, p, c) -> { }));
+        SHOTS.add(new Shot("cinema_end", 130, (l, p, c) -> { }));
         SHOTS.add(new Shot("prologue_1", 60, (l, p, c) -> {
             FadedWorld.LOGGER.info("Cinema test: camera back {}, watching {}", Minecraft.getInstance().getCameraEntity() == Minecraft.getInstance().player,
                     com.snowikss.fadedworld.game.Cinema.watching(p));
