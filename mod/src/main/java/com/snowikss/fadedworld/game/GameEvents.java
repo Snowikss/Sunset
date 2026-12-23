@@ -174,7 +174,18 @@ public final class GameEvents {
 
     @SubscribeEvent
     public static void blockBreak(net.minecraftforge.event.level.BlockEvent.BreakEvent e) {
-        if (e.getPlayer() instanceof ServerPlayer sp) Companions.onBreak(sp, e.getState());
+        if (e.getPlayer() instanceof ServerPlayer sp) {
+            if (CoreManager.preludeLocks(sp)) {
+                e.setCanceled(true);
+                return;
+            }
+            Companions.onBreak(sp, e.getState());
+        }
+    }
+
+    @SubscribeEvent
+    public static void blockPlace(net.minecraftforge.event.level.BlockEvent.EntityPlaceEvent e) {
+        if (e.getEntity() instanceof ServerPlayer sp && CoreManager.preludeLocks(sp)) e.setCanceled(true);
     }
 
     @SubscribeEvent

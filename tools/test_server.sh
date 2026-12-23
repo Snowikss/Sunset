@@ -61,6 +61,7 @@ grep -q "Лучей выдано" server.out || { echo "=== rays command failed"
 grep -q "Built Key site" server.out || { echo "=== key site was not built"; FAIL=1; }
 grep -q "Machine test: [1-9][0-9]* items in 1 h, machines left: 0" server.out || { echo "=== machines did not work"; FAIL=1; }
 grep -q "Fight test: spawned 12, bar .*осталось 3 из 12.*, glowing true" server.out || { echo "=== fight bar did not work"; grep "Fight test" server.out; FAIL=1; }
+grep -q "Prelude over: the circle opens to 18" server.out || { echo "=== the circle did not open after the touch"; FAIL=1; }
 grep -q "Built Citadel" server.out || { echo "=== citadel was not built"; FAIL=1; }
 grep -q "Citadel garrison: [2-5] placed, [2-5] alive" server.out || { echo "=== citadel had no guards"; grep "Citadel garrison" server.out; FAIL=1; }
 grep -q "Night event started: root" server.out || { echo "=== root night did not start"; FAIL=1; }

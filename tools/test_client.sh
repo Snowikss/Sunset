@@ -9,6 +9,7 @@ LIBGL_ALWAYS_SOFTWARE=1 timeout 1200 xvfb-run -a -s '-screen 0 1280x800x24' ./gr
 FAIL=0
 grep -q "All shots saved" client.out || { echo "=== the client did not finish"; tail -120 client.out; FAIL=1; }
 grep -q "Mine test: broke the block beyond the Wall" client.out || { echo "=== digging beyond the Wall failed"; grep "Mine test" client.out; FAIL=1; }
+grep -q "Prelude test: prelude true, radius 1.6" client.out || { echo "=== new world did not start on the nine blocks"; grep "Prelude test" client.out; FAIL=1; }
 if grep -E "Exception|Caused by|ERROR" client.out | grep -iE "fadedworld|snowikss"; then echo "=== mod errors found"; FAIL=1; fi
 grep -E "Unable to (load|resolve|bake)|Missing textures|FileNotFound" client.out | grep -i fadedworld && FAIL=1
 for f in run/shots/*.png; do

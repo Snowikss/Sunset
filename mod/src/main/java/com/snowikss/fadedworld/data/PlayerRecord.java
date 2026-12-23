@@ -17,6 +17,8 @@ public class PlayerRecord {
     public long lastSeenMillis;
     public boolean ready;
     public boolean heardIntro;
+    /** Saw the prologue (the flight to the Core before the first touch). */
+    public boolean heardPrologue;
 
     /** Total points this player has given to the Core, all time. */
     public double totalContributed;
@@ -76,6 +78,7 @@ public class PlayerRecord {
         t.putLong("lastSeen", lastSeenMillis);
         t.putBoolean("ready", ready);
         t.putBoolean("heardIntro", heardIntro);
+        t.putBoolean("heardPrologue", heardPrologue);
         t.putDouble("total", totalContributed);
         t.putDouble("stage", stageContributed);
         t.putString("taskKey", taskKey);
@@ -120,6 +123,7 @@ public class PlayerRecord {
         r.lastSeenMillis = t.getLong("lastSeen");
         r.ready = t.getBoolean("ready");
         r.heardIntro = t.getBoolean("heardIntro");
+        r.heardPrologue = t.getBoolean("heardPrologue");
         r.totalContributed = t.getDouble("total");
         r.stageContributed = t.getDouble("stage");
         r.taskKey = t.getString("taskKey");

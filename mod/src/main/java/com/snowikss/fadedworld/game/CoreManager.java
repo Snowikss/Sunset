@@ -66,10 +66,14 @@ public final class CoreManager {
         WorldState state = WorldState.get(server);
         ServerLevel level = server.overworld();
         if (state.corePos == null) {
+            // A new world starts on the nine blocks around the Core; the circle opens when the players wake it.
+            state.prelude = Config.PRELUDE.get();
             placeCoreAtSpawn(level, state);
         }
         List<Integer> radii = radii();
-        if (state.radius <= 0) {
+        if (state.prelude && (state.phase == Phase.DORMANT || state.phase == Phase.COUNTDOWN)) {
+            state.radius = state.targetRadius = PRELUDE_RADIUS;
+        } else if (state.radius <= 0) {
             state.radius = radii.get(0);
             state.targetRadius = radii.get(0);
         }
@@ -105,8 +109,8 @@ public final class CoreManager {
         prepareSite(level, core);
         level.setBlock(core, ModBlocks.CORE.get().defaultBlockState(), 3);
         state.corePos = core;
-        level.setDefaultSpawnPos(core.offset(0, 0, 3), 0);
-        level.getGameRules().getRule(GameRules.RULE_SPAWN_RADIUS).set(2, level.getServer());
+        level.setDefaultSpawnPos(core.offset(0, 0, state.prelude ? 1 : 3), 0);
+        level.getGameRules().getRule(GameRules.RULE_SPAWN_RADIUS).set(state.prelude ? 0 : 2, level.getServer());
         FadedWorld.LOGGER.info("Placed the Core at {}", core);
     }
 
@@ -179,12 +183,121 @@ public final class CoreManager {
         }
     }
 
+    // ------------------------------------------------------------------ prelude (3x3 before the first touch)
+
+    /** Light radius before the first touch: the Core and the eight blocks around it. */
+    public static final double PRELUDE_RADIUS = 1.6;
+    /** How fast the Wall steps back when the circle opens in the opening scene, blocks per tick (~10 s to 18). */
+    private static final double REVEAL_SPEED = 0.08;
+    private static boolean revealing;
+
+    /** The eight places around the Core where players stand before the first touch. */
+    public static BlockPos preludeSpot(WorldState state, int i) {
+        int[][] cells = {{0, 1}, {0, -1}, {1, 0}, {-1, 0}, {1, 1}, {-1, -1}, {1, -1}, {-1, 1}};
+        int[] c = cells[Math.floorMod(i, cells.length)];
+        return state.corePos.offset(c[0], 0, c[1]);
+    }
+
+    /** Puts a player onto a free place around the Core, facing it (no damage, no message). */
+    public static void toPreludeSpot(ServerPlayer p, WorldState state) {
+        ServerLevel level = p.server.overworld();
+        BlockPos best = preludeSpot(state, 0);
+        for (int i = 0; i < 8; i++) {
+            BlockPos at = preludeSpot(state, i);
+            boolean taken = false;
+            for (ServerPlayer o : level.players()) {
+                if (o != p && o.blockPosition().getX() == at.getX() && o.blockPosition().getZ() == at.getZ()) taken = true;
+            }
+            if (!taken) {
+                best = at;
+                break;
+            }
+        }
+        // keep the place standable: something solid below, air for the body
+        if (level.getBlockState(best.below()).isAir()) level.setBlock(best.below(), Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState(), 3);
+        level.setBlock(best, Blocks.AIR.defaultBlockState(), 3);
+        level.setBlock(best.above(), Blocks.AIR.defaultBlockState(), 3);
+        double dx = state.corePos.getX() - best.getX(), dz = state.corePos.getZ() - best.getZ();
+        float yaw = (float) (Math.toDegrees(Math.atan2(dz, dx)) - 90);
+        p.teleportTo(level, best.getX() + 0.5, best.getY(), best.getZ() + 0.5, yaw, 10F);
+        p.setDeltaMovement(Vec3.ZERO);
+        p.fallDistance = 0;
+    }
+
+    /** Before the first touch nobody breaks or builds: the nine blocks must stay as they are. */
+    public static boolean preludeLocks(ServerPlayer p) {
+        if (p.isCreative()) return false;
+        WorldState state = WorldState.get(p.server);
+        return state.prelude && state.corePos != null;
+    }
+
+    /** Camera scenes, set by the scene system: who sees it, which scene, around what, how long (ticks). */
+    @FunctionalInterface
+    public interface Film {
+        void play(List<ServerPlayer> to, String scene, BlockPos at, int ticks);
+    }
+
+    public static Film film = (to, scene, at, ticks) -> { };
+
+    /** How long the prologue flight lasts (ticks): its lines run inside it. */
+    public static final int PROLOGUE_TICKS = 560;
+
+    /** First entry into a new world before the touch: the narrator speaks over the flight to the Core, then the player stands by it. */
+    private static void prologue(ServerPlayer p, WorldState state) {
+        PlayerRecord r = state.player(p.getUUID());
+        toPreludeSpot(p, state);
+        if (r.heardPrologue) return;
+        r.heardPrologue = true;
+        state.setDirty();
+        film.play(List.of(p), "prologue", state.corePos, PROLOGUE_TICKS);
+        UUID id = p.getUUID();
+        int delay = 20;
+        for (Lines.Line l : Lines.INSTANCE.sequence("scene.prologue")) {
+            Scheduler.later(delay, () -> {
+                ServerPlayer pp = p.server.getPlayerList().getPlayer(id);
+                if (pp == null) return;
+                if (l.event() != null && l.event().startsWith("prologue_")) prologueEvent(pp, state, l.event());
+                Voices.say(pp.server, l, List.of(pp), Map.of("name", pp.getGameProfile().getName()));
+            });
+            delay += l.ticks();
+        }
+    }
+
+    /** Prologue events touch only the one player who watches it. */
+    private static void prologueEvent(ServerPlayer p, WorldState state, String event) {
+        switch (event) {
+            case "prologue_wind" -> p.playNotifySound(SoundEvents.ELYTRA_FLYING, SoundSource.AMBIENT, 0.35F, 0.5F);
+            case "prologue_heartbeat" -> p.playNotifySound(SoundEvents.WARDEN_HEARTBEAT, SoundSource.AMBIENT, 0.8F, 0.7F);
+            case "prologue_flicker" -> {
+                p.playNotifySound(ModSounds.CORE_HUM.get(), SoundSource.BLOCKS, 1.0F, 0.8F);
+                p.serverLevel().sendParticles(p, ParticleTypes.SMALL_FLAME, true, state.corePos.getX() + 0.5, state.corePos.getY() + 0.7,
+                        state.corePos.getZ() + 0.5, 12, 0.3, 0.3, 0.3, 0.01);
+            }
+            default -> { }
+        }
+    }
+
+    /** The circle opens: the Wall steps back to the first radius (once per world). */
+    public static void reveal(MinecraftServer server, WorldState state) {
+        if (!state.prelude) return;
+        state.prelude = false;
+        List<Integer> radii = radii();
+        state.targetRadius = Math.max(state.targetRadius, radii.get(0));
+        revealing = true;
+        ServerLevel level = server.overworld();
+        level.setDefaultSpawnPos(state.corePos.offset(0, 0, 3), 0);
+        level.getGameRules().getRule(GameRules.RULE_SPAWN_RADIUS).set(2, server);
+        state.setDirty();
+        FadedWorld.LOGGER.info("Prelude over: the circle opens to {}", state.targetRadius);
+    }
+
     public static final int MOVE_RANGE = 48;
 
     /** Why the Core can't move to the player's feet right now, or null if it can. */
     public static String moveProblem(ServerPlayer p, WorldState state) {
         if (state.corePos == null) return "Ядра нет.";
         if (state.coreMoved) return "Ядро уже переносили. Второй раз оно не сдвинется.";
+        if (state.prelude) return "Сначала разбуди Ядро.";
         if (p.level() != p.server.overworld()) return "Ядро может стоять только в обычном мире.";
         if (state.phase == Phase.SCENE || state.phase == Phase.COUNTDOWN || state.phase == Phase.IGNITING) return "Не сейчас: Ядро занято.";
         if (NightEvents.active != NightEvents.Kind.NONE) return "Не сейчас: идёт ночное событие.";
@@ -256,9 +369,12 @@ public final class CoreManager {
         if (state.corePos == null) return;
         ServerLevel level = server.overworld();
         state.phaseTicks++;
+        if (state.prelude && state.phase.ordinal() > Phase.SCENE.ordinal()) reveal(server, state); // skipped ahead by a command
 
         if (state.radius < state.targetRadius) {
-            state.radius = Math.min(state.targetRadius, state.radius + Config.BORDER_GROWTH_PER_TICK.get());
+            double speed = revealing ? REVEAL_SPEED : Config.BORDER_GROWTH_PER_TICK.get();
+            state.radius = Math.min(state.targetRadius, state.radius + speed);
+            if (state.radius >= state.targetRadius) revealing = false;
             state.setDirty();
         } else if (state.radius > state.targetRadius) {
             state.radius = state.targetRadius;
@@ -402,7 +518,8 @@ public final class CoreManager {
         if (event == null || event.isEmpty()) return;
         String[] parts = event.split(":");
         String name = parts[0];
-        int arg = parts.length > 1 ? Integer.parseInt(parts[1]) : 40;
+        int arg = 40;
+        if (parts.length > 1 && parts[1].matches("\\d+")) arg = Integer.parseInt(parts[1]);
         ServerLevel level = server.overworld();
         switch (name) {
             case "fade_black" -> Net.toAll(new FadePacket(1.0F, arg));
@@ -421,6 +538,10 @@ public final class CoreManager {
                 level.playSound(null, state.corePos, ModSounds.CORE_HUM.get(), SoundSource.BLOCKS, 1.0F, 0.8F);
                 level.sendParticles(ParticleTypes.SMALL_FLAME, state.corePos.getX() + 0.5, state.corePos.getY() + 0.7, state.corePos.getZ() + 0.5, 12, 0.3, 0.3, 0.3, 0.01);
             }
+            case "reveal" -> reveal(server, state);
+            // cinema:<scene>:<ticks> — a camera scene for everyone online
+            case "cinema" -> film.play(new ArrayList<>(server.getPlayerList().getPlayers()), parts.length > 1 ? parts[1] : "opening",
+                    state.corePos, parts.length > 2 ? Integer.parseInt(parts[2]) : 300);
             case "wind" -> playAll(server, SoundEvents.ELYTRA_FLYING, 0.35F, 0.5F);
             case "heartbeat" -> playAll(server, SoundEvents.WARDEN_HEARTBEAT, 0.8F, 0.7F);
             default -> FadedWorld.LOGGER.warn("Unknown scene event {}", event);
@@ -428,6 +549,7 @@ public final class CoreManager {
     }
 
     private static void beginQuestions(MinecraftServer server, WorldState state) {
+        reveal(server, state); // if the scene was cut short, the circle still opens
         state.phase = Phase.QUESTIONS;
         state.phaseTicks = 0;
         state.setDirty();
@@ -474,6 +596,7 @@ public final class CoreManager {
     // ------------------------------------------------------------------ first evening & night
 
     private static void beginEvening(MinecraftServer server, WorldState state) {
+        reveal(server, state); // if the scene was cut short, the circle still opens
         state.phase = Phase.FIRST_EVENING;
         state.phaseTicks = 0;
         GameRules rules = server.getGameRules();
@@ -1200,6 +1323,13 @@ public final class CoreManager {
         state.setDirty();
         if (state.phase == Phase.SCENE) {
             r.heardIntro = true;
+            return;
+        }
+        if (state.prelude && (state.phase == Phase.DORMANT || state.phase == Phase.COUNTDOWN)) {
+            Scheduler.later(2, () -> {
+                ServerPlayer pp = p.server.getPlayerList().getPlayer(r.id);
+                if (pp != null) prologue(pp, state);
+            });
             return;
         }
         int delay = 100;

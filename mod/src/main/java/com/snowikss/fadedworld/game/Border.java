@@ -23,6 +23,10 @@ public final class Border {
     /** Every 4 ticks: the Wall pushes, hurts and burns the lantern. */
     public static void enforce(MinecraftServer server, WorldState state) {
         if (state.corePos == null) return;
+        if (state.prelude) {
+            prelude(server, state);
+            return;
+        }
         ServerLevel level = server.overworld();
         double cx = state.corePos.getX() + 0.5, cz = state.corePos.getZ() + 0.5;
         double r = state.radius;
@@ -83,6 +87,10 @@ public final class Border {
      */
     public static void guard(MinecraftServer server, WorldState state) {
         if (state.corePos == null) return;
+        if (state.prelude) {
+            prelude(server, state);
+            return;
+        }
         ServerLevel level = server.overworld();
         double cx = state.corePos.getX() + 0.5, cz = state.corePos.getZ() + 0.5;
         double r = state.radius;
@@ -99,6 +107,36 @@ public final class Border {
             if (ok != null && distToCenter(state, ok) > r && !passAt(state, ok)) continue; // just lost the lantern out there
             if (d <= r + HARD || backToPlace(state, p)) continue;
             snapBack(level, p, cx, cz, dx / d, dz / d, r);
+        }
+    }
+
+    /**
+     * Before the first touch only the nine blocks around the Core exist for the players: no lantern, no damage,
+     * whoever slips off (or falls, or gets pushed) is quietly put back onto a free place facing the Core.
+     */
+    private static void prelude(MinecraftServer server, WorldState state) {
+        ServerLevel level = server.overworld();
+        double cx = state.corePos.getX() + 0.5, cz = state.corePos.getZ() + 0.5;
+        double r = state.radius;
+        for (ServerPlayer p : level.players()) {
+            if (p.isCreative() || p.isSpectator()) continue;
+            double dx = p.getX() - cx, dz = p.getZ() - cz;
+            double d = Math.sqrt(dx * dx + dz * dz);
+            boolean low = p.getY() < state.corePos.getY() - 1.5;
+            if (d > r + 0.5 || low) {
+                CoreManager.toPreludeSpot(p, state);
+                p.displayClientMessage(Component.literal("Вокруг только Тьма. Положи руку на Ядро (ПКМ).").withStyle(ChatFormatting.DARK_GRAY), true);
+                continue;
+            }
+            if (d > 0.3) {
+                Vec3 v = p.getDeltaMovement();
+                double nx = -dx / d, nz = -dz / d;
+                double out = -(v.x * nx + v.z * nz);
+                if (d > r - 0.2 && out > 0) {
+                    p.setDeltaMovement(v.x + nx * out, v.y, v.z + nz * out);
+                    p.hurtMarked = true;
+                }
+            }
         }
     }
 

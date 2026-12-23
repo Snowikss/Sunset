@@ -10,6 +10,7 @@ public final class Config {
 
     public static final ForgeConfigSpec.IntValue MIN_PLAYERS_TO_START;
     public static final ForgeConfigSpec.IntValue START_COUNTDOWN_SECONDS;
+    public static final ForgeConfigSpec.BooleanValue PRELUDE;
     public static final ForgeConfigSpec.IntValue QUESTION_WINDOW_SECONDS;
 
     public static final ForgeConfigSpec.ConfigValue<List<? extends Integer>> STAGE_RADII;
@@ -62,7 +63,9 @@ public final class Config {
         b.push("start");
         MIN_PLAYERS_TO_START = b.comment("How many online players must be ready before the opening scene starts by itself. Admins can always use /core start.")
                 .defineInRange("minPlayersToStart", 2, 1, 16);
-        START_COUNTDOWN_SECONDS = b.defineInRange("countdownSeconds", 10, 0, 120);
+        START_COUNTDOWN_SECONDS = b.defineInRange("countdownSeconds", 3, 0, 120);
+        PRELUDE = b.comment("New worlds start on the nine blocks around the Core, in Darkness; the circle opens in the opening scene.")
+                .define("prelude", true);
         QUESTION_WINDOW_SECONDS = b.comment("How long the Core waits for questions before the first evening begins.")
                 .defineInRange("questionWindowSeconds", 90, 10, 1200);
         b.pop();

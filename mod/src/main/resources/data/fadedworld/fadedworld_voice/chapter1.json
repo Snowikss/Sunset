@@ -1,22 +1,10 @@
 {
-  "scene.opening": [
-    {
-      "voice": "none",
-      "text": "",
-      "ticks": 10,
-      "event": "freeze:900"
-    },
-    {
-      "voice": "none",
-      "text": "",
-      "ticks": 50,
-      "event": "fade_black:40"
-    },
+  "scene.prologue": [
     {
       "voice": "none",
       "text": "",
       "ticks": 60,
-      "event": "wind"
+      "event": "prologue_wind"
     },
     {
       "voice": "narrator",
@@ -32,7 +20,7 @@
       "voice": "none",
       "text": "",
       "ticks": 60,
-      "event": "heartbeat"
+      "event": "prologue_heartbeat"
     },
     {
       "voice": "darkness",
@@ -44,18 +32,26 @@
       "voice": "none",
       "text": "",
       "ticks": 40,
-      "event": "core_flicker"
+      "event": "prologue_flicker"
     },
     {
       "voice": "narrator",
       "text": "Они пришли, когда свет уже почти погас. Как и все до... как и было сказано.",
       "ticks": 150
+    }
+  ],
+  "scene.opening": [
+    {
+      "voice": "none",
+      "text": "",
+      "ticks": 40,
+      "event": "cinema:reveal:300"
     },
     {
       "voice": "none",
       "text": "",
-      "ticks": 30,
-      "event": "fade_in:120"
+      "ticks": 0,
+      "event": "reveal"
     },
     {
       "voice": "none",
