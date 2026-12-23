@@ -118,7 +118,7 @@ jobs:
       - name: Play the whole pack on a real server
         run: bash tools/test_pack.sh
 
-  # The friends' game began in run 51317808004: its world has to open in this build.
+  # The friends' game began in run 51325860987: its world has to open in this build.
   old_world:
     if: github.ref_name == 'claude/test-build-2312'
     needs: build
@@ -148,7 +148,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: fadedworld-mod
-          run-id: 51317808004
+          run-id: 51325860987
           github-token: ${{ github.token }}
           path: old
 
