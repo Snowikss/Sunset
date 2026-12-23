@@ -300,33 +300,97 @@ public final class SkyFx {
         return new Vector3f(Mth.cos(a) * Mth.cos(p), Mth.sin(p), Mth.sin(a) * Mth.cos(p)).mul(55);
     }
 
+    /** For screenshots: one pair stays open in the south. */
+    public static boolean demoWatchers = Boolean.getBoolean("fadedworld.demoSky");
+    private static final int EYE_U = 40, EYE_V = 18;
+
+    private static float ease(float x) {
+        x = Mth.clamp(x, 0, 1);
+        return x * x * (3 - 2 * x);
+    }
+
     private static void watchers(Matrix4f m, float time, float power) {
-        BufferBuilder b = Tesselator.getInstance().getBuilder();
-        b.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder b = null;
         for (int i = 0; i < 5; i++) {
-            float period = 420 + i * 90;
-            long slot = (long) ((time + i * 137) / period);
-            float t = ((time + i * 137) % period) / period;
-            if (hash(slot * 7 + i) > 0.35F || t > 0.55F) {
-                continue;
-            }
-            float open = Mth.clamp(Math.min(t * 12, (0.55F - t) * 14), 0, 1);
-            if (Math.abs(t - 0.3F) < 0.012F) open = 0.05F;
+            float period = 460 + i * 90, at = time + i * 137;
+            long slot = (long) (at / period);
+            float age = at % period, stay = 230 + 60 * hash(slot * 5 + i);
+            boolean demo = demoWatchers && i == 0;
+            if (!demo && (hash(slot * 7 + i) > 0.35F || age > stay)) continue;
+            // They part slowly, look, blink once and close even slower.
+            float blink = 95 + 60 * hash(slot * 3 + i);
             float a = hash(slot * 13 + i) * Mth.TWO_PI, p = 0.10F + hash(slot * 17 + i) * 0.35F;
+            if (demo) {
+                a = Mth.HALF_PI;
+                p = 0.28F;
+            }
             for (int s = -1; s <= 1; s += 2) {
-                Vector3f c = dir(a + s * 0.035F, p);
-                Vector3f right = new Vector3f(c).cross(0, 1, 0).normalize().mul(0.75F);
-                float hgt = 0.34F * open;
-                float al = 0.42F * power * open;
-                for (int q = 0; q < 2; q++) {
-                    float y = q == 0 ? hgt : -hgt;
-                    b.vertex(m, c.x - right.x, c.y, c.z - right.z).color(0.55F, 0.42F, 0.85F, 0F).endVertex();
-                    b.vertex(m, c.x + right.x, c.y, c.z + right.z).color(0.55F, 0.42F, 0.85F, 0F).endVertex();
-                    b.vertex(m, c.x, c.y + y, c.z).color(0.80F, 0.72F, 1F, al).endVertex();
+                float own = age - (s > 0 ? 9 : 0);
+                float open = Math.min(ease(own / 75F), ease((stay - own) / 90F)) * (0.80F + 0.12F * Mth.sin(time * 0.013F + i));
+                open *= 1 - 0.95F * ease(1 - Math.abs(own - blink) / 7F);
+                if (demo) open = 0.9F;
+                if (s > 0) open *= 0.88F;
+                if (open < 0.02F) continue;
+                if (b == null) {
+                    b = Tesselator.getInstance().getBuilder();
+                    b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
                 }
+                watcher(b, m, a, p, s, open, time, power, i + slot % 7);
             }
         }
-        BufferUploader.drawWithShader(b.end());
+        if (b != null) BufferUploader.drawWithShader(b.end());
+    }
+
+    /** One of a pair, never quite the same as the other: soft lids, a dim uneven iris, a slit, and smoke drifting across. */
+    private static void watcher(BufferBuilder b, Matrix4f m, float a, float p, int s, float open, float time, float power, float seed) {
+        Vector3f c = dir(a + s * 0.036F, p + (s > 0 ? 0.001F : 0));
+        Vector3f right = new Vector3f(c).cross(0, 1, 0).normalize(), up = new Vector3f(right).cross(c).normalize();
+        float size = s > 0 ? 0.93F : 1, tilt = 0.07F * s + 0.03F;
+        float strength = 0.42F * power * (Shaders.on() ? 0.6F : 1);
+        float cos = Mth.cos(tilt) * size, sin = Mth.sin(tilt) * size;
+        float[][] row = new float[2][EYE_U + 1];
+        float ix = 0.10F * Mth.sin(seed * 5 + time * 0.004F), iy = 0.05F * open;
+        for (int v = 0; v <= EYE_V; v++) {
+            float y = -0.5F + 1.1F * v / EYE_V;
+            float[] now = row[v & 1], old = row[v - 1 & 1];
+            for (int u = 0; u <= EYE_U; u++) {
+                float x = -1 + 2F * u / EYE_U;
+                now[u] = strength * eye(x, y, open, s, ix, iy, time, seed) * (0.25F + 0.75F * drift(x * size + s * 1.9F + seed, y * 1.4F, time));
+            }
+            if (v == 0) continue;
+            float y0 = y - 1.1F / EYE_V;
+            for (int u = 0; u < EYE_U; u++) {
+                if (old[u] + old[u + 1] + now[u] + now[u + 1] < 0.004F) continue;
+                float x0 = -1 + 2F * u / EYE_U, x1 = x0 + 2F / EYE_U;
+                eyeVertex(b, m, c, right, up, x0, y0, cos, sin, old[u]);
+                eyeVertex(b, m, c, right, up, x1, y0, cos, sin, old[u + 1]);
+                eyeVertex(b, m, c, right, up, x1, y, cos, sin, now[u + 1]);
+                eyeVertex(b, m, c, right, up, x0, y, cos, sin, now[u]);
+            }
+        }
+    }
+
+    private static void eyeVertex(BufferBuilder b, Matrix4f m, Vector3f c, Vector3f right, Vector3f up, float x, float y, float cos, float sin, float al) {
+        float h = x * cos - y * sin, v = x * sin + y * cos;
+        b.vertex(m, c.x + right.x * h + up.x * v, c.y + right.y * h + up.y * v, c.z + right.z * h + up.z * v).color(0.66F, 0.47F, 0.63F, al).endVertex();
+    }
+
+    private static float drift(float x, float y, float time) {
+        return 0.5F + 0.5F * Mth.sin(x * 1.3F + time * 0.011F + 1.7F * Mth.sin(y * 1.1F - time * 0.007F)) * Mth.sin(y * 2.1F + x * 0.7F - time * 0.009F);
+    }
+
+    private static float eye(float u, float v, float open, int side, float ix, float iy, float time, float seed) {
+        float arch = 1 - u * u;
+        if (arch <= 0) return 0;
+        float lid = open * 0.50F * arch * (1 - 0.1F * side * u), under = open * 0.27F * arch;
+        float inside = ease((lid - v) / 0.16F) * ease((v + under) / 0.12F) * ease(arch / 0.25F);
+        float dx = u - ix, dy = v - iy, r = Mth.sqrt(dx * dx + dy * dy), turn = (float) Mth.atan2(dy, dx);
+        float streak = 0.86F + 0.14F * Mth.sin(turn * 7 + seed) * Mth.sin(turn * 4 - seed * 2 + time * 0.01F);
+        float iris = ease((0.46F - r) / 0.20F) * (0.45F + 0.55F * ease(r / 0.32F)) * streak;
+        float sx = dx / 0.11F, sy = dy / 0.32F;
+        float slit = 1 - ease((1 - Mth.sqrt(sx * sx + sy * sy)) / 0.6F);
+        float halo = 0.10F * open * arch * ease(1 - Math.abs(v) / 0.5F);
+        return inside * (0.13F + 0.87F * iris) * slit + halo;
     }
 
     // ------------------------------------------------------------------ light in the world

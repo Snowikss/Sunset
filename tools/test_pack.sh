@@ -66,7 +66,7 @@ Xvfb :77 -screen 0 854x480x24 > /dev/null 2>&1 &
 shot() { import -window root shot.png && convert shot.png -quality 80 shot.jpg && echo "SHOT pack_$1 $(base64 -w0 shot.jpg)"; }
 join() {
   : > game/client.out
-  portablemc --main-dir mc --work-dir game start forge:1.20.1-47.4.0 --jvm "$JAVA_HOME/bin/java" --jvm-args=-Xmx4G \
+  portablemc --main-dir mc --work-dir game start forge:1.20.1-47.4.0 --jvm "$JAVA_HOME/bin/java" "--jvm-args=-Xmx4G -Dfadedworld.demoSky=true" \
     -u Keeper --resolution 854x480 -s 127.0.0.2 -p 25565 > game/client.out 2>&1 &
   local before; before=$(grep -c "Keeper joined the game" server/server.out)
   for _ in $(seq 1 600); do
@@ -122,6 +122,8 @@ if join; then
   shot shaders_outside
   send "time set 18000" 15
   shot shaders_outside_night
+  send "execute as Keeper at @s run tp @s ~ ~ ~ 0 -16" 3
+  shot shaders_sky_dark
   send "execute in minecraft:overworld run tp Keeper $((X + 1)) $((Y + 26)) $((Z + 6)) 200 12"
   send "time set 1500" 20
   shot shaders_above
@@ -150,6 +152,8 @@ if join; then
     shot plain_outside
     send "time set 18000" 10
     shot plain_outside_night
+    send "execute as Keeper at @s run tp @s ~ ~ ~ 0 -16" 3
+    shot plain_sky_dark
     leave
   else
     echo "=== the client did not join with shaders off"; tail -60 game/client.out; shot failed; FAIL=1
