@@ -216,6 +216,11 @@ public final class Border {
         p.displayClientMessage(Component.literal("Тьма отбрасывает тебя назад.").withStyle(ChatFormatting.DARK_GRAY), true);
     }
 
+    /** The same for a player; in the memory of the Core one is as close to it as can be. */
+    public static double distToCenter(WorldState state, net.minecraft.world.entity.Entity e) {
+        return Memory.isMemory(e.level()) ? 0 : distToCenter(state, e.position());
+    }
+
     public static double distToCenter(WorldState state, Vec3 pos) {
         double dx = pos.x - state.corePos.getX() - 0.5, dz = pos.z - state.corePos.getZ() - 0.5;
         return Math.sqrt(dx * dx + dz * dz);

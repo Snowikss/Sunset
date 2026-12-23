@@ -59,6 +59,9 @@ send "core admin trades" 2
 send "core admin wisptree" 2
 send "core admin fight 12" 3
 send "core admin happening test" 6
+send "core admin memory test" 10
+send "core admin tale start" 2
+send "core admin tale end" 2
 send "core admin night root" 6
 send "core admin night end" 2
 send "core admin night siege" 4
@@ -101,6 +104,8 @@ grep -q "Fight test: spawned 12, bar .*осталось 3 из 12.*, glowing tru
 grep -qE "Trades: [1-9][0-9]* offers, bad \[\], exchange ok" server.out || { echo "=== barter at the Core is broken"; grep "Trades:" server.out; FAIL=1; }
 grep -qE "Shades: ([0-9]+) sent, \1 behind the Wall, [1-9][0-9]* came, 0 too deep" server.out || { echo "=== nobody comes out of the Wall"; grep "Shades:" server.out; FAIL=1; }
 grep -q "Happenings: crack ok star ok stray ok steps ok breath ok wind ok, blocks left 0" server.out || { echo "=== small events are broken"; grep "Happenings:" server.out; FAIL=1; }
+grep -q "Memory: lamps ok bridge ok orchard ok sleeper ok choice ok lamps ok bridge ok orchard ok sleeper ok choice ok, left 0, door true" server.out || { echo "=== the memory is broken"; grep "Memory:" server.out; FAIL=1; }
+grep -q "Tale: begun" server.out || { echo "=== the long story did not begin"; grep "Tale:" server.out; FAIL=1; }
 grep -q "Built Citadel" server.out || { echo "=== citadel was not built"; FAIL=1; }
 grep -q "Citadel garrison: [2-5] placed, [2-5] alive" server.out || { echo "=== citadel had no guards"; grep "Citadel garrison" server.out; FAIL=1; }
 grep -q "Night event started: root" server.out || { echo "=== root night did not start"; FAIL=1; }

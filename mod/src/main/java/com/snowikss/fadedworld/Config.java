@@ -48,6 +48,8 @@ public final class Config {
     public static final ForgeConfigSpec.BooleanValue DARKNESS_LEARNS;
     public static final ForgeConfigSpec.BooleanValue NIGHT_EVENTS;
     public static final ForgeConfigSpec.DoubleValue HAPPENING_MINUTES;
+    public static final ForgeConfigSpec.DoubleValue TALE_MINUTES;
+    public static final ForgeConfigSpec.BooleanValue IGNITION_MEMORY;
     public static final ForgeConfigSpec.BooleanValue CITADELS;
     public static final ForgeConfigSpec.BooleanValue FALSE_LIGHTS;
     public static final ForgeConfigSpec.BooleanValue QUIET;
@@ -62,6 +64,7 @@ public final class Config {
     public static final ForgeConfigSpec.IntValue IGNITION_KILL_SECONDS;
     public static final ForgeConfigSpec.DoubleValue IGNITION_KILL_CAP;
     public static final ForgeConfigSpec.IntValue IGNITION_CHARGE_SECONDS;
+    public static final ForgeConfigSpec.DoubleValue IGNITION_FUEL_CAP;
     public static final ForgeConfigSpec.BooleanValue WALL_SHADOWS;
     public static final ForgeConfigSpec.IntValue WALL_SHADOWS_CAP;
     public static final ForgeConfigSpec.IntValue WALL_SHADOWS_NIGHT;
@@ -197,7 +200,10 @@ public final class Config {
         DARKNESS_LEARNS = b.comment("The Darkness adapts to repeated habits (and forgets when they change).").define("darknessLearns", true);
         NIGHT_EVENTS = b.comment("Night events (at most one per night, only while someone is online).").define("nightEvents", true);
         HAPPENING_MINUTES = b.comment("Small events by day and night: about one per this many minutes while someone is online. 0 turns them off.")
-                .defineInRange("smallEventMinutes", 9.0, 0.0, 600.0);
+                .defineInRange("smallEventMinutes", 30.0, 0.0, 600.0);
+        TALE_MINUTES = b.comment("A long story in several parts begins about this many minutes of play after the previous one. 0 turns it off.")
+                .defineInRange("longStoryMinutes", 70.0, 0.0, 6000.0);
+        IGNITION_MEMORY = b.comment("There is something to do while the Core is being rekindled. Never needed for the ignition itself.").define("ignitionStory", true);
         CITADELS = b.comment("Darkness Citadels in the world beyond the Wall.").define("citadels", true);
         FALSE_LIGHTS = b.comment("Lures in the Darkness at night.").define("falseLights", true);
         QUIET = b.comment("There is more beyond the Wall than enemies.").define("quietPlace", true);
@@ -216,6 +222,8 @@ public final class Config {
                 .defineInRange("ignitionKillSeconds", 3, 0, 600);
         IGNITION_KILL_CAP = b.comment("Kills can cut at most this share of the ignition time.")
                 .defineInRange("ignitionKillCap", 0.33, 0.0, 0.9);
+        IGNITION_FUEL_CAP = b.comment("Coal, embers and Light shards given to the Core during an ignition shorten it by at most this share. 0 turns it off.")
+                .defineInRange("ignitionFuelCap", 0.25, 0.0, 0.9);
         IGNITION_CHARGE_SECONDS = b.comment("When the timer ends, the Core gathers strength this long before the flash.")
                 .defineInRange("ignitionChargeSeconds", 6, 0, 60);
         WALL_SHADOWS = b.comment("Shadows step out of the Wall by themselves, without an event. They keep out of the safe zone.").define("wallShadows", true);

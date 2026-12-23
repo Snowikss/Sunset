@@ -461,7 +461,7 @@ public final class Rays {
                     if (p.getHealth() > p.getMaxHealth()) p.setHealth(p.getMaxHealth());
                 }
             }
-            boolean safe = Border.distToCenter(state, p.position()) < CoreManager.safeRadius(state, state.radius);
+            boolean safe = Border.distToCenter(state, p) < CoreManager.safeRadius(state, state.radius);
             if (has(r, "k7") && nearOther(p, 16)) p.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 60, 0, true, false));
             if (has(r, "l4") && safe) {
                 p.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 60, 0, true, false));

@@ -246,7 +246,7 @@ public final class WorldRenderer {
     /** Distance from the player to the wall (positive = inside the light). */
     public static double edgeDistance() {
         Player p = Minecraft.getInstance().player;
-        if (p == null || !ClientState.hasCore) return 999;
+        if (p == null || !ClientState.hasCore || p.level().dimension() != net.minecraft.world.level.Level.OVERWORLD) return 999;
         double dx = p.getX() - ClientState.core.getX() - 0.5, dz = p.getZ() - ClientState.core.getZ() - 0.5;
         return ClientState.shownRadius - Math.sqrt(dx * dx + dz * dz);
     }

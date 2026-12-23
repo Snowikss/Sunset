@@ -40,6 +40,7 @@ public class WorldState extends SavedData {
     public int ignitionTicks;       // progress of the running ignition
     public int ignitionTotalTicks;
     public int ignitionTrimmed;     // ticks cut off this ignition by shadows killed near the Core
+    public int ignitionFed;         // ticks cut off this ignition by fuel thrown into the Core
     public int sceneStep;
     public int sceneTimer;
     public int phaseTicks;
@@ -70,6 +71,8 @@ public class WorldState extends SavedData {
     public CompoundTag settlers = new CompoundTag();
     /** The place beyond the Wall: see Quiet. */
     public CompoundTag quiet = new CompoundTag();
+    /** Long stories and what the Keepers chose in them: see Memory and Tale. */
+    public CompoundTag tales = new CompoundTag();
     public final it.unimi.dsi.fastutil.ints.IntOpenHashSet builtRuins = new it.unimi.dsi.fastutil.ints.IntOpenHashSet();
     public final Map<UUID, PlayerRecord> players = new LinkedHashMap<>();
     /** How many times each item was given outside of tasks in this stage (Core hunger). */
@@ -113,6 +116,7 @@ public class WorldState extends SavedData {
         t.putInt("ignitionTicks", ignitionTicks);
         t.putInt("ignitionTotal", ignitionTotalTicks);
         t.putInt("ignitionTrimmed", ignitionTrimmed);
+        t.putInt("ignitionFed", ignitionFed);
         t.putInt("sceneStep", sceneStep);
         t.putInt("sceneTimer", sceneTimer);
         t.putInt("phaseTicks", phaseTicks);
@@ -138,6 +142,7 @@ public class WorldState extends SavedData {
         t.putLong("machinesLastMillis", machinesLastMillis);
         t.put("settlers", settlers);
         t.put("quiet", quiet);
+        t.put("tales", tales);
         t.putIntArray("ruins", builtRuins.toIntArray());
         ListTag ps = new ListTag();
         for (PlayerRecord r : players.values()) ps.add(r.save());
@@ -174,6 +179,7 @@ public class WorldState extends SavedData {
         s.ignitionTicks = t.getInt("ignitionTicks");
         s.ignitionTotalTicks = t.getInt("ignitionTotal");
         s.ignitionTrimmed = t.getInt("ignitionTrimmed");
+        s.ignitionFed = t.getInt("ignitionFed");
         s.sceneStep = t.getInt("sceneStep");
         s.sceneTimer = t.getInt("sceneTimer");
         s.phaseTicks = t.getInt("phaseTicks");
@@ -192,6 +198,7 @@ public class WorldState extends SavedData {
         s.machinesLastMillis = t.getLong("machinesLastMillis");
         s.settlers = t.getCompound("settlers");
         s.quiet = t.getCompound("quiet");
+        s.tales = t.getCompound("tales");
         CompoundTag hb = t.getCompound("habits");
         for (String k : hb.getAllKeys()) s.habits.put(k, hb.getDouble(k));
         for (String a : t.getString("adapted").split(",")) if (!a.isEmpty()) s.adapted.add(a);

@@ -194,7 +194,7 @@ public final class NightEvents {
         }
         if (!night || state.phase != Phase.GATHERING || state.stage < 1 || !Config.NIGHT_EVENTS.get()) return;
         long day = level.getDayTime() / 24000;
-        if (state.lastNightDay == day) return;
+        if (state.lastNightDay == day || Tale.holdsNight(state)) return;
         state.lastNightDay = day;
         state.setDirty();
         solo = CoreManager.activePlayers(server, state).size() <= 1;
@@ -209,14 +209,17 @@ public final class NightEvents {
         }
     }
 
-    /** A shuffled deck instead of dice: every kind comes round, at most one night in five or six is quiet, and never the first. */
+    /** A shuffled deck instead of dice: every kind comes round, and there is a quiet night after each of them. */
     private static Kind draw(WorldState state) {
         if (DECK.isEmpty()) {
-            DECK.addAll(List.of(Kind.SPLIT, Kind.SPLIT, Kind.ROOT, Kind.ROOT));
-            if (state.stage >= 2) DECK.add(Kind.SIEGE);
-            if (Citadels.anyTaken(state)) DECK.add(Kind.COUNTER);
-            java.util.Collections.shuffle(DECK, RANDOM);
-            DECK.add(1 + RANDOM.nextInt(DECK.size()), Kind.NONE);
+            List<Kind> all = new ArrayList<>(List.of(Kind.SPLIT, Kind.ROOT));
+            if (state.stage >= 2) all.add(Kind.SIEGE);
+            if (Citadels.anyTaken(state)) all.add(Kind.COUNTER);
+            java.util.Collections.shuffle(all, RANDOM);
+            for (Kind k : all) {
+                DECK.add(k);
+                DECK.add(Kind.NONE);
+            }
         }
         return DECK.remove(0);
     }

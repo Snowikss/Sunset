@@ -43,6 +43,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 /**
  * SPOILERS. Small things that happen between the big nights, by day as well: one every several minutes while someone is online.
@@ -74,6 +75,8 @@ public final class Happenings {
     private static Kind last = Kind.NONE;
     private static int wait = 240;
     private static boolean testing;
+    private static Consumer<Boolean> then;
+    private static boolean success;
 
     private static BlockPos spot;
     private static Vec3 at;
@@ -101,6 +104,8 @@ public final class Happenings {
         at = null;
         thief = null;
         age = left = held = flee = step = 0;
+        then = null;
+        success = false;
         PATH.clear();
         PRINTS.clear();
         STOOD.clear();
@@ -118,9 +123,9 @@ public final class Happenings {
             return;
         }
         double minutes = Config.HAPPENING_MINUTES.get();
-        if (minutes <= 0 || state.phase != Phase.GATHERING || NightEvents.isActive() || --wait > 0) return;
+        if (minutes <= 0 || state.phase != Phase.GATHERING || NightEvents.isActive() || Tale.underway(state) || --wait > 0) return;
         if (DECK.isEmpty()) {
-            DECK.addAll(List.of(Kind.CRACK, Kind.CRACK, Kind.STAR, Kind.STRAY, Kind.STEPS, Kind.BREATH, Kind.WIND));
+            DECK.addAll(List.of(Kind.CRACK, Kind.CRACK, Kind.STAR, Kind.STRAY, Kind.BREATH, Kind.WIND));
             Collections.shuffle(DECK, RANDOM);
         }
         for (int i = 0; i < DECK.size(); i++) {
@@ -163,7 +168,7 @@ public final class Happenings {
     }
 
     /** Open ground that nobody has built on. */
-    private static BlockPos wildSpot(ServerLevel level, WorldState state, double min, double max) {
+    static BlockPos wildSpot(ServerLevel level, WorldState state, double min, double max) {
         for (int i = 0; i < 24; i++) {
             BlockPos q = Settlers.openSpot(level, state, min, max, 12);
             if (q == null) continue;
@@ -221,7 +226,23 @@ public final class Happenings {
 
     private static void end(ServerLevel level, WorldState state) {
         if (active == Kind.CRACK && spot != null) NightEvents.removeEventBlock(level, state, spot);
+        Consumer<Boolean> next = then;
+        boolean ok = success;
         reset();
+        if (next != null) next.accept(ok);
+    }
+
+    static boolean idle() {
+        return active == Kind.NONE;
+    }
+
+    /** One part of a longer story: it lasts longer, and the story is told whether the Keepers managed. */
+    static boolean chain(MinecraftServer server, Kind k, BlockPos here, Consumer<Boolean> next) {
+        WorldState state = WorldState.get(server);
+        if (active != Kind.NONE || state.corePos == null || !start(server, state, server.overworld(), k, here)) return false;
+        then = next;
+        left = Math.max(left, k == Kind.STAR ? 420 : 1200);
+        return true;
     }
 
     // ------------------------------------------------------------------ running
@@ -344,9 +365,9 @@ public final class Happenings {
 
     private static void starSecond(MinecraftServer server, WorldState state, ServerLevel level) {
         if (step > 0) return;
-        starGlow(level, at, left / 210.0);
+        starGlow(level, at, Math.min(1, left / 210.0));
         // At night somebody else comes for it, after a head start for the Keepers.
-        if (left == 150 && state.stage >= 1 && NightEvents.isNight(level) && !testing) {
+        if (left == 150 && then == null && state.stage >= 1 && NightEvents.isNight(level) && !testing) {
             List<ServerPlayer> all = near(level, at, 96);
             if (!all.isEmpty()) thief = FearDirector.spawnNear(level, state, all.get(0), ModEntities.WHISPERER.get(), 0, 1.2);
         }
@@ -369,6 +390,7 @@ public final class Happenings {
             for (ServerPlayer o : here) hint(o, n == 3 ? "Ещё горячая." : "Чуть тёплая, но живая.", ChatFormatting.GOLD);
             drop(level, p, ModItems.SMOLDERING_EMBER.get(), n);
             drop(level, p, ModItems.LIGHT_SHARD.get(), RANDOM.nextInt(2));
+            success = true;
             end(level, state);
         } else if (left <= 0) {
             show(level, ParticleTypes.LARGE_SMOKE, at.x, at.y, at.z, 10, 0.2, 0.01);
@@ -384,7 +406,7 @@ public final class Happenings {
         show(level, ModParticles.LIGHT_MOTE.get(), c.x, c.y + 0.4, c.z, 6, 0.6, 0.02);
     }
 
-    private static String toward(BlockPos from, BlockPos to) {
+    static String toward(BlockPos from, BlockPos to) {
         String[] d = {"северу", "северо-востоку", "востоку", "юго-востоку", "югу", "юго-западу", "западу", "северо-западу"};
         double deg = Math.toDegrees(Math.atan2(to.getX() - from.getX(), -(to.getZ() - from.getZ())));
         return d[Math.floorMod((int) Math.round(deg / 45.0), 8)];
@@ -503,6 +525,11 @@ public final class Happenings {
         if (step >= PATH.size()) {
             Vec3 c = Vec3.atCenterOf(spot);
             show(level, ModParticles.LIGHT_MOTE.get(), c.x, c.y - 0.3, c.z, 4, 0.3, 0.01);
+            if (then != null && !near(level, c, 5).isEmpty()) {
+                success = true;
+                end(level, state);
+                return;
+            }
             boolean digging = testing;
             for (ServerPlayer p : near(level, c, 3)) {
                 if (p.isCrouching()) digging = true;
@@ -532,7 +559,7 @@ public final class Happenings {
         if (!testing) Block.popResource(level, p, scrap());
     }
 
-    private static ItemStack scrap() {
+    static ItemStack scrap() {
         ItemStack s = new ItemStack(Items.PAPER);
         s.setHoverName(Component.literal("Обрывок").withStyle(st -> st.withItalic(false).withColor(ChatFormatting.GOLD)));
         CompoundTag display = s.getOrCreateTagElement("display");
