@@ -86,7 +86,13 @@ public final class StarterGrove {
             var feature = level.registryAccess().registryOrThrow(Registries.CONFIGURED_FEATURE).getHolder(TreeFeatures.OAK);
             for (BlockPos g : spots) {
                 if (trees >= Math.max(1, Math.min(6, (40 - logs + 5) / 6)) || feature.isEmpty()) break;
-                if (far(used, g, 5) && feature.get().value().place(level, level.getChunkSource().getGenerator(), rnd, g.above())) {
+                if (!far(used, g, 5)) continue;
+                // sand, stone or snow under a tree: put a patch of soil first (the tree needs it)
+                if (!level.getBlockState(g).is(Blocks.GRASS_BLOCK) && !level.getBlockState(g).is(Blocks.PODZOL)) {
+                    level.setBlock(g, Blocks.GRASS_BLOCK.defaultBlockState(), 3);
+                    level.setBlock(g.below(), Blocks.DIRT.defaultBlockState(), 3);
+                }
+                if (feature.get().value().place(level, level.getChunkSource().getGenerator(), rnd, g.above())) {
                     used.add(g);
                     trees++;
                 }
@@ -147,14 +153,18 @@ public final class StarterGrove {
     /** Grass or dirt on top, and nothing the players made or dug within 2 blocks around and 4 above. */
     private static boolean untouched(ServerLevel level, BlockPos ground) {
         BlockState g = level.getBlockState(ground);
-        if (!g.is(Blocks.GRASS_BLOCK) && !g.is(Blocks.DIRT) && !g.is(Blocks.PODZOL)) return false;
+        if (Blight.is(g)) g = Blight.healed(g); // land the light has only just reached may still be sick
+        if (!g.is(BlockTags.DIRT) && !g.is(BlockTags.SAND) && !g.is(Blocks.GRAVEL) && !g.is(Blocks.SNOW_BLOCK)
+                && !g.is(BlockTags.BASE_STONE_OVERWORLD)) return false;
         for (int dx = -2; dx <= 2; dx++) {
             for (int dz = -2; dz <= 2; dz++) {
                 BlockPos col = ground.offset(dx, 0, dz);
                 int h = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, col.getX(), col.getZ()) - 1;
                 if (Math.abs(h - ground.getY()) > 1) return false; // a pit, a wall or a cliff
                 for (int dy = -2; dy <= 4; dy++) {
-                    if (!natural(level.getBlockState(col.above(dy)))) return false;
+                    BlockState st = level.getBlockState(col.above(dy));
+                    if (Blight.is(st)) st = Blight.healed(st);
+                    if (!natural(st)) return false;
                 }
             }
         }
