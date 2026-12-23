@@ -38,13 +38,34 @@ grep -q "разжиганий: 1" before.txt || { echo "=== the old game did not
 for what in "разжиганий" "light_lantern" "dark_shard"; do
   [ "$(grep -o "$what[^·,]*" before.txt | head -1)" = "$(grep -o "$what[^·,]*" after.txt | head -1)" ] || { echo "=== lost in the update: $what"; FAIL=1; }
 done
+# The first Dark lantern needs 3 shards: a vein must appear by itself in the world that is already going on.
+vein() { # name of the check
+  wait_for "Darkness ore vein laid at" server/server.out 90 || { echo "=== no vein of Darkness ore: $1"; FAIL=1; return; }
+  read -r VX VY VZ <<< "$(grep "Darkness ore vein laid at" server/server.out | tail -1 | grep -oE -- "[xyz]=-?[0-9]+" | cut -d= -f2 | tr '\n' ' ')"
+  send "clear Keeper fadedworld:dark_shard" 1
+  local q
+  for q in "$VX $VY $VZ" "$VX $((VY - 1)) $VZ" "$((VX + 1)) $((VY - 1)) $VZ" "$VX $((VY - 2)) $VZ"; do
+    send "execute if block $q fadedworld:dark_ore run loot give Keeper mine $q minecraft:iron_pickaxe" 1
+  done
+  local n; send "clear Keeper fadedworld:dark_shard 0" 2
+  n=$(grep -oE "Found [0-9]+ matching" server/server.out | tail -1 | grep -oE "[0-9]+")
+  echo "vein at $VX $VY $VZ gives ${n:-0} shards: $1"
+  [ "${n:-0}" -ge 3 ] || { echo "=== not enough shards for the first lantern: $1"; FAIL=1; }
+}
+vein "after opening the old world"
 send "core admin trades" 3
 send "core admin points 100000" 2
 send "core admin ignite" 4
 send "core admin finish" 15
 send "core info" 2
+send "core admin blight" 3
 grep -q "Trades: .*exchange ok" server/server.out || { echo "=== no barter in the old world"; FAIL=1; }
 grep -q "разжиганий: 2" server/server.out || { echo "=== the old game does not go on"; FAIL=1; }
 if grep -E "Exception|Caused by|Missing registry|Failed to load" server/server.out | grep -iE "fadedworld|snowikss|registry"; then echo "=== errors in the old world"; FAIL=1; fi
+sleep 60
+[ "$(grep -c "Darkness ore vein laid at" server/server.out)" -ge 2 ] || { echo "=== no new vein after the ignition"; FAIL=1; }
+vein "after the next ignition"
+grep -o "Animals came into the light.*" server/server.out || echo "no animals came within the minute (not an error: it depends on the ground)"
+grep -iE "blight" server/server.out | tail -3
 send "stop" 10
 [ "$FAIL" = 0 ] && echo "=== the old world goes on in the new build"
