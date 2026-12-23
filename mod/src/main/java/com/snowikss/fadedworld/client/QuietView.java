@@ -25,6 +25,7 @@ public final class QuietView {
     public static void reset() {
         at = null;
         inside = 0;
+        QuietHud.reset();
     }
 
     static void tick() {

@@ -43,6 +43,7 @@ public final class ClientEvents {
         @SubscribeEvent
         public static void overlays(RegisterGuiOverlaysEvent e) {
             e.registerAboveAll("darkness_vignette", (gui, g, pt, w, h) -> drawVignette(g, w, h));
+            e.registerAboveAll("quiet_cards", new QuietHud());
             e.registerAboveAll("subtitles", new SubtitleOverlay());
             e.registerAboveAll("faded_hud", new HudOverlay());
             e.registerAboveAll("faded_fight", new FightOverlay());

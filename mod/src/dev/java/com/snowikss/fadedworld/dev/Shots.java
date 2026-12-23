@@ -360,6 +360,10 @@ public final class Shots {
             int view = k;
             SHOTS.add(new Shot("quiet_" + k, k == 0 ? 160 : 60, (l, p, c) -> quiet(l, p, view)));
         }
+        SHOTS.add(new Shot("quiet_enter", 50, (l, p, c) -> quietCards(0)));
+        SHOTS.add(new Shot("quiet_offer", 20, (l, p, c) -> quietCards(1)));
+        SHOTS.add(new Shot("quiet_deal", 20, (l, p, c) -> quietCards(2)));
+        SHOTS.add(new Shot("quiet_trunk", 20, (l, p, c) -> quietCards(3)));
         SHOTS.add(new Shot("film_scold", 80, (l, p, c) -> scold(l, p, c, false, 1)));
         SHOTS.add(new Shot("film_scold_own", 80, (l, p, c) -> scold(l, p, c, true, 1)));
         SHOTS.add(new Shot("film_pet_own", 80, (l, p, c) -> scold(l, p, c, true, 0)));
@@ -441,6 +445,16 @@ public final class Shots {
             mc.getWindow().setWindowed(1280, 720);
             com.snowikss.fadedworld.client.QuietView.set(o);
             com.snowikss.fadedworld.client.QuietView.inside = 1;
+        });
+    }
+
+    /** The cards of the quiet place, with the longest texts. */
+    private static void quietCards(int k) {
+        Minecraft mc = Minecraft.getInstance();
+        mc.execute(() -> {
+            mc.options.hideGui = false;
+            com.snowikss.fadedworld.client.QuietHud.reset();
+            for (var pk : com.snowikss.fadedworld.game.QuietCards.demo(k)) com.snowikss.fadedworld.client.QuietHud.onPacket(pk);
         });
     }
 
