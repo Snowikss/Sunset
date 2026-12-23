@@ -45,6 +45,7 @@ public final class ClientEvents {
         @SubscribeEvent
         public static void lanterns(net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent e) {
             var drained = new net.minecraft.resources.ResourceLocation(FadedWorld.MODID, "drained");
+            com.snowikss.fadedworld.client.fx.Prelude.hideWhile = com.snowikss.fadedworld.client.fx.Cinema::far;
             e.enqueueWork(() -> {
                 net.minecraft.client.renderer.item.ItemProperties.register(com.snowikss.fadedworld.registry.ModItems.LIGHT_LANTERN.get(), drained,
                         (s, level, who, seed) -> com.snowikss.fadedworld.game.LightLanternItem.drained(s));

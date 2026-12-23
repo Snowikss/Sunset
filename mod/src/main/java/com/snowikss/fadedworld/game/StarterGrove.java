@@ -29,6 +29,7 @@ public final class StarterGrove {
     private static long cachedAt;
 
     public static void tryRun(ServerLevel level, WorldState state) {
+        if (state.prelude) return; // the circle is not open yet
         if (state.corePos == null || state.corePos.equals(state.groveFor)) return;
         int r = scanRadius(state);
         BlockPos c = state.corePos;
@@ -169,6 +170,7 @@ public final class StarterGrove {
      * (no one within 12 blocks), and the kind fits the biome.
      */
     public static void herds(ServerLevel level, WorldState s) {
+        if (s.prelude) return;
         if (s.corePos == null || !s.corePos.equals(s.groveFor) || level.players().isEmpty()) return;
         if (s.veinPending && s.radius >= s.targetRadius - 0.5) placeVein(level, s);
         double r = s.radius;

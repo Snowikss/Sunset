@@ -178,9 +178,25 @@ public final class Shots {
     private static int index = -1, wait;
 
     static {
+        // A new world before the first touch: the nine blocks around the Core, Darkness right behind them.
+        SHOTS.add(new Shot("prelude", 90, (l, p, c) -> {
+            com.snowikss.fadedworld.data.WorldState s = com.snowikss.fadedworld.data.WorldState.get(l.getServer());
+            FadedWorld.LOGGER.info("Prelude test: prelude {}, radius {}", s.prelude, s.radius);
+            Minecraft.getInstance().execute(com.snowikss.fadedworld.client.fx.Cinema::stop);
+            if (s.corePos == null || !s.prelude) return;
+            p.setGameMode(GameType.SURVIVAL);
+            com.snowikss.fadedworld.game.CoreManager.toPreludeSpot(p, s);
+        }));
         for (int g = 0; g <= 4; g++) {
             int glow = g;
             SHOTS.add(new Shot("core" + g, 110, (l, p, c) -> {
+                if (glow == 0) {
+                    // the rest of the shots need the open circle
+                    com.snowikss.fadedworld.data.WorldState s = com.snowikss.fadedworld.data.WorldState.get(l.getServer());
+                    com.snowikss.fadedworld.game.CoreManager.reveal(l.getServer(), s);
+                    s.radius = s.targetRadius;
+                    p.setGameMode(GameType.SPECTATOR);
+                }
                 l.setBlock(c, ModBlocks.CORE.get().defaultBlockState().setValue(CoreBlock.GLOW, glow), 3);
                 p.connection.teleport(c.getX() + 3.5, c.getY() + 1.0, c.getZ() + 8.0, 158, glow < 2 ? 8 : -12);
             }));

@@ -92,11 +92,15 @@ leave() { pkill -f 'username Keeper'; sleep 8; }
 FAIL=0
 if [ -n "${OLD_JAR:-}" ]; then . "$ROOT/tools/test_old_world.sh"; exit "$FAIL"; fi
 if join; then
-  sleep 45
+  # a new world begins with the flight to the Core, then the player stands on the nine blocks beside it
+  for k in 1 2 3 4 5; do sleep 5; shot "prologue$k"; done
+  sleep 20
   shot joined
   free joined
   send "gamerule doDaylightCycle false"
-  send "core admin start" 40
+  send "core admin start" 6
+  for k in 1 2 3 4; do shot "reveal$k"; sleep 3; done
+  sleep 20
   send "core admin morning" 12
   AT=$(grep -oE "Placed the Core at .*" server/server.out | grep -oE -- "-?[0-9]+" | head -3 | tr '\n' ' ')
   read -r X Y Z <<< "$AT"

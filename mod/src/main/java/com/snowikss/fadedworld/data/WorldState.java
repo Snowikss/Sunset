@@ -26,6 +26,8 @@ public class WorldState extends SavedData {
     /** Where the Core first stood: ruins, Citadels and Key sites are laid out around it, so they stay put if the Core moves. */
     public BlockPos anchor;
     public boolean coreMoved;
+    /** New world before the first touch: only the 3x3 around the Core is lit; the circle opens in the opening scene. */
+    public boolean prelude;
     /** The Core spot whose light circle was last checked for trees, water and animals. */
     public BlockPos groveFor;
     public boolean veinPending = true; // a sure vein of Darkness ore near the edge is still to be laid
@@ -100,6 +102,7 @@ public class WorldState extends SavedData {
         if (corePos != null) t.put("core", NbtUtils.writeBlockPos(corePos));
         if (anchor != null) t.put("anchor", NbtUtils.writeBlockPos(anchor));
         t.putBoolean("coreMoved", coreMoved);
+        t.putBoolean("prelude", prelude);
         if (groveFor != null) t.put("groveFor", NbtUtils.writeBlockPos(groveFor));
         t.putInt("herdPending", herdPending);
         t.putBoolean("veinDone", !veinPending);
@@ -157,6 +160,7 @@ public class WorldState extends SavedData {
         if (t.contains("core")) s.corePos = NbtUtils.readBlockPos(t.getCompound("core"));
         if (t.contains("anchor")) s.anchor = NbtUtils.readBlockPos(t.getCompound("anchor"));
         s.coreMoved = t.getBoolean("coreMoved");
+        s.prelude = t.getBoolean("prelude");
         if (t.contains("groveFor")) s.groveFor = NbtUtils.readBlockPos(t.getCompound("groveFor"));
         s.herdPending = t.getInt("herdPending");
         s.veinPending = !t.getBoolean("veinDone");
