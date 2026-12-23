@@ -485,3 +485,21 @@ def dying_sun():
     os.makedirs(os.path.dirname(p), exist_ok=True); img.save(p)
     return img
 dying_sun()
+
+def ash_clouds():
+    """Clouds of ash instead of white ones. One pixel is a cloud block, and the picture repeats across the sky."""
+    S = 256
+    rnd = random.Random(777)
+    waves = []
+    for _ in range(60):
+        fx, fy = rnd.randint(-14, 14), rnd.randint(-14, 14)
+        k = math.hypot(fx, fy)
+        if k > 2: waves.append((fx, fy, rnd.uniform(0, 2 * math.pi), 1 / k ** 0.7))
+    img = Image.new('RGBA', (S, S), (0, 0, 0, 0)); px = img.load()
+    v = [[sum(w * math.sin(2 * math.pi * (fx * x + fy * y) / S + ph) for fx, fy, ph, w in waves) for x in range(S)] for y in range(S)]
+    level = sorted(n for row in v for n in row)[int(S * S * 0.72)]
+    for y in range(S):
+        for x in range(S):
+            if v[y][x] > level: px[x, y] = (92, 78, 80, 255)
+    img.save(os.path.join(ROOT, '..', '..', 'minecraft', 'textures', 'environment', 'clouds.png'))
+ash_clouds()

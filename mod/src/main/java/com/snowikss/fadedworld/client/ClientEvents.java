@@ -222,6 +222,13 @@ public final class ClientEvents {
                 // Inside the light mornings and evenings are warmer than they should be.
                 Minecraft mc = Minecraft.getInstance();
                 if (mc.level == null || mc.level.dimension() != net.minecraft.world.level.Level.OVERWORLD) return;
+                if (com.snowikss.fadedworld.ClientConfig.SKY.get() && e.getCamera().getFluidInCamera() == net.minecraft.world.level.material.FogType.NONE) {
+                    float k = com.snowikss.fadedworld.client.fx.SkyFx.day(mc, (float) e.getPartialTick()) * 0.9F;
+                    float[] smoke = com.snowikss.fadedworld.client.fx.SkyFx.SMOKE;
+                    e.setRed(net.minecraft.util.Mth.lerp(k, e.getRed(), smoke[0]));
+                    e.setGreen(net.minecraft.util.Mth.lerp(k, e.getGreen(), smoke[1]));
+                    e.setBlue(net.minecraft.util.Mth.lerp(k, e.getBlue(), smoke[2]));
+                }
                 float day = mc.level.getTimeOfDay((float) e.getPartialTick());
                 float gold = Math.max(0, 1 - Math.abs(Math.min(Math.abs(day - 0.25F), Math.abs(day - 0.75F))) * 14) * (1 - mc.level.getRainLevel((float) e.getPartialTick()));
                 e.setRed(Math.min(1, e.getRed() + 0.10F * gold));

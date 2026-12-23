@@ -440,6 +440,7 @@ public final class Shots {
     }
 
     private static void world(BlockPos at, float radius, boolean igniting) {
+        if (Minecraft.getInstance().screen != null) Minecraft.getInstance().setScreen(null);
         ClientState.hasCore = true;
         ClientState.core = at;
         ClientState.stage = 4;

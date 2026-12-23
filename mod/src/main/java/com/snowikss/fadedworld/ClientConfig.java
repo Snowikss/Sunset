@@ -23,7 +23,7 @@ public final class ClientConfig {
         AMBIENT_SOUNDS = b.comment("Wind, night grass, birds and the voice of the Darkness (volume: the Ambient slider).").define("ambientSounds", true);
         b.pop();
         b.push("visuals");
-        SKY = b.comment("Dark sky beyond the Wall, northern lights and falling stars above the light.").define("sky", true);
+        SKY = b.comment("Smoky sky by day, dark sky beyond the Wall, northern lights and falling stars above the light.").define("sky", true);
         GLOW = b.comment("Glow and rays of light around the Core.").define("glow", true);
         PARTNER_THREAD = b.comment("Thread of light between partners: for a few seconds when you meet, and beyond the Wall when you drift apart.").define("partnerThread", true);
         WORLD_PARTICLES = b.comment("Fireflies, falling leaves, pollen and morning mist.").define("worldParticles", true);
