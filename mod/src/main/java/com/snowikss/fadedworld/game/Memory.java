@@ -967,6 +967,7 @@ public final class Memory {
         final Map<UUID, Integer> noise = new HashMap<>();
         /** Counts down inside a part: walking, warning, listening. */
         int part, left = 100;
+        private com.snowikss.fadedworld.entity.SlumbererEntity giant;
 
         Sleeper(ServerLevel level, BlockPos o, int hard) {
             super(level, o, hard);
@@ -985,13 +986,9 @@ public final class Memory {
                 }
             }
             tree(-3, 4, 0);
-            tree(LENGTH + 4, -4, 0);
+            island(LENGTH + 12, 0, 0, 8.5);
             meadow(0, 0, 0, 6, 0.3);
             meadow(LENGTH + 4, 0, 0, 6, 0.3);
-            // Whoever sleeps here is only a hill with closed eyes.
-            for (int dx = -3; dx <= 3; dx++) for (int dy = 0; dy <= 4; dy++) for (int dz = -4; dz <= 4; dz++) {
-                if (dx * dx / 9.0 + dy * dy / 16.0 + dz * dz / 16.0 <= 1) set(o.offset(LENGTH + 9 + dx, dy, dz), Blocks.MOSS_BLOCK.defaultBlockState());
-            }
             clearing(o);
             clearing(BlockPos.containing(gate()));
         }
@@ -1001,6 +998,7 @@ public final class Memory {
             if (done) return;
             List<ServerPlayer> here = here();
             if (here.isEmpty()) return;
+            wakeUp();
             if (--left <= 0) {
                 part = (part + 1) % 3;
                 left = part == 0 ? 90 + RANDOM.nextInt(70 - hard * 10) : part == 1 ? 26 - hard * 2 : 55 + RANDOM.nextInt(25);
@@ -1009,12 +1007,9 @@ public final class Memory {
                 if (part == 0) hint("Спит. Можно идти");
                 noise.clear();
                 stood.clear();
+                giant.setMood(part);
             }
-            Vec3 face = new Vec3(o.getX() + LENGTH + 5.8, o.getY() + 2.6, o.getZ() + 0.5);
-            if (t % 3 == 0) {
-                ParticleOptions eye = part == 2 ? ParticleTypes.SOUL_FIRE_FLAME : part == 1 ? ParticleTypes.FLAME : null;
-                if (eye != null) for (int s = -1; s <= 1; s += 2) spark(level, eye, face.x, face.y, face.z + s * 1.3, 3, 0.05, 0.12, 0.2, 0);
-            }
+            if (part == 0 && t % 70 == 0) level.playSound(null, giant.blockPosition().west(6), SoundEvents.FOX_SLEEP, SoundSource.AMBIENT, 4.0F, 0.5F);
             for (ServerPlayer p : here) {
                 if (p.getX() > o.getX() + LENGTH) {
                     solved(level.getServer());
@@ -1028,8 +1023,33 @@ public final class Memory {
                 p.playNotifySound(ModSounds.PLAYER_HEARTBEAT.get(), SoundSource.AMBIENT, 1.0F, 0.8F);
                 p.displayClientMessage(Component.literal("Он вздохнул, и ветер унёс тебя назад").withStyle(ChatFormatting.GRAY), true);
                 double x = Math.max(o.getX() + 0.5, p.getX() - 12);
+                for (int i = 0; i < 24; i++) level.sendParticles(ParticleTypes.CLOUD, o.getX() + LENGTH + 5.5 - RANDOM.nextInt(12), o.getY() + 1.6 + RANDOM.nextDouble(), o.getZ() + RANDOM.nextDouble() * 3 - 1, 0, -1, 0.02, 0, 0.7);
                 step(p, () -> p.teleportTo(level, x, o.getY() + 0.2, o.getZ() + 0.5, -90, 0));
             }
+        }
+
+        /** The giant is made when somebody is there to see it: it is never saved, so an empty place forgets it. */
+        private void wakeUp() {
+            if (giant != null && !giant.isRemoved()) return;
+            giant = com.snowikss.fadedworld.registry.ModEntities.SLUMBERER.get().create(level);
+            if (giant == null) throw new IllegalStateException("no slumberer");
+            giant.moveTo(o.getX() + LENGTH + 12.5, o.getY(), o.getZ() + 0.5, 90, 0);
+            giant.yBodyRot = giant.yBodyRotO = giant.yHeadRot = giant.yHeadRotO = 90;
+            giant.setMood(part);
+            level.addFreshEntity(giant);
+        }
+
+        @Override
+        void onSolved() {
+            super.onSolved();
+            if (giant != null) giant.setMood(0);
+        }
+
+        @Override
+        void remove(ServerLevel over, WorldState state) {
+            if (giant != null) giant.discard();
+            giant = null;
+            super.remove(over, state);
         }
 
         @Override

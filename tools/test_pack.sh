@@ -190,6 +190,11 @@ if join; then
     send "gamemode creative Keeper"
     send "execute as Keeper run core admin memory show $k" 5
     shot "memory_$k"
+    if [ $k = sleeper ]; then      # asleep, stirring, listening: a whole round passes in these pictures
+      send "execute in fadedworld:memory if entity @e[type=fadedworld:slumberer] run say GIANT IS THERE"
+      send "execute as Keeper at @s run tp @s ~41 ~1 ~ -90 0"
+      for n in 1 2 3 4 5 6; do shot "giant_$n"; sleep 1.3; done
+    fi
     send "gamemode spectator Keeper"
     send "execute as Keeper at @s run tp @s ~-9 ~9 ~14 -128 24" 3
     shot "memory_${k}_far"
@@ -198,6 +203,8 @@ if join; then
   send "gamemode creative Keeper"
   send "core admin memory close" 8
   where minecraft:overworld "WORLD AGAIN"
+  send "execute in fadedworld:memory if entity @e[type=fadedworld:slumberer] run say GIANT IS LEFT BEHIND"
+  grep -q "GIANT IS THERE" server/server.out && ! grep -q "GIANT IS LEFT BEHIND" server/server.out || { echo "=== the giant of the field does not come or does not go"; FAIL=1; }
   # the night by the fire
   send "time set 14000"
   send "core admin tale fire" 2
