@@ -54,20 +54,7 @@ for x in range(32):
     for y in range(h): sp[x, y] = tp[x, y]
 save(side, 'block', 'gloom_grass_side.png')
 
-def ore(base_img, color, seed, glow=None):
-    img = base_img.copy(); px = img.load(); r = random.Random(seed)
-    for _ in range(6):
-        cx, cy = r.randrange(4, 28), r.randrange(4, 28)
-        for dx in range(-2, 3):
-            for dy in range(-2, 3):
-                if dx * dx + dy * dy <= 4 and r.random() < .8:
-                    c = color if r.random() < .7 else (glow or color)
-                    px[(cx + dx) % 32, (cy + dy) % 32] = c
-    return img
-
-save(ore(shaded, (12, 8, 18, 255), 7, (120, 70, 170, 255)), 'block', 'dark_ore.png')
-stone = noisy(32, (122, 122, 122), 14, seed=8)
-save(ore(stone, (255, 214, 120, 255), 9, (255, 248, 210, 255)), 'block', 'light_ore.png')
+# The ores are made by tools/models/ores.py
 
 # ---- Core (32x32): basalt casing + crystal ------------------------------------
 casing = veins(noisy(32, (34, 30, 30), 10, seed=10), (20, 16, 16, 255), 8, 11, 12)

@@ -1,12 +1,13 @@
-"""Ores, 32x32: only the vein is drawn, with a clear ground. The block model lays it over the game's own stone, so an ore
+"""Ores, 32x32, with their models and block states: only the vein is drawn, with a clear ground. The block model lays it over the game's own stone, so an ore
 always sits flush in the rock around it. Each vein is a small height map sunk into rough rock and lit from the top left,
 and every ore has a shape of its own, not only a colour.
 In stone the Core has warmed the vein (smouldering cracks), in deepslate the Darkness has grown around it (soot, dim violet).
 Run: python3 tools/models/ores.py"""
-import os, zlib
+import json, os, zlib
 import numpy as np
 from PIL import Image
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'mod', 'src', 'main', 'resources', 'assets', 'fadedworld', 'textures', 'block', 'ore')
+ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'mod', 'src', 'main', 'resources', 'assets')
+OUT = os.path.join(ASSETS, 'fadedworld', 'textures', 'block', 'ore')
 N = 32
 Y, X = np.mgrid[0:N, 0:N].astype(float)
 
@@ -108,6 +109,28 @@ def emerald(r):
     return h, np.zeros((N, N)), .5, face
 
 
+def quartz(r):
+    h = np.full((N, N), -9.)                               # needles that fan out of the rock
+    for x, y, a in ((9, 19, 4.4), (22, 29, 4.5), (23, 4, 1.9)):
+        for j in range(4):
+            b = a + (j - 1.5) * .72 + r.uniform(-.1, .1); l = r.uniform(4.6, 6); h = np.maximum(h, gem(x + np.cos(b) * l, y + np.sin(b) * l, 1.9, l, b) * 1.4)
+    return h, np.zeros((N, N)), .4
+
+
+def light(r):
+    h = np.full((N, N), -9.)                               # splinters of a burst sun, all pointing away from one place
+    for a, d, l, w in ((.3, 8, 7, 2.6), (1.3, 7, 5, 2.2), (2.2, 9, 7, 2.8), (3.3, 8, 6, 2.4), (4.2, 8, 7, 2.6), (5.2, 9, 6, 2.4)): h = np.maximum(h, gem(16 + np.cos(a) * d, 16 + np.sin(a) * d, w, l, a))
+    return np.maximum(h, gem(16, 16, 3, 3, .8)) * 1.1, np.zeros((N, N)), .4
+
+
+def dark(r):
+    h = np.full((N, N), -9.); t = np.zeros((N, N))         # claws, bent like the shard that falls out
+    for x, y, q, a in ((11, 12, 7, .4), (22, 21, 6.4, 3.4), (24, 7, 3.6, 2.2), (7, 25, 3.8, 5.2)):
+        k = np.minimum(q - np.hypot(X - x, Y - y), np.hypot(X - x - np.cos(a) * q * .62, Y - y - np.sin(a) * q * .62) - q * .72) * 1.4
+        h = np.maximum(h, k); t = np.maximum(t, (np.abs(np.hypot(X - x, Y - y) - q * .55) < .6) & (k > 0) & (noise(r, 9) > .35))
+    return h, t, .5
+
+
 # palettes: dark to light; the second one is taken where the tone is 1
 P = dict(
     coal=(coal, ['0f0e12', '1c1b20', '2c2b31', '45434b', '6b6973'], None),
@@ -117,7 +140,13 @@ P = dict(
     redstone=(redstone, ['3c0408', '720a10', 'b01418', 'e2342a', 'ffb0a0'], ['720a10', 'b81a18', 'f04a2c', 'ff8048', 'ffc890']),
     lapis=(lapis, ['101c50', '1b2f80', '2a48ae', '4168d2', '7fa2f4'], ['3a5cc0', '5a82e0', '86a8f4', 'a8c4fc', 'd4e2ff']),
     diamond=(diamond, ['14505c', '2a8c98', '4fc4c8', '96ece6', 'f0fffc'], None),
-    emerald=(emerald, ['0a3c20', '146a38', '24a058', '5ed88a', 'd2ffdc'], None))
+    emerald=(emerald, ['0a3c20', '146a38', '24a058', '5ed88a', 'd2ffdc'], None),
+    quartz=(quartz, ['6a5450', 'a08a84', 'cfbeb6', 'eee4dc', 'fffcf8'], None),
+    nether_gold=(gold, ['6b3d0c', 'a8681a', 'dc9f2c', 'f8cd50', 'fff3ae'], None),
+    light=(light, ['a8581a', 'e09a34', 'ffcf66', 'fff0b0', 'fffef0'], None),
+    dark=(dark, ['0c0812', '1e1430', '36225a', '533a86', '8a68c0'], ['7a3cc0', '9a54e4', 'b878f8', 'd4a4ff', 'f0dcff']))
+VANILLA = ('coal', 'iron', 'copper', 'gold', 'redstone', 'lapis', 'diamond', 'emerald')
+SOOTY = ('quartz', 'nether_gold', 'dark')                  # no embers in the cracks, the Darkness is closer there
 rgb = lambda s: tuple(int(s[k:k + 2], 16) for k in (0, 2, 4))
 
 
@@ -164,7 +193,55 @@ def build(name, deep):
     return Image.fromarray(img)
 
 
+def debris():
+    """What is left of something older: a coil pressed into scorched rock. A whole picture, there is no rock behind it."""
+    for side in (True, False):
+        r = np.random.default_rng(5 + side)
+        h = noise(r, 6) * 1.6 + noise(r, 16) * .9
+        if side: h += np.maximum(0, 1.6 - np.abs((Y + noise(r, 4) * 5) % 8 - 4)) * 1.5
+        else:
+            a = np.arctan2(Y - 15.5, X - 15.5); d = np.hypot(X - 15.5, Y - 15.5); h += np.where(d < 14.5, np.maximum(0, 1.7 - np.abs((d - a / 6.2832 * 5) % 5 - 2.5)) * 1.7, 1)
+        gy, gx = np.gradient(h); lit = np.clip((gx + gy) * .34 + .42 + (r.random((N, N)) - .5) * .12, 0, .999)
+        pal = np.array([rgb(v) for v in ['1e1210', '38231e', '573831', '7a5446', 'a07c68']], np.uint8); img = pal[(lit * 5).astype(int)]
+        glow = (h < .75) & (noise(r, 5) > .5); img[glow] = (96, 48, 150); img[glow & (h < .55)] = (168, 104, 240)
+        Image.fromarray(img).save(os.path.join(ASSETS, 'minecraft', 'textures', 'block', 'ancient_debris_%s.png' % ('side' if side else 'top')))
+
+
+def dump(o, *path):
+    p = os.path.join(ASSETS, *path); os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, 'w') as f: json.dump(o, f, indent=2); f.write('\n')
+
+
+def templates():
+    """Rock and vein in the same place, like the grass on the side of a grass block. The six faces turn the vein differently."""
+    turns = ((0, 0), (1, 0), (0, 1), (1, 1))
+    for t in range(2):
+        f1, f2 = {}, {}
+        for k, d in enumerate(('down', 'up', 'north', 'south', 'west', 'east')):
+            u, v = turns[(k + t * 2 + (k // 4)) % 4]
+            f1[d] = {'uv': [0, 0, 16, 16], 'texture': '#end' if k < 2 else '#rock', 'cullface': d}
+            f2[d] = {'uv': [16 * u, 16 * v, 16 - 16 * u, 16 - 16 * v], 'texture': '#vein', 'cullface': d}
+        dump({'parent': 'minecraft:block/block', 'render_type': 'minecraft:cutout_mipped', 'textures': {'particle': '#rock'},
+              'elements': [{'from': [0, 0, 0], 'to': [16, 16, 16], 'faces': f} for f in (f1, f2)]}, 'fadedworld', 'models', 'block', 'ore_%d.json' % t)
+
+
+def wire(space, block, vein, rock, end=None):
+    names = [block, block + '_turned']
+    for t, n in enumerate(names):
+        dump({'parent': 'fadedworld:block/ore_%d' % t, 'textures': {'rock': rock, 'end': end or rock, 'vein': 'fadedworld:block/ore/' + vein}}, space, 'models', 'block', n + '.json')
+    dump({'variants': {'': [{'model': space + ':block/' + n} for n in names]}}, space, 'blockstates', block + '.json')
+
+
 if __name__ == '__main__':
-    os.makedirs(OUT, exist_ok=True)
+    os.makedirs(OUT, exist_ok=True); os.makedirs(os.path.join(ASSETS, 'minecraft', 'textures', 'block'), exist_ok=True)
+    templates(); debris()
     for n in P:
-        for deep in (False, True): build(n, deep).save(os.path.join(OUT, ('deepslate_' if deep else '') + n + '.png'))
+        if n in VANILLA:
+            for deep in (False, True): build(n, deep).save(os.path.join(OUT, ('deepslate_' if deep else '') + n + '.png'))
+            wire('minecraft', n + '_ore', n, 'minecraft:block/stone')
+            wire('minecraft', 'deepslate_' + n + '_ore', 'deepslate_' + n, 'minecraft:block/deepslate', 'minecraft:block/deepslate_top')
+        else: build(n, n in SOOTY).save(os.path.join(OUT, n + '.png'))
+    wire('minecraft', 'nether_quartz_ore', 'quartz', 'minecraft:block/netherrack')
+    wire('minecraft', 'nether_gold_ore', 'nether_gold', 'minecraft:block/netherrack')
+    wire('fadedworld', 'light_ore', 'light', 'minecraft:block/stone')
+    wire('fadedworld', 'dark_ore', 'dark', 'fadedworld:block/shaded_stone')
