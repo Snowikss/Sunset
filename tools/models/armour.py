@@ -3,14 +3,17 @@ game's own names. Leather is stitched hide (grey here, the game dyes it), chain 
 with an ember seam, gold carries a sun, diamond is raw crystal in brass, netherite is black jagged plate, cracked violet.
 Run: python3 tools/models/armour.py"""
 import math, os
-from gear import Icon, IRON, GOLD, NIGHT, VIOLET, EMBER, BRASS, CORD, CRYSTAL, S, OUT, rgb
+from gear import Icon, GOLD, NIGHT, VIOLET, EMBER, BRASS, CORD, CRYSTAL, S, OUT, rgb
 from PIL import Image, ImageDraw
 WORN = os.path.join(OUT, '..', 'models', 'armor')
 B5 = BRASS + ['ecc87e']
 HIDE = ['6e6e6e', '929292', 'b4b4b4', 'd2d2d2', 'f0f0f0']
+IRON = ['272c36', '4a5463', '7a8798', 'b2bfce', 'eaf2f8']   # polished and bluish, so that it is never taken for stone
+STRAP = ['2e1c12', '4d3020', '6f4a30', '94683f', 'b98a5a']
+MAIL = ['33343c', '686e79', '8a919d', 'b4bbc6']
 CLOTH = ['1d1a1e', '2b272c', '3a353b', '4a444b', '5c555c']
 SHELL = ['14361e', '22552e', '37793f', '5ba356', '9ad484']
-TIER = dict(leather=(HIDE, None), chainmail=(IRON, None), iron=(IRON, EMBER), golden=(GOLD, None), diamond=(CRYSTAL, None), netherite=(NIGHT, VIOLET), turtle=(SHELL, None))
+TIER = dict(leather=(HIDE, None), chainmail=(IRON, None), iron=(IRON, EMBER), golden=(GOLD, None), diamond=(CRYSTAL, None), netherite=(NIGHT, VIOLET), turtle=(SHELL, None), strap=(STRAP, None))
 
 
 def both(pts, c): return pts + [(2 * c - x, y) for x, y in reversed(pts)]
@@ -33,16 +36,21 @@ def crystal(i, a, b, w):
 
 
 def rings(i, pts):
-    """Chain: the shape in cloth, then rows of small rings on it."""
-    i.plate(CLOTH, pts, 1, .5); m = Image.new('L', i.i.size, 0); ImageDraw.Draw(m).polygon([i.at(p) for p in pts], fill=255)
-    t = Icon(True, (i.w, i.h)); t.org = i.org
-    x0, x1, y0, y1 = min(p[0] for p in pts), max(p[0] for p in pts), min(p[1] for p in pts), max(p[1] for p in pts)
-    y, k = math.floor(y0), 0
-    while y < y1:
-        x = math.floor(x0) + (k % 2) * 1.5
-        while x < x1: t.poly(IRON[3], (x, y), (x + 2, y), (x + 2, y + 1), (x, y + 1)).poly(IRON[1], (x + 1, y + 1), (x + 2, y + 1), (x + 2, y + 2), (x + 1, y + 2)); x += 3
-        y += 2; k += 1
+    """Mail: a net of small linked rings that runs on over the edges of a face. On the body one sees through the holes."""
+    m = Image.new('L', i.i.size, 0); ImageDraw.Draw(m).polygon([i.at(p) for p in pts], fill=255)
+    t = Icon(True, (i.w, i.h)); ox, oy = i.org; worn = i.w > 32
+    for y in range(int(min(p[1] for p in pts) + oy) - 1, int(max(p[1] for p in pts) + oy) + 2):
+        for x in range(int(min(p[0] for p in pts) + ox) - 1, int(max(p[0] for p in pts) + ox) + 2):
+            a, b = (x + y) % 4 == 0, (x - y) % 4 == 0      # two slanting threads of links, crossing
+            if worn and x % 2 == 0 and (x + y) % 4 == 2: continue
+            k = .9 + .14 * math.sin(x * .5 + math.sin(y * .3)); c = MAIL[3 if a and b else 2 if b else 1 if a else 0]
+            c = '%02x%02x%02x' % tuple(int(min(255, q * k)) for q in rgb(c)); t.poly(c, (x, y), (x + .9, y), (x + .9, y + .9), (x, y + .9))
+    clear = Image.new('RGBA', i.i.size, (0, 0, 0, 0)); i.i.paste(clear, (0, 0), m)
     i.i.paste(t.i, (0, 0), Image.composite(t.i.getchannel('A'), Image.new('L', i.i.size, 0), m)); i.d = ImageDraw.Draw(i.i)
+
+
+def studs(i, *pts):
+    for x, y in pts: i.poly(BRASS[1], (x, y), (x + 2, y), (x + 2, y + 2), (x, y + 2)).poly(BRASS[3], (x, y), (x + 1, y), (x + 1, y + 1), (x, y + 1))
 
 
 def base(i, tier, pts, bevel=1.5, tone=.58):
@@ -56,7 +64,7 @@ def helmet(t):
     i = Icon(True)
     i.poly('120e14', (7, 14), (25, 14), (24, 25), (8, 25))                     # the dark inside
     if t == 'leather': i.plate(HIDE, both([(5, 25), (4, 15), (8, 8), (16, 5)], 16)[:-1] + [(27, 25), (22, 25), (22, 17), (10, 17), (10, 25)], 1.6, .58); i.plate(HIDE, [(4, 14), (28, 14), (28, 18.6), (4, 18.6)], 1.2, .75)
-    elif t == 'chainmail': rings(i, both([(5, 27), (4, 14), (8, 7), (16, 4.4)], 16)[:-1] + [(27, 27), (22, 27), (22.6, 18), (20, 14), (12, 14), (9.4, 18), (10, 27)]); i.plate(IRON, [(5, 11), (27, 11), (27, 14.6), (5, 14.6)], 1, .6)
+    elif t == 'chainmail': rings(i, both([(5, 27), (4, 14), (8, 7), (16, 4.4)], 16)[:-1] + [(27, 27), (22, 27), (22.6, 18), (20, 14), (12, 14), (9.4, 18), (10, 27)]); i.plate(STRAP, [(5, 10.6), (27, 10.6), (27, 14.8), (5, 14.8)], 1, .6); studs(i, (9, 12), (15, 12), (21, 12))
     elif t == 'turtle':
         i.plate(SHELL, [(3, 23), (4, 14), (9, 7), (16, 5), (23, 7), (28, 14), (29, 23), (25, 26), (22, 19), (10, 19), (7, 26)], 1.8, .5)
         for x, y, r in ((16, 10.4, 4), (8.6, 14, 3), (23.4, 14, 3)): i.plate(SHELL, ring(x, y, r, 6), 1.2, .7)
@@ -86,8 +94,8 @@ def chestplate(t):
     i = Icon(True); p = TIER[t][0]; base(i, t, BODY, 1.7)
     if t == 'leather': i.plate(HIDE, [(8, 14), (16, 9), (15.4, 28.6), (10, 28)], 1.4, .66); i.plate(HIDE, [(2.4, 6), (9, 3.6), (9.6, 11), (3, 13)], 1.3, .72); i.plate(HIDE, [(29.6, 6), (23, 3.6), (22.4, 11), (29, 13)], 1.3, .6)
     elif t == 'chainmail':
-        for s in (-1, 1): i.plate(IRON, [(16 + 14 * s, 6), (16 + 7 * s, 3.4), (16 + 6.4 * s, 9), (16 + 13.4 * s, 11.6)], 1.2, .6)
-        i.plate(['2e221d', '4d3a30', '6d5545', '8d7360', 'ab8e78'], [(7.6, 21), (24.4, 21), (24.4, 24.4), (7.6, 24.4)], 1); i.plate(B5, [(14, 20.4), (18, 20.4), (18, 25), (14, 25)], 1)
+        for s in (-1, 1): i.plate(STRAP, [(16 + 14 * s, 6), (16 + 7 * s, 3.4), (16 + 6.4 * s, 9), (16 + 13.4 * s, 11.6)], 1.2, .6); studs(i, (15 + 10 * s, 6))
+        i.plate(STRAP, [(7.6, 21), (24.4, 21), (24.4, 24.4), (7.6, 24.4)], 1); i.plate(B5, [(14, 20.4), (18, 20.4), (18, 25), (14, 25)], 1)
     else:
         for s in (-1, 1):
             if t == 'iron':
@@ -106,7 +114,7 @@ def chestplate(t):
     if t != 'leather': i.save(t + '_chestplate'); return
     i.save('leather_chestplate', '3a3a3a'); i = Icon(True)
     for k in range(5): i.line(CORD[1], 1, (13.6, 12 + k * 3.4), (18, 13.4 + k * 3.4)); i.line(CORD[0], .8, (18, 12 + k * 3.4), (13.6, 13.4 + k * 3.4))
-    i.plate(['2e221d', '4d3a30', '6d5545', '8d7360', 'ab8e78'], [(7.6, 23), (24.4, 23), (24, 26), (8, 26)], 1); i.save('leather_chestplate_overlay', None)
+    i.plate(STRAP, [(7.6, 23), (24.4, 23), (24, 26), (8, 26)], 1); i.save('leather_chestplate_overlay', None)
 
 
 def leggings(t):
@@ -114,18 +122,18 @@ def leggings(t):
     for s in (-1, 1):
         q = lambda *pts: [(16 + x * s, y) for x, y in pts]
         if t == 'leather': i.plate(HIDE, q((3, 18), (10, 18), (9.6, 24), (3, 24)), 1.2, .74)
-        if t == 'chainmail': i.plate(IRON, q((3, 17), (10, 17), (9, 22.6), (4, 22.6)), 1.4, .62)
+        if t == 'chainmail': i.plate(STRAP, q((3, 17), (10, 17), (9, 22.6), (4, 22.6)), 1.4, .62)
         if t == 'iron': i.plate(IRON, q((1, 7), (10.4, 7), (10.6, 15), (2.4, 14)), 1.4, .7); i.plate(IRON, q((2.6, 17.4), (6.4, 15.4), (10.6, 17.4), (6.4, 22.6)), 1.4, .7); i.line(EMBER[1], .9, *q((6.4, 17), (6.4, 21)))
         if t == 'golden': i.plate(GOLD, q((1.6, 7), (10.4, 7), (11.6, 14), (6.4, 17), (2.4, 13)), 1.4, .7); i.plate(GOLD, ring(16 + 6.4 * s, 20.4, 3.2, 10), 1.1, .72); i.poly(EMBER[1], *ring(16 + 6.4 * s, 20.4, 1.2, 6))
         if t == 'diamond': crystal(i, (16 + 6.6 * s, 6), (16 + 7 * s, 18), 2.8); crystal(i, (16 + 6.2 * s, 28.6), (16 + 6.4 * s, 17), 2.2)
         if t == 'netherite': i.plate(NIGHT, q((1, 7), (11, 6), (12.6, 13), (9, 12), (7, 17), (2.6, 13)), 1.3, .66); i.plate(NIGHT, q((3, 18), (6, 16), (12, 18.6), (9, 24), (4, 23)), 1.4, .62); i.line(VIOLET[1], .9, *q((6, 18), (7.6, 20), (6.4, 23)))
     if t in ('chainmail', 'diamond', 'iron', 'golden', 'netherite'):
-        i.plate(TIER[t][0] if t in ('golden', 'netherite') else ['2e221d', '4d3a30', '6d5545', '8d7360', 'ab8e78'] if t != 'diamond' else B5, [(5.6, 2.6), (26.4, 2.6), (26.4, 7), (5.6, 7)], 1.1, .5)
+        i.plate(TIER[t][0] if t in ('golden', 'netherite') else STRAP if t != 'diamond' else B5, [(5.6, 2.6), (26.4, 2.6), (26.4, 7), (5.6, 7)], 1.1, .5)
         if t == 'golden': sun(i, 16, 5, 2.4)
         elif t == 'netherite': i.poly(VIOLET[1], *ring(16, 4.8, 2, 4)).poly(VIOLET[2], *ring(16, 4.4, .9, 4))
         else: i.plate(B5 if t != 'diamond' else CRYSTAL, [(13.6, 2.2), (18.4, 2.2), (18.4, 7.6), (13.6, 7.6)], 1.1)
     if t != 'leather': i.save(t + '_leggings'); return
-    i.save('leather_leggings', '3a3a3a'); i = Icon(True); i.plate(['2e221d', '4d3a30', '6d5545', '8d7360', 'ab8e78'], [(6, 3), (26, 3), (26.4, 7), (5.6, 7)], 1); i.plate(B5, [(14, 2.6), (18, 2.6), (18, 7.4), (14, 7.4)], 1)
+    i.save('leather_leggings', '3a3a3a'); i = Icon(True); i.plate(STRAP, [(6, 3), (26, 3), (26.4, 7), (5.6, 7)], 1); i.plate(B5, [(14, 2.6), (18, 2.6), (18, 7.4), (14, 7.4)], 1)
     for x in (7, 19.6):
         for k in range(3): i.line(CORD[1], .9, (x + k * 2, 18.4), (x + k * 2, 20))
     i.save('leather_leggings_overlay', None)
@@ -137,14 +145,14 @@ def boots(t):
         q = lambda *pts: [(16 + x * s, y) for x, y in pts]
         base(i, t, q((3, 6), (10, 6), (10.6, 19), (14.4, 22), (14.4, 27.6), (3, 27.6)), 1.5)
         if t == 'leather': i.plate(HIDE, q((2.4, 5), (10.8, 5), (11, 10), (2.4, 10)), 1.4, .78)
-        if t == 'chainmail': i.plate(IRON, q((3, 21), (9, 20), (14.6, 22.6), (14.6, 27.6), (3, 27.6)), 1.4, .56)
+        if t == 'chainmail': i.plate(STRAP, q((3, 21), (9, 20), (14.6, 22.6), (14.6, 27.6), (3, 27.6)), 1.4, .56)
         if t == 'iron': i.plate(IRON, q((2.4, 5), (10.8, 5), (10.4, 9.6), (2.8, 9.6)), 1.1, .7); i.line(IRON[0], .9, *q((9, 21), (14, 23.6))); i.line(IRON[0], .9, *q((6, 22), (11.4, 27))); i.line(EMBER[1], .9, *q((6.8, 11), (6.8, 18)))
         if t == 'golden': i.plate(GOLD, q((2.4, 9), (3, 4.6), (7, 7), (11, 2.6), (11.6, 9)), 1.1, .7); i.plate(GOLD, q((9, 22), (13.6, 20.6), (15.6, 17.6), (15, 24), (13, 27.6), (8, 27.6)), 1.2, .68); i.poly(EMBER[1], *ring(16 + 6.8 * s, 14, 1.6, 6))
         if t == 'diamond': crystal(i, (16 + 6.6 * s, 19), (16 + 7.4 * s, 3.4), 2.6); crystal(i, (16 + 5 * s, 24.4), (16 + 15 * s, 24.6), 2.4)
         if t == 'netherite': i.plate(NIGHT, q((2.4, 9.6), (3, 5), (7, 7), (13, 2), (11, 10)), 1.2, .66); i.plate(NIGHT, q((5, 21), (10, 20), (15.6, 24), (14.6, 27.6), (5, 27.6)), 1.4, .62); i.line(VIOLET[1], .9, *q((6, 11), (7.6, 14), (6, 17), (8, 20)))
     if t != 'leather': i.save(t + '_boots'); return
     i.save('leather_boots', '3a3a3a'); i = Icon(True)
-    for s in (-1, 1): i.plate(['2e221d', '4d3a30', '6d5545', '8d7360', 'ab8e78'], [(16 + x * s, y) for x, y in ((3, 25), (14.4, 25), (14.4, 27.6), (3, 27.6))], 1); i.line(CORD[1], 1, (16 + 3.4 * s, 13), (16 + 10 * s, 16)); i.line(CORD[1], 1, (16 + 3.4 * s, 16), (16 + 10 * s, 13))
+    for s in (-1, 1): i.plate(STRAP, [(16 + x * s, y) for x, y in ((3, 25), (14.4, 25), (14.4, 27.6), (3, 27.6))], 1); i.line(CORD[1], 1, (16 + 3.4 * s, 13), (16 + 10 * s, 16)); i.line(CORD[1], 1, (16 + 3.4 * s, 16), (16 + 10 * s, 13))
     i.save('leather_boots_overlay', None)
 
 
@@ -174,9 +182,12 @@ def bands(i, t, y0, y1, n, edge=0.):
     if t == 'iron' and n > 2: n -= 1; step = (y1 - y0) / n
     for k in reversed(range(n)):
         a, b = y0 + k * step - .6, y0 + (k + 1) * step
-        low = dict(leather=[(W + 1, b), (W * .7, b + .6), (W * .3, b - .3), (-1, b)], iron=[(W + 1, b), (-1, b)], golden=[(W + 1, b - 1), (W / 2, b + 1), (-1, b - 1)],
+        low = dict(leather=[(W + 1, b), (W * .7, b + .6), (W * .3, b - .3), (-1, b)], iron=[(W + 1, b), (-1, b)], strap=[(W + 1, b), (W / 2, b + 1), (-1, b)], golden=[(W + 1, b - 1), (W / 2, b + 1), (-1, b - 1)],
                    netherite=[(W + 1, b + 1), (W * .75, b - 1.4), (W / 2, b + 1.2), (W * .25, b - 1.4), (-1, b + 1)], turtle=[(W + 1, b), (-1, b)], diamond=[(W + 1, b), (-1, b)])[t]
         base(i, t, [(-1, a), (W + 1, a)] + low, 1.1 if t == 'iron' else 1.3, .64 - .04 * k)
+    if t == 'iron' and y1 - y0 > 7:                # a streak of light over the polish, dark gaps, brass rivets
+        i.line(IRON[4], 1.2, (W * .3, y0 + 1), (W * .3 - 2, y0 + 5)); studs(i, (.6, y1 - 3), (W - 2.6, y1 - 3))
+        for k in range(1, n): i.line(IRON[0], .9, (-1, y0 + k * step), (W + 1, y0 + k * step))
     if t == 'diamond':
         n = max(2, round(W / 4))
         for k in range(n):
@@ -203,13 +214,14 @@ def worn(t):
     if t == 'golden': sun(i, 8, 3, 2.6)
     if t == 'diamond': crystal(i, (8, 9), (8, -1), 2.4)
     if t == 'netherite': i.plate(NIGHT, [(-1, 2), (5, 4), (8, 9.6), (11, 4), (17, 2), (17, 6), (12, 6.6), (8, 12), (4, 6.6), (-1, 6)], 1, .68); i.poly(VIOLET[1], *ring(8, 3, 1.7, 4)).poly(VIOLET[2], *ring(8, 2.6, .8, 4))
-    if t == 'chainmail': i.plate(IRON, [(-1, 3), (17, 3), (17, 5.6), (-1, 5.6)], 1, .6)
+    
     i.done()
     # the hat layer stands a little off the head: a rim, rays, crystals, horns
     for f in AROUND:
         i.on(HAT, f)
         if t == 'leather': i.plate(HIDE, [(-1, 5), (17, 5), (17, 9), (-1, 9)], 1.2, .78)
-        if t == 'iron': i.plate(IRON, [(-1, 4), (17, 4), (17, 6.4), (-1, 6.4)], .9, .7)
+        if t == 'iron': i.plate(IRON, [(-1, 4), (17, 4), (17, 6.4), (-1, 6.4)], .9, .7); studs(i, (1, 4), (13, 4))
+        if t == 'chainmail': i.plate(STRAP, [(-1, 3), (17, 3), (17, 6.4), (-1, 6.4)], 1, .6); studs(i, (2, 4), (7, 4), (12, 4))
         if t == 'golden':
             for k in range(4): i.plate(GOLD, [(k * 4, 5), (k * 4 + 2, 0), (k * 4 + 4, 5)], .8, .75)
             i.plate(GOLD, [(-1, 4.4), (17, 4.4), (17, 6.6), (-1, 6.6)], .9, .7)
@@ -231,34 +243,36 @@ def worn(t):
         p = TIER[t][0]
         for s in (-1, 1): i.plate(p, [(8 + .3 * s, 4.4), (8 + 7.6 * s, 2.6), (8 + 8.4 * s, 9), (8 + 4 * s, 13), (8 + .3 * s, 12)], 1.3, .68)
         for y in (15, 18): i.line(p[0], .9, (-1, y), (8, y + (1.4 if t != 'golden' else -1.4)), (17, y))
-    if t == 'iron': seam(i, EMBER, (8, 3.6), (8, 13)); i.poly(EMBER[1], *ring(8, 7.6, 1.8, 4)).poly(EMBER[2], *ring(8, 7.6, .9, 4))
+    if t == 'iron': i.line(IRON[4], 1.2, (4.4, 5), (3, 9.4)); studs(i, (1, 12), (13, 12), (3, 18.6), (11, 18.6)); seam(i, EMBER, (8, 3.6), (8, 13)); i.poly(EMBER[1], *ring(8, 7.6, 1.8, 4)).poly(EMBER[2], *ring(8, 7.6, .9, 4))
     if t == 'golden': sun(i, 8, 8, 3.2)
     if t == 'netherite': seam(i, VIOLET, (8, 4), (6.8, 8), (9.4, 12), (8, 17)); seam(i, VIOLET, (6.8, 8), (3, 6)); seam(i, VIOLET, (9.4, 12), (13, 10.6))
     if t == 'diamond':
         for s in (-1, 1): crystal(i, (8 + 1.6 * s, 17), (8 + 6 * s, 4), 2.4); crystal(i, (8 + 2 * s, 17), (8 + 6.4 * s, 21.6), 1.6)
         crystal(i, (8, 20), (8, 4), 2.5); i.plate(B5, [(-1, 15), (8, 17), (17, 15), (17, 17.4), (8, 19.6), (-1, 17.4)], .9)
     if t == 'leather': i.plate(HIDE, [(1, 5), (7, 3), (7, 21), (1, 19)], 1.2, .64); i.plate(HIDE, [(15, 5), (9, 3), (9, 21), (15, 19)], 1.2, .58)
-    if t == 'chainmail': i.plate(['2e221d', '4d3a30', '6d5545', '8d7360', 'ab8e78'], [(-1, 15.4), (17, 15.4), (17, 18), (-1, 18)], .9); i.plate(B5, [(6.4, 14.8), (9.6, 14.8), (9.6, 18.6), (6.4, 18.6)], .9)
+    if t == 'chainmail': i.plate(STRAP, [(-1, 15.4), (17, 15.4), (17, 18), (-1, 18)], .9); i.plate(B5, [(6.4, 14.8), (9.6, 14.8), (9.6, 18.6), (6.4, 18.6)], .9)
     i.done()
-    i.on(ARM, 'top'); bands(i, 'iron' if t == 'chainmail' else t, 0, 8, 1); i.done()
+    i.on(ARM, 'top'); bands(i, 'strap' if t == 'chainmail' else t, 0, 8, 1); i.done()
     for f in AROUND:
         i.on(ARM, f); bands(i, t, 5, 13 if t in ('chainmail', 'netherite') else 11, 2 if t != 'diamond' else 1)
         if t == 'diamond': crystal(i, (2, 7), (1.4, -1), 1.8); crystal(i, (6, 7), (6.6, 0), 1.8)
-        else: bands(i, 'iron' if t == 'chainmail' else t, 0, 6, 1)
+        else: bands(i, 'strap' if t == 'chainmail' else t, 0, 6, 1)
         if t == 'golden': i.poly(EMBER[1], *ring(4, 3, 1.2, 6))
         if c and f in ('right', 'left', 'front'): i.line(c[1], .9, (4, 1), (4.6, 3), (4, 5))
         i.done()
     # boots
     for f in AROUND:
         i.on(LEG, f); bands(i, t, 14, 24.6, 3 if t != 'diamond' else 1); 
-        if t != 'chainmail': i.plate(TIER[t][0] if t != 'diamond' else B5, [(-1, 13), (9, 13), (9, 16), (-1, 16)], 1, .7)
+        i.plate(STRAP if t == 'chainmail' else TIER[t][0] if t != 'diamond' else B5, [(-1, 13), (9, 13), (9, 16), (-1, 16)], 1, .7)
+        if t == 'chainmail': i.plate(STRAP, [(-1, 20), (9, 20), (9, 25), (-1, 25)], 1.2, .55)
+        if t == 'iron': studs(i, (1, 17), (5, 17))
         if f == 'front' and t in ('iron', 'netherite'): i.line(c[1], .9, (4, 17), (4.4, 20), (4, 22))
         if f == 'front' and t == 'golden': i.poly(EMBER[1], *ring(4, 18.6, 1.3, 6))
         i.done()
     i.on(LEG, 'bottom'); bands(i, t, 0, 8, 1); i.done()
     name = t.replace('golden', 'gold'); i.save(name + '_layer_1', None, 5, WORN)
     # leggings: belt and legs, on the second sheet
-    i = Sheet(); belt = ['2e221d', '4d3a30', '6d5545', '8d7360', 'ab8e78'] if t in ('leather', 'chainmail', 'iron') else B5 if t == 'diamond' else TIER[t][0]
+    i = Sheet(); belt = STRAP if t in ('leather', 'chainmail', 'iron') else B5 if t == 'diamond' else TIER[t][0]
     for f in AROUND:
         i.on(TORSO, f); bands(i, t, 17, 24.6, 1)
         if t != 'leather': i.plate(belt, [(-1, 15), (17, 15), (17, 18.6), (-1, 18.6)], 1)
@@ -270,14 +284,14 @@ def worn(t):
         i.on(LEG, f); bands(i, t, 0, 19, 4 if t != 'diamond' else 1)
         if f == 'front':
             if t == 'diamond': crystal(i, (4, 17), (4, 9), 2.2)
-            else: i.plate(IRON if t == 'chainmail' else TIER[t][0], [(1, 9), (4, 7), (7, 9), (6.4, 13), (4, 14.6), (1.6, 13)], 1.1, .72)
+            else: i.plate(STRAP if t == 'chainmail' else TIER[t][0], [(1, 9), (4, 7), (7, 9), (6.4, 13), (4, 14.6), (1.6, 13)], 1.1, .72)
             if t in ('iron', 'golden'): i.poly(EMBER[1], *ring(4, 10.6, 1.2, 4))
             if t == 'netherite': i.poly(VIOLET[1], *ring(4, 10.6, 1.4, 4))
         i.done()
     i.save(name + '_layer_2', None, 5, WORN)
     if t != 'leather': return
     for layer in (1, 2):                           # what the dye does not touch: cord, belt, buckle, soles
-        i = Sheet(); strap = ['2e221d', '4d3a30', '6d5545', '8d7360', 'ab8e78']
+        i = Sheet(); strap = STRAP
         for f in AROUND:
             i.on(TORSO, f); i.plate(strap, [(-1, 16), (17, 16), (17, 18.6), (-1, 18.6)], .9)
             if f == 'front':
@@ -295,7 +309,7 @@ def worn(t):
 
 
 if __name__ == '__main__':
-    for t in TIER:
+    for t in list(TIER)[:-1]:
         if t != 'turtle':
             for f in (chestplate, leggings, boots): f(t)
         helmet(t); worn(t)
