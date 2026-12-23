@@ -378,6 +378,8 @@ public final class Shots {
                 Minecraft.getInstance().setScreen(new net.minecraft.client.gui.screens.PauseScreen(true)))));
         SHOTS.add(new Shot("fx_ignition", 80, (l, p, c) -> {
             com.snowikss.fadedworld.game.Rescue.clear();      // or every picture after this one is tilted
+            p.setGameMode(GameType.SPECTATOR);
+            p.setHealth(p.getMaxHealth());
             l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(20)).forEach(Mob::discard);
             l.setBlock(c, ModBlocks.CORE.get().defaultBlockState().setValue(CoreBlock.GLOW, 3), 3);
             for (int x = -5; x <= 5; x++) for (int y = 0; y < 3; y++) l.removeBlock(c.offset(x, y, 2), false);
