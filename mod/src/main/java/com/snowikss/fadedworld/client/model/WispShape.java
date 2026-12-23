@@ -92,7 +92,7 @@ public final class WispShape {
     /** A thrown drop of its fire: the tip trails where {@code back} points. */
     public static void bolt(CoreShape.Sink out, float r, float time, float[] back, float[] cam) {
         flame(out, new float[3], r, r * 0.9F, back, time * 3, 1, 0, unit(cam[0], cam[1], cam[2]), 16, 14, 1);
-        CoreShape.halo(out, r * 1.6F, 0.5F, 0.6F, cam, time, 0);
+        CoreShape.halo(out, r * 1.05F, 1.6F, 0.6F, cam, time, 0);
     }
 
     // ------------------------------------------------------------------ the flame

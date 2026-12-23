@@ -63,6 +63,8 @@ public final class WispMoods {
         private float yaw;
         /** A passing feeling and until when it lasts. */
         private int moment, momentUntil = -1;
+        /** Being stroked: how it answers, until when, how often lately. */
+        private int petKind = -1, petUntil = -1, petFrom, pets;
         /** 0..1, how strongly it feels a lair right now. */
         public float scent;
     }
@@ -112,6 +114,73 @@ public final class WispMoods {
     static void moment(EmberWisp w, int feeling, int ticks) {
         w.mind.moment = feeling;
         w.mind.momentUntil = w.tickCount + ticks;
+    }
+
+    /** A hand held out to it: it comes up to the face and answers, each time in another way. Too much of it, and it sulks. */
+    static void pet(EmberWisp w, ServerPlayer p) {
+        Mind m = w.mind;
+        int t = w.tickCount;
+        if (t < m.petFrom + 8) return;      // one click may come twice
+        m.pets = t - m.petFrom < 70 ? m.pets + 1 : 1;
+        m.petFrom = t;
+        m.petUntil = t + 44;
+        m.still = 0;
+        ServerLevel l = p.serverLevel();
+        double x = w.getX(), y = w.getY() + 0.3, z = w.getZ();
+        String text;
+        if (m.pets > 5) {
+            m.petKind = 4;
+            moment(w, WispFace.BORED, 60);
+            w.chirp(0.6F);
+            l.sendParticles(ParticleTypes.SMOKE, x, y, z, 10, 0.08, 0.08, 0.08, 0.02);
+            text = "Огонёк отвернулся. Хватит уже.";
+        } else {
+            m.petKind = (m.petKind + 1) % 4;
+            switch (m.petKind) {
+                case 0 -> {
+                    moment(w, WispFace.JOY, 44);
+                    w.chirp(1.6F);
+                    l.sendParticles(ParticleTypes.HEART, x, y + 0.15, z, 3, 0.2, 0.1, 0.2, 0);
+                    text = "Огонёк жмётся к ладони.";
+                }
+                case 1 -> {
+                    moment(w, WispFace.JOY, 44);
+                    w.chirp(1.9F);
+                    l.sendParticles(ParticleTypes.FLAME, x, y, z, 12, 0.1, 0.1, 0.1, 0.03);
+                    text = "Огонёк крутится от радости.";
+                }
+                case 2 -> {
+                    moment(w, WispFace.FRIGHT, 24);
+                    w.chirp(1.2F);
+                    l.sendParticles(ParticleTypes.LAVA, x, y, z, 5, 0.05, 0.05, 0.05, 0);
+                    l.sendParticles(ParticleTypes.SMOKE, x, y, z, 8, 0.08, 0.08, 0.08, 0.03);
+                    text = "Огонёк чихнул искрами.";
+                }
+                default -> {
+                    moment(w, WispFace.PROUD, 44);
+                    w.chirp(1.4F);
+                    l.sendParticles(ParticleTypes.END_ROD, x, y, z, 10, 0.12, 0.12, 0.12, 0.03);
+                    text = "Огонёк раздулся от важности.";
+                }
+            }
+        }
+        p.displayClientMessage(Component.literal(text).withStyle(m.petKind == 4 ? ChatFormatting.GRAY : ChatFormatting.GOLD), true);
+    }
+
+    /** Before the Keeper's eyes, a little under the crosshair, so that the answer is seen. */
+    private static Vec3 petted(EmberWisp w, ServerPlayer p) {
+        Mind m = w.mind;
+        int t = w.tickCount - m.petFrom;
+        Vec3 look = p.getViewVector(1), side = new Vec3(-look.z, 0, look.x).normalize();
+        Vec3 at = p.getEyePosition().add(look.scale(m.petKind == 0 ? 1.15 : 1.45)).add(0, -0.32, 0);
+        w.lookAt(m.petKind == 4 ? w.position().add(look.scale(4)) : null);
+        return switch (m.petKind) {
+            case 0 -> at.add(side.scale(Math.sin(t * 0.45) * 0.10));
+            case 1 -> at.add(side.scale(Math.cos(t * 0.5) * 0.35)).add(0, Math.sin(t * 0.5) * 0.18, 0);
+            case 2 -> at.add(look.scale(t < 8 ? 0.35 : 0));
+            case 4 -> at.add(side.scale(0.5));
+            default -> at.add(0, 0.06, 0);
+        };
     }
 
     /** Its Keeper was hurt. */
@@ -199,6 +268,7 @@ public final class WispMoods {
             return shoulder(w, p, 1.35, -0.05);
         }
         w.setMood(t < m.dodgeUntil ? EmberWisp.WORK : EmberWisp.CALM);
+        if (t < m.petUntil && t >= m.dodgeUntil) return petted(w, p);
         if (w.loopTicks > 0) {
             w.loopTicks--;
             w.lookAt(null);
@@ -215,7 +285,7 @@ public final class WispMoods {
     /** How fast it goes there: calm when near, never left behind. */
     static double pace(EmberWisp w, Vec3 target) {
         double d = w.position().distanceTo(target);
-        return w.mood() == EmberWisp.FIGHT ? 0.3 : Mth.clamp(0.09 + 0.035 * d, 0.1, 0.3);
+        return w.mood() == EmberWisp.FIGHT || w.tickCount < w.mind.petUntil ? 0.3 : Mth.clamp(0.09 + 0.035 * d, 0.1, 0.3);
     }
 
     // ------------------------------------------------------------------ work

@@ -23,6 +23,7 @@ grep -oE "Wisp mood test: .*" client.out
 for m in "dig, mood 2:1" "chop, mood 2:1" "fight, mood 1:7"; do
   grep -qE "Wisp mood test: ${m%:*}, off crosshair (1[2-9]|[2-9][0-9]), .* in the way false, feels ${m#*:}" client.out || { echo "=== the small light: wrong at $m"; FAIL=1; }
 done
+grep -q "Wisp mood test: pet, .*feels 2" client.out && grep -q "Pet test: screen none" client.out || { echo "=== the small light does not answer a right click"; grep -E "test: pet|Pet test" client.out; FAIL=1; }
 grep -oE "Harvest test: .*" client.out
 grep -q "Harvest test: planted again 5, young left 1, wheat brought 5" client.out || { echo "=== the small light does not bring the harvest"; FAIL=1; }
 grep -qE "Bolt test: hits [1-9]" client.out || { echo "=== the small light does not hit with its balls"; grep "Bolt test" client.out; FAIL=1; }
