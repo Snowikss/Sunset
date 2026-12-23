@@ -115,6 +115,23 @@ if join; then
   shot shaders_night
   send "core admin finish" 3
   shot shaders_finish
+  # small events with a real player: the first is photographed, the next two are played through
+  send "core admin night end"
+  send "time set 12900"
+  stand 2 27 0.1 5
+  send "execute in minecraft:overworld positioned $((X + 7)) 0 $((Z + 13)) positioned over motion_blocking_no_leaves run core admin happening star here" 9
+  shot happening
+  send "core admin happening end"
+  send "kill @e[type=fadedworld:whisperer]"
+  send "clear Keeper"
+  send "execute at Keeper run core admin happening breath here" 17
+  send "clear Keeper fadedworld:dark_shard 0" 2
+  grep -qE "Found 1 matching item.* on player Keeper" server/server.out || { echo "=== a patient player got nothing"; FAIL=1; }
+  send "execute at Keeper run core admin happening crack here" 16
+  grep -rqh "Трещина закрыта" game/client.out game/logs/latest.log || { echo "=== the crack did not close"; FAIL=1; }
+  send "core admin happening wind" 6
+  send "core admin happening end"
+  send "kill @e[type=fadedworld:whisperer]"
   send "gamemode spectator Keeper"
   stand 1 46 14 1
   send "core admin night end"

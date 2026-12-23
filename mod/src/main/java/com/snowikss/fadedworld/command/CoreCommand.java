@@ -160,6 +160,17 @@ public final class CoreCommand {
                             boolean started = com.snowikss.fadedworld.game.NightEvents.forceStart(server, kind);
                             return ok(c, started ? "Night event started: " + kind : "Could not start night event: " + kind);
                         })))
+                        .then(Commands.literal("happening")
+                                .then(Commands.literal("test").executes(c -> ok(c, com.snowikss.fadedworld.game.Happenings.selfTest(c.getSource().getServer()))))
+                                .then(Commands.literal("end").executes(c -> {
+                                    com.snowikss.fadedworld.game.Happenings.forceEnd(c.getSource().getServer());
+                                    return ok(c, "Small event ended.");
+                                }))
+                                .then(Commands.argument("kind", StringArgumentType.word())
+                                        .executes(c -> ok(c, com.snowikss.fadedworld.game.Happenings.forceStart(c.getSource().getServer(), StringArgumentType.getString(c, "kind"), null)
+                                                ? "Small event started." : "Could not start this small event."))
+                                        .then(Commands.literal("here").executes(c -> ok(c, com.snowikss.fadedworld.game.Happenings.forceStart(c.getSource().getServer(),
+                                                StringArgumentType.getString(c, "kind"), BlockPos.containing(c.getSource().getPosition())) ? "Small event started." : "Could not start this small event.")))))
                         .then(Commands.literal("fight").then(Commands.argument("n", IntegerArgumentType.integer(1, 30)).executes(c ->
                                 ok(c, com.snowikss.fadedworld.game.FightBar.testWave(c.getSource().getServer(), IntegerArgumentType.getInteger(c, "n"))))))
                         .then(Commands.literal("shades").executes(c -> ok(c, com.snowikss.fadedworld.game.Shades.selfTest(c.getSource().getServer()))))

@@ -51,6 +51,7 @@ public final class GameEvents {
         Companions.clear();
         Ambushes.clear();
         NightEvents.clear();
+        Happenings.clear();
         Citadels.clear();
         FalseLights.clear();
         CoreRecipes.clear();
@@ -90,6 +91,7 @@ public final class GameEvents {
         DarknessWorldgen.tick(e.getServer());
         Blight.tick(e.getServer());
         NightEvents.tick(e.getServer());
+        Happenings.tick(e.getServer());
         Settlers.tick(e.getServer());
         Quiet.tick(e.getServer());
     }

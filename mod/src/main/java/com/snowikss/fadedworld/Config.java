@@ -47,6 +47,7 @@ public final class Config {
     public static final ForgeConfigSpec.BooleanValue AMBUSHES;
     public static final ForgeConfigSpec.BooleanValue DARKNESS_LEARNS;
     public static final ForgeConfigSpec.BooleanValue NIGHT_EVENTS;
+    public static final ForgeConfigSpec.DoubleValue HAPPENING_MINUTES;
     public static final ForgeConfigSpec.BooleanValue CITADELS;
     public static final ForgeConfigSpec.BooleanValue FALSE_LIGHTS;
     public static final ForgeConfigSpec.BooleanValue QUIET;
@@ -195,6 +196,8 @@ public final class Config {
         AMBUSHES = b.comment("Ambushes in caves and ruins beyond the safe zone (always with a warning).").define("ambushes", true);
         DARKNESS_LEARNS = b.comment("The Darkness adapts to repeated habits (and forgets when they change).").define("darknessLearns", true);
         NIGHT_EVENTS = b.comment("Night events (at most one per night, only while someone is online).").define("nightEvents", true);
+        HAPPENING_MINUTES = b.comment("Small events by day and night: about one per this many minutes while someone is online. 0 turns them off.")
+                .defineInRange("smallEventMinutes", 9.0, 0.0, 600.0);
         CITADELS = b.comment("Darkness Citadels in the world beyond the Wall.").define("citadels", true);
         FALSE_LIGHTS = b.comment("Lures in the Darkness at night.").define("falseLights", true);
         QUIET = b.comment("There is more beyond the Wall than enemies.").define("quietPlace", true);

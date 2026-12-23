@@ -318,6 +318,7 @@ public final class CoreManager {
             Shades.everySecond(server, state);
             DarknessGrowth.everySecond(server, state);
             NightEvents.everySecond(server, state);
+            Happenings.everySecond(server, state);
             Citadels.everySecond(server, state);
             FalseLights.everySecond(server, state);
             Machines.everySecond(server, state);
