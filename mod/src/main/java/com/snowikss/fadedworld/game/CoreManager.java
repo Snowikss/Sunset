@@ -210,11 +210,16 @@ public final class CoreManager {
     private static void tickDormant(MinecraftServer server, WorldState state) {
         if (state.phaseTicks % 20 != 0) return;
         List<ServerPlayer> online = server.getPlayerList().getPlayers();
-        if (online.size() < Config.MIN_PLAYERS_TO_START.get()) return;
+        if (online.size() < minToStart(server)) return;
         for (ServerPlayer p : online) {
             if (!state.player(p.getUUID()).ready) return;
         }
         beginCountdown(server, state);
+    }
+
+    /** A single-player world starts with one Keeper; a dedicated server waits for the configured number. */
+    public static int minToStart(MinecraftServer server) {
+        return server.isDedicatedServer() ? Config.MIN_PLAYERS_TO_START.get() : 1;
     }
 
     public static void beginCountdown(MinecraftServer server, WorldState state) {
@@ -559,6 +564,10 @@ public final class CoreManager {
                     state.setDirty();
                     p.serverLevel().playSound(null, state.corePos, ModSounds.CORE_HUM.get(), SoundSource.BLOCKS, 1.0F, 1.2F);
                     p.displayClientMessage(Component.literal("Ты кладёшь руку на Ядро. Оно едва тёплое.").withStyle(ChatFormatting.GOLD), true);
+                } else if (state.phase == Phase.DORMANT && p.server.getPlayerList().getPlayerCount() == 1) {
+                    // Alone on the server: a second touch wakes the Core without waiting for anyone.
+                    p.displayClientMessage(Component.literal("Ядро просыпается для тебя одного.").withStyle(ChatFormatting.GOLD), true);
+                    beginCountdown(p.server, state);
                 } else {
                     p.displayClientMessage(Component.literal("Ядро ждёт остальных.").withStyle(ChatFormatting.GRAY), true);
                 }
@@ -930,8 +939,9 @@ public final class CoreManager {
                     if (state.player(p.getUUID()).ready) ready++;
                 }
                 out.add("§7Ядро спит");
-                out.add("§6Готовы: " + ready + "/" + Math.max(online, Config.MIN_PLAYERS_TO_START.get()));
-                out.add("§8ПКМ — положить руку");
+                int need = Math.max(online, minToStart(server));
+                out.add("§6Готовы: " + ready + "/" + need);
+                out.add(online == 1 && need > 1 && ready == 1 ? "§8ПКМ ещё раз — начать одному" : "§8ПКМ — положить руку");
             }
             case COUNTDOWN -> out.add("§6Пробуждение...");
             case GATHERING -> {
