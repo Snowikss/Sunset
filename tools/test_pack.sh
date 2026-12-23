@@ -116,6 +116,9 @@ if join; then
   send "execute in minecraft:overworld run tp Keeper $((X + 1)) $((Y + 26)) $((Z + 6)) 200 12"
   send "time set 1500" 20
   shot shaders_above
+  send "execute in minecraft:overworld run tp Keeper $((X + 1)) $((Y + 26)) $((Z + 6)) -90 -38"
+  send "time set 2600" 15
+  shot shaders_sun
   send "time set 14500" 15
   shot shaders_above_night
   memory 'both, after 5 minutes of play'
@@ -127,6 +130,10 @@ if join; then
     send "gamemode creative Keeper"
     stand 1 12 0.1 20
     shot plain_day
+    send "gamemode spectator Keeper"
+    send "execute in minecraft:overworld run tp Keeper $((X + 1)) $((Y + 26)) $((Z + 6)) -90 -38"
+    send "time set 2600" 10
+    shot plain_sun
     leave
   else
     echo "=== the client did not join with shaders off"; tail -60 game/client.out; shot failed; FAIL=1
