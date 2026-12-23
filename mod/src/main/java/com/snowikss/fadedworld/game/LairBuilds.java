@@ -93,9 +93,9 @@ final class LairBuilds extends HoldBuilds {
 
     // ------------------------------------------------------------------ the mill
 
-    private static final Block[] BRICK = {Blocks.BRICKS, Blocks.BRICKS, Blocks.BRICKS, Blocks.BRICKS, Blocks.GRANITE, Blocks.TERRACOTTA};
+    private static final Block[] BRICK = {Blocks.BRICKS, Blocks.BRICKS, Blocks.BRICKS, Blocks.BRICKS, Blocks.BRICKS, Blocks.BRICKS, Blocks.BRICKS, Blocks.BRICKS, Blocks.BRICKS, Blocks.BRICKS, Blocks.BRICKS, Blocks.BRICKS, Blocks.BRICKS, Blocks.GRANITE};
     private static final Block[] PIER = {Blocks.MUD_BRICKS, Blocks.MUD_BRICKS, Blocks.PACKED_MUD};
-    private static final Block[] BOARDS = {Blocks.SPRUCE_PLANKS, Blocks.SPRUCE_PLANKS, Blocks.DARK_OAK_PLANKS};
+    private static final Block[] BOARDS = {Blocks.SPRUCE_PLANKS, Blocks.SPRUCE_PLANKS, Blocks.SPRUCE_PLANKS, Blocks.SPRUCE_PLANKS, Blocks.SPRUCE_PLANKS, Blocks.SPRUCE_PLANKS, Blocks.SPRUCE_PLANKS, Blocks.SPRUCE_PLANKS, Blocks.SPRUCE_PLANKS, Blocks.SPRUCE_PLANKS, Blocks.SPRUCE_PLANKS, Blocks.DARK_OAK_PLANKS};
     private static final Block[] SLATE = {Blocks.DEEPSLATE_TILES, Blocks.DEEPSLATE_TILES, Blocks.CRACKED_DEEPSLATE_TILES};
 
     private void mill() {
