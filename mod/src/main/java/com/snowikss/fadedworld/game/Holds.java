@@ -235,7 +235,7 @@ public final class Holds {
     static void nothing(Data d, String what) {
         d.tries++;
         d.setDirty();
-        if (d.tries % 12 == 0) FadedWorld.LOGGER.info("{}: no room after {} tries: {}", what, d.tries, WHY);
+        if (d.tries % 4 == 0) FadedWorld.LOGGER.info("{}: no room after {} tries: {}", what, d.tries, WHY);
     }
 
     /** The height of the floor for this place, or MIN_VALUE when it does not fit here. */
@@ -298,7 +298,7 @@ public final class Holds {
             }
             looked = true;
             if (at == seen) looked(what);
-            int y = suits(level, s, at, kind.radius, any ? 24 : 4 + Math.min(5, d.tries / 3), sea);
+            int y = suits(level, s, at, kind.radius, any ? 24 : 4 + Math.min(5, d.tries / 2), sea);
             if (y == Integer.MIN_VALUE) continue;
             d.tries = 0;
             WHY.clear();

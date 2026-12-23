@@ -136,7 +136,7 @@ public final class Lairs {
             }
             looked = true;
             if (at == seen) Holds.looked(what);
-            int y = Holds.suits(level, s, at, k.radius, any ? 24 : 6 + Math.min(6, d.tries / 3), sea);
+            int y = Holds.suits(level, s, at, k.radius, any ? 24 : 6 + Math.min(8, d.tries), sea);
             if (y == Integer.MIN_VALUE) continue;
             int tries = d.tries;
             d.tries = 0;
