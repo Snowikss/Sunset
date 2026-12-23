@@ -300,6 +300,15 @@ public class Preview {
         return end();
     }
 
+    static BufferedImage buildShot(String model, double angle) throws Exception {
+        double a = Math.toRadians(angle);
+        begin(800, 800, new double[]{Math.sin(a) * 3.0, 1.75, Math.cos(a) * 3.0}, new double[]{0, .46, 0}, 30, 0x14121C);
+        ambient = .95F; lamp = new double[]{Math.sin(a + .6) * 1.6, 1.5, Math.cos(a + .6) * 1.6, .35};
+        ground("gloom_grass_top", 0, 0, 4);
+        block(model, 0, 0, 0);
+        return end();
+    }
+
     /** A model alone on nothing, almost without perspective: lanterns.py turns it into a slot icon. */
     static BufferedImage iconShot(String model, double angle) throws Exception {
         double a = Math.toRadians(angle);
@@ -627,6 +636,7 @@ public class Preview {
                 case "lantern_states" -> row(standShot("light_lantern_full", 40, 300, 380), standShot("light_lantern_low", 40, 300, 380), standShot("light_lantern_out", 40, 300, 380), standShot("dark_lantern_full", 40, 300, 380), standShot("dark_lantern_low", 40, 300, 380), standShot("dark_lantern_out", 40, 300, 380));
                 case "lantern_hand" -> row(handShot("light_lantern_full", 854, 480), handShot("dark_lantern_full", 854, 480));
                 case "lantern_carry" -> row(carryShot("light_lantern_full", 25, 420, 560), carryShot("light_lantern_full", 90, 420, 560), carryShot("dark_lantern_full", 25, 420, 560), carryShot("dark_lantern_full", -60, 420, 560));
+                case "building" -> row(buildShot(System.getProperty("model"), 28), buildShot(System.getProperty("model"), 62));
                 case "beacons" -> row(standShot("light_beacon_1", 30, 420, 500), standShot("light_beacon_2", 30, 420, 500), standShot("light_beacon_3", 30, 420, 500));
                 case "drill" -> machineShot(MachineModel.Kind.LIGHT, 900, 1000);
                 case "wisp" -> {

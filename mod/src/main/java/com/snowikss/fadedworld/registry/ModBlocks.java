@@ -60,7 +60,7 @@ public final class ModBlocks {
             BlockBehaviour.Properties.copy(Blocks.IRON_BARS).mapColor(MapColor.COLOR_BLACK).strength(3.0F).noOcclusion()));
 
     public static final RegistryObject<DistillerBlock> DISTILLER = BLOCKS.register("distiller", () -> new DistillerBlock(
-            BlockBehaviour.Properties.copy(Blocks.FURNACE).mapColor(MapColor.COLOR_PURPLE).lightLevel(s -> 6)));
+            BlockBehaviour.Properties.copy(Blocks.FURNACE).mapColor(MapColor.COLOR_PURPLE).noOcclusion().lightLevel(s -> 6)));
 
     public static final RegistryObject<HearthBlock> HEARTH = BLOCKS.register("hearth", () -> new HearthBlock(
             BlockBehaviour.Properties.copy(Blocks.STONE_BRICKS).mapColor(MapColor.COLOR_ORANGE).lightLevel(s -> 15)));

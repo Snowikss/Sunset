@@ -101,24 +101,6 @@ save(crystal(False), 'block', 'core_crystal_dim.png')
 save(crystal(True), 'block', 'core_crystal_lit.png')
 
 # ---- Items (16x16) -----------------------------------------------------------
-def shard(color, edge, seed):
-    img = Image.new('RGBA', (16, 16), (0, 0, 0, 0)); px = img.load(); r = random.Random(seed)
-    pts = [(8, 1), (12, 6), (10, 14), (5, 12), (4, 5)]
-    for y in range(16):
-        for x in range(16):
-            inside = True
-            for i in range(len(pts)):
-                (x1, y1), (x2, y2) = pts[i], pts[(i + 1) % len(pts)]
-                if (x2 - x1) * (y - y1) - (y2 - y1) * (x - x1) < 0: inside = False
-            if inside:
-                n = r.uniform(-20, 20)
-                px[x, y] = (clamp(color[0] + n), clamp(color[1] + n), clamp(color[2] + n), 255)
-    for (x, y) in pts: px[x, y] = edge
-    return img
-save(shard((255, 210, 110), (255, 250, 220, 255), 20), 'item', 'light_shard.png')
-save(shard((50, 30, 70), (140, 90, 200, 255), 21), 'item', 'dark_shard.png')
-save(shard((230, 90, 30), (255, 200, 80, 255), 22), 'item', 'smoldering_ember.png')
-
 blade = Image.new('RGBA', (16, 16), (0, 0, 0, 0)); px = blade.load()
 for i in range(2, 13):
     px[i, 15 - i] = (60, 40, 90, 255); px[i + 1, 15 - i] = (25, 15, 35, 255)
@@ -129,7 +111,7 @@ save(blade, 'item', 'dark_blade.png')
 
 print('textures written to', os.path.abspath(ROOT))
 
-# ---- Shadow trap and Distiller (added in step 2) ------------------------------
+# ---- Shadow trap (added in step 2) ------------------------------
 trap_side = Image.new('RGBA', (32, 32)); px = trap_side.load()
 for y in range(32):
     for x in range(32):
@@ -141,18 +123,6 @@ for y in range(10, 22):
     for x in range(10, 22):
         if math.hypot(x - 15.5, y - 15.5) < 6: px[x, y] = (40, 20, 60, 255) if (x + y) % 3 else (110, 60, 160, 255)
 save(trap_top, 'block', 'shadow_trap_top.png')
-dist_side = noisy(32, (70, 66, 74), 10, seed=50); px = dist_side.load()
-for y in range(8, 26):
-    for x in range(6, 26):
-        left = x < 16
-        px[x, y] = (40, 25, 70, 255) if left else (230, 190, 100, 255)
-        if x in (6, 25, 15, 16) or y in (8, 25): px[x, y] = (30, 28, 34, 255)
-save(dist_side, 'block', 'distiller_side.png')
-dist_top = noisy(32, (60, 56, 64), 8, seed=51); px = dist_top.load()
-for y in range(32):
-    for x in range(32):
-        if math.hypot(x - 15.5, y - 15.5) < 7: px[x, y] = (150, 120, 190, 255) if x < 16 else (255, 220, 140, 255)
-save(dist_top, 'block', 'distiller_top.png')
 
 # ---- Hearth (step 3) ----------------------------------------------------------
 h_side = noisy(32, (92, 84, 80), 12, seed=60); px = h_side.load()

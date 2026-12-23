@@ -214,5 +214,51 @@ def sun_comb():
     finish(i, 'sun_comb', (92, 46, 14), 16, 5)
 
 
-for f in (star_glass, echo_crystal, dawn_prism, core_lens, lumen_resin, ash_thread, dusk_dust,
+def light_shard():
+    """A long splinter of daylight, thrown like a spear, with two chips that broke off."""
+    i = new()
+    facets(i, ((255, 214, 104), [(28, 2), (23, 14), (12, 22), (17, 11)]), ((255, 246, 196), [(28, 2), (17, 11), (9, 18), (12, 22), (20, 13)]),
+           ((236, 160, 52), [(28, 2), (23, 14), (14, 24), (12, 22), (21, 13)]), ((255, 228, 140), [(9, 18), (12, 22), (3, 29)]), ((214, 132, 38), [(12, 22), (14, 24), (3, 29)]),
+           ((255, 236, 160), [(9, 4), (12, 8), (9, 12), (7, 8)]), ((240, 176, 66), [(9, 4), (12, 8), (9, 12)]),
+           ((255, 226, 140), [(24, 19), (27, 22), (23, 27), (21, 23)]), ((226, 150, 50), [(24, 19), (27, 22), (23, 27)]))
+    d = ImageDraw.Draw(i)
+    d.line([(27, 4), (13, 20)], fill=(255, 255, 240, 255))
+    sparkle(i, 20, 9); finish(i, 'light_shard', (126, 70, 14), 21, 5)
+
+
+def dark_shard():
+    """A hooked thorn of black glass, a violet edge, a crack that is lit from inside."""
+    i = new()
+    facets(i, ((30, 18, 46), [(7, 30), (4, 21), (6, 12), (13, 5), (24, 2), (29, 5), (22, 8), (18, 13), (18, 19), (22, 25), (17, 30)]),
+           ((58, 36, 88), [(6, 12), (13, 5), (24, 2), (29, 5), (18, 7), (12, 13)]), ((14, 8, 24), [(12, 13), (18, 7), (22, 8), (18, 13), (18, 19), (14, 22)]),
+           ((44, 26, 68), [(7, 30), (4, 21), (6, 12), (12, 13), (14, 22), (12, 30)]), ((20, 11, 32), [(14, 22), (18, 19), (22, 25), (17, 30), (12, 30)]),
+           ((66, 42, 100), [(24, 14), (29, 18), (25, 21)]))
+    d = ImageDraw.Draw(i)
+    d.line([(6, 12), (13, 5), (24, 2), (28, 4)], fill=(150, 104, 214, 255)); d.line([(4, 21), (6, 12)], fill=(112, 72, 172, 255))
+    d.line([(9, 27), (11, 22), (9, 18), (13, 14), (14, 10)], fill=(206, 96, 255, 255)); d.line([(11, 22), (15, 24)], fill=(168, 66, 232, 255))
+    for x, y in ((11, 21), (9, 18), (13, 14)): i.putpixel((x, y), (248, 208, 255, 255))
+    finish(i, 'dark_shard', (6, 3, 12), 22, 4)
+
+
+def smoldering_ember():
+    """A round lump of coal, cracked and hot inside, one small tongue of fire and two sparks: the coal the small light sits on."""
+    i = new(); px = i.load()
+    d = ImageDraw.Draw(i)
+    d.polygon([(12, 13), (13, 7), (17, 2), (17, 7), (21, 9), (20, 14)], fill=(232, 88, 24, 255)); d.polygon([(14, 13), (15, 9), (17, 6), (19, 11), (18, 14)], fill=(255, 196, 74, 255))
+    for y in range(32):
+        for x in range(32):
+            dx, dy = (x - 15.5) / 11.8, (y - 20.5) / 9.3
+            a = math.atan2(dy, dx); r = math.hypot(dx, dy) * (1 + .05 * math.sin(a * 5 + 1) + .04 * math.sin(a * 9))
+            if r < 1:
+                lit = max(0, min(1, .52 - dx * .32 - dy * .46))
+                px[x, y] = tuple(int(p + (q - p) * lit) for p, q in zip((26, 14, 14), (112, 74, 62))) + (255,)
+    for path in ([(6, 18), (10, 20), (13, 17), (17, 20), (22, 17), (26, 19)], [(10, 20), (11, 25), (15, 28)], [(17, 20), (19, 25), (24, 25)], [(13, 17), (14, 13)]):
+        d.line(path, fill=(226, 76, 20, 255), width=2)
+        d.line(path, fill=(255, 184, 66, 255))
+    for x, y in ((10, 20), (17, 20), (19, 25)): px[x, y] = (255, 244, 190, 255)
+    for x, y in ((8, 6), (24, 4)): px[x, y] = px[x, y + 1] = (255, 176, 60, 255)
+    finish(i, 'smoldering_ember', (30, 12, 10), 23, 6)
+
+
+for f in (light_shard, dark_shard, smoldering_ember, star_glass, echo_crystal, dawn_prism, core_lens, lumen_resin, ash_thread, dusk_dust,
           ash_loaf, ember_fruit, baked_roots, hearth_stew, smoked_meat, sun_comb): f()

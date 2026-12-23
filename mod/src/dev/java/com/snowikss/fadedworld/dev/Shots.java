@@ -521,6 +521,7 @@ public final class Shots {
         BlockPos g = c.above(60);
         for (BlockPos q : BlockPos.betweenClosed(g.offset(-8, -1, -8), g.offset(8, -1, 8))) l.setBlock(q, ModBlocks.GLOOM_GRASS.get().defaultBlockState(), 2);
         for (int t = 1; t <= 3; t++) l.setBlock(g.offset(t * 2 - 4, 0, -1), ModBlocks.LIGHT_BEACON.get().defaultBlockState().setValue(com.snowikss.fadedworld.game.LightBeaconBlock.TIER, t), 3);
+        l.setBlock(g.offset(-2, 0, 1), ModBlocks.DISTILLER.get().defaultBlockState(), 3);
         p.closeContainer();
         p.setGameMode(GameType.CREATIVE);
         p.getAbilities().flying = true;       // the floor reaches the client a moment later
@@ -537,6 +538,12 @@ public final class Shots {
         p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, new ItemStack(ModItems.DARK_LANTERN.get()));
         if (!front) for (int i = 0; i < 2; i++) {
             ItemEntity e = new ItemEntity(l, g.getX() + i * 2 - 0.5, g.getY() + 0.1, g.getZ() + 1, p.getInventory().getItem(i * 3).copy(), 0, 0, 0);
+            e.setNeverPickUp();
+            l.addFreshEntity(e);
+        }
+        Item[] small = {ModItems.LIGHT_SHARD.get(), ModItems.DARK_SHARD.get(), ModItems.SMOLDERING_EMBER.get()};
+        for (int i = 0; i < 3 && !front; i++) {
+            ItemEntity e = new ItemEntity(l, g.getX() + 2 + i * 0.6, g.getY() + 0.1, g.getZ() + 1.8, new ItemStack(small[i]), 0, 0, 0);
             e.setNeverPickUp();
             l.addFreshEntity(e);
         }
