@@ -172,7 +172,7 @@ public final class Companions {
             w.pointTicks--;
             Vec3 way = Vec3.atCenterOf(w.pointAt).subtract(p.getEyePosition());
             double dist = way.length();
-            target = p.getEyePosition().add(way.scale(pointDistance(dist) / Math.max(dist, 0.01))).add(0, -0.25 + Math.sin(t * 0.3) * 0.04, 0);
+            target = p.getEyePosition().add(way.scale(pointDistance(dist) / Math.max(dist, 0.01))).add(0, -0.75 + Math.sin(t * 0.3) * 0.04, 0); // below the line of sight, not to hide the ore
             if (level.getBlockState(w.pointAt).isAir() || dist > 24) {
                 w.pointTicks = 0;
                 w.loopTicks = 20;

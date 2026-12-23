@@ -88,7 +88,7 @@ public final class OreGuide {
         Vec3 eye = mc.player.getEyePosition(pt), to = Vec3.atCenterOf(pos), way = to.subtract(eye);
         double dist = way.length();
         if (dist > 1.5) {
-            Vec3 from = eye.add(way.scale(hover(dist) / dist)).add(0, -0.1, 0);
+            Vec3 from = eye.add(way.scale(hover(dist) / dist)).add(0, -0.55, 0);
             Vector3f lv = cam.getLeftVector(), uv = cam.getUpVector();
             int n = Mth.clamp((int) (dist * 2.5), 4, 28);
             for (int i = 0; i < n; i++) {
