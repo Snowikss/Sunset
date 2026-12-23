@@ -334,13 +334,13 @@ public final class StarterGrove {
         int r = scanRadius(state), n = 0;
         BlockPos c = state.corePos;
         if (c == null) return 0;
-        for (int dx = -r; dx <= r && n < 4; dx++) {
-            for (int dz = -r; dz <= r && n < 4; dz++) {
+        for (int dx = -r; dx <= r && n < 400; dx++) {
+            for (int dz = -r; dz <= r && n < 400; dz++) {
                 if (dx * dx + dz * dz > r * r) continue;
                 int x = c.getX() + dx, z = c.getZ() + dz;
                 if (!level.hasChunkAt(new BlockPos(x, 0, z))) continue;
                 int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
-                for (int y = top - 10; y <= top && n < 4; y++) if (level.getBlockState(new BlockPos(x, y, z)).is(BlockTags.LOGS)) n++;
+                for (int y = top - 10; y <= top && n < 400; y++) if (level.getBlockState(new BlockPos(x, y, z)).is(BlockTags.LOGS)) n++;
             }
         }
         cachedLogs = n;

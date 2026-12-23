@@ -442,6 +442,7 @@ public final class CoreManager {
         if (tickCounter % 4 == 0) Border.enforce(server, state);
         else Border.guard(server, state);
         if (tickCounter % 20 == 0) everySecond(server, state, level);
+        if (tickCounter % 600 == 0) replaceImpossibleTasks(server, state);
     }
 
     private static void everySecond(MinecraftServer server, WorldState state, ServerLevel level) {
@@ -760,10 +761,11 @@ public final class CoreManager {
             totalDelta += d;
         }
         List<TaskPool.Entry> candidates = new ArrayList<>();
-        boolean noTrees = StarterGrove.logsInCircle(p.serverLevel(), state) == 0;
+        int logsHere = StarterGrove.logsInCircle(p.serverLevel(), state);
+        boolean noTrees = logsHere < 8;
         for (TaskPool.Entry e : pool) {
             if (e.key().equals(r.lastTaskKey) || e.key().equals(r.taskKey)) continue;
-            // No trees in the light: nothing that needs wood (or apples) can be asked.
+            // (Almost) no trees in the light: nothing that needs wood (or apples) can be asked.
             if (noTrees && (e.category().equals("wood") || e.key().equals("minecraft:apple"))) continue;
             candidates.add(e);
         }
@@ -799,6 +801,11 @@ public final class CoreManager {
         }
 
         int amount = Math.max(1, (int) Math.round(share / chosen.value() * (0.8 + RANDOM.nextDouble() * 0.4)));
+        if (chosen.category().equals("wood")) {
+            // never ask for more wood than half of what grows in the light
+            int most = (int) Math.floor(logsHere * 0.5 / logsPer(chosen));
+            amount = Math.max(1, Math.min(amount, most));
+        }
         int previous = r.taskAmount;
         double prevPoints = r.hasTask() ? previous * valueOf(r.taskKey) : share;
         double newPoints = amount * chosen.value();
@@ -817,6 +824,34 @@ public final class CoreManager {
         Lines.Line line = Lines.INSTANCE.pick("task." + size + "." + tone);
         Voices.say(server, line, List.of(p), vars);
         sendTaskInfo(p, state);
+    }
+
+    /** Logs it takes to make one of these (a log is worth 4 points; planks 1, sticks 0.5...). */
+    private static double logsPer(TaskPool.Entry e) {
+        return Math.max(0.05, e.value() / 4.0);
+    }
+
+    /**
+     * Twice a minute: a wood task that the circle can no longer feed (trees cut down, a tiny circle) is swapped
+     * for something else, free, without spending the player's reroll.
+     */
+    private static void replaceImpossibleTasks(MinecraftServer server, WorldState state) {
+        if (state.phase != Phase.GATHERING) return;
+        int logs = -1;
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            PlayerRecord r = state.player(p.getUUID());
+            if (!r.hasTask() || r.taskComplete()) continue;
+            TaskPool.Entry e = TaskPool.byKey(r.taskKey);
+            if (e == null || !(e.category().equals("wood") || e.key().equals("minecraft:apple"))) continue;
+            if (logs < 0) logs = StarterGrove.logsInCircle(p.serverLevel(), state);
+            int carried = 0;
+            for (ItemStack s : p.getInventory().items) if (e.matches(s)) carried += s.getCount();
+            int left = r.taskAmount - r.taskDelivered - carried;
+            if (left <= 0) continue;
+            if (logs >= 8 && left * logsPer(e) <= logs * 0.8) continue;
+            p.sendSystemMessage(Component.literal("Ядро видит, что в свете почти не осталось деревьев, и просит другое.").withStyle(ChatFormatting.GOLD));
+            assignTask(p, state, false);
+        }
     }
 
     private static double valueOf(String key) {
