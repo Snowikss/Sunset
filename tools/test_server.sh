@@ -53,6 +53,7 @@ send "core admin blight" 3
 send "core admin blight test" 20
 send "core admin quiet test" 10
 send "core admin citadelguard 0" 3
+send "core admin lantern" 2
 send "core admin machines" 3
 send "core admin trades" 2
 send "core admin wisptree" 2
@@ -91,6 +92,7 @@ grep -qE "Defence: armed [1-4], bites [1-5], foe alive true; Friends: top 100, a
 grep -qE "Blight: light [0-9]+, chunks [1-9][0-9]*, waiting [0-9]+, sick inside 0, outside [1-9]" server.out || { echo "=== the land beyond the Wall is not sick, or did not heal"; grep "Blight:" server.out; FAIL=1; }
 grep -qE "Blight test: ground [1-9][0-9]*, trees [1-9][0-9]*, plants [0-9]+, changed 0, hand kept true, grove true, drops true" server.out || { echo "=== the sick land loses something"; grep "Blight test" server.out; FAIL=1; }
 grep -q "Quiet: 0 ok, 1 ok, 2 ok, 3 ok, 4 ok, allows true false, eyes true, shut true false, deals true, kept true, words true, left 0 false" server.out || { echo "=== the place beyond the Wall is broken"; grep "Quiet" server.out; FAIL=1; }
+grep -q "Lantern: seen true, hidden true, seen again true, spent 3, fire true false, trail 6 s, torn 1" server.out || { echo "=== the Dark lantern does not do its work"; grep "Lantern" server.out; FAIL=1; }
 grep -qE "Life: 8 out, .*circle true" server.out || { echo "=== no evening circle"; FAIL=1; }
 grep -q "Wild tree test: logs 5, house left alone true" server.out || { echo "=== wild tree check failed"; FAIL=1; }
 grep -q "Wisp tree test: opened 13, dash rank 4, saved true" server.out || { echo "=== wisp tree failed"; grep "Wisp tree" server.out; FAIL=1; }

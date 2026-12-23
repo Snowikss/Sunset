@@ -57,6 +57,7 @@ public final class GameEvents {
         Settlers.clear();
         Quiet.clear();
         Shades.clear();
+        DarkLanternArts.clear();
         FightBar.clear();
     }
 

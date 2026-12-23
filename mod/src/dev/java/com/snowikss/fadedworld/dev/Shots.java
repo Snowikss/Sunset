@@ -149,6 +149,7 @@ public final class Shots {
         mc.execute(() -> {
             mc.getWindow().setWindowed(854, 480);
             mc.options.hideGui = !first;
+            com.snowikss.fadedworld.client.DarkLanternView.shotHide = false;
             com.snowikss.fadedworld.client.Gestures.reset();
             com.snowikss.fadedworld.client.FightOverlay.reset();
             if (actor != null) actor.discard();
@@ -579,6 +580,8 @@ public final class Shots {
         SHOTS.add(new Shot("quiet_offer", 20, (l, p, c) -> quietCards(1)));
         SHOTS.add(new Shot("quiet_deal", 20, (l, p, c) -> quietCards(2)));
         SHOTS.add(new Shot("quiet_trunk", 20, (l, p, c) -> quietCards(3)));
+        SHOTS.add(new Shot("lantern_shade", 60, (l, p, c) -> darkLantern(l, p, c, false)));
+        SHOTS.add(new Shot("lantern_hide", 60, (l, p, c) -> darkLantern(l, p, c, true)));
         SHOTS.add(new Shot("film_scold", 80, (l, p, c) -> scold(l, p, c, false, 1)));
         SHOTS.add(new Shot("film_scold_own", 80, (l, p, c) -> scold(l, p, c, true, 1)));
         SHOTS.add(new Shot("film_pet_own", 80, (l, p, c) -> scold(l, p, c, true, 0)));
@@ -835,6 +838,28 @@ public final class Shots {
             mc.getWindow().setWindowed(1280, 720);
             com.snowikss.fadedworld.client.QuietView.set(o);
             com.snowikss.fadedworld.client.QuietView.inside = 1;
+        });
+    }
+
+    /** What the holder of the Dark lantern sees: their own shade where the step back leads; dissolved, with a shadow going by. */
+    private static void darkLantern(ServerLevel l, ServerPlayer p, BlockPos c, boolean hide) {
+        Mob m = mob(l, p, c, ModEntities.WEEPER.get());
+        if (hide) m.moveTo(c.getX() - 0.7, c.getY(), c.getZ() + 4.6, -70, 0);
+        else m.discard();
+        m.setYBodyRot(-70);
+        m.setYHeadRot(-70);
+        p.setGameMode(GameType.CREATIVE);
+        p.getInventory().clearContent();
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(ModItems.DARK_LANTERN.get()));
+        for (BlockPos q : BlockPos.betweenClosed(c.offset(-4, 0, 5), c.offset(4, 2, 10))) l.removeBlock(q, false);
+        p.connection.teleport(c.getX() + 0.5, c.getY(), c.getZ() + 9.3, 180, 2);
+        Minecraft mc = Minecraft.getInstance();
+        mc.execute(() -> {
+            mc.setScreen(null);
+            mc.options.hideGui = false;
+            com.snowikss.fadedworld.client.QuietHud.reset();
+            com.snowikss.fadedworld.client.DarkLanternView.shotShade = hide ? null : new net.minecraft.world.phys.Vec3(c.getX() + 0.1, c.getY(), c.getZ() + 5.6);
+            com.snowikss.fadedworld.client.DarkLanternView.shotHide = hide;
         });
     }
 
