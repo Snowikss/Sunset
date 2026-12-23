@@ -220,6 +220,15 @@ public final class Shots {
             mc.options.hideGui = false;
             mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
         })));
+        SHOTS.add(new Shot("rays", 30, (l, p, c) -> Minecraft.getInstance().execute(() -> {
+            Minecraft mc = Minecraft.getInstance();
+            mc.options.hideGui = false;
+            com.snowikss.fadedworld.client.RaysScreen.rays = 5;
+            com.snowikss.fadedworld.client.RaysScreen.rayClass = "light";
+            com.snowikss.fadedworld.client.RaysScreen.NODES.clear();
+            com.snowikss.fadedworld.client.RaysScreen.NODES.addAll(List.of("l1", "lm20", "l2", "lm31", "k1", "km20", "k2"));
+            mc.setScreen(new com.snowikss.fadedworld.client.RaysScreen().select("lm30"));
+        })));
         SHOTS.add(new Shot("ui_pause", 30, (l, p, c) -> Minecraft.getInstance().execute(() ->
                 Minecraft.getInstance().setScreen(new net.minecraft.client.gui.screens.PauseScreen(true)))));
     }
