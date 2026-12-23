@@ -85,6 +85,21 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .build("candler"));
 
+    public static final RegistryObject<EntityType<com.snowikss.fadedworld.entity.MothEntity>> MOTHER_MOTH = ENTITIES.register("mother_moth",
+            () -> EntityType.Builder.of(com.snowikss.fadedworld.entity.MothEntity::new, MobCategory.MONSTER)
+                    .sized(1.8F, 2.6F)
+                    .fireImmune()
+                    .clientTrackingRange(10)
+                    .updateInterval(2)
+                    .build("mother_moth"));
+
+    public static final RegistryObject<EntityType<com.snowikss.fadedworld.entity.RingerEntity>> DEAF_RINGER = ENTITIES.register("deaf_ringer",
+            () -> EntityType.Builder.of(com.snowikss.fadedworld.entity.RingerEntity::new, MobCategory.MONSTER)
+                    .sized(1.3F, 3.5F)
+                    .fireImmune()
+                    .clientTrackingRange(10)
+                    .build("deaf_ringer"));
+
     @SubscribeEvent
     public static void attributes(EntityAttributeCreationEvent event) {
         event.put(WHISPERER.get(), WhispererEntity.createAttributes().build());
@@ -93,6 +108,8 @@ public final class ModEntities {
         event.put(FOLDED.get(), com.snowikss.fadedworld.entity.FoldedEntity.createAttributes().build());
         event.put(GUIDE.get(), com.snowikss.fadedworld.entity.GuideEntity.createAttributes().build());
         event.put(CANDLER.get(), com.snowikss.fadedworld.entity.CandlerEntity.createAttributes().build());
+        event.put(MOTHER_MOTH.get(), com.snowikss.fadedworld.entity.BeastEntity.createAttributes().build());
+        event.put(DEAF_RINGER.get(), com.snowikss.fadedworld.entity.BeastEntity.createAttributes().build());
         event.put(WARMLING.get(), com.snowikss.fadedworld.entity.Warmling.createAttributes().build());
         event.put(STILLKIN.get(), com.snowikss.fadedworld.entity.Stillkin.createAttributes().build());
         event.put(ASH_BIRD.get(), com.snowikss.fadedworld.entity.AshBird.createAttributes().build());

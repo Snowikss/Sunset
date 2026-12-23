@@ -172,6 +172,21 @@ public final class ModItems {
             () -> new ForgeSpawnEggItem(ModEntities.GUIDE, 0xb6a992, 0x70241c, new Item.Properties()));
     public static final RegistryObject<Item> CANDLER_SPAWN_EGG = ITEMS.register("candler_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.CANDLER, 0xd4c29c, 0xffb45c, new Item.Properties()));
+    public static final RegistryObject<Item> MOTHER_MOTH_SPAWN_EGG = ITEMS.register("mother_moth_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.MOTHER_MOTH, 0xd4cbbc, 0x7a3422, new Item.Properties()));
+    public static final RegistryObject<Item> DEAF_RINGER_SPAWN_EGG = ITEMS.register("deaf_ringer_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.DEAF_RINGER, 0x2c2028, 0x7a6432, new Item.Properties()));
+    /** Unique parts of the rare beasts: the Forge makes special gear of them. */
+    public static final RegistryObject<Item> MOTH_WING = ITEMS.register("moth_wing",
+            () -> new Item(new Item.Properties().rarity(Rarity.EPIC).stacksTo(16).fireResistant()));
+    public static final RegistryObject<Item> BELL_TONGUE = ITEMS.register("bell_tongue",
+            () -> new Item(new Item.Properties().rarity(Rarity.EPIC).stacksTo(16).fireResistant()));
+    public static final RegistryObject<Item> LURE_BOWL = ITEMS.register("lure_bowl",
+            () -> new BlockItem(ModBlocks.LURE_BOWL.get(), new Item.Properties()));
+    public static final RegistryObject<Item> TROPHY_MOTH = ITEMS.register("trophy_moth",
+            () -> new BlockItem(ModBlocks.TROPHY_MOTH.get(), new Item.Properties().rarity(Rarity.EPIC)));
+    public static final RegistryObject<Item> TROPHY_BELL = ITEMS.register("trophy_bell",
+            () -> new BlockItem(ModBlocks.TROPHY_BELL.get(), new Item.Properties().rarity(Rarity.EPIC)));
     public static final RegistryObject<Item> STRANGE_CANDLE = ITEMS.register("strange_candle",
             () -> new com.snowikss.fadedworld.game.StrangeCandleItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
 
@@ -238,6 +253,13 @@ public final class ModItems {
                 out.accept(FOLDED_SPAWN_EGG.get());
                 out.accept(GUIDE_SPAWN_EGG.get());
                 out.accept(CANDLER_SPAWN_EGG.get());
+                out.accept(MOTHER_MOTH_SPAWN_EGG.get());
+                out.accept(DEAF_RINGER_SPAWN_EGG.get());
+                out.accept(MOTH_WING.get());
+                out.accept(BELL_TONGUE.get());
+                out.accept(TROPHY_MOTH.get());
+                out.accept(TROPHY_BELL.get());
+                out.accept(LURE_BOWL.get());
             })
             .build());
 
