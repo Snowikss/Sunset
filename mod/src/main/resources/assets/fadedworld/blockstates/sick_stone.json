@@ -1,0 +1,38 @@
+{
+ "variants": {
+  "heavy=false": [
+   {
+    "model": "fadedworld:block/sick_stone"
+   },
+   {
+    "model": "fadedworld:block/sick_stone",
+    "y": 90
+   },
+   {
+    "model": "fadedworld:block/sick_stone",
+    "y": 180
+   },
+   {
+    "model": "fadedworld:block/sick_stone",
+    "y": 270
+   }
+  ],
+  "heavy=true": [
+   {
+    "model": "fadedworld:block/sick_stone_heavy"
+   },
+   {
+    "model": "fadedworld:block/sick_stone_heavy",
+    "y": 90
+   },
+   {
+    "model": "fadedworld:block/sick_stone_heavy",
+    "y": 180
+   },
+   {
+    "model": "fadedworld:block/sick_stone_heavy",
+    "y": 270
+   }
+  ]
+ }
+}

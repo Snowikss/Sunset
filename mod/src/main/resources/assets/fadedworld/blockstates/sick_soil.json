@@ -1,0 +1,388 @@
+{
+ "variants": {
+  "heavy=false,was=grass": [
+   {
+    "model": "fadedworld:block/sick_soil_top_0"
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_0",
+    "y": 90
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_0",
+    "y": 180
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_0",
+    "y": 270
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_1"
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_1",
+    "y": 90
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_1",
+    "y": 180
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_1",
+    "y": 270
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_2"
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_2",
+    "y": 90
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_2",
+    "y": 180
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_2",
+    "y": 270
+   }
+  ],
+  "heavy=false,was=podzol": [
+   {
+    "model": "fadedworld:block/sick_soil_top_0"
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_0",
+    "y": 90
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_0",
+    "y": 180
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_0",
+    "y": 270
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_1"
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_1",
+    "y": 90
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_1",
+    "y": 180
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_1",
+    "y": 270
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_2"
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_2",
+    "y": 90
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_2",
+    "y": 180
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_2",
+    "y": 270
+   }
+  ],
+  "heavy=false,was=mycelium": [
+   {
+    "model": "fadedworld:block/sick_soil_top_0"
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_0",
+    "y": 90
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_0",
+    "y": 180
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_0",
+    "y": 270
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_1"
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_1",
+    "y": 90
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_1",
+    "y": 180
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_1",
+    "y": 270
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_2"
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_2",
+    "y": 90
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_2",
+    "y": 180
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_2",
+    "y": 270
+   }
+  ],
+  "heavy=false,was=dirt": [
+   {
+    "model": "fadedworld:block/sick_soil"
+   },
+   {
+    "model": "fadedworld:block/sick_soil",
+    "y": 90
+   },
+   {
+    "model": "fadedworld:block/sick_soil",
+    "y": 180
+   },
+   {
+    "model": "fadedworld:block/sick_soil",
+    "y": 270
+   }
+  ],
+  "heavy=false,was=coarse": [
+   {
+    "model": "fadedworld:block/sick_soil"
+   },
+   {
+    "model": "fadedworld:block/sick_soil",
+    "y": 90
+   },
+   {
+    "model": "fadedworld:block/sick_soil",
+    "y": 180
+   },
+   {
+    "model": "fadedworld:block/sick_soil",
+    "y": 270
+   }
+  ],
+  "heavy=false,was=rooted": [
+   {
+    "model": "fadedworld:block/sick_soil"
+   },
+   {
+    "model": "fadedworld:block/sick_soil",
+    "y": 90
+   },
+   {
+    "model": "fadedworld:block/sick_soil",
+    "y": 180
+   },
+   {
+    "model": "fadedworld:block/sick_soil",
+    "y": 270
+   }
+  ],
+  "heavy=true,was=grass": [
+   {
+    "model": "fadedworld:block/sick_soil_top_heavy_0"
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_heavy_0",
+    "y": 90
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_heavy_0",
+    "y": 180
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_heavy_0",
+    "y": 270
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_heavy_1"
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_heavy_1",
+    "y": 90
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_heavy_1",
+    "y": 180
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_heavy_1",
+    "y": 270
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_heavy_2"
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_heavy_2",
+    "y": 90
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_heavy_2",
+    "y": 180
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_heavy_2",
+    "y": 270
+   }
+  ],
+  "heavy=true,was=podzol": [
+   {
+    "model": "fadedworld:block/sick_soil_top_heavy_0"
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_heavy_0",
+    "y": 90
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_heavy_0",
+    "y": 180
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_heavy_0",
+    "y": 270
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_heavy_1"
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_heavy_1",
+    "y": 90
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_heavy_1",
+    "y": 180
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_heavy_1",
+    "y": 270
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_heavy_2"
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_heavy_2",
+    "y": 90
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_heavy_2",
+    "y": 180
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_heavy_2",
+    "y": 270
+   }
+  ],
+  "heavy=true,was=mycelium": [
+   {
+    "model": "fadedworld:block/sick_soil_top_heavy_0"
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_heavy_0",
+    "y": 90
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_heavy_0",
+    "y": 180
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_heavy_0",
+    "y": 270
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_heavy_1"
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_heavy_1",
+    "y": 90
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_heavy_1",
+    "y": 180
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_heavy_1",
+    "y": 270
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_heavy_2"
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_heavy_2",
+    "y": 90
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_heavy_2",
+    "y": 180
+   },
+   {
+    "model": "fadedworld:block/sick_soil_top_heavy_2",
+    "y": 270
+   }
+  ],
+  "heavy=true,was=dirt": [
+   {
+    "model": "fadedworld:block/sick_soil_heavy"
+   },
+   {
+    "model": "fadedworld:block/sick_soil_heavy",
+    "y": 90
+   },
+   {
+    "model": "fadedworld:block/sick_soil_heavy",
+    "y": 180
+   },
+   {
+    "model": "fadedworld:block/sick_soil_heavy",
+    "y": 270
+   }
+  ],
+  "heavy=true,was=coarse": [
+   {
+    "model": "fadedworld:block/sick_soil_heavy"
+   },
+   {
+    "model": "fadedworld:block/sick_soil_heavy",
+    "y": 90
+   },
+   {
+    "model": "fadedworld:block/sick_soil_heavy",
+    "y": 180
+   },
+   {
+    "model": "fadedworld:block/sick_soil_heavy",
+    "y": 270
+   }
+  ],
+  "heavy=true,was=rooted": [
+   {
+    "model": "fadedworld:block/sick_soil_heavy"
+   },
+   {
+    "model": "fadedworld:block/sick_soil_heavy",
+    "y": 90
+   },
+   {
+    "model": "fadedworld:block/sick_soil_heavy",
+    "y": 180
+   },
+   {
+    "model": "fadedworld:block/sick_soil_heavy",
+    "y": 270
+   }
+  ]
+ }
+}

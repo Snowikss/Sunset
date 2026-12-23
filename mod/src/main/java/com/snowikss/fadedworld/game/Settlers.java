@@ -472,7 +472,7 @@ public final class Settlers {
     }
 
     private static boolean isWild(BlockState s) {
-        return s.isAir() || s.is(BlockTags.DIRT) || s.is(BlockTags.SAND) || s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(Blocks.GRAVEL)
+        return s.isAir() || Blight.is(s) && !s.is(BlockTags.LOGS) || s.is(BlockTags.DIRT) || s.is(BlockTags.SAND) || s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(Blocks.GRAVEL)
                 || s.is(BlockTags.TERRACOTTA) || s.is(BlockTags.SNOW) || s.is(BlockTags.ICE) || s.is(Blocks.CLAY) || s.is(Blocks.MUSHROOM_STEM) || s.is(Blocks.BROWN_MUSHROOM_BLOCK) || s.is(Blocks.RED_MUSHROOM_BLOCK)
                 || s.is(BlockTags.FLOWERS) || s.is(BlockTags.LEAVES) || s.getBlock() instanceof DarknessBlock || (s.canBeReplaced() && s.getFluidState().isEmpty());
     }

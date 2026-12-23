@@ -138,6 +138,28 @@ public final class ModBlocks {
     public static final RegistryObject<com.snowikss.fadedworld.game.QuietBlocks.Sprout> QUIET_SPROUT = BLOCKS.register("quiet_sprout", () -> new com.snowikss.fadedworld.game.QuietBlocks.Sprout(
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).instabreak().noCollission().noOcclusion().sound(SoundType.CHERRY_LEAVES).pushReaction(PushReaction.DESTROY).lightLevel(s -> 4)));
 
+    /** Sick land beyond the Wall; none of it is an item, it drops what it was (see game/Blight). */
+    public static final RegistryObject<com.snowikss.fadedworld.game.BlightBlocks.SickSoil> SICK_SOIL = BLOCKS.register("sick_soil", () -> new com.snowikss.fadedworld.game.BlightBlocks.SickSoil(
+            BlockBehaviour.Properties.copy(Blocks.DIRT).mapColor(MapColor.COLOR_GRAY).sound(SoundType.SOUL_SOIL)));
+
+    public static final RegistryObject<com.snowikss.fadedworld.game.BlightBlocks.SickSand> SICK_SAND = BLOCKS.register("sick_sand", () -> new com.snowikss.fadedworld.game.BlightBlocks.SickSand(
+            BlockBehaviour.Properties.copy(Blocks.SAND).mapColor(MapColor.TERRACOTTA_GRAY).sound(SoundType.SOUL_SAND)));
+
+    public static final RegistryObject<com.snowikss.fadedworld.game.BlightBlocks.SickStone> SICK_STONE = BLOCKS.register("sick_stone", () -> new com.snowikss.fadedworld.game.BlightBlocks.SickStone(
+            BlockBehaviour.Properties.copy(Blocks.STONE).mapColor(MapColor.COLOR_GRAY)));
+
+    public static final RegistryObject<com.snowikss.fadedworld.game.BlightBlocks.SickLog> SICK_LOG = BLOCKS.register("sick_log", () -> new com.snowikss.fadedworld.game.BlightBlocks.SickLog(
+            BlockBehaviour.Properties.copy(Blocks.OAK_LOG).mapColor(MapColor.COLOR_BLACK)));
+
+    public static final RegistryObject<com.snowikss.fadedworld.game.BlightBlocks.SickLeaves> SICK_LEAVES = BLOCKS.register("sick_leaves", () -> new com.snowikss.fadedworld.game.BlightBlocks.SickLeaves(
+            BlockBehaviour.Properties.copy(Blocks.OAK_LEAVES).mapColor(MapColor.TERRACOTTA_PURPLE)));
+
+    public static final RegistryObject<com.snowikss.fadedworld.game.BlightBlocks.SickHerb> SICK_HERB = BLOCKS.register("sick_herb", () -> new com.snowikss.fadedworld.game.BlightBlocks.SickHerb(
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).replaceable().noCollission().instabreak().sound(SoundType.ROOTS).offsetType(BlockBehaviour.OffsetType.XZ).pushReaction(PushReaction.DESTROY)));
+
+    public static final RegistryObject<com.snowikss.fadedworld.game.BlightBlocks.SickTallHerb> SICK_TALL_HERB = BLOCKS.register("sick_tall_herb", () -> new com.snowikss.fadedworld.game.BlightBlocks.SickTallHerb(
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).replaceable().noCollission().instabreak().sound(SoundType.ROOTS).offsetType(BlockBehaviour.OffsetType.XZ).pushReaction(PushReaction.DESTROY)));
+
     /** The things of the small village, by name (see game/Village). */
     public static final java.util.Map<String, RegistryObject<com.snowikss.fadedworld.game.VillagePieceBlock>> VILLAGE = new java.util.LinkedHashMap<>();
 

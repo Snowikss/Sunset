@@ -335,6 +335,7 @@ public final class Citadels {
             if (q.distSqr(c) > r * r) continue;
             BlockState s = level.getBlockState(q);
             if (s.getBlock() instanceof DarknessBlock db) level.setBlock(q, db.cleanState(), 2);
+            else if (Blight.is(s)) Blight.heal(level, q.immutable(), s);
         }
     }
 

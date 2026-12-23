@@ -166,6 +166,8 @@ public final class CoreCommand {
                                 .then(Commands.literal("defend").executes(c -> ok(c, com.snowikss.fadedworld.game.Settlers.testDefence(c.getSource().getServer(), WorldState.get(c.getSource().getServer()))))
                                         .then(Commands.literal("report").executes(c -> ok(c, com.snowikss.fadedworld.game.Settlers.testDefenceReport(WorldState.get(c.getSource().getServer()))))))
                                 .then(Commands.literal("wake").executes(c -> ok(c, com.snowikss.fadedworld.game.Settlers.testWake(c.getSource().getServer(), WorldState.get(c.getSource().getServer()))))))
+                        .then(Commands.literal("blight").executes(c -> ok(c, com.snowikss.fadedworld.game.Blight.report(c.getSource().getServer())))
+                                .then(Commands.literal("test").executes(c -> ok(c, com.snowikss.fadedworld.game.Blight.selfTest(c.getSource().getServer())))))
                         .then(Commands.literal("quiet")
                                 .then(Commands.literal("test").executes(c -> ok(c, com.snowikss.fadedworld.game.Quiet.selfTest(c.getSource().getServer()))))
                                 .then(Commands.argument("level", IntegerArgumentType.integer(0, 4)).executes(c ->
