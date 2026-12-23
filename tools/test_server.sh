@@ -48,6 +48,7 @@ send "time set 1000" 1
 send "core admin life defend" 25
 send "core admin life defend report" 2
 send "core admin shades" 18
+send "core admin beasts" 2
 send "forceload remove all" 1
 send "core admin citadel 0" 8
 send "core admin blight" 3
@@ -92,12 +93,14 @@ grep -qE "Village built: (1|0, building true piece ([3-9]|[1-9][0-9]))" server.o
 grep -q "Mischief: found true, stolen true, left 8" server.out || { echo "=== mischief is broken"; grep "Mischief:" server.out; FAIL=1; }
 grep -q "Guests: door true, asked true, opened true, sights 3, sits true, left true" server.out || { echo "=== guests are broken"; grep "Guests:" server.out; FAIL=1; }
 grep -qE "Lights: guide went [1-9][0-9] blocks beyond the Wall, there after [1-9][0-9]* s, found [1-9][0-9]*, back true after [0-9]+ s, light left behind false" server.out || { echo "=== the lights lose their way"; grep "Lights:" server.out; FAIL=1; }
+grep -qE "Lights: test started, under trees (1[0-2]|[6-9]), in a floor 0" server.out || { echo "=== the Guide finds nothing under trees or digs up a floor"; grep "Lights: test" server.out; FAIL=1; }
+grep -q "Beasts: home true, kept true, away true, far true, bowls true" server.out || { echo "=== the halls of the beasts are broken"; grep "Beasts:" server.out; FAIL=1; }
 grep -q "Hunt: wild kept kept kept kept kept" server.out || { echo "=== the hunt would touch a player's animals"; grep "Hunt:" server.out; FAIL=1; }
 grep -qE "Defence: armed [1-4], bites [1-5], foe alive true; Friends: top 100, after the dark 60, again 72, present true" server.out || { echo "=== nobody defends the Core"; grep -E "Defence:" server.out; FAIL=1; }
 grep -qE "Blight: light [0-9]+, chunks [1-9][0-9]*, waiting [0-9]+, sick inside 0, outside [1-9]" server.out || { echo "=== the land beyond the Wall is not sick, or did not heal"; grep "Blight:" server.out; FAIL=1; }
 grep -qE "Blight test: ground [1-9][0-9]*, trees [1-9][0-9]*, plants [0-9]+, changed 0, hand kept true, grove true, drops true, looks [4-5], remixed true" server.out || { echo "=== the sick land loses something"; grep "Blight test" server.out; FAIL=1; }
-grep -q "Quiet: 0 ok, 1 ok, 2 ok, 3 ok, 4 ok, allows true false, eyes true, shut true false, deals true, kept true, words true, left 0 false" server.out || { echo "=== the place beyond the Wall is broken"; grep "Quiet" server.out; FAIL=1; }
-grep -qE "Lairs:( [A-Z]+ chests 4 own 4 reached 4 hall true floor true holes 9;){2} open true" server.out || { echo "=== the big buildings are broken"; grep "Lairs\?[: ]" server.out; FAIL=1; }
+grep -q "Quiet: 0 ok, 1 ok, 2 ok, 3 ok, 4 ok, allows true false, eyes true, shut true false, deals true, kept true, words true, left 0 false" server.out || { grep -qE "Quiet: no room .*water=([5-9][0-9]|[1-9][0-9][0-9])" server.out && echo "an ocean around: no room for the place beyond the Wall this time"; } || { echo "=== the place beyond the Wall is broken"; grep "Quiet" server.out; FAIL=1; }
+grep -qE "Lairs:( [A-Z]+ chests 4 own 4 reached 4 hall true floor true holes 9;){2} open true, beasts at home 2" server.out || { echo "=== the big buildings are broken"; grep "Lairs\?[: ]" server.out; FAIL=1; }
 grep -qE "Holds:( [A-Z]+ harmed true mended true won true;){4} chests 4, own loot 4, old ruins refilled true, used kept true, beside true, hands kept true, road true" server.out || { echo "=== the places to hold are broken"; grep "Holds\?[: ]" server.out; FAIL=1; }
 grep -q "Lantern: seen true, hidden true, seen again true, spent 2, fire true false, trail 6 s, torn 1" server.out || { echo "=== the Dark lantern does not do its work"; grep "Lantern" server.out; FAIL=1; }
 grep -qE "Life: 8 out, .*circle true" server.out || { echo "=== no evening circle"; FAIL=1; }

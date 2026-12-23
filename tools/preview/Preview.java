@@ -421,6 +421,48 @@ public class Preview {
         return end();
     }
 
+    static MothModel moth = new MothModel(MothModel.createBodyLayer().bakeRoot());
+    static RingerModel ringer = new RingerModel(RingerModel.createBodyLayer().bakeRoot());
+
+    static void moth(double x, double y, double z, double yaw, float age, float down, float dive, float gust) throws Exception {
+        MothEntity e = new MothEntity(); e.down = down; e.dive = dive; e.gust = gust;
+        moth.prepareMobModel(e, 0, 0, 0);
+        moth.setupAnim(e, 0, 0, age, 0, 0);
+        entity(moth.root(), "moth", 256, 128, x, y, z, yaw, 1, false);
+    }
+
+    static void ringer(double x, double z, double yaw, float age, float walk, float raise, float struck, float daze, float charge) throws Exception {
+        RingerEntity e = new RingerEntity(); e.raise = raise; e.struck = struck; e.daze = daze; e.charge = charge;
+        ringer.prepareMobModel(e, 0, 0, 0);
+        ringer.setupAnim(e, age * .5F, walk, age, 0, 0);
+        entity(ringer.root(), "ringer", 256, 160, x, 0, z, yaw, 1, false);
+    }
+
+    static BufferedImage mothShot(double yaw, float age, float down, float dive, float gust) throws Exception {
+        begin(760, 760, new double[]{0, 2.2, 7.6}, new double[]{0, down > 0 ? 1.0 : 1.9, 0}, 46, 0x0D0C13);
+        ambient = bright; lamp = new double[]{1.8, 2.8, 3.2, .6};
+        ground("gloom_grass_top", 0, 0, 5);
+        moth(0, 0, 0, yaw, age, down, dive, gust);
+        return end();
+    }
+
+    static BufferedImage ringerShot(double yaw, float age, float walk, float raise, float struck, float daze, float charge) throws Exception {
+        begin(620, 800, new double[]{0, 1.9, 6.4}, new double[]{0, 1.75, 0}, 46, 0x0D0C13);
+        ambient = bright; lamp = new double[]{1.8, 2.8, 3.2, .6};
+        ground("gloom_grass_top", 0, 0, 4);
+        ringer(0, 0, yaw, age, walk, raise, struck, daze, charge);
+        return end();
+    }
+
+    static BufferedImage beasts() throws Exception {
+        begin(1500, 1000, new double[]{0, 1.5, 9.4}, new double[]{0, 2.05, 0}, 44, 0x08070C);
+        ambient = bright; lamp = new double[]{.4, 2.6, 4.2, .7};
+        ground("gloom_grass_top", 0, 0, 7);
+        moth(-2.2, .5, -.4, 14, 107, 0, 0, 0);
+        ringer(2.6, .2, -22, 157, .25F, 0, 0, 0, 0);
+        return end();
+    }
+
     static void echo(double x, double z, double yaw, float age, float walk) throws Exception {
         echo.setupAnim(new ShadowEcho(), age * .5F, walk, age, 0, 0);
         entity(echo.all, "shadow_echo", 128, 32, x, 0, z, yaw, .94, true);
@@ -686,6 +728,11 @@ public class Preview {
                     candler(2.0, 1.2, -24, 100, 0, 7, 0);
                     yield end();
                 }
+                case "beasts" -> { bright = .62F; yield beasts(); }
+                case "trophies" -> row(buildShot("trophy_moth", 205), buildShot("trophy_bell", 205), buildShot("lure_bowl", 28), buildShot("lure_bowl_lit", 28));
+                case "strike" -> { bright = 1.1F; yield row(ringerShot(0, 100, 0, 1, 0, 0, 0), ringerShot(0, 101, 0, 1, 1, 0, 0), ringerShot(40, 100, 0, 1, 0, 0, 0)); }
+                case "moth" -> { bright = 1.1F; yield row(mothShot(0, 100, 0, 0, 0), mothShot(40, 110, 0, 0, 0), mothShot(150, 100, 0, 0, 0), mothShot(60, 104, 0, 1, 0), mothShot(35, 100, 1, 0, 0)); }
+                case "ringer" -> { bright = 1.1F; yield row(ringerShot(0, 100, 0, 0, 0, 0, 0), ringerShot(35, 157, .4F, 0, 0, 0, 0), ringerShot(15, 100, 0, 1, 0, 0, 0), ringerShot(20, 100, 0, 0, 0, 1, 0), ringerShot(150, 100, 0, 0, 0, 0, 0)); }
                 case "candler" -> { bright = 1.1F; yield row(lightShot(false, 0, 100, 0, 9, 1, 560, 760), lightShot(false, 40, 157, .3F, 9, 0, 560, 760), lightShot(false, 90, 100, 0, 5, 1, 560, 760), lightShot(false, 160, 100, 0, 9, 0, 560, 760)); }
                 case "folded" -> { bright = 1.2F; yield row(shadeShot(false, 30, 100, 0, 1, 0, 560, 760, 5), shadeShot(false, 40, 157, .8F, 0, 0, 560, 760, 5), shadeShot(false, 0, 100, 0, 0, 1, 560, 760, 5.6), shadeShot(false, 70, 130, 0, 0, 1, 560, 760, 5.6)); }
                 case "guardian" -> row(mobShot("guardian", 0, 100, 0, 0, 520, 900, 5.6), mobShot("guardian", 40, 157, .7F, 0, 520, 900, 5.6));

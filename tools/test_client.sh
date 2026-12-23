@@ -24,6 +24,9 @@ for m in "dig, mood 2" "chop, mood 2" "fight, mood 1"; do
   grep -qE "Wisp mood test: $m, off crosshair (1[2-9]|[2-9][0-9]), .* in the way false" client.out || { echo "=== the small light: wrong at $m"; FAIL=1; }
 done
 grep -qE "Bolt test: hits [1-9]" client.out || { echo "=== the small light does not hit with its balls"; grep "Bolt test" client.out; FAIL=1; }
+grep -oE "Beast test: .*" client.out
+grep -qE "Beast test: moth down true, after [0-9]+ ticks, bite closed [1-9][0-9], open 1[0-9][0-9], player" client.out && grep -q "Beast test: moth gone true, wing true, trophy true" client.out || { echo "=== the moth misbehaves"; FAIL=1; }
+grep -qE "Beast test: ringer down true, after [0-9]+ ticks, bite open 1[0-9][0-9]," client.out && grep -qE "Beast test: toll behind a column 0, in the open [1-9]" client.out || { echo "=== the ringer misbehaves"; FAIL=1; }
 grep -oE "Cinema test: .*" client.out
 grep -q "Cinema test: watching true, safe true, hurt false" client.out && grep -q "Cinema test: camera back true, watching false" client.out || { echo "=== a scene does not protect the player or keeps the camera"; FAIL=1; }
 for f in run/shots/*.png; do

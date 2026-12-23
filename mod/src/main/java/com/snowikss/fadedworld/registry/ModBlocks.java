@@ -62,6 +62,14 @@ public final class ModBlocks {
     public static final RegistryObject<DistillerBlock> DISTILLER = BLOCKS.register("distiller", () -> new DistillerBlock(
             BlockBehaviour.Properties.copy(Blocks.FURNACE).mapColor(MapColor.COLOR_PURPLE).noOcclusion().lightLevel(s -> 6)));
 
+    public static final RegistryObject<com.snowikss.fadedworld.game.LureBowlBlock> LURE_BOWL = BLOCKS.register("lure_bowl", () -> new com.snowikss.fadedworld.game.LureBowlBlock(
+            BlockBehaviour.Properties.copy(Blocks.STONE_BRICKS).mapColor(MapColor.STONE).strength(-1, 3600000).noLootTable().noOcclusion()
+                    .lightLevel(s -> s.getValue(com.snowikss.fadedworld.game.LureBowlBlock.LIT) ? 14 : 0)));
+    public static final RegistryObject<com.snowikss.fadedworld.game.TrophyBlock> TROPHY_MOTH = BLOCKS.register("trophy_moth", () -> new com.snowikss.fadedworld.game.TrophyBlock(
+            BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.0F).sound(SoundType.WOOD).noOcclusion(), () -> ModSounds.MOTH_FLUTTER.get(), () -> net.minecraft.core.particles.ParticleTypes.WHITE_ASH));
+    public static final RegistryObject<com.snowikss.fadedworld.game.TrophyBlock> TROPHY_BELL = BLOCKS.register("trophy_bell", () -> new com.snowikss.fadedworld.game.TrophyBlock(
+            BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.0F).sound(SoundType.METAL).noOcclusion(), () -> ModSounds.RINGER_TOLL.get(), () -> net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK));
+
     public static final RegistryObject<HearthBlock> HEARTH = BLOCKS.register("hearth", () -> new HearthBlock(
             BlockBehaviour.Properties.copy(Blocks.STONE_BRICKS).mapColor(MapColor.COLOR_ORANGE).lightLevel(s -> 15).noOcclusion()));
 

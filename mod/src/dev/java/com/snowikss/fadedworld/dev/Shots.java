@@ -236,6 +236,9 @@ public final class Shots {
         }));
         SHOTS.add(new Shot("candler", 40, (l, p, c) -> ((com.snowikss.fadedworld.entity.CandlerEntity) mob(l, p, c, ModEntities.CANDLER.get())).offer(true)));
         SHOTS.add(new Shot("guide_walk", 900, Shots::follow));
+        SHOTS.add(new Shot("beast_moth", 520, Shots::mothHall));
+        SHOTS.add(new Shot("beast_ringer", 760, Shots::ringerHall));
+        SHOTS.add(new Shot("beast_toll", 420, Shots::ringerToll));
         SHOTS.add(new Shot("whisperer", 40, (l, p, c) -> mob(l, p, c, ModEntities.WHISPERER.get())));
         SHOTS.add(new Shot("echo", 40, (l, p, c) -> mob(l, p, c, ModEntities.SHADOW_ECHO.get())));
         SHOTS.add(new Shot("wisp", 40, (l, p, c) -> mob(l, p, c, ModEntities.EMBER_WISP.get())));
@@ -708,6 +711,41 @@ public final class Shots {
         // the two big buildings: from outside, their halls, a side room
         lair("mill", com.snowikss.fadedworld.game.Lairs.Kind.MILL, new double[][]{{26, 13, 34, 0, 8}, {8.5, 1.5, 9.5, -3, 5}, {-13, 0.2, 9, -15.5, 1.5}});
         lair("choir", com.snowikss.fadedworld.game.Lairs.Kind.CHOIR, new double[][]{{25, 11, 43, 0, 11}, {0.5, 0.2, 12.5, 0, 4}, {12, 0.2, 3.5, 12, 1.5}});
+        SHOTS.add(new Shot("armour", 90, (l, p, c) -> armour(l, p, c, false)));
+        SHOTS.add(new Shot("armour_back", 40, (l, p, c) -> armour(l, p, c, true)));
+    }
+
+    /** Every kind of armour on a stand, the bow or the crossbow in the hand. */
+    private static void armour(ServerLevel l, ServerPlayer p, BlockPos c, boolean back) {
+        BlockPos g = c.above(60);
+        p.closeContainer();
+        p.getInventory().clearContent();
+        l.getEntitiesOfClass(net.minecraft.world.entity.decoration.ArmorStand.class, p.getBoundingBox().inflate(40)).forEach(net.minecraft.world.entity.Entity::discard);
+        for (BlockPos q : BlockPos.betweenClosed(g.offset(-9, 0, -6), g.offset(9, 6, 8))) l.setBlock(q, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+        for (BlockPos q : BlockPos.betweenClosed(g.offset(-6, -1, -3), g.offset(6, -1, 6))) l.setBlock(q, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
+        var item = (java.util.function.Function<String, Item>) n -> net.minecraft.core.registries.BuiltInRegistries.ITEM.get(new net.minecraft.resources.ResourceLocation(n));
+        String[] tiers = {"leather", "chainmail", "iron", "golden", "diamond", "netherite"}, parts = {"helmet", "chestplate", "leggings", "boots"};
+        var slots = new net.minecraft.world.entity.EquipmentSlot[]{net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.entity.EquipmentSlot.CHEST,
+                net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET};
+        for (int i = 0; i < tiers.length; i++) {
+            var stand = new net.minecraft.world.entity.decoration.ArmorStand(l, g.getX() + 0.5 + (i - 2.5) * 1.1, g.getY(), g.getZ() + 0.5);
+            stand.moveTo(stand.getX(), stand.getY(), stand.getZ(), back ? 150 : 20, 0);
+            for (int k = 0; k < 4; k++) stand.setItemSlot(slots[k], new ItemStack(item.apply(tiers[i] + "_" + parts[k])));
+            l.addFreshEntity(stand);
+        }
+        String[] hand = {"bow", "crossbow", "arrow", "leather_chestplate", "chainmail_helmet", "iron_chestplate", "golden_helmet", "diamond_chestplate", "netherite_helmet"};
+        for (int i = 0; i < 9; i++) p.getInventory().setItem(i, new ItemStack(item.apply(hand[i])));
+        p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, ItemStack.EMPTY);
+        p.setGameMode(GameType.CREATIVE);
+        l.setDayTime(6000);
+        p.connection.teleport(g.getX() + 0.5, g.getY() + 0.1, g.getZ() + 4.2, 180, 8);
+        Minecraft.getInstance().execute(() -> {
+            Minecraft mc = Minecraft.getInstance();
+            mc.setScreen(null);
+            mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+            mc.options.hideGui = false;
+            if (mc.player != null) mc.player.getInventory().selected = back ? 1 : 0;
+        });
     }
 
     /** A wall of every ore, stone tools in the hands; or the bag open with all tools, metals and gems. */
@@ -1136,6 +1174,137 @@ public final class Shots {
         });
     }
 
+    // ------------------------------------------------------------------ the rare beasts
+
+    private static com.snowikss.fadedworld.entity.BeastEntity beast;
+    private static BlockPos hall;
+
+    private static void until(java.util.function.BooleanSupplier done, int most, Runnable then) {
+        com.snowikss.fadedworld.game.Scheduler.later(1, () -> {
+            if (done.getAsBoolean() || most <= 0) then.run();
+            else until(done, most - 1, then);
+        });
+    }
+
+    /** A hall high in the air with the player and the beast in it. */
+    private static void enter(ServerLevel l, ServerPlayer p, BlockPos c, com.snowikss.fadedworld.game.Beasts.Kind kind, int hx, int hz, int h, java.util.function.Consumer<BlockPos> build) {
+        l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(40)).forEach(Mob::discard);
+        BlockPos g = hall = c.above(110);
+        for (BlockPos q : BlockPos.betweenClosed(g.offset(-hx - 1, -1, -hz - 1), g.offset(hx + 1, h, hz + 1))) {
+            boolean shell = q.getY() < g.getY() || Math.abs(q.getX() - g.getX()) > hx || Math.abs(q.getZ() - g.getZ()) > hz;
+            l.setBlock(q, (shell ? ModBlocks.SHADED_STONE.get() : net.minecraft.world.level.block.Blocks.AIR).defaultBlockState(), 2);
+        }
+        build.accept(g);
+        l.setDayTime(6000);
+        l.getGameRules().getRule(GameRules.RULE_FALL_DAMAGE).set(false, l.getServer());
+        p.connection.teleport(g.getX() + 0.5, g.getY(), g.getZ() + 5.5, 180, 0);
+        com.snowikss.fadedworld.game.Scheduler.later(10, () -> {
+            p.setGameMode(GameType.SURVIVAL);
+            p.getInventory().clearContent();
+            p.removeAllEffects();
+            p.setHealth(p.getMaxHealth());
+            beast = kind.type().create(l);
+            beast.settle(g, hx, hz, h);
+            beast.moveTo(g.getX() + 0.5, g.getY() + (kind == com.snowikss.fadedworld.game.Beasts.Kind.MOTH ? h - 5 : 0), g.getZ() + 0.5, 0, 0);
+            l.addFreshEntity(beast);
+        });
+    }
+
+    private static float bite(ServerPlayer p, float amount) {
+        float before = beast.getHealth();
+        beast.invulnerableTime = 0;
+        beast.hurt(beast.damageSources().playerAttack(p), amount);
+        return before - beast.getHealth();
+    }
+
+    /** The bowl calls her down, she burns herself and lies open. */
+    private static void mothHall(ServerLevel l, ServerPlayer p, BlockPos c) {
+        enter(l, p, c, com.snowikss.fadedworld.game.Beasts.Kind.MOTH, 10, 10, 12, g -> l.setBlock(g.offset(6, 0, -4), ModBlocks.LURE_BOWL.get().defaultBlockState(), 3));
+        until(() -> beast != null && beast.fighting() && beast.tickCount > 50, 200, () -> {
+            float closed = bite(p, 10);
+            com.snowikss.fadedworld.game.LureBowlBlock.light(l, hall.offset(6, 0, -4));
+            int from = beast.tickCount;
+            until(() -> beast.isOpen(), 300, () -> {
+                int took = beast.tickCount - from;
+                com.snowikss.fadedworld.game.Scheduler.later(20, () -> {
+                    FadedWorld.LOGGER.info("Beast test: moth down {}, after {} ticks, bite closed {}, open {}, player {}", beast.isOpen(), took, Math.round(closed * 10), Math.round(bite(p, 10) * 10), Math.round(p.getHealth()));
+                    beast.setNoAi(true);
+                    p.setGameMode(GameType.SPECTATOR);
+                    p.connection.teleport(beast.getX() - 4.5, beast.getY() + 1.8, beast.getZ() + 4.5, 225, 18);
+                });
+            });
+        });
+    }
+
+    /** First the moth's end and gifts, then the other hall: a struck bell stops the Ringer. */
+    private static void ringerHall(ServerLevel l, ServerPlayer p, BlockPos c) {
+        beast.setNoAi(false);
+        p.setGameMode(GameType.SURVIVAL);
+        p.connection.teleport(hall.getX() + 0.5, hall.getY(), hall.getZ() + 8.5, 180, 0);
+        com.snowikss.fadedworld.game.Scheduler.later(5, () -> {
+            bite(p, 1000);
+            var dead = beast;
+            until(dead::isRemoved, 140, () -> {
+                java.util.Set<String> got = new java.util.TreeSet<>();
+                var box = new net.minecraft.world.phys.AABB(hall).inflate(12);
+                l.getEntitiesOfClass(ItemEntity.class, box).forEach(e -> got.add(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(e.getItem().getItem()).getPath()));
+                p.getInventory().items.forEach(i -> { if (!i.isEmpty()) got.add(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(i.getItem()).getPath()); });
+                FadedWorld.LOGGER.info("Beast test: moth gone {}, wing {}, trophy {}", dead.isRemoved(), got.contains("moth_wing"), got.contains("trophy_moth"));
+                l.getEntitiesOfClass(ItemEntity.class, box).forEach(ItemEntity::discard);
+                beast = null;
+                enter(l, p, c, com.snowikss.fadedworld.game.Beasts.Kind.RINGER, 8, 13, 10, g -> {
+                    for (int x : new int[]{-5, 4}) for (int z : new int[]{-10, -4, 3, 9}) for (BlockPos q : BlockPos.betweenClosed(g.offset(x, 0, z), g.offset(x + 1, 9, z + 1))) l.setBlock(q, net.minecraft.world.level.block.Blocks.DEEPSLATE_BRICKS.defaultBlockState(), 2);
+                    for (int[] b : new int[][]{{-7, -12}, {7, 0}, {-7, 12}}) l.setBlock(g.offset(b[0], 0, b[1]), net.minecraft.world.level.block.Blocks.BELL.defaultBlockState(), 3);
+                });
+                until(() -> beast != null && beast.fighting() && beast.tickCount > 60, 200, () -> {
+                    BlockPos b = hall.offset(7, 0, 0);
+                    ((net.minecraft.world.level.block.BellBlock) net.minecraft.world.level.block.Blocks.BELL).attemptToRing(l, b, net.minecraft.core.Direction.WEST);
+                    int from = beast.tickCount;
+                    until(() -> beast.isOpen(), 260, () -> {
+                        int took = beast.tickCount - from;
+                        com.snowikss.fadedworld.game.Scheduler.later(15, () -> {
+                            FadedWorld.LOGGER.info("Beast test: ringer down {}, after {} ticks, bite open {}, player {}", beast.isOpen(), took, Math.round(bite(p, 10) * 10), Math.round(p.getHealth()));
+                            beast.setNoAi(true);
+                            p.setGameMode(GameType.SPECTATOR);
+                            p.connection.teleport(beast.getX() - 4.2, beast.getY() + 0.6, beast.getZ() + 2.4, 240, 2);
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /** Three strokes: behind a column nothing happens, in the open it hurts. */
+    private static void ringerToll(ServerLevel l, ServerPlayer p, BlockPos c) {
+        beast.setNoAi(false);
+        p.setGameMode(GameType.SURVIVAL);
+        var r = (com.snowikss.fadedworld.entity.RingerEntity) beast;
+        tollOnce(l, p, r, true, behind -> tollOnce(l, p, r, false, open -> {
+            FadedWorld.LOGGER.info("Beast test: toll behind a column {}, in the open {}", Math.round(behind), Math.round(open));
+            beast.discard();
+            p.removeAllEffects();
+            p.setHealth(p.getMaxHealth());
+            p.setGameMode(GameType.SPECTATOR);
+        }));
+    }
+
+    private static void tollOnce(ServerLevel l, ServerPlayer p, com.snowikss.fadedworld.entity.RingerEntity r, boolean hide, java.util.function.Consumer<Float> then) {
+        until(() -> {
+            r.hurryToll();
+            return r.tolling();
+        }, 200, () -> {
+            find:
+            for (int x = -7; x <= 7; x++) for (int z = -12; z <= 12; z++) {
+                BlockPos q = hall.offset(x, 0, z);
+                if (!l.getBlockState(q).isAir() || q.distToCenterSqr(r.position()) < 36) continue;
+                p.connection.teleport(q.getX() + 0.5, q.getY(), q.getZ() + 0.5, 0, 0);
+                if (r.covered(l, p) == hide) break find;
+            }
+            p.setHealth(p.getMaxHealth());
+            until(() -> !r.tolling(), 160, () -> then.accept(p.getMaxHealth() - p.getHealth()));
+        });
+    }
+
     /** Beyond the Wall with the Guide: no lantern, no harm; whoever steps out of its light is pulled back. A candle burns down meanwhile. */
     private static void follow(ServerLevel l, ServerPlayer p, BlockPos c) {
         l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(20)).forEach(Mob::discard);
@@ -1154,6 +1323,7 @@ public final class Shots {
             l.addFreshEntity(g);
             com.snowikss.fadedworld.game.LightFolk.use(g);
             g.rush();
+            HURT_BY.clear();
             p.setGameMode(GameType.SURVIVAL);
             p.setHealth(p.getMaxHealth());
             p.getInventory().clearContent();
@@ -1166,9 +1336,24 @@ public final class Shots {
         });
     }
 
+    /** What hurt the player since the last look. Beasts and falls of a random world say nothing about the light. */
+    private static final java.util.Set<String> HURT_BY = new java.util.TreeSet<>();
+
+    private static void noteHurt(ServerPlayer p) {
+        if (p.getHealth() >= p.getMaxHealth()) return;
+        HURT_BY.add(p.getLastDamageSource() == null ? "unknown" : p.getLastDamageSource().getMsgId());
+        p.setHealth(p.getMaxHealth());
+    }
+
+    /** The Darkness beyond the Wall hurts with magic. */
+    private static boolean burnt() {
+        return HURT_BY.contains("magic") || HURT_BY.contains("unknown");
+    }
+
     private static void followWait(ServerLevel l, ServerPlayer p, com.snowikss.fadedworld.entity.GuideEntity g, int t, Runnable after) {
         var s = com.snowikss.fadedworld.data.WorldState.get(l.getServer());
         com.snowikss.fadedworld.game.Scheduler.later(10, () -> {
+            noteHurt(p);
             double out = com.snowikss.fadedworld.game.Border.distToCenter(s, p.position()) - s.radius;
             if (out < 9 && t < 640 && !g.isRemoved()) {
                 var back = g.position().subtract(net.minecraft.world.phys.Vec3.atCenterOf(s.corePos)).multiply(1, 0, 1).normalize().scale(-3);
@@ -1177,7 +1362,7 @@ public final class Shots {
                 followWait(l, p, g, t + 10, after);
                 return;
             }
-            boolean hurt = p.getHealth() < p.getMaxHealth();
+            boolean hurt = burnt();
             g.setNoAi(true);
             double x = p.getX(), z = p.getZ(), far = g.reach() + 4;
             int gx = (int) Math.floor(g.getX() + (x - g.getX()) / 3), gz = (int) Math.floor(g.getZ() + far);
@@ -1185,8 +1370,9 @@ public final class Shots {
             double before = p.position().subtract(g.position()).horizontalDistance();
             com.snowikss.fadedworld.game.Scheduler.later(60, () -> {
                 double now = p.position().subtract(g.position()).horizontalDistance();
-                FadedWorld.LOGGER.info("Guide test: outside {}, ticks {}, hurt {}, pulled {}, hurt then {}, candle left {}", Math.round(out), t, hurt, now < before - 0.5, p.getHealth() < p.getMaxHealth(),
-                        com.snowikss.fadedworld.game.StrangeCandleItem.left(p.getOffhandItem()));
+                noteHurt(p);
+                FadedWorld.LOGGER.info("Guide test: outside {}, ticks {}, hurt {}, pulled {}, hurt then {}, candle left {}, hurt by {}", Math.round(out), t, hurt, now < before - 0.5, burnt(),
+                        com.snowikss.fadedworld.game.StrangeCandleItem.left(p.getOffhandItem()), HURT_BY);
                 p.setGameMode(GameType.SPECTATOR);
                 p.connection.teleport(g.getX() + 3, g.getY() + 2, g.getZ() + 8, 160, 0);
                 com.snowikss.fadedworld.game.Scheduler.later(120, () -> {

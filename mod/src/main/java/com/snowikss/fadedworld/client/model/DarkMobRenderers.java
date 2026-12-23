@@ -7,6 +7,8 @@ import com.snowikss.fadedworld.entity.EmberWisp;
 import com.snowikss.fadedworld.entity.FoldedEntity;
 import com.snowikss.fadedworld.entity.GluttonEntity;
 import com.snowikss.fadedworld.entity.GuideEntity;
+import com.snowikss.fadedworld.entity.MothEntity;
+import com.snowikss.fadedworld.entity.RingerEntity;
 import com.snowikss.fadedworld.entity.ShadowEcho;
 import com.snowikss.fadedworld.entity.WeeperEntity;
 import com.snowikss.fadedworld.entity.WhispererEntity;
@@ -145,6 +147,46 @@ public final class DarkMobRenderers {
 
         @Override
         public ResourceLocation getTextureLocation(CandlerEntity e) {
+            return TEX;
+        }
+    }
+
+    public static final class Moth extends MobRenderer<MothEntity, MothModel> {
+        private static final ResourceLocation TEX = FadedWorld.id("textures/entity/moth.png");
+        private static final RenderType EYES = RenderType.eyes(FadedWorld.id("textures/entity/moth_eyes.png"));
+
+        public Moth(EntityRendererProvider.Context ctx) {
+            super(ctx, new MothModel(ctx.bakeLayer(MothModel.LAYER)), 1.4F);
+            addLayer(new EyesLayer<>(this) {
+                @Override
+                public RenderType renderType() {
+                    return EYES;
+                }
+            });
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(MothEntity e) {
+            return TEX;
+        }
+    }
+
+    public static final class Ringer extends MobRenderer<RingerEntity, RingerModel> {
+        private static final ResourceLocation TEX = FadedWorld.id("textures/entity/ringer.png");
+        private static final RenderType EYES = RenderType.eyes(FadedWorld.id("textures/entity/ringer_eyes.png"));
+
+        public Ringer(EntityRendererProvider.Context ctx) {
+            super(ctx, new RingerModel(ctx.bakeLayer(RingerModel.LAYER)), 0.9F);
+            addLayer(new EyesLayer<>(this) {
+                @Override
+                public RenderType renderType() {
+                    return EYES;
+                }
+            });
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(RingerEntity e) {
             return TEX;
         }
     }

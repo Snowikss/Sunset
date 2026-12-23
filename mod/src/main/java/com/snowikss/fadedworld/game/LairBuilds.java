@@ -1,5 +1,6 @@
 package com.snowikss.fadedworld.game;
 
+import com.snowikss.fadedworld.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.ListTag;
@@ -244,6 +245,7 @@ final class LairBuilds extends HoldBuilds {
             boolean lane = Math.abs(x) == 7 || Math.abs(z) == 7;
             set(x, -1, z, lane && Math.max(Math.abs(x), Math.abs(z)) == 7 ? Blocks.POLISHED_GRANITE : Math.hypot(x, z) < 2.6 ? any(Blocks.WHITE_WOOL, Blocks.BONE_BLOCK, Blocks.LIGHT_GRAY_WOOL) : any(BOARDS));
         }
+        for (int x : new int[]{-7, 7}) for (int z : new int[]{-7, 7}) set(x, 0, z, ModBlocks.LURE_BOWL.get());
         // cocoons and webs
         for (int[] g : new int[][]{{-9, 9, -9}, {9, 8, -8}, {-9, 8, 8}, {8, 9, 9}, {-9, 10, 0}, {9, 10, 1}, {1, 10, -9}}) {
             for (int y = g[1]; y <= 11; y++) set(g[0], y, g[2], y == 11 ? Blocks.COBWEB : any(Blocks.WHITE_WOOL, Blocks.BONE_BLOCK));

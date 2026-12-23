@@ -679,6 +679,170 @@
       }
     ]
   },
+  "entity.moth.flutter": {
+    "category": "hostile",
+    "subtitle": "subtitles.fadedworld.moth",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/moth/flutter1",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "fadedworld:entity/moth/flutter2",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "fadedworld:entity/moth/flutter3",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "entity.moth.tell": {
+    "category": "hostile",
+    "subtitle": "subtitles.fadedworld.moth_tell",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/moth/tell1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "fadedworld:entity/moth/tell2",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "entity.moth.dive": {
+    "category": "hostile",
+    "subtitle": "subtitles.fadedworld.moth",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/moth/dive",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "entity.moth.burn": {
+    "category": "hostile",
+    "subtitle": "subtitles.fadedworld.moth_burn",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/moth/burn",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "entity.moth.gust": {
+    "category": "hostile",
+    "subtitle": "subtitles.fadedworld.moth_gust",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/moth/gust",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "entity.moth.hurt": {
+    "category": "hostile",
+    "subtitle": "subtitles.fadedworld.moth_hurt",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/moth/hurt1"
+      },
+      {
+        "name": "fadedworld:entity/moth/hurt2"
+      },
+      {
+        "name": "fadedworld:entity/moth/hurt3"
+      }
+    ]
+  },
+  "entity.moth.death": {
+    "category": "hostile",
+    "subtitle": "subtitles.fadedworld.moth_death",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/moth/death",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "entity.ringer.toll": {
+    "category": "hostile",
+    "subtitle": "subtitles.fadedworld.ringer_toll",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/ringer/toll1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "fadedworld:entity/ringer/toll2",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "entity.ringer.step": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/ringer/step1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "fadedworld:entity/ringer/step2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "fadedworld:entity/ringer/step3",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "entity.ringer.tell": {
+    "category": "hostile",
+    "subtitle": "subtitles.fadedworld.ringer_tell",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/ringer/tell1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "fadedworld:entity/ringer/tell2",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "entity.ringer.crash": {
+    "category": "hostile",
+    "subtitle": "subtitles.fadedworld.ringer_crash",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/ringer/crash",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "entity.ringer.hurt": {
+    "category": "hostile",
+    "subtitle": "subtitles.fadedworld.ringer_hurt",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/ringer/hurt1"
+      },
+      {
+        "name": "fadedworld:entity/ringer/hurt2"
+      }
+    ]
+  },
+  "entity.ringer.death": {
+    "category": "hostile",
+    "subtitle": "subtitles.fadedworld.ringer_death",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/ringer/death",
+        "attenuation_distance": 40
+      }
+    ]
+  },
   "build.hearth": {
     "category": "block",
     "sounds": [

@@ -347,6 +347,7 @@ public final class Holds {
         Data d = data(level);
         d.sites = new CompoundTag();
         d.lairs = new CompoundTag();
+        Lairs.reset(level);
         d.lastDay = -1;
         d.tries = 0;
         d.mended.clear();

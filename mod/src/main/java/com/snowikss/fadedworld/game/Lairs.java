@@ -35,15 +35,17 @@ public final class Lairs {
     private static final Random RANDOM = new Random();
 
     public enum Kind {
-        MILL("Прядильня", 22, 10, 10, 12, 2, "За Стеной стоит прядильня. Станки молчат, а нить всё тянется."),
-        CHOIR("Немой собор", 25, 8, 13, 10, 4, "Там собор. На его башнях нет колоколов. Кто-то снял их, чтобы стало тихо.");
+        MILL(Beasts.Kind.MOTH, "Прядильня", 22, 10, 10, 12, 2, "За Стеной стоит прядильня. Станки молчат, а нить всё тянется."),
+        CHOIR(Beasts.Kind.RINGER, "Немой собор", 25, 8, 13, 10, 4, "Там собор. На его башнях нет колоколов. Кто-то снял их, чтобы стало тихо.");
 
+        final Beasts.Kind beast;
         final String title, hint;
         final int radius, height, after;
         /** Half sizes of the hall, inside. */
         final int halfX, halfZ;
 
-        Kind(String title, int radius, int halfX, int halfZ, int height, int after, String hint) {
+        Kind(Beasts.Kind beast, String title, int radius, int halfX, int halfZ, int height, int after, String hint) {
+            this.beast = beast;
             this.title = title;
             this.radius = radius;
             this.halfX = halfX;
@@ -68,7 +70,7 @@ public final class Lairs {
             net.minecraft.world.phys.Vec3 best = null;
             for (Kind k : Kind.values()) {
                 BlockPos o = pos(Holds.data(level), k);
-                if (o == null) continue;
+                if (o == null || !home(level, k, o)) continue;
                 net.minecraft.world.phys.Vec3 door = net.minecraft.world.phys.Vec3.atBottomCenterOf(o.offset(0, 0, k.halfZ + 2));     // the way from the porch into the hall
                 if (door.distanceTo(at) < reach && (best == null || door.distanceToSqr(at) < best.distanceToSqr(at))) best = door;
             }
@@ -145,6 +147,21 @@ public final class Lairs {
     private static void raise(ServerLevel level, BlockPos o, Kind k) {
         Holds.clearing(level, o, k.radius, 10, 32);
         LairBuilds.build(level, o, k, level.getSeed() ^ o.asLong());
+        master(level, o, k);
+    }
+
+    /** Tells the beast of this building where its hall is; calling it again changes nothing. */
+    private static void master(ServerLevel level, BlockPos o, Kind k) {
+        Beasts.lair(level, k.beast, o, k.halfX, k.halfZ, k.height);
+    }
+
+    private static boolean home(ServerLevel level, Kind k, BlockPos o) {
+        Beasts.Lair l = Beasts.nearest(level, net.minecraft.world.phys.Vec3.atBottomCenterOf(o), 4);
+        return l != null && l.kind() == k.beast && l.home();
+    }
+
+    static void reset(ServerLevel level) {
+        for (Kind k : Kind.values()) Beasts.forget(level, k.beast);
     }
 
     // ------------------------------------------------------------------ every second
@@ -155,6 +172,7 @@ public final class Lairs {
         for (Kind k : Kind.values()) {
             BlockPos o = pos(d, k);
             if (o == null) continue;
+            if (seconds % 30 == 1) master(level, o, k);
             CompoundTag t = d.lairs.getCompound(k.name());
             List<ServerPlayer> inside = new ArrayList<>();
             for (ServerPlayer p : level.players()) {
@@ -274,7 +292,9 @@ public final class Lairs {
             out.append(' ').append(k).append(" chests ").append(chests).append(" own ").append(own).append(" reached ").append(reached)
                     .append(" hall ").append(seen.contains(o)).append(" floor ").append(floor).append(" holes ").append(holes).append(';');
         }
-        return out + " open " + Holds.open(level, s, net.minecraft.world.phys.Vec3.atCenterOf(pos(d, Kind.MILL)));
+        int home = 0;
+        for (Kind k : Kind.values()) if (home(level, k, pos(d, k))) home++;
+        return out + " open " + Holds.open(level, s, net.minecraft.world.phys.Vec3.atCenterOf(pos(d, Kind.MILL))) + ", beasts at home " + home;
     }
 
     private Lairs() {}
