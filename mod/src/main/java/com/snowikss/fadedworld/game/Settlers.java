@@ -738,8 +738,7 @@ public final class Settlers {
     static boolean sit(Warmling w, Vec3 seat, BlockPos lookAt, int ticks) {
         if (w.distanceToSqr(seat) > 4) return false;
         w.getNavigation().stop();
-        if (w.distanceToSqr(seat) > 0.01) w.setPos(seat.x, seat.y, seat.z);
-        w.setDeltaMovement(Vec3.ZERO);
+        w.hopTo(seat);
         w.lookFor(Vec3.atCenterOf(lookAt), ticks);
         w.setMood(Warmling.SIT, ticks);
         w.setYBodyRot((float) Math.toDegrees(Math.atan2(lookAt.getZ() + 0.5 - seat.z, lookAt.getX() + 0.5 - seat.x)) - 90);
@@ -748,6 +747,7 @@ public final class Settlers {
 
     static void walk(Warmling w, Vec3 to, double speed) {
         if (w.mood() == Warmling.SIT) w.setMood(Warmling.CALM, 0);
+        w.stopHop();
         w.getNavigation().moveTo(to.x, to.y, to.z, speed);
     }
 
@@ -1052,7 +1052,10 @@ public final class Settlers {
 
     private static void runAway(ServerLevel level, WorldState state, Warmling w) {
         ServerPlayer p = nearestTo(level, w.blockPosition(), 24);
-        if (p == null || p.distanceToSqr(w) > 9 * 9 && !w.getNavigation().isDone()) return;
+        if (p == null) return;
+        // It keeps to the way it chose unless somebody is about to catch it; a new goal at every step looked like stumbling.
+        double near = p.distanceToSqr(w);
+        if (!w.getNavigation().isDone() && (near > 9 * 9 || near > 3 * 3 && w.tagLeft % 32 != 0)) return;
         double far = Math.max(9, Math.min(CoreManager.safeRadius(state, state.radius) - 1, 18));
         BlockPos best = null;
         double bs = -1e9;

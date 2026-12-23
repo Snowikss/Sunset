@@ -251,7 +251,7 @@ public class Preview {
     }
 
     static void weeper(double x, double z, double yaw, float age, float walk, float hide, boolean guardian) throws Exception {
-        WeeperEntity e = new WeeperEntity(); e.hide = hide; e.guardian = guardian;
+        WeeperEntity e = new WeeperEntity(); e.hide = hide; e.lunge = walk > 0.9F ? 1 : 0; e.guardian = guardian;
         weeper.prepareMobModel(e, 0, 0, 0);
         weeper.setupAnim(e, age * .5F, walk, age, 0, 0);
         entity(weeper.root(), "weeper", 128, 64, x, 0, z, yaw, guardian ? 1.25 : 1, false);
@@ -476,7 +476,7 @@ public class Preview {
             BufferedImage i = switch (s) {
                 case "core" -> row(coreShot(0, 0, 40, 420, 560), coreShot(1, 0, 60, 420, 560), coreShot(2, 0, 90, 420, 560), coreShot(3, 0, 120, 420, 560), coreShot(4, 0, 300, 420, 560));
                 case "whisperer" -> row(mobShot("whisperer", 0, 100, 0, 0, 520, 900, 4.6), mobShot("whisperer", 40, 150, .6F, 0, 520, 900, 4.6), mobShot("whisperer", 165, 60, 0, 0, 520, 900, 4.6));
-                case "weeper" -> row(mobShot("weeper", 0, 100, 0, 0, 520, 900, 4.8), mobShot("weeper", 40, 157, .7F, 0, 520, 900, 4.8), mobShot("weeper", 25, 90, 0, 1, 520, 900, 4.8), mobShot("weeper", 160, 60, 0, 0, 520, 900, 4.8));
+                case "weeper" -> row(mobShot("weeper", 0, 100, 0, 0, 520, 900, 4.8), mobShot("weeper", 40, 157, .55F, 0, 520, 900, 4.8), mobShot("weeper", 40, 157, 1, 0, 520, 900, 4.8), mobShot("weeper", 25, 90, 0, 1, 520, 900, 4.8), mobShot("weeper", 160, 60, 0, 0, 520, 900, 4.8));
                 case "mobs" -> { bright = 1.15F; yield row(mobShot("weeper", 8, 100, 0, 0, 480, 860, 5.0), mobShot("weeper", 40, 157, .7F, 0, 560, 860, 5.0), mobShot("whisperer", 0, 100, 0, 0, 480, 860, 5.0), mobShot("whisperer", 40, 150, .5F, 0, 480, 860, 5.0)); }
                 case "guardian" -> row(mobShot("guardian", 0, 100, 0, 0, 520, 900, 5.6), mobShot("guardian", 40, 157, .7F, 0, 520, 900, 5.6));
                 case "echo" -> row(mobShot("echo", 0, 100, 0, 0, 520, 900, 3.8), mobShot("echo", 40, 157, .7F, 0, 520, 900, 3.8), mobShot("echo", 165, 60, .3F, 0, 520, 900, 3.8));

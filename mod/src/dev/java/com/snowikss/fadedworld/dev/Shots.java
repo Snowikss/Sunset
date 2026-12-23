@@ -205,6 +205,7 @@ public final class Shots {
                 p.connection.teleport(c.getX() + x + 1.7, c.getY() + 0.1, c.getZ() + 6.6, 150, 24);
             }));
         }
+        SHOTS.add(new Shot("walk", 330, Shots::walk));
         SHOTS.add(new Shot("weeper", 40, (l, p, c) -> mob(l, p, c, ModEntities.WEEPER.get())));
         SHOTS.add(new Shot("whisperer", 40, (l, p, c) -> mob(l, p, c, ModEntities.WHISPERER.get())));
         SHOTS.add(new Shot("echo", 40, (l, p, c) -> mob(l, p, c, ModEntities.SHADOW_ECHO.get())));
@@ -571,6 +572,42 @@ public final class Shots {
         e.setNoGravity(true);
         e.setNeverPickUp();
         l.addFreshEntity(e);
+    }
+
+    /** Not a picture but a measurement: the Weeper crosses a long floor towards the player and must neither stop nor leap. */
+    private static void walk(ServerLevel l, ServerPlayer p, BlockPos c) {
+        BlockPos g = c.above(100);
+        for (BlockPos q : BlockPos.betweenClosed(g.offset(-4, -1, -4), g.offset(4, -1, 32))) l.setBlock(q, ModBlocks.GLOOM_GRASS.get().defaultBlockState(), 2);
+        p.setGameMode(GameType.SURVIVAL);
+        p.getInventory().clearContent();
+        p.connection.teleport(g.getX() + 0.5, g.getY(), g.getZ() + 0.5, 180, 0);
+        WeeperEntity w = ModEntities.WEEPER.get().create(l);
+        w.setPersistenceRequired();
+        w.moveTo(g.getX() + 0.5, g.getY(), g.getZ() + 28.5, 180, 0);
+        l.addFreshEntity(w);
+        w.setTarget(p);
+        measure(p, w, c, w.position(), new int[3], 0);
+    }
+
+    /** seen: ticks, standing still now, the longest stand. */
+    private static void measure(ServerPlayer p, WeeperEntity w, BlockPos c, net.minecraft.world.phys.Vec3 before, int[] seen, double top) {
+        com.snowikss.fadedworld.game.Scheduler.later(1, () -> {
+            double step = w.position().subtract(before).horizontalDistance(), max = Math.max(top, step);
+            if (++seen[0] > 20) {        // it needs a moment to notice and set off
+                seen[1] = step < 0.01 ? seen[1] + 1 : 0;
+                seen[2] = Math.max(seen[2], seen[1]);
+            }
+            boolean came = w.distanceTo(p) < 3;
+            if (!came && !w.isRemoved() && seen[0] < 300) {
+                measure(p, w, c, w.position(), seen, max);
+                return;
+            }
+            FadedWorld.LOGGER.info("Walk test: came {}, ticks {}, longest stand {}, longest step {}", came, seen[0], seen[2], String.format(java.util.Locale.ROOT, "%.2f", max));
+            w.discard();
+            p.setGameMode(GameType.SPECTATOR);
+            p.setHealth(p.getMaxHealth());
+            p.connection.teleport(c.getX() + 0.5, c.getY() + 0.5, c.getZ() + 9.0, 180, 4);
+        });
     }
 
     private static Mob mob(ServerLevel l, ServerPlayer p, BlockPos c, EntityType<? extends Mob> type) {

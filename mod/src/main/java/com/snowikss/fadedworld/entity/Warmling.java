@@ -45,6 +45,9 @@ public class Warmling extends PathfinderMob {
     public int speechLeft, moodLeft, quiet, wander, sulk, tagLeft, homeward, errand, armedTicks, cooldown, dizzy;
     public Vec3 lookAt;
     public int lookLeft;
+    private static final int HOP = 8;
+    private Vec3 hopFrom, hopTo;
+    private int hop;
 
     public Warmling(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -138,6 +141,29 @@ public class Warmling extends PathfinderMob {
         lookLeft = ticks;
     }
 
+    /** A small jump onto a seat. Called again while it sits, it only keeps it in place. */
+    public void hopTo(Vec3 seat) {
+        if (seat.equals(hopTo)) return;
+        setDeltaMovement(Vec3.ZERO);
+        if (distanceToSqr(seat) < 0.01) return;
+        hopFrom = position();
+        hopTo = seat;
+        hop = 0;
+    }
+
+    public void stopHop() {
+        hopTo = null;
+    }
+
+    private void hop() {
+        double k = ++hop / (double) HOP;
+        Vec3 at = hopFrom.lerp(hopTo, k);
+        setPos(at.x, at.y + Math.sin(k * Math.PI) * 0.3, at.z);
+        setDeltaMovement(Vec3.ZERO);
+        fallDistance = 0;
+        if (hop >= HOP) hopTo = null;
+    }
+
     @Override
     public void tick() {
         super.tick();
@@ -151,6 +177,7 @@ public class Warmling extends PathfinderMob {
             if (random.nextInt(24) == 0) level().addParticle(ParticleTypes.SMALL_FLAME, getRandomX(0.6), getY() + 0.3 + random.nextDouble() * 0.6, getRandomZ(0.6), 0, 0.005, 0);
             return;
         }
+        if (hopTo != null) hop();
         if (speechLeft > 0 && --speechLeft == 0) entityData.set(SPEECH, "");
         if (moodLeft > 0 && --moodLeft == 0) entityData.set(MOOD, CALM);
         if (quiet > 0) quiet--;

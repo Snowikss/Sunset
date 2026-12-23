@@ -295,9 +295,10 @@ public final class Companions {
                 while (trail.size() > ECHO_DELAY + 200) trail.pollFirst();
                 continue;
             }
-            while (trail.size() > ECHO_DELAY) {
-                double[] q = trail.pollFirst();
-                if (trail.size() > ECHO_DELAY) continue;
+            // After a stop it hurries along the same path instead of jumping to its end.
+            double[] q = null;
+            for (int i = 0; i < 3 && trail.size() > ECHO_DELAY; i++) q = trail.pollFirst();
+            if (q != null) {
                 e.moveTo(q[0], q[1], q[2], (float) q[3], (float) q[4]);
                 e.setYHeadRot((float) q[3]);
                 e.yBodyRot = (float) q[3];
