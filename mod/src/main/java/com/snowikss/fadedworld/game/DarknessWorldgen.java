@@ -60,6 +60,7 @@ public final class DarknessWorldgen {
             ruinCheck = 0;
             Ruins.tryBuild(level, state);
             Citadels.tryBuild(level, state);
+            StarterGrove.tryRun(level, state);
             if (!readyLogged && server.isDedicatedServer()) {
                 // The ruin and Citadel lines come after "Done" and look like a hang; say plainly that we're ready.
                 readyLogged = true;

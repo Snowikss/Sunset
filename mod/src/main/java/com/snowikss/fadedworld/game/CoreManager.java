@@ -449,6 +449,7 @@ public final class CoreManager {
                     .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/core ask " + q[0]))
                     .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal("Стоя рядом с Ядром")))));
         }
+        if (Trades.available(WorldState.get(p.server))) msg.append(Trades.link());
         p.sendSystemMessage(msg);
     }
 
@@ -583,8 +584,11 @@ public final class CoreManager {
             totalDelta += d;
         }
         List<TaskPool.Entry> candidates = new ArrayList<>();
+        boolean noTrees = StarterGrove.logsInCircle(p.serverLevel(), state) == 0;
         for (TaskPool.Entry e : pool) {
             if (e.key().equals(r.lastTaskKey) || e.key().equals(r.taskKey)) continue;
+            // No trees in the light: nothing that needs wood (or apples) can be asked.
+            if (noTrees && (e.category().equals("wood") || e.key().equals("minecraft:apple"))) continue;
             candidates.add(e);
         }
         if (candidates.isEmpty()) candidates.addAll(pool);
@@ -669,7 +673,9 @@ public final class CoreManager {
             msg.append(Component.literal("[попросить другое]").withStyle(Style.EMPTY.withColor(ChatFormatting.DARK_AQUA)
                     .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/core reroll"))
                     .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal("Один раз за разжигание")))));
+            msg.append(" ");
         }
+        msg.append(Trades.link());
         p.sendSystemMessage(msg);
     }
 
@@ -680,6 +686,11 @@ public final class CoreManager {
         PlayerRecord r = state.player(p.getUUID());
         r.name = p.getGameProfile().getName();
         ItemStack stack = p.getItemInHand(hand);
+        // Crouching with an empty hand: barter.
+        if (stack.isEmpty() && p.isShiftKeyDown() && Trades.available(state)) {
+            Trades.open(p);
+            return;
+        }
         switch (state.phase) {
             case DORMANT, COUNTDOWN -> {
                 if (!r.ready) {
@@ -923,7 +934,11 @@ public final class CoreManager {
         state.phase = Phase.IGNITING;
         state.phaseTicks = 0;
         state.ignitionTicks = 0;
-        state.ignitionTotalTicks = Math.max(20, m * 60 * 20);
+        // Fewer Keepers -> shorter wait. Counted once here, so the timer never jumps and leaving does not speed it up.
+        List<? extends Double> scale = Config.IGNITION_PLAYER_SCALE.get();
+        int players = Math.max(1, activePlayers(server, state).size());
+        double k = scale.isEmpty() ? 1.0 : scale.get(Math.min(players, scale.size()) - 1);
+        state.ignitionTotalTicks = Math.max(20, (int) Math.round(m * 60 * 20 * k));
         waveTimer = 0;
         state.setDirty();
         ServerLevel level = server.overworld();

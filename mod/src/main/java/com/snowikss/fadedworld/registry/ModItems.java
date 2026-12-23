@@ -111,6 +111,14 @@ public final class ModItems {
             () -> new com.snowikss.fadedworld.game.MachineBlock.MachineItem(ModBlocks.STAR_COLLECTOR.get(), 5, new Item.Properties().rarity(Rarity.UNCOMMON)));
     public static final RegistryObject<Item> ECHO_RESONATOR = ITEMS.register("echo_resonator",
             () -> new com.snowikss.fadedworld.game.MachineBlock.MachineItem(ModBlocks.ECHO_RESONATOR.get(), 6, new Item.Properties().rarity(Rarity.RARE)));
+    /** Food of this world, bartered at the Core: as filling as ordinary food, no effects. */
+    public static final RegistryObject<Item> ASH_LOAF = food("ash_loaf", 5, 0.6F, false);
+    public static final RegistryObject<Item> EMBER_FRUIT = food("ember_fruit", 4, 0.3F, false);
+    public static final RegistryObject<Item> BAKED_ROOTS = food("baked_roots", 5, 0.6F, false);
+    public static final RegistryObject<Item> HEARTH_STEW = food("hearth_stew", 8, 0.6F, false);
+    public static final RegistryObject<Item> SMOKED_MEAT = food("smoked_meat", 8, 0.8F, true);
+    public static final RegistryObject<Item> SUN_COMB = food("sun_comb", 6, 1.2F, false);
+
     public static final RegistryObject<Item> CORE_KEY = ITEMS.register("core_key",
             () -> new Item(new Item.Properties().rarity(Rarity.EPIC).stacksTo(1).fireResistant()));
     public static final RegistryObject<Item> RELIC_WARM_HEART = ITEMS.register("relic_warm_heart",
@@ -185,6 +193,12 @@ public final class ModItems {
                 out.accept(DUSK_CRUCIBLE.get());
                 out.accept(STAR_COLLECTOR.get());
                 out.accept(ECHO_RESONATOR.get());
+                out.accept(ASH_LOAF.get());
+                out.accept(EMBER_FRUIT.get());
+                out.accept(BAKED_ROOTS.get());
+                out.accept(HEARTH_STEW.get());
+                out.accept(SMOKED_MEAT.get());
+                out.accept(SUN_COMB.get());
                 out.accept(LIGHT_WARDEN.get());
                 out.accept(SIEGE_BEACON.get());
                 out.accept(SPHERE.get());
@@ -197,6 +211,11 @@ public final class ModItems {
                 out.accept(WEEPER_SPAWN_EGG.get());
             })
             .build());
+
+    private static RegistryObject<Item> food(String name, int nutrition, float saturation, boolean meat) {
+        var f = new net.minecraft.world.food.FoodProperties.Builder().nutrition(nutrition).saturationMod(saturation);
+        return ITEMS.register(name, () -> new Item(new Item.Properties().food((meat ? f.meat() : f).build())));
+    }
 
     private ModItems() {}
 }

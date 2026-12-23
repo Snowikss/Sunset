@@ -44,6 +44,12 @@ echo 'server-ip=127.0.0.1' >> server.properties
 # The voice chat too must leave 127.0.0.2 to the relay.
 mkdir -p config/voicechat && printf 'port=24454\nbind_address=127.0.0.1\n' > config/voicechat/voicechat-server.properties
 bash install.sh > install.log 2>&1 || { tail -50 install.log; exit 1; }
+# OLD_JAR: start a world with an older mod, then open it with this build, see test_old_world.sh.
+if [ -n "${OLD_JAR:-}" ]; then
+  mkdir -p ../new && cp mods/fadedworld-*.jar ../new/
+  rm -f mods/fadedworld-*.jar ../game/mods/fadedworld-*.jar
+  cp "$OLD_JAR" mods/ && cp "$OLD_JAR" ../game/mods/
+fi
 mkfifo console
 ./run.sh nogui < console > server.out 2>&1 &
 exec 3>console
@@ -84,6 +90,7 @@ free() { send "execute as Keeper at @s anchored eyes positioned ^ ^ ^ if block ~
 stand() { send "execute in minecraft:overworld positioned $((X + $1)) 0 $((Z + $2)) positioned over motion_blocking_no_leaves run tp Keeper ~ ~$3 ~ facing $X $((Y + 4)) $Z" "$4"; }
 leave() { pkill -f 'username Keeper'; sleep 8; }
 FAIL=0
+if [ -n "${OLD_JAR:-}" ]; then . "$ROOT/tools/test_old_world.sh"; exit "$FAIL"; fi
 if join; then
   sleep 45
   shot joined
@@ -109,7 +116,7 @@ if join; then
   send "core admin finish" 3
   shot shaders_finish
   send "gamemode spectator Keeper"
-  send "execute in minecraft:overworld run tp Keeper $((X + 1)) $((Y + 12)) $((Z + 62)) 150 6"
+  stand 1 46 14 1
   send "core admin night end"
   send "time set 6000" 25
   shot shaders_outside
@@ -138,7 +145,7 @@ if join; then
     send "execute in minecraft:overworld run tp Keeper $((X + 1)) $((Y + 26)) $((Z + 6)) -90 -38"
     send "time set 2600" 10
     shot plain_sun
-    send "execute in minecraft:overworld run tp Keeper $((X + 1)) $((Y + 12)) $((Z + 62)) 150 6"
+    stand 1 46 14 1
     send "time set 6000" 20
     shot plain_outside
     send "time set 18000" 10

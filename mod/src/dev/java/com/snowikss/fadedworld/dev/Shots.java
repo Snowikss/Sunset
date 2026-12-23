@@ -335,6 +335,13 @@ public final class Shots {
                 if (mc.player != null) mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
             });
         }));
+        SHOTS.add(new Shot("ui_trade", 40, (l, p, c) -> {
+            p.closeContainer();
+            p.getInventory().add(new ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 64));
+            p.getInventory().add(new ItemStack(net.minecraft.world.item.Items.COAL, 14));
+            p.getInventory().add(new ItemStack(net.minecraft.world.item.Items.RAW_IRON, 5));
+            com.snowikss.fadedworld.game.Trades.sync(p, true);
+        }));
         SHOTS.add(new Shot("sky_sun", 40, (l, p, c) -> {
             p.closeContainer();
             p.setGameMode(GameType.SPECTATOR);
@@ -345,13 +352,38 @@ public final class Shots {
                 Minecraft.getInstance().options.hideGui = true;
             });
         }));
+        SHOTS.add(new Shot("fallen_body", 50, (l, p, c) -> {
+            p.closeContainer();
+            p.setGameMode(GameType.SURVIVAL);
+            BlockPos at = c.offset(0, 0, -6);
+            for (int dx = -3; dx <= 3; dx++) for (int dz = -3; dz <= 3; dz++) {
+                l.setBlock(at.offset(dx, -1, dz), net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState(), 3);
+                for (int dy = 0; dy <= 5; dy++) l.setBlock(at.offset(dx, dy, dz), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            }
+            p.connection.teleport(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0F, 55F);
+            com.snowikss.fadedworld.game.Rescue.fall(p);
+            Minecraft.getInstance().execute(() -> {
+                Minecraft mc = Minecraft.getInstance();
+                mc.setScreen(null);
+                mc.options.hideGui = true;
+                mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+            });
+        }));
+        SHOTS.add(new Shot("fallen_self", 20, (l, p, c) -> Minecraft.getInstance().execute(() -> {
+            Minecraft mc = Minecraft.getInstance();
+            mc.options.hideGui = false;
+            mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+        })));
         SHOTS.add(new Shot("ui_pause", 30, (l, p, c) -> Minecraft.getInstance().execute(() ->
                 Minecraft.getInstance().setScreen(new net.minecraft.client.gui.screens.PauseScreen(true)))));
         SHOTS.add(new Shot("fx_ignition", 80, (l, p, c) -> {
             l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(20)).forEach(Mob::discard);
             l.setBlock(c, ModBlocks.CORE.get().defaultBlockState().setValue(CoreBlock.GLOW, 3), 3);
             for (int x = -5; x <= 5; x++) for (int y = 0; y < 3; y++) l.removeBlock(c.offset(x, y, 2), false);
-            Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true);
+            Minecraft.getInstance().execute(() -> {
+                Minecraft.getInstance().options.hideGui = true;
+                com.snowikss.fadedworld.client.FallenFx.onPacket(new com.snowikss.fadedworld.network.FallenPacket(java.util.List.of()));
+            });
             l.setDayTime(18000);
             p.connection.teleport(c.getX() + 2.5, c.getY() + 0.3, c.getZ() + 18.0, 176, -22);
             hold = () -> world(c, 60, true);
@@ -442,6 +474,7 @@ public final class Shots {
     }
 
     private static void world(BlockPos at, float radius, boolean igniting) {
+        if (Minecraft.getInstance().screen != null) Minecraft.getInstance().setScreen(null);
         ClientState.hasCore = true;
         ClientState.core = at;
         ClientState.stage = 4;

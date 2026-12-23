@@ -200,6 +200,26 @@ public class RaysScreen extends Screen {
         String pts = "Лучи: " + rays;
         g.drawString(font, pts, width - 10 - font.width(pts), 8, rays > 0 ? 0xFFF0C060 : 0x888888);
 
+        // Thousands of small fills: drawn as one batch (unbatched, each fill was its own draw call and the screen lagged).
+        Rays.Node hovered = nodeAt(mouseX, mouseY);
+        List<Runnable> labels = new ArrayList<>();
+        g.drawManaged(() -> drawTree(g, t, pt, hovered, labels));
+        labels.forEach(Runnable::run);
+        Rays.Node hover = hovered;
+
+        super.render(g, mouseX, mouseY, pt);
+
+        if (rayClass.isEmpty()) {
+            g.drawCenteredString(font, "Выбери путь: его ветка откроется целиком, остальные только первые три круга.", width / 2, height - 42, 0xCCCCCC);
+        } else {
+            g.drawCenteredString(font, "Лучи: 2 за своё задание, 3 за разжигание · колесо — масштаб, перетаскивание — сдвиг", width / 2, height - 14, 0x777777);
+        }
+        if (flashAge < 30 && !flash.isEmpty()) g.drawCenteredString(font, flash, width / 2, 22, 0xFFE0A0);
+
+        if (hover != null) g.renderTooltip(font, tooltip(hover), mouseX, mouseY);
+    }
+
+    private void drawTree(GuiGraphics g, float t, float pt, Rays.Node hovered, List<Runnable> labels) {
         // Dust of light drifting behind the tree.
         for (int i = 0; i < 70; i++) {
             float sp = 0.05F + (i % 7) * 0.025F;
@@ -214,7 +234,6 @@ public class RaysScreen extends Screen {
         for (int r = 1; r <= Rays.RINGS; r++) ringCircle(g, cx, cy, ringX * r, ringY * r, 0x22FFFFFF);
 
         // Links: Core -> ring 1, ring -> next ring, both neighbours -> hybrid. Lit links carry flowing sparks.
-        Rays.Node hovered = nodeAt(mouseX, mouseY);
         Set<String> pathIds = new HashSet<>();
         if (hovered != null) collectPath(hovered, pathIds);
         String hoverId = hovered == null ? "" : hovered.id();
@@ -252,7 +271,7 @@ public class RaysScreen extends Screen {
             double a = angle(b);
             int lx = cx + (int) (Math.cos(a) * (ringX * Rays.RINGS + 14));
             int ly = cy + (int) (Math.sin(a) * (ringY * Rays.RINGS + 14)) + (Math.sin(a) < 0 ? -12 : 4);
-            g.drawCenteredString(font, Component.literal(b.title).withStyle(ChatFormatting.BOLD), lx, ly, color(b));
+            labels.add(() -> g.drawCenteredString(font, Component.literal(b.title).withStyle(ChatFormatting.BOLD), lx, ly, color(b)));
         }
 
         // Nodes: squares for paths, diamonds split in two colours for hybrids.
@@ -279,7 +298,8 @@ public class RaysScreen extends Screen {
                 g.fill(x - half + 1, y - half + 1, x + half - 1, y + half - 1, got ? (c & 0x00FFFFFF) | 0xDD000000 : locked ? 0xFF121216 : 0xFF1C1A24);
             }
             String label = got ? "✔" : locked ? "✖" : String.valueOf(n.cost());
-            g.drawCenteredString(font, label, x, y - 4, got ? 0xFFFFFFFF : locked ? 0xFF555560 : afford ? 0xFFFFF0B0 : 0xFFAAAAAA);
+            int lc = got ? 0xFFFFFFFF : locked ? 0xFF555560 : afford ? 0xFFFFF0B0 : 0xFFAAAAAA;
+            labels.add(() -> g.drawCenteredString(font, label, x, y - 4, lc));
         }
         // Unlock bursts: an expanding ring and sparks in the node colour.
         var it = bursts.entrySet().iterator();
@@ -300,18 +320,6 @@ public class RaysScreen extends Screen {
                 g.fill(sx, sy, sx + 2, sy + 2, alpha << 24 | 0xFFF0C0);
             }
         }
-        Rays.Node hover = hovered;
-
-        super.render(g, mouseX, mouseY, pt);
-
-        if (rayClass.isEmpty()) {
-            g.drawCenteredString(font, "Выбери путь: его ветка откроется целиком, остальные только первые три круга.", width / 2, height - 42, 0xCCCCCC);
-        } else {
-            g.drawCenteredString(font, "Лучи: 2 за своё задание, 3 за разжигание · колесо — масштаб, перетаскивание — сдвиг", width / 2, height - 14, 0x777777);
-        }
-        if (flashAge < 30 && !flash.isEmpty()) g.drawCenteredString(font, flash, width / 2, 22, 0xFFE0A0);
-
-        if (hover != null) g.renderTooltip(font, tooltip(hover), mouseX, mouseY);
     }
 
     private List<FormattedCharSequence> tooltip(Rays.Node n) {

@@ -53,13 +53,64 @@ public final class SkyFx {
         if (!ClientConfig.SKY.get() || !Shaders.on()) return;
         RenderSystem.enableDepthTest();
         float scale = mc.options.getEffectiveRenderDistance() * 16 * 1.6F / 60;
-        burntSun(ps, mc, pt, scale);
         sky(ps, mc, time, pt, scale);
     }
 
-    /** Shader packs turn the sun into a blinding spot. A cooled crust over it brings back the burnt-out one, cracks and all. */
+    /** How much of the day there is in the sky: 1 at noon, a third at sunset, 0 at night. */
+    public static float day(Minecraft mc, float pt) {
+        return Mth.clamp(Mth.cos(mc.level.getTimeOfDay(pt) * Mth.TWO_PI) * 2.5F + 0.35F, 0, 1);
+    }
+
+    /** With a burnt-out sun there is no blue sky: by day smoke hangs over the world, dark above and like cooling embers at the horizon. */
+    private static void smoke(Matrix4f m, float time, float power) {
+        BufferBuilder b = Tesselator.getInstance().getBuilder();
+        b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        int seg = 36, rows = 10;
+        for (int r = 0; r < rows; r++) {
+            float p0 = -0.35F + r * (Mth.HALF_PI + 0.35F) / rows, p1 = -0.35F + (r + 1) * (Mth.HALF_PI + 0.35F) / rows;
+            for (int i = 0; i < seg; i++) {
+                float a0 = i * Mth.TWO_PI / seg, a1 = (i + 1) * Mth.TWO_PI / seg;
+                smokeVertex(b, m, a0, p0, time, power);
+                smokeVertex(b, m, a1, p0, time, power);
+                smokeVertex(b, m, a1, p1, time, power);
+                smokeVertex(b, m, a0, p1, time, power);
+            }
+        }
+        BufferUploader.drawWithShader(b.end());
+    }
+
+    private static void smokeVertex(BufferBuilder b, Matrix4f m, float a, float p, float time, float power) {
+        float up = Mth.clamp(p / Mth.HALF_PI, 0, 1), low = (1 - up) * (1 - up) * (1 - up);
+        float drift = 0.88F + 0.12F * Mth.sin(a * 2 + time * 0.0011F + up * 6) * Mth.sin(a * 5 - time * 0.0007F + up * 3);
+        float dark = drift * (Shaders.on() ? 0.5F : 1);
+        b.vertex(m, Mth.cos(a) * Mth.cos(p) * 60, Mth.sin(p) * 60, Mth.sin(a) * Mth.cos(p) * 60)
+                .color(Mth.lerp(low, 0.225F, SMOKE[0]) * dark, Mth.lerp(low, 0.185F, SMOKE[1]) * dark, Mth.lerp(low, 0.195F, SMOKE[2]) * dark, 0.93F * power).endVertex();
+    }
+
+    private static java.util.List<int[]> husk;
+
+    /** The pixels of the sun's own texture that are not black: x, z, red, green, blue. */
+    private static java.util.List<int[]> readHusk(Minecraft mc) {
+        java.util.List<int[]> out = new java.util.ArrayList<>();
+        try (var in = mc.getResourceManager().open(SUN); var image = com.mojang.blaze3d.platform.NativeImage.read(in)) {
+            for (int x = 0; x < Math.min(64, image.getWidth()); x++) {
+                for (int z = 0; z < Math.min(64, image.getHeight()); z++) {
+                    int c = image.getPixelRGBA(x, z), red = c & 255, green = c >> 8 & 255, blue = c >> 16 & 255;
+                    if (red > 6) out.add(new int[]{x, z, red, green, blue});
+                }
+            }
+        } catch (java.io.IOException e) {
+            com.snowikss.fadedworld.FadedWorld.LOGGER.warn("No picture of the sun", e);
+        }
+        return out;
+    }
+
+    /** Smoke at the horizon; the fog of the distance takes the same colour. */
+    public static final float[] SMOKE = {0.45F, 0.33F, 0.265F};
+
+    /** The burnt-out sun hangs in front of the smoke: a cooled crust with cracks and a faint glow of heat around it. */
     private static void burntSun(PoseStack ps, Minecraft mc, float pt, float scale) {
-        float tilt = Shaders.sunPath(), power = (1 - mc.level.getRainLevel(pt)) * (1 - dome);
+        float tilt = Shaders.on() ? Shaders.sunPath() : 0, power = (1 - mc.level.getRainLevel(pt)) * (1 - dome);
         if (Float.isNaN(tilt) || power < 0.02F) return;
         ps.pushPose();
         ps.scale(scale, scale, scale);
@@ -69,7 +120,7 @@ public final class SkyFx {
         Matrix4f m = ps.last().pose();
         begin();
         // The size of the disc in textures/environment/sun.png, at 58 blocks instead of the 100 of the game's own sky.
-        float y = 58, r = 14.2F, wide = 17.4F;
+        float y = 58, r = 10.6F, wide = 17.4F;
         BufferBuilder b = Tesselator.getInstance().getBuilder();
         b.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
         for (int i = 0; i < 32; i++) {
@@ -80,13 +131,30 @@ public final class SkyFx {
         }
         BufferUploader.drawWithShader(b.end());
         RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
-        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
-        RenderSystem.setShaderTexture(0, SUN);
-        b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-        b.vertex(m, -wide, y, -wide).uv(0, 0).color(1F, 1F, 1F, power).endVertex();
-        b.vertex(m, wide, y, -wide).uv(1, 0).color(1F, 1F, 1F, power).endVertex();
-        b.vertex(m, wide, y, wide).uv(1, 1).color(1F, 1F, 1F, power).endVertex();
-        b.vertex(m, -wide, y, wide).uv(0, 1).color(1F, 1F, 1F, power).endVertex();
+        b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        for (int i = 0; i < 32; i++) {
+            float a0 = i * Mth.TWO_PI / 32, a1 = (i + 1) * Mth.TWO_PI / 32;
+            for (int ring = 0; ring < 2; ring++) {
+                float in = ring == 0 ? r * 0.98F : r * 1.25F, out = ring == 0 ? r * 1.25F : r * 2.4F;
+                float ai = (ring == 0 ? 0.34F : 0.12F) * power, ao = ring == 0 ? 0.12F * power : 0;
+                b.vertex(m, Mth.cos(a0) * in, y, Mth.sin(a0) * in).color(0.85F, 0.36F, 0.14F, ai).endVertex();
+                b.vertex(m, Mth.cos(a1) * in, y, Mth.sin(a1) * in).color(0.85F, 0.36F, 0.14F, ai).endVertex();
+                b.vertex(m, Mth.cos(a1) * out, y, Mth.sin(a1) * out).color(0.85F, 0.36F, 0.14F, ao).endVertex();
+                b.vertex(m, Mth.cos(a0) * out, y, Mth.sin(a0) * out).color(0.85F, 0.36F, 0.14F, ao).endVertex();
+            }
+        }
+        BufferUploader.drawWithShader(b.end());
+        // Drawn pixel by pixel as plain colour: shader packs light and fog everything that has a texture.
+        if (husk == null) husk = readHusk(mc);
+        float px = wide * 2 / 64;
+        b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        for (int[] q : husk) {
+            float x = -wide + q[0] * px, z = -wide + q[1] * px;
+            b.vertex(m, x, y, z).color(q[2], q[3], q[4], (int) (255 * power)).endVertex();
+            b.vertex(m, x + px, y, z).color(q[2], q[3], q[4], (int) (255 * power)).endVertex();
+            b.vertex(m, x + px, y, z + px).color(q[2], q[3], q[4], (int) (255 * power)).endVertex();
+            b.vertex(m, x, y, z + px).color(q[2], q[3], q[4], (int) (255 * power)).endVertex();
+        }
         BufferUploader.drawWithShader(b.end());
         end();
         ps.popPose();
@@ -97,6 +165,12 @@ public final class SkyFx {
         dome += ((float) Mth.clamp((3 - edge) / 14, 0, 1) - dome) * 0.02F;
         float night = Mth.clamp((mc.level.getStarBrightness(pt) - 0.05F) * 2.2F, 0, 1) * (1 - mc.level.getRainLevel(pt));
         Matrix4f m = new Matrix4f(ps.last().pose()).scale(scale);
+        float day = day(mc, pt) * (1 - dome);
+        if (day > 0.01F) {
+            begin();
+            smoke(m, time, day);
+        }
+        burntSun(ps, mc, pt, scale);
         begin();
         if (dome > 0.01F) darkDome(m, time);
         float aurora = night * (1 - dome) * Math.min(1, ClientState.stage * 0.3F);

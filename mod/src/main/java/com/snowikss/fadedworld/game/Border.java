@@ -46,7 +46,7 @@ public final class Border {
             if (p.tickCount % 20 < 4) {
                 p.hurt(p.damageSources().magic(), 1.0F);
                 level.playSound(null, BlockPos.containing(p.position()), ModSounds.WALL_PULSE.get(), SoundSource.AMBIENT, 0.8F, 0.6F);
-                p.displayClientMessage(Component.literal("Тьма не пускает дальше.").withStyle(ChatFormatting.DARK_GRAY), true);
+                p.displayClientMessage(Component.literal("Тьма не пускает дальше. Пройти можно с Фонарём Тьмы (рецепт в Книге Хранителя, J).").withStyle(ChatFormatting.DARK_GRAY), true);
             }
         }
     }
