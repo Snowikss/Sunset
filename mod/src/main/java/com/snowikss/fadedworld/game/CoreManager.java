@@ -456,6 +456,7 @@ public final class CoreManager {
             Settlers.everySecond(server, state);
             Quiet.everySecond(server, state);
             LightFolk.everySecond(server, state);
+            Beasts.everySecond(server, state);
         }
     }
 

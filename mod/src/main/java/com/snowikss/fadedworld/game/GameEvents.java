@@ -67,6 +67,7 @@ public final class GameEvents {
         Quiet.clear();
         Shades.clear();
         LightFolk.clear();
+        Beasts.clear();
         DarkLanternArts.clear();
         FightBar.clear();
     }
