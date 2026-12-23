@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "glow=0": {
+      "model": "fadedworld:block/core_dormant"
+    },
+    "glow=1": {
+      "model": "fadedworld:block/core_lit"
+    },
+    "glow=2": {
+      "model": "fadedworld:block/core_lit"
+    },
+    "glow=3": {
+      "model": "fadedworld:block/core_lit"
+    },
+    "glow=4": {
+      "model": "fadedworld:block/core_lit"
+    }
+  }
+}

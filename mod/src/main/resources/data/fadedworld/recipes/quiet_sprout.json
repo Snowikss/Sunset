@@ -1,0 +1,20 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  " P ",
+  "PSP",
+  " P "
+ ],
+ "key": {
+  "P": {
+   "item": "fadedworld:hush_petal"
+  },
+  "S": {
+   "item": "fadedworld:dark_shard"
+  }
+ },
+ "result": {
+  "item": "fadedworld:quiet_sprout",
+  "count": 1
+ }
+}

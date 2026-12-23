@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/cube_bottom_top",
+ "textures": {
+  "top": "fadedworld:block/sick_soil_top_2",
+  "side": "fadedworld:block/sick_soil_side",
+  "bottom": "fadedworld:block/sick_soil"
+ }
+}

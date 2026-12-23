@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SS",
+    "SS"
+  ],
+  "key": {
+    "S": {
+      "item": "fadedworld:light_shard"
+    }
+  },
+  "result": {
+    "item": "fadedworld:light_block",
+    "count": 2
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "LBL",
+    "LDL",
+    "GIG"
+  ],
+  "key": {
+    "L": {
+      "item": "fadedworld:light_shard"
+    },
+    "B": {
+      "item": "fadedworld:light_block"
+    },
+    "D": {
+      "item": "fadedworld:dark_shard"
+    },
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "I": {
+      "item": "minecraft:iron_block"
+    }
+  },
+  "result": {
+    "item": "fadedworld:siege_beacon",
+    "count": 1
+  }
+}

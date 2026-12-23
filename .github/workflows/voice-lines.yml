@@ -1,0 +1,20 @@
+name: Voice lines
+
+on:
+  workflow_dispatch:
+  push:
+    paths: [ 'tools/audio/voice_lines.py', 'tools/audio/spoken.json', 'tools/audio/voices/**' ]
+
+jobs:
+  speak:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [ 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 ]
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get install -y -q ffmpeg sox >/dev/null
+      - run: pip install -q qwen-tts==0.1.1 faster-whisper torch torchaudio --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
+      - run: python3 tools/audio/voice_lines.py ${{ matrix.shard }} 10

@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "NBN",
+    "BDB",
+    "NBN"
+  ],
+  "key": {
+    "N": {
+      "item": "minecraft:iron_nugget"
+    },
+    "B": {
+      "item": "minecraft:iron_bars"
+    },
+    "D": {
+      "item": "fadedworld:dark_shard"
+    }
+  },
+  "result": {
+    "item": "fadedworld:shadow_trap",
+    "count": 1
+  }
+}

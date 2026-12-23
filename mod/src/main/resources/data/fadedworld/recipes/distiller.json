@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CGC",
+    "LFD",
+    "CCC"
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:cobblestone"
+    },
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "F": {
+      "item": "minecraft:furnace"
+    },
+    "L": {
+      "item": "fadedworld:light_shard"
+    },
+    "D": {
+      "item": "fadedworld:dark_shard"
+    }
+  },
+  "result": {
+    "item": "fadedworld:distiller",
+    "count": 1
+  }
+}

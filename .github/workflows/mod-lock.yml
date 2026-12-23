@@ -1,0 +1,15 @@
+name: Refresh mod lock
+
+# Prints a fresh modpack/lock.json to the log. Copy it into the repository to update the mods.
+on:
+  workflow_dispatch:
+  push:
+    paths: [ 'tools/resolve_mods.py' ]
+
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/resolve_mods.py

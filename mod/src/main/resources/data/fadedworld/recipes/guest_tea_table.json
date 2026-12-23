@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","pattern":["BWB","PPP"," S "],"key":{"W":{"tag":"minecraft:wool"},"P":{"tag":"minecraft:planks"},"S":{"item":"minecraft:stick"},"B":{"item":"minecraft:clay_ball"}},"result":{"item":"fadedworld:guest_tea_table","count":1}}

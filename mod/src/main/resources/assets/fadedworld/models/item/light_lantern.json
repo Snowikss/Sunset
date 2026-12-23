@@ -1,0 +1,1 @@
+{"parent":"minecraft:item/generated","textures":{"layer0":"fadedworld:item/light_lantern_full"},"overrides":[{"predicate":{"fadedworld:drained":0},"model":"fadedworld:item/light_lantern_full"},{"predicate":{"fadedworld:drained":0.5},"model":"fadedworld:item/light_lantern_low"},{"predicate":{"fadedworld:drained":1},"model":"fadedworld:item/light_lantern_out"}]}

@@ -1,0 +1,10 @@
+{
+ "variants": {
+  "half=lower": {
+   "model": "fadedworld:block/sick_tall_bottom"
+  },
+  "half=upper": {
+   "model": "fadedworld:block/sick_tall_top"
+  }
+ }
+}

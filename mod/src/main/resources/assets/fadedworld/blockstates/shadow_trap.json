@@ -1,0 +1,57 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "fadedworld:block/shadow_trap"
+      }
+    },
+    {
+      "when": {
+        "embers": "1"
+      },
+      "apply": {
+        "model": "fadedworld:block/shadow_trap_embers_1"
+      }
+    },
+    {
+      "when": {
+        "embers": "2"
+      },
+      "apply": {
+        "model": "fadedworld:block/shadow_trap_embers_2"
+      }
+    },
+    {
+      "when": {
+        "embers": "3"
+      },
+      "apply": {
+        "model": "fadedworld:block/shadow_trap_embers_3"
+      }
+    },
+    {
+      "when": {
+        "shards": "1"
+      },
+      "apply": {
+        "model": "fadedworld:block/shadow_trap_shards_1"
+      }
+    },
+    {
+      "when": {
+        "shards": "2"
+      },
+      "apply": {
+        "model": "fadedworld:block/shadow_trap_shards_2"
+      }
+    },
+    {
+      "when": {
+        "shards": "3"
+      },
+      "apply": {
+        "model": "fadedworld:block/shadow_trap_shards_3"
+      }
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "DRD",
+    "TLT",
+    "DRD"
+  ],
+  "key": {
+    "D": {
+      "item": "fadedworld:dusk_dust"
+    },
+    "R": {
+      "item": "fadedworld:lumen_resin"
+    },
+    "T": {
+      "item": "fadedworld:ash_thread"
+    },
+    "L": {
+      "item": "fadedworld:light_shard"
+    }
+  },
+  "result": {
+    "item": "fadedworld:core_lens",
+    "count": 1
+  }
+}

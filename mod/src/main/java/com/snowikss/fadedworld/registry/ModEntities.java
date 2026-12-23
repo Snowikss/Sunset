@@ -1,0 +1,112 @@
+package com.snowikss.fadedworld.registry;
+
+import com.snowikss.fadedworld.FadedWorld;
+import com.snowikss.fadedworld.entity.WeeperEntity;
+import com.snowikss.fadedworld.entity.WhispererEntity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+@Mod.EventBusSubscriber(modid = FadedWorld.MODID, bus = Mod.EventBusSubscriber.Bus.MOD)
+public final class ModEntities {
+    public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, FadedWorld.MODID);
+
+    public static final RegistryObject<EntityType<WhispererEntity>> WHISPERER = ENTITIES.register("whisperer",
+            () -> EntityType.Builder.of(WhispererEntity::new, MobCategory.MONSTER)
+                    .sized(0.6F, 2.8F)
+                    .clientTrackingRange(10)
+                    .build("whisperer"));
+
+    public static final RegistryObject<EntityType<WeeperEntity>> WEEPER = ENTITIES.register("weeper",
+            () -> EntityType.Builder.of(WeeperEntity::new, MobCategory.MONSTER)
+                    .sized(0.7F, 3.0F)
+                    .clientTrackingRange(10)
+                    .build("weeper"));
+
+    public static final RegistryObject<EntityType<com.snowikss.fadedworld.entity.GluttonEntity>> GLUTTON = ENTITIES.register("glutton",
+            () -> EntityType.Builder.of(com.snowikss.fadedworld.entity.GluttonEntity::new, MobCategory.MONSTER)
+                    .sized(1.5F, 2.8F)
+                    .clientTrackingRange(10)
+                    .build("glutton"));
+
+    public static final RegistryObject<EntityType<com.snowikss.fadedworld.entity.FoldedEntity>> FOLDED = ENTITIES.register("folded",
+            () -> EntityType.Builder.of(com.snowikss.fadedworld.entity.FoldedEntity::new, MobCategory.MONSTER)
+                    .sized(0.9F, 1.1F)
+                    .clientTrackingRange(10)
+                    .build("folded"));
+
+    public static final RegistryObject<EntityType<com.snowikss.fadedworld.entity.EmberWisp>> EMBER_WISP = ENTITIES.register("ember_wisp",
+            () -> EntityType.Builder.of(com.snowikss.fadedworld.entity.EmberWisp::new, MobCategory.MISC)
+                    .sized(0.3F, 0.3F)
+                    .clientTrackingRange(8)
+                    .updateInterval(1)
+                    .build("ember_wisp"));
+
+    public static final RegistryObject<EntityType<com.snowikss.fadedworld.entity.EmberBolt>> EMBER_BOLT = ENTITIES.register("ember_bolt",
+            () -> EntityType.Builder.<com.snowikss.fadedworld.entity.EmberBolt>of(com.snowikss.fadedworld.entity.EmberBolt::new, MobCategory.MISC)
+                    .sized(0.2F, 0.2F)
+                    .clientTrackingRange(4)
+                    .updateInterval(1)
+                    .fireImmune()
+                    .build("ember_bolt"));
+
+    public static final RegistryObject<EntityType<com.snowikss.fadedworld.entity.ShadowEcho>> SHADOW_ECHO = ENTITIES.register("shadow_echo",
+            () -> EntityType.Builder.of(com.snowikss.fadedworld.entity.ShadowEcho::new, MobCategory.MISC)
+                    .sized(0.6F, 1.8F)
+                    .clientTrackingRange(8)
+                    .updateInterval(1)
+                    .build("shadow_echo"));
+
+    public static final RegistryObject<EntityType<com.snowikss.fadedworld.entity.Warmling>> WARMLING = ENTITIES.register("warmling",
+            () -> EntityType.Builder.of(com.snowikss.fadedworld.entity.Warmling::new, MobCategory.MISC)
+                    .sized(0.5F, 0.95F)
+                    .clientTrackingRange(6)
+                    .build("warmling"));
+
+    public static final RegistryObject<EntityType<com.snowikss.fadedworld.entity.AshBird>> ASH_BIRD = ENTITIES.register("ash_bird",
+            () -> EntityType.Builder.of(com.snowikss.fadedworld.entity.AshBird::new, MobCategory.MISC)
+                    .sized(0.25F, 0.3F)
+                    .clientTrackingRange(5)
+                    .updateInterval(1)
+                    .build("ash_bird"));
+
+    public static final RegistryObject<EntityType<com.snowikss.fadedworld.entity.Stillkin>> STILLKIN = ENTITIES.register("stillkin",
+            () -> EntityType.Builder.of(com.snowikss.fadedworld.entity.Stillkin::new, MobCategory.MISC)
+                    .sized(0.6F, 2.1F)
+                    .clientTrackingRange(6)
+                    .build("stillkin"));
+
+    public static final RegistryObject<EntityType<com.snowikss.fadedworld.entity.GuideEntity>> GUIDE = ENTITIES.register("guide",
+            () -> EntityType.Builder.of(com.snowikss.fadedworld.entity.GuideEntity::new, MobCategory.MISC)
+                    .sized(1.1F, 2.7F)
+                    .clientTrackingRange(10)
+                    .build("guide"));
+
+    public static final RegistryObject<EntityType<com.snowikss.fadedworld.entity.CandlerEntity>> CANDLER = ENTITIES.register("candler",
+            () -> EntityType.Builder.of(com.snowikss.fadedworld.entity.CandlerEntity::new, MobCategory.MISC)
+                    .sized(0.9F, 1.9F)
+                    .clientTrackingRange(10)
+                    .build("candler"));
+
+    @SubscribeEvent
+    public static void attributes(EntityAttributeCreationEvent event) {
+        event.put(WHISPERER.get(), WhispererEntity.createAttributes().build());
+        event.put(WEEPER.get(), WeeperEntity.createAttributes().build());
+        event.put(GLUTTON.get(), com.snowikss.fadedworld.entity.GluttonEntity.createAttributes().build());
+        event.put(FOLDED.get(), com.snowikss.fadedworld.entity.FoldedEntity.createAttributes().build());
+        event.put(GUIDE.get(), com.snowikss.fadedworld.entity.GuideEntity.createAttributes().build());
+        event.put(CANDLER.get(), com.snowikss.fadedworld.entity.CandlerEntity.createAttributes().build());
+        event.put(WARMLING.get(), com.snowikss.fadedworld.entity.Warmling.createAttributes().build());
+        event.put(STILLKIN.get(), com.snowikss.fadedworld.entity.Stillkin.createAttributes().build());
+        event.put(ASH_BIRD.get(), com.snowikss.fadedworld.entity.AshBird.createAttributes().build());
+        event.put(EMBER_WISP.get(), com.snowikss.fadedworld.entity.EmberWisp.createAttributes().build());
+        event.put(SHADOW_ECHO.get(), com.snowikss.fadedworld.entity.ShadowEcho.createAttributes().build());
+    }
+
+    private ModEntities() {}
+}

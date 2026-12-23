@@ -1,0 +1,26 @@
+{
+  "replace": false,
+  "values": [
+    "fadedworld:shaded_stone",
+    "fadedworld:dark_ore",
+    "fadedworld:light_ore",
+    "fadedworld:light_block",
+    "fadedworld:light_beacon",
+    "fadedworld:shadow_trap",
+    "fadedworld:distiller",
+    "fadedworld:hearth",
+    "fadedworld:ember_forge",
+    "fadedworld:watchtower",
+    "fadedworld:cleansing_workshop",
+    "fadedworld:greenhouse",
+    "fadedworld:observatory",
+    "fadedworld:root_heart",
+    "fadedworld:light_warden",
+    "fadedworld:light_drill",
+    "fadedworld:shadow_mill",
+    "fadedworld:dusk_crucible",
+    "fadedworld:star_collector",
+    "fadedworld:echo_resonator",
+    "fadedworld:sick_stone"
+  ]
+}

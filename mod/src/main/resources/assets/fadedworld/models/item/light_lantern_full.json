@@ -1,0 +1,1 @@
+{"parent":"minecraft:item/handheld","gui_light":"front","loader":"forge:separate_transforms","base":{"parent":"fadedworld:block/light_lantern_full"},"perspectives":{"gui":{"parent":"minecraft:item/generated","textures":{"layer0":"fadedworld:item/light_lantern_full"}}}}
