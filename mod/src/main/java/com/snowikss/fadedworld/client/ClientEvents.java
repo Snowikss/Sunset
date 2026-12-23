@@ -213,7 +213,7 @@ public final class ClientEvents {
             com.snowikss.fadedworld.client.fx.PartnerThread.tick(mc);
             double dxs = mc.player.getX() - ClientState.core.getX() - 0.5, dzs = mc.player.getZ() - ClientState.core.getZ() - 0.5;
             double toSafe = Math.sqrt(dxs * dxs + dzs * dzs) - ClientState.safe;
-            if (Math.abs(toSafe) < 8 && mc.level.random.nextInt(2) == 0) {
+            if (Math.abs(toSafe) < 8 && mc.level.dimension() == net.minecraft.world.level.Level.OVERWORLD && mc.level.random.nextInt(2) == 0) {
                 // Warm glow on the border of the safe zone.
                 var r = mc.level.random;
                 double a = Math.atan2(dzs, dxs) + (r.nextDouble() - 0.5) * 0.9;

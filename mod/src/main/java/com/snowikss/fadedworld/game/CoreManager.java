@@ -445,6 +445,9 @@ public final class CoreManager {
             Shades.everySecond(server, state);
             DarknessGrowth.everySecond(server, state);
             NightEvents.everySecond(server, state);
+            Happenings.everySecond(server, state);
+            Tale.everySecond(server, state);
+            Memory.everySecond(server, state);
             Citadels.everySecond(server, state);
             FalseLights.everySecond(server, state);
             Machines.everySecond(server, state);
@@ -848,9 +851,9 @@ public final class CoreManager {
             case QUESTIONS, FIRST_EVENING, FIRST_NIGHT -> sendQuestions(p);
             case GATHERING -> gatheringUse(p, state, r, stack);
             case IGNITING -> {
-                if (LightItems.tryRecharge(p, stack)) return;
+                if (LightItems.tryRecharge(p, stack) || stoke(p, state, stack)) return;
                 int left = (state.ignitionTotalTicks - state.ignitionTicks) / 20;
-                p.displayClientMessage(Component.literal("Ядро разгорается. Осталось " + time(left)).withStyle(ChatFormatting.GOLD), true);
+                p.displayClientMessage(Component.literal("Ядро разгорается. Осталось " + time(left) + ". Уголь, тлеющие угольки и осколки Света ускорят его").withStyle(ChatFormatting.GOLD), true);
             }
             case CHAPTER_DONE -> {
                 if (LightItems.tryRecharge(p, stack)) return;
@@ -1078,8 +1081,11 @@ public final class CoreManager {
         double k = scale.isEmpty() ? 1.0 : scale.get(Math.min(players, scale.size()) - 1);
         state.ignitionTotalTicks = Math.max(20, (int) Math.round(m * 60 * 20 * k));
         state.ignitionTrimmed = 0;
+        state.ignitionFed = 0;
+        hurried = hurriedShown = 0;
         chargeTicks = -1;
         waveTimer = 0;
+        Memory.onIgnitionStart();
         state.setDirty();
         ServerLevel level = server.overworld();
         level.playSound(null, state.corePos, ModSounds.CORE_IGNITE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
@@ -1101,7 +1107,8 @@ public final class CoreManager {
             }
             return;
         }
-        boolean slowed = darkMobsInside(level, state);
+        // Shadows that nobody is there to see do not hold the Core back.
+        boolean slowed = !level.players().isEmpty() && darkMobsInside(level, state);
         if (!slowed || (slowToggle++ & 1) == 0) state.ignitionTicks++;
         if (state.ignitionTicks % 10 == 0) {
             BlockPos c = state.corePos;
@@ -1180,6 +1187,54 @@ public final class CoreManager {
         return Math.max(200, (int) (Config.WAVE_INTERVAL_SECONDS.get() * 20 * k));
     }
 
+    /** Seconds cut lately and for how long the timer still shows them. */
+    private static int hurried, hurriedShown;
+
+    /** Shortens the running ignition; the timer on the screen shows by how much. @return ticks really cut */
+    static int hurry(WorldState state, int ticks) {
+        if (state.phase != Phase.IGNITING || charging(state)) return 0;
+        int cut = Math.min(ticks, state.ignitionTotalTicks - state.ignitionTicks - 1);
+        if (cut <= 0) return 0;
+        state.ignitionTicks += cut;
+        state.setDirty();
+        hurried = (hurriedShown > 0 ? hurried : 0) + cut / 20;
+        hurriedShown = 6;
+        return cut;
+    }
+
+    /** Seconds one piece of fuel saves; 0 = not fuel. */
+    private static int fuel(ItemStack s) {
+        if (s.is(net.minecraft.world.item.Items.COAL) || s.is(net.minecraft.world.item.Items.CHARCOAL)) return 2;
+        if (s.is(net.minecraft.world.item.Items.COAL_BLOCK)) return 18;
+        if (s.is(ModItems.SMOLDERING_EMBER.get())) return 12;
+        if (s.is(ModItems.LIGHT_SHARD.get())) return 25;
+        return 0;
+    }
+
+    /** The Core eats what burns while it is being rekindled: a handful at a time, up to a share of the whole time. @return true if it was fuel */
+    private static boolean stoke(ServerPlayer p, WorldState state, ItemStack in) {
+        int each = fuel(in) * 20;
+        if (each <= 0 || charging(state)) return false;
+        int room = (int) (state.ignitionTotalTicks * Config.IGNITION_FUEL_CAP.get()) - state.ignitionFed;
+        if (room < 20) {
+            p.displayClientMessage(Component.literal("Ядро сыто. Быстрее от топлива оно уже не разгорится.").withStyle(ChatFormatting.GRAY), true);
+            return true;
+        }
+        int n = Math.min(in.getCount(), Math.max(1, 200 / each));
+        n = Math.min(n, (room + each - 1) / each);
+        int cut = hurry(state, Math.min(room, n * each));
+        if (cut <= 0) return true;
+        state.ignitionFed += cut;
+        if (!p.isCreative()) in.shrink(n);
+        BlockPos c = state.corePos;
+        ServerLevel level = p.serverLevel();
+        level.playSound(null, c, ModSounds.CORE_FEED.get(), SoundSource.BLOCKS, 1.0F, 0.9F);
+        level.sendParticles(ParticleTypes.FLAME, c.getX() + 0.5, c.getY() + 1.6, c.getZ() + 0.5, 24, 0.5, 0.5, 0.5, 0.06);
+        int cap = (int) (state.ignitionTotalTicks * Config.IGNITION_FUEL_CAP.get());
+        p.displayClientMessage(Component.literal("Ядро разгорается быстрее: −" + Math.max(1, cut / 20) + " с. Сытость " + Math.min(100, 100 * state.ignitionFed / Math.max(1, cap)) + "%").withStyle(ChatFormatting.GOLD), true);
+        return true;
+    }
+
     /** A shadow killed near the Core during an ignition cuts a few seconds, up to a share of the whole time. */
     public static void onShadowKilled(ServerPlayer killer, DarkMonster m) {
         WorldState state = WorldState.get(killer.server);
@@ -1192,8 +1247,7 @@ public final class CoreManager {
         cut = Math.min(cut, state.ignitionTotalTicks - state.ignitionTicks - 1);
         if (cut <= 0) return;
         state.ignitionTrimmed += cut;
-        state.ignitionTicks += cut;
-        state.setDirty();
+        hurry(state, cut);
         killer.displayClientMessage(Component.literal("Ядро вспыхнуло ярче: −" + (cut / 20) + " с").withStyle(ChatFormatting.GOLD), true);
     }
 
@@ -1245,6 +1299,7 @@ public final class CoreManager {
         state.phaseTicks = 0;
         readyAnnounced = false;
         state.setDirty();
+        Memory.onIgnitionDone(server, state);
 
         sayAll(server, "ignite.done", Map.of());
         if (Config.DISCORD_IGNITION.get()) Discord.send("☀️ Разжигание завершено: свет дошёл до " + (int) state.targetRadius + " блоков от Ядра.");
@@ -1357,13 +1412,14 @@ public final class CoreManager {
             case IGNITING -> {
                 bossBar.setVisible(true);
                 bossBar.setColor(BossEvent.BossBarColor.RED);
-                boolean slowed = darkMobsInside(server.overworld(), state);
+                boolean slowed = !server.overworld().players().isEmpty() && darkMobsInside(server.overworld(), state);
                 if (charging(state)) {
                     bossBar.setName(Component.literal("Ядро набирает силу…"));
                     bossBar.setProgress(1F);
                     break;
                 }
                 bossBar.setName(Component.literal("Разжигание · " + time((state.ignitionTotalTicks - state.ignitionTicks) / 20)
+                        + (hurriedShown > 0 && hurriedShown-- > 0 ? " · −" + time(hurried) : "")
                         + (slowed ? " · Тьма внутри круга!" : "")));
                 bossBar.setProgress((float) Mth.clamp(state.ignitionTicks / (double) state.ignitionTotalTicks, 0, 1));
             }
