@@ -56,6 +56,10 @@ public final class Config {
     public static final ForgeConfigSpec.IntValue TENSION_THRESHOLD;
     public static final ForgeConfigSpec.IntValue FEAR_COOLDOWN_SECONDS;
     public static final ForgeConfigSpec.IntValue WAVE_INTERVAL_SECONDS;
+    public static final ForgeConfigSpec.BooleanValue WALL_SHADOWS;
+    public static final ForgeConfigSpec.IntValue WALL_SHADOWS_CAP;
+    public static final ForgeConfigSpec.IntValue WALL_SHADOWS_NIGHT;
+    public static final ForgeConfigSpec.IntValue WALL_SHADOWS_DAY;
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
@@ -197,6 +201,13 @@ public final class Config {
                 .defineInRange("cooldownSeconds", 420, 0, 100000);
         WAVE_INTERVAL_SECONDS = b.comment("During an ignition, a shadow wave comes this often (while someone is online).")
                 .defineInRange("waveIntervalSeconds", 120, 10, 100000);
+        WALL_SHADOWS = b.comment("Shadows step out of the Wall by themselves, without an event. They keep out of the safe zone.").define("wallShadows", true);
+        WALL_SHADOWS_CAP = b.comment("None come while this many shadows of any kind are already near the player.")
+                .defineInRange("wallShadowsCap", 2, 1, 16);
+        WALL_SHADOWS_NIGHT = b.comment("Average seconds between them at night. Alone it takes half as long again.")
+                .defineInRange("wallShadowsNightSeconds", 120, 10, 100000);
+        WALL_SHADOWS_DAY = b.comment("The same by day (then only those that watch and never attack).")
+                .defineInRange("wallShadowsDaySeconds", 480, 10, 100000);
         b.pop();
 
         b.push("life");

@@ -70,6 +70,7 @@ public final class ScreenFx {
                 addShake(0.4F + near(dist, 64));
             }
             case HUSH -> Soundscape.hush((int) (p.strength() * 20));
+            case WALL_STIR -> WallStir.add(p.pos(), p.strength());
             case RUMBLE -> addShake(p.strength() * near(dist, 32));
         }
     }

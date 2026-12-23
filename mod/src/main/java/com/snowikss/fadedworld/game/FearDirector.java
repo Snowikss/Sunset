@@ -88,13 +88,18 @@ public final class FearDirector {
         ServerLevel level = server.overworld();
         level.playSound(null, p.blockPosition(), ModSounds.WHISPER.get(), SoundSource.HOSTILE, 0.5F, 0.5F + RANDOM.nextFloat() * 0.3F);
         if (night && RANDOM.nextDouble() < 0.4) {
-            spawnNear(level, state, p, ModEntities.WEEPER.get(), 6, 1.2);
+            wary(spawnNear(level, state, p, ModEntities.WEEPER.get(), 6, 1.2));
         } else {
-            spawnNear(level, state, p, ModEntities.WHISPERER.get(), 3, 0.6);
+            wary(spawnNear(level, state, p, ModEntities.WHISPERER.get(), 3, 0.6));
         }
         if (RANDOM.nextDouble() < 0.35) {
             Voices.say(server, Lines.INSTANCE.pick("whisper.edge"), List.of(p), Map.of("name", p.getGameProfile().getName()));
         }
+    }
+
+    /** An ordinary meeting stays out of the safe zone. */
+    private static void wary(DarkMonster m) {
+        if (m != null) m.setWary(true);
     }
 
     public static void ignitionWave(MinecraftServer server, WorldState state) {
@@ -109,13 +114,13 @@ public final class FearDirector {
         if (RANDOM.nextDouble() < 0.5) CoreManager.sayAll(server, "ignite.wave", Map.of());
     }
 
-    /** Spawns a mob just beyond the wall, roughly on the side of the player (angle spread in radians). */
+    /** Spawns a mob behind the Wall, roughly on the side of the player (angle spread in radians); it steps out of the Wall. */
     public static <T extends DarkMonster> T spawnNear(ServerLevel level, WorldState state, ServerPlayer p, EntityType<T> type, int beyond, double spread) {
         double cx = state.corePos.getX() + 0.5, cz = state.corePos.getZ() + 0.5;
         double base = Math.atan2(p.getZ() - cz, p.getX() - cx);
         for (int attempt = 0; attempt < 8; attempt++) {
             double a = base + (RANDOM.nextDouble() * 2 - 1) * spread;
-            double dist = state.radius + beyond + RANDOM.nextDouble() * 3;
+            double dist = state.radius + Math.max(Shades.BEHIND, beyond) + RANDOM.nextDouble() * 2;
             int x = (int) Math.floor(cx + Math.cos(a) * dist);
             int z = (int) Math.floor(cz + Math.sin(a) * dist);
             if (!level.hasChunkAt(new BlockPos(x, 64, z))) continue;
@@ -128,6 +133,7 @@ public final class FearDirector {
             mob.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.EVENT, null, null);
             mob.applyDarknessStage(DarknessGrowth.stage(state));
             level.addFreshEntity(mob);
+            Shades.fromWall(level, state, mob);
             return mob;
         }
         return null;

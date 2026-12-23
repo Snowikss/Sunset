@@ -313,6 +313,7 @@ public final class CoreManager {
             if (Config.DARKNESS_LEARNS.get()) DarknessMind.everySecond(server, state);
             if (Config.AMBUSHES.get()) Ambushes.everySecond(server, state);
             FearDirector.everySecond(server, state);
+            Shades.everySecond(server, state);
             DarknessGrowth.everySecond(server, state);
             NightEvents.everySecond(server, state);
             Citadels.everySecond(server, state);

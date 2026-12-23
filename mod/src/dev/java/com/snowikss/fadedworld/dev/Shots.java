@@ -393,6 +393,14 @@ public final class Shots {
             p.connection.teleport(c.getX() + 2.5, c.getY() + 5, c.getZ() + 18.0, 176, 8);
             Minecraft.getInstance().execute(() -> ScreenFx.onFx(new FxPacket(FxPacket.Kind.LIGHT_WAVE, c, 40)));
         }));
+        SHOTS.add(new Shot("wall_out", 60, (l, p, c) -> {
+            l.setDayTime(13200);
+            for (BlockPos q : BlockPos.betweenClosed(c.offset(-14, -1, 10), c.offset(14, -1, 34))) l.setBlock(q, net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState(), 2);
+            mob(l, p, c, ModEntities.WEEPER.get()).moveTo(c.getX() + 0.5, c.getY(), c.getZ() + 20.0, 180, 0);
+            p.connection.teleport(c.getX() - 2.5, c.getY() + 0.3, c.getZ() + 10.5, -16, -4);
+            hold = () -> world(c, 19, false);
+            Minecraft.getInstance().execute(() -> ScreenFx.onFx(new FxPacket(FxPacket.Kind.WALL_STIR, c.offset(0, 0, 19), 8)));
+        }));
         SHOTS.add(new Shot("fx_aurora", 140, (l, p, c) -> {
             p.connection.teleport(c.getX() + 0.5, c.getY() + 0.5, c.getZ() + 9.0, 225, -26);
             hold = () -> world(c, 90, false);

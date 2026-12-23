@@ -514,9 +514,14 @@ public final class NightEvents {
     }
 
     static <T extends DarkMonster> T spawnAt(ServerLevel level, WorldState state, EntityType<T> type, double angle, double dist) {
+        // At the Wall means behind it: they come out of it, not out of the air in front.
+        boolean wall = dist > state.radius && dist < state.radius + 14;
+        if (wall) dist = Math.max(dist, state.radius + Shades.BEHIND);
         int x = (int) Math.floor(state.corePos.getX() + 0.5 + Math.cos(angle) * dist);
         int z = (int) Math.floor(state.corePos.getZ() + 0.5 + Math.sin(angle) * dist);
-        return spawnAtPos(level, state, type, x, z);
+        T m = spawnAtPos(level, state, type, x, z);
+        if (m != null && wall) Shades.fromWall(level, state, m);
+        return m;
     }
 
     static <T extends DarkMonster> T spawnAtPos(ServerLevel level, WorldState state, EntityType<T> type, int x, int z) {
