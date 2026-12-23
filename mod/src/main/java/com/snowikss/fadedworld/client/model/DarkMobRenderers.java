@@ -165,7 +165,14 @@ public final class DarkMobRenderers {
             boolean pale = e.isPale();
             ps.pushPose();
             ps.translate(0, 0.15, 0);
-            GlowTypes.Painter painter = new GlowTypes.Painter(ps, buffers, LightTexture.FULL_BRIGHT, pale ? Wisp::pale : c -> c);
+            float cold = e.chillOld + (e.chill - e.chillOld) * partial, hot = e.angerOld + (e.anger - e.angerOld) * partial;
+            // Near a lair the fire loses its warmth; a light that is cold already turns violet. In a fight it reddens.
+            java.util.function.IntUnaryOperator tint = c -> {
+                int base = pale ? pale(c) : c;
+                if (cold > 0.02F) base = CoreShape.mix(base, pale ? violet(c) : pale(c), cold * 0.85F);
+                return hot > 0.02F ? CoreShape.mix(base, red(c), hot * 0.55F) : base;
+            };
+            GlowTypes.Painter painter = new GlowTypes.Painter(ps, buffers, LightTexture.FULL_BRIGHT, tint);
             float own = time + e.getId() * 37 % 1000;
             float[] sway = vec(e.swayOld.lerp(e.sway, partial));
             WispShape.draw(painter, grown, e.learned(), pale, e.wear(), own, vec(face), sway, vec(cam));
@@ -189,6 +196,14 @@ public final class DarkMobRenderers {
 
         private static float[] vec(Vec3 v) {
             return new float[]{(float) v.x, (float) v.y, (float) v.z};
+        }
+
+        private static int violet(int c) {
+            return (c >> 16 & 255) * 3 / 4 << 16 | (c >> 8 & 255) / 3 << 8 | c >> 16 & 255;
+        }
+
+        private static int red(int c) {
+            return (c >> 16 & 255) << 16 | (c >> 8 & 255) * 2 / 5 << 8 | (c & 255) / 3;
         }
 
         /** The same fire, but cold and white. */

@@ -62,6 +62,12 @@ public final class Companions {
     private static final Map<UUID, Integer> EXPLORE_TICKS = new HashMap<>();
     private static int seconds;
 
+    /** The light of this player, or null when it is not around. */
+    static EmberWisp wispOf(ServerPlayer p) {
+        EmberWisp w = WISPS.get(p.getUUID());
+        return w == null || w.isRemoved() ? null : w;
+    }
+
     public static void clear() {
         WISPS.clear();
         SENT.clear();
@@ -175,6 +181,7 @@ public final class Companions {
         if (w.abilityCooldown > 0) w.abilityCooldown--;
         int t = w.tickCount;
         Vec3 target;
+        boolean errand = true;
         if (!w.job.isEmpty()) {
             target = work(p, r, w, level);
         } else if (w.fetchTicks > 0) {
@@ -194,22 +201,20 @@ public final class Companions {
             w.pointTicks--;
             target = Vec3.atCenterOf(w.pointAt).add(0, 0.6 + Math.sin(t * 0.3) * 0.15, 0);
             if (t % 4 == 0) level.sendParticles(ModParticles.LIGHT_MOTE.get(), w.getX(), w.getY(), w.getZ(), 1, 0.05, 0.05, 0.05, 0.0);
-        } else if (w.lookTicks > 0 && lookedAt(p, w)) {
-            // It notices being looked at: stops circling and hangs in front of its Keeper, flickering.
-            target = w.position();
-            if (t % 6 == 0) level.sendParticles(ParticleTypes.SMALL_FLAME, w.getX(), w.getY() + 0.2, w.getZ(), 1, 0.05, 0.05, 0.05, 0.0);
         } else {
-            boolean crouch = p.isShiftKeyDown();
-            double speed = w.loopTicks > 0 ? 0.22 : 0.05;
-            double rad = w.loopTicks > 0 ? 0.7 : 1.1;
-            double a = t * speed;
-            double y = p.getEyeY() + (crouch ? -0.9 : 0.25) + Math.sin(t * 0.11) * 0.15;
-            target = new Vec3(p.getX() + Math.cos(a) * rad, y, p.getZ() + Math.sin(a) * rad);
-            if (w.loopTicks > 0) w.loopTicks--;
+            errand = false;
+            // Null: it notices being looked at, stops and hangs before its Keeper, flickering.
+            Vec3 wish = WispMoods.wish(w, p, level, w.lookTicks > 0 && lookedAt(p, w));
+            target = wish != null ? wish : w.position();
+            if (wish == null && t % 6 == 0) level.sendParticles(ParticleTypes.SMALL_FLAME, w.getX(), w.getY() + 0.2, w.getZ(), 1, 0.05, 0.05, 0.05, 0.0);
         }
-        w.glideTo(target, 0.25);
+        if (errand) {
+            w.setMood(EmberWisp.CALM);
+            w.lookAt(w.pointTicks > 0 && w.pointAt != null ? Vec3.atCenterOf(w.pointAt) : null);
+        }
+        w.glideTo(target, errand ? 0.25 : WispMoods.pace(w, target));
         // It notices being looked at.
-        if (lookedAt(p, w)) {
+        if (w.mood() == EmberWisp.CALM && lookedAt(p, w)) {
             w.lookTicks++;
             if (w.lookTicks % 20 == 0) w.chirp(1.2F + w.lookTicks / 60F);
             if (w.lookTicks >= 60 && w.lookCooldown == 0) {
@@ -388,7 +393,7 @@ public final class Companions {
         WorldState state = WorldState.get(p.server);
         boolean quick = Rays.has(r, "b5");
         int ore = WispTree.rank(r, "ore");
-        if (ore > 0 && w.fetchTicks == 0 && w.job.isEmpty() && w.abilityCooldown == 0 && w.pointTicks == 0) {
+        if (ore > 0 && w.mind.scent <= 0.35F && w.mood() != EmberWisp.FIGHT && w.fetchTicks == 0 && w.job.isEmpty() && w.abilityCooldown == 0 && w.pointTicks == 0) {
             BlockPos at = findOre(p, WispTree.oreRadius(ore), Rays.has(r, "bl2"));
             if (at != null) {
                 // Staying by the same ore teaches it nothing new.
@@ -476,7 +481,7 @@ public final class Companions {
     /** Now and then, in a quiet moment, the light goes off for a gift. Not while its Keeper just stands there: it is no farm. */
     private static void maybeFetch(ServerPlayer p, PlayerRecord r, EmberWisp w) {
         int fetch = WispTree.rank(r, "fetch");
-        if (fetch == 0 || w.fetchTicks > 0 || !w.job.isEmpty() || w.pointTicks > 0) return;
+        if (fetch == 0 || w.fetchTicks > 0 || !w.job.isEmpty() || w.pointTicks > 0 || w.mind.scent > 0 || w.mood() != EmberWisp.CALM) return;
         // The first trip comes a minute after it has learned to, or after its Keeper came in.
         RESTS.putIfAbsent(p.getUUID() + "fetch", seconds - WispTree.fetchMinutes(fetch) * 60 + 60);
         if (!ready(p, "fetch", WispTree.fetchMinutes(fetch) * 60)) return;
@@ -867,7 +872,9 @@ public final class Companions {
     }
 
     public static void onBreak(ServerPlayer p, BlockState s, BlockPos at) {
-        if (!s.is(Tags.Blocks.ORES) && !s.is(ModBlocks.DARK_ORE.get()) && !s.is(ModBlocks.LIGHT_ORE.get())) return;
+        boolean ore = s.is(Tags.Blocks.ORES) || s.is(ModBlocks.DARK_ORE.get()) || s.is(ModBlocks.LIGHT_ORE.get());
+        WispMoods.broke(p, at, ore);
+        if (!ore) return;
         PlayerRecord r = rec(p);
         ItemStack tool = p.getMainHandItem();
         r.wispMine++;
