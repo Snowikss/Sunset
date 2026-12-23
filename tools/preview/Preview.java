@@ -637,6 +637,12 @@ public class Preview {
                 case "lantern_hand" -> row(handShot("light_lantern_full", 854, 480), handShot("dark_lantern_full", 854, 480));
                 case "lantern_carry" -> row(carryShot("light_lantern_full", 25, 420, 560), carryShot("light_lantern_full", 90, 420, 560), carryShot("dark_lantern_full", 25, 420, 560), carryShot("dark_lantern_full", -60, 420, 560));
                 case "building" -> row(buildShot(System.getProperty("model"), 28), buildShot(System.getProperty("model"), 62));
+                case "buildings" -> {
+                    BufferedImage[] r = new BufferedImage[9];
+                    String[] n = {"distiller", "hearth", "ember_forge", "cleansing_workshop", "greenhouse", "observatory", "watchtower", "shadow_trap", "light_warden"};
+                    for (int k = 0; k < 9; k++) r[k] = buildShot(n[k], 28);
+                    yield row(r);
+                }
                 case "beacons" -> row(standShot("light_beacon_1", 30, 420, 500), standShot("light_beacon_2", 30, 420, 500), standShot("light_beacon_3", 30, 420, 500));
                 case "drill" -> machineShot(MachineModel.Kind.LIGHT, 900, 1000);
                 case "wisp" -> {
