@@ -28,6 +28,8 @@ public class WorldState extends SavedData {
     public boolean coreMoved;
     /** The Core spot whose light circle was last checked for trees, water and animals. */
     public BlockPos groveFor;
+    public int herdPending;        // animals still to come into the newly lit ground
+    public long herdEmptySince;    // game time since the circle has had no animals (0 = it has some)
     public Phase phase = Phase.DORMANT;
     public int stage;               // number of finished ignitions
     public double radius;           // current light radius (animated)
@@ -94,6 +96,8 @@ public class WorldState extends SavedData {
         if (anchor != null) t.put("anchor", NbtUtils.writeBlockPos(anchor));
         t.putBoolean("coreMoved", coreMoved);
         if (groveFor != null) t.put("groveFor", NbtUtils.writeBlockPos(groveFor));
+        t.putInt("herdPending", herdPending);
+        t.putLong("herdEmptySince", herdEmptySince);
         t.putString("phase", phase.name());
         t.putInt("stage", stage);
         t.putDouble("radius", radius);
@@ -146,6 +150,8 @@ public class WorldState extends SavedData {
         if (t.contains("anchor")) s.anchor = NbtUtils.readBlockPos(t.getCompound("anchor"));
         s.coreMoved = t.getBoolean("coreMoved");
         if (t.contains("groveFor")) s.groveFor = NbtUtils.readBlockPos(t.getCompound("groveFor"));
+        s.herdPending = t.getInt("herdPending");
+        s.herdEmptySince = t.getLong("herdEmptySince");
         try {
             s.phase = Phase.valueOf(t.getString("phase"));
         } catch (IllegalArgumentException e) {

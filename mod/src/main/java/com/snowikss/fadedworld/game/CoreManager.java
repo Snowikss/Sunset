@@ -282,6 +282,7 @@ public final class CoreManager {
         }
 
         if (tickCounter % 4 == 0) Border.enforce(server, state);
+        else Border.guard(server, state);
         if (tickCounter % 20 == 0) everySecond(server, state, level);
     }
 
@@ -1049,6 +1050,7 @@ public final class CoreManager {
         }
         level.playSound(null, c, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 2.0F, 0.6F);
         DarknessGrowth.onIgnition(state);
+        StarterGrove.onIgnition(state);
         boolean last = state.stage >= radii.size() - 1;
         state.phase = last ? Phase.CHAPTER_DONE : Phase.GATHERING;
         state.phaseTicks = 0;

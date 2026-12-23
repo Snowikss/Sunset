@@ -17,6 +17,10 @@ import net.minecraft.world.phys.Vec3;
 /** The Wall of Darkness: players cannot leave the Core's light, unless a burning Darkness lantern lets them through for a while. */
 public final class Border {
 
+    /** Past this many blocks beyond the Wall the player is put back inside at once. */
+    private static final double HARD = 1.5;
+
+    /** Every 4 ticks: the Wall pushes, hurts and burns the lantern. */
     public static void enforce(MinecraftServer server, WorldState state) {
         if (state.corePos == null) return;
         ServerLevel level = server.overworld();
@@ -27,20 +31,25 @@ public final class Border {
             double dx = p.getX() - cx, dz = p.getZ() - cz;
             double d = Math.sqrt(dx * dx + dz * dz);
             if (d < r - 0.6) continue;
-            if (NightEvents.allowsPassage(state, p.position()) || Citadels.inOutpost(state, p.position())) continue;
+            if (honestPass(state, p)) continue;
             if (LightItems.darkLanternPass(p, d > r)) {
                 continue;
             }
             double nx = -dx / Math.max(d, 0.001), nz = -dz / Math.max(d, 0.001);
-            if (d > r + 3) {
-                double tr = Math.max(1, r - 2);
-                double tx = cx + (-nx) * tr, tz = cz + (-nz) * tr;
-                int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(tx), (int) Math.floor(tz));
-                double ty = Math.max(y, Math.min(p.getY(), y + 1));
-                p.teleportTo(level, tx, ty, tz, p.getYRot(), p.getXRot());
-            } else {
-                p.setDeltaMovement(nx * 0.55, Math.max(p.getDeltaMovement().y, 0.15), nz * 0.55);
+            if (d > r + HARD) {
+                snapBack(level, p, cx, cz, -nx, -nz, r);
+            } else if (d > r) {
+                p.setDeltaMovement(nx * 0.5, Math.min(p.getDeltaMovement().y, 0.1), nz * 0.5);
                 p.hurtMarked = true;
+            } else {
+                // Still inside: only take away the outward part of the movement, so nobody shakes at the edge.
+                Vec3 v = p.getDeltaMovement();
+                double out = -(v.x * nx + v.z * nz);
+                if (out > 0) {
+                    p.setDeltaMovement(v.x + nx * out, v.y, v.z + nz * out);
+                    p.hurtMarked = true;
+                }
+                continue;
             }
             p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 60, 0, false, false));
             if (p.tickCount % 20 < 4) {
@@ -49,6 +58,56 @@ public final class Border {
                 p.displayClientMessage(Component.literal("Тьма не пускает дальше. Пройти можно с Фонарём Тьмы (рецепт в Книге Хранителя, J).").withStyle(ChatFormatting.DARK_GRAY), true);
             }
         }
+    }
+
+    /**
+     * Every tick, cheap: whoever got past the Wall in between (a sprint jump, a horse, a boat, a hit in the back)
+     * is put back at once. Burning lanterns and other honest passages are respected; the lantern is not worn here.
+     */
+    public static void guard(MinecraftServer server, WorldState state) {
+        if (state.corePos == null) return;
+        ServerLevel level = server.overworld();
+        double cx = state.corePos.getX() + 0.5, cz = state.corePos.getZ() + 0.5;
+        double r = state.radius;
+        for (ServerPlayer p : level.players()) {
+            if (p.isCreative() || p.isSpectator()) continue;
+            double dx = p.getX() - cx, dz = p.getZ() - cz;
+            double d = Math.sqrt(dx * dx + dz * dz);
+            if (d <= r + HARD || honestPass(state, p) || lanternLit(p)) continue;
+            snapBack(level, p, cx, cz, dx / d, dz / d, r);
+        }
+    }
+
+    /** Whether a point beyond the Wall may be entered by this player right now (for ender pearls and the like). */
+    public static boolean mayBeAt(WorldState state, ServerPlayer p, Vec3 at) {
+        if (state.corePos == null || p.isCreative() || p.isSpectator()) return true;
+        if (distToCenter(state, at) <= state.radius + 0.5) return true;
+        return lanternLit(p) || NightEvents.allowsPassage(state, at) || Citadels.inOutpost(state, at);
+    }
+
+    private static boolean honestPass(WorldState state, ServerPlayer p) {
+        return NightEvents.allowsPassage(state, p.position()) || Citadels.inOutpost(state, p.position());
+    }
+
+    private static boolean lanternLit(ServerPlayer p) {
+        for (var s : new net.minecraft.world.item.ItemStack[]{p.getMainHandItem(), p.getOffhandItem()}) {
+            if (s.is(com.snowikss.fadedworld.registry.ModItems.DARK_LANTERN.get()) && s.getDamageValue() < s.getMaxDamage() - 1) return true;
+        }
+        return false;
+    }
+
+    /** Puts the player (off any mount) just inside the Wall on the same side, standing still. */
+    private static void snapBack(ServerLevel level, ServerPlayer p, double cx, double cz, double ox, double oz, double r) {
+        if (p.isPassenger()) p.stopRiding();
+        double tr = Math.max(1, r - 2);
+        double tx = cx + ox * tr, tz = cz + oz * tr;
+        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(tx), (int) Math.floor(tz));
+        double ty = Math.max(y, Math.min(p.getY(), y + 1));
+        p.setDeltaMovement(Vec3.ZERO);
+        p.teleportTo(level, tx, ty, tz, p.getYRot(), p.getXRot());
+        p.hurtMarked = true;
+        p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 60, 0, false, false));
+        p.displayClientMessage(Component.literal("Тьма отбрасывает тебя назад.").withStyle(ChatFormatting.DARK_GRAY), true);
     }
 
     public static double distToCenter(WorldState state, Vec3 pos) {

@@ -17,6 +17,7 @@ import net.minecraft.world.level.Level;
 import net.minecraftforge.event.AddReloadListenerEvent;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.EntityTeleportEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.living.MobSpawnEvent;
@@ -187,6 +188,24 @@ public final class GameEvents {
         float f = Distortion.get(e.getItemStack());
         if (f >= 0.5F) {
             e.getToolTip().add(Component.literal("Искажение: " + Math.round(f) + "%").withStyle(ChatFormatting.DARK_PURPLE));
+        }
+    }
+
+    /** Ender pearls and chorus fruit do not carry anyone through the Wall. */
+    @SubscribeEvent
+    public static void pearl(EntityTeleportEvent.EnderPearl e) {
+        ServerPlayer p = e.getPlayer();
+        if (!Border.mayBeAt(WorldState.get(p.server), p, new net.minecraft.world.phys.Vec3(e.getTargetX(), e.getTargetY(), e.getTargetZ()))) {
+            e.setCanceled(true);
+            p.displayClientMessage(Component.literal("Тьма глотает жемчуг.").withStyle(ChatFormatting.DARK_GRAY), true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void chorus(EntityTeleportEvent.ChorusFruit e) {
+        if (e.getEntityLiving() instanceof ServerPlayer p
+                && !Border.mayBeAt(WorldState.get(p.server), p, new net.minecraft.world.phys.Vec3(e.getTargetX(), e.getTargetY(), e.getTargetZ()))) {
+            e.setCanceled(true);
         }
     }
 
