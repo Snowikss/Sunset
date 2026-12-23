@@ -125,7 +125,7 @@ public class ShardArmorItem extends ArmorItem {
 
     @Override
     public void initializeClient(Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> consumer) {
-        consumer.accept(com.snowikss.fadedworld.client.model.ShardArmorRenderer.extension(side));
+        consumer.accept(com.snowikss.fadedworld.client.model.ShardArmorRenderer.extension());
     }
 
     @Override

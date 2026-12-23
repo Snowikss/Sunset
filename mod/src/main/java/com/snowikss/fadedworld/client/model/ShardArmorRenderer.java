@@ -58,11 +58,12 @@ public final class ShardArmorRenderer {
         return MODELS.computeIfAbsent(side, s -> new Worn(Minecraft.getInstance().getEntityModels().bakeLayer(LAYERS.get(s)), s));
     }
 
-    public static IClientItemExtensions extension(ShardArmorItem.Side side) {
+    public static IClientItemExtensions extension() {
         return new IClientItemExtensions() {
             @Override
             public HumanoidModel<?> getHumanoidArmorModel(LivingEntity who, ItemStack stack, EquipmentSlot slot, HumanoidModel<?> original) {
-                Worn m = model(side);
+                // asked of the item: this object is made while the item itself is still being built
+                Worn m = model(((ShardArmorItem) stack.getItem()).side);
                 m.dress(slot);
                 return m;
             }
