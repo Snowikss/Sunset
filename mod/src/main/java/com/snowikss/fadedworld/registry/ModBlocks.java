@@ -154,6 +154,9 @@ public final class ModBlocks {
     public static final RegistryObject<com.snowikss.fadedworld.game.BlightBlocks.SickLeaves> SICK_LEAVES = BLOCKS.register("sick_leaves", () -> new com.snowikss.fadedworld.game.BlightBlocks.SickLeaves(
             BlockBehaviour.Properties.copy(Blocks.OAK_LEAVES).mapColor(MapColor.TERRACOTTA_PURPLE)));
 
+    public static final RegistryObject<com.snowikss.fadedworld.game.BlightBlocks.SickVine> SICK_VINE = BLOCKS.register("sick_vine", () -> new com.snowikss.fadedworld.game.BlightBlocks.SickVine(
+            BlockBehaviour.Properties.copy(Blocks.VINE).mapColor(MapColor.TERRACOTTA_PURPLE)));
+
     public static final RegistryObject<com.snowikss.fadedworld.game.BlightBlocks.SickHerb> SICK_HERB = BLOCKS.register("sick_herb", () -> new com.snowikss.fadedworld.game.BlightBlocks.SickHerb(
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).replaceable().noCollission().instabreak().sound(SoundType.ROOTS).offsetType(BlockBehaviour.OffsetType.XZ).pushReaction(PushReaction.DESTROY)));
 

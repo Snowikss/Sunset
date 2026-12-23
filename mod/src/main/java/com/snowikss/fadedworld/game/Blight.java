@@ -114,6 +114,7 @@ public final class Blight {
         for (var k : BlightBlocks.Rock.values()) SICK.put(k.block(), (s, h) -> ModBlocks.SICK_STONE.get().defaultBlockState().setValue(BlightBlocks.ROCK, k).setValue(BlightBlocks.HEAVY, h));
         for (var k : BlightBlocks.Trunk.values()) SICK.put(k.block(), (s, h) -> ModBlocks.SICK_LOG.get().defaultBlockState().setValue(BlightBlocks.TRUNK, k).setValue(RotatedPillarBlock.AXIS, s.getValue(RotatedPillarBlock.AXIS)));
         for (var k : BlightBlocks.Leaf.values()) SICK.put(k.block(), (s, h) -> BlightBlocks.SickLeaves.leaves(ModBlocks.SICK_LEAVES.get().defaultBlockState().setValue(BlightBlocks.LEAF, k), s));
+        SICK.put(Blocks.VINE, (s, h) -> BlightBlocks.SickVine.vine(ModBlocks.SICK_VINE.get().defaultBlockState(), s));
         for (var k : BlightBlocks.Herb.values()) if (k != BlightBlocks.Herb.NOTHING) SICK.put(k.block(), (s, h) -> ModBlocks.SICK_HERB.get().defaultBlockState().setValue(BlightBlocks.HERB, k));
         for (var k : BlightBlocks.TallHerb.values()) SICK.put(k.block(), (s, h) -> ModBlocks.SICK_TALL_HERB.get().defaultBlockState().setValue(BlightBlocks.TALL_HERB, k)
                 .setValue(BlightBlocks.SickTallHerb.HALF, s.getValue(DoublePlantBlock.HALF)));

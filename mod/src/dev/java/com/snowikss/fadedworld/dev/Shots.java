@@ -377,6 +377,7 @@ public final class Shots {
         SHOTS.add(new Shot("ui_pause", 30, (l, p, c) -> Minecraft.getInstance().execute(() ->
                 Minecraft.getInstance().setScreen(new net.minecraft.client.gui.screens.PauseScreen(true)))));
         SHOTS.add(new Shot("fx_ignition", 80, (l, p, c) -> {
+            com.snowikss.fadedworld.game.Rescue.clear();      // or every picture after this one is tilted
             l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(20)).forEach(Mob::discard);
             l.setBlock(c, ModBlocks.CORE.get().defaultBlockState().setValue(CoreBlock.GLOW, 3), 3);
             for (int x = -5; x <= 5; x++) for (int y = 0; y < 3; y++) l.removeBlock(c.offset(x, y, 2), false);
@@ -549,7 +550,23 @@ public final class Shots {
         p.setGameMode(GameType.SPECTATOR);
         double x = sickSpot.getX() + 0.5, z = sickSpot.getZ() + (view == 0 ? 26.5 : 8.5);
         int y = l.getHeight(solid, (int) Math.floor(x), (int) Math.floor(z));
-        p.connection.teleport(x, y + (view == 0 ? 11 : 0.6), z, 180, view == 0 ? 24 : 8);
+        if (view == 0) {
+            for (int i = -4; i <= 4; i++) for (int k = -12; k <= 2; k += 2) y = Math.max(y, l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(x) + i, (int) Math.floor(z) + k));
+        } else {
+            // the clearest place nearby: an open view to the north
+            int best = -1;
+            for (int i = -20; i <= 20; i += 2) for (int k = -4; k <= 20; k += 2) {
+                int gx = sickSpot.getX() + i, gz = sickSpot.getZ() + k, g = l.getHeight(solid, gx, gz), free = 0;
+                if (!l.getFluidState(new BlockPos(gx, g - 1, gz)).isEmpty() || l.getBlockState(new BlockPos(gx, g - 1, gz)).is(net.minecraft.tags.BlockTags.LOGS)) continue;
+                while (free < 14 && l.getBlockState(new BlockPos(gx, g + 1, gz - free)).isAir() && l.getBlockState(new BlockPos(gx + 1, g + 1, gz - free)).isAir()) free++;
+                if (free <= best) continue;
+                best = free;
+                x = gx + 0.5;
+                z = gz + 0.5;
+                y = g;
+            }
+        }
+        p.connection.teleport(x, y + (view == 0 ? 3 : 0.2), z, 180, view == 0 ? 22 : 2);
         Minecraft mc = Minecraft.getInstance();
         mc.execute(() -> {
             mc.setScreen(null);

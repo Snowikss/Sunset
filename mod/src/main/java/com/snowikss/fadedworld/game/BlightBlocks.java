@@ -2,6 +2,8 @@ package com.snowikss.fadedworld.game;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
@@ -12,6 +14,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.VineBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -43,7 +46,7 @@ public final class BlightBlocks {
     }
 
     public enum Soil implements Origin {
-        GRASS(Blocks.GRASS_BLOCK), PODZOL(Blocks.PODZOL), MYCELIUM(Blocks.MYCELIUM), DIRT(Blocks.DIRT), COARSE(Blocks.COARSE_DIRT), ROOTED(Blocks.ROOTED_DIRT);
+        GRASS(Blocks.GRASS_BLOCK), PODZOL(Blocks.PODZOL), MYCELIUM(Blocks.MYCELIUM), DIRT(Blocks.DIRT), COARSE(Blocks.COARSE_DIRT), ROOTED(Blocks.ROOTED_DIRT), MOSS(Blocks.MOSS_BLOCK);
         private final Block block;
         Soil(Block b) { block = b; }
         @Override public Block block() { return block; }
@@ -209,6 +212,37 @@ public final class BlightBlocks {
         /** The same leaves in another block: distance to the trunk and the rest stay as they were. */
         static BlockState leaves(BlockState to, BlockState from) {
             return to.setValue(DISTANCE, from.getValue(DISTANCE)).setValue(PERSISTENT, from.getValue(PERSISTENT)).setValue(WATERLOGGED, from.getValue(WATERLOGGED));
+        }
+
+        @Override
+        public List<ItemStack> getDrops(BlockState s, LootParams.Builder params) {
+            return healed(s).getDrops(params);
+        }
+
+        @Override
+        public ItemStack getCloneItemStack(BlockGetter level, BlockPos pos, BlockState s) {
+            return itemOf(s);
+        }
+    }
+
+    /** Vines hold on to the same sides; they do not grow while they are sick. */
+    public static class SickVine extends VineBlock implements Infected {
+        public SickVine(Properties p) {
+            super(p);
+        }
+
+        static BlockState vine(BlockState to, BlockState from) {
+            for (var side : List.of(UP, NORTH, EAST, SOUTH, WEST)) to = to.setValue(side, from.getValue(side));
+            return to;
+        }
+
+        @Override
+        public BlockState healed(BlockState s) {
+            return vine(Blocks.VINE.defaultBlockState(), s);
+        }
+
+        @Override
+        public void randomTick(BlockState s, ServerLevel l, BlockPos p, RandomSource r) {
         }
 
         @Override

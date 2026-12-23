@@ -155,6 +155,17 @@ def tree():
         x, y = r.randrange(S), r.randrange(S)
         for i in range(r.randrange(3, 7)): px[x, (y + i) % S] = ((122, 70, 114) if i % 3 else (150, 92, 138)) + (255,)
     save(leaves, 'sick_leaves')
+    vine = Image.new('RGBA', (S, S))
+    px = vine.load()
+    r = random.Random(820)
+    for x in (4, 10, 15, 21, 27):            # bare strings with a few leaves left
+        w, xx = r.uniform(0, 6), x
+        for y in range(S):
+            xx = x + round(math.sin(y / S * 6.283 + w) * 1.6)
+            px[xx % S, y] = ((64, 48, 58) if r.random() < 0.7 else (118, 72, 108)) + (255,)
+            if r.random() < 0.22:
+                for i, j in ((1, 0), (2, 0), (1, 1)) if r.random() < 0.5 else ((-1, 0), (-2, 0), (-1, 1)): px[(xx + i) % S, (y + j) % S] = r.choice(((82, 62, 70), (58, 42, 54), (104, 82, 84))) + (255,)
+    save(vine, 'sick_vine')
 
 def blade(px, x, y, h, bend, c0, c1, curl=True, size=S):
     a, xx = 0.0, float(x)
@@ -216,7 +227,7 @@ def models():
         for v in range(3): model(f'sick_soil_top{h}_{v}', 'cube_bottom_top', {'top': f'sick_soil_top{h}_{v}', 'side': 'sick_soil_side' + h, 'bottom': 'sick_soil' + h})
         for n in ('sick_soil', 'sick_sand', 'sick_stone'): model(n + h, 'cube_all', {'all': n + h})
         grassy = [m for v in range(3) for m in turned(f'sick_soil_top{h}_{v}')]
-        for was in ('grass', 'podzol', 'mycelium'): soil[f'{key},was={was}'] = grassy
+        for was in ('grass', 'podzol', 'mycelium', 'moss'): soil[f'{key},was={was}'] = grassy
         for was in ('dirt', 'coarse', 'rooted'): soil[f'{key},was={was}'] = turned('sick_soil' + h)
         sand[key] = turned('sick_sand' + h)
         stone[key] = turned('sick_stone' + h)
@@ -229,6 +240,11 @@ def models():
                        'axis=x': {'model': tex('sick_log_horizontal'), 'x': 90, 'y': 90}}}, 'blockstates', 'sick_log.json')
     model('sick_leaves', 'cube_all', {'all': 'sick_leaves'}, 'cutout_mipped')
     dump({'variants': {'': turned('sick_leaves')}}, 'blockstates', 'sick_leaves.json')
+    both = {'north': {'uv': [16, 0, 0, 16], 'texture': '#vine'}, 'south': {'uv': [0, 0, 16, 16], 'texture': '#vine'}}
+    dump({'ambientocclusion': False, 'render_type': 'minecraft:cutout', 'textures': {'particle': tex('sick_vine'), 'vine': tex('sick_vine')},
+          'elements': [{'from': [0, 0, 0.8], 'to': [16, 16, 0.8], 'shade': False, 'faces': both}]}, 'models', 'block', 'sick_vine.json')
+    turn = {'north': {}, 'east': {'y': 90}, 'south': {'y': 180}, 'west': {'y': 270}, 'up': {'x': 270}}
+    dump({'multipart': [{'when': {side: 'true'}, 'apply': {'model': tex('sick_vine'), **t}} for side, t in turn.items()]}, 'blockstates', 'sick_vine.json')
     for n in ('sick_grass_0', 'sick_grass_1', 'sick_flower', 'sick_growth', 'sick_tall_top', 'sick_tall_bottom'): model(n, 'cross', {'cross': n}, 'cutout')
     herb = {'was=nothing': {'model': tex('sick_growth')}}
     for was in ('grass', 'fern', 'dead_bush'): herb['was=' + was] = [{'model': tex('sick_grass_0')}, {'model': tex('sick_grass_1')}]
