@@ -381,7 +381,10 @@ public final class Shots {
             l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(20)).forEach(Mob::discard);
             l.setBlock(c, ModBlocks.CORE.get().defaultBlockState().setValue(CoreBlock.GLOW, 3), 3);
             for (int x = -5; x <= 5; x++) for (int y = 0; y < 3; y++) l.removeBlock(c.offset(x, y, 2), false);
-            Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true);
+            Minecraft.getInstance().execute(() -> {
+                Minecraft.getInstance().options.hideGui = true;
+                com.snowikss.fadedworld.client.FallenFx.onPacket(new com.snowikss.fadedworld.network.FallenPacket(java.util.List.of()));
+            });
             l.setDayTime(18000);
             p.connection.teleport(c.getX() + 2.5, c.getY() + 0.3, c.getZ() + 18.0, 176, -22);
             hold = () -> world(c, 60, true);

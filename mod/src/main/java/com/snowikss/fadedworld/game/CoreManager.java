@@ -934,7 +934,11 @@ public final class CoreManager {
         state.phase = Phase.IGNITING;
         state.phaseTicks = 0;
         state.ignitionTicks = 0;
-        state.ignitionTotalTicks = Math.max(20, m * 60 * 20);
+        // Fewer Keepers -> shorter wait. Counted once here, so the timer never jumps and leaving does not speed it up.
+        List<? extends Double> scale = Config.IGNITION_PLAYER_SCALE.get();
+        int players = Math.max(1, activePlayers(server, state).size());
+        double k = scale.isEmpty() ? 1.0 : scale.get(Math.min(players, scale.size()) - 1);
+        state.ignitionTotalTicks = Math.max(20, (int) Math.round(m * 60 * 20 * k));
         waveTimer = 0;
         state.setDirty();
         ServerLevel level = server.overworld();
