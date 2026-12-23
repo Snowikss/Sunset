@@ -321,12 +321,22 @@ public final class Blight {
             LevelChunk c = level.getChunkSource().getChunkNow(cp.x + x, cp.z + z);
             if (c == null) continue;
             for (BlockPos b : c.getBlockEntities().keySet()) {
-                if (b.getY() < level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, b.getX(), b.getZ()) - 8 || inside(sites, b.getX(), b.getZ())
+                if (buried(c, b) || inside(sites, b.getX(), b.getZ())
                         || c.getBlockState(b).is(Blocks.BEE_NEST) || c.getBlockState(b).is(Blocks.SPAWNER)) continue;      // the world put these here itself
                 add(out, b, 5);
             }
         }
         return out;
+    }
+
+    /** Under natural ground, like a dungeon. A chest in a tall house or under a big tree is not: only roofs, trunks and air are above it. */
+    private static boolean buried(LevelChunk c, BlockPos b) {
+        BlockPos.MutableBlockPos m = b.mutable();
+        for (int top = c.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, b.getX() & 15, b.getZ() & 15); m.getY() < top; ) {
+            BlockState s = healed(c.getBlockState(m.move(0, 1, 0)));
+            if (s.is(BlockTags.DIRT) || s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(BlockTags.SAND) || s.is(Blocks.GRAVEL)) return true;
+        }
+        return false;
     }
 
     private static void add(List<int[]> list, BlockPos p, int r) {
@@ -472,9 +482,9 @@ public final class Blight {
     public static String selfTest(MinecraftServer server) {
         WorldState s = WorldState.get(server);
         ServerLevel level = server.overworld();
-        for (int turn = 0; turn < 10; turn++) {
-            double a = turn * 0.63;
-            BlockPos at = new BlockPos((int) (s.corePos.getX() + Math.cos(a) * 280), 0, (int) (s.corePos.getZ() + Math.sin(a) * 280));
+        for (int turn = 0; turn < 20; turn++) {
+            double a = turn * 0.63, far = turn < 10 ? 280 : 700;     // the second circle is for a world of snow or sea
+            BlockPos at = new BlockPos((int) (s.corePos.getX() + Math.cos(a) * far), 0, (int) (s.corePos.getZ() + Math.sin(a) * far));
             ChunkPos c = new ChunkPos(at);
             for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) level.getChunk(c.x + x, c.z + z);
             int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.getX(), at.getZ()), y0 = y - 30, y1 = y + 50;
@@ -510,13 +520,16 @@ public final class Blight {
             int changed = 0;
             for (int i = 0; i < before.size(); i++) if (before.get(i) != after.get(i)) changed++;
             // a small yard: a floor, a bed of carrots, a chest on the grass
-            BlockPos yard = new BlockPos(c.getMiddleBlockX(), level.getHeight(Heightmap.Types.MOTION_BLOCKING, c.getMiddleBlockX(), c.getMiddleBlockZ()), c.getMiddleBlockZ());
+            int high = 0;       // above everything around: on a slope the chest would end up inside the hill
+            for (int x = -6; x <= 6; x++) for (int z = -2; z <= 2; z++) high = Math.max(high, level.getHeight(Heightmap.Types.MOTION_BLOCKING, c.getMiddleBlockX() + x, c.getMiddleBlockZ() + z));
+            BlockPos yard = new BlockPos(c.getMiddleBlockX(), high, c.getMiddleBlockZ());
             Map<BlockPos, BlockState> hand = new HashMap<>();
             for (int x = -6; x <= 6; x++) for (int z = -2; z <= 2; z++) {
                 BlockPos b = yard.offset(x, 0, z);
                 hand.put(b, (x == 5 && z == 0 ? Blocks.CHEST : x < -3 ? Blocks.OAK_PLANKS : x < 0 ? Blocks.FARMLAND : Blocks.GRASS_BLOCK).defaultBlockState());
                 if (x >= -3 && x < 0) hand.put(b.above(), Blocks.CARROTS.defaultBlockState());
             }
+            hand.put(yard.offset(5, 12, 0), Blocks.OAK_PLANKS.defaultBlockState());      // a high roof over the chest
             Map<BlockPos, BlockState> old = new HashMap<>();
             hand.forEach((b, st) -> old.put(b, level.getBlockState(b)));
             hand.forEach((b, st) -> level.setBlock(b, st, FLAGS));
@@ -524,7 +537,10 @@ public final class Blight {
             boolean kept = true;
             for (var e : hand.entrySet()) {
                 boolean lawn = e.getValue().is(Blocks.GRASS_BLOCK) && e.getKey().getX() < yard.getX() + 1;
-                if (!lawn && level.getBlockState(e.getKey()) != e.getValue()) kept = false;
+                BlockState is = level.getBlockState(e.getKey());
+                if (lawn || is == e.getValue()) continue;
+                kept = false;
+                com.snowikss.fadedworld.FadedWorld.LOGGER.warn("Blight test: {} at {} became {}", e.getValue(), e.getKey().subtract(yard), is);
             }
             healAround(level, c, s.corePos);
             old.forEach((b, st) -> level.setBlock(b, st, FLAGS));
