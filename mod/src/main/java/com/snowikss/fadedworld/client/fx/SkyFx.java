@@ -8,6 +8,7 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.math.Axis;
 import com.snowikss.fadedworld.ClientConfig;
 import com.snowikss.fadedworld.FadedWorld;
 import com.snowikss.fadedworld.client.ClientState;
@@ -30,6 +31,7 @@ import org.joml.Vector3f;
 /** Everything drawn into the sky and around the Core: the dark dome, northern lights, falling stars, halo, rays and waves. */
 @Mod.EventBusSubscriber(modid = FadedWorld.MODID, value = Dist.CLIENT)
 public final class SkyFx {
+    private static final net.minecraft.resources.ResourceLocation SUN = new net.minecraft.resources.ResourceLocation("textures/environment/sun.png");
     private static float dome;
 
     @SubscribeEvent
@@ -50,7 +52,44 @@ public final class SkyFx {
     public static void skyBehindWorld(PoseStack ps, Minecraft mc, float time, float pt) {
         if (!ClientConfig.SKY.get() || !Shaders.on()) return;
         RenderSystem.enableDepthTest();
-        sky(ps, mc, time, pt, mc.options.getEffectiveRenderDistance() * 16 * 1.6F / 60);
+        float scale = mc.options.getEffectiveRenderDistance() * 16 * 1.6F / 60;
+        burntSun(ps, mc, pt, scale);
+        sky(ps, mc, time, pt, scale);
+    }
+
+    /** Shader packs turn the sun into a blinding spot. A cooled crust over it brings back the burnt-out one, cracks and all. */
+    private static void burntSun(PoseStack ps, Minecraft mc, float pt, float scale) {
+        float tilt = Shaders.sunPath(), power = (1 - mc.level.getRainLevel(pt)) * (1 - dome);
+        if (Float.isNaN(tilt) || power < 0.02F) return;
+        ps.pushPose();
+        ps.scale(scale, scale, scale);
+        ps.mulPose(Axis.YP.rotationDegrees(-90));
+        ps.mulPose(Axis.ZP.rotationDegrees(tilt));
+        ps.mulPose(Axis.XP.rotationDegrees(mc.level.getTimeOfDay(pt) * 360));
+        Matrix4f m = ps.last().pose();
+        begin();
+        // The size of the disc in textures/environment/sun.png, at 58 blocks instead of the 100 of the game's own sky.
+        float y = 58, r = 14.2F, wide = 17.4F;
+        BufferBuilder b = Tesselator.getInstance().getBuilder();
+        b.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+        for (int i = 0; i < 32; i++) {
+            float a0 = i * Mth.TWO_PI / 32, a1 = (i + 1) * Mth.TWO_PI / 32;
+            b.vertex(m, 0, y, 0).color(0.030F, 0.014F, 0.010F, 0.97F * power).endVertex();
+            b.vertex(m, Mth.cos(a0) * r, y, Mth.sin(a0) * r).color(0.045F, 0.018F, 0.010F, 0.97F * power).endVertex();
+            b.vertex(m, Mth.cos(a1) * r, y, Mth.sin(a1) * r).color(0.045F, 0.018F, 0.010F, 0.97F * power).endVertex();
+        }
+        BufferUploader.drawWithShader(b.end());
+        RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+        RenderSystem.setShaderTexture(0, SUN);
+        b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+        b.vertex(m, -wide, y, -wide).uv(0, 0).color(1F, 1F, 1F, power).endVertex();
+        b.vertex(m, wide, y, -wide).uv(1, 0).color(1F, 1F, 1F, power).endVertex();
+        b.vertex(m, wide, y, wide).uv(1, 1).color(1F, 1F, 1F, power).endVertex();
+        b.vertex(m, -wide, y, wide).uv(0, 1).color(1F, 1F, 1F, power).endVertex();
+        BufferUploader.drawWithShader(b.end());
+        end();
+        ps.popPose();
     }
 
     private static void sky(PoseStack ps, Minecraft mc, float time, float pt, float scale) {

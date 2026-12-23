@@ -19,7 +19,7 @@ import java.util.function.IntUnaryOperator;
 public final class GlowTypes extends RenderType {
     private static final RenderType SOLID = RenderType.entityCutoutNoCull(FadedWorld.id("textures/entity/white.png"));
     /** Additive light that hides nothing behind it. */
-    private static final RenderType GLOW = create("fadedworld_glow", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 4096, false, true,
+    public static final RenderType GLOW = create("fadedworld_glow", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 4096, false, true,
             CompositeState.builder()
                     .setShaderState(RENDERTYPE_LIGHTNING_SHADER)
                     .setTransparencyState(LIGHTNING_TRANSPARENCY)

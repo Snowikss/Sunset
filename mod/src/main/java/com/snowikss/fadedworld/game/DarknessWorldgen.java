@@ -37,6 +37,8 @@ public final class DarknessWorldgen {
         QUEUED.clear();
     }
 
+    private static boolean readyLogged;
+
     public static void tick(MinecraftServer server) {
         WorldState state = WorldState.get(server);
         if (state.corePos == null) return;
@@ -58,6 +60,13 @@ public final class DarknessWorldgen {
             ruinCheck = 0;
             Ruins.tryBuild(level, state);
             Citadels.tryBuild(level, state);
+            if (!readyLogged && server.isDedicatedServer()) {
+                // The ruin and Citadel lines come after "Done" and look like a hang; say plainly that we're ready.
+                readyLogged = true;
+                String ip = server.getLocalIp() == null || server.getLocalIp().isEmpty() ? "localhost" : server.getLocalIp();
+                com.snowikss.fadedworld.FadedWorld.LOGGER.info("Сервер готов и ждёт игроков. Заходи: Сетевая игра -> адрес {}:{} (с этого же компьютера: localhost)",
+                        ip, server.getPort());
+            }
         }
     }
 

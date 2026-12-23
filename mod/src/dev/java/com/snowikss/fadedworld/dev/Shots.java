@@ -364,9 +364,18 @@ public final class Shots {
             p.connection.teleport(c.getX() + 0.5, c.getY() + 0.5, c.getZ() + 9.0, 225, -26);
             hold = () -> world(c, 90, false);
         }));
+        SHOTS.add(new Shot("fx_thread", 60, (l, p, c) -> {
+            l.setDayTime(13500);
+            p.connection.teleport(c.getX() + 0.5, c.getY() + 0.5, c.getZ() + 9.0, 180, 4);
+            hold = () -> {
+                world(c, 90, false);
+                com.snowikss.fadedworld.client.fx.PartnerThread.demo = net.minecraft.world.phys.Vec3.atCenterOf(c.offset(5, 1, 0));
+            };
+        }));
         SHOTS.add(new Shot("fx_dark", 200, (l, p, c) -> {
             l.setDayTime(6000);
             p.connection.teleport(c.getX() + 6, c.getY() + 0.5, c.getZ() + 8.5, 145, -6);
+            com.snowikss.fadedworld.client.fx.PartnerThread.demo = null;
             hold = () -> world(c.offset(60, 0, 60), 20, false);
         }));
         // Last, because it moves the edge of the light far away: a small village by day, as a Keeper would see it.
