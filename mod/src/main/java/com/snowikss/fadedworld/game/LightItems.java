@@ -84,10 +84,24 @@ public final class LightItems {
         return Companions.sparesLantern(p);
     }
 
+    /**
+     * A Dark lantern with fuel left, in either hand or anywhere on the hotbar (hands first). It lets you through the
+     * Wall from any of these places; hiding from shadows still needs it in hand.
+     */
+    public static ItemStack burningDarkLantern(ServerPlayer p) {
+        java.util.List<ItemStack> look = new java.util.ArrayList<>();
+        look.add(p.getMainHandItem());
+        look.add(p.getOffhandItem());
+        for (int i = 0; i < 9; i++) look.add(p.getInventory().items.get(i));
+        for (ItemStack s : look) {
+            if (s.is(ModItems.DARK_LANTERN.get()) && s.getDamageValue() < s.getMaxDamage() - 1) return s;
+        }
+        return ItemStack.EMPTY;
+    }
+
     public static boolean darkLanternPass(ServerPlayer p, boolean outside) {
-        ItemStack s = p.getMainHandItem().is(ModItems.DARK_LANTERN.get()) ? p.getMainHandItem()
-                : p.getOffhandItem().is(ModItems.DARK_LANTERN.get()) ? p.getOffhandItem() : ItemStack.EMPTY;
-        if (s.isEmpty() || s.getDamageValue() >= s.getMaxDamage() - 1) return false;
+        ItemStack s = burningDarkLantern(p);
+        if (s.isEmpty()) return false;
         if (outside && p.tickCount % 20 < 4 && !skipLanternWear(p)) {
             s.setDamageValue(s.getDamageValue() + 1);
             if (s.getDamageValue() >= s.getMaxDamage() - 1) {
