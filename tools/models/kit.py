@@ -163,10 +163,12 @@ class Model:
         for b in self.boxes:
             M = b.part.world
             for name, fu, fv, w, h, o, U, V, N in b.faces():
-                nu, nv = round(w * D), round(h * D)
-                if nu == 0 or nv == 0: continue
+                # every pixel the face touches, also the ones a size that is not a multiple of 1/D only cuts
+                x0, y0 = math.floor((b.uv[0] + fu) * D + 1e-6), math.floor((b.uv[1] + fv) * D + 1e-6)
+                nu, nv = math.ceil((b.uv[0] + fu + w) * D - 1e-6) - x0, math.ceil((b.uv[1] + fv + h) * D - 1e-6) - y0
+                if nu <= 0 or nv <= 0: continue
                 jj, ii = np.mgrid[0:nv, 0:nu]
-                u, v = (ii.ravel() + .5) / D, (jj.ravel() + .5) / D
+                u, v = np.minimum((ii.ravel() + .5) / D, w - .01), np.minimum((jj.ravel() + .5) / D, h - .01)
                 L = np.array(o) + u[:, None] * U + v[:, None] * V
                 P = L @ M[:3, :3].T + M[:3, 3]
                 n = np.repeat((M[:3, :3] @ N)[None], len(P), 0)
@@ -176,7 +178,6 @@ class Model:
                 res = b.mat(px)
                 rgb, a, glow = (res + (None, None))[:3]
                 rgb = np.asarray(rgb, float) * (0.42 + 0.58 * shade)[:, None]
-                x0, y0 = round((b.uv[0] + fu) * D), round((b.uv[1] + fv) * D)
                 block = np.concatenate([rgb, np.full((len(P), 1), 255.) if a is None else np.asarray(a, float).reshape(-1, 1)], 1)
                 img[y0:y0 + nv, x0:x0 + nu] = block.reshape(nv, nu, 4)
                 if glow is not None:

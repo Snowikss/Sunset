@@ -90,6 +90,7 @@ public final class ClientEvents {
 
         @SubscribeEvent
         public static void layers(EntityRenderersEvent.RegisterLayerDefinitions e) {
+            com.snowikss.fadedworld.client.model.ShardArmorRenderer.layers(e);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.WarmlingModel.LAYER, com.snowikss.fadedworld.client.model.WarmlingModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.AshBirdModel.LAYER, com.snowikss.fadedworld.client.model.AshBirdModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.StillkinModel.LAYER, com.snowikss.fadedworld.client.model.StillkinModel::createBodyLayer);
@@ -103,6 +104,11 @@ public final class ClientEvents {
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.MothModel.LAYER, com.snowikss.fadedworld.client.model.MothModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.RingerModel.LAYER, com.snowikss.fadedworld.client.model.RingerModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.CandlerModel.LAYER, com.snowikss.fadedworld.client.model.CandlerModel::createBodyLayer);
+        }
+
+        @SubscribeEvent
+        public static void wornGlow(EntityRenderersEvent.AddLayers e) {
+            com.snowikss.fadedworld.client.model.ShardArmorRenderer.addGlow(e);
         }
 
         @SubscribeEvent

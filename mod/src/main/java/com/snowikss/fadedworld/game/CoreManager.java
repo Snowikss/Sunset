@@ -432,6 +432,7 @@ public final class CoreManager {
         }
         updateBossBar(server, state);
         coreParticles(level, state);
+        ShardArts.everySecond(server);
         if (state.phase.ordinal() >= Phase.FIRST_EVENING.ordinal()) LightItems.everySecond(server, state);
         Relics.everySecond(server, state);
         Rays.everySecond(server, state);

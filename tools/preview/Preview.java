@@ -342,6 +342,68 @@ public class Preview {
         return end();
     }
 
+    /** Worn armour on a plain figure. show: which slots, letters of "hclf"; hold: a weapon model or null. */
+    static ModelPart armor(boolean light, String show, double swing) {
+        ModelPart r = (light ? com.snowikss.fadedworld.client.model.mesh.DawnArmorMesh.create() : com.snowikss.fadedworld.client.model.mesh.DuskArmorMesh.create()).bakeRoot();
+        for (ModelPart limb : r.children.values()) for (var e : limb.children.entrySet()) {
+            String n = e.getKey();
+            e.getValue().visible = show.indexOf(n.charAt(n.length() - 1)) >= 0;
+        }
+        r.getChild("right_leg").xRot = (float) swing; r.getChild("left_leg").xRot = (float) -swing;
+        r.getChild("right_arm").xRot = -.32F; r.getChild("left_arm").xRot = (float) swing;
+        return r;
+    }
+
+    static void knight(boolean light, String show, String hold, double x, double z, double yaw, double swing) throws Exception {
+        double k = .9375, a = Math.toRadians(180 - yaw);
+        double[][] body = mul(new double[][]{{Math.cos(a), 0, Math.sin(a), x}, {0, 1, 0, 0}, {-Math.sin(a), 0, Math.cos(a), z}}, new double[][]{{-k, 0, 0, 0}, {0, -k, 0, 1.501 * k}, {0, 0, k, 0}});
+        solid(body, -4, 0, -2, 4, 12, 2, 0x5A6478); solid(body, -4, -8, -4, 4, 0, 4, 0xB08D72);
+        solid(body, -4.1, -8.1, -4.1, 4.1, -6, 4.1, 0x4A3628); solid(body, -2.9, -4.4, -4.1, -1.1, -3.4, -4, 0xE8E8F0); solid(body, 1.1, -4.4, -4.1, 2.9, -3.4, -4, 0xE8E8F0);
+        solid(body, -1.9, -4.4, -4.15, -1.1, -3.4, -4, 0x3A4A7A); solid(body, 1.1, -4.4, -4.15, 1.9, -3.4, -4, 0x3A4A7A);
+        double deg = 180 / Math.PI;
+        double[][] ra = mul(mul(body, move(-5 / 16.0, 2 / 16.0, 0)), turn(0, -.32 * deg)), la = mul(mul(body, move(5 / 16.0, 2 / 16.0, 0)), turn(0, swing * deg));
+        double[][] rl = mul(mul(body, move(-1.9 / 16, 12 / 16.0, 0)), turn(0, swing * deg)), ll = mul(mul(body, move(1.9 / 16, 12 / 16.0, 0)), turn(0, -swing * deg));
+        solid(ra, -3, -2, -2, 1, 10, 2, 0xA98A72); solid(la, -1, -2, -2, 3, 10, 2, 0xA98A72); solid(rl, -2, 0, -2, 2, 12, 2, 0x3C4250); solid(ll, -2, 0, -2, 2, 12, 2, 0x3C4250);
+        entity(armor(light, show, swing), light ? "dawn_armor" : "dusk_armor", 128, 128, x, 0, z, yaw, k, false);
+        if (hold != null) block(hold, mul(mul(mul(ra, turn(0, -90)), mul(turn(1, 180), move(1 / 16.0, .125, -.625))), display(hold, "thirdperson_righthand")));
+    }
+
+    static BufferedImage knightShot(boolean light, String show, String hold, double yaw, double swing, int w, int h) throws Exception {
+        begin(w, h, new double[]{0, 1.45, 4.6}, new double[]{0, 1.12, 0}, 34, 0x14121C);
+        ambient = 1.0F; lamp = new double[]{1.4, 2.0, 2.2, .5};
+        ground("gloom_grass_top", 0, 0, 4);
+        knight(light, show, hold, 0, 0, yaw, swing);
+        return end();
+    }
+
+    static BufferedImage pieceShot(boolean light, char slot) throws Exception {
+        double y = slot == 'h' ? (light ? 1.80 : 1.72) : slot == 'c' ? 1.10 : slot == 'l' ? .52 : .19, fov = slot == 'h' ? (light ? 7.8 : 7.4) : slot == 'c' ? 9.6 : slot == 'l' ? 7.6 : 6.2;
+        double side = slot == 'f' ? 2.6 : slot == 'h' ? 3 : 1.4;
+        begin(512, 512, new double[]{side, y + (slot == 'f' ? 2.4 : 1), 8.2}, new double[]{0, y, 0}, fov, 0);
+        ambient = light ? .95F : 1.9F; lamp = new double[]{-1.2, y + .6, 1.4, .3};
+        ModelPart m = armor(light, "" + slot, 0);
+        if (slot == 'c') { m.getChild("right_arm").zRot = .22F; m.getChild("left_arm").zRot = -.22F; m.getChild("right_arm").xRot = m.getChild("left_arm").xRot = 0; }
+        if (slot == 'l') { m.getChild("right_leg").zRot = .2F; m.getChild("left_leg").zRot = -.2F; for (String n : new String[]{"tabard_l", "tabard_b_l", "front_end_l", "front2_end_l"}) if (m.getChild("body").children.containsKey(n)) m.getChild("body").getChild(n).visible = false; }
+        if (slot == 'f') { m.getChild("right_leg").x -= 2.4F; m.getChild("left_leg").x += 2.4F; m.getChild("left_leg").z -= 1.5F; }
+        entity(m, light ? "dawn_armor" : "dusk_armor", 128, 128, 0, 0, 0, 0, .9375, false);
+        return cut(end());
+    }
+
+    /** A weapon on nothing, laid across the slot. */
+    static BufferedImage weaponIcon(String model, double fov, double mid) throws Exception {
+        begin(512, 512, new double[]{0, 0, 14}, new double[3], fov, 0);
+        ambient = model.contains("glaive") ? 1.0F : 1.35F;
+        block(model, mul(turn(2, -45), mul(turn(1, 14), move(0, -mid / 16, 0))));
+        return cut(end());
+    }
+
+    static BufferedImage weaponShot(String model, double yaw, double mid, double size, int w, int h) throws Exception {
+        begin(w, h, new double[]{0, 0, 9}, new double[3], size, 0x14121C);
+        ambient = 1.0F; lamp = new double[]{1, 1, 2, .3};
+        block(model, mul(turn(1, yaw), move(0, -mid / 16, 0)));
+        return end();
+    }
+
     static double[] arr(JsonObject o, String k) { JsonArray a = o.getAsJsonArray(k); double[] d = new double[a.size()]; for (int i = 0; i < d.length; i++) d[i] = a.get(i).getAsDouble(); return d; }
 
     static void ground(String tex, double cx, double cz, int r) throws Exception {
@@ -699,6 +761,15 @@ public class Preview {
                     ImageIO.write(iconShot(n + "_lantern_" + t, n.equals("light") ? 22 : 45), "png", new File(out, n + "_lantern_" + t + ".png"));
                 continue;
             }
+            if (s.equals("shard_icons")) {
+                String[] n = {"helmet", "chestplate", "leggings", "boots"};
+                for (int k = 0; k < 8; k++) ImageIO.write(pieceShot(k < 4, "hclf".charAt(k % 4)), "png", new File(out, (k < 4 ? "dawn_" : "dusk_") + n[k % 4] + ".png"));
+                ImageIO.write(weaponIcon("dawn_glaive", 8.6, 13), "png", new File(out, "dawn_glaive.png"));
+                ImageIO.write(weaponIcon("moth_glaive", 8.6, 13), "png", new File(out, "moth_glaive.png"));
+                ImageIO.write(weaponIcon("dark_blade", 7.4, 10), "png", new File(out, "dark_blade.png"));
+                ImageIO.write(weaponIcon("bell_blade", 6.6, 7), "png", new File(out, "bell_blade.png"));
+                continue;
+            }
             if (s.equals("gear")) {
                 BufferedImage[] r = new BufferedImage[4];
                 for (int k = 0; k < 4; k++) r[k] = armShot(new int[]{0, 2, 4, 7}[k], k == 1 ? 1 : 2, 80, 400, 400);
@@ -754,6 +825,20 @@ public class Preview {
                 case "lantern_states" -> row(standShot("light_lantern_full", 40, 300, 380), standShot("light_lantern_low", 40, 300, 380), standShot("light_lantern_out", 40, 300, 380), standShot("dark_lantern_full", 40, 300, 380), standShot("dark_lantern_low", 40, 300, 380), standShot("dark_lantern_out", 40, 300, 380));
                 case "lantern_hand" -> row(handShot("light_lantern_full", 854, 480), handShot("dark_lantern_full", 854, 480));
                 case "lantern_carry" -> row(carryShot("light_lantern_full", 25, 420, 560), carryShot("light_lantern_full", 90, 420, 560), carryShot("dark_lantern_full", 25, 420, 560), carryShot("dark_lantern_full", -60, 420, 560));
+                case "shard_armor" -> row(knightShot(true, "hclf", null, 0, .25, 480, 640), knightShot(true, "hclf", null, 35, .25, 480, 640), knightShot(true, "hclf", null, 160, .25, 480, 640),
+                        knightShot(false, "hclf", null, 0, .25, 480, 640), knightShot(false, "hclf", null, -35, .25, 480, 640), knightShot(false, "hclf", null, 160, .25, 480, 640));
+                case "shard_weapons" -> row(weaponShot("dawn_glaive", 0, 8, 19, 380, 900), weaponShot("dawn_glaive", 40, 8, 19, 300, 900), weaponShot("moth_glaive", 0, 8, 19, 400, 900),
+                        weaponShot("dark_blade", 0, 10, 15, 380, 900), weaponShot("dark_blade", 40, 10, 15, 300, 900), weaponShot("bell_blade", 0, 9, 15, 380, 900));
+                case "shard_teaser" -> {
+                    begin(1500, 900, new double[]{-.1, 1.3, 5.6}, new double[]{-.3, 1.2, 0}, 32, 0x0D0C13);
+                    ambient = .85F; lamp = new double[]{.2, 1.6, 1.9, .75};
+                    ground("gloom_grass_top", 0, 0, 5);
+                    knight(true, "hclf", "dawn_glaive", 1.15, -.1, 30, .22);
+                    knight(false, "hclf", "dark_blade", -.85, .35, 38, -.22);
+                    yield end();
+                }
+                case "shard_hand" -> row(handShot("dawn_glaive", 640, 400), handShot("dark_blade", 640, 400), handShot("moth_glaive", 640, 400), handShot("bell_blade", 640, 400));
+                case "shard_held" -> row(knightShot(true, "hclf", "dawn_glaive", 30, .2, 700, 760), knightShot(false, "hclf", "dark_blade", 30, .2, 700, 760), knightShot(true, "clf", "moth_glaive", 80, .2, 700, 760), knightShot(false, "clf", "bell_blade", 80, .2, 700, 760));
                 case "building" -> row(buildShot(System.getProperty("model"), 28), buildShot(System.getProperty("model"), 62));
                 case "buildings" -> {
                     BufferedImage[] r = new BufferedImage[9];
