@@ -1,0 +1,42 @@
+name: Video marks mod
+
+on:
+  push:
+    branches: [ main, 'claude/**' ]
+    paths: [ 'recorder/**', '.github/workflows/recorder.yml' ]
+  workflow_dispatch:
+
+concurrency:
+  group: recorder-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build
+        run: chmod +x mod/gradlew && mod/gradlew -p recorder build --no-daemon --stacktrace
+
+      - name: Upload the mod
+        uses: actions/upload-artifact@v4
+        with:
+          name: fadedmarks
+          path: recorder/build/libs/fadedmarks-*.jar
+
+      - name: Install a virtual screen and a launcher
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq xvfb xdotool libgl1-mesa-dri libglx-mesa0 imagemagick
+          pip install -q portablemc==4.4.1 websockets python-xlib
+
+      - name: Play with the mod and read the marks
+        run: bash recorder/test/test.sh
