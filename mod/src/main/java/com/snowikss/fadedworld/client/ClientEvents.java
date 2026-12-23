@@ -37,6 +37,18 @@ public final class ClientEvents {
 
     @Mod.EventBusSubscriber(modid = FadedWorld.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static final class ModBus {
+        /** What the lantern models look at: burning, running low, out. */
+        @SubscribeEvent
+        public static void lanterns(net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent e) {
+            var drained = new net.minecraft.resources.ResourceLocation(FadedWorld.MODID, "drained");
+            e.enqueueWork(() -> {
+                net.minecraft.client.renderer.item.ItemProperties.register(com.snowikss.fadedworld.registry.ModItems.LIGHT_LANTERN.get(), drained,
+                        (s, level, who, seed) -> com.snowikss.fadedworld.game.LightLanternItem.drained(s));
+                net.minecraft.client.renderer.item.ItemProperties.register(com.snowikss.fadedworld.registry.ModItems.DARK_LANTERN.get(), drained,
+                        (s, level, who, seed) -> com.snowikss.fadedworld.game.DarkLanternItem.drained(s));
+            });
+        }
+
         @SubscribeEvent
         public static void keys(net.minecraftforge.client.event.RegisterKeyMappingsEvent e) {
             e.register(RAYS_KEY);

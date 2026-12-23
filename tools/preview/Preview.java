@@ -196,9 +196,14 @@ public class Preview {
     }
 
     static void block(String model, double x, double y, double z) throws Exception {
+        block(model, new double[][]{{1, 0, 0, x}, {0, 1, 0, y}, {0, 0, 1, z}});
+    }
+
+    /** m places the block; its middle is at 0, .5, 0. */
+    static void block(String model, double[][] m) throws Exception {
         JsonObject j = JsonParser.parseString(Files.readString(Path.of(ASSETS + "models/block/" + model + ".json"))).getAsJsonObject();
         Map<String, Tex> tex = new HashMap<>();
-        for (var e : j.getAsJsonObject("textures").entrySet()) if (e.getValue().getAsString().startsWith("fadedworld:")) tex.put("#" + e.getKey(), new Tex(ImageIO.read(new File(ASSETS + "textures/" + e.getValue().getAsString().split(":")[1] + ".png")), 16, 16));
+        for (var e : j.getAsJsonObject("textures").entrySet()) if (e.getValue().getAsString().startsWith("fadedworld:")) tex.put("#" + e.getKey(), frame(ImageIO.read(new File(ASSETS + "textures/" + e.getValue().getAsString().split(":")[1] + ".png"))));
         for (var el : j.getAsJsonArray("elements")) {
             JsonObject o = el.getAsJsonObject();
             double[] a = arr(o, "from"), b = arr(o, "to");
@@ -223,10 +228,87 @@ public class Preview {
                     for (double[] q : p) { double u = q[i1] - c[i1], v = q[i2] - c[i2]; q[i1] = c[i1] + u * Math.cos(t) - v * Math.sin(t); q[i2] = c[i2] + u * Math.sin(t) + v * Math.cos(t); }
                     double u = n[i1], v = n[i2]; n[i1] = u * Math.cos(t) - v * Math.sin(t); n[i2] = u * Math.sin(t) + v * Math.cos(t);
                 }
-                for (double[] q : p) { q[0] = q[0] / 16 - .5 + x; q[1] = q[1] / 16 + y; q[2] = q[2] / 16 - .5 + z; }
-                quad(p, new double[][]{{uv[0], uv[1]}, {uv[2], uv[1]}, {uv[2], uv[3]}, {uv[0], uv[3]}}, tex.get(f.get("texture").getAsString()), shade(n, new double[]{x + n[0] * .5, y + .3, z + n[2] * .5}), 0);
+                for (int i = 0; i < 4; i++) p[i] = apply(m, p[i][0] / 16 - .5, p[i][1] / 16, p[i][2] / 16 - .5);
+                double[] zero = apply(m, 0, 0, 0);
+                n = norm(sub(apply(m, n[0], n[1], n[2]), zero));
+                double lit = o.has("forge_data") ? o.getAsJsonObject("forge_data").get("block_light").getAsInt() / 15.0 : 0;
+                double[] l = shade(n, p[0]);
+                for (int i = 0; i < 3; i++) l[i] += (1 - l[i]) * lit;
+                quad(p, new double[][]{{uv[0], uv[1]}, {uv[2], uv[1]}, {uv[2], uv[3]}, {uv[0], uv[3]}}, tex.get(f.get("texture").getAsString()), l, 0);
             }
         }
+    }
+
+    /** The first frame of an animated texture. */
+    static Tex frame(BufferedImage i) { return new Tex(i.getHeight() > i.getWidth() ? i.getSubimage(0, 0, i.getWidth(), i.getWidth()) : i, 16, 16); }
+
+    static double[][] turn(int axis, double deg) {
+        double c = Math.cos(Math.toRadians(deg)), s = Math.sin(Math.toRadians(deg));
+        return axis == 0 ? new double[][]{{1, 0, 0, 0}, {0, c, -s, 0}, {0, s, c, 0}} : axis == 1 ? new double[][]{{c, 0, s, 0}, {0, 1, 0, 0}, {-s, 0, c, 0}} : new double[][]{{c, -s, 0, 0}, {s, c, 0, 0}, {0, 0, 1, 0}};
+    }
+    static double[][] move(double x, double y, double z) { return new double[][]{{1, 0, 0, x}, {0, 1, 0, y}, {0, 0, 1, z}}; }
+
+    /** The display transform of a model, the way the game applies it. */
+    static double[][] display(String model, String where) throws Exception {
+        JsonObject d = JsonParser.parseString(Files.readString(Path.of(ASSETS + "models/block/" + model + ".json"))).getAsJsonObject().getAsJsonObject("display").getAsJsonObject(where);
+        double[] t = arr(d, "translation"), r = arr(d, "rotation"), k = arr(d, "scale");
+        double[][] m = mul(mul(mul(move(t[0] / 16, t[1] / 16, t[2] / 16), turn(0, r[0])), turn(1, r[1])), turn(2, r[2]));
+        for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) m[i][j] *= k[j];
+        return mul(m, move(0, -.5, 0));
+    }
+
+    /** What the player sees: field of view 70, the item in the right hand. */
+    static BufferedImage handShot(String model, int w, int h) throws Exception {
+        begin(w, h, new double[]{0, 1.62, 0}, new double[]{0, 1.42, -1}, 70, 0x100E18);
+        ambient = .7F; lamp = new double[]{.6, 1.5, -.9, .35};
+        ground("gloom_grass_top", 0, -3, 6);
+        eye = new double[3]; fwd = new double[]{0, 0, -1}; right = new double[]{1, 0, 0}; upv = new double[]{0, 1, 0};
+        java.util.Arrays.fill(depth, 1e9F);
+        lamp = new double[]{.3, .2, 0, .3};
+        block(model, mul(move(.56, -.52, -.72), display(model, "firstperson_righthand")));
+        return end();
+    }
+
+    /** A plain figure that carries it, the arm raised a little as in the game. */
+    static BufferedImage carryShot(String model, double yaw, int w, int h) throws Exception {
+        begin(w, h, new double[]{0, 1.35, 3.4}, new double[]{0, 1.0, 0}, 40, 0x14121C);
+        ambient = .8F; lamp = new double[]{.9, 1.1, 1.0, .45};
+        ground("gloom_grass_top", 0, 0, 3);
+        double[][] body = mul(mul(move(0, 1.501 * .9375, 0), turn(1, 180 - yaw)), new double[][]{{-.9375, 0, 0, 0}, {0, -.9375, 0, 0}, {0, 0, .9375, 0}});
+        double[][] arm = mul(mul(body, move(-5 / 16.0, 2 / 16.0, 0)), turn(0, -18));
+        solid(body, -4, 0, -2, 4, 12, 2, 0x5A6478); solid(body, -4, -8, -4, 4, 0, 4, 0xA98A72); solid(body, -3.9, 12, -2, 0, 24, 2, 0x3C4250); solid(body, 0, 12, -2, 3.9, 24, 2, 0x3C4250); solid(body, 4, 0, -2, 8, 12, 2, 0x4E586A);
+        solid(arm, -3, -2, -2, 1, 10, 2, 0x4E586A);
+        block(model, mul(mul(mul(arm, turn(0, -90)), mul(turn(1, 180), move(1 / 16.0, .125, -.625))), display(model, "thirdperson_righthand")));
+        return end();
+    }
+
+    static void solid(double[][] m, double x0, double y0, double z0, double x1, double y1, double z1, int rgb) {
+        double[][] c = new double[8][];
+        for (int i = 0; i < 8; i++) c[i] = apply(m, ((i & 1) == 0 ? x0 : x1) / 16, ((i & 2) == 0 ? y0 : y1) / 16, ((i & 4) == 0 ? z0 : z1) / 16);
+        int[][] f = {{0, 1, 3, 2}, {4, 5, 7, 6}, {0, 1, 5, 4}, {2, 3, 7, 6}, {0, 2, 6, 4}, {1, 3, 7, 5}};
+        double[][] nn = {{0, 0, -1}, {0, 0, 1}, {0, -1, 0}, {0, 1, 0}, {-1, 0, 0}, {1, 0, 0}};
+        double[] o = apply(m, 0, 0, 0);
+        for (int i = 0; i < 6; i++) quad(new double[][]{c[f[i][0]], c[f[i][1]], c[f[i][2]], c[f[i][3]]}, new double[4][2], (u, v) -> 0xFF000000 | rgb, shade(norm(sub(apply(m, nn[i][0], nn[i][1], nn[i][2]), o)), c[f[i][0]]), 0);
+    }
+
+    static BufferedImage standShot(String model, double angle, int w, int h) throws Exception {
+        double a = Math.toRadians(angle);
+        begin(w, h, new double[]{Math.sin(a) * 2.1, .95, Math.cos(a) * 2.1}, new double[]{0, .48, 0}, 30, 0x14121C);
+        ambient = .85F; lamp = new double[]{Math.sin(a + .6), 1.3, Math.cos(a + .6), .35};
+        ground("gloom_grass_top", 0, 0, 3);
+        block(model, 0, 0, 0);
+        return end();
+    }
+
+    /** A model alone on nothing, almost without perspective: lanterns.py turns it into a slot icon. */
+    static BufferedImage iconShot(String model, double angle) throws Exception {
+        double a = Math.toRadians(angle);
+        begin(512, 512, new double[]{Math.sin(a) * 9, 2.6, Math.cos(a) * 9}, new double[]{0, .485, 0}, 6.3, 0);
+        ambient = model.startsWith("dark") ? 1.1F : .72F; lamp = new double[]{Math.sin(a - .7) * 1.5, 1.6, Math.cos(a - .7) * 1.5, .3};
+        block(model, 0, 0, 0);
+        BufferedImage rgb = end(), o = new BufferedImage(512, 512, BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < 512; y++) for (int x = 0; x < 512; x++) if (depth[y * SS * W + x * SS] < 1e8F) o.setRGB(x, y, 0xFF000000 | rgb.getRGB(x, y));
+        return o;
     }
 
     static double[] arr(JsonObject o, String k) { JsonArray a = o.getAsJsonArray(k); double[] d = new double[a.size()]; for (int i = 0; i < d.length; i++) d[i] = a.get(i).getAsDouble(); return d; }
@@ -467,6 +549,11 @@ public class Preview {
                 }
                 continue;
             }
+            if (s.equals("lantern_icons")) {
+                for (String n : new String[]{"light", "dark"}) for (String t : new String[]{"full", "low", "out"})
+                    ImageIO.write(iconShot(n + "_lantern_" + t, n.equals("light") ? 22 : 45), "png", new File(out, n + "_lantern_" + t + ".png"));
+                continue;
+            }
             if (s.equals("gear")) {
                 BufferedImage[] r = new BufferedImage[4];
                 for (int k = 0; k < 4; k++) r[k] = armShot(new int[]{0, 2, 4, 7}[k], k == 1 ? 1 : 2, 80, 400, 400);
@@ -493,6 +580,11 @@ public class Preview {
                 case "stillkin" -> row(stillShot(0, 0, 420, 620), stillShot(0, 40, 420, 620), stillShot(0, 160, 420, 620), stillShot(1, 40, 420, 620), stillShot(2, 30, 420, 620), stillShot(3, 40, 420, 620));
                 case "quiet" -> quietSheet();
                 case "nest" -> row(nestShot(1.3, -3), nestShot(-1.6, 3));
+                case "lanterns" -> row(standShot("light_lantern_full", 25, 900, 1000), standShot("dark_lantern_full", 40, 900, 1000));
+                case "lantern_states" -> row(standShot("light_lantern_full", 40, 300, 380), standShot("light_lantern_low", 40, 300, 380), standShot("light_lantern_out", 40, 300, 380), standShot("dark_lantern_full", 40, 300, 380), standShot("dark_lantern_low", 40, 300, 380), standShot("dark_lantern_out", 40, 300, 380));
+                case "lantern_hand" -> row(handShot("light_lantern_full", 854, 480), handShot("dark_lantern_full", 854, 480));
+                case "lantern_carry" -> row(carryShot("light_lantern_full", 25, 420, 560), carryShot("light_lantern_full", 90, 420, 560), carryShot("dark_lantern_full", 25, 420, 560), carryShot("dark_lantern_full", -60, 420, 560));
+                case "beacons" -> row(standShot("light_beacon_1", 30, 420, 500), standShot("light_beacon_2", 30, 420, 500), standShot("light_beacon_3", 30, 420, 500));
                 case "drill" -> machineShot(MachineModel.Kind.LIGHT, 900, 1000);
                 case "wisp" -> {
                     BufferedImage[] r = new BufferedImage[4];

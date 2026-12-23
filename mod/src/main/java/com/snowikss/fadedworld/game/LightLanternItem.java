@@ -52,7 +52,11 @@ public class LightLanternItem extends Item {
     }
 
     public static int maxCharge(ItemStack s) {
-        return switch (tier(s)) {
+        return maxCharge(tier(s));
+    }
+
+    private static int maxCharge(int tier) {
+        return switch (tier) {
             case 1 -> 100;
             case 2 -> 160;
             default -> 240;
@@ -74,6 +78,21 @@ public class LightLanternItem extends Item {
         if (have < c) return false;
         setCharge(s, have - c);
         return true;
+    }
+
+    /** 0 burns, 0.5 runs low, 1 is out. Only looks: a lantern that has never been used has no charge written and is full. */
+    public static float drained(ItemStack s) {
+        var tag = s.getTag();
+        if (tag == null || !tag.contains("Charge")) return 0;
+        int max = maxCharge(Mth.clamp(tag.getInt("Tier"), 1, 3));
+        int c = tag.getInt("Charge");
+        return c <= 0 ? 1 : c <= max * 0.3F ? 0.5F : 0;
+    }
+
+    /** The charge changes all the time: the hand must not dip each time. */
+    @Override
+    public boolean shouldCauseReequipAnimation(ItemStack old, ItemStack now, boolean slotChanged) {
+        return slotChanged || !old.is(now.getItem());
     }
 
     public static int mode(ItemStack s) {

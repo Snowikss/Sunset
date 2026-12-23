@@ -25,6 +25,18 @@ public class DarkLanternItem extends Item {
         super(p.durability(120));
     }
 
+    /** 0 burns, 0.5 runs low, 1 is out: with the last point left it no longer opens the Wall. */
+    public static float drained(ItemStack s) {
+        int left = s.getMaxDamage() - 1 - s.getDamageValue();
+        return left <= 0 ? 1 : left <= s.getMaxDamage() * 0.3F ? 0.5F : 0;
+    }
+
+    /** It burns down every second: the hand must not dip each time. */
+    @Override
+    public boolean shouldCauseReequipAnimation(ItemStack old, ItemStack now, boolean slotChanged) {
+        return slotChanged || !old.is(now.getItem());
+    }
+
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack s = player.getItemInHand(hand);

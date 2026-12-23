@@ -100,14 +100,6 @@ def crystal(lit):
 save(crystal(False), 'block', 'core_crystal_dim.png')
 save(crystal(True), 'block', 'core_crystal_lit.png')
 
-beacon = Image.new('RGBA', (16, 16), (0, 0, 0, 0)); px = beacon.load()
-for y in range(16):
-    for x in range(16):
-        if 4 <= x <= 11:
-            if y in (0, 1) or y >= 13 or x in (4, 11): px[x, y] = (70, 60, 40, 255)
-            else: px[x, y] = (255, clamp(220 - abs(x - 7.5) * 12), 120, 255)
-save(beacon, 'block', 'light_beacon.png')
-
 # ---- Items (16x16) -----------------------------------------------------------
 def shard(color, edge, seed):
     img = Image.new('RGBA', (16, 16), (0, 0, 0, 0)); px = img.load(); r = random.Random(seed)
@@ -126,21 +118,6 @@ def shard(color, edge, seed):
 save(shard((255, 210, 110), (255, 250, 220, 255), 20), 'item', 'light_shard.png')
 save(shard((50, 30, 70), (140, 90, 200, 255), 21), 'item', 'dark_shard.png')
 save(shard((230, 90, 30), (255, 200, 80, 255), 22), 'item', 'smoldering_ember.png')
-
-def lantern(glass, frame):
-    img = Image.new('RGBA', (16, 16), (0, 0, 0, 0)); px = img.load()
-    for x in range(6, 10): px[x, 1] = frame
-    px[7, 0] = px[8, 0] = frame
-    for y in range(3, 14):
-        for x in range(4, 12):
-            if y in (3, 13) or x in (4, 11): px[x, y] = frame
-            else:
-                k = 1 - abs(x - 7.5) / 5
-                px[x, y] = (clamp(glass[0] * (0.7 + .3 * k)), clamp(glass[1] * (0.7 + .3 * k)), clamp(glass[2] * (0.7 + .3 * k)), 255)
-    for x in range(5, 11): px[x, 2] = frame
-    return img
-save(lantern((255, 225, 140), (90, 70, 40, 255)), 'item', 'light_lantern.png')
-save(lantern((70, 40, 110), (25, 20, 30, 255)), 'item', 'dark_lantern.png')
 
 blade = Image.new('RGBA', (16, 16), (0, 0, 0, 0)); px = blade.load()
 for i in range(2, 13):
