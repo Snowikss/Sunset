@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=true": {
+      "model": "fadedworld:block/lure_bowl_lit"
+    },
+    "lit=false": {
+      "model": "fadedworld:block/lure_bowl"
+    }
+  }
+}

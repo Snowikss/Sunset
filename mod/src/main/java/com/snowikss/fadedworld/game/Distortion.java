@@ -50,6 +50,7 @@ public final class Distortion {
     }
 
     private static boolean warpable(ItemStack s) {
+        if (s.getItem() instanceof DarkBladeItem || s.getItem() instanceof ShardArmorItem a && a.side == ShardArmorItem.Side.DUSK) return false;    // made of it
         return !s.isEmpty() && s.isDamageableItem();
     }
 
@@ -59,7 +60,7 @@ public final class Distortion {
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             if (p.isCreative() || p.isSpectator()) continue;
             PlayerRecord r = state.player(p.getUUID());
-            double d = Border.distToCenter(state, p.position());
+            double d = Border.distToCenter(state, p);
             if (d > state.radius) {
                 // ~1% per 5 s, faster with a stronger Darkness.
                 float add = 0.2F * (1 + DarknessGrowth.stage(state) * 0.25F);

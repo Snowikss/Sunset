@@ -88,7 +88,16 @@ free() { send "execute as Keeper at @s anchored eyes positioned ^ ^ ^ if block ~
   grep -q "EYES FREE $1" server/server.out && echo "eyes free: $1" || { echo "=== the player's head is inside a block: $1"; FAIL=1; }; }
 # The camera stands on the ground beside the Core and looks at it. Low branches make way for it.
 stand() { send "execute in minecraft:overworld positioned $((X + $1)) 0 $((Z + $2)) positioned over motion_blocking_no_leaves run tp Keeper ~ ~$3 ~ facing $X $((Y + 4)) $Z" 1; send "execute at Keeper run fill ~-1 ~ ~-1 ~1 ~2 ~1 air replace #minecraft:leaves" "$4"; }
+# With Lootr in the pack every chest of ours has to be its chest: own loot for each player.
+own_loot() { send "core admin holds test" 40
+  grep "Holds:" server/server.out | tail -1
+  grep -qE "Holds:.* chests 4, own loot 4, old ruins refilled true, used kept true, beside true" server/server.out || { echo "=== a chest is not for everyone"; grep "Hold " server/server.out | tail; FAIL=1; }; }
 leave() { pkill -f 'username Keeper'; sleep 8; }
+# By day, a step from the Wall, in the middle of its smoke: the Wall has to be solid, no land may be seen behind it.
+wall() { send "core info" 1; local r; r=$(grep -oE "свет: [0-9]+" server/server.out | tail -1 | grep -oE "[0-9]+")
+  send "execute in minecraft:overworld positioned $X 0 $((Z + r - 2)) positioned over motion_blocking_no_leaves run tp Keeper ~ ~0.1 ~ 20 4" 8
+  send "execute as Keeper at @s anchored eyes run particle fadedworld:dark_wisp ^ ^ ^2.5 1.2 0.8 1.2 0 40 force" 1.2
+  shot "$1"; sleep 2; shot "${1}_later"; }
 FAIL=0
 if [ -n "${OLD_JAR:-}" ]; then . "$ROOT/tools/test_old_world.sh"; exit "$FAIL"; fi
 if join; then
@@ -98,7 +107,9 @@ if join; then
   shot joined
   free joined
   send "gamerule doDaylightCycle false"
-  send "core admin start" 6
+  # one player alone wakes the Core with two touches, nobody else is needed
+  xdotool click 3; sleep 2; xdotool click 3; sleep 5
+  grep -q "The Core wakes, players here: 1" server/server.out || { echo "=== the Core does not wake for one player"; FAIL=1; send "core admin start" 6; }
   for k in 1 2 3 4; do shot "reveal$k"; sleep 3; done
   sleep 20
   send "core admin morning" 12
@@ -142,11 +153,87 @@ if join; then
   send "execute in minecraft:overworld positioned $((CX + 36)) 0 $CZ positioned over motion_blocking_no_leaves run tp Keeper ~ ~0.1 ~ facing $CX $CY $CZ" 7
   shot shaders_citadel1; sleep 2; shot shaders_citadel2; sleep 6
   stand 1 12 0.1 4
+  # small events with a real player, by day and with nobody hostile near
+  send "core admin night end"
+  send "gamerule doMobSpawning false"
+  send "time set 6000"
+  stand 2 14 0.1 3
+  for m in fadedworld:whisperer fadedworld:weeper minecraft:zombie minecraft:skeleton minecraft:creeper minecraft:spider; do send "kill @e[type=$m]" 0.3; done
+  sleep 3
+  send "clear Keeper"
+  # this one waits while a player swims or something hostile is near: dry stone by the Core, no monsters of any kind
+  send "difficulty peaceful"
+  send "execute in minecraft:overworld run tp Keeper $X $Y $((Z + 3)) 180 0" 3
+  send "execute at Keeper run core admin happening breath here" 17
+  send "clear Keeper fadedworld:dark_shard 0" 2
+  grep -qE "Found 1 matching item.* on player Keeper" server/server.out || { echo "=== a patient player got nothing"; FAIL=1; }
+  send "difficulty normal"
+  stand 2 14 0.1 2
+  send "execute at Keeper run core admin happening crack here" 16
+  grep -rqh "Трещина закрыта" game/client.out game/logs/latest.log || { echo "=== the crack did not close"; FAIL=1; }
+  send "core admin happening wind" 6
+  send "core admin happening end"
+  # the memory of the Core: each island is photographed, then a player goes in by the door, falls, comes back
+  where() { send "execute as Keeper at @s if dimension $1 run say KEEPER IN $2" 2; grep -q "KEEPER IN $2" server/server.out || { echo "=== the player is not where they should be: $2"; FAIL=1; }; }
+  send "core admin memory open" 4
+  DOOR=$(grep -oE "Memory opened at .*" server/server.out | tail -1 | grep -oE -- "-?[0-9]+" | xargs); echo "door $DOOR"
+  send "execute in minecraft:overworld run tp Keeper $DOOR" 3
+  send "gamemode survival Keeper" 3
+  shot door
+  xdotool keydown Shift_L; sleep 3; shot door_crouch; sleep 2; xdotool keyup Shift_L; sleep 5
+  where fadedworld:memory "MEMORY BY THE DOOR"
+  send "execute as Keeper at @s if dimension fadedworld:memory run tp @s ~ 95 ~" 5
+  send "execute as Keeper at @s if entity @s[y=118,dy=6] run say KEEPER ON THE ISLAND" 2
+  grep -q "KEEPER ON THE ISLAND" server/server.out || { echo "=== a fall was not caught"; FAIL=1; }
+  xdotool key F1
+  for k in lamps orchard bridge sleeper choice; do
+    send "gamemode creative Keeper"
+    send "execute as Keeper run core admin memory show $k" 5
+    shot "memory_$k"
+    send "gamemode spectator Keeper"
+    send "execute as Keeper at @s run tp @s ~-9 ~9 ~14 -128 24" 3
+    shot "memory_${k}_far"
+  done
+  xdotool key F1
+  send "gamemode creative Keeper"
+  send "core admin memory close" 8
+  where minecraft:overworld "WORLD AGAIN"
+  # the night by the fire
+  send "time set 14000"
+  send "core admin tale fire" 2
+  FIRE=$(grep -oE "Tale: fire at [-0-9 ]+" server/server.out | tail -1 | grep -oE -- "-?[0-9]+" | tr '\n' ' '); read -r FX FY FZ <<< "$FIRE"
+  send "execute in minecraft:overworld run tp Keeper $((FX + 1)) $((FY + 1)) $((FZ - 4)) facing $((FX - 2)) $((FY + 1)) $((FZ - 1))"
+  send "give Keeper minecraft:bread 1" 72
+  shot tale
+  send "execute as Keeper run core camp share" 2
+  send "core admin tale status" 2
+  grep -q "Tale: part 7, .* shared 1" server/server.out || { echo "=== nobody came to the fire"; grep "Tale:" server/server.out; FAIL=1; }
+  send "core admin tale end"
+  # fuel shortens an ignition
+  send "core admin points 100000"
+  send "core admin ignite" 3
+  send "clear Keeper"     # gifts of the earlier events would spoil the count
+  send "item replace entity Keeper weapon.mainhand with fadedworld:smoldering_ember 16"
+  send "execute in minecraft:overworld run tp Keeper $X $Y $((Z + 2)) 180 30" 3
+  send "gamemode survival Keeper"
+  xdotool click 3; sleep 2.5; shot stoke
+  send "clear Keeper fadedworld:smoldering_ember 0" 2
+  grep -q "Found 15 matching item" server/server.out || { echo "=== the Core did not take the fuel"; FAIL=1; }
+  send "gamemode creative Keeper"
+  send "core admin finish" 12
+  send "clear Keeper"
+  send "gamerule doMobSpawning true"
+  echo "=== events in the server log"; grep -E "KEEPER|Memory|Tale|matching item|No items|mall event" server/server.out | tail -40
+  send "kill @e[type=fadedworld:whisperer]"
   send "gamemode spectator Keeper"
   stand 1 46 14 1
   send "core admin night end"
   send "time set 6000" 25
   shot shaders_outside
+  send "gamemode creative Keeper"
+  wall shaders_wall
+  send "gamemode spectator Keeper"
+  stand 1 46 14 1
   send "time set 18000" 15
   shot shaders_outside_night
   send "execute as Keeper at @s run tp @s ~ ~ ~ 0 -16" 3
@@ -170,6 +257,7 @@ if join; then
     # a pillar of light beyond the Wall has to stay visible
     send "execute in minecraft:overworld run particle minecraft:end_rod $X $((Y + 22)) $((Z - 70)) 0.2 9 0.2 0 250 force" 1
     shot plain_day
+    wall plain_wall
     send "gamemode spectator Keeper"
     send "execute in minecraft:overworld run tp Keeper $((X + 1)) $((Y + 26)) $((Z + 6)) -90 -38"
     send "time set 2600" 10
@@ -188,6 +276,7 @@ if join; then
 else
   echo "=== the client did not join"; tail -150 game/client.out; shot failed; FAIL=1
 fi
+own_loot
 send "stop"
 wait_for 'All dimensions are saved' server/server.out 60 || true
 echo "=== voice chat through the tunnel"; cat relay.out; grep -hi voicechat server/server.out game/client.out | grep -iE "connect|auth|listen|start|port" | head -20

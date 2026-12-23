@@ -293,7 +293,7 @@ public class GuideEntity extends LightDweller {
 
     // ------------------------------------------------------------------ hands
 
-    private static boolean isFire(ItemStack s) {
+    public static boolean isFire(ItemStack s) {
         return s.is(Items.TORCH) || s.is(Items.SOUL_TORCH) || s.is(Items.LANTERN) || s.is(Items.COAL) || s.is(Items.CHARCOAL) || s.is(Items.FLINT_AND_STEEL)
                 || s.is(Items.FIRE_CHARGE) || s.is(ModItems.SMOLDERING_EMBER.get()) || s.is(ModItems.LIGHT_SHARD.get());
     }

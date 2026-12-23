@@ -40,7 +40,7 @@ public final class LightItems {
     }
 
     public static boolean holdingDarkBlade(Player p) {
-        return p.getMainHandItem().is(ModItems.DARK_BLADE.get());
+        return p.getMainHandItem().getItem() instanceof DarkBladeItem;
     }
 
     /** Points for special resources that the Core takes outside the cap. 0 = not special. */

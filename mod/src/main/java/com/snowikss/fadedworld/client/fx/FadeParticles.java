@@ -1,5 +1,10 @@
 package com.snowikss.fadedworld.client.fx;
 
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
@@ -7,13 +12,35 @@ import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.client.particle.TextureSheetParticle;
 import net.minecraft.client.renderer.BiomeColors;
+import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 
 /** One soft drifting particle with five characters. */
 public final class FadeParticles extends TextureSheetParticle {
     public enum Style { LIGHT, DARK, FIREFLY, LEAF, MIST }
+
+    /** The game's translucent particles, but they hide nothing that is drawn after them. */
+    private static final ParticleRenderType SOFT = new ParticleRenderType() {
+        @Override
+        public void begin(BufferBuilder builder, TextureManager textures) {
+            ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT.begin(builder, textures);
+            RenderSystem.depthMask(false);
+        }
+
+        @Override
+        public void end(Tesselator tesselator) {
+            ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT.end(tesselator);
+            RenderSystem.depthMask(true);
+        }
+
+        @Override
+        public String toString() {
+            return "FADEDWORLD_SOFT";
+        }
+    };
 
     private final Style style;
     private final float baseSize, maxAlpha, spin, phase;
@@ -126,9 +153,25 @@ public final class FadeParticles extends TextureSheetParticle {
         if (style == Style.LIGHT) quadSize = baseSize * (1 - life * 0.5F);
     }
 
+    /** A puff close to the eyes would fill the screen with squares, so it melts there. */
+    @Override
+    public void render(VertexConsumer vc, Camera camera, float pt) {
+        if (style != Style.DARK && style != Style.MIST) {
+            super.render(vc, camera, pt);
+            return;
+        }
+        double d = camera.getPosition().distanceTo(new Vec3(Mth.lerp(pt, xo, x), Mth.lerp(pt, yo, y), Mth.lerp(pt, zo, z)));
+        float near = Mth.clamp(((float) d - 1 - quadSize) / (1.5F + quadSize), 0, 1);
+        if (near <= 0) return;
+        float full = alpha;
+        alpha = full * near;
+        super.render(vc, camera, pt);
+        alpha = full;
+    }
+
     @Override
     public ParticleRenderType getRenderType() {
-        return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
+        return style == Style.LEAF ? ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT : SOFT;
     }
 
     @Override

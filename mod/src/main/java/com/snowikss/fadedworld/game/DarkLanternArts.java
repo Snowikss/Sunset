@@ -113,6 +113,13 @@ public final class DarkLanternArts {
         return until != null && until >= p.level().getGameTime();
     }
 
+    /** Gone for the shadows for some ticks, without the lantern. */
+    static void vanish(ServerPlayer p, int ticks) {
+        HIDDEN.merge(p.getUUID(), p.level().getGameTime() + ticks, Math::max);
+        loseTrack(p, null);
+        puff(p.serverLevel(), p.position());
+    }
+
     /** Shadows after this player forget them; if there is a place to look at, they go and look there. */
     private static void loseTrack(ServerPlayer p, @Nullable Vec3 lookAt) {
         for (DarkMonster m : p.serverLevel().getEntitiesOfClass(DarkMonster.class, p.getBoundingBox().inflate(40), m -> m.getTarget() == p)) {
@@ -192,7 +199,7 @@ public final class DarkLanternArts {
         return true;
     }
 
-    private static void puff(ServerLevel level, Vec3 at) {
+    static void puff(ServerLevel level, Vec3 at) {
         level.sendParticles(ParticleTypes.SQUID_INK, at.x, at.y + 0.9, at.z, 14, 0.2, 0.5, 0.2, 0.01);
         level.sendParticles(ParticleTypes.REVERSE_PORTAL, at.x, at.y + 0.9, at.z, 24, 0.25, 0.6, 0.25, 0.02);
     }

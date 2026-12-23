@@ -319,6 +319,7 @@ public final class Quiet {
         if (s.keySite != null && s.keySite.atY(0).distSqr(at.atY(0)) < 26 * 26) return no("key");
         for (int i = 0; i < Citadels.count(); i++) if (Citadels.position(level, s, i).distSqr(at.atY(0)) < 34 * 34) return no("citadel");
         for (Ruins.Site r : Ruins.sites()) if (Ruins.position(level, s, r).distSqr(at.atY(0)) < 20 * 20) return no("ruin");
+        if (Holds.near(level, at, RADIUS + 6)) return no("hold");
         int lo = 999, hi = -999;
         for (int x = -RADIUS; x <= RADIUS; x += 2) for (int z = -RADIUS; z <= RADIUS; z += 2) {
             if (x * x + z * z > RADIUS * RADIUS) continue;
