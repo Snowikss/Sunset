@@ -70,8 +70,8 @@ grep -oE "Animals (came into the light|wait outside).*" server/server.out || {
   echo "=== no animals came back after the ignition"; grep -o "Animals could not come yet.*" server/server.out; FAIL=1; }
 grep -iE "blight" server/server.out | tail -3
 send "time set 1000" 1
-for _ in $(seq 1 40); do grep -q "Hold TOLLS stands at" server/server.out && break; sleep 3; done
-grep "Hold TOLLS stands at" server/server.out || { echo "=== no new place appeared by itself in the old world"; FAIL=1; }
+for _ in $(seq 1 40); do grep -q "Hold TOLLS stands at" server/old.out server/server.out && break; sleep 3; done
+grep -h "Hold TOLLS stands at" server/old.out server/server.out || { echo "=== no new place appeared by itself in the old world"; FAIL=1; }
 grep -E "Ruin [0-9]+: " server/server.out
 own_loot
 send "core admin lairs test" 30
