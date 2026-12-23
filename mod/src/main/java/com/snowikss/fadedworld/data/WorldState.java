@@ -23,6 +23,9 @@ public class WorldState extends SavedData {
     private static final String NAME = "fadedworld";
 
     public BlockPos corePos;
+    /** Where the Core first stood: ruins, Citadels and Key sites are laid out around it, so they stay put if the Core moves. */
+    public BlockPos anchor;
+    public boolean coreMoved;
     public Phase phase = Phase.DORMANT;
     public int stage;               // number of finished ignitions
     public double radius;           // current light radius (animated)
@@ -78,9 +81,15 @@ public class WorldState extends SavedData {
         setDirty();
     }
 
+    public BlockPos anchor() {
+        return anchor != null ? anchor : corePos;
+    }
+
     @Override
     public CompoundTag save(CompoundTag t) {
         if (corePos != null) t.put("core", NbtUtils.writeBlockPos(corePos));
+        if (anchor != null) t.put("anchor", NbtUtils.writeBlockPos(anchor));
+        t.putBoolean("coreMoved", coreMoved);
         t.putString("phase", phase.name());
         t.putInt("stage", stage);
         t.putDouble("radius", radius);
@@ -129,6 +138,8 @@ public class WorldState extends SavedData {
     public static WorldState load(CompoundTag t) {
         WorldState s = new WorldState();
         if (t.contains("core")) s.corePos = NbtUtils.readBlockPos(t.getCompound("core"));
+        if (t.contains("anchor")) s.anchor = NbtUtils.readBlockPos(t.getCompound("anchor"));
+        s.coreMoved = t.getBoolean("coreMoved");
         try {
             s.phase = Phase.valueOf(t.getString("phase"));
         } catch (IllegalArgumentException e) {
