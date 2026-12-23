@@ -1250,6 +1250,7 @@ public final class Shots {
         double x = from[0], y = from[1], z = from[2], look = k == com.snowikss.fadedworld.game.Holds.Kind.LAMPS ? 8 : 3;
         p.connection.teleport(o.getX() + 0.5 + x, o.getY() + y, o.getZ() + 0.5 + z, (float) Math.toDegrees(Math.atan2(x, -z)), (float) Math.toDegrees(Math.atan2(y + 1.6 - look, Math.hypot(x, z))));
         Minecraft.getInstance().execute(() -> {
+            Minecraft.getInstance().setScreen(null);
             Minecraft.getInstance().getWindow().setWindowed(854, 480);
             Minecraft.getInstance().options.hideGui = true;
         });
