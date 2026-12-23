@@ -32,6 +32,8 @@ public final class ClientEvents {
             "key.fadedworld.book", com.mojang.blaze3d.platform.InputConstants.KEY_J, "key.categories.fadedworld");
     public static final net.minecraft.client.KeyMapping WISP_KEY = new net.minecraft.client.KeyMapping(
             "key.fadedworld.wisp", com.mojang.blaze3d.platform.InputConstants.KEY_U, "key.categories.fadedworld");
+    public static final net.minecraft.client.KeyMapping WISP_MENU_KEY = new net.minecraft.client.KeyMapping(
+            "key.fadedworld.wisp_menu", com.mojang.blaze3d.platform.InputConstants.KEY_R, "key.categories.fadedworld");
 
     @Mod.EventBusSubscriber(modid = FadedWorld.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static final class ModBus {
@@ -41,6 +43,7 @@ public final class ClientEvents {
             e.register(BOOK_KEY);
             e.register(HUD_KEY);
             e.register(WISP_KEY);
+            e.register(WISP_MENU_KEY);
         }
 
         @SubscribeEvent
@@ -82,6 +85,11 @@ public final class ClientEvents {
             while (BOOK_KEY.consumeClick()) {
                 if (Minecraft.getInstance().player != null && Minecraft.getInstance().screen == null) {
                     Minecraft.getInstance().setScreen(new KeeperBookScreen());
+                }
+            }
+            while (WISP_MENU_KEY.consumeClick()) {
+                if (Minecraft.getInstance().player != null && Minecraft.getInstance().screen == null) {
+                    com.snowikss.fadedworld.network.Net.CHANNEL.sendToServer(new com.snowikss.fadedworld.network.WispActionPacket("menu", ""));
                 }
             }
             while (WISP_KEY.consumeClick()) {

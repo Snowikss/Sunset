@@ -58,7 +58,8 @@ public class WispTreeScreen extends Screen {
         ClientState.wispNodes = p.nodes();
         ClientState.wispFree = p.free();
         ClientState.wispUses = p.uses();
-        if (p.open() && !(mc.screen instanceof WispTreeScreen)) mc.setScreen(new WispTreeScreen());
+        if (p.open() == 1 && !(mc.screen instanceof WispTreeScreen)) mc.setScreen(new WispTreeScreen());
+        if (p.open() == 2) mc.setScreen(new WispMenuScreen());
     }
 
     /** Show this skill on the card. */
@@ -206,18 +207,19 @@ public class WispTreeScreen extends Screen {
         int r = 7 + lvl, y = oy + Math.round(Mth.sin(t * 0.09F) * 1.5F);
         RaysScreen.sprite(g, RaysScreen.GLOW, ox, y, (int) (r * 8 + 8 * pulse), 0xFFFF9438, true);
         RaysScreen.sprite(g, RaysScreen.FLAME, ox, y - r, (int) (r * 2.9F + pulse * 2), 0xFFFF9A3C, true);
+        // The crust circles behind the body, so that nothing ever covers the face.
+        for (int i = 0; i < lvl - 1; i++) {
+            double a = t * 0.05F + i * Math.PI * 2 / (lvl - 1);
+            int px = ox + (int) (Math.cos(a) * r * 1.75F), py = y + (int) (Math.sin(a) * r * 0.7F);
+            g.fill(px - 1, py - 1, px + 2, py + 2, 0xFF5A382C);
+            g.fill(px - 1, py - 1, px + 2, py, 0xFFC8582A);
+        }
         RaysScreen.sprite(g, RaysScreen.DISC, ox, y, r * 2, 0xFFFFA642, false);
         RaysScreen.sprite(g, RaysScreen.DISC, ox, y + 1, (int) (r * 1.5F), 0xFFFFDD94, false);
         boolean blink = age % 97 < 4;
         for (int e = -1; e <= 1; e += 2) {
             int ex = ox + e * Math.round(r * 0.4F);
             g.fill(ex - 1, blink ? y : y - 2, ex + 1, blink ? y + 1 : y + 2, 0xFF2A0E08);
-        }
-        for (int i = 0; i < lvl - 1; i++) {
-            double a = t * 0.05F + i * Math.PI * 2 / (lvl - 1);
-            int px = ox + (int) (Math.cos(a) * r * 1.75F), py = y + (int) (Math.sin(a) * r * 0.7F);
-            g.fill(px - 1, py - 1, px + 2, py + 2, 0xFF5A382C);
-            g.fill(px - 1, py - 1, px + 2, py, 0xFFC8582A);
         }
     }
 
