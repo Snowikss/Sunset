@@ -57,6 +57,14 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> FOLDED_FOLD = reg("entity.folded.fold");
     public static final RegistryObject<SoundEvent> FOLDED_BREATH = reg("entity.folded.breath");
     public static final RegistryObject<SoundEvent> FOLDED_VANISH = reg("entity.folded.vanish");
+    public static final RegistryObject<SoundEvent> GUIDE_CHIME = reg("entity.guide.chime");
+    public static final RegistryObject<SoundEvent> GUIDE_BREATH = reg("entity.guide.breath");
+    public static final RegistryObject<SoundEvent> GUIDE_STEP = reg("entity.guide.step");
+    public static final RegistryObject<SoundEvent> GUIDE_STAMP = reg("entity.guide.stamp");
+    public static final RegistryObject<SoundEvent> GUIDE_LAMP = reg("entity.guide.lamp");
+    public static final RegistryObject<SoundEvent> CANDLER_DRIP = reg("entity.candler.drip");
+    public static final RegistryObject<SoundEvent> CANDLER_HUM = reg("entity.candler.hum");
+    public static final RegistryObject<SoundEvent> CANDLE_OUT = reg("entity.candler.out");
     public static final RegistryObject<SoundEvent> BUILD_HEARTH = reg("build.hearth");
     public static final RegistryObject<SoundEvent> BUILD_FORGE_STRIKE = reg("build.forge_strike");
     public static final RegistryObject<SoundEvent> BUILD_FORGE_DONE = reg("build.forge_done");

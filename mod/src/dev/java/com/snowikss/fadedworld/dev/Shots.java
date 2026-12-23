@@ -228,6 +228,13 @@ public final class Shots {
         SHOTS.add(new Shot("glutton_slam", 330, Shots::slam));
         SHOTS.add(new Shot("folded_behind", 330, Shots::stalk));
         SHOTS.add(new Shot("folded_gone", 70, Shots::stalked));
+        SHOTS.add(new Shot("guide", 40, (l, p, c) -> {
+            var g = (com.snowikss.fadedworld.entity.GuideEntity) mob(l, p, c, ModEntities.GUIDE.get());
+            for (int i = 0; i < 4; i++) g.light();
+            p.connection.teleport(c.getX() + 3.0, c.getY() + 1.2, c.getZ() + 12.5, 160, -4);
+        }));
+        SHOTS.add(new Shot("candler", 40, (l, p, c) -> ((com.snowikss.fadedworld.entity.CandlerEntity) mob(l, p, c, ModEntities.CANDLER.get())).offer(true)));
+        SHOTS.add(new Shot("guide_walk", 900, Shots::follow));
         SHOTS.add(new Shot("whisperer", 40, (l, p, c) -> mob(l, p, c, ModEntities.WHISPERER.get())));
         SHOTS.add(new Shot("echo", 40, (l, p, c) -> mob(l, p, c, ModEntities.SHADOW_ECHO.get())));
         SHOTS.add(new Shot("wisp", 40, (l, p, c) -> mob(l, p, c, ModEntities.EMBER_WISP.get())));
@@ -497,7 +504,7 @@ public final class Shots {
             p.setGameMode(GameType.SPECTATOR);
             l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(20)).forEach(Mob::discard);
             l.setBlock(c, ModBlocks.CORE.get().defaultBlockState().setValue(CoreBlock.GLOW, 3), 3);
-            for (int x = -5; x <= 5; x++) for (int y = 0; y < 3; y++) l.removeBlock(c.offset(x, y, 2), false);
+            for (BlockPos q : BlockPos.betweenClosed(c.offset(-9, 0, -4), c.offset(10, 8, 6))) if (!q.equals(c)) l.removeBlock(q, false);     // the stone of the ore pictures
             Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true);
             l.setDayTime(18000);
             p.connection.teleport(c.getX() + 2.5, c.getY() + 0.3, c.getZ() + 18.0, 176, -22);
@@ -525,7 +532,7 @@ public final class Shots {
             com.snowikss.fadedworld.game.Ambience.fx(l, FxPacket.Kind.LIGHT_WAVE, c, 46, 0);
         }));
         SHOTS.add(new Shot("cinema_5", 45, (l, p, c) -> { }));
-        SHOTS.add(new Shot("cinema_end", 95, (l, p, c) -> { }));
+        SHOTS.add(new Shot("cinema_end", 130, (l, p, c) -> { }));
         SHOTS.add(new Shot("prologue_1", 60, (l, p, c) -> {
             FadedWorld.LOGGER.info("Cinema test: camera back {}, watching {}", Minecraft.getInstance().getCameraEntity() == Minecraft.getInstance().player,
                     com.snowikss.fadedworld.game.Cinema.watching(p));
@@ -654,6 +661,8 @@ public final class Shots {
             SHOTS.add(new Shot(front ? "lanterns_carried" : "lanterns", 90, (l, p, c) -> lanterns(l, p, c, front)));
         }
         SHOTS.add(new Shot("buildings", 90, Shots::buildings));
+        SHOTS.add(new Shot("ores", 90, (l, p, c) -> ores(l, p, c, false)));
+        SHOTS.add(new Shot("gear", 40, (l, p, c) -> ores(l, p, c, true)));
         double[][] from = {{13, 6, 15}, {9, 6, 17}, {15, 9, 21}, {5, 11, 20}};
         for (com.snowikss.fadedworld.game.Holds.Kind k : com.snowikss.fadedworld.game.Holds.Kind.values()) {
             double[] f = from[k.ordinal()];
@@ -663,6 +672,46 @@ public final class Shots {
             BlockPos o = c.offset(2 * 48, -50, 0);      // the house stands second in the row
             p.connection.teleport(o.getX() + 3.0, o.getY() + 0.6, o.getZ() + 2.8, 140, 14);
         }));
+    }
+
+    /** A wall of every ore, stone tools in the hands; or the bag open with all tools, metals and gems. */
+    private static void ores(ServerLevel l, ServerPlayer p, BlockPos c, boolean bag) {
+        BlockPos g = c.above(60);
+        String[] kinds = {"coal", "iron", "copper", "gold", "redstone", "lapis", "diamond", "emerald"};
+        var item = (java.util.function.Function<String, Item>) n -> net.minecraft.core.registries.BuiltInRegistries.ITEM.get(new net.minecraft.resources.ResourceLocation(n));
+        p.closeContainer();
+        p.getInventory().clearContent();
+        String[] tiers = {"stone", "wooden", "iron", "golden", "diamond", "netherite"}, tools = {"pickaxe", "sword", "axe", "shovel", "hoe"};
+        if (!bag) {
+            for (BlockPos q : BlockPos.betweenClosed(g.offset(-9, -1, -6), g.offset(9, 6, 8))) l.setBlock(q, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+            for (BlockPos q : BlockPos.betweenClosed(g.offset(-6, -1, -3), g.offset(6, -1, 6))) l.setBlock(q, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
+            for (BlockPos q : BlockPos.betweenClosed(g.offset(-6, 0, -3), g.offset(6, 5, -3))) l.setBlock(q, (q.getY() - g.getY() > 2 ? net.minecraft.world.level.block.Blocks.STONE : net.minecraft.world.level.block.Blocks.DEEPSLATE).defaultBlockState(), 2);
+            for (int i = 0; i < 8; i++) for (int k = 0; k < 4; k++) {
+                int x = i - 4 + (k % 2);                    // two of each, one above the other, a step aside
+                l.setBlock(g.offset(x, new int[]{4, 3, 2, 1}[k], -3), net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(
+                        new net.minecraft.resources.ResourceLocation((k > 1 ? "deepslate_" : "") + kinds[i] + "_ore")).defaultBlockState(), 2);
+            }
+            Block[] rest = {ModBlocks.LIGHT_ORE.get(), ModBlocks.DARK_ORE.get(), net.minecraft.world.level.block.Blocks.NETHER_QUARTZ_ORE,
+                    net.minecraft.world.level.block.Blocks.NETHER_GOLD_ORE, net.minecraft.world.level.block.Blocks.ANCIENT_DEBRIS};
+            for (int i = 0; i < rest.length; i++) l.setBlock(g.offset(i * 2 - 4, 0, -1), rest[i].defaultBlockState(), 2);
+            for (int i = 0; i < 9; i++) p.getInventory().setItem(i, new ItemStack(item.apply(tiers[i / 5] + "_" + tools[i % 5])));
+        } else {
+            int s = 0;
+            for (String t : tiers) for (String k : tools) p.getInventory().setItem(s++, new ItemStack(item.apply(t + "_" + k)));
+            for (String n : new String[]{"raw_iron", "raw_copper", "raw_gold", "iron_ingot", "copper_ingot", "coal"}) p.getInventory().setItem(s++, new ItemStack(item.apply(n)));
+        }
+        p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, ItemStack.EMPTY);
+        p.setGameMode(bag ? GameType.SURVIVAL : GameType.CREATIVE);
+        l.setDayTime(6000);
+        p.connection.teleport(g.getX() + 0.5, g.getY() + 0.1, g.getZ() + 3.2, 180, -4);
+        Minecraft.getInstance().execute(() -> {
+            Minecraft mc = Minecraft.getInstance();
+            mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+            mc.options.hideGui = false;
+            mc.gui.getChat().clearMessages(false);
+            if (mc.player != null) mc.player.getInventory().selected = 0;
+            mc.setScreen(bag ? new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player) : null);
+        });
     }
 
     /** Every building of the base on one floor, the same as items in the slots. */
@@ -1002,6 +1051,69 @@ public final class Shots {
                 m.setNoAi(true);
                 p.setGameMode(GameType.SPECTATOR);
                 p.connection.teleport(m.getX() + 1.2, m.getY() + 0.3, m.getZ() - 4.2, 14, 4);
+            });
+        });
+    }
+
+    /** Beyond the Wall with the Guide: no lantern, no harm; whoever steps out of its light is pulled back. A candle burns down meanwhile. */
+    private static void follow(ServerLevel l, ServerPlayer p, BlockPos c) {
+        l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(20)).forEach(Mob::discard);
+        var s = com.snowikss.fadedworld.data.WorldState.get(l.getServer());
+        if (s.corePos == null) s.corePos = c;
+        double radius = s.radius, target = s.targetRadius;
+        var phase = s.phase;
+        s.radius = s.targetRadius = 18;
+        s.phase = com.snowikss.fadedworld.data.Phase.GATHERING;
+        l.setDayTime(6000);
+        double cx = s.corePos.getX() + 0.5, cz = s.corePos.getZ() + 0.5;
+        var g = ModEntities.GUIDE.get().create(l);
+        p.connection.teleport(cx + 14, l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) cx + 14, (int) cz), cz, 0, 0);
+        com.snowikss.fadedworld.game.Scheduler.later(20, () -> {
+            g.moveTo(cx + 15, p.getY(), cz, 0, 0);
+            l.addFreshEntity(g);
+            com.snowikss.fadedworld.game.LightFolk.use(g);
+            g.rush();
+            p.setGameMode(GameType.SURVIVAL);
+            p.setHealth(p.getMaxHealth());
+            p.getInventory().clearContent();
+            p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, new ItemStack(ModItems.STRANGE_CANDLE.get()));
+            followWait(l, p, g, 0, () -> {
+                s.radius = radius;
+                s.targetRadius = target;
+                s.phase = phase;
+            });
+        });
+    }
+
+    private static void followWait(ServerLevel l, ServerPlayer p, com.snowikss.fadedworld.entity.GuideEntity g, int t, Runnable after) {
+        var s = com.snowikss.fadedworld.data.WorldState.get(l.getServer());
+        com.snowikss.fadedworld.game.Scheduler.later(10, () -> {
+            double out = com.snowikss.fadedworld.game.Border.distToCenter(s, p.position()) - s.radius;
+            if (out < 9 && t < 640 && !g.isRemoved()) {
+                var back = g.position().subtract(net.minecraft.world.phys.Vec3.atCenterOf(s.corePos)).multiply(1, 0, 1).normalize().scale(-3);
+                int x = (int) Math.floor(g.getX() + back.x), z = (int) Math.floor(g.getZ() + back.z);
+                p.connection.teleport(x + 0.5, l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z + 0.5, 0, 0);
+                followWait(l, p, g, t + 10, after);
+                return;
+            }
+            boolean hurt = p.getHealth() < p.getMaxHealth();
+            g.setNoAi(true);
+            double x = p.getX(), z = p.getZ(), far = g.reach() + 4;
+            int gx = (int) Math.floor(g.getX() + (x - g.getX()) / 3), gz = (int) Math.floor(g.getZ() + far);
+            p.connection.teleport(gx + 0.5, l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, gx, gz), gz + 0.5, 180, 0);
+            double before = p.position().subtract(g.position()).horizontalDistance();
+            com.snowikss.fadedworld.game.Scheduler.later(60, () -> {
+                double now = p.position().subtract(g.position()).horizontalDistance();
+                FadedWorld.LOGGER.info("Guide test: outside {}, ticks {}, hurt {}, pulled {}, hurt then {}, candle left {}", Math.round(out), t, hurt, now < before - 0.5, p.getHealth() < p.getMaxHealth(),
+                        com.snowikss.fadedworld.game.StrangeCandleItem.left(p.getOffhandItem()));
+                p.setGameMode(GameType.SPECTATOR);
+                p.connection.teleport(g.getX() + 3, g.getY() + 2, g.getZ() + 8, 160, 0);
+                com.snowikss.fadedworld.game.Scheduler.later(120, () -> {
+                    after.run();
+                    g.discard();
+                    p.getInventory().clearContent();
+                    p.removeAllEffects();
+                });
             });
         });
     }

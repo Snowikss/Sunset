@@ -2,9 +2,11 @@ package com.snowikss.fadedworld.client.model;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.snowikss.fadedworld.FadedWorld;
+import com.snowikss.fadedworld.entity.CandlerEntity;
 import com.snowikss.fadedworld.entity.EmberWisp;
 import com.snowikss.fadedworld.entity.FoldedEntity;
 import com.snowikss.fadedworld.entity.GluttonEntity;
+import com.snowikss.fadedworld.entity.GuideEntity;
 import com.snowikss.fadedworld.entity.ShadowEcho;
 import com.snowikss.fadedworld.entity.WeeperEntity;
 import com.snowikss.fadedworld.entity.WhispererEntity;
@@ -103,6 +105,46 @@ public final class DarkMobRenderers {
 
         @Override
         public ResourceLocation getTextureLocation(FoldedEntity e) {
+            return TEX;
+        }
+    }
+
+    public static final class Guide extends MobRenderer<GuideEntity, GuideModel> {
+        private static final ResourceLocation TEX = FadedWorld.id("textures/entity/guide.png");
+        private static final RenderType EYES = RenderType.eyes(FadedWorld.id("textures/entity/guide_eyes.png"));
+
+        public Guide(EntityRendererProvider.Context ctx) {
+            super(ctx, new GuideModel(ctx.bakeLayer(GuideModel.LAYER)), 0.8F);
+            addLayer(new EyesLayer<>(this) {
+                @Override
+                public RenderType renderType() {
+                    return EYES;
+                }
+            });
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(GuideEntity e) {
+            return TEX;
+        }
+    }
+
+    public static final class Candler extends MobRenderer<CandlerEntity, CandlerModel> {
+        private static final ResourceLocation TEX = FadedWorld.id("textures/entity/candler.png");
+        private static final RenderType EYES = RenderType.eyes(FadedWorld.id("textures/entity/candler_eyes.png"));
+
+        public Candler(EntityRendererProvider.Context ctx) {
+            super(ctx, new CandlerModel(ctx.bakeLayer(CandlerModel.LAYER)), 0.6F);
+            addLayer(new EyesLayer<>(this) {
+                @Override
+                public RenderType renderType() {
+                    return EYES;
+                }
+            });
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(CandlerEntity e) {
             return TEX;
         }
     }

@@ -64,15 +64,25 @@ public final class Cinema {
         protected float getEyeHeight(Pose pose, EntityDimensions size) {
             return EYES;
         }
-
-        /** What the game and its helpers "look at" from here is the sky: no block names over the picture. The real tilt is set in {@link #tilt}. */
-        @Override
-        public float getViewXRot(float pt) {
-            return -90;
-        }
     }
 
     private static final float EYES = 1.62F;
+    /**
+     * The camera entity waits high above the world, so that whatever "looks" out of it (the outline of a block, the names of blocks
+     * in Jade) finds nothing; the picture itself is moved back down in {@link #lower}. 0 if that is impossible.
+     */
+    private static final double LIFT;
+    private static java.lang.reflect.Method move;
+
+    static {
+        // Found by its shape, because the names differ between the development game and the real one.
+        for (var m : net.minecraft.client.Camera.class.getDeclaredMethods()) {
+            if (m.getReturnType() == void.class && m.getParameterCount() == 1 && m.getParameterTypes()[0] == Vec3.class) move = m;
+        }
+        if (move != null) move.setAccessible(true);
+        LIFT = move == null ? 0 : 4000;
+    }
+
     private static final int SKIP = 12;
     private static final Set<String> KEPT = Set.of("screen_fx", "subtitles");
 
@@ -81,6 +91,8 @@ public final class Cinema {
     private static BlockPos center = BlockPos.ZERO;
     private static int age, total, held, waited;
     private static boolean released;
+    /** Radius of the Core the camera has to keep away from; follows its growth softly. */
+    private static float bulk;
     private static float base, turn, clear, floor, bars, barsO;
     private static float selfYaw, selfPitch;
     private static Vec3 from = Vec3.ZERO;
@@ -171,6 +183,7 @@ public final class Cinema {
         selfPitch = mc.player.getXRot();
         base = (float) Math.toDegrees(Math.atan2(from.z - at.getZ() - 0.5, from.x - at.getX() - 0.5));
         eye = new Eye(mc.level);
+        bulk = radius(mc.level);
         side(mc);
         clear = -1;
         floor = Float.NaN;
@@ -234,6 +247,7 @@ public final class Cinema {
 
     private static void hold(Minecraft mc) {
         remember();
+        bulk += Mth.clamp(radius(mc.level) - bulk, -0.05F, 0.05F);
         place(mc);
     }
 
@@ -272,6 +286,16 @@ public final class Cinema {
         return x * x * (3 - 2 * x);
     }
 
+    private static float radius(ClientLevel level) {
+        var s = level.getBlockState(center);
+        return s.hasProperty(CoreBlock.GLOW) ? CoreShape.radius(s.getValue(CoreBlock.GLOW)) : 0.8F;
+    }
+
+    /** The flights are written for a small Core; a big one is seen from farther away. */
+    private static double away() {
+        return Math.max(0, bulk - 0.8) * 1.6;
+    }
+
     private static Vec3 heart(ClientLevel level) {
         var s = level.getBlockState(center);
         int glow = s.hasProperty(CoreBlock.GLOW) ? s.getValue(CoreBlock.GLOW) : 0;
@@ -289,7 +313,7 @@ public final class Cinema {
                 for (int i = 0; i <= 10; i++) {
                     float t = total * i / 10F;
                     double a = Math.toRadians(first + off + way * curve(t, k -> k.angle));
-                    double dist = curve(t, k -> k.dist);
+                    double dist = curve(t, k -> k.dist) + away();
                     if (!cut.far) dist = Math.min(dist, ClientState.shownRadius * 0.85 + 1.2);
                     Vec3 look = heart.add(0, Math.max(0.5, curve(t, k -> k.look)), 0);
                     Vec3 way3 = heart.add(Math.cos(a) * dist, curve(t, k -> k.height), Math.sin(a) * dist).subtract(look);
@@ -308,7 +332,7 @@ public final class Cinema {
         Vec3 heart = heart(mc.level);
         float t = age;
         double a = Math.toRadians(base + turn * curve(t, k -> k.angle));
-        double dist = curve(t, k -> k.dist), h = curve(t, k -> k.height);
+        double dist = curve(t, k -> k.dist) + away(), h = curve(t, k -> k.height);
         // The Wall hides everything from those who stand behind it.
         if (!cut.far) dist = Math.min(dist, ClientState.shownRadius * 0.85 + 1.2);
         Vec3 pos = heart.add(Math.cos(a) * dist, h, Math.sin(a) * dist);
@@ -327,7 +351,7 @@ public final class Cinema {
         // Without this a turn past the back of the head would spin the camera the long way round in one tick.
         float last = eye.getYRot();
         yaw = last + Mth.wrapDegrees(yaw - last);
-        eye.setPosRaw(pos.x, pos.y - EYES, pos.z);
+        eye.setPosRaw(pos.x, pos.y - EYES + LIFT, pos.z);
         eye.setYRot(yaw);
         eye.setXRot(pitch);
     }
@@ -336,7 +360,7 @@ public final class Cinema {
     private static Vec3 aroundCorners(Minecraft mc, Vec3 look, Vec3 pos) {
         Vec3 way = pos.subtract(look);
         double len = way.length();
-        if (len < 1.6) return pos;
+        if (len < bulk + 0.8) return pos;
         Vec3 dir = way.scale(1 / len);
         float free = free(mc, look, dir, len);
         if (clear < 0) clear = free;
@@ -347,12 +371,12 @@ public final class Cinema {
     /** How far the camera can go from the Core this way, with some air on both sides of it. */
     private static float free(Minecraft mc, Vec3 look, Vec3 dir, double len) {
         Vec3 side = new Vec3(-dir.z, 0, dir.x);
-        double free = len;
+        double free = len, least = bulk + (bulk > 1.2 ? 1.8 : 0.6);
         for (int i = -1; i <= 1; i++) {
             Vec3 off = side.scale(i * 0.9);
-            Vec3 start = look.add(dir.scale(1.5)), end = look.add(dir.scale(len + 0.6)).add(off);
+            Vec3 start = look.add(dir.scale(Math.min(len, bulk + 0.7))), end = look.add(dir.scale(len + 0.6)).add(off);
             HitResult hit = mc.level.clip(new ClipContext(start, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, eye));
-            if (hit.getType() != HitResult.Type.MISS) free = Math.min(free, Math.max(i == 0 ? 1.4 : 2.4, hit.getLocation().distanceTo(look) - 0.6));
+            if (hit.getType() != HitResult.Type.MISS) free = Math.min(free, Math.max(i == 0 ? least : least + 1, hit.getLocation().distanceTo(look) - 0.6));
         }
         return (float) Math.min(len, free);
     }
@@ -382,8 +406,15 @@ public final class Cinema {
 
     /** Before the trembling and everything else that is added to the camera. */
     @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.HIGHEST)
-    public static void tilt(ViewportEvent.ComputeCameraAngles e) {
-        if (cut != null && e.getCamera().getEntity() == eye) e.setPitch(Mth.lerp((float) e.getPartialTick(), eye.xRotO, eye.getXRot()));
+    public static void lower(ViewportEvent.ComputeCameraAngles e) {
+        if (cut == null || LIFT == 0 || e.getCamera().getEntity() != eye) return;
+        double pt = e.getPartialTick();
+        try {
+            move.invoke(e.getCamera(), new Vec3(Mth.lerp(pt, eye.xo, eye.getX()), Mth.lerp(pt, eye.yo, eye.getY()) + EYES - LIFT, Mth.lerp(pt, eye.zo, eye.getZ())));
+        } catch (ReflectiveOperationException ex) {
+            FadedWorld.LOGGER.warn("The camera cannot be moved", ex);
+            stop();
+        }
     }
 
     // ---------------------------------------------------------------- the player sits still
@@ -397,6 +428,7 @@ public final class Cinema {
     /** The warning about unsigned chat comes up on every join to a friend's server, right over the first scene. */
     @SubscribeEvent
     public static void toast(net.minecraftforge.client.event.ToastAddEvent e) {
+        if (cut != null && e.getToast() instanceof net.minecraft.client.gui.components.toasts.RecipeToast) e.setCanceled(true);
         if (e.getToast().getToken() == net.minecraft.client.gui.components.toasts.SystemToast.SystemToastIds.UNSECURE_SERVER_WARNING) e.setCanceled(true);
     }
 

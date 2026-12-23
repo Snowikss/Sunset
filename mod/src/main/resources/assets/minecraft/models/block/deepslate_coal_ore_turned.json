@@ -1,0 +1,8 @@
+{
+  "parent": "fadedworld:block/ore_1",
+  "textures": {
+    "rock": "minecraft:block/deepslate",
+    "end": "minecraft:block/deepslate_top",
+    "vein": "fadedworld:block/ore/deepslate_coal"
+  }
+}

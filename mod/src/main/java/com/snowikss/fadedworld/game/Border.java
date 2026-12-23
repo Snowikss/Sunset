@@ -49,6 +49,7 @@ public final class Border {
                 OUT.remove(p.getUUID());
                 continue;
             }
+            if (LightFolk.hold(state, p)) continue;
             if (d <= r) {
                 LAST_OK.put(p.getUUID(), p.position());
                 OUT.remove(p.getUUID());
@@ -102,6 +103,7 @@ public final class Border {
                 LAST_OK.put(p.getUUID(), p.position());
                 continue;
             }
+            if (LightFolk.hold(state, p)) continue;
             if (OUT.containsKey(p.getUUID())) continue; // stranded with a dead lantern: handled softly in enforce
             Vec3 ok = LAST_OK.get(p.getUUID());
             if (ok != null && distToCenter(state, ok) > r && !passAt(state, ok)) continue; // just lost the lantern out there
@@ -153,7 +155,7 @@ public final class Border {
 
     /** Places beyond the Wall that are open to anyone right now (a Root's path, a taken Citadel...). */
     private static boolean passAt(WorldState state, Vec3 at) {
-        return NightEvents.allowsPassage(state, at) || Citadels.inOutpost(state, at) || Quiet.allows(state, at)
+        return NightEvents.allowsPassage(state, at) || Citadels.inOutpost(state, at) || Quiet.allows(state, at) || LightFolk.allows(at)
                 || Holds.open(net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer().overworld(), state, at);
     }
 

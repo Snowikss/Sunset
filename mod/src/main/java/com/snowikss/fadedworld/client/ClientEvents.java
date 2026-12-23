@@ -51,6 +51,8 @@ public final class ClientEvents {
                         (s, level, who, seed) -> com.snowikss.fadedworld.game.LightLanternItem.drained(s));
                 net.minecraft.client.renderer.item.ItemProperties.register(com.snowikss.fadedworld.registry.ModItems.DARK_LANTERN.get(), drained,
                         (s, level, who, seed) -> com.snowikss.fadedworld.game.DarkLanternItem.drained(s));
+                net.minecraft.client.renderer.item.ItemProperties.register(com.snowikss.fadedworld.registry.ModItems.STRANGE_CANDLE.get(), drained,
+                        (s, level, who, seed) -> com.snowikss.fadedworld.game.StrangeCandleItem.look(s));
             });
         }
 
@@ -97,6 +99,8 @@ public final class ClientEvents {
             e.registerLayerDefinition(WeeperModel.LAYER, WeeperModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.GluttonModel.LAYER, com.snowikss.fadedworld.client.model.GluttonModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.FoldedModel.LAYER, com.snowikss.fadedworld.client.model.FoldedModel::createBodyLayer);
+            e.registerLayerDefinition(com.snowikss.fadedworld.client.model.GuideModel.LAYER, com.snowikss.fadedworld.client.model.GuideModel::createBodyLayer);
+            e.registerLayerDefinition(com.snowikss.fadedworld.client.model.CandlerModel.LAYER, com.snowikss.fadedworld.client.model.CandlerModel::createBodyLayer);
         }
 
         @SubscribeEvent
@@ -110,6 +114,8 @@ public final class ClientEvents {
             e.registerEntityRenderer(ModEntities.WEEPER.get(), DarkMobRenderers.Weeper::new);
             e.registerEntityRenderer(ModEntities.GLUTTON.get(), DarkMobRenderers.Glutton::new);
             e.registerEntityRenderer(ModEntities.FOLDED.get(), DarkMobRenderers.Folded::new);
+            e.registerEntityRenderer(ModEntities.GUIDE.get(), DarkMobRenderers.Guide::new);
+            e.registerEntityRenderer(ModEntities.CANDLER.get(), DarkMobRenderers.Candler::new);
             e.registerEntityRenderer(ModEntities.EMBER_WISP.get(), DarkMobRenderers.Wisp::new);
             e.registerEntityRenderer(ModEntities.SHADOW_ECHO.get(), DarkMobRenderers.Echo::new);
         }

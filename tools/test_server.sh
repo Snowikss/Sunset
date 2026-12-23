@@ -35,6 +35,7 @@ send "core admin rays 3" 2
 send "core admin raysreset" 2
 send "forceload add 0 0" 1
 send "time set 1000" 1
+send "core admin lights" 1
 send "core admin life wake" 75
 send "core admin life" 2
 send "core admin life village" 45
@@ -65,6 +66,7 @@ send "core admin night siege" 4
 send "core admin night end" 2
 send "core admin night split" 4
 send "core admin night end" 2
+wait_for "Lights: guide went" 60 || true
 send "stop"
 wait_for 'All dimensions are saved' 120 || true
 sleep 5
@@ -88,6 +90,7 @@ grep -q "guard true" server.out || { echo "=== the village would build over play
 grep -qE "Village built: (1|0, building true piece ([3-9]|[1-9][0-9]))" server.out || { echo "=== nobody builds"; FAIL=1; }
 grep -q "Mischief: found true, stolen true, left 8" server.out || { echo "=== mischief is broken"; grep "Mischief:" server.out; FAIL=1; }
 grep -q "Guests: door true, asked true, opened true, sights 3, sits true, left true" server.out || { echo "=== guests are broken"; grep "Guests:" server.out; FAIL=1; }
+grep -qE "Lights: guide went [1-9][0-9] blocks beyond the Wall, there after [1-9][0-9]* s, found [1-9][0-9]*, back true after [0-9]+ s, light left behind false" server.out || { echo "=== the lights lose their way"; grep "Lights:" server.out; FAIL=1; }
 grep -q "Hunt: wild kept kept kept kept kept" server.out || { echo "=== the hunt would touch a player's animals"; grep "Hunt:" server.out; FAIL=1; }
 grep -qE "Defence: armed [1-4], bites [1-5], foe alive true; Friends: top 100, after the dark 60, again 72, present true" server.out || { echo "=== nobody defends the Core"; grep -E "Defence:" server.out; FAIL=1; }
 grep -qE "Blight: light [0-9]+, chunks [1-9][0-9]*, waiting [0-9]+, sick inside 0, outside [1-9]" server.out || { echo "=== the land beyond the Wall is not sick, or did not heal"; grep "Blight:" server.out; FAIL=1; }

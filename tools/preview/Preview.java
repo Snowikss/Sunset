@@ -396,6 +396,31 @@ public class Preview {
         return end();
     }
 
+    static GuideModel guide = new GuideModel(GuideModel.createBodyLayer().bakeRoot());
+    static CandlerModel candler = new CandlerModel(CandlerModel.createBodyLayer().bakeRoot());
+
+    static void guide(double x, double z, double yaw, float age, float walk, int lit, float bow) throws Exception {
+        GuideEntity e = new GuideEntity(); e.lit = lit; e.bow = bow;
+        guide.prepareMobModel(e, 0, 0, 0);
+        guide.setupAnim(e, age * .5F, walk, age, 0, 0);
+        entity(guide.root(), "guide", 256, 64, x, 0, z, yaw, 1, false);
+    }
+
+    static void candler(double x, double z, double yaw, float age, float walk, int candles, float offer) throws Exception {
+        CandlerEntity e = new CandlerEntity(); e.candles = candles; e.offer = offer; e.gift = offer > 0;
+        candler.prepareMobModel(e, 0, 0, 0);
+        candler.setupAnim(e, age * .5F, walk, age, 0, 0);
+        entity(candler.root(), "candler", 128, 96, x, 0, z, yaw, 1, false);
+    }
+
+    static BufferedImage lightShot(boolean big, double yaw, float age, float walk, int n, float k, int w, int h) throws Exception {
+        begin(w, h, new double[]{0, big ? 2.6 : 1.6, big ? 8.6 : 4.2}, new double[]{0, big ? 2.3 : 1.05, 0}, 45, 0x0D0C13);
+        ambient = bright; lamp = new double[]{1.8, 2.8, 2.8, .6};
+        ground("gloom_grass_top", 0, 0, 4);
+        if (big) guide(0, 0, yaw, age, walk, n, k); else candler(0, 0, yaw, age, walk, n, k);
+        return end();
+    }
+
     static void echo(double x, double z, double yaw, float age, float walk) throws Exception {
         echo.setupAnim(new ShadowEcho(), age * .5F, walk, age, 0, 0);
         entity(echo.all, "shadow_echo", 128, 32, x, 0, z, yaw, .94, true);
@@ -652,6 +677,16 @@ public class Preview {
                     folded(1.75, .5, -28, 100, 0, 1, 0);
                     yield end();
                 }
+                case "guide" -> { bright = 1.1F; yield row(lightShot(true, 90, 100, 0, 6, 0, 640, 800), lightShot(true, 35, 157, 1, 4, 0, 640, 800), lightShot(true, 0, 100, 0, 0, 0, 480, 800), lightShot(true, 60, 105, 0, 3, 1, 640, 800)); }
+                case "lights" -> {
+                    begin(1200, 760, new double[]{.3, 1.5, 7.9}, new double[]{.1, 2.4, 0}, 46, 0x07060B);
+                    ambient = .56F; lamp = new double[]{.6, 1.9, 2.2, .8};
+                    ground("gloom_grass_top", 0, 0, 7);
+                    guide(-1.0, -.6, 28, 157, 0, 2, 0);
+                    candler(2.0, 1.2, -24, 100, 0, 7, 0);
+                    yield end();
+                }
+                case "candler" -> { bright = 1.1F; yield row(lightShot(false, 0, 100, 0, 9, 1, 560, 760), lightShot(false, 40, 157, .3F, 9, 0, 560, 760), lightShot(false, 90, 100, 0, 5, 1, 560, 760), lightShot(false, 160, 100, 0, 9, 0, 560, 760)); }
                 case "folded" -> { bright = 1.2F; yield row(shadeShot(false, 30, 100, 0, 1, 0, 560, 760, 5), shadeShot(false, 40, 157, .8F, 0, 0, 560, 760, 5), shadeShot(false, 0, 100, 0, 0, 1, 560, 760, 5.6), shadeShot(false, 70, 130, 0, 0, 1, 560, 760, 5.6)); }
                 case "guardian" -> row(mobShot("guardian", 0, 100, 0, 0, 520, 900, 5.6), mobShot("guardian", 40, 157, .7F, 0, 520, 900, 5.6));
                 case "echo" -> row(mobShot("echo", 0, 100, 0, 0, 520, 900, 3.8), mobShot("echo", 40, 157, .7F, 0, 520, 900, 3.8), mobShot("echo", 165, 60, .3F, 0, 520, 900, 3.8));
