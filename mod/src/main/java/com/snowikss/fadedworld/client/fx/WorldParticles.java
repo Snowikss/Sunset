@@ -61,7 +61,7 @@ public final class WorldParticles {
     private static void ordinary(ClientLevel level, LocalPlayer p, RandomSource r, double amount) {
         long t = level.getDayTime() % 24000;
         boolean rain = level.isRaining();
-        boolean warm = level.getBiome(p.blockPosition()).value().getBaseTemperature() > 0.25F;
+        boolean warm = level.getBiome(p.blockPosition()).value().getBaseTemperature() > 0.15F;
         // Fireflies over the grass from dusk till dawn.
         if (warm && !rain && t > 12600 && t < 23000) {
             for (int i = count(r, 0.35 * amount); i > 0; i--) {

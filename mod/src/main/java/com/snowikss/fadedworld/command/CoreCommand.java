@@ -121,6 +121,22 @@ public final class CoreCommand {
                     else CoreKeys.sendHint(p, s);
                     return 1;
                 }))
+                .then(Commands.literal("move")
+                        .executes(c -> {
+                            ServerPlayer p = c.getSource().getPlayerOrException();
+                            WorldState s = WorldState.get(c.getSource().getServer());
+                            String why = CoreManager.moveProblem(p, s);
+                            if (why != null) {
+                                p.sendSystemMessage(Component.literal(why).withStyle(ChatFormatting.GRAY));
+                                return 0;
+                            }
+                            p.sendSystemMessage(Component.literal("Ядро переедет сюда, туда, где ты стоишь. Свет, безопасная зона и Стена сдвинутся вместе с ним. Это можно сделать только один раз за мир. ")
+                                    .withStyle(ChatFormatting.GOLD)
+                                    .append(Component.literal("[Перенести]").withStyle(st -> st.withColor(ChatFormatting.AQUA)
+                                            .withClickEvent(new net.minecraft.network.chat.ClickEvent(net.minecraft.network.chat.ClickEvent.Action.RUN_COMMAND, "/core move confirm")))));
+                            return 1;
+                        })
+                        .then(Commands.literal("confirm").executes(c -> CoreManager.moveCore(c.getSource().getPlayerOrException()) ? 1 : 0)))
                 .then(Commands.literal("decline").executes(c -> {
                     com.snowikss.fadedworld.game.NightEvents.decline(c.getSource().getPlayerOrException());
                     return 1;

@@ -92,7 +92,7 @@ public final class CoreKeys {
         int beyond = Config.KEY_SITE_BEYOND.get();
         if (solo) beyond = Math.max(4, beyond / 2);
         double dist = Math.max(state.radius, state.targetRadius) + beyond;
-        double a = DarknessWorldgen.hash(level.getSeed(), state.corePos.getX() + state.keysInserted * 31, 11, state.corePos.getZ()) * Math.PI * 2;
+        double a = DarknessWorldgen.hash(level.getSeed(), state.anchor().getX() + state.keysInserted * 31, 11, state.anchor().getZ()) * Math.PI * 2;
         int x = (int) Math.floor(state.corePos.getX() + 0.5 + Math.cos(a) * dist);
         int z = (int) Math.floor(state.corePos.getZ() + 0.5 + Math.sin(a) * dist);
         state.keySite = new BlockPos(x, state.corePos.getY(), z);

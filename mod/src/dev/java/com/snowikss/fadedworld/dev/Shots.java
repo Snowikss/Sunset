@@ -335,6 +335,16 @@ public final class Shots {
                 if (mc.player != null) mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
             });
         }));
+        SHOTS.add(new Shot("sky_sun", 40, (l, p, c) -> {
+            p.closeContainer();
+            p.setGameMode(GameType.SPECTATOR);
+            l.setDayTime(2600);
+            p.connection.teleport(c.getX() + 0.5, c.getY() + 40, c.getZ() + 0.5, -90F, -38F);
+            Minecraft.getInstance().execute(() -> {
+                Minecraft.getInstance().setScreen(null);
+                Minecraft.getInstance().options.hideGui = true;
+            });
+        }));
         SHOTS.add(new Shot("ui_pause", 30, (l, p, c) -> Minecraft.getInstance().execute(() ->
                 Minecraft.getInstance().setScreen(new net.minecraft.client.gui.screens.PauseScreen(true)))));
         SHOTS.add(new Shot("fx_ignition", 80, (l, p, c) -> {
