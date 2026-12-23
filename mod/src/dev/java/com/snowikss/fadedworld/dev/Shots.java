@@ -595,6 +595,8 @@ public final class Shots {
 
     /** Every building of the base on one floor, the same as items in the slots. */
     private static void buildings(ServerLevel l, ServerPlayer p, BlockPos c) {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        mc.execute(() -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
         BlockPos g = c.above(60);
         BlockPos.betweenClosed(g.offset(-8, 0, -8), g.offset(8, 3, 8)).forEach(q -> l.removeBlock(q, false));
         for (BlockPos q : BlockPos.betweenClosed(g.offset(-8, -1, -8), g.offset(8, -1, 8))) l.setBlock(q, ModBlocks.GLOOM_GRASS.get().defaultBlockState(), 2);
@@ -613,7 +615,7 @@ public final class Shots {
             if (i < 9) p.getInventory().setItem(i, new ItemStack(all[i]));
         }
         p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, ItemStack.EMPTY);
-        l.setDayTime(14000);
+        l.setDayTime(6000);
         p.connection.teleport(g.getX() + 0.5, g.getY() + 1.4, g.getZ() + 5.6, 180, 28);
     }
 
