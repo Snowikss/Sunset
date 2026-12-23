@@ -19,7 +19,7 @@ public final class WispShape {
     }
 
     /** Height of the flame above its widest place. */
-    static float height(float level, float time) {
+    public static float height(float level, float time) {
         return size(level) * (2.1F + 1.3F * Math.max(0, Math.min(1, (level - 1) / 5))) * (1 + 0.05F * (float) Math.sin(time * 0.11F));
     }
 
@@ -57,7 +57,7 @@ public final class WispShape {
             float a = front + (i % 2 == 0 ? 1 : -1) * (1.45F + 1.5F * (i / 2) / Math.max(1, (side - 1) / 2F)) + 0.10F * (float) Math.sin(time * 0.07F + i), k = 0.75F + 0.25F * (float) Math.sin(time * 0.16F + i * 1.9F);
             float cx = (float) Math.cos(a), cz = (float) Math.sin(a), far = r * (0.62F + 0.05F * (i % 3));
             flame(out, new float[]{cx * far, r * (-0.25F + 0.28F * (i % 3)), cz * far}, r * (0.40F + 0.05F * (i % 2)), r * (1.15F + 0.85F * grown) * k,
-                    new float[]{cx * r * 0.42F + sway[0] * 0.7F, sway[1] * 0.4F, cz * r * 0.42F + sway[2] * 0.7F}, time + i * 17, 0.60F, blue * 0.6F, view, 10, 9, 1);
+                    new float[]{cx * r * 0.42F + sway[0] * 0.45F, sway[1] * 0.4F, cz * r * 0.42F + sway[2] * 0.45F}, time + i * 17, 0.60F, blue * 0.6F, view, 10, 9, 1);
         }
         // horns of the Fervor, swept back from the face
         float[] s = unit(-face[2], 0, face[0]);
@@ -70,7 +70,7 @@ public final class WispShape {
         flame(out, new float[3], r, high, sway, time, 0.88F + 0.12F * grown, blue, view, 28, 26, hat ? 0.62F : 1);
         // the face is turned to one side, the eyes go further, to what it looks at
         float off = (float) Math.IEEEremainder(Math.atan2(look[2], look[0]) - front, 2 * Math.PI);
-        feels.draw(out, r, high, time, sway, front, eyes(face), Math.max(-1, Math.min(1, off * 1.1F)), Math.max(-1, Math.min(1, (look[1] - face[1]) * 1.6F)));
+        feels.draw(out, r, high, time, front, eyes(face), Math.max(-1, Math.min(1, off * 1.1F)), Math.max(-1, Math.min(1, (look[1] - face[1]) * 1.6F)));
 
         // a scrap of fire tears off the tip now and then and goes out
         float[] tip = spine(new float[3], r, high, sway, time, 0.93F);
@@ -104,9 +104,9 @@ public final class WispShape {
 
     /** Middle line of the flame at q: the higher, the more it lags, and a slow wave runs up it. */
     private static float[] spine(float[] at, float r, float high, float[] lean, float time, float q) {
-        float w = q * q * r * (0.30F + 0.10F * high / r);
-        return new float[]{at[0] + lean[0] * q * q + w * (float) Math.sin(time * 0.13F - q * 3.2F), at[1] + q * high + lean[1] * q * q,
-                at[2] + lean[2] * q * q + w * (float) Math.cos(time * 0.10F - q * 2.7F)};
+        float w = q * q * r * (0.30F + 0.10F * high / r), bend = q < 0.25F ? 0 : (float) Math.pow((q - 0.25F) / 0.75F, 1.5);     // stiff where the face is
+        return new float[]{at[0] + lean[0] * bend + w * (float) Math.sin(time * 0.13F - q * 3.2F), at[1] + q * high + lean[1] * bend,
+                at[2] + lean[2] * bend + w * (float) Math.cos(time * 0.10F - q * 2.7F)};
     }
 
     /** Flickering of the surface: folds that travel up, strongest near the tip. */

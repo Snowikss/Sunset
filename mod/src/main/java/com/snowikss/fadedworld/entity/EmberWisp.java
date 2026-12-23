@@ -203,7 +203,7 @@ public class EmberWisp extends PathfinderMob {
     private Vec3 turned(Player near) {
         if (near == null) return gaze;
         double to = Math.atan2(near.getZ() - getZ(), near.getX() - getX()), look = Math.atan2(gaze.z, gaze.x);
-        double off = Math.IEEEremainder(look - to, 2 * Math.PI), a = to + Math.max(-0.85, Math.min(0.85, off * 0.7));
+        double off = Math.IEEEremainder(look - to, 2 * Math.PI), a = to + Math.max(-0.5, Math.min(0.5, off * 0.6));
         double flat = Math.sqrt(Math.max(0.05, 1 - gaze.y * gaze.y));
         return new Vec3(Math.cos(a) * flat, gaze.y * 0.6, Math.sin(a) * flat).normalize();
     }

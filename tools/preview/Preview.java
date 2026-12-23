@@ -341,14 +341,15 @@ public class Preview {
         if (feel == WispFace.DREAD) sway[0] = -.16F;
         if (feel == WispFace.ANGER) sway[0] = -.08F;
         WispFace face = WispFace.of(feel);
-        float tall = face.tall(time), wide = (float) Math.sqrt(1 / tall), tilt = face.tilt(time);
+        float tall = face.tall(time), wide = (float) Math.sqrt(1 / tall), bow = face.tilt(time) * WispShape.height(3, time) * 1.1F;
+        sway[0] -= f[2] * bow; sway[2] += f[0] * bow;
         CoreShape.Sink to = sink(new double[3], 1), posed = new CoreShape.Sink() {
             float[] move(float[] v) {
                 float[] o = new float[12];
                 for (int i = 0; i < 12; i += 3) {
                     float x = v[i] * wide, y = v[i + 1] * tall;
-                    o[i] = x * (float) Math.cos(tilt) - y * (float) Math.sin(tilt) + face.shake(time);
-                    o[i + 1] = x * (float) Math.sin(tilt) + y * (float) Math.cos(tilt) + face.hop(time);
+                    o[i] = x + face.shake(time);
+                    o[i + 1] = y + face.hop(time);
                     o[i + 2] = v[i + 2] * wide;
                 }
                 return o;

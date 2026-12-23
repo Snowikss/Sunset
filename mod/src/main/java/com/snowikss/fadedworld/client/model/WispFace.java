@@ -53,7 +53,7 @@ public final class WispFace {
         return 1 + f[TALL] + (f[TALL] < -0.14F ? 0.05F * (float) Math.sin(time * 0.07F) : 0) + 0.10F * f[HOP] * (float) Math.sin(time * 0.62F);
     }
 
-    /** To the side, in radians. */
+    /** How far the tip of the flame leans to the side, in blocks for a flame one block high. */
     public float tilt(float time) {
         return f[TILT] + 0.10F * f[HOP] * (float) Math.sin(time * 0.31F);
     }
@@ -72,10 +72,16 @@ public final class WispFace {
 
     private static final int WHITE = 0xFFF4D6, RIM = 0x7A2A10, DARK = 0x2C110A, MOUTH = 0x5E1A0C, TONGUE = 0xF0785A;
 
-    /** The body it is drawn on. */
-    private record Skin(CoreShape.Sink out, float r, float high, float time, float[] sway) {
+    /**
+     * A calm, almost flat shield just before the body, always upright: the flame above may lean, wave and stretch,
+     * the face stays even. The stretch of the whole body is taken back here.
+     */
+    private record Skin(CoreShape.Sink out, float r, float high, float front, float mid, float tall) {
         float[] at(float a, float q, float lift) {
-            return WispShape.onBody(r, high, time, sway, a, q, lift);
+            float x = a - front, y = (q - mid) * 2.5F, wide = (float) Math.sqrt(tall);
+            float d = r * (0.03F + lift - 0.35F * x * x - 0.10F * y * y), cos = (float) Math.cos(front), sin = (float) Math.sin(front);
+            x *= r * wide;
+            return new float[]{cos * d - sin * x, mid * high + y * r / tall, sin * d + cos * x};
         }
 
         void quad(float[] a, float[] b, float[] c, float[] d, int rgb) {
@@ -102,13 +108,13 @@ public final class WispFace {
      * @param mid   height of the eyes on the body, in parts of its height
      * @param lookX where the eyes go inside the face, -1..1 along growing angles; lookY -1..1 up
      */
-    void draw(CoreShape.Sink out, float r, float high, float time, float[] sway, float front, float mid, float lookX, float lookY) {
-        Skin skin = new Skin(out, r, high, time, sway);
+    void draw(CoreShape.Sink out, float r, float high, float time, float front, float mid, float lookX, float lookY) {
+        Skin skin = new Skin(out, r, high, front, mid, tall(time));
         float beat = time % 113, open = beat < 5 ? Math.abs(beat - 2.5F) / 2.5F : beat > 101 && beat < 105 ? Math.abs(beat - 103) / 2 : 1;
         float da = 0.185F * f[EYE], dq = 0.120F * f[EYE];
         float lid = 1 - (1 - f[LID]) * open;
         for (int e = -1; e <= 1; e += 2) {
-            float a = front + e * 0.36F;
+            float a = front + e * 0.38F;
             if (lid + f[CHEEK] > 0.9F) shut(skin, a, mid, da, dq);
             else eye(skin, a, mid, da, dq, e, lid, lookX, lookY);
             if (Math.abs(f[BROW]) + Math.abs(f[FROWN]) > 0.12F) brow(skin, a, mid + dq * (1.28F + 0.45F * f[BROW]), da, dq, e);

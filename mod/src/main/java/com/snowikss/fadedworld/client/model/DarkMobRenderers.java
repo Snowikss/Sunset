@@ -166,9 +166,8 @@ public final class DarkMobRenderers {
             boolean pale = e.isPale();
             ps.pushPose();
             float own = time + e.getId() * 37 % 1000, tall = feels.tall(own), wide = (float) Math.sqrt(1 / tall);
-            // the way it carries itself: hops, tilts its head, stretches or sinks
+            // the way it carries itself: hops, trembles, stretches or sinks
             ps.translate(-face.z * feels.shake(own), 0.15 + feels.hop(own), face.x * feels.shake(own));
-            ps.mulPose(com.mojang.math.Axis.of(new org.joml.Vector3f((float) face.x, 0, (float) face.z).normalize()).rotation(feels.tilt(own)));
             ps.scale(wide, tall, wide);
             float doze = e.dozeOld + (e.doze - e.dozeOld) * partial;
             float cold = e.chillOld + (e.chill - e.chillOld) * partial, hot = e.angerOld + (e.anger - e.angerOld) * partial;
@@ -180,7 +179,9 @@ public final class DarkMobRenderers {
                 return hot > 0.02F ? CoreShape.mix(base, red(c), hot * 0.55F) : base;
             };
             GlowTypes.Painter painter = new GlowTypes.Painter(ps, buffers, LightTexture.FULL_BRIGHT, tint);
-            float[] sway = vec(e.swayOld.lerp(e.sway, partial));
+            // tilted is the flame alone, to the side of the face
+            float bow = feels.tilt(own) * WispShape.height(grown, own) * 1.1F;
+            float[] sway = vec(e.swayOld.lerp(e.sway, partial).add(new Vec3(-face.z, 0, face.x).normalize().scale(bow)));
             WispShape.draw(painter, grown, e.learned(), pale, e.wear(), own, vec(face), vec(look), feels, sway, vec(cam));
             painter.flush();
             if (e.wear() != 0) {
