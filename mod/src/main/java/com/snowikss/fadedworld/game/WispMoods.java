@@ -1,0 +1,420 @@
+package com.snowikss.fadedworld.game;
+
+import com.snowikss.fadedworld.entity.EmberWisp;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.Tags;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Random;
+import java.util.Set;
+
+/**
+ * How the small light behaves by itself: it watches its Keeper work, takes part in a fight, feels a lair and finds
+ * itself something to do in quiet moments. It never stays between the Keeper's eyes and what they work on or fight.
+ */
+public final class WispMoods {
+    private static final Random RANDOM = new Random();
+    /** Ticks after the last blow while the Keeper still counts as working or fighting. */
+    private static final int WORK = 50, FIGHT = 70;
+    /** Digging: so long by the block, then so long at its own business. */
+    private static final int VISIT = 70, AWAY = 110;
+
+    private enum Idle { SHOULDER, INSPECT, WATCH, LOOP, STARE }
+
+    /** What is on its mind. Lives as long as the light itself. */
+    public static final class Mind {
+        BlockPos work;
+        boolean wood;
+        int workUntil = -1, workFrom, side = 1, hop, dodgeUntil;
+        LivingEntity foe;
+        int foeUntil = -1, foeFrom, foeCried = -1000;
+        Vec3 lair;
+        double lairHeard = Double.MAX_VALUE;
+        final Set<BlockPos> lairsTold = new HashSet<>();
+        Idle idle = Idle.SHOULDER;
+        int idleUntil;
+        Vec3 spot, spotLook;
+        LivingEntity friend;
+        double angle = Double.NaN;
+        /** Where its Keeper was a tick ago and how fast they go, blocks a tick. */
+        Vec3 step;
+        double stride;
+        /** 0..1, how strongly it feels a lair right now. */
+        public float scent;
+    }
+
+    // ------------------------------------------------------------------ what happens to its Keeper
+
+    /** The Keeper struck a block. */
+    public static void struck(ServerPlayer p, BlockPos at) {
+        EmberWisp w = Companions.wispOf(p);
+        if (w == null) return;
+        Mind m = w.mind;
+        int t = w.tickCount;
+        BlockState s = p.level().getBlockState(at);
+        if (t > m.workUntil || m.wood != s.is(BlockTags.LOGS)) m.workFrom = t;
+        else if (s.is(Tags.Blocks.ORES) && !at.equals(m.work)) m.workFrom = t; // ore is always worth a look
+        m.work = at.immutable();
+        m.wood = s.is(BlockTags.LOGS);
+        m.workUntil = t + WORK;
+    }
+
+    /** The block gave way. */
+    public static void broke(ServerPlayer p, BlockPos at, boolean ore) {
+        EmberWisp w = Companions.wispOf(p);
+        if (w == null || !at.equals(w.mind.work)) return;
+        w.mind.hop = ore ? 24 : 10;
+        if (ore) w.chirp(1.6F);
+    }
+
+    /** The Keeper was hurt by somebody, or hurts somebody. */
+    public static void fight(ServerPlayer p, LivingEntity foe) {
+        EmberWisp w = Companions.wispOf(p);
+        if (w == null || foe == p || foe instanceof Player) return;
+        Mind m = w.mind;
+        if (w.tickCount > m.foeUntil || m.foe != foe) m.foeFrom = w.tickCount;
+        m.foe = foe;
+        m.foeUntil = w.tickCount + FIGHT;
+        if (w.tickCount - m.foeCried > 160) {
+            m.foeCried = w.tickCount;
+            w.chirp(0.7F);
+        }
+    }
+
+    /** A blow meant for something behind it: it slips aside and does not stand in the way for a while. */
+    public static void dodge(EmberWisp w) {
+        w.mind.dodgeUntil = w.tickCount + 60;
+        w.mind.side = -w.mind.side;
+        w.mind.idle = Idle.SHOULDER;
+        w.mind.idleUntil = w.tickCount + 60;
+    }
+
+    // ------------------------------------------------------------------ every tick
+
+    /** Its own wishes, when it has no errand. Null when it only follows: then the caller decides. */
+    static Vec3 wish(EmberWisp w, ServerPlayer p, ServerLevel l, boolean lookedAt) {
+        Mind m = w.mind;
+        int t = w.tickCount;
+        m.stride += ((m.step == null ? 0 : Math.min(1, m.step.distanceTo(p.position()))) - m.stride) * 0.3;
+        m.step = p.position();
+        if (t % 20 == 3) smell(w, p, l);
+        if (t % 10 == 5 && t > m.foeUntil - 15) notice(w, p, l);
+        if (m.hop > 0) m.hop--;
+        scent(w, t);
+
+        if (t <= m.foeUntil) {
+            if (m.foe != null && !m.foe.isAlive()) {
+                m.foe = null;
+                m.foeUntil = t;
+                w.loopTicks = 30;
+                w.chirp(1.5F);
+            } else if (m.foe != null && m.foe.level() == l && m.foe.distanceToSqr(p) < 16 * 16) {
+                w.setMood(EmberWisp.FIGHT);
+                w.lookAt(m.foe.getEyePosition());
+                return fighting(w, p, l);
+            }
+        }
+        // A hard block takes long, and only its first blow is told of.
+        if (t <= m.workUntil && p.swinging && !l.getBlockState(m.work).isAir()) m.workUntil = Math.max(m.workUntil, t + 15);
+        boolean working = t <= m.workUntil && m.work != null && p.getEyePosition().distanceToSqr(Vec3.atCenterOf(m.work)) < 49;
+        if (working) {
+            w.setMood(EmberWisp.WORK);
+            if (w.loopTicks > 0) {     // no dancing before the eyes of someone at work
+                m.hop = Math.max(m.hop, Math.min(24, w.loopTicks));
+                w.loopTicks = 0;
+            }
+            if (m.wood) return chopping(w, p, l);
+            int turn = (t - m.workFrom) % (VISIT + AWAY);
+            if (turn < VISIT || m.hop > 12) return digging(w, p, l, turn);
+            w.lookAt(null);
+            return shoulder(w, p, 1.35, -0.05);
+        }
+        w.setMood(t < m.dodgeUntil ? EmberWisp.WORK : EmberWisp.CALM);
+        if (w.loopTicks > 0) {
+            w.loopTicks--;
+            w.lookAt(null);
+            return ring(p, t * 0.22, 0.95, 0.25 + Math.sin(t * 0.11) * 0.15);
+        }
+        if (lookedAt && t >= m.dodgeUntil) {
+            w.lookAt(null);
+            return null;
+        }
+        if (m.scent > 0.2F) return drawn(w, p);
+        return idle(w, p, l);
+    }
+
+    /** How fast it goes there: calm when near, never left behind. */
+    static double pace(EmberWisp w, Vec3 target) {
+        double d = w.position().distanceTo(target);
+        return w.mood() == EmberWisp.FIGHT ? 0.3 : Mth.clamp(0.09 + 0.035 * d, 0.1, 0.3);
+    }
+
+    // ------------------------------------------------------------------ work
+
+    /** Close by the block, at its side, with its face to the work. */
+    private static Vec3 digging(EmberWisp w, ServerPlayer p, ServerLevel l, int turn) {
+        Mind m = w.mind;
+        Vec3 block = Vec3.atCenterOf(m.work), eye = p.getEyePosition();
+        w.lookAt(turn > 45 && turn < 60 ? eye : block);
+        Vec3 fwd = flat(block.subtract(eye), p), side = new Vec3(-fwd.z, 0, fwd.x);
+        Vec3 bob = new Vec3(0, Math.sin(w.tickCount * 0.17) * 0.05 + hop(m), 0);
+        for (int i = 0; i < 2; i++) {
+            int s = i == 0 ? m.side : -m.side;
+            for (double wide = 1.15; wide > 0.8; wide -= 0.3) {
+                Vec3 q = block.add(side.scale(s * wide)).subtract(fwd.scale(0.8)).add(0, 0.2, 0);
+                if (free(l, q) && clear(p, q, block)) {
+                    m.side = s;
+                    return q.add(bob);
+                }
+            }
+        }
+        Vec3 above = block.add(0, 1.05, 0).subtract(fwd.scale(0.6));
+        if (free(l, above) && clear(p, above, block)) return above.add(bob);
+        // A narrow tunnel: from beside the Keeper's head.
+        return eye.add(fwd.scale(0.45)).add(side.scale(m.side * 0.42)).add(0, 0.12, 0);
+    }
+
+    /** From a few steps aside, following the tree with its eyes. */
+    private static Vec3 chopping(EmberWisp w, ServerPlayer p, ServerLevel l) {
+        Mind m = w.mind;
+        int t = w.tickCount;
+        Vec3 log = Vec3.atCenterOf(m.work), eye = p.getEyePosition();
+        int look = (t - m.workFrom) % 140;
+        w.lookAt(look > 90 && look < 115 ? log.add(0, 4, 0) : look > 60 && look < 75 ? eye : log);
+        Vec3 fwd = flat(log.subtract(eye), p), side = new Vec3(-fwd.z, 0, fwd.x);
+        double y = Math.max(eye.y - 0.2, Math.min(log.y, eye.y + 1.5)) + Math.sin(t * 0.09) * 0.12 + hop(m);
+        for (int i = 0; i < 2; i++) {
+            int s = i == 0 ? m.side : -m.side;
+            for (double wide = 2.2; wide > 1.1; wide -= 0.5) {
+                Vec3 q = log.add(side.scale(s * wide)).add(fwd.scale(0.3)); // far enough aside, yet in sight
+                q = new Vec3(q.x, y, q.z);
+                if (free(l, q) && clear(p, q, log)) {
+                    m.side = s;
+                    return q;
+                }
+            }
+        }
+        return digging(w, p, l, 0);
+    }
+
+    private static double hop(Mind m) {
+        return m.hop == 0 ? 0 : Math.abs(Math.sin(m.hop * Math.PI / 12)) * 0.28;
+    }
+
+    private static Vec3 flat(Vec3 d, ServerPlayer p) {
+        Vec3 f = new Vec3(d.x, 0, d.z);
+        return f.lengthSqr() < 0.09 ? Vec3.directionFromRotation(0, p.getYRot()) : f.normalize();
+    }
+
+    private static boolean free(ServerLevel l, Vec3 q) {
+        BlockPos b = BlockPos.containing(q.x, q.y + 0.15, q.z);
+        return !l.getBlockState(b).isSolidRender(l, b);
+    }
+
+    /** Not before the block, not under the crosshair, not in the way of the blow. */
+    private static boolean clear(ServerPlayer p, Vec3 q, Vec3 block) {
+        Vec3 eye = p.getEyePosition(), to = q.add(0, 0.15, 0).subtract(eye), way = block.subtract(eye);
+        double along = Mth.clamp(to.dot(way) / Math.max(way.lengthSqr(), 0.01), 0, 1);
+        return to.subtract(way.scale(along)).length() > 0.55 && to.length() > 0.6 && p.getViewVector(1).dot(to.normalize()) < 0.96;
+    }
+
+    // ------------------------------------------------------------------ fight
+
+    /** Somebody near has set their eyes on the Keeper. */
+    private static void notice(EmberWisp w, ServerPlayer p, ServerLevel l) {
+        if (p.isCreative() || p.isSpectator()) return;
+        Mob near = null;
+        for (Mob o : l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(10, 5, 10))) {
+            if (o != w && o.isAlive() && o.getTarget() == p && (near == null || o.distanceToSqr(p) < near.distanceToSqr(p))) near = o;
+        }
+        if (near != null) fight(p, near);
+    }
+
+    /** Bristles at the shoulder, and every now and then flies at the foe and back. */
+    private static Vec3 fighting(EmberWisp w, ServerPlayer p, ServerLevel l) {
+        Mind m = w.mind;
+        int turn = (w.tickCount - m.foeFrom) % 46;
+        if (w.tickCount % 5 == 0) Companions.throwBolt(w, p, m.foe);
+        Vec3 eye = p.getEyePosition(), foe = m.foe.position().add(0, m.foe.getBbHeight() * 0.8, 0);
+        Vec3 fwd = flat(foe.subtract(eye), p), side = new Vec3(-fwd.z, 0, fwd.x);
+        if (turn >= 26 && turn < 38 && foe.distanceTo(eye) < 9) {
+            if (turn == 33) l.sendParticles(ParticleTypes.SMALL_FLAME, w.getX(), w.getY() + 0.2, w.getZ(), 5, 0.08, 0.08, 0.08, 0.03);
+            return foe.add(side.scale(m.side * (0.65 + m.foe.getBbWidth() / 2))).subtract(fwd.scale(0.2)).add(0, 0.25, 0);
+        }
+        if (turn == 40) m.side = -m.side;
+        double shake = Math.sin(w.tickCount * 1.7) * 0.04;
+        return eye.add(side.scale(m.side * (1.15 + shake))).add(fwd.scale(1.0)).add(0, -0.3 + Math.sin(w.tickCount * 0.35) * 0.08, 0);
+    }
+
+    // ------------------------------------------------------------------ a lair
+
+    private static void smell(EmberWisp w, ServerPlayer p, ServerLevel l) {
+        Mind m = w.mind;
+        m.lair = LairSense.nearest(l, p.position());
+        if (m.lair == null) {
+            m.lairHeard = Double.MAX_VALUE;
+            return;
+        }
+        double d = m.lair.distanceTo(p.position());
+        // A voice only on the way nearer: turning back is quiet, standing still too.
+        if (d < m.lairHeard - 8) {
+            m.lairHeard = d;
+            w.chirp(1.9F - 1.3F * LairSense.strength(d));
+        } else if (d > m.lairHeard + 24) {
+            m.lairHeard = d;
+        }
+        if (m.lairsTold.add(BlockPos.containing(m.lair))) {
+            p.displayClientMessage(Component.literal("Огонёк встрепенулся и тянется пламенем в одну сторону.").withStyle(ChatFormatting.GOLD), true);
+        }
+    }
+
+    private static void scent(EmberWisp w, int t) {
+        Mind m = w.mind;
+        m.scent = m.lair == null ? 0 : Math.max(0.05F, LairSense.strength(m.lair.distanceTo(w.position())));
+        if (t % 4 == 0) w.setScent(m.lair == null ? Vec3.ZERO : m.lair.subtract(w.position()).normalize().scale(m.scent));
+    }
+
+    /** Keeps to the side of the lair, the surer the nearer; at the very door it hides at the shoulder instead. */
+    private static Vec3 drawn(EmberWisp w, ServerPlayer p) {
+        Mind m = w.mind;
+        int t = w.tickCount;
+        double d = m.lair.distanceTo(p.position());
+        if (d < 14) {
+            w.lookAt(m.lair);
+            return shoulder(w, p, 0.8, -0.2);
+        }
+        w.lookAt(t % 120 < 25 ? null : m.lair);
+        Vec3 dir = flat(m.lair.subtract(p.position()), p);
+        double swing = Math.sin(t * 0.06) * (1 - m.scent) * 1.2, a = Math.atan2(dir.z, dir.x) + swing;
+        // At times it cannot hold itself and pulls ahead, then waits.
+        double far = 1.35 + (t % 100 < 30 ? 0.9 * m.scent : 0);
+        return ring(p, a, far, -0.5 + Math.sin(t * 0.13) * 0.06);
+    }
+
+    // ------------------------------------------------------------------ quiet moments
+
+    private static Vec3 ring(ServerPlayer p, double a, double r, double y) {
+        return new Vec3(p.getX() + Math.cos(a) * r, p.getEyeY() + y, p.getZ() + Math.sin(a) * r);
+    }
+
+    /** Beside the Keeper. It turns with them only when they have really turned away, so one can look around at it. */
+    private static Vec3 shoulder(EmberWisp w, ServerPlayer p, double r, double y) {
+        Mind m = w.mind;
+        double want = Math.toRadians(p.getYRot() + 90 + m.side * 62);
+        if (Double.isNaN(m.angle)) m.angle = want;
+        double off = Mth.wrapDegrees(Math.toDegrees(want - m.angle));
+        boolean moving = m.stride > 0.05;
+        if (Math.abs(off) > (moving ? 15 : 75)) m.angle += Math.toRadians(Mth.clamp(off * 0.08, -9, 9));
+        int t = w.tickCount;
+        double low = p.isShiftKeyDown() ? -0.5 : 0;
+        return ring(p, m.angle + Math.sin(t * 0.031) * 0.18, r + Math.sin(t * 0.047) * 0.12, y + low + Math.sin(t * 0.11) * 0.1);
+    }
+
+    private static Vec3 idle(EmberWisp w, ServerPlayer p, ServerLevel l) {
+        Mind m = w.mind;
+        int t = w.tickCount;
+        boolean running = m.stride > 0.17;
+        if (running && m.idle != Idle.SHOULDER || p.isShiftKeyDown() && m.idle != Idle.SHOULDER) next(m, Idle.SHOULDER, t + 60);
+        else if (t >= m.idleUntil) think(w, p, l);
+        switch (m.idle) {
+            case INSPECT -> {
+                if (m.spot.distanceToSqr(p.position()) > 49) m.idleUntil = t;
+                w.lookAt(m.idleUntil - t < 20 ? null : m.spotLook);
+                double a = t * 0.05;
+                return m.spot.add(Math.cos(a) * 0.12, Math.sin(t * 0.14) * 0.06, Math.sin(a) * 0.12);
+            }
+            case WATCH -> {
+                if (m.friend == null || !m.friend.isAlive() || m.friend.distanceToSqr(p) > 81) {
+                    m.idleUntil = t;
+                    break;
+                }
+                if (t % 3 == 0) w.lookAt(m.friend.getEyePosition());
+                Vec3 from = flat(p.position().subtract(m.friend.position()), p);
+                double a = Math.atan2(from.z, from.x) + Math.sin(t * 0.03) * 0.9, r = 0.7 + m.friend.getBbWidth() / 2;
+                return m.friend.getEyePosition().add(Math.cos(a) * r, 0.15 + Math.sin(t * 0.12) * 0.1, Math.sin(a) * r);
+            }
+            case LOOP -> {
+                w.lookAt(null);
+                if (Double.isNaN(m.angle)) m.angle = 0;
+                m.angle += m.side * 0.13;
+                return ring(p, m.angle, 1.4, 0.15 + Math.sin(t * 0.2) * 0.25);
+            }
+            case STARE -> {
+                w.lookAt(null);
+                return ring(p, Math.toRadians(p.getYRot() + 90 + m.side * 27), 1.5, -0.12 + Math.sin(t * 0.12) * 0.05);
+            }
+            default -> { }
+        }
+        w.lookAt(null);
+        return shoulder(w, p, 1.25, 0.05);
+    }
+
+    private static void next(Mind m, Idle idle, int until) {
+        m.idle = idle;
+        m.idleUntil = until;
+    }
+
+    /** What to do next. Rest at the shoulder comes between any two games. */
+    private static void think(EmberWisp w, ServerPlayer p, ServerLevel l) {
+        Mind m = w.mind;
+        int t = w.tickCount;
+        if (m.idle != Idle.SHOULDER) {
+            if (RANDOM.nextInt(3) == 0) m.side = -m.side;
+            next(m, Idle.SHOULDER, t + 50 + RANDOM.nextInt(90));
+            return;
+        }
+        int roll = RANDOM.nextInt(10);
+        if (roll < 4 && findCurious(m, p, l)) {
+            next(m, Idle.INSPECT, t + 90 + RANDOM.nextInt(60));
+        } else if (roll < 7 && (m.friend = findFriend(w, p, l)) != null) {
+            next(m, Idle.WATCH, t + 100 + RANDOM.nextInt(60));
+        } else if (roll < 9) {
+            next(m, Idle.LOOP, t + 48);
+        } else {
+            next(m, Idle.STARE, t + 60);
+        }
+        if (RANDOM.nextInt(6) == 0) w.chirp(1.3F + RANDOM.nextFloat() * 0.4F);
+    }
+
+    private static LivingEntity findFriend(EmberWisp w, ServerPlayer p, ServerLevel l) {
+        List<LivingEntity> all = l.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(7, 3, 7),
+                o -> o != w && o != p && o.isAlive() && !o.isInvisible() && !o.isSpectator() && !(o instanceof net.minecraft.world.entity.monster.Enemy));
+        return all.isEmpty() ? null : all.get(RANDOM.nextInt(all.size()));
+    }
+
+    /** A flower, a lamp, a chest: anything that is not just ground. */
+    private static boolean findCurious(Mind m, ServerPlayer p, ServerLevel l) {
+        BlockPos c = p.blockPosition();
+        for (int i = 0; i < 60; i++) {
+            BlockPos b = c.offset(RANDOM.nextInt(9) - 4, RANDOM.nextInt(4) - 1, RANDOM.nextInt(9) - 4);
+            BlockState s = l.getBlockState(b);
+            if (s.isAir() || !(s.is(BlockTags.FLOWERS) || s.is(BlockTags.CROPS) || s.is(BlockTags.SAPLINGS) || s.is(Tags.Blocks.ORES) || s.is(Blocks.RED_MUSHROOM) || s.is(Blocks.BROWN_MUSHROOM)
+                    || s.getBlock() instanceof EntityBlock || s.getLightEmission(l, b) > 0)) continue;
+            Vec3 mid = Vec3.atCenterOf(b), to = flat(p.position().subtract(mid), p);
+            Vec3 q = mid.add(to.scale(0.85)).add(0, 0.25, 0);
+            if (!free(l, q)) q = mid.add(0, 1.0, 0);
+            if (!free(l, q)) continue;
+            m.spot = q;
+            m.spotLook = mid;
+            return true;
+        }
+        return false;
+    }
+
+    private WispMoods() {}
+}
