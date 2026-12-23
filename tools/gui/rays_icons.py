@@ -60,5 +60,26 @@ def icon(d,kind,cx,cy,s,col,dark=0):
         d.polygon(P(cx,cy,s,[(.7,-.9),(.3,.2),(-.6,.8),(-.2,-.1)]),fill=col); d.line(P(cx,cy,s,[(.7,-.9),(-.7,.9)]),fill=dark,width=1)
     elif kind=='home':
         d.polygon(P(cx,cy,s,[(-.8,0),(0,-.8),(.8,0)]),fill=col); d.rectangle([cx-s*.55,cy,cx+s*.55,cy+s*.8],fill=col); d.rectangle([cx-s*.15,cy+s*.3,cx+s*.15,cy+s*.8],fill=dark)
+    elif kind=='magnet':
+        w=max(2,int(s*.36)); d.arc([cx-s*.8,cy-s*.35,cx+s*.8,cy+s*.95],0,180,fill=col,width=w)
+        for x in (-.8,.44): d.rectangle([cx+s*x,cy-s*.3,cx+s*(x+.36),cy+s*.32],fill=col); d.rectangle([cx+s*x,cy-s*.62,cx+s*(x+.36),cy-s*.38],fill=SEC)
+        for x in (-.62,.62): d.line(P(cx,cy,s,[(x,-.75),(x,-.98)]),fill=col,width=max(1,int(s*.12)))
+    elif kind=='haste':
+        for y,c in ((-.75,col),(-.1,col),(.5,SEC)): d.line(P(cx,cy,s,[(-.75,y+.45),(0,y),(.75,y+.45)]),fill=c,width=max(2,int(s*.24)),joint='curve')
+    elif kind=='comet':
+        for a,b in (((-.95,.55),(.2,-.45)),((-.75,.95),(.45,-.1)),((-.95,.95),(.3,-.3))): d.line(P(cx,cy,s,[a,b]),fill=SEC,width=max(1,int(s*.16)))
+        d.ellipse([cx-s*.1,cy-s*.9,cx+s*.9,cy+s*.1],fill=col)
+    elif kind=='look':
+        pts=[(math.cos(t*math.pi/12)*.98,-math.sin(t*math.pi/12)*.62) for t in range(13)]
+        d.polygon(P(cx,cy,s,pts+[(-x,-y) for x,y in pts]),fill=col); d.ellipse([cx-s*.42,cy-s*.42,cx+s*.42,cy+s*.42],fill=0); d.ellipse([cx-s*.2,cy-s*.2,cx+s*.2,cy+s*.2],fill=col)
+    elif kind=='burst':
+        for i in range(8):
+            a=i*math.pi/4; r=.95 if i%2==0 else .7
+            d.line(P(cx,cy,s,[(math.cos(a)*.38,math.sin(a)*.38),(math.cos(a)*r,math.sin(a)*r)]),fill=col,width=max(2,int(s*.16)))
+            d.ellipse([cx+math.cos(a)*r*s-s*.12,cy+math.sin(a)*r*s-s*.12,cx+math.cos(a)*r*s+s*.12,cy+math.sin(a)*r*s+s*.12],fill=col)
+        d.ellipse([cx-s*.22,cy-s*.22,cx+s*.22,cy+s*.22],fill=SEC)
+    elif kind=='amulet':
+        d.arc([cx-s*.6,cy-s*1.25,cx+s*.6,cy+s*.05],10,170,fill=SEC,width=max(1,int(s*.14)))
+        d.polygon(P(cx,cy,s,[(0,-.25),(.55,.3),(0,.95),(-.55,.3)]),fill=col); d.polygon(P(cx,cy,s,[(0,.08),(.24,.32),(0,.62),(-.24,.32)]),fill=0)
     else:
         d.ellipse([cx-s*.5,cy-s*.5,cx+s*.5,cy+s*.5],fill=col)

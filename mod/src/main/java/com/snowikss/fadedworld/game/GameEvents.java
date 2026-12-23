@@ -152,6 +152,7 @@ public final class GameEvents {
                 mult *= Math.max(0.4F, 1F - Rays.stat(victim, "armor") / 100F);
                 mult = Companions.onOwnerHurt(victim, (DarkMonster) e.getSource().getEntity(), mult, e.getAmount());
             }
+            Companions.noteHurt(victim);
             if (e.getSource().getEntity() instanceof DarkMonster && Rays.has(victim, "sk2")) {
                 for (ServerPlayer o : victim.serverLevel().players()) {
                     if (o != victim && o.distanceToSqr(victim) < 64) {
@@ -171,7 +172,7 @@ public final class GameEvents {
 
     @SubscribeEvent
     public static void blockBreak(net.minecraftforge.event.level.BlockEvent.BreakEvent e) {
-        if (e.getPlayer() instanceof ServerPlayer sp) Companions.onBreak(sp, e.getState());
+        if (e.getPlayer() instanceof ServerPlayer sp) Companions.onBreak(sp, e.getState(), e.getPos());
     }
 
     @SubscribeEvent

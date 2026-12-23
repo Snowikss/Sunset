@@ -114,6 +114,10 @@ public final class CoreCommand {
                             com.snowikss.fadedworld.game.Rays.unlock(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "id"));
                             return 1;
                         }))))
+                .then(Commands.literal("wisp").executes(c -> {
+                    com.snowikss.fadedworld.game.WispTree.open(c.getSource().getPlayerOrException());
+                    return 1;
+                }))
                 .then(Commands.literal("key").executes(c -> {
                     ServerPlayer p = c.getSource().getPlayerOrException();
                     WorldState s = WorldState.get(p.server);
@@ -154,6 +158,7 @@ public final class CoreCommand {
                         })))
                         .then(Commands.literal("fight").then(Commands.argument("n", IntegerArgumentType.integer(1, 30)).executes(c ->
                                 ok(c, com.snowikss.fadedworld.game.FightBar.testWave(c.getSource().getServer(), IntegerArgumentType.getInteger(c, "n"))))))
+                        .then(Commands.literal("wisptree").executes(c -> ok(c, com.snowikss.fadedworld.game.WispTree.selfTest())))
                         .then(Commands.literal("machines").executes(c -> ok(c, com.snowikss.fadedworld.game.Machines.selfTest(c.getSource().getServer()))))
                         .then(Commands.literal("citadel").then(Commands.argument("i", IntegerArgumentType.integer(0, 2)).executes(c -> {
                             MinecraftServer server = c.getSource().getServer();
