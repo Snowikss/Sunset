@@ -122,11 +122,13 @@ public final class Lairs {
     private static boolean settle(MinecraftServer server, WorldState s, Holds.Data d, Kind k, boolean force) {
         ServerLevel level = server.overworld();
         double out = Holds.light(s) + k.radius + 14 + Math.min(force ? 500 : 70, d.tries * (force ? 9 : 3)), a = RANDOM.nextDouble() * Math.PI * 2;
-        for (int i = 0; i < 8; i++, a += Math.PI / 4) {
+        int looks = force ? 4 : 12;
+        boolean any = force && d.tries > 5;
+        for (int i = 0; i < looks; i++, a += Math.PI * 2 / looks) {
             double r = out + RANDOM.nextInt(10);
             BlockPos at = new BlockPos(Mth.floor(s.corePos.getX() + 0.5 + Math.cos(a) * r), 0, Mth.floor(s.corePos.getZ() + 0.5 + Math.sin(a) * r));
             if (!Holds.loaded(level, at, k.radius + 12, force)) continue;
-            int y = Holds.suits(level, s, at, k.radius, 6 + Math.min(6, d.tries / 4));
+            int y = Holds.suits(level, s, at, k.radius, any ? 24 : 6 + Math.min(6, d.tries / 3), any);
             if (y == Integer.MIN_VALUE) continue;
             int tries = d.tries;
             d.tries = 0;

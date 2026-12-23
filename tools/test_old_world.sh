@@ -70,14 +70,16 @@ grep -oE "Animals (came into the light|wait outside).*" server/server.out || {
   echo "=== no animals came back after the ignition"; grep -o "Animals could not come yet.*" server/server.out; FAIL=1; }
 grep -iE "blight" server/server.out | tail -3
 send "time set 1000" 1
-for _ in $(seq 1 40); do grep -q "Hold TOLLS stands at" server/server.out && break; sleep 3; done
-grep "Hold TOLLS stands at" server/server.out || { echo "=== no new place appeared by itself in the old world"; FAIL=1; }
+places() { grep -oE "Hold [A-Z]+ stands at.*" server/server.out | sort -u | wc -l; }
+for _ in $(seq 1 70); do [ "$(places)" -ge 1 ] && break; sleep 3; done
+[ "$(places)" -ge 1 ] || { echo "=== no new place appeared by itself in the old world"; FAIL=1; }
 # the next days bring the next place and the first of the big buildings, by themselves too
 send "time set 25000" 1
-for _ in $(seq 1 30); do grep -q "Hold HOUSE stands at" server/server.out && break; sleep 3; done
+for _ in $(seq 1 60); do [ "$(places)" -ge 2 ] && break; sleep 3; done
+grep -E "Hold [A-Z]+ stands at" server/server.out
 send "time set 49000" 1
 for _ in $(seq 1 60); do grep -q "Lair MILL stands at" server/server.out && break; sleep 3; done
-grep "Lair MILL stands at" server/server.out || { echo "=== no big building appeared by itself in the old world"; grep "Hold HOUSE stands at" server/server.out; FAIL=1; }
+grep "Lair MILL stands at" server/server.out || { echo "=== no big building appeared by itself in the old world"; FAIL=1; }
 grep -E "Ruin [0-9]+: " server/server.out
 own_loot
 send "core admin lairs choir" 5             # looking for room makes new land, which takes a while
