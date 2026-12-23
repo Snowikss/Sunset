@@ -305,6 +305,8 @@ public final class CoreManager {
                 new ItemStack(ModItems.SMOKED_MEAT.get(), 4),
                 new ItemStack(Items.OAK_LOG, 16),
                 new ItemStack(Items.OAK_SAPLING, 3),
+                new ItemStack(Items.STICK, 12),
+                new ItemStack(Items.STONE_PICKAXE),
                 new ItemStack(Items.TORCH, 8)
         };
         for (ItemStack s : gift) {
@@ -313,7 +315,7 @@ public final class CoreManager {
         ServerLevel level = p.serverLevel();
         level.playSound(null, p.blockPosition(), ModSounds.CORE_HUM.get(), SoundSource.PLAYERS, 0.8F, 1.3F);
         level.sendParticles(ParticleTypes.SMALL_FLAME, p.getX(), p.getY() + 1, p.getZ(), 16, 0.3, 0.5, 0.3, 0.01);
-        p.sendSystemMessage(Component.literal("Ядро делится тем, что сберегло: немного хлеба, мяса и дерева. Остальное придётся добыть самим.")
+        p.sendSystemMessage(Component.literal("Ядро делится тем, что сберегло: немного хлеба, мяса, дерева и запасную кирку. Остальное придётся добыть самим.")
                 .withStyle(ChatFormatting.GOLD));
     }
 
