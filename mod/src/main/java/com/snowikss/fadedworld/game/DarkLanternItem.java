@@ -27,7 +27,7 @@ import java.util.List;
  */
 public class DarkLanternItem extends Item {
     public DarkLanternItem(Properties p) {
-        super(p.durability(120));
+        super(p.durability(300));
     }
 
     @Override
@@ -37,7 +37,7 @@ public class DarkLanternItem extends Item {
         if (!player.isShiftKeyDown() && other.is(ModItems.DARK_SHARD.get()) && s.getDamageValue() > 0) {
             if (!level.isClientSide) {
                 other.shrink(1);
-                s.setDamageValue(Math.max(0, s.getDamageValue() - 60));
+                s.setDamageValue(Math.max(0, s.getDamageValue() - 100));
                 level.playSound(null, player.blockPosition(), SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.PLAYERS, 1.0F, 0.6F);
             }
             return InteractionResultHolder.sidedSuccess(s, level.isClientSide);
@@ -88,6 +88,6 @@ public class DarkLanternItem extends Item {
         tip.add(Component.literal("Пускает за Стену Тьмы, пока горит: " + (s.getMaxDamage() - s.getDamageValue()) + " с").withStyle(ChatFormatting.GRAY));
         tip.addAll(DarkLanternArts.tooltip());
         tip.add(Component.literal("Пока он в руке, Тьма растёт быстрее").withStyle(ChatFormatting.DARK_GRAY));
-        tip.add(Component.literal("Пополнить: ПКМ с осколком Тьмы во второй руке").withStyle(ChatFormatting.DARK_GRAY));
+        tip.add(Component.literal("Пополнить: ПКМ с осколком Тьмы во второй руке (+100 с)").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

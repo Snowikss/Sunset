@@ -39,7 +39,7 @@ import java.util.UUID;
  */
 public final class DarkLanternArts {
     /** Fire is counted in seconds beyond the Wall. */
-    public static final int HIDE_COST = 3, STEP_COST = 15, SPARE = 20;
+    public static final int HIDE_COST = 2, STEP_COST = 15, SPARE = 20;
     /** Ticks: until dissolved; how far back the trail goes; how often it is written down; rest after a step. */
     private static final int DISSOLVE = 10, TRAIL = 120, EVERY = 5, REST = 60;
     private static final double NEAR = 3, FAR = 64;
