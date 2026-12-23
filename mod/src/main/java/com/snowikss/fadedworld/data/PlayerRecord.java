@@ -48,6 +48,9 @@ public class PlayerRecord {
     public boolean hasWisp, hasEcho, echoBroken, wispSpoke, wispSpoke2;
     /** Traits of the small light the player has already been told about, comma separated. */
     public String wispSeen = "";
+    /** The small light's tree: open skills, those of them learned for free, and how much each one has been used. */
+    public final java.util.Set<String> wispNodes = new java.util.LinkedHashSet<>(), wispFree = new java.util.LinkedHashSet<>();
+    public final Map<String, Double> wispUse = new HashMap<>();
     public double wispXp, echoGrowth;
     public int wispMine, wispFight, wispExplore, bladeKills;
     public float echoHp = 20;
@@ -106,6 +109,11 @@ public class PlayerRecord {
         c.putBoolean("spoke", wispSpoke);
         c.putBoolean("spoke2", wispSpoke2);
         c.putString("wispSeen", wispSeen);
+        c.putString("wispNodes", String.join(",", wispNodes));
+        c.putString("wispFree", String.join(",", wispFree));
+        CompoundTag use = new CompoundTag();
+        wispUse.forEach(use::putDouble);
+        c.put("wispUse", use);
         c.putDouble("wispXp", wispXp);
         c.putDouble("echoGrowth", echoGrowth);
         c.putInt("mine", wispMine);
@@ -155,6 +163,10 @@ public class PlayerRecord {
         r.wispSpoke = c.getBoolean("spoke");
         r.wispSpoke2 = c.getBoolean("spoke2");
         r.wispSeen = c.getString("wispSeen");
+        for (String n : c.getString("wispNodes").split(",")) if (!n.isEmpty()) r.wispNodes.add(n);
+        for (String n : c.getString("wispFree").split(",")) if (!n.isEmpty()) r.wispFree.add(n);
+        CompoundTag use = c.getCompound("wispUse");
+        for (String k : use.getAllKeys()) r.wispUse.put(k, use.getDouble(k));
         r.wispXp = c.getDouble("wispXp");
         r.echoGrowth = c.getDouble("echoGrowth");
         r.wispMine = c.getInt("mine");

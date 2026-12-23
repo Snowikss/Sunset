@@ -2,6 +2,9 @@ package com.snowikss.fadedworld.client;
 
 import com.snowikss.fadedworld.registry.ModSounds;
 import com.snowikss.fadedworld.game.CoreRecipes;
+import com.snowikss.fadedworld.game.WispTree;
+import com.snowikss.fadedworld.network.Net;
+import com.snowikss.fadedworld.network.WispActionPacket;
 import com.snowikss.fadedworld.registry.ModItems;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -96,6 +99,15 @@ public class KeeperBookScreen extends Screen {
         return false;
     }
 
+    private UiTheme.FadedButton wispTree;
+
+    @Override
+    protected void init() {
+        wispTree = new UiTheme.FadedButton(listX() + 304, top() + 4, 90, 14, Component.literal("Древо (U)"),
+                b -> Net.CHANNEL.sendToServer(new WispActionPacket("open", "")));
+        addRenderableWidget(wispTree);
+    }
+
     private int listX() { return width / 2 - 200; }
     private int top() { return 30; }
     private int rows() { return (height - top() - 20) / 18; }
@@ -133,6 +145,7 @@ public class KeeperBookScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
         renderBackground(g);
+        wispTree.visible = ENTRIES.get(selected).text().equals(WISP) && ClientState.wispLevel > 0;
         int x0 = listX();
         UiTheme.panel(g, x0 - 6, top() - 22, 412, height - top() + 12);
         g.fill(x0 + 144, top() - 4, x0 + 145, height - 16, 0x60FFD27A);
@@ -264,24 +277,24 @@ public class KeeperBookScreen extends Screen {
             g.fill(px + 1, ty + 1, px + 1 + (int) (158 * ClientState.wispProgress / 100F), ty + 5, 0xFFE8A040);
             ty += 14;
         }
-        g.drawString(font, "Чему научился, глядя на тебя:", px, ty, 0xFFD27A);
+        g.drawString(font, "Что умеет:", px, ty, 0xFFD27A);
         ty += 12;
-        if (ClientState.wispTraits.isEmpty()) {
-            g.drawString(font, "пока ничему", px + 6, ty, 0x888888);
+        if (ClientState.wispNodes.isEmpty()) {
+            g.drawString(font, "пока ничего", px + 6, ty, 0x888888);
             ty += 11;
         }
-        for (String tr : ClientState.wispTraits) {
-            String name = switch (tr) {
-                case "mine" -> "ищет руду рядом с тобой";
-                case "fight" -> "бросается на теней";
-                case "explore" -> "бережёт снаряжение за Стеной";
-                default -> tr;
-            };
-            g.drawString(font, "✦ " + name, px + 6, ty, 0xE8E2D0);
+        StringBuilder known = new StringBuilder();
+        for (WispTree.Skill s : WispTree.SKILLS) {
+            if (!ClientState.wispNodes.contains(s.id())) continue;
+            if (known.length() > 0) known.append(", ");
+            known.append(s.title()).append(' ').append(WispTree.roman(WispTree.rank(s, ClientState.wispUses.getOrDefault(s.id(), 0F))));
+        }
+        for (FormattedCharSequence line : font.split(Component.literal(known.toString()), 234)) {
+            g.drawString(font, line, px + 6, ty, 0xE8E2D0);
             ty += 11;
         }
         ty += 8;
-        for (FormattedCharSequence line : font.split(Component.literal("Растёт, когда ты подолгу смотришь на него и кормишь его. Больше всего любит тлеющие угольки. Учится тому, что ты делаешь чаще всего."), 240)) {
+        for (FormattedCharSequence line : font.split(Component.literal("Растёт, когда ты подолгу смотришь на него и кормишь его. Больше всего любит тлеющие угольки. Учится тому, что ты делаешь чаще всего, а умения крепнут от дела."), 240)) {
             g.drawString(font, line, px, ty, 0x9A9088);
             ty += 11;
         }

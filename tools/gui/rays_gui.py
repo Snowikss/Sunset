@@ -21,7 +21,8 @@ sys.path.insert(0, os.path.dirname(__file__))
 from rays_icons import icon  # noqa: E402
 
 ICONS = ["spark", "flame", "sun", "pick", "lantern", "hand", "heart", "eye", "sword", "feather",
-         "shield", "moon", "food", "home", "crystal", "bond", "paw", "leaf"]
+         "shield", "moon", "food", "home", "crystal", "bond", "paw", "leaf",
+         "magnet", "haste", "comet", "look", "burst", "amulet"]
 OUT = os.path.join(os.path.dirname(__file__), "..", "..", "mod", "src", "main", "resources", "assets", "fadedworld",
                    "textures", "gui")
 SS = 4  # supersampling

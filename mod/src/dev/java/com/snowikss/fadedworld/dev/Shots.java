@@ -384,6 +384,21 @@ public final class Shots {
             com.snowikss.fadedworld.client.RaysScreen.NODES.addAll(List.of("l1", "lm20", "l2", "lm31", "k1", "km20", "k2"));
             mc.setScreen(new com.snowikss.fadedworld.client.RaysScreen().select("lm30"));
         })));
+        SHOTS.add(new Shot("ore_guide", 30, (l, p, c) -> oreScene(l, p, c, 180)));
+        SHOTS.add(new Shot("ore_arrow", 20, (l, p, c) -> oreScene(l, p, c, 70)));
+        SHOTS.add(new Shot("wisp_gift", 30, (l, p, c) -> {
+            if (mob(l, p, c, ModEntities.EMBER_WISP.get()) instanceof EmberWisp w) {
+                w.pointAt = c.offset(0, 1, 6);
+                w.carry(new ItemStack(net.minecraft.world.item.Items.OAK_LOG, 3));
+            }
+            Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true);
+        }));
+        SHOTS.add(new Shot("wisp_tree", 30, (l, p, c) -> Minecraft.getInstance().execute(() -> {
+            com.snowikss.fadedworld.client.WispTreeScreen.onState(new com.snowikss.fadedworld.network.WispPacket(4, 55, 2,
+                    List.of("ore", "pull", "dash", "ward", "home"), List.of("ore", "dash"),
+                    java.util.Map.of("ore", 20F, "pull", 60F, "dash", 11F, "ward", 5F, "home", 4F), false));
+            Minecraft.getInstance().setScreen(new com.snowikss.fadedworld.client.WispTreeScreen().select("pull"));
+        })));
         SHOTS.add(new Shot("ui_pause", 30, (l, p, c) -> Minecraft.getInstance().execute(() ->
                 Minecraft.getInstance().setScreen(new net.minecraft.client.gui.screens.PauseScreen(true)))));
         SHOTS.add(new Shot("fx_ignition", 80, (l, p, c) -> {
@@ -489,6 +504,31 @@ public final class Shots {
         ClientState.stage = 4;
         ClientState.radius = ClientState.shownRadius = radius;
         ClientState.igniting = igniting;
+    }
+
+    /** A wall of stone with ore inside, the small light in front of it. */
+    private static void oreScene(ServerLevel l, ServerPlayer p, BlockPos c, float yaw) {
+        l.setDayTime(6000);
+        for (BlockPos q : BlockPos.betweenClosed(c.offset(-7, 0, 0), c.offset(9, 6, 4))) l.setBlock(q, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
+        BlockPos ore = c.offset(2, 1, 2);
+        l.setBlock(ore, net.minecraft.world.level.block.Blocks.IRON_ORE.defaultBlockState(), 3);
+        com.snowikss.fadedworld.game.Rescue.forget(p.getUUID());
+        com.snowikss.fadedworld.game.Rescue.sync(l.getServer());
+        p.removeAllEffects();
+        p.setHealth(p.getMaxHealth());
+        Mob m = mob(l, p, c, ModEntities.EMBER_WISP.get());
+        if (m instanceof EmberWisp w) {
+            w.pointAt = ore;
+            w.pointOre = true;
+        }
+        p.connection.teleport(c.getX() + 0.5, c.getY() + 0.2, c.getZ() + 9.3, yaw, 0);
+        Minecraft.getInstance().execute(() -> {
+            Minecraft.getInstance().setScreen(null);
+            Minecraft.getInstance().options.hideGui = false;
+            Minecraft.getInstance().gui.getChat().clearMessages(false);
+            if (Minecraft.getInstance().player != null) Minecraft.getInstance().player.getInventory().selected = 2;
+            com.snowikss.fadedworld.client.OreGuide.show(ore, 400);
+        });
     }
 
     private static void station(ServerLevel l, ServerPlayer p, BlockPos at, net.minecraft.world.level.block.Block block) {

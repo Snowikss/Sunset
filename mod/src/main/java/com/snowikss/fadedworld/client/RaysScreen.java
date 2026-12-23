@@ -152,6 +152,10 @@ public class RaysScreen extends Screen {
             zoom = Math.max(0.35F, Math.min(fitY, fitX));
         }
         layout();
+        if (ClientState.wispLevel > 0) {
+            addRenderableWidget(new UiTheme.FadedButton(8, 20, 72, 14, Component.literal("Огонёк (U)"),
+                    b -> Net.CHANNEL.sendToServer(new com.snowikss.fadedworld.network.WispActionPacket("open", ""))));
+        }
         if (rayClass.isEmpty()) {
             int treeW = width - cardW() - (cardW() > 0 ? 10 : 0);
             int bw = Math.min(110, (treeW - 20) / 4 - 4), gap = 4, total = bw * 4 + gap * 3;
@@ -195,13 +199,14 @@ public class RaysScreen extends Screen {
 
     // ---------------------------------------------------------------- «Созвездие»: textures and icons
 
-    private static final ResourceLocation ATLAS = new ResourceLocation(FadedWorld.MODID, "textures/gui/rays_atlas.png");
+    static final ResourceLocation ATLAS = new ResourceLocation(FadedWorld.MODID, "textures/gui/rays_atlas.png");
     private static final ResourceLocation SKY = new ResourceLocation(FadedWorld.MODID, "textures/gui/rays_sky.png");
     /** Icon cells in rays_atlas.png, same order as tools/gui/rays_gui.py ICONS. */
-    private static final int SPARK = 0, FLAME = 1, SUN = 2, PICK = 3, LANTERN = 4, HAND = 5, HEART = 6, EYE = 7, SWORD = 8,
-            FEATHER = 9, SHIELD = 10, MOON = 11, FOOD = 12, HOME = 13, CRYSTAL = 14, BOND = 15, PAW = 16, LEAF = 17;
+    static final int SPARK = 0, FLAME = 1, SUN = 2, PICK = 3, LANTERN = 4, HAND = 5, HEART = 6, EYE = 7, SWORD = 8,
+            FEATHER = 9, SHIELD = 10, MOON = 11, FOOD = 12, HOME = 13, CRYSTAL = 14, BOND = 15, PAW = 16, LEAF = 17,
+            MAGNET = 18, HASTE = 19, COMET = 20, LOOK = 21, BURST = 22, AMULET = 23;
     /** Shape cells (row 2). */
-    private static final int DISC = 32, RING = 33, RING2 = 34, DIAMOND = 35, EDGE_L = 36, EDGE_R = 37, GLOW = 38, STAR = 39;
+    static final int DISC = 32, RING = 33, RING2 = 34, DIAMOND = 35, EDGE_L = 36, EDGE_R = 37, GLOW = 38, STAR = 39;
 
     private static final java.util.Map<String, Integer> NODE_ICONS = java.util.Map.ofEntries(
             java.util.Map.entry("l1", HAND), java.util.Map.entry("l2", SUN), java.util.Map.entry("l3", FLAME),
@@ -242,7 +247,7 @@ public class RaysScreen extends Screen {
     }
 
     /** One atlas cell, centred on (x, y), tinted with argb. add = additive glow. */
-    private static void sprite(GuiGraphics g, int cell, int x, int y, int size, int argb, boolean add) {
+    static void sprite(GuiGraphics g, int cell, int x, int y, int size, int argb, boolean add) {
         if (size <= 0 || (argb >>> 24) == 0) return;
         RenderSystem.enableBlend();
         if (add) RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
@@ -253,7 +258,7 @@ public class RaysScreen extends Screen {
         RenderSystem.defaultBlendFunc();
     }
 
-    private static int alpha(int c, float a) {
+    static int alpha(int c, float a) {
         return ((int) (Mth.clamp(a, 0, 1) * 255) << 24) | (c & 0xFFFFFF);
     }
 
@@ -583,7 +588,7 @@ public class RaysScreen extends Screen {
 
     // ---------------------------------------------------------------- drawing helpers
 
-    private static int blend(int a, int b, float f) {
+    static int blend(int a, int b, float f) {
         f = Mth.clamp(f, 0, 1);
         int r = (int) Mth.lerp(f, (a >> 16) & 255, (b >> 16) & 255);
         int gg = (int) Mth.lerp(f, (a >> 8) & 255, (b >> 8) & 255);
@@ -617,7 +622,7 @@ public class RaysScreen extends Screen {
         }
     }
 
-    private static void ringCircleSolid(GuiGraphics g, int x, int y, float r, int color) {
+    static void ringCircleSolid(GuiGraphics g, int x, int y, float r, int color) {
         int steps = Math.max(24, (int) (r * 2));
         for (int i = 0; i < steps; i++) {
             double a = i * Math.PI * 2 / steps;
@@ -626,7 +631,7 @@ public class RaysScreen extends Screen {
         }
     }
 
-    private static void line(GuiGraphics g, int x0, int y0, int x1, int y1, int color, int thick) {
+    static void line(GuiGraphics g, int x0, int y0, int x1, int y1, int color, int thick) {
         int steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
         for (int i = 0; i <= steps; i++) {
             float f = steps == 0 ? 0 : (float) i / steps;

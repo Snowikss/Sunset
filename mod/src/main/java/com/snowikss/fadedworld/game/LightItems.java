@@ -80,7 +80,8 @@ public final class LightItems {
     /** Dark lantern lets you stand beyond the Wall while it has charge; it burns while you are outside. */
     private static boolean skipLanternWear(ServerPlayer p) {
         int l = Rays.stat(p, "lantern");
-        return l > 0 && p.getRandom().nextFloat() < l / (100F + l);
+        if (l > 0 && p.getRandom().nextFloat() < l / (100F + l)) return true;
+        return Companions.sparesLantern(p);
     }
 
     public static boolean darkLanternPass(ServerPlayer p, boolean outside) {

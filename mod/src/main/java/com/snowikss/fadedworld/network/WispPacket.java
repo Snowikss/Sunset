@@ -6,25 +6,27 @@ import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkEvent;
 
 import java.util.List;
+import java.util.Map;
 import java.util.function.Supplier;
 
-/** Server -> client: the player's small light for the Keeper's Book. level 0 = it has not appeared yet. */
-public record WispPacket(int level, int progress, List<String> traits) {
+/** Server -> client: the player's small light and its skill tree. level 0 = it has not appeared yet; open = show the tree now. */
+public record WispPacket(int level, int progress, int sparks, List<String> nodes, List<String> free, Map<String, Float> uses, boolean open) {
     public static void encode(WispPacket p, FriendlyByteBuf buf) {
         buf.writeVarInt(p.level);
         buf.writeVarInt(p.progress);
-        buf.writeCollection(p.traits, (b, s) -> b.writeUtf(s, 32));
+        buf.writeVarInt(p.sparks);
+        buf.writeCollection(p.nodes, (b, s) -> b.writeUtf(s, 32));
+        buf.writeCollection(p.free, (b, s) -> b.writeUtf(s, 32));
+        buf.writeMap(p.uses, (b, s) -> b.writeUtf(s, 32), (b, f) -> b.writeFloat(f));
+        buf.writeBoolean(p.open);
     }
 
     public static WispPacket decode(FriendlyByteBuf buf) {
-        return new WispPacket(buf.readVarInt(), buf.readVarInt(), buf.readList(b -> b.readUtf(32)));
+        return new WispPacket(buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readList(b -> b.readUtf(32)), buf.readList(b -> b.readUtf(32)),
+                buf.readMap(b -> b.readUtf(32), b -> b.readFloat()), buf.readBoolean());
     }
 
     public static void handle(WispPacket p, Supplier<NetworkEvent.Context> ctx) {
-        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> {
-            com.snowikss.fadedworld.client.ClientState.wispLevel = p.level();
-            com.snowikss.fadedworld.client.ClientState.wispProgress = p.progress();
-            com.snowikss.fadedworld.client.ClientState.wispTraits = p.traits();
-        });
+        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.snowikss.fadedworld.client.WispTreeScreen.onState(p));
     }
 }

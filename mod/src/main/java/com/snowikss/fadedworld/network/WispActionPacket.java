@@ -1,0 +1,31 @@
+package com.snowikss.fadedworld.network;
+
+import com.snowikss.fadedworld.game.WispTree;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraftforge.network.NetworkEvent;
+
+import java.util.function.Supplier;
+
+/** Client -> server: open the small light's tree, open a skill or take it back. */
+public record WispActionPacket(String action, String arg) {
+    public static void encode(WispActionPacket p, FriendlyByteBuf buf) {
+        buf.writeUtf(p.action, 16);
+        buf.writeUtf(p.arg, 32);
+    }
+
+    public static WispActionPacket decode(FriendlyByteBuf buf) {
+        return new WispActionPacket(buf.readUtf(16), buf.readUtf(32));
+    }
+
+    public static void handle(WispActionPacket p, Supplier<NetworkEvent.Context> ctx) {
+        ServerPlayer sp = ctx.get().getSender();
+        if (sp == null) return;
+        switch (p.action) {
+            case "open" -> WispTree.open(sp);
+            case "unlock" -> WispTree.unlock(sp, p.arg);
+            case "forget" -> WispTree.forget(sp, p.arg);
+            default -> { }
+        }
+    }
+}
