@@ -217,9 +217,15 @@ public final class ClientEvents {
 
     static void drawVignette(GuiGraphics g, int w, int h) {
         if (!WorldRenderer.holdingDarkLantern()) return;
-        int band = Math.max(w, h) / 6;
+        g.drawManaged(() -> closeIn(g, w, h, DarkLanternView.depth(Minecraft.getInstance().getFrameTime())));
+    }
+
+    /** Dark edges; while the holder is dissolved they close in and only the middle is left. */
+    private static void closeIn(GuiGraphics g, int w, int h, float deep) {
+        int band = (int) (Math.max(w, h) / 6 * (1 + deep * 0.9F));
+        if (deep > 0) g.fill(0, 0, w, h, (int) (70 * deep) << 24 | 0x0A0414);
         for (int i = 0; i < band; i += 2) {
-            int a = (int) (150 * (1 - i / (float) band));
+            int a = (int) ((150 + 40 * deep) * (1 - i / (float) band));
             int c = a << 24;
             g.fill(0, i, w, i + 2, c);
             g.fill(0, h - i - 2, w, h - i, c);
