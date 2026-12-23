@@ -46,6 +46,8 @@ public class PlayerRecord {
     public java.util.Set<String> rayNodes = new java.util.LinkedHashSet<>();
     /** Companions. */
     public boolean hasWisp, hasEcho, echoBroken, wispSpoke, wispSpoke2;
+    /** Traits of the small light the player has already been told about, comma separated. */
+    public String wispSeen = "";
     public double wispXp, echoGrowth;
     public int wispMine, wispFight, wispExplore, bladeKills;
     public float echoHp = 20;
@@ -103,6 +105,7 @@ public class PlayerRecord {
         c.putBoolean("echoBroken", echoBroken);
         c.putBoolean("spoke", wispSpoke);
         c.putBoolean("spoke2", wispSpoke2);
+        c.putString("wispSeen", wispSeen);
         c.putDouble("wispXp", wispXp);
         c.putDouble("echoGrowth", echoGrowth);
         c.putInt("mine", wispMine);
@@ -151,6 +154,7 @@ public class PlayerRecord {
         r.echoBroken = c.getBoolean("echoBroken");
         r.wispSpoke = c.getBoolean("spoke");
         r.wispSpoke2 = c.getBoolean("spoke2");
+        r.wispSeen = c.getString("wispSeen");
         r.wispXp = c.getDouble("wispXp");
         r.echoGrowth = c.getDouble("echoGrowth");
         r.wispMine = c.getInt("mine");

@@ -7,6 +7,8 @@ import com.snowikss.fadedworld.data.WorldState;
 import com.snowikss.fadedworld.entity.DarkMonster;
 import com.snowikss.fadedworld.entity.EmberWisp;
 import com.snowikss.fadedworld.entity.ShadowEcho;
+import com.snowikss.fadedworld.network.Net;
+import com.snowikss.fadedworld.network.WispPacket;
 import com.snowikss.fadedworld.registry.ModBlocks;
 import com.snowikss.fadedworld.registry.ModEntities;
 import com.snowikss.fadedworld.registry.ModItems;
@@ -19,6 +21,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -55,6 +58,7 @@ public final class Companions {
 
     public static void clear() {
         WISPS.clear();
+        SENT.clear();
         ECHOES.clear();
         TRAILS.clear();
         EXPLORE_TICKS.clear();
@@ -103,6 +107,10 @@ public final class Companions {
             l.sendParticles(ModParticles.LIGHT_MOTE.get(), w.getX(), w.getY() + 0.2, w.getZ(), 30, 0.2, 0.2, 0.2, 0.08);
             l.playSound(null, w.blockPosition(), ModSounds.WISP_GROW.get(), SoundSource.NEUTRAL, 1.0F, 0.9F + after * 0.05F);
             w.loopTicks = 60;
+            l.sendParticles(ParticleTypes.FLAME, w.getX(), w.getY() + 0.2, w.getZ(), 24, 0.35, 0.35, 0.35, 0.03);
+            l.sendParticles(ParticleTypes.FLASH, w.getX(), w.getY() + 0.2, w.getZ(), 1, 0, 0, 0, 0);
+            p.displayClientMessage(Component.literal("✦ Огонёк вырос: ступень " + after + " ✦").withStyle(ChatFormatting.GOLD), true);
+            p.sendSystemMessage(Component.literal("Огонёк стал ярче. Теперь он на ступени " + after + ". Подробнее в Книге Хранителя (J).").withStyle(ChatFormatting.GOLD));
             if (after >= 5 && !r.wispSpoke) {
                 r.wispSpoke = true;
                 Scheduler.later(60, () -> Voices.sayTo(p, "wisp", "...я помню, как было светло. Не как сейчас. По-настоящему.", 120));
@@ -161,6 +169,10 @@ public final class Companions {
             w.pointTicks--;
             target = Vec3.atCenterOf(w.pointAt).add(0, 0.6 + Math.sin(t * 0.3) * 0.15, 0);
             if (t % 4 == 0) level.sendParticles(ModParticles.LIGHT_MOTE.get(), w.getX(), w.getY(), w.getZ(), 1, 0.05, 0.05, 0.05, 0.0);
+        } else if (w.lookTicks > 0 && lookedAt(p, w)) {
+            // It notices being looked at: stops circling and hangs in front of its Keeper, flickering.
+            target = w.position();
+            if (t % 6 == 0) level.sendParticles(ParticleTypes.SMALL_FLAME, w.getX(), w.getY() + 0.2, w.getZ(), 1, 0.05, 0.05, 0.05, 0.0);
         } else {
             boolean crouch = p.isShiftKeyDown();
             double speed = w.loopTicks > 0 ? 0.22 : 0.05;
@@ -172,9 +184,7 @@ public final class Companions {
         }
         w.glideTo(target, 0.25);
         // It notices being looked at.
-        Vec3 to = w.position().add(0, 0.15, 0).subtract(p.getEyePosition());
-        double dist = to.length();
-        if (dist < 10 && dist > 0.3 && p.getViewVector(1.0F).dot(to.normalize()) > 0.985) {
+        if (lookedAt(p, w)) {
             w.lookTicks++;
             if (w.lookTicks % 20 == 0) w.chirp(1.2F + w.lookTicks / 60F);
             if (w.lookTicks >= 60 && w.lookCooldown == 0) {
@@ -188,27 +198,93 @@ public final class Companions {
         }
     }
 
+    private static boolean lookedAt(ServerPlayer p, EmberWisp w) {
+        Vec3 to = w.position().add(0, 0.15, 0).subtract(p.getEyePosition());
+        double dist = to.length();
+        return dist < 10 && dist > 0.3 && p.getViewVector(1.0F).dot(to.normalize()) > 0.975;
+    }
+
+    private static final Map<UUID, String> SENT = new HashMap<>();
+
+    /** Tells the player once about each new thing the light picked up, and keeps the Keeper's Book page fresh. */
+    private static void wispNews(ServerPlayer p, PlayerRecord r, EmberWisp w) {
+        List<String> tr = r.hasWisp ? traits(r) : List.of();
+        for (String t : tr) {
+            if (("," + r.wispSeen + ",").contains("," + t + ",")) continue;
+            r.wispSeen = r.wispSeen.isEmpty() ? t : r.wispSeen + "," + t;
+            WorldState.get(p.server).setDirty();
+            p.sendSystemMessage(Component.literal("Огонёк кое-чему научился, глядя на тебя: " + traitName(t) + ".").withStyle(ChatFormatting.GOLD));
+            if (w != null) {
+                w.loopTicks = 50;
+                w.chirp(1.7F);
+                p.serverLevel().sendParticles(ParticleTypes.END_ROD, w.getX(), w.getY() + 0.2, w.getZ(), 20, 0.15, 0.15, 0.15, 0.06);
+            }
+        }
+        int lvl = r.hasWisp ? wispLevel(r) : 0;
+        int progress = 0;
+        if (lvl > 0 && lvl < WISP_XP.length) {
+            double lo = WISP_XP[lvl - 1], hi = WISP_XP[lvl];
+            progress = (int) Mth.clamp((r.wispXp - lo) / (hi - lo) * 100, 0, 99);
+        }
+        String key = lvl + "|" + progress + "|" + tr;
+        if (key.equals(SENT.get(p.getUUID()))) return;
+        SENT.put(p.getUUID(), key);
+        Net.to(p, new WispPacket(lvl, lvl >= WISP_XP.length ? 100 : progress, tr));
+    }
+
+    public static String traitName(String t) {
+        return switch (t) {
+            case "mine" -> "ищет руду рядом с тобой";
+            case "fight" -> "бросается на теней";
+            case "explore" -> "бережёт снаряжение за Стеной";
+            default -> t;
+        };
+    }
+
+    /** Right click on the light. It always answers: eats embers (and, poorly, coal), refuses everything else. */
     public static boolean feedWisp(ServerPlayer p, EmberWisp w, ItemStack s) {
-        if (!p.getUUID().equals(w.owner)) return false;
+        ServerLevel l = p.serverLevel();
+        if (!p.getUUID().equals(w.owner)) {
+            w.chirp(0.7F);
+            p.displayClientMessage(Component.literal("Огонёк смотрит на тебя и прячется за своего Хранителя.").withStyle(ChatFormatting.GRAY), true);
+            return true;
+        }
         PlayerRecord r = rec(p);
         if (s.is(ModItems.SMOLDERING_EMBER.get())) {
             s.shrink(1);
             giveXp(p, r, 1.5, w);
             w.loopTicks = 30;
             w.chirp(1.6F);
-            p.serverLevel().sendParticles(ParticleTypes.FLAME, w.getX(), w.getY() + 0.2, w.getZ(), 8, 0.1, 0.1, 0.1, 0.02);
+            l.sendParticles(ParticleTypes.FLAME, w.getX(), w.getY() + 0.2, w.getZ(), 10, 0.12, 0.12, 0.12, 0.03);
+            p.displayClientMessage(Component.literal("Огонёк жадно съел уголёк и разгорелся.").withStyle(ChatFormatting.GOLD), true);
+            return true;
+        }
+        if (s.is(net.minecraft.world.item.Items.COAL) || s.is(net.minecraft.world.item.Items.CHARCOAL)) {
+            s.shrink(1);
+            giveXp(p, r, 0.2, w);
+            w.loopTicks = 15;
+            w.chirp(1.2F);
+            l.sendParticles(ParticleTypes.SMALL_FLAME, w.getX(), w.getY() + 0.2, w.getZ(), 6, 0.1, 0.1, 0.1, 0.01);
+            l.sendParticles(ParticleTypes.SMOKE, w.getX(), w.getY() + 0.3, w.getZ(), 4, 0.05, 0.05, 0.05, 0.01);
+            p.displayClientMessage(Component.literal("Огонёк съел уголь. Сытно, но не то: ему бы тлеющий уголёк.").withStyle(ChatFormatting.YELLOW), true);
             return true;
         }
         if (s.is(ModItems.LIGHT_SHARD.get())) {
+            w.chirp(0.6F);
             p.displayClientMessage(Component.literal("Огонёк отворачивается. Слишком ярко.").withStyle(ChatFormatting.GRAY), true);
             return true;
         }
         if (s.isEmpty()) {
             w.loopTicks = 20;
             w.chirp(1.0F + wispLevel(r) * 0.1F);
+            l.sendParticles(ParticleTypes.END_ROD, w.getX(), w.getY() + 0.2, w.getZ(), 4, 0.1, 0.1, 0.1, 0.02);
             return true;
         }
-        return false;
+        // Anything else: a puff of smoke and a clear no.
+        w.chirp(0.55F);
+        l.sendParticles(ParticleTypes.SMOKE, w.getX(), w.getY() + 0.2, w.getZ(), 8, 0.08, 0.08, 0.08, 0.02);
+        p.displayClientMessage(Component.literal("Огонёк фыркает дымом: это он не ест.").withStyle(ChatFormatting.GRAY), true);
+        return true;
     }
 
     private static void wispAbilities(ServerPlayer p, PlayerRecord r, EmberWisp w) {
@@ -376,6 +452,7 @@ public final class Companions {
     }
 
     public static void onLogout(ServerPlayer p) {
+        SENT.remove(p.getUUID());
         EmberWisp w = WISPS.remove(p.getUUID());
         if (w != null) w.discard();
         ShadowEcho e = ECHOES.remove(p.getUUID());
@@ -406,6 +483,7 @@ public final class Companions {
                     wispAbilities(p, r, w);
                 }
             }
+            wispNews(p, r, WISPS.get(p.getUUID()));
 
             // The one behind.
             if (!r.hasEcho && (r.concern >= 40 || r.bladeKills >= 10)) {

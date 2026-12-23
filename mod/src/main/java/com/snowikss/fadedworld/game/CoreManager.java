@@ -252,6 +252,7 @@ public final class CoreManager {
     public static void tick(MinecraftServer server) {
         tickCounter++;
         Scheduler.tick();
+        Voices.tick(server);
         WorldState state = WorldState.get(server);
         if (state.corePos == null) return;
         ServerLevel level = server.overworld();
@@ -282,6 +283,7 @@ public final class CoreManager {
         }
 
         if (tickCounter % 4 == 0) Border.enforce(server, state);
+        else Border.guard(server, state);
         if (tickCounter % 20 == 0) everySecond(server, state, level);
     }
 
@@ -939,6 +941,8 @@ public final class CoreManager {
         int players = Math.max(1, activePlayers(server, state).size());
         double k = scale.isEmpty() ? 1.0 : scale.get(Math.min(players, scale.size()) - 1);
         state.ignitionTotalTicks = Math.max(20, (int) Math.round(m * 60 * 20 * k));
+        state.ignitionTrimmed = 0;
+        chargeTicks = -1;
         waveTimer = 0;
         state.setDirty();
         ServerLevel level = server.overworld();
@@ -951,6 +955,16 @@ public final class CoreManager {
     private static int slowToggle;
 
     private static void tickIgniting(MinecraftServer server, WorldState state, ServerLevel level) {
+        if (state.ignitionTicks >= state.ignitionTotalTicks) {
+            // The timer is over: the Core gathers strength for a few seconds, then flashes.
+            chargeTicks = Math.max(0, chargeTicks) + 1;
+            chargeFx(level, state, chargeTicks);
+            if (chargeTicks >= Config.IGNITION_CHARGE_SECONDS.get() * 20) {
+                chargeTicks = -1;
+                finishIgnition(server, state);
+            }
+            return;
+        }
         boolean slowed = darkMobsInside(level, state);
         if (!slowed || (slowToggle++ & 1) == 0) state.ignitionTicks++;
         if (state.ignitionTicks % 10 == 0) {
@@ -963,12 +977,63 @@ public final class CoreManager {
         }
         if (!level.players().isEmpty()) {
             waveTimer++;
-            if (waveTimer >= Config.WAVE_INTERVAL_SECONDS.get() * 20) {
+            if (waveTimer >= waveInterval(server, state)) {
                 waveTimer = 0;
                 FearDirector.ignitionWave(server, state);
             }
         }
-        if (state.ignitionTicks >= state.ignitionTotalTicks) finishIgnition(server, state);
+    }
+
+    /** Ticks of the charge before the flash; -1 = not charging. */
+    private static int chargeTicks = -1;
+
+    public static boolean charging(WorldState state) {
+        return state.phase == Phase.IGNITING && state.ignitionTicks >= state.ignitionTotalTicks;
+    }
+
+    /** Light is pulled into the Core, its hum rises, then finishIgnition gives the flash. */
+    private static void chargeFx(ServerLevel level, WorldState state, int t) {
+        int total = Math.max(1, Config.IGNITION_CHARGE_SECONDS.get() * 20);
+        float k = Math.min(1F, t / (float) total);
+        BlockPos c = state.corePos;
+        double ox = c.getX() + 0.5, oy = c.getY() + 1.5 + state.stage * 0.8, oz = c.getZ() + 0.5;
+        if (t == 1) level.playSound(null, c, ModSounds.CORE_IGNITE.get(), SoundSource.BLOCKS, 2.0F, 0.5F);
+        if (t % 10 == 0) level.playSound(null, c, ModSounds.CORE_HUM.get(), SoundSource.BLOCKS, 1.2F + k, 0.6F + k * 1.2F);
+        int n = 2 + (int) (k * 10);
+        for (int i = 0; i < n; i++) {
+            double a = RANDOM.nextDouble() * Math.PI * 2, b = (RANDOM.nextDouble() - 0.5) * Math.PI;
+            double r = 7 - k * 3;
+            double dx = Math.cos(a) * Math.cos(b), dy = Math.sin(b), dz = Math.sin(a) * Math.cos(b);
+            // count 0: the offsets are the velocity, so each spark flies into the Core.
+            level.sendParticles(ParticleTypes.END_ROD, ox + dx * r, oy + dy * r, oz + dz * r, 0, -dx, -dy, -dz, 0.25 + k * 0.2);
+            if (RANDOM.nextFloat() < k) level.sendParticles(ParticleTypes.FLAME, ox + dx * r * 0.6, oy + dy * r * 0.6, oz + dz * r * 0.6, 0, -dx, -dy, -dz, 0.15);
+        }
+        if (t % 4 == 0) level.sendParticles(ParticleTypes.FLASH, ox, oy, oz, 1, 0, 0, 0, 0);
+    }
+
+    /** Waves come a bit more often with more Keepers; solo stays as it was. */
+    private static int waveInterval(MinecraftServer server, WorldState state) {
+        List<? extends Double> scale = Config.WAVE_PLAYER_SCALE.get();
+        int players = Math.max(1, activePlayers(server, state).size());
+        double k = scale.isEmpty() ? 1.0 : scale.get(Math.min(players, scale.size()) - 1);
+        return Math.max(200, (int) (Config.WAVE_INTERVAL_SECONDS.get() * 20 * k));
+    }
+
+    /** A shadow killed near the Core during an ignition cuts a few seconds, up to a share of the whole time. */
+    public static void onShadowKilled(ServerPlayer killer, DarkMonster m) {
+        WorldState state = WorldState.get(killer.server);
+        if (state.phase != Phase.IGNITING || state.corePos == null || charging(state)) return;
+        double dx = m.getX() - state.corePos.getX() - 0.5, dz = m.getZ() - state.corePos.getZ() - 0.5;
+        double reach = state.radius + 24;
+        if (dx * dx + dz * dz > reach * reach) return;
+        int cap = (int) (state.ignitionTotalTicks * Config.IGNITION_KILL_CAP.get());
+        int cut = Math.min(Config.IGNITION_KILL_SECONDS.get() * 20, cap - state.ignitionTrimmed);
+        cut = Math.min(cut, state.ignitionTotalTicks - state.ignitionTicks - 1);
+        if (cut <= 0) return;
+        state.ignitionTrimmed += cut;
+        state.ignitionTicks += cut;
+        state.setDirty();
+        killer.displayClientMessage(Component.literal("Ядро вспыхнуло ярче: −" + (cut / 20) + " с").withStyle(ChatFormatting.GOLD), true);
     }
 
     public static boolean darkMobsInside(ServerLevel level, WorldState state) {
@@ -1013,6 +1078,7 @@ public final class CoreManager {
         Ambience.all(server, ModSounds.CORE_IGNITE_DONE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         Ambience.fx(level, FxPacket.Kind.LIGHT_WAVE, c, (float) state.targetRadius + 12, 0);
         DarknessGrowth.onIgnition(state);
+        StarterGrove.onIgnition(state);
         boolean last = state.stage >= radii.size() - 1;
         state.phase = last ? Phase.CHAPTER_DONE : Phase.GATHERING;
         state.phaseTicks = 0;
@@ -1124,6 +1190,11 @@ public final class CoreManager {
                 bossBar.setVisible(true);
                 bossBar.setColor(BossEvent.BossBarColor.RED);
                 boolean slowed = darkMobsInside(server.overworld(), state);
+                if (charging(state)) {
+                    bossBar.setName(Component.literal("Ядро набирает силу…"));
+                    bossBar.setProgress(1F);
+                    break;
+                }
                 bossBar.setName(Component.literal("Разжигание · " + time((state.ignitionTotalTicks - state.ignitionTicks) / 20)
                         + (slowed ? " · Тьма внутри круга!" : "")));
                 bossBar.setProgress((float) Mth.clamp(state.ignitionTicks / (double) state.ignitionTotalTicks, 0, 1));

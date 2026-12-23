@@ -17,6 +17,7 @@ import net.minecraft.world.level.Level;
 import net.minecraftforge.event.AddReloadListenerEvent;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.EntityTeleportEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.living.MobSpawnEvent;
@@ -230,10 +231,29 @@ public final class GameEvents {
         }
     }
 
+    /** Ender pearls and chorus fruit do not carry anyone through the Wall. */
+    @SubscribeEvent
+    public static void pearl(EntityTeleportEvent.EnderPearl e) {
+        ServerPlayer p = e.getPlayer();
+        if (!Border.mayBeAt(WorldState.get(p.server), p, new net.minecraft.world.phys.Vec3(e.getTargetX(), e.getTargetY(), e.getTargetZ()))) {
+            e.setCanceled(true);
+            p.displayClientMessage(Component.literal("Тьма глотает жемчуг.").withStyle(ChatFormatting.DARK_GRAY), true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void chorus(EntityTeleportEvent.ChorusFruit e) {
+        if (e.getEntityLiving() instanceof ServerPlayer p
+                && !Border.mayBeAt(WorldState.get(p.server), p, new net.minecraft.world.phys.Vec3(e.getTargetX(), e.getTargetY(), e.getTargetZ()))) {
+            e.setCanceled(true);
+        }
+    }
+
     @SubscribeEvent
     public static void death(LivingDeathEvent e) {
         if (e.getEntity().level().isClientSide) return;
-        if (e.getEntity() instanceof DarkMonster && e.getSource().getEntity() instanceof ServerPlayer killer) {
+        if (e.getEntity() instanceof DarkMonster dm && e.getSource().getEntity() instanceof ServerPlayer killer) {
+            CoreManager.onShadowKilled(killer, dm);
             Companions.onShadowKill(killer, LightItems.holdingDarkBlade(killer));
             if (LightItems.holdingDarkBlade(killer)) DarknessMind.add(WorldState.get(killer.server), "blade", 6);
         }

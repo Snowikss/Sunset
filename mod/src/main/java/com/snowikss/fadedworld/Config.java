@@ -57,6 +57,10 @@ public final class Config {
     public static final ForgeConfigSpec.IntValue TENSION_THRESHOLD;
     public static final ForgeConfigSpec.IntValue FEAR_COOLDOWN_SECONDS;
     public static final ForgeConfigSpec.IntValue WAVE_INTERVAL_SECONDS;
+    public static final ForgeConfigSpec.ConfigValue<List<? extends Double>> WAVE_PLAYER_SCALE;
+    public static final ForgeConfigSpec.IntValue IGNITION_KILL_SECONDS;
+    public static final ForgeConfigSpec.DoubleValue IGNITION_KILL_CAP;
+    public static final ForgeConfigSpec.IntValue IGNITION_CHARGE_SECONDS;
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
@@ -199,6 +203,14 @@ public final class Config {
                 .defineInRange("cooldownSeconds", 420, 0, 100000);
         WAVE_INTERVAL_SECONDS = b.comment("During an ignition, a shadow wave comes this often (while someone is online).")
                 .defineInRange("waveIntervalSeconds", 120, 10, 100000);
+        WAVE_PLAYER_SCALE = b.comment("Wave interval multiplier by active players (1, 2, 3+...; last repeats). Below 1 = waves come a bit more often.")
+                .defineList("wavePlayerScale", List.of(1.0, 0.85, 0.75), o -> o instanceof Double d && d > 0.1 && d <= 10);
+        IGNITION_KILL_SECONDS = b.comment("Each shadow killed near the Core during an ignition cuts this many seconds off the timer.")
+                .defineInRange("ignitionKillSeconds", 3, 0, 600);
+        IGNITION_KILL_CAP = b.comment("Kills can cut at most this share of the ignition time.")
+                .defineInRange("ignitionKillCap", 0.33, 0.0, 0.9);
+        IGNITION_CHARGE_SECONDS = b.comment("When the timer ends, the Core gathers strength this long before the flash.")
+                .defineInRange("ignitionChargeSeconds", 6, 0, 60);
         b.pop();
 
         b.push("life");

@@ -144,6 +144,85 @@ public final class StarterGrove {
                 || s.is(BlockTags.COAL_ORES) || s.is(BlockTags.IRON_ORES) || s.is(BlockTags.COPPER_ORES);
     }
 
+    // ------------------------------------------------------------------ animals come back
+
+    /** Cap of animals in the circle: no free farm. */
+    private static int cap(WorldState s) {
+        return 6 + s.stage * 2;
+    }
+
+    /** After an ignition a few animals wander into the newly lit ground. */
+    public static void onIgnition(WorldState s) {
+        s.herdPending = Math.min(6, s.herdPending + 2 + new java.util.Random().nextInt(2) * 2);
+        s.setDirty();
+    }
+
+    /**
+     * Every 5 s (from DarknessWorldgen): brings the pending animals in pairs, and a pair now and then when the circle has
+     * had none for 20 minutes. Only on untouched wild ground, away from what players built, out of a player's sight-line
+     * (no one within 12 blocks), and the kind fits the biome.
+     */
+    public static void herds(ServerLevel level, WorldState s) {
+        if (s.corePos == null || !s.corePos.equals(s.groveFor) || level.players().isEmpty()) return;
+        double r = s.radius;
+        BlockPos c = s.corePos;
+        int n = level.getEntitiesOfClass(Animal.class, new AABB(c).inflate(r, 32, r),
+                a -> Border.distToCenter(s, a.position()) < r).size();
+        long now = level.getGameTime();
+        if (n > 0) {
+            s.herdEmptySince = 0;
+        } else if (s.herdEmptySince == 0) {
+            s.herdEmptySince = now;
+        } else if (now - s.herdEmptySince > 20 * 60 * 20) {
+            s.herdEmptySince = now;
+            s.herdPending = Math.max(s.herdPending, 2);
+            s.setDirty();
+        }
+        if (s.herdPending <= 0 || n >= cap(s)) return;
+        RandomSource rnd = level.getRandom();
+        double inner = Math.max(8, r * 0.55), outer = r - 2;
+        if (outer <= inner) inner = Math.max(6, outer - 4);
+        for (int tries = 0; tries < 24; tries++) {
+            double a = rnd.nextDouble() * Math.PI * 2, d = inner + rnd.nextDouble() * Math.max(1, outer - inner);
+            int x = (int) Math.floor(c.getX() + 0.5 + Math.cos(a) * d), z = (int) Math.floor(c.getZ() + 0.5 + Math.sin(a) * d);
+            BlockPos ground = new BlockPos(x, 0, z);
+            if (!level.hasChunkAt(ground)) continue;
+            ground = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1, z);
+            if (!untouched(level, ground) || level.getNearestPlayer(x + 0.5, ground.getY(), z + 0.5, 12, false) != null) continue;
+            EntityType<?> kind = kindFor(level, ground, rnd);
+            int made = 0;
+            for (int i = 0; i < 2; i++) {
+                if (kind.spawn(level, ground.above().offset(i, 0, 0), MobSpawnType.NATURAL) != null) made++;
+            }
+            if (made == 0) continue;
+            s.herdPending = Math.max(0, s.herdPending - 2);
+            s.setDirty();
+            FadedWorld.LOGGER.info("Animals came into the light: 2 x {} at {}", EntityType.getKey(kind), ground);
+            return;
+        }
+    }
+
+    /** A creature of this biome, weighted like the world does it; farm animals if the biome has none. */
+    private static EntityType<?> kindFor(ServerLevel level, BlockPos at, RandomSource rnd) {
+        var list = level.getBiome(at).value().getMobSettings().getMobs(net.minecraft.world.entity.MobCategory.CREATURE);
+        List<net.minecraft.world.level.biome.MobSpawnSettings.SpawnerData> ok = new ArrayList<>();
+        for (var sd : list.unwrap()) {
+            if (sd.type == EntityType.COW || sd.type == EntityType.SHEEP || sd.type == EntityType.PIG || sd.type == EntityType.CHICKEN
+                    || sd.type == EntityType.RABBIT || sd.type == EntityType.GOAT) ok.add(sd);
+        }
+        if (!ok.isEmpty()) {
+            int total = 0;
+            for (var sd : ok) total += sd.getWeight().asInt();
+            int pick = rnd.nextInt(Math.max(1, total));
+            for (var sd : ok) {
+                pick -= sd.getWeight().asInt();
+                if (pick < 0) return sd.type;
+            }
+        }
+        EntityType<?>[] farm = {EntityType.COW, EntityType.SHEEP, EntityType.PIG, EntityType.CHICKEN};
+        return farm[rnd.nextInt(farm.length)];
+    }
+
     /** Logs in the light circle (cached a minute): tasks that need trees are skipped while there are none. */
     public static int logsInCircle(ServerLevel level, WorldState state) {
         long now = System.currentTimeMillis();

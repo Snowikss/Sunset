@@ -27,6 +27,8 @@ public class KeeperBookScreen extends Screen {
     private record Entry(String group, Supplier<Item> item, String text) {}
 
     private static final List<Entry> ENTRIES = new ArrayList<>();
+    /** Marks the page of the player's small light (drawn from ClientState, not from an item). */
+    private static final String WISP = "@wisp";
 
     private static void e(String group, Supplier<Item> item, String text) {
         ENTRIES.add(new Entry(group, item, text));
@@ -69,6 +71,7 @@ public class KeeperBookScreen extends Screen {
         e("Еда у Ядра", () -> ModItems.SMOKED_MEAT.get(), "Провисело ночь над жаром Ядра. Обмен у Ядра: Shift+ПКМ пустой рукой.");
         e("Еда у Ядра", () -> ModItems.SUN_COMB.get(), "Мёд, который помнит прежнее солнце. Обмен у Ядра: Shift+ПКМ пустой рукой.");
         e("Особое", () -> ModItems.CORE_KEY.get(), "Найти во Тьме (/core key) или выковать в Кузне руками: 12 осколков Тьмы, 8 угольков, 4 осколка Света, потом 5 ударов сидя.");
+        e("Спутник", () -> ModItems.SMOLDERING_EMBER.get(), WISP);
         e("Особое", () -> ModItems.SPHERE.get(), "Из отбитой Цитадели. Сбрасывает древо Лучей и возвращает все Лучи.");
         e("Для гостей", () -> com.snowikss.fadedworld.registry.ModBlocks.GUEST.get("stool").get().asItem(), "Для самых маленьких гостей. Доска в руке меняет дерево мебели, краситель меняет ткань, и ничего не тратится.");
         e("Для гостей", () -> com.snowikss.fadedworld.registry.ModBlocks.GUEST.get("armchair").get().asItem(), "Большому сюда не сесть, а маленькому в самый раз.");
@@ -153,7 +156,8 @@ public class KeeperBookScreen extends Screen {
                 if (idx == selected) g.fill(x0 - 2, y - 1, x0 + 140, y + 17, 0x40FFD27A);
                 ItemStack st = new ItemStack(en.item().get());
                 g.renderItem(st, x0 + 2, y);
-                g.drawString(font, locked ? "???" : font.plainSubstrByWidth(st.getHoverName().getString(), 112), x0 + 22, y + 5, locked ? 0x666066 : 0xE8E2D0);
+                String name = en.text().equals(WISP) ? "Огонёк" : st.getHoverName().getString();
+                g.drawString(font, locked ? "???" : font.plainSubstrByWidth(name, 112), x0 + 22, y + 5, locked ? 0x666066 : 0xE8E2D0);
             }
             row++;
         }
@@ -162,6 +166,11 @@ public class KeeperBookScreen extends Screen {
         int px = x0 + 154, py = top();
         ItemStack st = new ItemStack(en.item().get());
         CoreRecipes.Recipe core = CoreRecipes.byResult(en.item().get());
+        if (en.text().equals(WISP)) {
+            wispPage(g, px, py);
+            super.render(g, mx, my, pt);
+            return;
+        }
         if (locked(en)) {
             g.drawString(font, "???", px, py, 0xAAAAAA);
             g.drawString(font, "Ядро расскажет об этом после " + core.stage() + "-го разжигания.", px, py + 16, 0x888888);
@@ -226,6 +235,56 @@ public class KeeperBookScreen extends Screen {
         }
         if (!hover.isEmpty()) g.renderTooltip(font, hover, mx, my);
         super.render(g, mx, my, pt);
+    }
+
+    /** What the small light is now and what it has learned. Nothing about what comes later. */
+    private void wispPage(GuiGraphics g, int px, int py) {
+        int lvl = ClientState.wispLevel;
+        if (lvl <= 0) {
+            g.drawString(font, "???", px, py, 0xAAAAAA);
+            g.drawString(font, "Пока здесь пусто.", px, py + 16, 0x888888);
+            return;
+        }
+        float t = (System.currentTimeMillis() % 100000) / 1000F;
+        int cx = px + 16, cy = py + 14;
+        int r = 6 + lvl;
+        for (int i = r + 6; i > 0; i--) {
+            int a = (int) (110 * (1 - i / (float) (r + 7)) * (0.8F + 0.2F * net.minecraft.util.Mth.sin(t * 3)));
+            g.fill(cx - i, cy - i / 2, cx + i, cy + i / 2, a << 24 | 0xFFA040);
+        }
+        g.fill(cx - 3, cy - 3, cx + 3, cy + 3, 0xFFFFE6B0);
+        g.drawString(font, "Огонёк", px + 38, py + 4, 0xFFD27A);
+        g.drawString(font, "Спутник · ступень " + lvl, px + 38, py + 18, 0x9C8FB8);
+        int ty = py + 42;
+        // Progress to the next step.
+        if (ClientState.wispProgress < 100) {
+            g.drawString(font, "До следующей ступени:", px, ty, 0xD8D0C0);
+            ty += 12;
+            g.fill(px, ty, px + 160, ty + 6, 0xFF2A2430);
+            g.fill(px + 1, ty + 1, px + 1 + (int) (158 * ClientState.wispProgress / 100F), ty + 5, 0xFFE8A040);
+            ty += 14;
+        }
+        g.drawString(font, "Чему научился, глядя на тебя:", px, ty, 0xFFD27A);
+        ty += 12;
+        if (ClientState.wispTraits.isEmpty()) {
+            g.drawString(font, "пока ничему", px + 6, ty, 0x888888);
+            ty += 11;
+        }
+        for (String tr : ClientState.wispTraits) {
+            String name = switch (tr) {
+                case "mine" -> "ищет руду рядом с тобой";
+                case "fight" -> "бросается на теней";
+                case "explore" -> "бережёт снаряжение за Стеной";
+                default -> tr;
+            };
+            g.drawString(font, "✦ " + name, px + 6, ty, 0xE8E2D0);
+            ty += 11;
+        }
+        ty += 8;
+        for (FormattedCharSequence line : font.split(Component.literal("Растёт, когда ты подолгу смотришь на него и кормишь его. Больше всего любит тлеющие угольки. Учится тому, что ты делаешь чаще всего."), 240)) {
+            g.drawString(font, line, px, ty, 0x9A9088);
+            ty += 11;
+        }
     }
 
     private static boolean in(int mx, int my, int x, int y) {
