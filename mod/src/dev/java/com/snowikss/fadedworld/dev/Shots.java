@@ -446,9 +446,14 @@ public final class Shots {
             com.snowikss.fadedworld.client.fx.PartnerThread.demo = null;
             hold = () -> world(c.offset(60, 0, 60), 20, false);
         }));
+        SHOTS.add(new Shot("fx_sky_dark", 40, (l, p, c) -> {
+            com.snowikss.fadedworld.client.fx.SkyFx.demoWatchers = true;
+            p.connection.teleport(c.getX() + 6, c.getY() + 0.5, c.getZ() + 8.5, 0, -16);
+        }));
         // Last, because it moves the edge of the light far away: a small village by day, as a Keeper would see it.
         SHOTS.add(new Shot("village", 120, (l, p, c) -> {
             hold = () -> { };
+            com.snowikss.fadedworld.client.fx.SkyFx.demoWatchers = false;
             mob(l, p, c, ModEntities.WARMLING.get()).discard();
             l.setDayTime(3000);
             var s = com.snowikss.fadedworld.data.WorldState.get(l.getServer());
