@@ -81,8 +81,9 @@ public final class WorldRenderer {
             float limit = solid ? reach : Math.min(reach, 80);
             for (int i = 0; i < segs; i++) {
                 double a0 = i * Math.PI * 2 / segs, a1 = (i + 1) * Math.PI * 2 / segs;
-                double x0 = cx + Math.cos(a0) * rr, z0 = cz + Math.sin(a0) * rr;
-                double x1 = cx + Math.cos(a1) * rr, z1 = cz + Math.sin(a1) * rr;
+                double r0 = rr - com.snowikss.fadedworld.client.fx.WallStir.at(a0, time), r1 = rr - com.snowikss.fadedworld.client.fx.WallStir.at(a1, time);
+                double x0 = cx + Math.cos(a0) * r0, z0 = cz + Math.sin(a0) * r0;
+                double x1 = cx + Math.cos(a1) * r1, z1 = cz + Math.sin(a1) * r1;
                 float d0 = (float) Math.hypot(x0 - cp.x, z0 - cp.z), d1 = (float) Math.hypot(x1 - cp.x, z1 - cp.z);
                 if (Math.min(d0, d1) > limit) continue;
                 // Every value depends on the angle of the corner itself, so neighbouring pieces join without stripes.
@@ -113,8 +114,9 @@ public final class WorldRenderer {
             float limit = last ? reach : Math.min(reach, 80);
             for (int i = 0; i < segs; i++) {
                 double a0 = i * Math.PI * 2 / segs, a1 = (i + 1) * Math.PI * 2 / segs;
-                double x0 = cx + Math.cos(a0) * rr, z0 = cz + Math.sin(a0) * rr;
-                double x1 = cx + Math.cos(a1) * rr, z1 = cz + Math.sin(a1) * rr;
+                double r0 = rr - com.snowikss.fadedworld.client.fx.WallStir.at(a0, time), r1 = rr - com.snowikss.fadedworld.client.fx.WallStir.at(a1, time);
+                double x0 = cx + Math.cos(a0) * r0, z0 = cz + Math.sin(a0) * r0;
+                double x1 = cx + Math.cos(a1) * r1, z1 = cz + Math.sin(a1) * r1;
                 float d0 = (float) Math.hypot(x0 - cp.x, z0 - cp.z), d1 = (float) Math.hypot(x1 - cp.x, z1 - cp.z);
                 if (Math.min(d0, d1) > limit) continue;
                 float al0 = depth ? 0.008F : last ? 1 : LAYERS[layer] * strength(i, segs, layer, time) * near(d0, limit);

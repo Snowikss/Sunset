@@ -149,6 +149,9 @@ public class WeeperEntity extends DarkMonster {
                     entityData.set(LUNGING, true);
                     creak(ModSounds.WEEPER_MOVE.get(), 0.7F);
                 } else if (tickCount % 50 == 0) creak(ModSounds.WEEPER_MOVE.get(), 0.45F);
+                // The goal looks for a new way only when its target has moved; behind somebody who stands still it would wait for no reason.
+                LivingEntity target = getTarget();
+                if (target != null && tickCount % 10 == 0 && getNavigation().isDone() && distanceToSqr(target) > 4) getNavigation().moveTo(target, pace);
                 pace += (want - pace) * 0.25;
                 getNavigation().setSpeedModifier(pace);
             }

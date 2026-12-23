@@ -61,6 +61,10 @@ public final class Config {
     public static final ForgeConfigSpec.IntValue IGNITION_KILL_SECONDS;
     public static final ForgeConfigSpec.DoubleValue IGNITION_KILL_CAP;
     public static final ForgeConfigSpec.IntValue IGNITION_CHARGE_SECONDS;
+    public static final ForgeConfigSpec.BooleanValue WALL_SHADOWS;
+    public static final ForgeConfigSpec.IntValue WALL_SHADOWS_CAP;
+    public static final ForgeConfigSpec.IntValue WALL_SHADOWS_NIGHT;
+    public static final ForgeConfigSpec.IntValue WALL_SHADOWS_DAY;
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
@@ -211,6 +215,13 @@ public final class Config {
                 .defineInRange("ignitionKillCap", 0.33, 0.0, 0.9);
         IGNITION_CHARGE_SECONDS = b.comment("When the timer ends, the Core gathers strength this long before the flash.")
                 .defineInRange("ignitionChargeSeconds", 6, 0, 60);
+        WALL_SHADOWS = b.comment("Shadows step out of the Wall by themselves, without an event. They keep out of the safe zone.").define("wallShadows", true);
+        WALL_SHADOWS_CAP = b.comment("None come while this many shadows of any kind are already near the player.")
+                .defineInRange("wallShadowsCap", 2, 1, 16);
+        WALL_SHADOWS_NIGHT = b.comment("Average seconds between them at night. Alone it takes half as long again.")
+                .defineInRange("wallShadowsNightSeconds", 120, 10, 100000);
+        WALL_SHADOWS_DAY = b.comment("The same by day (then only those that watch and never attack).")
+                .defineInRange("wallShadowsDaySeconds", 480, 10, 100000);
         b.pop();
 
         b.push("life");

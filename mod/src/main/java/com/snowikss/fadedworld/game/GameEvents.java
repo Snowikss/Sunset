@@ -56,6 +56,7 @@ public final class GameEvents {
         CoreRecipes.clear();
         Settlers.clear();
         Quiet.clear();
+        Shades.clear();
         FightBar.clear();
     }
 
