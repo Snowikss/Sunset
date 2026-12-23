@@ -1340,7 +1340,10 @@ public final class Shots {
                             FadedWorld.LOGGER.info("Beast test: ringer down {}, after {} ticks, bite open {}, player {}", beast.isOpen(), took, Math.round(bite(p, 10) * 10), Math.round(p.getHealth()));
                             beast.setNoAi(true);
                             p.setGameMode(GameType.SPECTATOR);
-                            p.connection.teleport(beast.getX() - 4.2, beast.getY() + 0.6, beast.getZ() + 2.4, 240, 2);
+                            beast.setYRot(70);
+                            beast.setYBodyRot(70);
+                            beast.setYHeadRot(70);
+                            p.connection.teleport(beast.getX() - 4.2, beast.getY() + 0.6, beast.getZ() + 1.4, 252, 2);
                         });
                     });
                 });
@@ -1356,6 +1359,17 @@ public final class Shots {
         tollOnce(l, p, r, true, behind -> tollOnce(l, p, r, false, open -> {
             FadedWorld.LOGGER.info("Beast test: toll behind a column {}, in the open {}", Math.round(behind), Math.round(open));
             beast.discard();
+            p.getInventory().clearContent();
+            p.getInventory().setItem(9, new ItemStack(ModItems.MOTH_WING.get(), 2));     // not into the hand, the glaive goes there
+            p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, new ItemStack(ModItems.BELL_TONGUE.get()));
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(ModItems.DAWN_GLAIVE.get()));
+            com.snowikss.fadedworld.game.ShardForge.use(p, l, hall, p.getMainHandItem());
+            boolean glaive = p.getMainHandItem().is(ModItems.MOTH_GLAIVE.get());
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(ModItems.DARK_BLADE.get()));
+            com.snowikss.fadedworld.game.ShardForge.use(p, l, hall, p.getMainHandItem());
+            FadedWorld.LOGGER.info("Beast test: glaive {}, wings left {}, blade {}, tongues left {}", glaive, p.getInventory().countItem(ModItems.MOTH_WING.get()), p.getMainHandItem().is(ModItems.BELL_BLADE.get()),
+                    p.getInventory().countItem(ModItems.BELL_TONGUE.get()));
+            p.getInventory().clearContent();
             p.removeAllEffects();
             p.setHealth(p.getMaxHealth());
             p.setGameMode(GameType.SPECTATOR);
