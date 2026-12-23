@@ -214,5 +214,173 @@ def sun_comb():
     finish(i, 'sun_comb', (92, 46, 14), 16, 5)
 
 
-for f in (star_glass, echo_crystal, dawn_prism, core_lens, lumen_resin, ash_thread, dusk_dust,
+def light_shard():
+    """A long splinter of daylight, thrown like a spear, with two chips that broke off."""
+    i = new()
+    facets(i, ((255, 214, 104), [(28, 2), (23, 14), (12, 22), (17, 11)]), ((255, 246, 196), [(28, 2), (17, 11), (9, 18), (12, 22), (20, 13)]),
+           ((236, 160, 52), [(28, 2), (23, 14), (14, 24), (12, 22), (21, 13)]), ((255, 228, 140), [(9, 18), (12, 22), (3, 29)]), ((214, 132, 38), [(12, 22), (14, 24), (3, 29)]),
+           ((255, 236, 160), [(9, 4), (12, 8), (9, 12), (7, 8)]), ((240, 176, 66), [(9, 4), (12, 8), (9, 12)]),
+           ((255, 226, 140), [(24, 19), (27, 22), (23, 27), (21, 23)]), ((226, 150, 50), [(24, 19), (27, 22), (23, 27)]))
+    d = ImageDraw.Draw(i)
+    d.line([(27, 4), (13, 20)], fill=(255, 255, 240, 255))
+    sparkle(i, 20, 9); finish(i, 'light_shard', (126, 70, 14), 21, 5)
+
+
+def dark_shard():
+    """A hooked thorn of black glass, a violet edge, a crack that is lit from inside."""
+    i = new()
+    facets(i, ((30, 18, 46), [(7, 30), (4, 21), (6, 12), (13, 5), (24, 2), (29, 5), (22, 8), (18, 13), (18, 19), (22, 25), (17, 30)]),
+           ((58, 36, 88), [(6, 12), (13, 5), (24, 2), (29, 5), (18, 7), (12, 13)]), ((14, 8, 24), [(12, 13), (18, 7), (22, 8), (18, 13), (18, 19), (14, 22)]),
+           ((44, 26, 68), [(7, 30), (4, 21), (6, 12), (12, 13), (14, 22), (12, 30)]), ((20, 11, 32), [(14, 22), (18, 19), (22, 25), (17, 30), (12, 30)]),
+           ((66, 42, 100), [(24, 14), (29, 18), (25, 21)]))
+    d = ImageDraw.Draw(i)
+    d.line([(6, 12), (13, 5), (24, 2), (28, 4)], fill=(150, 104, 214, 255)); d.line([(4, 21), (6, 12)], fill=(112, 72, 172, 255))
+    d.line([(9, 27), (11, 22), (9, 18), (13, 14), (14, 10)], fill=(206, 96, 255, 255)); d.line([(11, 22), (15, 24)], fill=(168, 66, 232, 255))
+    for x, y in ((11, 21), (9, 18), (13, 14)): i.putpixel((x, y), (248, 208, 255, 255))
+    finish(i, 'dark_shard', (6, 3, 12), 22, 4)
+
+
+def smoldering_ember():
+    """A round lump of coal, cracked and hot inside, one small tongue of fire and two sparks: the coal the small light sits on."""
+    i = new(); px = i.load()
+    d = ImageDraw.Draw(i)
+    d.polygon([(12, 13), (13, 7), (17, 2), (17, 7), (21, 9), (20, 14)], fill=(232, 88, 24, 255)); d.polygon([(14, 13), (15, 9), (17, 6), (19, 11), (18, 14)], fill=(255, 196, 74, 255))
+    for y in range(32):
+        for x in range(32):
+            dx, dy = (x - 15.5) / 11.8, (y - 20.5) / 9.3
+            a = math.atan2(dy, dx); r = math.hypot(dx, dy) * (1 + .05 * math.sin(a * 5 + 1) + .04 * math.sin(a * 9))
+            if r < 1:
+                lit = max(0, min(1, .52 - dx * .32 - dy * .46))
+                px[x, y] = tuple(int(p + (q - p) * lit) for p, q in zip((26, 14, 14), (112, 74, 62))) + (255,)
+    for path in ([(6, 18), (10, 20), (13, 17), (17, 20), (22, 17), (26, 19)], [(10, 20), (11, 25), (15, 28)], [(17, 20), (19, 25), (24, 25)], [(13, 17), (14, 13)]):
+        d.line(path, fill=(226, 76, 20, 255), width=2)
+        d.line(path, fill=(255, 184, 66, 255))
+    for x, y in ((10, 20), (17, 20), (19, 25)): px[x, y] = (255, 244, 190, 255)
+    for x, y in ((8, 6), (24, 4)): px[x, y] = px[x, y + 1] = (255, 176, 60, 255)
+    finish(i, 'smoldering_ember', (30, 12, 10), 23, 6)
+
+
+def dark_blade():
+    """A curved blade of night with a lit edge, brass guard, wrapped grip."""
+    i = new()
+    facets(i, ((26, 15, 42), [(11, 18), (17, 10), (25, 3), (30, 1), (29, 7), (23, 15), (14, 21)]), ((62, 38, 96), [(11, 18), (17, 10), (25, 3), (30, 1), (20, 12), (13, 19)]),
+           ((92, 60, 34), [(3, 27), (9, 20), (12, 23), (5, 30)]))
+    d = ImageDraw.Draw(i)
+    d.line([(30, 2), (29, 7), (23, 15), (14, 21)], fill=(196, 112, 255, 255)); d.line([(28, 8), (23, 14)], fill=(246, 214, 255, 255))
+    d.line([(15, 17), (19, 12), (18, 10)], fill=(150, 70, 220, 255)); d.line([(21, 11), (25, 6)], fill=(150, 70, 220, 255))
+    d.line([(7, 15), (17, 25)], fill=(222, 168, 82, 255), width=3); d.line([(6, 15), (16, 25)], fill=(255, 224, 146, 255))
+    for k in range(3): d.line([(5 + k * 2, 25 - k * 2), (8 + k * 2, 28 - k * 2)], fill=(48, 28, 20, 255))
+    d.rectangle([2, 27, 5, 30], fill=(214, 160, 78, 255)); i.putpixel((3, 28), (206, 120, 255, 255)); i.putpixel((4, 28), (206, 120, 255, 255))
+    facets(i, ((190, 100, 250), [(12, 18), (14, 20), (12, 22), (10, 20)])); i.putpixel((12, 19), (252, 226, 255, 255))
+    finish(i, 'dark_blade', (8, 4, 16), 31, 4)
+
+
+def core_key():
+    """A heavy brass key; its head is a small Core held in a broken ring, its teeth are lit."""
+    i = new(); d = ImageDraw.Draw(i)
+    d.line([(15, 15), (27, 27)], fill=(196, 142, 66, 255), width=4); d.line([(15, 14), (27, 26)], fill=(250, 212, 128, 255))
+    for x, y in ((21, 25), (25, 29)): d.line([(x + 1, y - 2), (x - 3, y + 2)], fill=(206, 152, 72, 255), width=3); d.rectangle([x - 4, y + 1, x - 3, y + 2], fill=(214, 134, 255, 255))
+    for y in range(32):
+        for x in range(32):
+            dx, dy = x - 10.5, y - 10.5; r = math.hypot(dx, dy); lit = -(dx + dy) / (r * 1.42 + .01)
+            if 6.4 < r < 9.2:
+                k = .74 + .26 * lit; i.putpixel((x, y), (int(224 * k), int(166 * k), int(80 * k), 255))
+                if abs((math.atan2(dy, dx) / (math.pi / 2)) % 1 - .5) < .09: i.putpixel((x, y), (84, 54, 34, 255))
+            elif r <= 4.6:
+                k = max(0, min(1, r / 4.6 - lit * .25)); i.putpixel((x, y), (255, int(248 - 110 * k), int(206 - 150 * k), 255))
+    facets(i, ((250, 212, 128), [(14, 12), (17, 15), (15, 17), (12, 14)]))
+    sparkle(i, 9, 9); finish(i, 'core_key', (58, 32, 20), 32, 5)
+
+
+def relic_warm_heart():
+    """A cold stone heart split open: warm inside, a brass band keeps the halves together."""
+    i = new(); px = i.load(); d = ImageDraw.Draw(i)
+    for y in range(32):
+        for x in range(32):
+            u, v = (x - 15.5) / 11.2, (15 - y) / 11.2 + .12
+            if (u * u + v * v - 1) ** 3 - u * u * v ** 3 < 0:
+                k = max(0, min(1, .5 + u * .3 - v * .4)); px[x, y] = tuple(int(a + (b - a) * k) for a, b in zip((150, 74, 66), (54, 20, 28))) + (255,)
+    crack = [(17, 7), (14, 11), (18, 15), (14, 19), (16, 25)]
+    d.line(crack, fill=(234, 84, 26, 255), width=5); d.line(crack, fill=(255, 176, 62, 255), width=3); d.line(crack, fill=(255, 248, 204, 255))
+    d.line([(6, 18), (12, 21), (19, 21), (26, 17)], fill=(222, 168, 82, 255), width=2); d.line([(6, 17), (12, 20), (19, 20), (26, 16)], fill=(255, 222, 146, 255))
+    d.line([(8, 9), (10, 7)], fill=(226, 156, 136, 255), width=2)
+    finish(i, 'relic_warm_heart', (32, 10, 14), 33, 5)
+
+
+def relic_dusk_eye():
+    """An eye of dusk under heavy brass lids, a slit pupil, one drop below."""
+    i = new(); px = i.load(); d = ImageDraw.Draw(i)
+    for y in range(32):
+        for x in range(32):
+            dx, dy = x - 15.5, y - 14.5
+            lid = 9.6 * (1 - (abs(dx) / 14.6) ** 2)
+            r = math.hypot(dx, dy)
+            if abs(dy) < lid:
+                px[x, y] = (226, 172, 86, 255) if dy < 0 else (166, 112, 52, 255)
+                if abs(dy) < lid - 2.6:
+                    px[x, y] = (58, 36, 92, 255) if dy < 0 else (92, 62, 140, 255)
+                    if r < 6.2: k = r / 6.2; px[x, y] = (int(255 - 60 * k), int(214 - 140 * k), int(110 + 110 * k), 255)
+                    if abs(dx) < 1.7 - abs(dy) * .24: px[x, y] = (14, 6, 22, 255)
+    d.rectangle([11, 11, 12, 12], fill=(255, 255, 240, 255))
+    for x, t in ((6, 7), (11, 3), (16, 2), (20, 3), (25, 7)): d.line([(x, t), (x + (x - 15.5) * -.12, t + 3)], fill=(250, 206, 120, 255))
+    facets(i, ((190, 112, 246), [(16, 25), (18, 28), (16, 30), (14, 28)])); px[15, 28] = (244, 214, 255, 255)
+    finish(i, 'relic_dusk_eye', (34, 18, 34), 34, 4)
+
+
+def relic_dawn_shard():
+    """A sliver of sunrise in a brass claw, on a cord."""
+    i = new(); d = ImageDraw.Draw(i)
+    d.arc([8, 0, 23, 13], 175, 365, fill=(150, 96, 60, 255), width=2)
+    facets(i, ((255, 206, 128), [(16, 9), (10, 15), (16, 30)]), ((255, 140, 104), [(16, 9), (22, 15), (16, 30)]), ((255, 248, 214), [(16, 9), (13, 15), (16, 24), (18, 14)]), ((226, 92, 116), [(22, 15), (16, 30), (19, 17)]))
+    d.line([(9, 12), (12, 10), (16, 8), (20, 10), (23, 12)], fill=(224, 168, 80, 255), width=3); d.line([(9, 11), (16, 7), (23, 11)], fill=(255, 226, 150, 255))
+    d.line([(9, 12), (9, 17), (11, 20)], fill=(206, 150, 70, 255), width=2); d.line([(23, 12), (23, 17), (21, 20)], fill=(160, 106, 48, 255), width=2)
+    for a, b in ((4, 22), (27, 24), (26, 6)): i.putpixel((a, b), (255, 220, 140, 255)); i.putpixel((a, b + 1), (255, 220, 140, 255))
+    sparkle(i, 15, 14); finish(i, 'relic_dawn_shard', (92, 36, 34), 35, 4)
+
+
+def relic_ash_feather():
+    """A feather of ash that has not finished burning: its edge still glows."""
+    i = new(); d = ImageDraw.Draw(i)
+    facets(i, ((112, 106, 112), [(29, 2), (28, 11), (22, 19), (12, 25), (9, 23), (12, 14), (19, 6)]), ((176, 170, 172), [(29, 2), (19, 6), (12, 14), (9, 23), (18, 14)]))
+    for a in ([(12, 17), (8, 14)], [(16, 10), (13, 7)], [(23, 18), (26, 20)], [(17, 22), (20, 25)]): d.line(a, fill=(140, 134, 138, 255), width=2)
+    for k in range(5): d.line([(12 + k * 3.4, 21 - k * 3.6), (11 + k * 3.2, 15 - k * 2.9)], fill=(138, 130, 136, 255)); d.line([(12 + k * 3.4, 21 - k * 3.6), (18 + k * 2.6, 21 - k * 3.2)], fill=(78, 72, 82, 255))
+    d.line([(3, 29), (12, 20), (28, 3)], fill=(236, 226, 214, 255))
+    d.line([(28, 11), (22, 19), (13, 25)], fill=(232, 88, 28, 255), width=2); d.line([(28, 10), (22, 18), (14, 24)], fill=(255, 190, 84, 255))
+    for x, y in ((27, 22), (23, 26), (29, 17), (18, 29)): i.putpixel((x, y), (255, 160, 60, 255))
+    finish(i, 'relic_ash_feather', (38, 32, 38), 36, 6)
+
+
+def siege_beacon():
+    """A spiked iron torch with violet fire: planted in the ground, it calls the Citadel out."""
+    i = new(); d = ImageDraw.Draw(i)
+    facets(i, ((120, 50, 200), [(10, 13), (8, 7), (12, 9), (15, 1), (18, 7), (22, 4), (22, 13)]), ((206, 120, 255), [(12, 13), (12, 10), (15, 5), (18, 10), (20, 9), (19, 13)]), ((250, 224, 255), [(14, 13), (15, 9), (17, 13)]))
+    d.polygon([(7, 12), (24, 12), (20, 19), (11, 19)], fill=(60, 56, 72, 255)); d.polygon([(7, 12), (13, 12), (13, 19), (11, 19)], fill=(98, 92, 114, 255))
+    d.line([(6, 12), (25, 12)], fill=(222, 168, 82, 255), width=2); d.line([(6, 11), (25, 11)], fill=(255, 222, 146, 255))
+    for x, s in ((6, -1), (25, 1)): d.line([(x, 12), (x + s * 2, 8)], fill=(132, 124, 150, 255), width=2)
+    d.rectangle([14, 19, 17, 26], fill=(60, 56, 72, 255)); d.line([(14, 19), (14, 26)], fill=(110, 104, 128, 255)); d.rectangle([12, 21, 19, 22], fill=(214, 158, 76, 255))
+    d.polygon([(13, 26), (18, 26), (16, 31), (15, 31)], fill=(98, 92, 114, 255))
+    d.rectangle([15, 15, 16, 17], fill=(206, 120, 255, 255))
+    finish(i, 'siege_beacon', (18, 12, 26), 37, 4)
+
+
+def sphere():
+    """A glass ball with slow mist inside, on three brass claws."""
+    i = new(); px = i.load(); d = ImageDraw.Draw(i)
+    for y in range(32):
+        for x in range(32):
+            dx, dy = x - 15.5, y - 13.5; r = math.hypot(dx, dy)
+            if r < 11.6:
+                a = math.atan2(dy, dx) + r * .42; k = max(0, min(1, .5 + .5 * math.sin(a * 2) - (r / 11.6 - .5) * .5))
+                px[x, y] = tuple(int(p + (q - p) * k) for p, q in zip((44, 58, 110), (190, 226, 246))) + (255,)
+                if r > 10.4: px[x, y] = (150, 186, 226, 255) if dx + dy < 0 else (34, 40, 84, 255)
+    d.arc([7, 5, 24, 22], 195, 250, fill=(255, 255, 255, 255), width=2)
+    for x, y in ((20, 17), (12, 18), (17, 8)): px[x, y] = (255, 240, 190, 255)
+    d.line([(6, 27), (25, 27)], fill=(222, 168, 82, 255), width=3); d.line([(6, 26), (25, 26)], fill=(255, 224, 148, 255))
+    for l in ([(5, 27), (4, 20), (6, 18)], [(26, 27), (27, 20), (25, 18)], [(15, 27), (15, 22), (16, 21)]): d.line(l, fill=(214, 158, 76, 255), width=2)
+    d.line([(8, 29), (23, 29)], fill=(140, 94, 44, 255), width=2)
+    finish(i, 'sphere', (22, 22, 46), 38, 3)
+
+
+for f in (dark_blade, core_key, relic_warm_heart, relic_dusk_eye, relic_dawn_shard, relic_ash_feather, siege_beacon, sphere,
+          light_shard, dark_shard, smoldering_ember, star_glass, echo_crystal, dawn_prism, core_lens, lumen_resin, ash_thread, dusk_dust,
           ash_loaf, ember_fruit, baked_roots, hearth_stew, smoked_meat, sun_comb): f()

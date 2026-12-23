@@ -156,6 +156,7 @@ public final class Companions {
         w.setWispLevel(wispLevel(r));
         w.setPale(r.wispSpoke2);
         w.setLearned(EmberWisp.learned(r.wispNodes));
+        w.setWear(r.wispWear);
         p.serverLevel().addFreshEntity(w);
         WISPS.put(p.getUUID(), w);
         return w;
@@ -291,6 +292,30 @@ public final class Companions {
     }
 
     /** Right click on the light. It always answers: eats embers (and, poorly, coal), refuses everything else. */
+    /** Takes off what the small light wears and returns it to its Keeper. */
+    public static void undressWisp(ServerPlayer p) {
+        PlayerRecord r = rec(p);
+        int before = r.wispWear;
+        if (before == 0) return;
+        wear(p, r, 0);
+        giveBack(p, before);
+        WispTree.sync(p, r, 0);
+    }
+
+    private static void wear(ServerPlayer p, PlayerRecord r, int kind) {
+        r.wispWear = kind;
+        WorldState.get(p.server).setDirty();
+        EmberWisp w = WISPS.get(p.getUUID());
+        if (w != null) w.setWear(kind);
+        p.playNotifySound(SoundEvents.ARMOR_EQUIP_LEATHER, SoundSource.PLAYERS, 0.8F, 1.5F);
+    }
+
+    /** Into the bag, or to the feet when the bag is full. */
+    private static void giveBack(ServerPlayer p, int kind) {
+        ItemStack s = WispWearItem.stack(kind);
+        if (!s.isEmpty() && !p.getInventory().add(s)) p.drop(s, false);
+    }
+
     public static boolean feedWisp(ServerPlayer p, EmberWisp w, ItemStack s) {
         ServerLevel l = p.serverLevel();
         if (!p.getUUID().equals(w.owner)) {
@@ -304,6 +329,21 @@ public final class Companions {
             return true;
         }
         PlayerRecord r = rec(p);
+        if (s.getItem() instanceof WispWearItem thing) {
+            if (r.wispWear == thing.kind) {
+                w.chirp(0.9F);
+                p.displayClientMessage(Component.literal("Такое на нём уже надето.").withStyle(ChatFormatting.GRAY), true);
+                return true;
+            }
+            int before = r.wispWear;
+            s.shrink(1);
+            wear(p, r, thing.kind);
+            giveBack(p, before);
+            w.loopTicks = 40;
+            w.chirp(1.5F);
+            p.displayClientMessage(Component.literal("Огонёк крутится, чтобы ты рассмотрел обновку.").withStyle(ChatFormatting.GOLD), true);
+            return true;
+        }
         if (s.is(ModItems.SMOLDERING_EMBER.get())) {
             s.shrink(1);
             giveXp(p, r, 1.5, w);

@@ -419,6 +419,7 @@ public final class Shots {
                 w.pointAt = c.offset(0, 1, 6);
                 w.setWispLevel(1);
                 w.setLearned(0);
+                w.setWear(1);
                 w.carry(new ItemStack(net.minecraft.world.item.Items.OAK_LOG, 3));
             }
             Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true);
@@ -426,7 +427,7 @@ public final class Shots {
         SHOTS.add(new Shot("wisp_tree", 30, (l, p, c) -> Minecraft.getInstance().execute(() -> {
             com.snowikss.fadedworld.client.WispTreeScreen.onState(new com.snowikss.fadedworld.network.WispPacket(4, 55, 2,
                     List.of("ore", "pull", "dash", "ward", "home"), List.of("ore", "dash"),
-                    java.util.Map.of("ore", 20F, "pull", 60F, "dash", 11F, "ward", 5F, "home", 4F), 0));
+                    java.util.Map.of("ore", 20F, "pull", 60F, "dash", 11F, "ward", 5F, "home", 4F), 2, 0));
             Minecraft.getInstance().setScreen(new com.snowikss.fadedworld.client.WispTreeScreen().select("pull"));
         })));
         SHOTS.add(new Shot("wisp_menu", 30, (l, p, c) -> Minecraft.getInstance().execute(() -> {
@@ -549,14 +550,40 @@ public final class Shots {
         // Both lanterns in the hands, every state in the slots, the three beacons on the ground, one of each dropped.
         for (int k = 0; k < 2; k++) {
             boolean front = k == 1;
-            SHOTS.add(new Shot(front ? "lanterns_carried" : "lanterns", 60, (l, p, c) -> lanterns(l, p, c, front)));
+            SHOTS.add(new Shot(front ? "lanterns_carried" : "lanterns", 90, (l, p, c) -> lanterns(l, p, c, front)));
         }
+        SHOTS.add(new Shot("buildings", 90, Shots::buildings));
+    }
+
+    /** Every building of the base on one floor, the same as items in the slots. */
+    private static void buildings(ServerLevel l, ServerPlayer p, BlockPos c) {
+        BlockPos g = c.above(60);
+        BlockPos.betweenClosed(g.offset(-8, 0, -8), g.offset(8, 3, 8)).forEach(q -> l.removeBlock(q, false));
+        for (BlockPos q : BlockPos.betweenClosed(g.offset(-8, -1, -8), g.offset(8, -1, 8))) l.setBlock(q, ModBlocks.GLOOM_GRASS.get().defaultBlockState(), 2);
+        l.getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(20)).forEach(ItemEntity::discard);
+        Block[] all = {ModBlocks.HEARTH.get(), ModBlocks.EMBER_FORGE.get(), ModBlocks.CLEANSING_WORKSHOP.get(), ModBlocks.GREENHOUSE.get(), ModBlocks.OBSERVATORY.get(),
+                ModBlocks.WATCHTOWER.get(), ModBlocks.SHADOW_TRAP.get(), ModBlocks.LIGHT_WARDEN.get(), ModBlocks.LIGHT_BLOCK.get(), ModBlocks.DISTILLER.get()};
+        p.closeContainer();
+        p.setGameMode(GameType.CREATIVE);
+        p.getAbilities().flying = true;
+        p.onUpdateAbilities();
+        p.getInventory().clearContent();
+        for (int i = 0; i < all.length; i++) {
+            var state = all[i].defaultBlockState();
+            if (all[i] == ModBlocks.SHADOW_TRAP.get()) state = state.setValue(com.snowikss.fadedworld.game.ShadowTrapBlock.EMBERS, 3).setValue(com.snowikss.fadedworld.game.ShadowTrapBlock.SHARDS, 2);
+            l.setBlock(g.offset(i % 5 * 2 - 4, 0, i / 5 * 2 - 1), state, 3);
+            if (i < 9) p.getInventory().setItem(i, new ItemStack(all[i]));
+        }
+        p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, ItemStack.EMPTY);
+        l.setDayTime(14000);
+        p.connection.teleport(g.getX() + 0.5, g.getY() + 1.4, g.getZ() + 5.6, 180, 28);
     }
 
     private static void lanterns(ServerLevel l, ServerPlayer p, BlockPos c, boolean front) {
         BlockPos g = c.above(60);
         for (BlockPos q : BlockPos.betweenClosed(g.offset(-8, -1, -8), g.offset(8, -1, 8))) l.setBlock(q, ModBlocks.GLOOM_GRASS.get().defaultBlockState(), 2);
         for (int t = 1; t <= 3; t++) l.setBlock(g.offset(t * 2 - 4, 0, -1), ModBlocks.LIGHT_BEACON.get().defaultBlockState().setValue(com.snowikss.fadedworld.game.LightBeaconBlock.TIER, t), 3);
+        l.setBlock(g.offset(-2, 0, 1), ModBlocks.DISTILLER.get().defaultBlockState(), 3);
         p.closeContainer();
         p.setGameMode(GameType.CREATIVE);
         p.getAbilities().flying = true;       // the floor reaches the client a moment later
@@ -568,10 +595,17 @@ public final class Shots {
             dark.setDamageValue(new int[]{0, 95, 119}[i]);
             p.getInventory().setItem(i, light);
             p.getInventory().setItem(i + 3, dark);
+            p.getInventory().setItem(i + 6, com.snowikss.fadedworld.game.WispWearItem.stack(i + 2));
         }
         p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, new ItemStack(ModItems.DARK_LANTERN.get()));
         if (!front) for (int i = 0; i < 2; i++) {
             ItemEntity e = new ItemEntity(l, g.getX() + i * 2 - 0.5, g.getY() + 0.1, g.getZ() + 1, p.getInventory().getItem(i * 3).copy(), 0, 0, 0);
+            e.setNeverPickUp();
+            l.addFreshEntity(e);
+        }
+        Item[] small = {ModItems.LIGHT_SHARD.get(), ModItems.DARK_SHARD.get(), ModItems.SMOLDERING_EMBER.get()};
+        for (int i = 0; i < 3 && !front; i++) {
+            ItemEntity e = new ItemEntity(l, g.getX() + 2 + i * 0.6, g.getY() + 0.1, g.getZ() + 1.8, new ItemStack(small[i]), 0, 0, 0);
             e.setNeverPickUp();
             l.addFreshEntity(e);
         }
@@ -582,6 +616,7 @@ public final class Shots {
             mc.setScreen(null);
             mc.options.hideGui = false;
             mc.options.fov().set(70);
+            com.snowikss.fadedworld.client.Gestures.reset();       // the last film leaves a frozen hand
             mc.gui.getChat().clearMessages(false);
             mc.options.setCameraType(front ? net.minecraft.client.CameraType.THIRD_PERSON_FRONT : net.minecraft.client.CameraType.FIRST_PERSON);
             if (mc.player != null) mc.player.getInventory().selected = 0;

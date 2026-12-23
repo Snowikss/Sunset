@@ -60,25 +60,25 @@ public final class ModBlocks {
             BlockBehaviour.Properties.copy(Blocks.IRON_BARS).mapColor(MapColor.COLOR_BLACK).strength(3.0F).noOcclusion()));
 
     public static final RegistryObject<DistillerBlock> DISTILLER = BLOCKS.register("distiller", () -> new DistillerBlock(
-            BlockBehaviour.Properties.copy(Blocks.FURNACE).mapColor(MapColor.COLOR_PURPLE).lightLevel(s -> 6)));
+            BlockBehaviour.Properties.copy(Blocks.FURNACE).mapColor(MapColor.COLOR_PURPLE).noOcclusion().lightLevel(s -> 6)));
 
     public static final RegistryObject<HearthBlock> HEARTH = BLOCKS.register("hearth", () -> new HearthBlock(
-            BlockBehaviour.Properties.copy(Blocks.STONE_BRICKS).mapColor(MapColor.COLOR_ORANGE).lightLevel(s -> 15)));
+            BlockBehaviour.Properties.copy(Blocks.STONE_BRICKS).mapColor(MapColor.COLOR_ORANGE).lightLevel(s -> 15).noOcclusion()));
 
     public static final RegistryObject<EmberForgeBlock> EMBER_FORGE = BLOCKS.register("ember_forge", () -> new EmberForgeBlock(
-            BlockBehaviour.Properties.copy(Blocks.BLAST_FURNACE).mapColor(MapColor.COLOR_RED).lightLevel(s -> 10)));
+            BlockBehaviour.Properties.copy(Blocks.BLAST_FURNACE).mapColor(MapColor.COLOR_RED).lightLevel(s -> 10).noOcclusion()));
 
     public static final RegistryObject<WatchtowerBlock> WATCHTOWER = BLOCKS.register("watchtower", () -> new WatchtowerBlock(
-            BlockBehaviour.Properties.copy(Blocks.STONE_BRICKS).mapColor(MapColor.STONE).lightLevel(s -> 12)));
+            BlockBehaviour.Properties.copy(Blocks.STONE_BRICKS).mapColor(MapColor.STONE).lightLevel(s -> 12).noOcclusion()));
 
     public static final RegistryObject<CleansingWorkshopBlock> CLEANSING_WORKSHOP = BLOCKS.register("cleansing_workshop", () -> new CleansingWorkshopBlock(
-            BlockBehaviour.Properties.copy(Blocks.STONE_BRICKS).mapColor(MapColor.QUARTZ).lightLevel(s -> 9)));
+            BlockBehaviour.Properties.copy(Blocks.STONE_BRICKS).mapColor(MapColor.QUARTZ).lightLevel(s -> 9).noOcclusion()));
 
     public static final RegistryObject<com.snowikss.fadedworld.game.GreenhouseBlock> GREENHOUSE = BLOCKS.register("greenhouse", () -> new com.snowikss.fadedworld.game.GreenhouseBlock(
-            BlockBehaviour.Properties.copy(Blocks.GLASS).mapColor(MapColor.PLANT).strength(1.0F).lightLevel(s -> 14)));
+            BlockBehaviour.Properties.copy(Blocks.GLASS).mapColor(MapColor.PLANT).strength(1.0F).lightLevel(s -> 14).noOcclusion()));
 
     public static final RegistryObject<com.snowikss.fadedworld.game.ObservatoryBlock> OBSERVATORY = BLOCKS.register("observatory", () -> new com.snowikss.fadedworld.game.ObservatoryBlock(
-            BlockBehaviour.Properties.copy(Blocks.STONE_BRICKS).mapColor(MapColor.COLOR_BLUE).lightLevel(s -> 7)));
+            BlockBehaviour.Properties.copy(Blocks.STONE_BRICKS).mapColor(MapColor.COLOR_BLUE).lightLevel(s -> 7).noOcclusion()));
 
     public static final RegistryObject<com.snowikss.fadedworld.game.EventBlocks.Root> DARK_ROOT = BLOCKS.register("dark_root", () -> new com.snowikss.fadedworld.game.EventBlocks.Root(
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(0.8F).noOcclusion().noLootTable().sound(SoundType.ROOTS)));
@@ -87,7 +87,7 @@ public final class ModBlocks {
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(6.0F).sound(SoundType.SCULK).lightLevel(s -> 3)));
 
     public static final RegistryObject<com.snowikss.fadedworld.game.EventBlocks.LightWarden> LIGHT_WARDEN = BLOCKS.register("light_warden", () -> new com.snowikss.fadedworld.game.EventBlocks.LightWarden(
-            BlockBehaviour.Properties.copy(Blocks.GLOWSTONE).mapColor(MapColor.GOLD).strength(1.5F).lightLevel(s -> 15)));
+            BlockBehaviour.Properties.copy(Blocks.GLOWSTONE).mapColor(MapColor.GOLD).strength(1.5F).lightLevel(s -> 15).noOcclusion()));
 
     public static final RegistryObject<com.snowikss.fadedworld.game.EventBlocks.Rift> RIFT = BLOCKS.register("rift", () -> new com.snowikss.fadedworld.game.EventBlocks.Rift(
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(-1.0F, 3600000.0F).noLootTable().noOcclusion().lightLevel(s -> 4)));

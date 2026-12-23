@@ -11,6 +11,7 @@ import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tier;
 import net.minecraft.world.item.crafting.Ingredient;
+import com.snowikss.fadedworld.game.WispWearItem;
 import com.snowikss.fadedworld.game.DarkLanternItem;
 import com.snowikss.fadedworld.game.LightLanternItem;
 import com.snowikss.fadedworld.game.BuildingItem;
@@ -127,6 +128,14 @@ public final class ModItems {
             () -> new RelicItem(Relics.Kind.DUSK_EYE, new Item.Properties().rarity(Rarity.RARE).stacksTo(1)));
     public static final RegistryObject<Item> RELIC_DAWN_SHARD = ITEMS.register("relic_dawn_shard",
             () -> new RelicItem(Relics.Kind.DAWN_SHARD, new Item.Properties().rarity(Rarity.RARE).stacksTo(1)));
+    public static final RegistryObject<Item> WISP_SCARF = ITEMS.register("wisp_scarf",
+            () -> new WispWearItem(WispWearItem.SCARF, "Связан из пепельной нити. Концы ещё тлеют.", new Item.Properties()));
+    public static final RegistryObject<Item> WISP_GOGGLES = ITEMS.register("wisp_goggles",
+            () -> new WispWearItem(WispWearItem.GOGGLES, "Сквозь звёздное стекло всё чуть серьёзнее.", new Item.Properties()));
+    public static final RegistryObject<Item> WISP_CROWN = ITEMS.register("wisp_crown",
+            () -> new WispWearItem(WispWearItem.CROWN, "Кому-то он был мал. А тут в самый раз.", new Item.Properties().rarity(Rarity.RARE)));
+    public static final RegistryObject<Item> WISP_SNUFFER = ITEMS.register("wisp_snuffer",
+            () -> new WispWearItem(WispWearItem.SNUFFER, "Им гасили свечи. Этого не погасишь.", new Item.Properties().rarity(Rarity.UNCOMMON)));
     public static final RegistryObject<Item> RELIC_ASH_FEATHER = ITEMS.register("relic_ash_feather",
             () -> new RelicItem(Relics.Kind.ASH_FEATHER, new Item.Properties().rarity(Rarity.RARE).stacksTo(1)));
     public static final RegistryObject<Item> DARK_SHARD = ITEMS.register("dark_shard",
@@ -207,6 +216,10 @@ public final class ModItems {
                 out.accept(RELIC_DUSK_EYE.get());
                 out.accept(RELIC_DAWN_SHARD.get());
                 out.accept(RELIC_ASH_FEATHER.get());
+                out.accept(WISP_SCARF.get());
+                out.accept(WISP_GOGGLES.get());
+                out.accept(WISP_CROWN.get());
+                out.accept(WISP_SNUFFER.get());
                 out.accept(WHISPERER_SPAWN_EGG.get());
                 out.accept(WEEPER_SPAWN_EGG.get());
             })

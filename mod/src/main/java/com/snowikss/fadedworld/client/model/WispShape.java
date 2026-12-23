@@ -13,6 +13,16 @@ public final class WispShape {
         return Math.min(7, sense) | Math.min(7, fervor) << 3 | Math.min(7, ward) << 6;
     }
 
+    /** The middle of the flame at height q (0 the widest place, 1 the tip), for {@link WispWear}. */
+    static float[] middle(float r, float high, float time, float[] sway, float q) {
+        return spine(new float[3], r, high, sway, time, q);
+    }
+
+    /** Height of the flame above its widest place. */
+    static float height(float level, float time) {
+        return size(level) * (2.1F + 1.3F * Math.max(0, Math.min(1, (level - 1) / 5))) * (1 + 0.05F * (float) Math.sin(time * 0.11F));
+    }
+
     /** Body radius in blocks. */
     public static float size(float level) {
         return 0.082F + 0.011F * level;
@@ -24,6 +34,12 @@ public final class WispShape {
      * @param sway  how far the tip lags behind the body, in blocks
      */
     public static void draw(CoreShape.Sink out, float level, int learned, boolean pale, float time, float[] face, float[] sway, float[] cam) {
+        draw(out, level, learned, pale, WispWear.NONE, time, face, sway, cam);
+    }
+
+    /** The same, leaving room for a thing it wears, one of {@link WispWear}: that is drawn on its own, because it keeps its colours in any fire. */
+    public static void draw(CoreShape.Sink out, float level, int learned, boolean pale, int wear, float time, float[] face, float[] sway, float[] cam) {
+        boolean hat = wear == WispWear.SNUFFER;
         int sense = learned & 7, fervor = learned >> 3 & 7, ward = learned >> 6 & 7;
         float grown = Math.max(0, Math.min(1, (level - 1) / 5)), r = size(level);
         float breath = (float) Math.sin(time * 0.11F), high = r * (2.1F + 1.3F * grown) * (1 + 0.05F * breath);
@@ -37,25 +53,25 @@ public final class WispShape {
             float a = front + (i % 2 == 0 ? 1 : -1) * (1.45F + 1.5F * (i / 2) / Math.max(1, (side - 1) / 2F)) + 0.10F * (float) Math.sin(time * 0.07F + i), k = 0.75F + 0.25F * (float) Math.sin(time * 0.16F + i * 1.9F);
             float cx = (float) Math.cos(a), cz = (float) Math.sin(a), far = r * (0.62F + 0.05F * (i % 3));
             flame(out, new float[]{cx * far, r * (-0.25F + 0.28F * (i % 3)), cz * far}, r * (0.40F + 0.05F * (i % 2)), r * (1.15F + 0.85F * grown) * k,
-                    new float[]{cx * r * 0.42F + sway[0] * 0.7F, sway[1] * 0.4F, cz * r * 0.42F + sway[2] * 0.7F}, time + i * 17, 0.60F, blue * 0.6F, view, 10, 9);
+                    new float[]{cx * r * 0.42F + sway[0] * 0.7F, sway[1] * 0.4F, cz * r * 0.42F + sway[2] * 0.7F}, time + i * 17, 0.60F, blue * 0.6F, view, 10, 9, 1);
         }
         // horns of the Fervor, swept back from the face
         float[] s = unit(-face[2], 0, face[0]);
         if (fervor > 0) for (int e = -1; e <= 1; e += 2) {
             float f = r * (0.80F + 0.13F * fervor);
             flame(out, new float[]{s[0] * e * r * 0.55F, r * 0.52F, s[2] * e * r * 0.55F}, r * (0.36F + 0.02F * fervor), f * 1.35F,
-                    new float[]{s[0] * e * f * 0.62F - face[0] * r * 0.4F + sway[0], sway[1] * 0.4F, s[2] * e * f * 0.62F - face[2] * r * 0.4F + sway[2]}, time + 40 * e, 0.42F, 0, view, 14, 12);
+                    new float[]{s[0] * e * f * 0.62F - face[0] * r * 0.4F + sway[0], sway[1] * 0.4F, s[2] * e * f * 0.62F - face[2] * r * 0.4F + sway[2]}, time + 40 * e, 0.42F, 0, view, 14, 12, 1);
         }
         coal(out, r, level, blue, time, view);
-        flame(out, new float[3], r, high, sway, time, 0.88F + 0.12F * grown, blue, view, 28, 26);
+        flame(out, new float[3], r, high, sway, time, 0.88F + 0.12F * grown, blue, view, 28, 26, hat ? 0.62F : 1);
         eyes(out, r, high, time, face, sway);
 
         // a scrap of fire tears off the tip now and then and goes out
         float[] tip = spine(new float[3], r, high, sway, time, 0.93F);
-        for (int i = 0; i < 2; i++) {
+        for (int i = 0; i < 2 && !hat; i++) {
             float life = (time * 0.024F + i * 0.5F) % 1, k = r * 0.20F * (0.7F + 0.3F * grown) * (float) Math.sin(Math.PI * Math.min(1, life * 1.15F + 0.02F));
             if (k > r * 0.03F) flame(out, new float[]{tip[0] + sway[0] * life + r * 0.25F * (float) Math.sin(time * 0.09F + i * 3) * life, tip[1] + r * (0.05F + 1.15F * life), tip[2] + sway[2] * life},
-                    k, k * 2.4F, new float[3], time + i * 31, 0.62F - 0.25F * life, 0, view, 8, 8);
+                    k, k * 2.4F, new float[3], time + i * 31, 0.62F - 0.25F * life, 0, view, 8, 8, 1);
         }
 
         // sparks of the Sense: they rise at its sides and behind it
@@ -86,8 +102,8 @@ public final class WispShape {
         return 1 + (0.03F + 0.27F * Math.max(0, q)) * ((float) Math.sin(3 * a + time * 0.09F - q * 5) * 0.6F + (float) Math.sin(2 * a - time * 0.13F + q * 7) * 0.4F);
     }
 
-    /** @param heat 0..1, how hot its middle is; @param blue how strongly the bottom burns blue */
-    private static void flame(CoreShape.Sink out, float[] at, float r, float high, float[] lean, float time, float heat, float blue, float[] view, int rings, int segs) {
+    /** @param heat 0..1, how hot its middle is; @param blue how strongly the bottom burns blue; @param cut nothing is drawn above this height */
+    private static void flame(CoreShape.Sink out, float[] at, float r, float high, float[] lean, float time, float heat, float blue, float[] view, int rings, int segs, float cut) {
         int low = rings / 4;
         float[][][] p = new float[rings + 1][segs][3];
         float[] qs = new float[rings + 1];
@@ -113,6 +129,7 @@ public final class WispShape {
         }
         for (int j = 0; j < rings; j++) {
             float q = (qs[j] + qs[j + 1]) / 2;
+            if (q > cut) break;
             for (int i = 0; i < segs; i++) {
                 int n = (i + 1) % segs;
                 float[] v = join(p[j][i], p[j][n], p[j + 1][n], p[j + 1][i]);
@@ -134,7 +151,7 @@ public final class WispShape {
         // the soft edge: a band of light to both sides of the silhouette
         float[] s = unit(-view[2], 0, view[0]);
         int rgb = CoreShape.mix(0xFF6A18, 0xFFB040, heat);
-        for (int j = low / 2; j < rings; j++) for (int e = -1; e <= 1; e += 2) {
+        for (int j = low / 2; j < rings && qs[j] < cut; j++) for (int e = -1; e <= 1; e += 2) {
             float[] v = new float[12];
             for (int k = 0; k < 2; k++) {
                 float q = qs[j + k], w = r * (q < 0 ? (float) Math.sqrt(1 - q * q) : profile(q)), wide = r * 0.34F * (q < 0 ? 1 + q * 0.6F : (1 - q) * (1 + 0.6F * q));
@@ -214,7 +231,8 @@ public final class WispShape {
         }
     }
 
-    private static float[] onBody(float r, float high, float time, float[] sway, float a, float q, float lift) {
+    /** A point on the skin of the body: a the angle, q the height; lift 1 lies on it, more stands off. */
+    static float[] onBody(float r, float high, float time, float[] sway, float a, float q, float lift) {
         float[] c = q < 0 ? new float[]{0, q * high, 0} : spine(new float[3], r, high, sway, time, q);
         float k = q < 0 ? (float) Math.sqrt(Math.max(0, 1 - Math.pow(q * high / (r * 0.92F), 2))) : profile(q);
         float d = r * k * fold(a, q < 0 ? q * high / (r * 0.92F) : q, time) * lift + r * 0.02F;

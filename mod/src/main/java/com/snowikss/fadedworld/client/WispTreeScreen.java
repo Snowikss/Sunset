@@ -36,6 +36,7 @@ public class WispTreeScreen extends Screen {
             Map.entry("dash", RaysScreen.COMET), Map.entry("mark", RaysScreen.LOOK), Map.entry("sheaf", RaysScreen.BURST), Map.entry("shield", RaysScreen.SHIELD),
             Map.entry("ward", RaysScreen.AMULET), Map.entry("home", RaysScreen.HOME), Map.entry("wick", RaysScreen.LANTERN), Map.entry("warmth", RaysScreen.HEART));
 
+    private UiTheme.FadedButton undress;
     private int ox, oy, age;
     private float reach;
     private WispTree.Skill selected;
@@ -58,6 +59,7 @@ public class WispTreeScreen extends Screen {
         ClientState.wispNodes = p.nodes();
         ClientState.wispFree = p.free();
         ClientState.wispUses = p.uses();
+        ClientState.wispWear = p.wear();
         if (p.open() == 1 && !(mc.screen instanceof WispTreeScreen)) mc.setScreen(new WispTreeScreen());
         if (p.open() == 2) mc.setScreen(new WispMenuScreen());
     }
@@ -84,11 +86,15 @@ public class WispTreeScreen extends Screen {
         reach = Math.min(Math.min(oy - 44, 230), (treeW() / 2F - HALF - 8) / 0.74F);
         addRenderableWidget(new UiTheme.FadedButton(8, 20, 62, 14, Component.literal("Лучи (K)"),
                 b -> Net.CHANNEL.sendToServer(new com.snowikss.fadedworld.network.RaysActionPacket("open", ""))));
+        undress = addRenderableWidget(new UiTheme.FadedButton(ox + 48, height - 26, 40, 14, Component.literal("Снять"),
+                b -> Net.CHANNEL.sendToServer(new WispActionPacket("undress", ""))));
+        undress.visible = ClientState.wispWear != 0;
     }
 
     @Override
     public void tick() {
         age++;
+        undress.visible = ClientState.wispWear != 0;
         bursts.replaceAll((k, v) -> v + 1);
         bursts.values().removeIf(v -> v > 24);
     }
@@ -205,7 +211,7 @@ public class WispTreeScreen extends Screen {
         int lvl = Math.max(1, ClientState.wispLevel);
         RaysScreen.sprite(g, RaysScreen.GLOW, ox, oy, (int) (56 + lvl * 8 + 8 * Mth.sin(t * 0.12F)), 0xFFFF9438, true);
         com.snowikss.fadedworld.client.model.WispPortrait.draw(g, ox, oy + 5 + Mth.sin(t * 0.09F) * 1.5F, 7 + lvl * 0.8F, lvl,
-                com.snowikss.fadedworld.entity.EmberWisp.learned(ClientState.wispNodes), t);
+                com.snowikss.fadedworld.entity.EmberWisp.learned(ClientState.wispNodes), ClientState.wispWear, t);
     }
 
     private void drawSkills(GuiGraphics g, float t, WispTree.Skill hovered) {

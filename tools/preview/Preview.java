@@ -300,13 +300,27 @@ public class Preview {
         return end();
     }
 
+    static BufferedImage buildShot(String model, double angle) throws Exception {
+        double a = Math.toRadians(angle);
+        begin(800, 800, new double[]{Math.sin(a) * 3.0, 1.75, Math.cos(a) * 3.0}, new double[]{0, .46, 0}, 30, 0x14121C);
+        ambient = .95F; lamp = new double[]{Math.sin(a + .6) * 1.6, 1.5, Math.cos(a + .6) * 1.6, .35};
+        ground("gloom_grass_top", 0, 0, 4);
+        block(model, 0, 0, 0);
+        return end();
+    }
+
     /** A model alone on nothing, almost without perspective: lanterns.py turns it into a slot icon. */
     static BufferedImage iconShot(String model, double angle) throws Exception {
         double a = Math.toRadians(angle);
         begin(512, 512, new double[]{Math.sin(a) * 9, 2.6, Math.cos(a) * 9}, new double[]{0, .485, 0}, 6.3, 0);
         ambient = model.startsWith("dark") ? 1.1F : .72F; lamp = new double[]{Math.sin(a - .7) * 1.5, 1.6, Math.cos(a - .7) * 1.5, .3};
         block(model, 0, 0, 0);
-        BufferedImage rgb = end(), o = new BufferedImage(512, 512, BufferedImage.TYPE_INT_ARGB);
+        return cut(end());
+    }
+
+    /** Drops everything where nothing was drawn. */
+    static BufferedImage cut(BufferedImage rgb) {
+        BufferedImage o = new BufferedImage(512, 512, BufferedImage.TYPE_INT_ARGB);
         for (int y = 0; y < 512; y++) for (int x = 0; x < 512; x++) if (depth[y * SS * W + x * SS] < 1e8F) o.setRGB(x, y, 0xFF000000 | rgb.getRGB(x, y));
         return o;
     }
@@ -316,6 +330,15 @@ public class Preview {
         begin(w, h, new double[]{.12, .22, 1.35}, new double[]{0, .10, 0}, 34, 0x14121C);
         double a = Math.toRadians(yaw);
         WispShape.draw(sink(new double[3], 1), level, learned, false, time, new float[]{(float) Math.sin(a), .1F, (float) Math.cos(a)}, new float[]{(float) -fly * 2, 0, 0}, new float[]{.12F, .22F, 1.35F});
+        return end();
+    }
+
+    static BufferedImage wearShot(int kind, float level, int learned, float time, double yaw, int w, int h) {
+        begin(w, h, new double[]{.12, .22, 1.35}, new double[]{0, .13, 0}, 27, 0x14121C);
+        double a = Math.toRadians(yaw);
+        float[] f = {(float) Math.sin(a), .06F, (float) Math.cos(a)}, sway = {-.03F, 0, 0};
+        WispShape.draw(sink(new double[3], 1), level, learned, false, kind, time, f, sway, new float[]{.12F, .22F, 1.35F});
+        WispWear.draw(sink(new double[3], 1), kind, level, time, f, sway);
         return end();
     }
 
@@ -569,6 +592,15 @@ public class Preview {
                 }
                 continue;
             }
+            if (s.equals("wear_icons")) {
+                String[] names = {"wisp_scarf", "wisp_crown", "wisp_goggles", "wisp_snuffer"};
+                for (int k = 1; k <= 4; k++) {
+                    begin(512, 512, new double[]{0, .32, 1.35}, new double[]{0, .12, 0}, 27, 0);
+                    WispWear.draw(sink(new double[3], 1), k, 3, 300, new float[]{k == 1 ? -.5F : .1F, 0, k == 1 ? .87F : .99F}, new float[3]);
+                    ImageIO.write(cut(end()), "png", new File(out, names[k - 1] + ".png"));
+                }
+                continue;
+            }
             if (s.equals("lantern_icons")) {
                 for (String n : new String[]{"light", "dark"}) for (String t : new String[]{"full", "low", "out"})
                     ImageIO.write(iconShot(n + "_lantern_" + t, n.equals("light") ? 22 : 45), "png", new File(out, n + "_lantern_" + t + ".png"));
@@ -604,6 +636,13 @@ public class Preview {
                 case "lantern_states" -> row(standShot("light_lantern_full", 40, 300, 380), standShot("light_lantern_low", 40, 300, 380), standShot("light_lantern_out", 40, 300, 380), standShot("dark_lantern_full", 40, 300, 380), standShot("dark_lantern_low", 40, 300, 380), standShot("dark_lantern_out", 40, 300, 380));
                 case "lantern_hand" -> row(handShot("light_lantern_full", 854, 480), handShot("dark_lantern_full", 854, 480));
                 case "lantern_carry" -> row(carryShot("light_lantern_full", 25, 420, 560), carryShot("light_lantern_full", 90, 420, 560), carryShot("dark_lantern_full", 25, 420, 560), carryShot("dark_lantern_full", -60, 420, 560));
+                case "building" -> row(buildShot(System.getProperty("model"), 28), buildShot(System.getProperty("model"), 62));
+                case "buildings" -> {
+                    BufferedImage[] r = new BufferedImage[9];
+                    String[] n = {"distiller", "hearth", "ember_forge", "cleansing_workshop", "greenhouse", "observatory", "watchtower", "shadow_trap", "light_warden"};
+                    for (int k = 0; k < 9; k++) r[k] = buildShot(n[k], 28);
+                    yield row(r);
+                }
                 case "beacons" -> row(standShot("light_beacon_1", 30, 420, 500), standShot("light_beacon_2", 30, 420, 500), standShot("light_beacon_3", 30, 420, 500));
                 case "drill" -> machineShot(MachineModel.Kind.LIGHT, 900, 1000);
                 case "wisp" -> {
@@ -612,6 +651,8 @@ public class Preview {
                     for (int k = 0; k < 6; k++) r[k] = wispShot(k + 1, 0, 300 + k * 23, 20 - k * 8, 0, 300, 420);
                     yield row(r);
                 }
+                case "wisp_wear" -> row(wearShot(WispWear.SCARF, 3, 0, 300, 14, 700, 800), wearShot(WispWear.CROWN, 3, 0, 346, 10, 700, 800),
+                        wearShot(WispWear.GOGGLES, 3, 0, 380, 14, 700, 800), wearShot(WispWear.SNUFFER, 3, 0, 420, 12, 700, 800));
                 case "wisp_skills" -> row(wispShot(3, WispShape.learned(4, 0, 0), 300, 15, 0, 400, 480), wispShot(3, WispShape.learned(0, 4, 0), 330, 15, 0, 400, 480),
                         wispShot(3, WispShape.learned(0, 0, 4), 360, 15, 0, 400, 480), wispShot(5, WispShape.learned(5, 4, 4), 390, 15, 0, 400, 480));
                 case "wisp_big" -> row(wispShot(4, WispShape.learned(2, 1, 1), 310, 18, 0, 800, 900), wispShot(5, WispShape.learned(3, 4, 4), 346, -8, 0, 800, 900));

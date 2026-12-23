@@ -34,6 +34,9 @@ public class EmberWisp extends PathfinderMob {
     /** Skills opened on each path of its tree, see {@link #learned(java.util.Collection)}: they show on its body. */
     private static final EntityDataAccessor<Integer> LEARNED = SynchedEntityData.defineId(EmberWisp.class, EntityDataSerializers.INT);
 
+    /** The thing it wears, a kind of {@link com.snowikss.fadedworld.game.WispWearItem}, 0 for none. */
+    private static final EntityDataAccessor<Integer> WEAR = SynchedEntityData.defineId(EmberWisp.class, EntityDataSerializers.INT);
+
     /** What it brings to its Keeper, shown under it on the way back. */
     private static final EntityDataAccessor<ItemStack> CARRY = SynchedEntityData.defineId(EmberWisp.class, EntityDataSerializers.ITEM_STACK);
 
@@ -72,6 +75,7 @@ public class EmberWisp extends PathfinderMob {
         entityData.define(LEVEL, 1);
         entityData.define(PALE, false);
         entityData.define(LEARNED, 0);
+        entityData.define(WEAR, 0);
         entityData.define(CARRY, ItemStack.EMPTY);
     }
 
@@ -89,6 +93,14 @@ public class EmberWisp extends PathfinderMob {
 
     public void setLearned(int l) {
         entityData.set(LEARNED, l);
+    }
+
+    public int wear() {
+        return entityData.get(WEAR);
+    }
+
+    public void setWear(int kind) {
+        entityData.set(WEAR, kind);
     }
 
     /** Counts of open skills by path, three bits each: Sense, Fervor, Ward. */
