@@ -32,7 +32,7 @@ public class WispTreeScreen extends Screen {
     private static final int HALF = 12;
     private static final Map<String, Integer> ICONS = Map.ofEntries(
             Map.entry("ore", RaysScreen.PICK), Map.entry("pull", RaysScreen.MAGNET), Map.entry("zeal", RaysScreen.HASTE), Map.entry("vein", RaysScreen.CRYSTAL),
-            Map.entry("fetch", RaysScreen.HAND),
+            Map.entry("fetch", RaysScreen.HAND), Map.entry("balls", RaysScreen.FLAME),
             Map.entry("dash", RaysScreen.COMET), Map.entry("mark", RaysScreen.LOOK), Map.entry("sheaf", RaysScreen.BURST), Map.entry("shield", RaysScreen.SHIELD),
             Map.entry("ward", RaysScreen.AMULET), Map.entry("home", RaysScreen.HOME), Map.entry("wick", RaysScreen.LANTERN), Map.entry("warmth", RaysScreen.HEART));
 
@@ -101,6 +101,7 @@ public class WispTreeScreen extends Screen {
 
     private double angle(WispTree.Skill s) {
         if (s.id().equals("fetch")) return Math.toRadians(-110);
+        if (s.id().equals("balls")) return Math.toRadians(-68);
         int side = Integer.signum((int) (s.path().angle + 90));
         return Math.toRadians(s.path().angle + side * 3 * (s.tier() - 1));
     }
@@ -109,9 +110,9 @@ public class WispTreeScreen extends Screen {
         return reach * (0.34F + 0.22F * (tier - 1));
     }
 
-    /** «Гостинец» hangs between two paths, a little further out than the second ring, so that nothing touches. */
+    /** «Огненные шарики» stand aside of the Fervor. «Гостинец» hangs between two paths, a little further out than the second ring, so that nothing touches. */
     private float dist(WispTree.Skill s) {
-        return s.id().equals("fetch") ? reach * 0.70F : dist(s.tier());
+        return s.id().equals("fetch") ? reach * 0.70F : s.id().equals("balls") ? reach * 0.90F : dist(s.tier());
     }
 
     private int nodeX(WispTree.Skill s) {

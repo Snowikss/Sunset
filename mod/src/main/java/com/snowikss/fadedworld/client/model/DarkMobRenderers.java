@@ -165,7 +165,14 @@ public final class DarkMobRenderers {
             boolean pale = e.isPale();
             ps.pushPose();
             ps.translate(0, 0.15, 0);
-            GlowTypes.Painter painter = new GlowTypes.Painter(ps, buffers, LightTexture.FULL_BRIGHT, pale ? Wisp::pale : c -> c);
+            float cold = e.chillOld + (e.chill - e.chillOld) * partial, hot = e.angerOld + (e.anger - e.angerOld) * partial;
+            // Near a lair the fire loses its warmth; a light that is cold already turns violet. In a fight it reddens.
+            java.util.function.IntUnaryOperator tint = c -> {
+                int base = pale ? pale(c) : c;
+                if (cold > 0.02F) base = CoreShape.mix(base, pale ? violet(c) : pale(c), cold * 0.85F);
+                return hot > 0.02F ? CoreShape.mix(base, red(c), hot * 0.55F) : base;
+            };
+            GlowTypes.Painter painter = new GlowTypes.Painter(ps, buffers, LightTexture.FULL_BRIGHT, tint);
             float own = time + e.getId() * 37 % 1000;
             float[] sway = vec(e.swayOld.lerp(e.sway, partial));
             WispShape.draw(painter, grown, e.learned(), pale, e.wear(), own, vec(face), sway, vec(cam));
@@ -191,6 +198,14 @@ public final class DarkMobRenderers {
             return new float[]{(float) v.x, (float) v.y, (float) v.z};
         }
 
+        private static int violet(int c) {
+            return (c >> 16 & 255) * 3 / 4 << 16 | (c >> 8 & 255) / 3 << 8 | c >> 16 & 255;
+        }
+
+        private static int red(int c) {
+            return (c >> 16 & 255) << 16 | (c >> 8 & 255) * 2 / 5 << 8 | (c & 255) / 3;
+        }
+
         /** The same fire, but cold and white. */
         static int pale(int c) {
             return (c >> 8 & 255) << 16 | ((c >> 16 & 255) * 2 + (c >> 8 & 255)) / 3 << 8 | c >> 16 & 255;
@@ -198,6 +213,29 @@ public final class DarkMobRenderers {
 
         @Override
         public ResourceLocation getTextureLocation(EmberWisp e) {
+            return FadedWorld.id("textures/entity/white.png");
+        }
+    }
+
+    /** What the small light throws: a drop of the same fire with its tail behind it. */
+    public static final class Bolt extends EntityRenderer<com.snowikss.fadedworld.entity.EmberBolt> {
+        public Bolt(EntityRendererProvider.Context ctx) {
+            super(ctx);
+        }
+
+        @Override
+        public void render(com.snowikss.fadedworld.entity.EmberBolt e, float yaw, float partial, PoseStack ps, MultiBufferSource buffers, int light) {
+            Vec3 cam = entityRenderDispatcher.camera.getPosition().subtract(e.getPosition(partial));
+            Vec3 back = new Vec3(e.xo - e.getX(), e.yo - e.getY(), e.zo - e.getZ());
+            back = back.lengthSqr() < 1.0E-4 ? new Vec3(0, 0.2, 0) : back.normalize().scale(0.35);
+            GlowTypes.Painter painter = new GlowTypes.Painter(ps, buffers, LightTexture.FULL_BRIGHT, c -> c);
+            WispShape.bolt(painter, 0.09F, e.tickCount + partial, Wisp.vec(back), Wisp.vec(cam));
+            painter.flush();
+            super.render(e, yaw, partial, ps, buffers, light);
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(com.snowikss.fadedworld.entity.EmberBolt e) {
             return FadedWorld.id("textures/entity/white.png");
         }
     }

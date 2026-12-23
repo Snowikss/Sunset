@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "minecraft:block/deepslate_gold_ore"
+      },
+      {
+        "model": "minecraft:block/deepslate_gold_ore_turned"
+      }
+    ]
+  }
+}

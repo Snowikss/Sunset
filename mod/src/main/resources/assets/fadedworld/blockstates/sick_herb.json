@@ -3,6 +3,48 @@
   "was=nothing": {
    "model": "fadedworld:block/sick_growth"
   },
+  "was=bush": [
+   {
+    "model": "fadedworld:block/sick_bush"
+   },
+   {
+    "model": "fadedworld:block/sick_bush",
+    "y": 90
+   },
+   {
+    "model": "fadedworld:block/sick_bush",
+    "y": 180
+   },
+   {
+    "model": "fadedworld:block/sick_bush",
+    "y": 270
+   }
+  ],
+  "was=pebbles": [
+   {
+    "model": "fadedworld:block/sick_pebbles"
+   },
+   {
+    "model": "fadedworld:block/sick_pebbles",
+    "y": 90
+   },
+   {
+    "model": "fadedworld:block/sick_pebbles",
+    "y": 180
+   },
+   {
+    "model": "fadedworld:block/sick_pebbles",
+    "y": 270
+   }
+  ],
+  "was=tuft": [
+   {
+    "model": "fadedworld:block/sick_grass_0"
+   },
+   {
+    "model": "fadedworld:block/sick_grass_1"
+   }
+  ],
   "was=grass": [
    {
     "model": "fadedworld:block/sick_grass_0"

@@ -25,6 +25,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
@@ -487,6 +488,38 @@ public final class Shots {
             }
             Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true);
         }));
+        // It watches real digging and chopping, fights and feels a lair; the next picture's start measures where it hung.
+        SHOTS.add(new Shot("wisp_dig", 62, (l, p, c) -> workScene(l, p, c, false)));
+        SHOTS.add(new Shot("wisp_chop", 75, (l, p, c) -> {
+            moodReport(p, "dig");
+            workScene(l, p, c, true);
+        }));
+        SHOTS.add(new Shot("wisp_fight", 58, (l, p, c) -> {
+            moodReport(p, "chop");
+            moodScene(l, p, c);
+            Mob z = EntityType.ZOMBIE.create(l);
+            if (z == null) return;
+            z.setNoAi(true);
+            z.moveTo(c.getX() + 5.5, c.getY(), c.getZ() + 7.5, 90, 0);
+            z.setYHeadRot(90);
+            l.addFreshEntity(z);
+            z.setTarget(p);
+            var r = com.snowikss.fadedworld.data.WorldState.get(l.getServer()).player(p.getUUID());
+            r.hasWisp = true;
+            r.wispXp = 30;
+            r.wispNodes.add("balls");
+        }));
+        SHOTS.add(new Shot("wisp_lair", 90, (l, p, c) -> {
+            moodReport(p, "fight");
+            var r = com.snowikss.fadedworld.data.WorldState.get(l.getServer()).player(p.getUUID());
+            FadedWorld.LOGGER.info("Bolt test: hits {}", r.wispUse.getOrDefault("balls", 0.0).intValue());
+            r.hasWisp = false;
+            r.wispNodes.remove("balls");
+            moodScene(l, p, c);
+            com.snowikss.fadedworld.game.LairSense.everywhere = true;
+            Vec3 lair = Vec3.atCenterOf(c).add(30, 0, -14);
+            com.snowikss.fadedworld.game.LairSense.SOURCES.add((level, at, reach) -> SHOTS.get(index).name.equals("wisp_lair") ? lair : null);
+        }));
         SHOTS.add(new Shot("wisp_tree", 30, (l, p, c) -> Minecraft.getInstance().execute(() -> {
             com.snowikss.fadedworld.client.WispTreeScreen.onState(new com.snowikss.fadedworld.network.WispPacket(4, 55, 2,
                     List.of("ore", "pull", "dash", "ward", "home"), List.of("ore", "dash"),
@@ -504,7 +537,7 @@ public final class Shots {
             p.setGameMode(GameType.SPECTATOR);
             l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(20)).forEach(Mob::discard);
             l.setBlock(c, ModBlocks.CORE.get().defaultBlockState().setValue(CoreBlock.GLOW, 3), 3);
-            for (int x = -5; x <= 5; x++) for (int y = 0; y < 3; y++) l.removeBlock(c.offset(x, y, 2), false);
+            for (BlockPos q : BlockPos.betweenClosed(c.offset(-9, 0, -4), c.offset(10, 8, 6))) if (!q.equals(c)) l.removeBlock(q, false);     // the stone of the ore pictures
             Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true);
             l.setDayTime(18000);
             p.connection.teleport(c.getX() + 2.5, c.getY() + 0.3, c.getZ() + 18.0, 176, -22);
@@ -532,7 +565,7 @@ public final class Shots {
             com.snowikss.fadedworld.game.Ambience.fx(l, FxPacket.Kind.LIGHT_WAVE, c, 46, 0);
         }));
         SHOTS.add(new Shot("cinema_5", 45, (l, p, c) -> { }));
-        SHOTS.add(new Shot("cinema_end", 95, (l, p, c) -> { }));
+        SHOTS.add(new Shot("cinema_end", 130, (l, p, c) -> { }));
         SHOTS.add(new Shot("prologue_1", 60, (l, p, c) -> {
             FadedWorld.LOGGER.info("Cinema test: camera back {}, watching {}", Minecraft.getInstance().getCameraEntity() == Minecraft.getInstance().player,
                     com.snowikss.fadedworld.game.Cinema.watching(p));
@@ -661,6 +694,48 @@ public final class Shots {
             SHOTS.add(new Shot(front ? "lanterns_carried" : "lanterns", 90, (l, p, c) -> lanterns(l, p, c, front)));
         }
         SHOTS.add(new Shot("buildings", 90, Shots::buildings));
+        SHOTS.add(new Shot("ores", 90, (l, p, c) -> ores(l, p, c, false)));
+        SHOTS.add(new Shot("gear", 40, (l, p, c) -> ores(l, p, c, true)));
+    }
+
+    /** A wall of every ore, stone tools in the hands; or the bag open with all tools, metals and gems. */
+    private static void ores(ServerLevel l, ServerPlayer p, BlockPos c, boolean bag) {
+        BlockPos g = c.above(60);
+        String[] kinds = {"coal", "iron", "copper", "gold", "redstone", "lapis", "diamond", "emerald"};
+        var item = (java.util.function.Function<String, Item>) n -> net.minecraft.core.registries.BuiltInRegistries.ITEM.get(new net.minecraft.resources.ResourceLocation(n));
+        p.closeContainer();
+        p.getInventory().clearContent();
+        String[] tiers = {"stone", "wooden", "iron", "golden", "diamond", "netherite"}, tools = {"pickaxe", "sword", "axe", "shovel", "hoe"};
+        if (!bag) {
+            for (BlockPos q : BlockPos.betweenClosed(g.offset(-9, -1, -6), g.offset(9, 6, 8))) l.setBlock(q, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+            for (BlockPos q : BlockPos.betweenClosed(g.offset(-6, -1, -3), g.offset(6, -1, 6))) l.setBlock(q, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
+            for (BlockPos q : BlockPos.betweenClosed(g.offset(-6, 0, -3), g.offset(6, 5, -3))) l.setBlock(q, (q.getY() - g.getY() > 2 ? net.minecraft.world.level.block.Blocks.STONE : net.minecraft.world.level.block.Blocks.DEEPSLATE).defaultBlockState(), 2);
+            for (int i = 0; i < 8; i++) for (int k = 0; k < 4; k++) {
+                int x = i - 4 + (k % 2);                    // two of each, one above the other, a step aside
+                l.setBlock(g.offset(x, new int[]{4, 3, 2, 1}[k], -3), net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(
+                        new net.minecraft.resources.ResourceLocation((k > 1 ? "deepslate_" : "") + kinds[i] + "_ore")).defaultBlockState(), 2);
+            }
+            Block[] rest = {ModBlocks.LIGHT_ORE.get(), ModBlocks.DARK_ORE.get(), net.minecraft.world.level.block.Blocks.NETHER_QUARTZ_ORE,
+                    net.minecraft.world.level.block.Blocks.NETHER_GOLD_ORE, net.minecraft.world.level.block.Blocks.ANCIENT_DEBRIS};
+            for (int i = 0; i < rest.length; i++) l.setBlock(g.offset(i * 2 - 4, 0, -1), rest[i].defaultBlockState(), 2);
+            for (int i = 0; i < 9; i++) p.getInventory().setItem(i, new ItemStack(item.apply(tiers[i / 5] + "_" + tools[i % 5])));
+        } else {
+            int s = 0;
+            for (String t : tiers) for (String k : tools) p.getInventory().setItem(s++, new ItemStack(item.apply(t + "_" + k)));
+            for (String n : new String[]{"raw_iron", "raw_copper", "raw_gold", "iron_ingot", "copper_ingot", "coal"}) p.getInventory().setItem(s++, new ItemStack(item.apply(n)));
+        }
+        p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, ItemStack.EMPTY);
+        p.setGameMode(bag ? GameType.SURVIVAL : GameType.CREATIVE);
+        l.setDayTime(6000);
+        p.connection.teleport(g.getX() + 0.5, g.getY() + 0.1, g.getZ() + 3.2, 180, -4);
+        Minecraft.getInstance().execute(() -> {
+            Minecraft mc = Minecraft.getInstance();
+            mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+            mc.options.hideGui = false;
+            mc.gui.getChat().clearMessages(false);
+            if (mc.player != null) mc.player.getInventory().selected = 0;
+            mc.setScreen(bag ? new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player) : null);
+        });
     }
 
     /** Every building of the base on one floor, the same as items in the slots. */
@@ -751,6 +826,51 @@ public final class Shots {
     }
 
     /** A wall of stone with ore inside, the small light in front of it. */
+    /** The light free to do what it likes, its Keeper looking east on a floor of their own. */
+    private static void moodScene(ServerLevel l, ServerPlayer p, BlockPos c) {
+        MINE = null;
+        l.setDayTime(6000);
+        for (BlockPos q : BlockPos.betweenClosed(c.offset(-7, 0, 1), c.offset(9, 6, 10))) l.setBlock(q, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+        com.snowikss.fadedworld.game.Rescue.forget(p.getUUID());
+        com.snowikss.fadedworld.game.Rescue.sync(l.getServer());
+        p.removeAllEffects();
+        p.setHealth(p.getMaxHealth());
+        p.setGameMode(GameType.SURVIVAL);
+        if (mob(l, p, c, ModEntities.EMBER_WISP.get()) instanceof EmberWisp w) w.pointTicks = 0;
+        l.setDayTime(6000);
+        p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        p.connection.teleport(c.getX() + 0.5, c.getY(), c.getZ() + 7.5, -90, 12);
+        Minecraft.getInstance().execute(() -> {
+            Minecraft.getInstance().setScreen(null);
+            Minecraft.getInstance().options.hideGui = false;
+            Minecraft.getInstance().gui.getChat().clearMessages(false);
+        });
+    }
+
+    private static void workScene(ServerLevel l, ServerPlayer p, BlockPos c, boolean tree) {
+        moodScene(l, p, c);
+        BlockPos at = c.offset(3, 1, 7);
+        for (int y = 0; y <= (tree ? 4 : 1); y++) {
+            l.setBlock(at.atY(c.getY() + y), (tree ? net.minecraft.world.level.block.Blocks.OAK_LOG : net.minecraft.world.level.block.Blocks.OBSIDIAN).defaultBlockState(), 3);
+        }
+        if (!tree) p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.DIAMOND_PICKAXE));
+        else p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.STICK));
+        Minecraft.getInstance().execute(() -> {
+            MINE = at;
+            mineTicks = -20;
+        });
+    }
+
+    /** How far from the crosshair the light hangs and what it is at: it must neither hide the work nor catch the blow. */
+    private static void moodReport(ServerPlayer p, String scene) {
+        for (EmberWisp w : p.serverLevel().getEntitiesOfClass(EmberWisp.class, p.getBoundingBox().inflate(12))) {
+            Vec3 to = w.position().add(0, 0.15, 0).subtract(p.getEyePosition());
+            FadedWorld.LOGGER.info("Wisp mood test: {}, mood {}, off crosshair {}, away {}, in the way {}", scene, w.mood(),
+                    Math.round(Math.toDegrees(Math.acos(p.getViewVector(1).dot(to.normalize())))), String.format(java.util.Locale.ROOT, "%.1f", to.length()), w.isPickable());
+        }
+    }
+
     private static void oreScene(ServerLevel l, ServerPlayer p, BlockPos c, float yaw) {
         l.setDayTime(6000);
         for (BlockPos q : BlockPos.betweenClosed(c.offset(-7, 0, 0), c.offset(9, 6, 4))) l.setBlock(q, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);

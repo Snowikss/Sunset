@@ -36,6 +36,14 @@ public final class BlightBlocks {
     /** Far from the light the sickness is worse; only the look differs. */
     public static final BooleanProperty HEAVY = BooleanProperty.create("heavy");
 
+    /** What lies on top of sick soil, so the land is not one colour. Only the look: the block under it is the same. */
+    public enum Look implements StringRepresentable {
+        PLAIN, BARE, STONE, RUBBLE, LITTER;
+        @Override public String getSerializedName() { return name().toLowerCase(Locale.ROOT); }
+    }
+
+    public static final EnumProperty<Look> LOOK = EnumProperty.create("look", Look.class);
+
     public interface Infected {
         /** The block this one was before. */
         BlockState healed(BlockState s);
@@ -88,12 +96,12 @@ public final class BlightBlocks {
         @Override public String getSerializedName() { return name().toLowerCase(Locale.ROOT); }
     }
 
-    /** NOTHING = a growth that came with the sickness and leaves with it. */
+    /** Those that were AIR came with the sickness and leave with it. */
     public enum Herb implements Origin {
         NOTHING(Blocks.AIR), GRASS(Blocks.GRASS), FERN(Blocks.FERN), DEAD_BUSH(Blocks.DEAD_BUSH), DANDELION(Blocks.DANDELION), POPPY(Blocks.POPPY),
         BLUE_ORCHID(Blocks.BLUE_ORCHID), ALLIUM(Blocks.ALLIUM), AZURE_BLUET(Blocks.AZURE_BLUET), RED_TULIP(Blocks.RED_TULIP),
         ORANGE_TULIP(Blocks.ORANGE_TULIP), WHITE_TULIP(Blocks.WHITE_TULIP), PINK_TULIP(Blocks.PINK_TULIP), OXEYE_DAISY(Blocks.OXEYE_DAISY),
-        CORNFLOWER(Blocks.CORNFLOWER), LILY(Blocks.LILY_OF_THE_VALLEY);
+        CORNFLOWER(Blocks.CORNFLOWER), LILY(Blocks.LILY_OF_THE_VALLEY), TUFT(Blocks.AIR), BUSH(Blocks.AIR), PEBBLES(Blocks.AIR);
         private final Block block;
         Herb(Block b) { block = b; }
         @Override public Block block() { return block; }
@@ -152,7 +160,17 @@ public final class BlightBlocks {
     }
 
     public static class SickSoil extends Ground<Soil> {
-        public SickSoil(Properties p) { super(p); }
+        public SickSoil(Properties p) {
+            super(p);
+            registerDefaultState(defaultBlockState().setValue(LOOK, Look.PLAIN));
+        }
+
+        @Override
+        protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
+            super.createBlockStateDefinition(b);
+            b.add(LOOK);
+        }
+
         @Override EnumProperty<Soil> was() { return SOIL; }
     }
 
@@ -290,7 +308,7 @@ public final class BlightBlocks {
 
         @Override
         public List<ItemStack> getDrops(BlockState s, LootParams.Builder params) {
-            return s.getValue(HERB) == Herb.NOTHING ? List.of() : healed(s).getDrops(params);
+            return s.getValue(HERB).block() == Blocks.AIR ? List.of() : healed(s).getDrops(params);
         }
 
         @Override

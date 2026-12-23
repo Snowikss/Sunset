@@ -187,7 +187,14 @@ public final class StarterGrove {
             s.herdPending = Math.max(s.herdPending, 2);
             s.setDirty();
         }
-        if (s.herdPending <= 0 || n >= cap(s)) return;
+        if (s.herdPending <= 0) return;
+        if (n >= cap(s)) {
+            if (now - lastWhy > 1200) {
+                lastWhy = now;
+                FadedWorld.LOGGER.info("Animals wait outside: {} in the circle are enough", n);
+            }
+            return;
+        }
         RandomSource rnd = level.getRandom();
         double inner = Math.max(8, r * 0.55), outer = r - 2;
         if (outer <= inner) inner = Math.max(6, outer - 4);

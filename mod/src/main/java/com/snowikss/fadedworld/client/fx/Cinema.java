@@ -67,6 +67,22 @@ public final class Cinema {
     }
 
     private static final float EYES = 1.62F;
+    /**
+     * The camera entity waits high above the world, so that whatever "looks" out of it (the outline of a block, the names of blocks
+     * in Jade) finds nothing; the picture itself is moved back down in {@link #lower}. 0 if that is impossible.
+     */
+    private static final double LIFT;
+    private static java.lang.reflect.Method move;
+
+    static {
+        // Found by its shape, because the names differ between the development game and the real one.
+        for (var m : net.minecraft.client.Camera.class.getDeclaredMethods()) {
+            if (m.getReturnType() == void.class && m.getParameterCount() == 1 && m.getParameterTypes()[0] == Vec3.class) move = m;
+        }
+        if (move != null) move.setAccessible(true);
+        LIFT = move == null ? 0 : 4000;
+    }
+
     private static final int SKIP = 12;
     private static final Set<String> KEPT = Set.of("screen_fx", "subtitles");
 
@@ -75,7 +91,9 @@ public final class Cinema {
     private static BlockPos center = BlockPos.ZERO;
     private static int age, total, held, waited;
     private static boolean released;
-    private static float base, clear, floor, bars, barsO;
+    /** Radius of the Core the camera has to keep away from; follows its growth softly. */
+    private static float bulk;
+    private static float base, turn, clear, floor, bars, barsO;
     private static float selfYaw, selfPitch;
     private static Vec3 from = Vec3.ZERO;
     private static Eye eye;
@@ -94,9 +112,9 @@ public final class Cinema {
                         new Key(z * 0.75F, 140, 5.5F, 1.4F, 0, 0.85F),
                         new Key(z - 6, 168, 4.2F, 0.4F, 0, 0.72F),
                         new Key(z + 8, 176, 8, 3, 0, 1.12F),
-                        new Key(z + 45, 196, 17, 13, 1, 1.1F),
-                        new Key(z + 95, 228, 21, 17, -3, 1.05F),
-                        new Key(ticks, 250, 20, 17, -4, 1));
+                        new Key(z + 40, 196, 14, 15, 0, 1.15F),
+                        new Key(z + 95, 228, 17, 22, -2, 1.15F),
+                        new Key(ticks, 250, 16, 20, -3, 1));
             }
             // Out of the dark, over dead land, to the only spark there is.
             case "prologue" -> new Cut(0, 40, true,
@@ -164,11 +182,13 @@ public final class Cinema {
         selfYaw = mc.player.getYRot();
         selfPitch = mc.player.getXRot();
         base = (float) Math.toDegrees(Math.atan2(from.z - at.getZ() - 0.5, from.x - at.getX() - 0.5));
+        eye = new Eye(mc.level);
+        bulk = radius(mc.level);
+        side(mc);
         clear = -1;
         floor = Float.NaN;
         view = mc.options.getCameraType();
         mc.options.setCameraType(CameraType.FIRST_PERSON);
-        eye = new Eye(mc.level);
         place(mc);
         remember();
         mc.setCameraEntity(eye);
@@ -227,6 +247,7 @@ public final class Cinema {
 
     private static void hold(Minecraft mc) {
         remember();
+        bulk += Mth.clamp(radius(mc.level) - bulk, -0.05F, 0.05F);
         place(mc);
     }
 
@@ -265,17 +286,53 @@ public final class Cinema {
         return x * x * (3 - 2 * x);
     }
 
+    private static float radius(ClientLevel level) {
+        var s = level.getBlockState(center);
+        return s.hasProperty(CoreBlock.GLOW) ? CoreShape.radius(s.getValue(CoreBlock.GLOW)) : 0.8F;
+    }
+
+    /** The flights are written for a small Core; a big one is seen from farther away. */
+    private static double away() {
+        return Math.max(0, bulk - 0.8) * 1.6;
+    }
+
     private static Vec3 heart(ClientLevel level) {
         var s = level.getBlockState(center);
         int glow = s.hasProperty(CoreBlock.GLOW) ? s.getValue(CoreBlock.GLOW) : 0;
         return new Vec3(center.getX() + 0.5, center.getY() + CoreShape.center(glow, 0), center.getZ() + 0.5);
     }
 
+    /** The same flight can go left or right, a little earlier or later around the circle: takes the one with the fewest trees and hills in the way. */
+    private static void side(Minecraft mc) {
+        Vec3 heart = heart(mc.level);
+        float first = base;
+        double best = -1;
+        for (int way : new int[]{1, -1}) {
+            for (int off : new int[]{0, 25, -25, 50}) {
+                double open = off == 0 ? 0.15 : 0;
+                for (int i = 0; i <= 10; i++) {
+                    float t = total * i / 10F;
+                    double a = Math.toRadians(first + off + way * curve(t, k -> k.angle));
+                    double dist = curve(t, k -> k.dist) + away();
+                    if (!cut.far) dist = Math.min(dist, ClientState.shownRadius * 0.85 + 1.2);
+                    Vec3 look = heart.add(0, Math.max(0.5, curve(t, k -> k.look)), 0);
+                    Vec3 way3 = heart.add(Math.cos(a) * dist, curve(t, k -> k.height), Math.sin(a) * dist).subtract(look);
+                    open += free(mc, look, way3.normalize(), way3.length()) / Math.max(1, way3.length());
+                }
+                if (open > best) {
+                    best = open;
+                    base = first + off;
+                    turn = way;
+                }
+            }
+        }
+    }
+
     private static void place(Minecraft mc) {
         Vec3 heart = heart(mc.level);
         float t = age;
-        double a = Math.toRadians(base + curve(t, k -> k.angle));
-        double dist = curve(t, k -> k.dist), h = curve(t, k -> k.height);
+        double a = Math.toRadians(base + turn * curve(t, k -> k.angle));
+        double dist = curve(t, k -> k.dist) + away(), h = curve(t, k -> k.height);
         // The Wall hides everything from those who stand behind it.
         if (!cut.far) dist = Math.min(dist, ClientState.shownRadius * 0.85 + 1.2);
         Vec3 pos = heart.add(Math.cos(a) * dist, h, Math.sin(a) * dist);
@@ -294,7 +351,7 @@ public final class Cinema {
         // Without this a turn past the back of the head would spin the camera the long way round in one tick.
         float last = eye.getYRot();
         yaw = last + Mth.wrapDegrees(yaw - last);
-        eye.setPosRaw(pos.x, pos.y - EYES, pos.z);
+        eye.setPosRaw(pos.x, pos.y - EYES + LIFT, pos.z);
         eye.setYRot(yaw);
         eye.setXRot(pitch);
     }
@@ -303,13 +360,25 @@ public final class Cinema {
     private static Vec3 aroundCorners(Minecraft mc, Vec3 look, Vec3 pos) {
         Vec3 way = pos.subtract(look);
         double len = way.length();
-        if (len < 1.6) return pos;
-        Vec3 dir = way.scale(1 / len), start = look.add(dir.scale(1.5));
-        HitResult hit = mc.level.clip(new ClipContext(start, pos.add(dir.scale(0.4)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, eye));
-        float free = hit.getType() == HitResult.Type.MISS ? (float) len : (float) Math.max(1.4, hit.getLocation().distanceTo(look) - 0.4);
+        if (len < bulk + 0.8) return pos;
+        Vec3 dir = way.scale(1 / len);
+        float free = free(mc, look, dir, len);
         if (clear < 0) clear = free;
         clear = free < clear ? Math.max(free, clear - 0.6F) : Math.min(free, clear + 0.12F);
         return look.add(dir.scale(Math.min(len, clear)));
+    }
+
+    /** How far the camera can go from the Core this way, with some air on both sides of it. */
+    private static float free(Minecraft mc, Vec3 look, Vec3 dir, double len) {
+        Vec3 side = new Vec3(-dir.z, 0, dir.x);
+        double free = len, least = bulk + (bulk > 1.2 ? 1.8 : 0.6);
+        for (int i = -1; i <= 1; i++) {
+            Vec3 off = side.scale(i * 0.9);
+            Vec3 start = look.add(dir.scale(Math.min(len, bulk + 0.7))), end = look.add(dir.scale(len + 0.6)).add(off);
+            HitResult hit = mc.level.clip(new ClipContext(start, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, eye));
+            if (hit.getType() != HitResult.Type.MISS) free = Math.min(free, Math.max(i == 0 ? least : least + 1, hit.getLocation().distanceTo(look) - 0.6));
+        }
+        return (float) Math.min(len, free);
     }
 
     /** Far from it the camera climbs over hills and trees, and begins to do so before it meets them. */
@@ -335,7 +404,33 @@ public final class Cinema {
         e.setFOV(e.getFOV() * Mth.lerp(k, 1, curve(t, q -> q.fov)));
     }
 
+    /** Before the trembling and everything else that is added to the camera. */
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.HIGHEST)
+    public static void lower(ViewportEvent.ComputeCameraAngles e) {
+        if (cut == null || LIFT == 0 || e.getCamera().getEntity() != eye) return;
+        double pt = e.getPartialTick();
+        try {
+            move.invoke(e.getCamera(), new Vec3(Mth.lerp(pt, eye.xo, eye.getX()), Mth.lerp(pt, eye.yo, eye.getY()) + EYES - LIFT, Mth.lerp(pt, eye.zo, eye.getZ())));
+        } catch (ReflectiveOperationException ex) {
+            FadedWorld.LOGGER.warn("The camera cannot be moved", ex);
+            stop();
+        }
+    }
+
     // ---------------------------------------------------------------- the player sits still
+
+    /** No names over the heads in a film. */
+    @SubscribeEvent
+    public static void name(net.minecraftforge.client.event.RenderNameTagEvent e) {
+        if (cut != null) e.setResult(net.minecraftforge.eventbus.api.Event.Result.DENY);
+    }
+
+    /** The warning about unsigned chat comes up on every join to a friend's server, right over the first scene. */
+    @SubscribeEvent
+    public static void toast(net.minecraftforge.client.event.ToastAddEvent e) {
+        if (cut != null && e.getToast() instanceof net.minecraft.client.gui.components.toasts.RecipeToast) e.setCanceled(true);
+        if (e.getToast().getToken() == net.minecraft.client.gui.components.toasts.SystemToast.SystemToastIds.UNSECURE_SERVER_WARNING) e.setCanceled(true);
+    }
 
     @SubscribeEvent
     public static void move(MovementInputUpdateEvent e) {
