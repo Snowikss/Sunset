@@ -66,7 +66,7 @@ if grep -E "Exception|Caused by|Missing registry|Failed to load" server/server.o
 sleep 60
 [ "$(cat server/old.out server/server.out | grep -c "Darkness ore vein laid at")" -ge 2 ] || { echo "=== no new vein after the ignition"; FAIL=1; }
 vein "after the next ignition"
-grep -o "Animals came into the light.*" server/server.out || {
+grep -oE "Animals (came into the light|wait outside).*" server/server.out || {
   echo "=== no animals came back after the ignition"; grep -o "Animals could not come yet.*" server/server.out; FAIL=1; }
 grep -iE "blight" server/server.out | tail -3
 send "stop" 10

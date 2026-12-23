@@ -133,6 +133,7 @@ if join; then
   shot shaders_scene_end
   send "gamemode creative Keeper"
   stand 1 12 0.1 2
+  send "core admin night end" 2     # the night may have begun something by itself
   send "core admin night siege" 3
   shot shaders_attack
   send "core admin night end" 6

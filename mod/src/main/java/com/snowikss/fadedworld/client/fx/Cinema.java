@@ -64,15 +64,25 @@ public final class Cinema {
         protected float getEyeHeight(Pose pose, EntityDimensions size) {
             return EYES;
         }
-
-        /** What the game and its helpers "look at" from here is the sky: no block names over the picture. The real tilt is set in {@link #tilt}. */
-        @Override
-        public float getViewXRot(float pt) {
-            return -90;
-        }
     }
 
     private static final float EYES = 1.62F;
+    /**
+     * The camera entity waits high above the world, so that whatever "looks" out of it (the outline of a block, the names of blocks
+     * in Jade) finds nothing; the picture itself is moved back down in {@link #lower}. 0 if that is impossible.
+     */
+    private static final double LIFT;
+    private static java.lang.reflect.Method move;
+
+    static {
+        // Found by its shape, because the names differ between the development game and the real one.
+        for (var m : net.minecraft.client.Camera.class.getDeclaredMethods()) {
+            if (m.getReturnType() == void.class && m.getParameterCount() == 1 && m.getParameterTypes()[0] == Vec3.class) move = m;
+        }
+        if (move != null) move.setAccessible(true);
+        LIFT = move == null ? 0 : 4000;
+    }
+
     private static final int SKIP = 12;
     private static final Set<String> KEPT = Set.of("screen_fx", "subtitles");
 
@@ -341,7 +351,7 @@ public final class Cinema {
         // Without this a turn past the back of the head would spin the camera the long way round in one tick.
         float last = eye.getYRot();
         yaw = last + Mth.wrapDegrees(yaw - last);
-        eye.setPosRaw(pos.x, pos.y - EYES, pos.z);
+        eye.setPosRaw(pos.x, pos.y - EYES + LIFT, pos.z);
         eye.setYRot(yaw);
         eye.setXRot(pitch);
     }
@@ -396,8 +406,15 @@ public final class Cinema {
 
     /** Before the trembling and everything else that is added to the camera. */
     @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.HIGHEST)
-    public static void tilt(ViewportEvent.ComputeCameraAngles e) {
-        if (cut != null && e.getCamera().getEntity() == eye) e.setPitch(Mth.lerp((float) e.getPartialTick(), eye.xRotO, eye.getXRot()));
+    public static void lower(ViewportEvent.ComputeCameraAngles e) {
+        if (cut == null || LIFT == 0 || e.getCamera().getEntity() != eye) return;
+        double pt = e.getPartialTick();
+        try {
+            move.invoke(e.getCamera(), new Vec3(Mth.lerp(pt, eye.xo, eye.getX()), Mth.lerp(pt, eye.yo, eye.getY()) + EYES - LIFT, Mth.lerp(pt, eye.zo, eye.getZ())));
+        } catch (ReflectiveOperationException ex) {
+            FadedWorld.LOGGER.warn("The camera cannot be moved", ex);
+            stop();
+        }
     }
 
     // ---------------------------------------------------------------- the player sits still
@@ -411,6 +428,7 @@ public final class Cinema {
     /** The warning about unsigned chat comes up on every join to a friend's server, right over the first scene. */
     @SubscribeEvent
     public static void toast(net.minecraftforge.client.event.ToastAddEvent e) {
+        if (cut != null && e.getToast() instanceof net.minecraft.client.gui.components.toasts.RecipeToast) e.setCanceled(true);
         if (e.getToast().getToken() == net.minecraft.client.gui.components.toasts.SystemToast.SystemToastIds.UNSECURE_SERVER_WARNING) e.setCanceled(true);
     }
 
