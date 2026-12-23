@@ -132,6 +132,15 @@ if join; then
   sleep 8
   shot shaders_scene_end
   send "gamemode creative Keeper"
+  stand 1 12 0.1 2
+  send "core admin night siege" 3
+  shot shaders_attack
+  send "core admin night end" 6
+  send "core admin citadel 0" 4
+  AT=$(grep -oE "Citadel at .*" server/server.out | tail -1 | grep -oE -- "-?[0-9]+" | tr '\n' ' '); read -r CX CY CZ <<< "$AT"
+  send "execute in minecraft:overworld positioned $((CX + 36)) 0 $CZ positioned over motion_blocking_no_leaves run tp Keeper ~ ~0.1 ~ facing $CX $CY $CZ" 7
+  shot shaders_citadel1; sleep 2; shot shaders_citadel2; sleep 6
+  stand 1 12 0.1 4
   send "gamemode spectator Keeper"
   stand 1 46 14 1
   send "core admin night end"

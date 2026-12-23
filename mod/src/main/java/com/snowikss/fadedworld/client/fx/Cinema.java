@@ -112,6 +112,18 @@ public final class Cinema {
                     new Key(ticks * 0.35F, 130, 5, 3, 0, 1),
                     new Key(ticks * 0.65F, 215, 11, 9, -1, 1.1F),
                     new Key(ticks, 300, 13, 11, -2, 1.05F));
+            // Low around the Core, and behind it the Wall that begins to move.
+            case "attack" -> new Cut(Math.min(22, ticks / 3), Math.min(24, ticks / 3), false,
+                    new Key(0, 25, 7, 1, 1, 1),
+                    new Key(ticks * 0.45F, 95, 9, 2.2F, 1.6F, 0.92F),
+                    new Key(ticks * 0.75F, 160, 10, 4.5F, 1, 0.95F),
+                    new Key(ticks, 190, 9, 4, 0, 1));
+            // The first sight of a keep.
+            case "citadel" -> new Cut(38, 30, true,
+                    new Key(0, 0, 36, 9, 4, 1),
+                    new Key(ticks * 0.45F, 50, 25, 12, 5, 0.95F),
+                    new Key(ticks * 0.75F, 105, 18, 8, 4, 0.85F),
+                    new Key(ticks, 130, 22, 10, 4, 1));
             default -> null;
         };
     }
@@ -358,7 +370,7 @@ public final class Cinema {
     static float dim(float pt) {
         if (cut == null || !cut.far) return 0;
         float t = age + pt;
-        return 0.75F * smooth((total - t) / cut.out);
+        return (scene.equals("prologue") ? 0.75F : 0.3F) * smooth((total - t) / cut.out) * (cut.in == 0 ? 1 : smooth(t / cut.in));
     }
 
     /** Black bars above and below, and how to leave. Drawn under the subtitles. */

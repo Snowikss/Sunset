@@ -1,6 +1,7 @@
 package com.snowikss.fadedworld.game;
 
 import com.snowikss.fadedworld.FadedWorld;
+import com.snowikss.fadedworld.data.WorldState;
 import com.snowikss.fadedworld.network.CinemaPacket;
 import com.snowikss.fadedworld.network.Net;
 import net.minecraft.core.BlockPos;
@@ -59,6 +60,27 @@ public final class Cinema {
             WATCHING.put(p.getUUID(), new Watch(scene, ticks));
             Net.to(p, new CinemaPacket(scene, center, ticks));
         }
+    }
+
+    /** A scene that would become a nuisance: in full the first time, later only a glimpse ({@code again} = 0: not at all). */
+    public static void once(WorldState state, Collection<ServerPlayer> players, String scene, BlockPos center, int first, int again) {
+        for (ServerPlayer p : players) {
+            boolean fresh = state.player(p.getUUID()).seenScenes.add(scene);
+            if (fresh) state.setDirty();
+            int ticks = fresh ? first : again;
+            if (ticks > 0 && !safe(p)) play(java.util.List.of(p), scene, center, ticks);
+        }
+    }
+
+    /** The attack on the Core begins: those who are at home see what is coming. */
+    static void attack(WorldState state, net.minecraft.server.level.ServerLevel level) {
+        BlockPos c = state.corePos;
+        double r = state.radius;
+        for (int i = 0; i < 6; i++) {
+            double a = i * Math.PI / 3 + 0.3;
+            Ambience.fx(level, com.snowikss.fadedworld.network.FxPacket.Kind.WALL_STIR, BlockPos.containing(c.getX() + Math.cos(a) * r, c.getY(), c.getZ() + Math.sin(a) * r), 7, 0);
+        }
+        once(state, level.players().stream().filter(p -> !p.isSpectator() && Math.hypot(p.getX() - c.getX(), p.getZ() - c.getZ()) < Math.min(48, r + 4)).toList(), "attack", c, 130, 56);
     }
 
     public static boolean watching(ServerPlayer p) {

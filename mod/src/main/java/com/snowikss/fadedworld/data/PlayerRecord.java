@@ -19,6 +19,8 @@ public class PlayerRecord {
     public boolean heardIntro;
     /** Saw the prologue (the flight to the Core before the first touch). */
     public boolean heardPrologue;
+    /** Scenes with a flying camera this player has already seen in full. */
+    public final java.util.Set<String> seenScenes = new java.util.LinkedHashSet<>();
 
     /** Total points this player has given to the Core, all time. */
     public double totalContributed;
@@ -88,6 +90,7 @@ public class PlayerRecord {
         t.putBoolean("ready", ready);
         t.putBoolean("heardIntro", heardIntro);
         t.putBoolean("heardPrologue", heardPrologue);
+        t.putString("seenScenes", String.join(",", seenScenes));
         t.putDouble("total", totalContributed);
         t.putDouble("stage", stageContributed);
         t.putString("taskKey", taskKey);
@@ -143,6 +146,7 @@ public class PlayerRecord {
         r.ready = t.getBoolean("ready");
         r.heardIntro = t.getBoolean("heardIntro");
         r.heardPrologue = t.getBoolean("heardPrologue");
+        for (String n : t.getString("seenScenes").split(",")) if (!n.isEmpty()) r.seenScenes.add(n);
         r.totalContributed = t.getDouble("total");
         r.stageContributed = t.getDouble("stage");
         r.taskKey = t.getString("taskKey");
