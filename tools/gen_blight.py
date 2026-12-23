@@ -100,7 +100,7 @@ FLESH, PALE = (112, 106, 106), (146, 140, 138)
 TOPS = {False: [(54, 50, 51), (72, 67, 67), (90, 84, 82), (108, 101, 96)], True: [(42, 39, 40), (56, 52, 53), (70, 66, 67), (88, 83, 83)]}
 DIRT = {False: [(46, 42, 43), (62, 57, 57), (78, 72, 71)], True: [(38, 35, 36), (50, 46, 47), (64, 60, 60)]}
 SAND = {False: [(104, 96, 96), (128, 118, 112), (148, 138, 128)], True: [(80, 76, 75), (98, 93, 91), (116, 110, 107)]}
-ROCK = {False: [(70, 67, 74), (90, 86, 92), (110, 106, 110)], True: [(52, 50, 52), (68, 65, 67), (86, 82, 84)]}
+ROCK = {False: [(70, 68, 68), (90, 87, 87), (110, 106, 105)], True: [(52, 50, 52), (68, 65, 67), (86, 82, 84)]}
 
 def ground():
     for heavy in (False, True):
@@ -123,6 +123,45 @@ def ground():
         save(veins(surface(SAND[heavy], 600 + heavy, big=3), 610 + heavy, 1 + heavy * 2, 18, (84, 78, 76), VEIN), 'sick_sand' + h)
         save(veins(surface(ROCK[heavy], 700 + heavy, big=5), 710 + heavy, 2 + heavy * 2, 18, RIM, VEIN), 'sick_stone' + h)
 
+def mixed():
+    """What else lies on the ground: rubble and dead leaves."""
+    for heavy in (False, True):
+        h = '_heavy' if heavy else ''
+        img = surface(DIRT[heavy], 540 + heavy)
+        r = random.Random(541 + heavy)
+        for _ in range(34):                  # stones, lit from above left
+            x, y, w, t = r.randrange(S), r.randrange(S), r.choice((2, 3, 3, 4, 5)), r.choice(ROCK[heavy])
+            for i in range(w):
+                for j in range(max(2, w - 1)):
+                    if w > 3 and i in (0, w - 1) and j in (0, w - 2): continue
+                    k = 14 if i + j < w // 2 else -12 if i + j > w else 0
+                    put(img, x + i, y + j, tuple(c + k for c in t))
+            for i in range(w): put(img, x + i, y + max(2, w - 1), (30, 28, 29), 0.6)
+        save(img, 'sick_rubble' + h)
+        img = surface(DIRT[heavy], 560 + heavy)
+        r = random.Random(561 + heavy)
+        tones = [(92, 86, 82), (110, 102, 95), (76, 71, 69), (126, 116, 105)] if not heavy else [(74, 69, 67), (90, 84, 81), (60, 56, 56), (102, 95, 90)]
+        for _ in range(95):
+            x, y, c, d = r.randrange(S), r.randrange(S), r.choice(tones), r.choice((-1, 1))
+            for i, j, k in ((0, 0, 0), (1, 0, 0), (d, 1, -8), (d + 1, 1, -8), (2, 0, 8)): put(img, x + i, y + j, tuple(v + k for v in c))
+            put(img, x + 1, y + 2, (34, 31, 32), 0.5)
+        save(img, 'sick_litter' + h)
+
+def crown(v, seed):
+    leaves = Image.new('RGBA', (S, S))
+    px = leaves.load()
+    r = random.Random(seed)
+    ramp = [(46, 43, 43), (66, 62, 61), (88, 83, 81), (114, 108, 104)]
+    if v: ramp = [tuple(c + 18 for c in t) for t in ramp]
+    for _ in range(150 - v * 35):                     # curled leaves over holes
+        x, y, c = r.randrange(S), r.randrange(S), r.choices(range(4), (3, 4, 3, 1))[0]
+        for i, j, k in ((0, 0, 0), (1, 0, 0), (0, 1, -1), (1, 1, -1), (2, 1, -1)):
+            if r.random() < 0.9: px[(x + i) % S, (y + j) % S] = ramp[max(0, c + k)] + (255,)
+    for _ in range(26):                      # threads hanging through
+        x, y = r.randrange(S), r.randrange(S)
+        for i in range(r.randrange(3, 7)): px[x, (y + i) % S] = ((98, 92, 90) if i % 3 else (128, 121, 117)) + (255,)
+    save(leaves, 'sick_leaves' + ('_pale' if v else ''))
+
 def tree():
     bark = Image.new('RGBA', (S, S))
     px = bark.load()
@@ -144,18 +183,7 @@ def tree():
             if d < 5: c = (40, 36, 37)
             px[x, y] = c + (255,)
     save(end, 'sick_log_end')
-    leaves = Image.new('RGBA', (S, S))
-    px = leaves.load()
-    r = random.Random(810)
-    ramp = [(46, 43, 43), (66, 62, 61), (88, 83, 81), (114, 108, 104)]
-    for _ in range(150):                     # curled leaves over holes
-        x, y, c = r.randrange(S), r.randrange(S), r.choices(range(4), (3, 4, 3, 1))[0]
-        for i, j, k in ((0, 0, 0), (1, 0, 0), (0, 1, -1), (1, 1, -1), (2, 1, -1)):
-            if r.random() < 0.9: px[(x + i) % S, (y + j) % S] = ramp[max(0, c + k)] + (255,)
-    for _ in range(26):                      # threads hanging through
-        x, y = r.randrange(S), r.randrange(S)
-        for i in range(r.randrange(3, 7)): px[x, (y + i) % S] = ((98, 92, 90) if i % 3 else (128, 121, 117)) + (255,)
-    save(leaves, 'sick_leaves')
+    for v, seed in enumerate((810, 811)): crown(v, seed)
     vine = Image.new('RGBA', (S, S))
     px = vine.load()
     r = random.Random(820)
@@ -227,9 +255,13 @@ def models():
         h, key = '_heavy' if heavy else '', 'heavy=' + str(heavy).lower()
         for v in range(3): model(f'sick_soil_top{h}_{v}', 'cube_bottom_top', {'top': f'sick_soil_top{h}_{v}', 'side': 'sick_soil_side' + h, 'bottom': 'sick_soil' + h})
         for n in ('sick_soil', 'sick_sand', 'sick_stone'): model(n + h, 'cube_all', {'all': n + h})
+        side = {'side': 'sick_soil_side' + h, 'bottom': 'sick_soil' + h}
+        for n in ('rubble', 'litter'): model(f'sick_{n}{h}', 'cube_bottom_top', {'top': f'sick_{n}{h}', **side})
         grassy = [m for v in range(3) for m in turned(f'sick_soil_top{h}_{v}')]
-        for was in ('grass', 'podzol', 'mycelium', 'moss'): soil[f'{key},was={was}'] = grassy
-        for was in ('dirt', 'coarse', 'rooted'): soil[f'{key},was={was}'] = turned('sick_soil' + h)
+        for was in ('grass', 'podzol', 'mycelium', 'moss', 'dirt', 'coarse', 'rooted'):
+            look = {'plain': grassy if was in ('grass', 'podzol', 'mycelium', 'moss') else turned('sick_soil' + h), 'bare': turned('sick_soil' + h),
+                    'stone': turned('sick_stone' + h), 'rubble': turned('sick_rubble' + h), 'litter': turned('sick_litter' + h)}
+            for l, m in look.items(): soil[f'{key},look={l},was={was}'] = m
         sand[key] = turned('sick_sand' + h)
         stone[key] = turned('sick_stone' + h)
     dump({'variants': soil}, 'blockstates', 'sick_soil.json')
@@ -240,14 +272,21 @@ def models():
     dump({'variants': {'axis=y': {'model': tex('sick_log')}, 'axis=z': {'model': tex('sick_log_horizontal'), 'x': 90},
                        'axis=x': {'model': tex('sick_log_horizontal'), 'x': 90, 'y': 90}}}, 'blockstates', 'sick_log.json')
     model('sick_leaves', 'cube_all', {'all': 'sick_leaves'}, 'cutout_mipped')
-    dump({'variants': {'': turned('sick_leaves')}}, 'blockstates', 'sick_leaves.json')
+    model('sick_leaves_pale', 'cube_all', {'all': 'sick_leaves_pale'}, 'cutout_mipped')
+    dump({'variants': {'': turned('sick_leaves') + turned('sick_leaves_pale')[:2]}}, 'blockstates', 'sick_leaves.json')
     both = {'north': {'uv': [16, 0, 0, 16], 'texture': '#vine'}, 'south': {'uv': [0, 0, 16, 16], 'texture': '#vine'}}
     dump({'ambientocclusion': False, 'render_type': 'minecraft:cutout', 'textures': {'particle': tex('sick_vine'), 'vine': tex('sick_vine')},
           'elements': [{'from': [0, 0, 0.8], 'to': [16, 16, 0.8], 'shade': False, 'faces': both}]}, 'models', 'block', 'sick_vine.json')
     turn = {'north': {}, 'east': {'y': 90}, 'south': {'y': 180}, 'west': {'y': 270}, 'up': {'x': 270}}
     dump({'multipart': [{'when': {side: 'true'}, 'apply': {'model': tex('sick_vine'), **t}} for side, t in turn.items()]}, 'blockstates', 'sick_vine.json')
     for n in ('sick_grass_0', 'sick_grass_1', 'sick_flower', 'sick_growth', 'sick_tall_top', 'sick_tall_bottom'): model(n, 'cross', {'cross': n}, 'cutout')
-    herb = {'was=nothing': {'model': tex('sick_growth')}}
+    def box(a, b, t): return {'from': a, 'to': b, 'faces': {f: {'texture': t} for f in ('north', 'south', 'east', 'west', 'up', 'down')}}
+    dump({'parent': 'minecraft:block/block', 'render_type': 'minecraft:cutout', 'textures': {'all': tex('sick_leaves_pale'), 'particle': tex('sick_leaves_pale')},
+          'elements': [box([2, 0, 3], [13, 8, 14], '#all'), box([5, 7, 5], [12, 12, 11], '#all')]}, 'models', 'block', 'sick_bush.json')
+    dump({'parent': 'minecraft:block/block', 'textures': {'all': tex('sick_stone'), 'particle': tex('sick_stone')},
+          'elements': [box([3, 0, 4], [8, 3, 8], '#all'), box([9, 0, 9], [12, 2, 13], '#all'), box([10, 0, 3], [12, 1, 5], '#all')]}, 'models', 'block', 'sick_pebbles.json')
+    herb = {'was=nothing': {'model': tex('sick_growth')}, 'was=bush': turned('sick_bush'), 'was=pebbles': turned('sick_pebbles'),
+            'was=tuft': [{'model': tex('sick_grass_0')}, {'model': tex('sick_grass_1')}]}
     for was in ('grass', 'fern', 'dead_bush'): herb['was=' + was] = [{'model': tex('sick_grass_0')}, {'model': tex('sick_grass_1')}]
     for was in ('dandelion', 'poppy', 'blue_orchid', 'allium', 'azure_bluet', 'red_tulip', 'orange_tulip', 'white_tulip', 'pink_tulip', 'oxeye_daisy', 'cornflower', 'lily'):
         herb['was=' + was] = {'model': tex('sick_flower')}
@@ -262,7 +301,8 @@ def preview(path):
     for x in range(12):
         for y in range(8):
             h = '_heavy' if x + r.uniform(-2, 2) > 6 else ''
-            sheet.paste(t(f'sick_soil_top{h}_{r.randrange(3)}').rotate(90 * r.randrange(4)), (x * S, y * S))
+            q = r.random()
+            sheet.paste(t(('sick_stone' if q < 0.15 else 'sick_rubble' if q < 0.28 else 'sick_litter' if q < 0.45 else 'sick_soil' if q < 0.55 else 'sick_soil_top') + h + ('' if q < 0.55 else f'_{r.randrange(3)}')).rotate(90 * r.randrange(4)), (x * S, y * S))
     names = ['sick_soil_side', 'sick_soil_side_heavy', 'sick_soil', 'sick_soil_heavy', 'sick_sand', 'sick_sand_heavy', 'sick_stone', 'sick_stone_heavy', 'sick_log', 'sick_log_end',
              'sick_leaves', 'sick_grass_0', 'sick_grass_1', 'sick_flower', 'sick_growth', 'sick_tall_top', 'sick_leaves', 'sick_leaves', 'sick_log', 'sick_tall_bottom']
     for i, n in enumerate(names):
@@ -271,6 +311,7 @@ def preview(path):
     sheet.resize((S * 60, S * 24), Image.NEAREST).convert('RGB').save(path)
 
 ground()
+mixed()
 tree()
 plants()
 models()
