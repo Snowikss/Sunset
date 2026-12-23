@@ -29,13 +29,13 @@ import java.util.Random;
 import java.util.Set;
 
 /** How the places of {@link Holds} look. o is the first free block above the floor in the middle of the place. */
-final class HoldBuilds {
-    private final ServerLevel l;
-    private final BlockPos o;
-    private final Random r;
+class HoldBuilds {
+    final ServerLevel l;
+    final BlockPos o;
+    final Random r;
     private final Set<BlockPos> placed = new LinkedHashSet<>();
 
-    private HoldBuilds(ServerLevel l, BlockPos o, long seed) {
+    HoldBuilds(ServerLevel l, BlockPos o, long seed) {
         this.l = l;
         this.o = o;
         this.r = new Random(seed);
@@ -53,24 +53,24 @@ final class HoldBuilds {
     }
 
     /** Fences, walls, panes and the corners of roofs take the shape of their neighbours only when asked. */
-    private void join() {
+    void join() {
         for (int pass = 0; pass < 2; pass++) for (BlockPos p : placed) {
             BlockState s = l.getBlockState(p), n = Block.updateFromNeighbourShapes(s, l, p);
             if (n != s && !n.isAir()) l.setBlock(p, n, 2 | 16);
         }
     }
 
-    private void set(int x, int y, int z, BlockState s) {
+    void set(int x, int y, int z, BlockState s) {
         BlockPos p = o.offset(x, y, z);
         l.setBlock(p, s, 2 | 16);
         placed.add(p);
     }
 
-    private void set(int x, int y, int z, Block b) {
+    void set(int x, int y, int z, Block b) {
         set(x, y, z, b.defaultBlockState());
     }
 
-    private Block any(Block... of) {
+    Block any(Block... of) {
         return of[r.nextInt(of.length)];
     }
 
@@ -78,26 +78,30 @@ final class HoldBuilds {
         return Math.sqrt(x * x + z * z);
     }
 
-    private static BlockState fire(boolean lit) {
+    static BlockState fire(boolean lit) {
         return ModBlocks.HOLD_FIRE.get().defaultBlockState().setValue(HoldFireBlock.LIT, lit);
     }
 
-    private static BlockState lantern(boolean hanging) {
+    static BlockState lantern(boolean hanging) {
         return Blocks.SOUL_LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, hanging);
     }
 
-    private static BlockState stairs(Block b, Direction up) {
+    static BlockState stairs(Block b, Direction up) {
         return b.defaultBlockState().setValue(StairBlock.FACING, up);
     }
 
     /** One square step of a four-sided roof. */
     private void step(int half, int y, Block b) {
+        step(0, 0, half, y, b);
+    }
+
+    void step(int cx, int cz, int half, int y, Block b) {
         for (int k = -half; k <= half; k++) {
-            set(k, y, -half, stairs(b, Direction.SOUTH));
-            set(k, y, half, stairs(b, Direction.NORTH));
+            set(cx + k, y, cz - half, stairs(b, Direction.SOUTH));
+            set(cx + k, y, cz + half, stairs(b, Direction.NORTH));
             if (Math.abs(k) == half) continue;
-            set(-half, y, k, stairs(b, Direction.EAST));
-            set(half, y, k, stairs(b, Direction.WEST));
+            set(cx - half, y, cz + k, stairs(b, Direction.EAST));
+            set(cx + half, y, cz + k, stairs(b, Direction.WEST));
         }
     }
 

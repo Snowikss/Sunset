@@ -672,6 +672,9 @@ public final class Shots {
             BlockPos o = c.offset(2 * 48, -50, 0);      // the house stands second in the row
             p.connection.teleport(o.getX() + 3.0, o.getY() + 0.6, o.getZ() + 2.8, 140, 14);
         }));
+        // the two big buildings: from outside, their halls, a side room
+        lair("mill", com.snowikss.fadedworld.game.Lairs.Kind.MILL, new double[][]{{26, 13, 34, 0, 8}, {8.5, 1.5, 9.5, -3, 5}, {-13, 0.2, 9, -15.5, 1.5}});
+        lair("choir", com.snowikss.fadedworld.game.Lairs.Kind.CHOIR, new double[][]{{25, 11, 43, 0, 11}, {0.5, 0.2, 12.5, 0, 4}, {12, 0.2, 3.5, 12, 1.5}});
     }
 
     /** A wall of every ore, stone tools in the hands; or the bag open with all tools, metals and gems. */
@@ -1254,6 +1257,28 @@ public final class Shots {
             Minecraft.getInstance().getWindow().setWindowed(854, 480);
             Minecraft.getInstance().options.hideGui = true;
         });
+    }
+
+    /** Views: x, y, z of the camera, then x and height of the point it looks at (outside at the middle, inside eight blocks further on). */
+    private static void lair(String name, com.snowikss.fadedworld.game.Lairs.Kind k, double[][] views) {
+        String[] part = {"", "_hall", "_room"};
+        for (int i = 0; i < views.length; i++) {
+            double[] v = views[i];
+            boolean out = i == 0;
+            SHOTS.add(new Shot("lair_" + name + part[i], out ? 150 : 60, (l, p, c) -> {
+                BlockPos o = c.offset(k.ordinal() * 100, -50, 110);
+                if (out) {
+                    for (BlockPos q : BlockPos.betweenClosed(o.offset(-34, -1, -34), o.offset(34, -1, 34))) l.setBlock(q, ModBlocks.GLOOM_GRASS.get().defaultBlockState(), 2);
+                    com.snowikss.fadedworld.game.Lairs.show(l, o, k);
+                    l.setDayTime(12700);
+                    hold = () -> world(o, 90, false);
+                    p.setGameMode(GameType.SPECTATOR);
+                }
+                double dx = v[3] - v[0], dz = out ? -v[2] : -8, dy = v[4] - v[1] - 1.6;
+                p.connection.teleport(o.getX() + 0.5 + v[0], o.getY() + v[1], o.getZ() + 0.5 + v[2], (float) Math.toDegrees(Math.atan2(-dx, dz)), (float) -Math.toDegrees(Math.atan2(dy, Math.hypot(dx, dz))));
+                Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true);
+            }));
+        }
     }
 
     private static BlockPos MINE;
