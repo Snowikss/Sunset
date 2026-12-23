@@ -213,6 +213,13 @@ public final class GameEvents {
         if (e.getPlayer() instanceof ServerPlayer sp) Quiet.loud(sp, 18);
     }
 
+    /** Those who sneak with something in hand still reach what grows in the quiet place. */
+    @SubscribeEvent
+    public static void quietTouch(net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickBlock e) {
+        var b = e.getLevel().getBlockState(e.getPos()).getBlock();
+        if (b instanceof QuietBlocks.Fruit || b instanceof QuietBlocks.Hollow || b instanceof QuietBlocks.Bloom) e.setUseBlock(net.minecraftforge.eventbus.api.Event.Result.ALLOW);
+    }
+
     @SubscribeEvent
     public static void itemExpired(net.minecraftforge.event.entity.item.ItemExpireEvent e) {
         Quiet.onLost(e.getEntity());

@@ -52,6 +52,7 @@ public final class ClientEvents {
         public static void overlays(RegisterGuiOverlaysEvent e) {
             e.registerBelowAll("screen_fx", (gui, g, pt, w, h) -> com.snowikss.fadedworld.client.fx.ScreenFx.draw(g, pt, w, h));
             e.registerAboveAll("darkness_vignette", (gui, g, pt, w, h) -> drawVignette(g, w, h));
+            e.registerAboveAll("quiet_cards", new QuietHud());
             e.registerAboveAll("subtitles", new SubtitleOverlay());
             e.registerAboveAll("faded_hud", new HudOverlay());
             e.registerAboveAll("faded_fight", new FightOverlay());

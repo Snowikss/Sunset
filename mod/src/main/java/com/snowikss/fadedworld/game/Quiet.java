@@ -7,6 +7,7 @@ import com.snowikss.fadedworld.data.PlayerRecord;
 import com.snowikss.fadedworld.data.WorldState;
 import com.snowikss.fadedworld.entity.Stillkin;
 import com.snowikss.fadedworld.network.Net;
+import com.snowikss.fadedworld.network.QuietHudPacket;
 import com.snowikss.fadedworld.network.QuietPacket;
 import com.snowikss.fadedworld.registry.ModBlocks;
 import com.snowikss.fadedworld.registry.ModEntities;
@@ -68,15 +69,22 @@ public final class Quiet {
     private static double noise;
     private static int eyes = -1, seconds;
     private static final List<Stillkin> ALIVE = new ArrayList<>();
-    /** The fruit a player has just asked about: a second touch takes it. */
-    private static final Map<UUID, long[]> ASKED = new HashMap<>();
+    /** The fruit a player is pulling at: place, number of pulls, tick of the last one. */
+    private static final Map<UUID, long[]> PULLED = new HashMap<>();
+    private static final int PULLS = 7;
+    /** Who is inside, and when everyone was last seen here, by the clock of the place. */
+    private static final Map<UUID, Long> SEEN = new HashMap<>();
+    /** What gave the player away a moment ago: light 1, running 2, breaking or fighting 3. */
+    private static final Map<UUID, Integer> WHY = new HashMap<>();
     private static final Set<UUID> WARNED = new HashSet<>();
 
     public static void clear() {
         noise = 0;
         eyes = -1;
         ALIVE.clear();
-        ASKED.clear();
+        PULLED.clear();
+        SEEN.clear();
+        WHY.clear();
         WARNED.clear();
     }
 
@@ -459,7 +467,6 @@ public final class Quiet {
         CompoundTag t = q(s);
         t.putLong("clock", now(s) + 1);
         boolean anyone = !level.players().isEmpty();
-        int before = level(s);
         t.putDouble("growth", Math.min(GROWTH[MAX_LEVEL], t.getDouble("growth") + (anyone ? 1 : 0.5)));
         if (++seconds % 5 == 0) wither(level, s);
         if (!exists(s)) {
@@ -475,9 +482,10 @@ public final class Quiet {
         if (!t.contains("fruits") && t.getInt("nextFruit") > 0) t.putInt("nextFruit", t.getInt("nextFruit") - 1);
         if (!loaded(level, o, false)) return;
         int lvl = level(s);
-        if (lvl != t.getInt("shown")) {
+        int shown = t.getInt("shown");
+        if (lvl != shown) {
             raise(level, s);
-            if (lvl > before && anyone) {
+            if (lvl > shown && anyone) {
                 ServerPlayer p = level.players().get(RANDOM.nextInt(level.players().size()));
                 Voices.say(server, Lines.INSTANCE.pick("quiet.grown"), List.of(p), Map.of("name", p.getGameProfile().getName()));
             }
@@ -486,7 +494,10 @@ public final class Quiet {
             dropFruits(level, s);
             t.putInt("nextFruit", 0);
         }
-        if (!t.contains("fruits") && t.getInt("nextFruit") <= 0 && !shut(s)) ripen(server, level, s);
+        if (!t.contains("fruits") && t.getInt("nextFruit") <= 0 && !shut(s)) {
+            ripen(server, level, s);
+            tellRipe(level, s);
+        }
         if (!anyone) return;
         listen(server, level, s, o);
         blooms(level, s, o);
@@ -506,6 +517,10 @@ public final class Quiet {
             boolean lit = LightItems.holdsLight(p);
             if (lit) noise(p, 13);
             else if (p.isSprinting()) noise(p, 9);
+            if (lit) WHY.put(p.getUUID(), 1);
+            else if (p.isSprinting()) WHY.put(p.getUUID(), 2);
+            else if (noise < 20) WHY.remove(p.getUUID());
+            arrive(p, s);
             CompoundTag met = q(s).getCompound("met");
             if (!met.getBoolean(p.getStringUUID())) {
                 met.putBoolean(p.getStringUUID(), true);
@@ -550,7 +565,7 @@ public final class Quiet {
         q(s).putLong("shutAt", now(s));
         q(s).putLong("shutUntil", now(s) + time);
         noise = 0;
-        ASKED.clear();
+        PULLED.clear();
         showEyes(level, s);
         for (Stillkin k : ALIVE) k.fade();
         ALIVE.clear();
@@ -601,12 +616,83 @@ public final class Quiet {
         BlockPos o = center(s);
         for (ServerPlayer p : server.overworld().players()) {
             if (server.getTickCount() % 20 == 0) Net.to(p, new QuietPacket(o != null && !shut(s) && flat(o, p.position()) < 96, o == null ? BlockPos.ZERO : o));
+            if (server.getTickCount() % 20 == 0) state(p, s);
             if (o == null || flat(o, p.position()) > RADIUS + 4) continue;
             HitResult hit = p.pick(5, 1, false);
-            if (hit instanceof BlockHitResult bh && hit.getType() == HitResult.Type.BLOCK) {
-                CompoundTag f = fruitAt(s, bh.getBlockPos());
-                if (f != null) p.displayClientMessage(describe(s, f, p), true);
-            }
+            if (hit instanceof BlockHitResult bh && hit.getType() == HitResult.Type.BLOCK) look(p, s, bh.getBlockPos());
+        }
+    }
+
+    /** A card about the thing in front of the player. */
+    private static void look(ServerPlayer p, WorldState s, BlockPos b) {
+        CompoundTag f = fruitAt(s, b);
+        if (f != null) {
+            boolean had = took(s, p);
+            long[] pull = PULLED.get(p.getUUID());
+            boolean pulling = pull != null && pull[0] == b.asLong() && p.server.getTickCount() - pull[2] <= 8;
+            QuietCards.look(p, "", QuietCards.deal(f.getString("gift"), f.getString("price"), level(s), Rays.has(p, "sf2"), false),
+                    shut(s) || had ? -1 : pulling ? pull[1] / (float) PULLS : 0,
+                    shut(s) ? "Роща закрылась. Подожди в тишине" : had ? "Один ты уже сорвал. Этот не для тебя" : "Держи правую кнопку, чтобы сорвать. Только один");
+            return;
+        }
+        BlockState st = p.level().getBlockState(b);
+        boolean mouth = st.is(ModBlocks.QUIET_HOLLOW.get());
+        if (!mouth && !st.is(ModBlocks.SILENT_WOOD.get())) return;
+        int lvl = level(s);
+        List<QuietHudPacket.Row> rows = new ArrayList<>();
+        rows.add(new QuietHudPacket.Row(QuietCards.UP, "", QuietCards.next(lvl)));
+        if (mouth) {
+            int mine = countLost(s, p.getUUID());
+            if (mine > 0) rows.add(new QuietHudPacket.Row(QuietCards.LOST, "", "Здесь лежит твоё потерянное: " + mine + ". Возьми пустой рукой"));
+            if (lvl < MAX_LEVEL) rows.add(new QuietHudPacket.Row(QuietCards.OFFER, "", "Положи осколок Тьмы, лепесток или кость, и роща вырастет быстрее"));
+        } else rows.add(new QuietHudPacket.Row(QuietCards.CLOCK, "", fruitNews(s)));
+        double g = q(s).getDouble("growth");
+        QuietCards.look(p, "Тихая роща, ступень " + (lvl + 1) + " из " + (MAX_LEVEL + 1), rows,
+                lvl >= MAX_LEVEL ? -1 : (float) ((g - GROWTH[lvl]) / (GROWTH[lvl + 1] - GROWTH[lvl])), "");
+    }
+
+    private static String fruitNews(WorldState s) {
+        return q(s).contains("fruits") ? "Плоды созрели" : "Новые плоды через " + QuietCards.minutes(q(s).getInt("nextFruit"));
+    }
+
+    private static boolean took(WorldState s, ServerPlayer p) {
+        return q(s).getList("takers", Tag.TAG_STRING).contains(net.minecraft.nbt.StringTag.valueOf(p.getStringUUID()));
+    }
+
+    private static void state(ServerPlayer p, WorldState s) {
+        int mask = (int) Math.max(0, q(s).getCompound("masks").getLong(p.getStringUUID()) - now(s));
+        boolean in = !p.isSpectator() && inside(s, p.position(), 0);
+        if (!in && mask == 0) return;
+        String word = shut(s) ? "Роща закрылась" : noise < 20 ? "Тихо" : switch (WHY.getOrDefault(p.getUUID(), 0)) {
+            case 1 -> "Убери свет из рук";
+            case 2 -> "Не беги";
+            case 3 -> "Не ломай и не бей";
+            default -> "Кто-то шумит";
+        };
+        QuietCards.state(p, !in ? -1 : shut(s) ? 1 : (float) Math.min(1, noise / 100), word, mask);
+    }
+
+    /** The title at the entrance: the rule for the first time, later what has changed since. */
+    private static void arrive(ServerPlayer p, WorldState s) {
+        Long last = SEEN.put(p.getUUID(), now(s));
+        if (last != null && now(s) - last < 45) return;
+        CompoundTag known = q(s).getCompound("known");
+        String id = p.getStringUUID();
+        int lvl = level(s), old = known.contains(id) ? known.getInt(id) : -1;
+        String hint = old < 0 ? "Здесь меняются. Говори тише, свет убери" : lvl > old ? "Она выросла без тебя. Ступень " + (lvl + 1) + " из " + (MAX_LEVEL + 1) : fruitNews(s);
+        known.putInt(id, lvl);
+        q(s).put("known", known);
+        s.setDirty();
+        QuietCards.enter(p, "Тихая роща", hint);
+        p.playNotifySound(SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.AMBIENT, 0.8F, 0.5F);
+    }
+
+    /** Those who have been here learn that there is something to come back for. */
+    private static void tellRipe(ServerLevel level, WorldState s) {
+        CompoundTag known = q(s).getCompound("known");
+        for (ServerPlayer p : level.players()) {
+            if (p.isSpectator() || !known.contains(p.getStringUUID()) || inside(s, p.position(), 4)) continue;
+            QuietCards.news(p, "В Тихой роще созрели плоды", List.of(new QuietHudPacket.Row(QuietCards.TREE, "", "Она на " + where(s) + ", за Стеной")), "", 120);
         }
     }
 
@@ -685,6 +771,7 @@ public final class Quiet {
         WorldState s = WorldState.get(p.server);
         if (s.quiet.isEmpty() || p.isSpectator() || p.level().dimension() != Level.OVERWORLD || !inside(s, p.position(), 0)) return;
         noise(p, by);
+        WHY.put(p.getUUID(), 3);
     }
 
     static void pickBloom(ServerPlayer p, BlockPos pos, BlockState st) {
@@ -777,6 +864,13 @@ public final class Quiet {
         s.setDirty();
     }
 
+    private static int countLost(WorldState s, UUID who) {
+        ListTag lost = q(s).getList("lost", Tag.TAG_COMPOUND);
+        int n = 0;
+        for (int i = 0; i < lost.size(); i++) if (lost.getCompound(i).getUUID("who").equals(who)) n++;
+        return n;
+    }
+
     private static ItemStack takeLost(WorldState s, UUID who) {
         ListTag lost = q(s).getList("lost", Tag.TAG_COMPOUND);
         for (int i = 0; i < lost.size(); i++) {
@@ -830,13 +924,24 @@ public final class Quiet {
 
     private static final List<String> GIFTS = List.of("shards", "mask", "mend", "forget", "calm", "ray", "way");
 
+    static int shards(int lvl) {
+        return 8 + 2 * lvl;
+    }
+
     private static List<String> gifts(MinecraftServer server, WorldState s) {
         List<String> out = new ArrayList<>(GIFTS);
         if (s.adapted.isEmpty()) out.remove("forget");
+        // nothing is offered that nobody would notice
+        if (server.overworld().players().stream().noneMatch(Quiet::worn)) out.remove("mend");
         if (s.phase != Phase.GATHERING || !Config.NIGHT_EVENTS.get() || s.lastNightDay == server.overworld().getDayTime() / 24000) out.remove("calm");
         if (q(s).getInt("rayStage") == s.stage) out.remove("ray");
         if (nearestCitadel(server.overworld(), s) == null) out.remove("way");
         return out;
+    }
+
+    private static boolean worn(ServerPlayer p) {
+        for (int i = 0; i < p.getInventory().getContainerSize(); i++) if (Distortion.get(p.getInventory().getItem(i)) >= 5) return true;
+        return false;
     }
 
     private static List<String> prices(MinecraftServer server, WorldState s) {
@@ -908,32 +1013,6 @@ public final class Quiet {
         return null;
     }
 
-    private static Component describe(WorldState s, CompoundTag f, ServerPlayer p) {
-        String gift = switch (f.getString("gift")) {
-            case "shards" -> "горсть того, что копилось во тьме";
-            case "mask" -> "20 минут тени узнают тебя только в упор";
-            case "mend" -> "твои вещи забудут искажение";
-            case "forget" -> "Тьма забудет одну вашу привычку";
-            case "calm" -> "ближайшая ночь пройдёт спокойно";
-            case "ray" -> "2 Луча";
-            case "way" -> "ты узнаешь дорогу к Цитадели";
-            case "key" -> "Ключ Ядра, выросший сам";
-            default -> "?";
-        };
-        boolean cheap = Rays.has(p, "sf2");
-        String price = switch (f.getString("price")) {
-            case "fear" -> "+" + (cheap ? 15 : 25) + " озабоченности";
-            case "growth" -> "Тьма станет старше на " + (cheap ? 18 : 30) + " минут";
-            case "tired" -> (cheap ? 6 : 10) + " минут слабости";
-            case "sparks" -> "Ядро потеряет " + (cheap ? 6 : 10) + "% искр разжигания";
-            case "dim" -> "до рассвета свет Ядра станет меньше";
-            case "shy" -> "жители у Ядра отвыкнут от тебя";
-            case "deep" -> "Тьма станет старше на " + (cheap ? 36 : 60) + " минут, +" + (cheap ? 18 : 30) + " озабоченности";
-            default -> "?";
-        };
-        return Component.literal("Даёт: " + gift).withStyle(ChatFormatting.AQUA).append(Component.literal(" · Просит: " + price).withStyle(ChatFormatting.LIGHT_PURPLE));
-    }
-
     static void touchFruit(ServerPlayer p, BlockPos pos) {
         WorldState s = WorldState.get(p.server);
         CompoundTag f = fruitAt(s, pos);
@@ -945,16 +1024,21 @@ public final class Quiet {
             hint(p, "Плод не отпускает ветку.");
             return;
         }
-        ListTag takers = q(s).getList("takers", Tag.TAG_STRING);
-        for (int i = 0; i < takers.size(); i++) if (takers.getString(i).equals(p.getStringUUID())) {
-            hint(p, "Один ты уже взял. Остальные не для тебя.");
+        if (took(s, p)) {
+            hint(p, "Один ты уже сорвал. Остальные не для тебя.");
             return;
         }
-        long[] asked = ASKED.get(p.getUUID());
-        if (asked == null || asked[0] != pos.asLong() || now(s) - asked[1] > 10) {
-            ASKED.put(p.getUUID(), new long[]{pos.asLong(), now(s)});
-            p.sendSystemMessage(describe(s, f, p));
-            p.sendSystemMessage(Component.literal("Коснись ещё раз, чтобы сорвать. Взять можно только один.").withStyle(ChatFormatting.GRAY));
+        ListTag takers = q(s).getList("takers", Tag.TAG_STRING);
+        // The button is held: a click repeats every 4 ticks, a pause starts it over. So nobody takes a deal by accident.
+        long tick = p.server.getTickCount();
+        long[] pull = PULLED.get(p.getUUID());
+        if (pull == null || pull[0] != pos.asLong() || tick - pull[2] > 8) pull = new long[]{pos.asLong(), 0, tick};
+        pull[1]++;
+        pull[2] = tick;
+        PULLED.put(p.getUUID(), pull);
+        look(p, s, pos);
+        if (pull[1] < PULLS) {
+            sound(p.serverLevel(), pos, SoundEvents.CHERRY_LEAVES_STEP, 0.5F, 0.6F + pull[1] * 0.08F);
             return;
         }
         // The price is asked first, and only if there still is something to pay with.
@@ -965,7 +1049,8 @@ public final class Quiet {
             hint(p, "Этот плод уже остыл. Остальные ещё ждут.");
             return;
         }
-        ASKED.remove(p.getUUID());
+        PULLED.remove(p.getUUID());
+        int lvl = level(s);
         PlayerRecord r = s.player(p.getUUID());
         boolean core = pay(p.server, s, r, p, f.getString("price"));
         grant(p.server, s, r, p, f.getString("gift"));
@@ -981,7 +1066,16 @@ public final class Quiet {
         fruits.remove(f);
         level.removeBlock(pos, false);
         int may = Math.min(2, Math.max(1, CoreManager.activePlayers(p.server, s).size()));
-        if (takers.size() >= may) dropFruits(level, s);
+        boolean more = takers.size() < may;
+        if (!more) dropFruits(level, s);
+        // The whole place takes a breath: the blooms close and slowly open again.
+        for (long l : longs(s, "blooms")) {
+            BlockPos b = BlockPos.of(l);
+            BlockState st = level.getBlockState(b);
+            if (st.is(ModBlocks.HUSH_BLOOM.get()) && st.getValue(QuietBlocks.Bloom.STAGE) == 2) level.setBlock(b, st.setValue(QuietBlocks.Bloom.STAGE, 1), 2);
+        }
+        QuietCards.news(p, "Сделка состоялась", QuietCards.deal(f.getString("gift"), f.getString("price"), lvl, Rays.has(p, "sf2"), true),
+                more ? "Остальные плоды ждут твоего друга" : fruitNews(s) + ". Осколок Тьмы в дупло ускорит", 200);
         s.setDirty();
         MinecraftServer server = p.server;
         UUID id = p.getUUID();
@@ -1019,7 +1113,7 @@ public final class Quiet {
         switch (gift) {
             case "shards" -> {
                 if (p == null) break;
-                give(p, new ItemStack(ModItems.DARK_SHARD.get(), 8 + 2 * lvl));
+                give(p, new ItemStack(ModItems.DARK_SHARD.get(), shards(lvl)));
                 give(p, lvl >= 3 ? new ItemStack(ModItems.STAR_GLASS.get()) : new ItemStack(ModItems.ASH_THREAD.get(), 2 + lvl));
             }
             case "mask" -> {
@@ -1130,6 +1224,13 @@ public final class Quiet {
         leave(level, s);
         int rest = 0;
         for (long b : all) if (ours(level.getBlockState(BlockPos.of(b)))) rest++;
+        boolean words = true;
+        for (int l = 0; l <= MAX_LEVEL; l++) {
+            for (String g : QuietCards.GIFTS) words &= QuietCards.gift(g, l).length() > 1;
+            words &= !QuietCards.next(l).isEmpty();
+        }
+        for (String g : QuietCards.PRICES) words &= QuietCards.price(g, true).length() > 1 && !QuietCards.price(g, false).equals("?");
+        out.append(", words ").append(words && QuietCards.GIFTS.containsAll(GIFTS));
         out.append(", left ").append(rest).append(" ").append(exists(s));
         s.quiet = kept;
         s.stagePoints = points;
