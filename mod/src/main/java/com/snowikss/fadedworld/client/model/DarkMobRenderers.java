@@ -217,6 +217,29 @@ public final class DarkMobRenderers {
         }
     }
 
+    /** What the small light throws: a drop of the same fire with its tail behind it. */
+    public static final class Bolt extends EntityRenderer<com.snowikss.fadedworld.entity.EmberBolt> {
+        public Bolt(EntityRendererProvider.Context ctx) {
+            super(ctx);
+        }
+
+        @Override
+        public void render(com.snowikss.fadedworld.entity.EmberBolt e, float yaw, float partial, PoseStack ps, MultiBufferSource buffers, int light) {
+            Vec3 cam = entityRenderDispatcher.camera.getPosition().subtract(e.getPosition(partial));
+            Vec3 back = new Vec3(e.xo - e.getX(), e.yo - e.getY(), e.zo - e.getZ());
+            back = back.lengthSqr() < 1.0E-4 ? new Vec3(0, 0.2, 0) : back.normalize().scale(0.35);
+            GlowTypes.Painter painter = new GlowTypes.Painter(ps, buffers, LightTexture.FULL_BRIGHT, c -> c);
+            WispShape.bolt(painter, 0.09F, e.tickCount + partial, Wisp.vec(back), Wisp.vec(cam));
+            painter.flush();
+            super.render(e, yaw, partial, ps, buffers, light);
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(com.snowikss.fadedworld.entity.EmberBolt e) {
+            return FadedWorld.id("textures/entity/white.png");
+        }
+    }
+
     /** A see-through dark figure with faint eyes. */
     public static final class Echo extends HumanoidMobRenderer<ShadowEcho, EchoModel> {
         private static final ResourceLocation TEX = FadedWorld.id("textures/entity/shadow_echo.png");

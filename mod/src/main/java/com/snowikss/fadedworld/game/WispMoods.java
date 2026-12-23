@@ -249,6 +249,7 @@ public final class WispMoods {
     private static Vec3 fighting(EmberWisp w, ServerPlayer p, ServerLevel l) {
         Mind m = w.mind;
         int turn = (w.tickCount - m.foeFrom) % 46;
+        if (w.tickCount % 5 == 0) Companions.throwBolt(w, p, m.foe);
         Vec3 eye = p.getEyePosition(), foe = m.foe.position().add(0, m.foe.getBbHeight() * 0.8, 0);
         Vec3 fwd = flat(foe.subtract(eye), p), side = new Vec3(-fwd.z, 0, fwd.x);
         if (turn >= 26 && turn < 38 && foe.distanceTo(eye) < 9) {

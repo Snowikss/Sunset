@@ -504,9 +504,17 @@ public final class Shots {
             z.setYHeadRot(90);
             l.addFreshEntity(z);
             z.setTarget(p);
+            var r = com.snowikss.fadedworld.data.WorldState.get(l.getServer()).player(p.getUUID());
+            r.hasWisp = true;
+            r.wispXp = 30;
+            r.wispNodes.add("balls");
         }));
         SHOTS.add(new Shot("wisp_lair", 90, (l, p, c) -> {
             moodReport(p, "fight");
+            var r = com.snowikss.fadedworld.data.WorldState.get(l.getServer()).player(p.getUUID());
+            FadedWorld.LOGGER.info("Bolt test: hits {}", r.wispUse.getOrDefault("balls", 0.0).intValue());
+            r.hasWisp = false;
+            r.wispNodes.remove("balls");
             moodScene(l, p, c);
             com.snowikss.fadedworld.game.LairSense.everywhere = true;
             Vec3 lair = Vec3.atCenterOf(c).add(30, 0, -14);

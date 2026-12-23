@@ -23,6 +23,7 @@ grep -oE "Wisp mood test: .*" client.out
 for m in "dig, mood 2" "chop, mood 2" "fight, mood 1"; do
   grep -qE "Wisp mood test: $m, off crosshair (1[2-9]|[2-9][0-9]), .* in the way false" client.out || { echo "=== the small light: wrong at $m"; FAIL=1; }
 done
+grep -qE "Bolt test: hits [1-9]" client.out || { echo "=== the small light does not hit with its balls"; grep "Bolt test" client.out; FAIL=1; }
 grep -oE "Cinema test: .*" client.out
 grep -q "Cinema test: watching true, safe true, hurt false" client.out && grep -q "Cinema test: camera back true, watching false" client.out || { echo "=== a scene does not protect the player or keeps the camera"; FAIL=1; }
 for f in run/shots/*.png; do

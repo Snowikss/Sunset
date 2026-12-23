@@ -6,10 +6,14 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.BushBlock;
+import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.NetherWartBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.common.Tags;
 
@@ -121,6 +125,64 @@ public final class WildBlocks {
         return out;
     }
 
+    /** Ripe crops of the garden around, one after another so that the light does not fly to and fro. Only for the order to harvest. */
+    public static List<BlockPos> ripe(ServerLevel l, BlockPos c, int reach, int limit) {
+        List<BlockPos> found = new ArrayList<>();
+        for (BlockPos q : BlockPos.betweenClosed(c.offset(-reach, -4, -reach), c.offset(reach, 4, reach))) {
+            if (l.isLoaded(q) && isRipe(l.getBlockState(q))) found.add(q.immutable());
+        }
+        List<BlockPos> out = new ArrayList<>();
+        BlockPos at = c;
+        while (!found.isEmpty() && out.size() < limit) {
+            BlockPos from = at;
+            at = java.util.Collections.min(found, Comparator.comparingDouble(q -> q.distSqr(from)));
+            found.remove(at);
+            out.add(at);
+        }
+        return out;
+    }
+
+    private static boolean isRipe(BlockState s) {
+        return s.getBlock() instanceof CropBlock crop ? crop.isMaxAge(s) : s.is(Blocks.NETHER_WART) && s.getValue(NetherWartBlock.AGE) == NetherWartBlock.MAX_AGE;
+    }
+
+    /** Takes a ripe crop and plants it again at once, for one seed out of the harvest. Empty when it is not ripe any more. */
+    public static List<ItemStack> reap(ServerLevel l, BlockPos at, Entity who) {
+        BlockState s = l.getBlockState(at);
+        if (!isRipe(s)) return List.of();
+        List<ItemStack> drops = Block.getDrops(s, l, at, null, who, ItemStack.EMPTY);
+        ItemStack seed = s.getBlock().getCloneItemStack(l, at, s);
+        for (ItemStack d : drops) {
+            if (d.is(seed.getItem())) {
+                d.shrink(1);
+                break;
+            }
+        }
+        l.levelEvent(2001, at, Block.getId(s));
+        l.setBlock(at, s.getBlock() instanceof CropBlock crop ? crop.getStateForAge(0) : s.setValue(NetherWartBlock.AGE, 0), 2);
+        return drops.stream().filter(d -> !d.isEmpty()).toList();
+    }
+
+    /** Server console check, high in the air: two ripe beds of three are taken and planted again. */
+    private static String gardenTest(ServerLevel l, BlockPos near) {
+        BlockPos b = new BlockPos(near.getX(), 260, near.getZ());
+        CropBlock wheat = (CropBlock) Blocks.WHEAT, carrots = (CropBlock) Blocks.CARROTS;
+        for (int i = 0; i < 3; i++) l.setBlock(b.offset(i, -1, 0), Blocks.FARMLAND.defaultBlockState(), 2);
+        l.setBlock(b, wheat.getStateForAge(wheat.getMaxAge()), 2);
+        l.setBlock(b.east(), wheat.getStateForAge(3), 2);
+        l.setBlock(b.east(2), carrots.getStateForAge(carrots.getMaxAge()), 2);
+        List<BlockPos> ripe = ripe(l, b, 4, 20);
+        int got = 0;
+        for (BlockPos q : ripe) if (!reap(l, q, null).isEmpty()) got++;
+        boolean young = l.getBlockState(b.east()).equals(wheat.getStateForAge(3));
+        boolean kept = l.getBlockState(b).equals(wheat.getStateForAge(0)) && l.getBlockState(b.east(2)).equals(carrots.getStateForAge(0));
+        for (int i = 0; i < 3; i++) {
+            l.setBlock(b.offset(i, 0, 0), Blocks.AIR.defaultBlockState(), 2);
+            l.setBlock(b.offset(i, -1, 0), Blocks.AIR.defaultBlockState(), 2);
+        }
+        return "Garden test: ripe " + got + ", young left " + young + ", seed kept " + kept;
+    }
+
     /** Server console check, high in the air: a tree is a tree, the same tree with a plank wall is a house. */
     public static String selfTest(ServerLevel l, BlockPos near) {
         BlockPos b = new BlockPos(near.getX(), 250, near.getZ());
@@ -133,7 +195,7 @@ public final class WildBlocks {
         l.setBlock(b.offset(1, 2, 0), Blocks.OAK_PLANKS.defaultBlockState(), 2);
         List<BlockPos> house = tree(l, b.above(2));
         for (BlockPos q : BlockPos.betweenClosed(b.offset(-1, 0, -1), b.offset(1, 6, 1))) l.setBlock(q, Blocks.AIR.defaultBlockState(), 2);
-        return "Wild tree test: logs " + (wild == null ? 0 : wild.size()) + ", house left alone " + (house == null);
+        return "Wild tree test: logs " + (wild == null ? 0 : wild.size()) + ", house left alone " + (house == null) + ". " + gardenTest(l, near);
     }
 
     private WildBlocks() {}
