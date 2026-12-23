@@ -26,6 +26,7 @@ public final class Config {
     public static final ForgeConfigSpec.IntValue RETURN_BONUS_DAYS;
     public static final ForgeConfigSpec.DoubleValue RETURN_BONUS;
     public static final ForgeConfigSpec.ConfigValue<List<? extends Integer>> IGNITION_MINUTES;
+    public static final ForgeConfigSpec.ConfigValue<List<? extends Double>> IGNITION_PLAYER_SCALE;
     public static final ForgeConfigSpec.DoubleValue BORDER_GROWTH_PER_TICK;
 
     public static final ForgeConfigSpec.IntValue ACTIVE_DAYS;
@@ -73,6 +74,8 @@ public final class Config {
                 .defineInRange("safeZoneFraction", 0.6, 0.0, 1.0);
         IGNITION_MINUTES = b.comment("Real-time minutes of each ignition (one value per stage, last one repeats).")
                 .defineList("ignitionMinutes", List.of(20, 25, 30, 40), o -> o instanceof Integer i && i >= 0);
+        IGNITION_PLAYER_SCALE = b.comment("Ignition time multiplier by active players (1, 2, 3, 4+...; last one repeats). Fixed when the ignition starts.")
+                .defineList("ignitionPlayerScale", List.of(0.5, 0.75, 0.9, 1.0), o -> o instanceof Double d && d > 0 && d <= 10);
         BORDER_GROWTH_PER_TICK = b.comment("How fast the border wave moves outward after an ignition, blocks per tick.")
                 .defineInRange("borderGrowthPerTick", 0.15, 0.01, 10.0);
         b.pop();
