@@ -49,6 +49,7 @@ public final class Config {
     public static final ForgeConfigSpec.BooleanValue DARKNESS_LEARNS;
     public static final ForgeConfigSpec.BooleanValue NIGHT_EVENTS;
     public static final ForgeConfigSpec.BooleanValue CITADELS;
+    public static final ForgeConfigSpec.BooleanValue HOLDS;
     public static final ForgeConfigSpec.BooleanValue FALSE_LIGHTS;
     public static final ForgeConfigSpec.BooleanValue QUIET;
     public static final ForgeConfigSpec.BooleanValue BLIGHT;
@@ -199,6 +200,7 @@ public final class Config {
         DARKNESS_LEARNS = b.comment("The Darkness adapts to repeated habits (and forgets when they change).").define("darknessLearns", true);
         NIGHT_EVENTS = b.comment("Night events (at most one per night, only while someone is online).").define("nightEvents", true);
         CITADELS = b.comment("Darkness Citadels in the world beyond the Wall.").define("citadels", true);
+        HOLDS = b.comment("Places beyond the Wall that can be held against the shadows for a reward.").define("holds", true);
         FALSE_LIGHTS = b.comment("Lures in the Darkness at night.").define("falseLights", true);
         QUIET = b.comment("There is more beyond the Wall than enemies.").define("quietPlace", true);
         BLIGHT = b.comment("The land beyond the Wall is sick and heals when the light grows over it.").define("sickLand", true);
