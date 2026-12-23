@@ -24,12 +24,37 @@ import org.joml.Matrix4f;
 public final class WorldRenderer {
 
     public static void render(RenderLevelStageEvent e) {
+        if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES) curtainFirst(e, Minecraft.getInstance());
         if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) return;
         Minecraft mc = Minecraft.getInstance();
         drawWorld(e, mc);
         GlowTypes.drawLights(mc.renderBuffers().bufferSource());
         Choices.render(e);
         OreGuide.render(e); // after the Wall, or the Wall would paint over it
+    }
+
+    /** As far as the world is drawn: a Wall that ends earlier would show the land behind it. */
+    private static float reach(Minecraft mc) {
+        return mc.options.getEffectiveRenderDistance() * 16 + 24;
+    }
+
+    /**
+     * The solid curtain is drawn before water and particles. With shaders particles come before our usual stage, and each of them
+     * would keep the curtain out of its own outline: a puff of smoke near the eyes was a hole in the Wall.
+     */
+    private static void curtainFirst(RenderLevelStageEvent e, Minecraft mc) {
+        if (mc.level == null || mc.player == null || !ClientState.hasCore) return;
+        if (mc.level.dimension() != net.minecraft.world.level.Level.OVERWORLD) return;
+        Vec3 cp = e.getCamera().getPosition();
+        float reach = reach(mc);
+        if (Math.abs(edgeOf(cp)) >= reach || com.snowikss.fadedworld.client.fx.Cinema.far()) return;
+        PoseStack ps = e.getPoseStack();
+        MultiBufferSource.BufferSource buf = mc.renderBuffers().bufferSource();
+        ps.pushPose();
+        ps.translate(-cp.x, -cp.y, -cp.z);
+        drawWall(ps.last().pose(), buf.getBuffer(RenderType.debugQuads()), cp, (mc.level.getGameTime() % 100000) + e.getPartialTick(), reach, true);
+        buf.endBatch(RenderType.debugQuads());
+        ps.popPose();
     }
 
     private static void drawWorld(RenderLevelStageEvent e, Minecraft mc) {
@@ -44,11 +69,8 @@ public final class WorldRenderer {
         com.snowikss.fadedworld.client.fx.SkyFx.skyBehindWorld(ps, mc, time, e.getPartialTick());
         ps.pushPose();
         ps.translate(-cp.x, -cp.y, -cp.z);
-        // As far as the world is drawn: a Wall that ends earlier would show the land behind it.
-        float reach = mc.options.getEffectiveRenderDistance() * 16 + 24;
+        float reach = reach(mc);
         if (Math.abs(edgeOf(cp)) < reach && !com.snowikss.fadedworld.client.fx.Cinema.far()) {
-            drawWall(ps.last().pose(), buf.getBuffer(RenderType.debugQuads()), cp, time, reach, true);
-            buf.endBatch(RenderType.debugQuads());
             VertexConsumer gloom = buf.getBuffer(GlowTypes.GLOOM);
             drawWall(ps.last().pose(), gloom, cp, time, reach, false);
             drawTongues(ps.last().pose(), gloom, cp, time, reach, false);
