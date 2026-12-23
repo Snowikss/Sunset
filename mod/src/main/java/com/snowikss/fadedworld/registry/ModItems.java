@@ -168,6 +168,13 @@ public final class ModItems {
     public static final RegistryObject<Item> FOLDED_SPAWN_EGG = ITEMS.register("folded_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.FOLDED, 0x16131a, 0xc6beb2, new Item.Properties()));
 
+    public static final RegistryObject<Item> GUIDE_SPAWN_EGG = ITEMS.register("guide_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.GUIDE, 0xb6a992, 0x70241c, new Item.Properties()));
+    public static final RegistryObject<Item> CANDLER_SPAWN_EGG = ITEMS.register("candler_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.CANDLER, 0xd4c29c, 0xffb45c, new Item.Properties()));
+    public static final RegistryObject<Item> STRANGE_CANDLE = ITEMS.register("strange_candle",
+            () -> new com.snowikss.fadedworld.game.StrangeCandleItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
+
     public static final RegistryObject<CreativeModeTab> TAB = TABS.register("main", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.fadedworld"))
             .icon(() -> new ItemStack(SMOLDERING_EMBER.get()))
@@ -229,6 +236,8 @@ public final class ModItems {
                 out.accept(WEEPER_SPAWN_EGG.get());
                 out.accept(GLUTTON_SPAWN_EGG.get());
                 out.accept(FOLDED_SPAWN_EGG.get());
+                out.accept(GUIDE_SPAWN_EGG.get());
+                out.accept(CANDLER_SPAWN_EGG.get());
             })
             .build());
 

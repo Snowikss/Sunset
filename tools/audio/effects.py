@@ -444,6 +444,79 @@ def folded_vanish():
     return finish(_wet(mono(m.buf), 1.3, .3, 3500), .55)
 
 
+def guide_chime(i):
+    """Old lamps touching each other somewhere up in the dark."""
+    seed(3600 + i)
+    m = Mix(3.2)
+    at = 0
+    for k in range(4 + i):
+        m.add(bell(('A5', 'C6', 'E6', 'G5', 'D6', 'B5')[int(rng.integers(6))], 1.8, .35, 2.76), at, rng.uniform(.12, .34))
+        at += rng.uniform(.08, .42)
+    return finish(_wet(mono(m.buf), 1.8, .35, 5200), .45)
+
+
+def guide_breath(i):
+    seed(3610 + i)
+    d = 3.2
+    x = _breath(d, ('ouo', 'uoa')[i], .6)
+    x = x / np.std(x) * .2 * points(d, [(0, 0), (1.0, .7), (1.3, .1), (1.7, 1), (d, 0)])
+    return finish(_wet(x, 1.2, .26, 2600), .42)
+
+
+def guide_step(i):
+    """A thin leg set down with care."""
+    seed(3620 + i)
+    d = .45
+    x = drum(150, 62, d, .8, .5) * .6 + lp(crackle(d, 24, 300, 2400, 300), 2200) * np.exp(-tl(d) * 12) * .4
+    return finish(_wet(x, .5, .12, 2600), .4)
+
+
+def guide_stamp(i):
+    """The hoof asks, something below answers."""
+    seed(3630 + i)
+    m = Mix(2.4)
+    m.add(np.tanh(drum(120, 40, .9, 1, .5) * 1.6), 0, .8)
+    m.add(bell(('A3', 'E3')[i], 2.2, .4, 2.0), .12, .3)
+    return finish(_wet(mono(m.buf), 1.4, .28, 2800), .65)
+
+
+def guide_lamp():
+    """A wick catches."""
+    seed(3640)
+    m = Mix(1.8)
+    s = bp(noise(.35), 700, 4200) * env(.35, .02, .3)
+    m.add(s / np.max(np.abs(s)), 0, .3)
+    m.add(bell('E5', 1.7, .4, 2.0), .05, .3)
+    m.add(bell('B5', 1.5, .3, 2.0), .12, .16)
+    return finish(_wet(mono(m.buf), 1.0, .25, 5000), .5)
+
+
+def candler_drip(i):
+    seed(3650 + i)
+    m = Mix(1.2)
+    for k in range(1 + i): m.add(sine(np.linspace(520 - 60 * i, 240, n_of(.09)), .09) * env(.09, .005, .08), .22 * k + rng.uniform(0, .05), .5)
+    m.add(crackle(1.2, 9, 900, 4200, 900), 0, .16)
+    return finish(_wet(mono(m.buf), .5, .16, 4000), .35)
+
+
+def candler_hum(i):
+    """It hums with its mouth closed, two notes, never the third."""
+    seed(3660 + i)
+    m = Mix(4.4)
+    a, b = (('D3', 'F3'), ('D3', 'C3'))[i]
+    m.add(choir(a, 2.4, .4, 'uu', .5, 1.0, 2, .008, .08), 0, .5)
+    m.add(choir(b, 2.4, .4, 'uu', .5, 1.2, 2, .008, .08), 1.9, .45)
+    return finish(_wet(lp(mono(m.buf), 1100), 1.2, .25, 2200), .4)
+
+
+def candle_out():
+    seed(3670)
+    d = .9
+    puff = bp(noise(d), 250, 1600) * points(d, [(0, 0), (.04, 1), (.2, .15), (d, 0)])
+    hiss = hp(noise(d), 3000) * points(d, [(0, 0), (.12, .25), (.5, .08), (d, 0)])
+    return finish(_wet(puff / np.max(np.abs(puff)) + hiss, .5, .12, 6000), .45)
+
+
 # ---------------------------------------------------------------- night events, Citadels, ambushes
 
 def root_creep(i):
@@ -981,6 +1054,14 @@ EFFECTS = {
     'entity.folded.fold': ('hostile', 'folded', takes(folded_fold, 3), {}),
     'entity.folded.breath': ('hostile', 'folded_breath', takes(folded_breath, 2), {}),
     'entity.folded.vanish': ('hostile', 'folded', [folded_vanish], {}),
+    'entity.guide.chime': ('neutral', 'guide_chime', takes(guide_chime, 3), {'range': 28}),
+    'entity.guide.breath': ('neutral', 'guide', takes(guide_breath, 2), {'range': 20}),
+    'entity.guide.step': ('neutral', None, takes(guide_step, 3), {}),
+    'entity.guide.stamp': ('neutral', 'guide_stamp', takes(guide_stamp, 2), {'range': 24}),
+    'entity.guide.lamp': ('neutral', 'guide_lamp', [guide_lamp], {}),
+    'entity.candler.drip': ('neutral', 'candler', takes(candler_drip, 3), {}),
+    'entity.candler.hum': ('neutral', 'candler_hum', takes(candler_hum, 2), {}),
+    'entity.candler.out': ('neutral', 'candle_out', [candle_out], {}),
     'build.hearth': ('block', None, takes(hearth, 3), {'range': 12}),
     'build.forge_strike': ('block', 'forge', takes(forge_strike, 3), {}),
     'build.forge_done': ('block', 'forge', [forge_done], {}),

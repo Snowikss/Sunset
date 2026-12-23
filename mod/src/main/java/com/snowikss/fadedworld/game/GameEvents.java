@@ -43,6 +43,11 @@ public final class GameEvents {
     }
 
     @SubscribeEvent
+    public static void serverStopping(net.minecraftforge.event.server.ServerStoppingEvent e) {
+        LightFolk.stopping();
+    }
+
+    @SubscribeEvent
     public static void serverStopped(ServerStoppedEvent e) {
         CoreManager.onServerStopped();
         DarknessWorldgen.clear();
@@ -58,6 +63,7 @@ public final class GameEvents {
         Settlers.clear();
         Quiet.clear();
         Shades.clear();
+        LightFolk.clear();
         DarkLanternArts.clear();
         FightBar.clear();
     }

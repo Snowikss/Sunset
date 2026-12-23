@@ -574,6 +574,111 @@
       }
     ]
   },
+  "entity.guide.chime": {
+    "category": "neutral",
+    "subtitle": "subtitles.fadedworld.guide_chime",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/guide/chime1",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "fadedworld:entity/guide/chime2",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "fadedworld:entity/guide/chime3",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "entity.guide.breath": {
+    "category": "neutral",
+    "subtitle": "subtitles.fadedworld.guide",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/guide/breath1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "fadedworld:entity/guide/breath2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "entity.guide.step": {
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/guide/step1"
+      },
+      {
+        "name": "fadedworld:entity/guide/step2"
+      },
+      {
+        "name": "fadedworld:entity/guide/step3"
+      }
+    ]
+  },
+  "entity.guide.stamp": {
+    "category": "neutral",
+    "subtitle": "subtitles.fadedworld.guide_stamp",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/guide/stamp1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "fadedworld:entity/guide/stamp2",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "entity.guide.lamp": {
+    "category": "neutral",
+    "subtitle": "subtitles.fadedworld.guide_lamp",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/guide/lamp"
+      }
+    ]
+  },
+  "entity.candler.drip": {
+    "category": "neutral",
+    "subtitle": "subtitles.fadedworld.candler",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/candler/drip1"
+      },
+      {
+        "name": "fadedworld:entity/candler/drip2"
+      },
+      {
+        "name": "fadedworld:entity/candler/drip3"
+      }
+    ]
+  },
+  "entity.candler.hum": {
+    "category": "neutral",
+    "subtitle": "subtitles.fadedworld.candler_hum",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/candler/hum1"
+      },
+      {
+        "name": "fadedworld:entity/candler/hum2"
+      }
+    ]
+  },
+  "entity.candler.out": {
+    "category": "neutral",
+    "subtitle": "subtitles.fadedworld.candle_out",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/candler/out"
+      }
+    ]
+  },
   "build.hearth": {
     "category": "block",
     "sounds": [
