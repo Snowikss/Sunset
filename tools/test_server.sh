@@ -34,6 +34,7 @@ send "core admin keys 1" 2
 send "core admin rays 3" 2
 send "core admin raysreset" 2
 send "core admin citadel 0" 8
+send "core admin citadelguard 0" 3
 send "core admin machines" 3
 send "core admin fight 12" 3
 send "core admin night root" 6
@@ -61,6 +62,7 @@ grep -q "Built Key site" server.out || { echo "=== key site was not built"; FAIL
 grep -q "Machine test: [1-9][0-9]* items in 1 h, machines left: 0" server.out || { echo "=== machines did not work"; FAIL=1; }
 grep -q "Fight test: spawned 12, bar .*осталось 3 из 12.*, glowing true" server.out || { echo "=== fight bar did not work"; grep "Fight test" server.out; FAIL=1; }
 grep -q "Built Citadel" server.out || { echo "=== citadel was not built"; FAIL=1; }
+grep -q "Citadel garrison: [2-5] placed, [2-5] alive" server.out || { echo "=== citadel had no guards"; grep "Citadel garrison" server.out; FAIL=1; }
 grep -q "Night event started: root" server.out || { echo "=== root night did not start"; FAIL=1; }
 grep -q "Night event started: siege" server.out || { echo "=== siege night did not start"; FAIL=1; }
 grep -q "фаза: GATHERING" server.out || { echo "=== chapter did not reach the tasks phase"; FAIL=1; }

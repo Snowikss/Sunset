@@ -160,6 +160,8 @@ public final class CoreCommand {
                             BlockPos p = com.snowikss.fadedworld.game.Citadels.forceBuild(server.overworld(), WorldState.get(server), IntegerArgumentType.getInteger(c, "i"));
                             return ok(c, p == null ? "Citadel not built" : "Citadel at " + p.getX() + " " + p.getY() + " " + p.getZ());
                         })))
+                        .then(Commands.literal("citadelguard").then(Commands.argument("i", IntegerArgumentType.integer(0, 2)).executes(c ->
+                                ok(c, com.snowikss.fadedworld.game.Citadels.garrisonTest(c.getSource().getServer(), IntegerArgumentType.getInteger(c, "i"))))))
                         .then(Commands.literal("keysite").executes(c -> {
                             MinecraftServer server = c.getSource().getServer();
                             WorldState s = WorldState.get(server);
