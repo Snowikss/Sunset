@@ -448,6 +448,124 @@
       }
     ]
   },
+  "entity.glutton.breath": {
+    "category": "hostile",
+    "subtitle": "subtitles.fadedworld.glutton",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/glutton/breath1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "fadedworld:entity/glutton/breath2",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "fadedworld:entity/glutton/breath3",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "entity.glutton.step": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/glutton/step1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "fadedworld:entity/glutton/step2",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "fadedworld:entity/glutton/step3",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "entity.glutton.open": {
+    "category": "hostile",
+    "subtitle": "subtitles.fadedworld.glutton_open",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/glutton/open1"
+      },
+      {
+        "name": "fadedworld:entity/glutton/open2"
+      }
+    ]
+  },
+  "entity.glutton.slam": {
+    "category": "hostile",
+    "subtitle": "subtitles.fadedworld.glutton_slam",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/glutton/slam1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "fadedworld:entity/glutton/slam2",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "entity.glutton.hurt": {
+    "category": "hostile",
+    "subtitle": "subtitles.fadedworld.glutton_hurt",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/glutton/hurt1"
+      },
+      {
+        "name": "fadedworld:entity/glutton/hurt2"
+      }
+    ]
+  },
+  "entity.glutton.death": {
+    "category": "hostile",
+    "subtitle": "subtitles.fadedworld.glutton_death",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/glutton/death"
+      }
+    ]
+  },
+  "entity.folded.fold": {
+    "category": "hostile",
+    "subtitle": "subtitles.fadedworld.folded",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/folded/fold1"
+      },
+      {
+        "name": "fadedworld:entity/folded/fold2"
+      },
+      {
+        "name": "fadedworld:entity/folded/fold3"
+      }
+    ]
+  },
+  "entity.folded.breath": {
+    "category": "hostile",
+    "subtitle": "subtitles.fadedworld.folded_breath",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/folded/breath1"
+      },
+      {
+        "name": "fadedworld:entity/folded/breath2"
+      }
+    ]
+  },
+  "entity.folded.vanish": {
+    "category": "hostile",
+    "subtitle": "subtitles.fadedworld.folded",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/folded/vanish"
+      }
+    ]
+  },
   "build.hearth": {
     "category": "block",
     "sounds": [

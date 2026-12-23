@@ -163,6 +163,11 @@ public final class ModItems {
     public static final RegistryObject<Item> WEEPER_SPAWN_EGG = ITEMS.register("weeper_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.WEEPER, 0x2a2622, 0xb9b2a4, new Item.Properties()));
 
+    public static final RegistryObject<Item> GLUTTON_SPAWN_EGG = ITEMS.register("glutton_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.GLUTTON, 0x5a4e5c, 0x9c1c28, new Item.Properties()));
+    public static final RegistryObject<Item> FOLDED_SPAWN_EGG = ITEMS.register("folded_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.FOLDED, 0x16131a, 0xc6beb2, new Item.Properties()));
+
     public static final RegistryObject<CreativeModeTab> TAB = TABS.register("main", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.fadedworld"))
             .icon(() -> new ItemStack(SMOLDERING_EMBER.get()))
@@ -222,6 +227,8 @@ public final class ModItems {
                 out.accept(WISP_SNUFFER.get());
                 out.accept(WHISPERER_SPAWN_EGG.get());
                 out.accept(WEEPER_SPAWN_EGG.get());
+                out.accept(GLUTTON_SPAWN_EGG.get());
+                out.accept(FOLDED_SPAWN_EGG.get());
             })
             .build());
 

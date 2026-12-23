@@ -94,6 +94,8 @@ public final class ClientEvents {
             for (MachineModel.Kind k : MachineModel.Kind.values()) e.registerLayerDefinition(k.layer, k.mesh);
             e.registerLayerDefinition(EchoModel.LAYER, EchoModel::createBodyLayer);
             e.registerLayerDefinition(WeeperModel.LAYER, WeeperModel::createBodyLayer);
+            e.registerLayerDefinition(com.snowikss.fadedworld.client.model.GluttonModel.LAYER, com.snowikss.fadedworld.client.model.GluttonModel::createBodyLayer);
+            e.registerLayerDefinition(com.snowikss.fadedworld.client.model.FoldedModel.LAYER, com.snowikss.fadedworld.client.model.FoldedModel::createBodyLayer);
         }
 
         @SubscribeEvent
@@ -105,6 +107,8 @@ public final class ClientEvents {
             e.registerEntityRenderer(ModEntities.STILLKIN.get(), com.snowikss.fadedworld.client.model.StillkinRenderer::new);
             e.registerEntityRenderer(ModEntities.WHISPERER.get(), DarkMobRenderers.Whisperer::new);
             e.registerEntityRenderer(ModEntities.WEEPER.get(), DarkMobRenderers.Weeper::new);
+            e.registerEntityRenderer(ModEntities.GLUTTON.get(), DarkMobRenderers.Glutton::new);
+            e.registerEntityRenderer(ModEntities.FOLDED.get(), DarkMobRenderers.Folded::new);
             e.registerEntityRenderer(ModEntities.EMBER_WISP.get(), DarkMobRenderers.Wisp::new);
             e.registerEntityRenderer(ModEntities.SHADOW_ECHO.get(), DarkMobRenderers.Echo::new);
         }

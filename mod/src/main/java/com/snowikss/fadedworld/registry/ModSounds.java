@@ -47,6 +47,15 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> WEEPER_HURT = reg("entity.weeper.hurt");
     public static final RegistryObject<SoundEvent> WEEPER_DEATH = reg("entity.weeper.death");
     public static final RegistryObject<SoundEvent> WEEPER_FREEZE = reg("entity.weeper.freeze");
+    public static final RegistryObject<SoundEvent> GLUTTON_BREATH = reg("entity.glutton.breath");
+    public static final RegistryObject<SoundEvent> GLUTTON_STEP = reg("entity.glutton.step");
+    public static final RegistryObject<SoundEvent> GLUTTON_OPEN = reg("entity.glutton.open");
+    public static final RegistryObject<SoundEvent> GLUTTON_SLAM = reg("entity.glutton.slam");
+    public static final RegistryObject<SoundEvent> GLUTTON_HURT = reg("entity.glutton.hurt");
+    public static final RegistryObject<SoundEvent> GLUTTON_DEATH = reg("entity.glutton.death");
+    public static final RegistryObject<SoundEvent> FOLDED_FOLD = reg("entity.folded.fold");
+    public static final RegistryObject<SoundEvent> FOLDED_BREATH = reg("entity.folded.breath");
+    public static final RegistryObject<SoundEvent> FOLDED_VANISH = reg("entity.folded.vanish");
     public static final RegistryObject<SoundEvent> BUILD_HEARTH = reg("build.hearth");
     public static final RegistryObject<SoundEvent> BUILD_FORGE_STRIKE = reg("build.forge_strike");
     public static final RegistryObject<SoundEvent> BUILD_FORGE_DONE = reg("build.forge_done");

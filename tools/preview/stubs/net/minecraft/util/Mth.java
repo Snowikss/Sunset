@@ -6,4 +6,5 @@ public class Mth {
     public static float cos(float a) { return (float) Math.cos(a); }
     public static int floor(float a) { return (int) Math.floor(a); }
     public static float lerp(float k, float a, float b) { return a + k * (b - a); }
+    public static float clamp(float v, float a, float b) { return Math.max(a, Math.min(b, v)); }
 }

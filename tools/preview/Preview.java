@@ -370,6 +370,32 @@ public class Preview {
         entity(weeper.root(), "weeper", 128, 64, x, 0, z, yaw, guardian ? 1.25 : 1, false);
     }
 
+    static GluttonModel glutton = new GluttonModel(GluttonModel.createBodyLayer().bakeRoot());
+    static FoldedModel folded = new FoldedModel(FoldedModel.createBodyLayer().bakeRoot());
+
+    static void glutton(double x, double z, double yaw, float age, float walk, float open, float reach) throws Exception {
+        GluttonEntity e = new GluttonEntity(); e.open = open; e.reach = reach;
+        glutton.prepareMobModel(e, 0, 0, 0);
+        glutton.setupAnim(e, age * .5F, walk, age, 0, 0);
+        entity(glutton.root(), "glutton", 256, 128, x, 0, z, yaw, 1, false);
+    }
+
+    static void folded(double x, double z, double yaw, float age, float walk, float heap, float stand) throws Exception {
+        FoldedEntity e = new FoldedEntity(); e.heap = heap; e.stand = stand;
+        folded.prepareMobModel(e, 0, 0, 0);
+        folded.setupAnim(e, age * .5F, walk, age, 0, 0);
+        entity(folded.root(), "folded", 128, 48, x, 0, z, yaw, 1, false);
+    }
+
+    /** a and b: how far the belly is open and the arms raised, or how much of a heap it is and how far it stands. */
+    static BufferedImage shadeShot(boolean fat, double yaw, float age, float walk, float a, float b, int w, int h, double dist) throws Exception {
+        begin(w, h, new double[]{0, 1.7, dist}, new double[]{0, fat ? 1.5 : 1.75, 0}, 45, 0x0D0C13);
+        ambient = bright; lamp = new double[]{1.8, 2.4, 2.8, .6};
+        ground("gloom_grass_top", 0, 0, 3);
+        if (fat) glutton(0, 0, yaw, age, walk, a, b); else folded(0, 0, yaw, age, walk, a, b);
+        return end();
+    }
+
     static void echo(double x, double z, double yaw, float age, float walk) throws Exception {
         echo.setupAnim(new ShadowEcho(), age * .5F, walk, age, 0, 0);
         entity(echo.all, "shadow_echo", 128, 32, x, 0, z, yaw, .94, true);
@@ -617,6 +643,16 @@ public class Preview {
                 case "whisperer" -> row(mobShot("whisperer", 0, 100, 0, 0, 520, 900, 4.6), mobShot("whisperer", 40, 150, .6F, 0, 520, 900, 4.6), mobShot("whisperer", 165, 60, 0, 0, 520, 900, 4.6));
                 case "weeper" -> row(mobShot("weeper", 0, 100, 0, 0, 520, 900, 4.8), mobShot("weeper", 40, 157, .55F, 0, 520, 900, 4.8), mobShot("weeper", 40, 157, 1, 0, 520, 900, 4.8), mobShot("weeper", 25, 90, 0, 1, 520, 900, 4.8), mobShot("weeper", 160, 60, 0, 0, 520, 900, 4.8));
                 case "mobs" -> { bright = 1.15F; yield row(mobShot("weeper", 8, 100, 0, 0, 480, 860, 5.0), mobShot("weeper", 40, 157, .7F, 0, 560, 860, 5.0), mobShot("whisperer", 0, 100, 0, 0, 480, 860, 5.0), mobShot("whisperer", 40, 150, .5F, 0, 480, 860, 5.0)); }
+                case "glutton" -> { bright = 1.1F; yield row(shadeShot(true, 0, 100, 0, 0, 0, 560, 760, 5), shadeShot(true, 35, 157, .5F, 0, 0, 560, 760, 5), shadeShot(true, 20, 157, 0, 1, 1, 560, 760, 5), shadeShot(true, 150, 157, 0, 0, 0, 560, 760, 5)); }
+                case "newcomers" -> {
+                    begin(1200, 760, new double[]{.2, 1.35, 5.2}, new double[]{.25, 1.25, 0}, 44, 0x07060B);
+                    ambient = .62F; lamp = new double[]{1.5, 1.0, 2.9, .62};
+                    ground("gloom_grass_top", 0, 0, 5);
+                    glutton(-1.05, -.3, 14, 157, 0, 0, 0);
+                    folded(1.75, .5, -28, 100, 0, 1, 0);
+                    yield end();
+                }
+                case "folded" -> { bright = 1.2F; yield row(shadeShot(false, 30, 100, 0, 1, 0, 560, 760, 5), shadeShot(false, 40, 157, .8F, 0, 0, 560, 760, 5), shadeShot(false, 0, 100, 0, 0, 1, 560, 760, 5.6), shadeShot(false, 70, 130, 0, 0, 1, 560, 760, 5.6)); }
                 case "guardian" -> row(mobShot("guardian", 0, 100, 0, 0, 520, 900, 5.6), mobShot("guardian", 40, 157, .7F, 0, 520, 900, 5.6));
                 case "echo" -> row(mobShot("echo", 0, 100, 0, 0, 520, 900, 3.8), mobShot("echo", 40, 157, .7F, 0, 520, 900, 3.8), mobShot("echo", 165, 60, .3F, 0, 520, 900, 3.8));
                 case "machines" -> {

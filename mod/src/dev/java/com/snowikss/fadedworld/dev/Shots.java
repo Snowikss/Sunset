@@ -208,6 +208,10 @@ public final class Shots {
         }
         SHOTS.add(new Shot("walk", 345, Shots::walk));
         SHOTS.add(new Shot("weeper", 40, (l, p, c) -> mob(l, p, c, ModEntities.WEEPER.get())));
+        SHOTS.add(new Shot("glutton", 40, (l, p, c) -> mob(l, p, c, ModEntities.GLUTTON.get())));
+        SHOTS.add(new Shot("glutton_slam", 330, Shots::slam));
+        SHOTS.add(new Shot("folded_behind", 330, Shots::stalk));
+        SHOTS.add(new Shot("folded_gone", 70, Shots::stalked));
         SHOTS.add(new Shot("whisperer", 40, (l, p, c) -> mob(l, p, c, ModEntities.WHISPERER.get())));
         SHOTS.add(new Shot("echo", 40, (l, p, c) -> mob(l, p, c, ModEntities.SHADOW_ECHO.get())));
         SHOTS.add(new Shot("wisp", 40, (l, p, c) -> mob(l, p, c, ModEntities.EMBER_WISP.get())));
@@ -880,6 +884,94 @@ public final class Shots {
         e.setNoGravity(true);
         e.setNeverPickUp();
         l.addFreshEntity(e);
+    }
+
+    /** A long floor high up, the player on it in survival, one shadow some blocks to the south of them. */
+    private static void meet(ServerLevel l, ServerPlayer p, BlockPos c, EntityType<? extends Mob> type, int far, float yaw, java.util.function.Consumer<Mob> then) {
+        l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(20)).forEach(Mob::discard);
+        BlockPos g = c.above(100);
+        for (BlockPos q : BlockPos.betweenClosed(g.offset(-6, -1, -6), g.offset(6, -1, 32))) l.setBlock(q, ModBlocks.GLOOM_GRASS.get().defaultBlockState(), 2);
+        l.setBlock(g.offset(-4, 0, 3), ModBlocks.LIGHT_BLOCK.get().defaultBlockState(), 3);
+        l.getGameRules().getRule(GameRules.RULE_FALL_DAMAGE).set(false, l.getServer());
+        p.connection.teleport(g.getX() + 0.5, g.getY(), g.getZ() + 0.5, yaw, 0);
+        com.snowikss.fadedworld.game.Scheduler.later(15, () -> {
+            p.setGameMode(GameType.SURVIVAL);
+            p.getInventory().clearContent();
+            p.setHealth(p.getMaxHealth());
+            p.connection.teleport(g.getX() + 0.5, g.getY(), g.getZ() + 0.5, yaw, 0);
+            Mob m = type.create(l);
+            m.setPersistenceRequired();
+            m.moveTo(g.getX() + 0.5, g.getY(), g.getZ() + 0.5 + far, 180, 0);
+            l.addFreshEntity(m);
+            m.setTarget(p);
+            then.accept(m);
+        });
+    }
+
+    /** The Glutton walks up and comes down on the player: the blow must land once and be survivable, then its belly stays open for the picture. */
+    private static void slam(ServerLevel l, ServerPlayer p, BlockPos c) {
+        meet(l, p, c, ModEntities.GLUTTON.get(), 9, 0, m -> slamWait(p, (com.snowikss.fadedworld.entity.GluttonEntity) m, 0, 0));
+    }
+
+    private static void slamWait(ServerPlayer p, com.snowikss.fadedworld.entity.GluttonEntity m, int t, int opened) {
+        com.snowikss.fadedworld.game.Scheduler.later(1, () -> {
+            int at = opened == 0 && m.isOpen() ? t : opened;
+            boolean hurt = p.getHealth() < p.getMaxHealth();
+            if (!hurt && t < 290 && !m.isRemoved()) {
+                slamWait(p, m, t + 1, at);
+                return;
+            }
+            FadedWorld.LOGGER.info("Glutton test: hurt {}, warned {} ticks before, health left {}, open {}", hurt, at == 0 ? 0 : t - at, p.getHealth(), m.isOpen());
+            com.snowikss.fadedworld.game.Scheduler.later(12, () -> {
+                m.setNoAi(true);
+                p.setGameMode(GameType.SPECTATOR);
+                p.connection.teleport(m.getX() + 1.2, m.getY() + 0.3, m.getZ() - 4.2, 14, 4);
+            });
+        });
+    }
+
+    private static com.snowikss.fadedworld.entity.FoldedEntity stalker;
+
+    /** The Folded one: looked at, it must not move; behind the back it must come and stand up. Then the player turns round. */
+    private static void stalk(ServerLevel l, ServerPlayer p, BlockPos c) {
+        meet(l, p, c, ModEntities.FOLDED.get(), 12, 0, m -> {
+            stalker = (com.snowikss.fadedworld.entity.FoldedEntity) m;
+            com.snowikss.fadedworld.game.Scheduler.later(10, () -> {
+                var before = m.position();
+                com.snowikss.fadedworld.game.Scheduler.later(40, () -> {
+                    double moved = m.position().subtract(before).horizontalDistance();
+                    p.connection.teleport(p.getX(), p.getY(), p.getZ(), 180, 0);
+                    stalkWait(p, moved, 0);
+                });
+            });
+        });
+    }
+
+    private static void stalkWait(ServerPlayer p, double moved, int t) {
+        com.snowikss.fadedworld.game.Scheduler.later(1, () -> {
+            if (!stalker.isStanding() && !stalker.isRemoved() && t < 230) {
+                stalkWait(p, moved, t + 1);
+                return;
+            }
+            FadedWorld.LOGGER.info("Folded test: moved while watched {}, stood up {}, ticks {}, {} blocks away", String.format(java.util.Locale.ROOT, "%.2f", moved), stalker.isStanding(), t,
+                    String.format(java.util.Locale.ROOT, "%.1f", stalker.distanceTo(p)));
+            com.snowikss.fadedworld.game.Scheduler.later(20, () -> {
+                stalker.setNoAi(true);
+                p.connection.teleport(p.getX(), p.getY(), p.getZ() - 1.2, 0, -14);
+            });
+        });
+    }
+
+    /** Seen, it goes away by itself and leaves no wound. */
+    private static void stalked(ServerLevel l, ServerPlayer p, BlockPos c) {
+        stalker.setNoAi(false);
+        com.snowikss.fadedworld.game.Scheduler.later(45, () -> {
+            FadedWorld.LOGGER.info("Folded test: gone {}, player unhurt {}", stalker.isRemoved(), p.getHealth() >= p.getMaxHealth());
+            stalker.discard();
+            p.setGameMode(GameType.SPECTATOR);
+            p.removeAllEffects();
+            p.connection.teleport(c.getX() + 0.5, c.getY() + 0.5, c.getZ() + 9.0, 180, 4);
+        });
     }
 
     /** Not a picture but a measurement: the Weeper crosses a long floor towards the player and must neither stop nor leap. */

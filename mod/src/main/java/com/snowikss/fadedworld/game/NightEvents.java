@@ -486,6 +486,7 @@ public final class NightEvents {
                 int n = (solo ? 2 : 3) + wave / 2;
                 for (int i = 0; i < n; i++) {
                     EntityType<? extends DarkMonster> type = RANDOM.nextInt(3) == 0 ? ModEntities.WHISPERER.get() : ModEntities.WEEPER.get();
+                    if (i == 0 && wave == waves && state.stage >= 1) type = ModEntities.GLUTTON.get();      // the last wave brings something heavy
                     DarkMonster m = spawnAt(level, state, type, a + (RANDOM.nextDouble() - 0.5) * 0.6, state.radius + 3);
                     if (m != null) MOBS.add(m);
                     FightBar.add("siege", "Осада Ядра", m, state.corePos);
