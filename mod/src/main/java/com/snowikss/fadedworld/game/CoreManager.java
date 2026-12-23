@@ -36,6 +36,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -287,6 +288,33 @@ public final class CoreManager {
             }
             default -> { }
         }
+    }
+
+    /**
+     * Once per player, when the Core has spoken (or on the first entry after that): it shares what it kept,
+     * a little food of this world, wood and saplings, so the first steps in the small circle are not a struggle.
+     */
+    public static void starterGift(ServerPlayer p, WorldState state) {
+        if (p.hasDisconnected() || state.corePos == null) return;
+        PlayerRecord r = state.player(p.getUUID());
+        if (r.gotStarter) return;
+        r.gotStarter = true;
+        state.setDirty();
+        ItemStack[] gift = {
+                new ItemStack(ModItems.ASH_LOAF.get(), 6),
+                new ItemStack(ModItems.SMOKED_MEAT.get(), 4),
+                new ItemStack(Items.OAK_LOG, 16),
+                new ItemStack(Items.OAK_SAPLING, 3),
+                new ItemStack(Items.TORCH, 8)
+        };
+        for (ItemStack s : gift) {
+            if (!p.getInventory().add(s)) p.drop(s, false);
+        }
+        ServerLevel level = p.serverLevel();
+        level.playSound(null, p.blockPosition(), ModSounds.CORE_HUM.get(), SoundSource.PLAYERS, 0.8F, 1.3F);
+        level.sendParticles(ParticleTypes.SMALL_FLAME, p.getX(), p.getY() + 1, p.getZ(), 16, 0.3, 0.5, 0.3, 0.01);
+        p.sendSystemMessage(Component.literal("Ядро делится тем, что сберегло: немного хлеба, мяса и дерева. Остальное придётся добыть самим.")
+                .withStyle(ChatFormatting.GOLD));
     }
 
     /** The circle opens: the Wall steps back to the first radius (once per world). */
@@ -579,6 +607,7 @@ public final class CoreManager {
         state.phaseTicks = 0;
         state.setDirty();
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            Scheduler.later(60, () -> starterGift(p, state));
             sendQuestions(p);
         }
     }
@@ -1467,6 +1496,13 @@ public final class CoreManager {
             return;
         }
         int delay = 100;
+        if (state.phase.ordinal() > Phase.SCENE.ordinal() && !r.gotStarter) {
+            UUID gid = p.getUUID();
+            Scheduler.later(200, () -> {
+                ServerPlayer pp = p.server.getPlayerList().getPlayer(gid);
+                if (pp != null) starterGift(pp, state);
+            });
+        }
         if (state.phase.ordinal() > Phase.SCENE.ordinal() && !r.heardIntro) {
             r.heardIntro = true;
             List<Lines.Line> recap = Lines.INSTANCE.sequence("scene.recap");

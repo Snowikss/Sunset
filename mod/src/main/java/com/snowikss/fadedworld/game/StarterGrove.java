@@ -76,10 +76,11 @@ public final class StarterGrove {
         java.util.Collections.shuffle(spots, new java.util.Random(level.getSeed() ^ c.asLong()));
         int trees = 0, ponds = 0, animals = 0;
         List<BlockPos> used = new ArrayList<>();
-        if (logs < 12) {
+        // a circle with one lonely tree is as bad as none: top it up to about five
+        if (logs < 40) {
             var feature = level.registryAccess().registryOrThrow(Registries.CONFIGURED_FEATURE).getHolder(TreeFeatures.OAK);
             for (BlockPos g : spots) {
-                if (trees >= 3 || feature.isEmpty()) break;
+                if (trees >= Math.max(1, Math.min(4, (40 - logs) / 8)) || feature.isEmpty()) break;
                 if (far(used, g, 5) && feature.get().value().place(level, level.getChunkSource().getGenerator(), rnd, g.above())) {
                     used.add(g);
                     trees++;
@@ -103,10 +104,11 @@ public final class StarterGrove {
             }
         }
         AABB box = new AABB(c).inflate(r, 24, r);
-        if (level.getEntitiesOfClass(Animal.class, box).isEmpty()) {
+        int have = level.getEntitiesOfClass(Animal.class, box).size();
+        if (have < 4) {
             EntityType<?>[] kinds = {EntityType.COW, EntityType.COW, EntityType.CHICKEN, EntityType.CHICKEN};
             for (BlockPos g : spots) {
-                if (animals >= kinds.length) break;
+                if (animals >= kinds.length - have) break;
                 if (!far(used, g, 2)) continue;
                 if (kinds[animals].spawn(level, g.above(), MobSpawnType.EVENT) != null) animals++;
                 used.add(g);
