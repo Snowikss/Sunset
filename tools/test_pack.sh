@@ -109,7 +109,7 @@ if join; then
   send "core admin finish" 3
   shot shaders_finish
   send "gamemode spectator Keeper"
-  send "execute in minecraft:overworld run tp Keeper $((X + 1)) $((Y + 12)) $((Z + 62)) 150 6"
+  stand 1 46 14 1
   send "core admin night end"
   send "time set 6000" 25
   shot shaders_outside
@@ -138,7 +138,7 @@ if join; then
     send "execute in minecraft:overworld run tp Keeper $((X + 1)) $((Y + 26)) $((Z + 6)) -90 -38"
     send "time set 2600" 10
     shot plain_sun
-    send "execute in minecraft:overworld run tp Keeper $((X + 1)) $((Y + 12)) $((Z + 62)) 150 6"
+    stand 1 46 14 1
     send "time set 6000" 20
     shot plain_outside
     send "time set 18000" 10

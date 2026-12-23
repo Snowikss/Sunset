@@ -87,6 +87,24 @@ public final class SkyFx {
                 .color(Mth.lerp(low, 0.115F, SMOKE[0]) * dark, Mth.lerp(low, 0.095F, SMOKE[1]) * dark, Mth.lerp(low, 0.120F, SMOKE[2]) * dark, 0.93F * power).endVertex();
     }
 
+    private static java.util.List<int[]> husk;
+
+    /** The pixels of the sun's own texture that are not black: x, z, red, green, blue. */
+    private static java.util.List<int[]> readHusk(Minecraft mc) {
+        java.util.List<int[]> out = new java.util.ArrayList<>();
+        try (var in = mc.getResourceManager().open(SUN); var image = com.mojang.blaze3d.platform.NativeImage.read(in)) {
+            for (int x = 0; x < Math.min(64, image.getWidth()); x++) {
+                for (int z = 0; z < Math.min(64, image.getHeight()); z++) {
+                    int c = image.getPixelRGBA(x, z), red = c & 255, green = c >> 8 & 255, blue = c >> 16 & 255;
+                    if (red > 6) out.add(new int[]{x, z, red, green, blue});
+                }
+            }
+        } catch (java.io.IOException e) {
+            com.snowikss.fadedworld.FadedWorld.LOGGER.warn("No picture of the sun", e);
+        }
+        return out;
+    }
+
     /** Smoke at the horizon; the fog of the distance takes the same colour. */
     public static final float[] SMOKE = {0.33F, 0.235F, 0.19F};
 
@@ -126,13 +144,17 @@ public final class SkyFx {
             }
         }
         BufferUploader.drawWithShader(b.end());
-        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
-        RenderSystem.setShaderTexture(0, SUN);
-        b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-        b.vertex(m, -wide, y, -wide).uv(0, 0).color(1F, 1F, 1F, power).endVertex();
-        b.vertex(m, wide, y, -wide).uv(1, 0).color(1F, 1F, 1F, power).endVertex();
-        b.vertex(m, wide, y, wide).uv(1, 1).color(1F, 1F, 1F, power).endVertex();
-        b.vertex(m, -wide, y, wide).uv(0, 1).color(1F, 1F, 1F, power).endVertex();
+        // Drawn pixel by pixel as plain colour: shader packs light and fog everything that has a texture.
+        if (husk == null) husk = readHusk(mc);
+        float px = wide * 2 / 64;
+        b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        for (int[] q : husk) {
+            float x = -wide + q[0] * px, z = -wide + q[1] * px;
+            b.vertex(m, x, y, z).color(q[2], q[3], q[4], (int) (255 * power)).endVertex();
+            b.vertex(m, x + px, y, z).color(q[2], q[3], q[4], (int) (255 * power)).endVertex();
+            b.vertex(m, x + px, y, z + px).color(q[2], q[3], q[4], (int) (255 * power)).endVertex();
+            b.vertex(m, x, y, z + px).color(q[2], q[3], q[4], (int) (255 * power)).endVertex();
+        }
         BufferUploader.drawWithShader(b.end());
         end();
         ps.popPose();

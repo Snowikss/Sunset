@@ -49,8 +49,11 @@ public final class WorldRenderer {
             buf.endBatch(RenderType.debugQuads());
             VertexConsumer gloom = buf.getBuffer(GlowTypes.GLOOM);
             drawWall(ps.last().pose(), gloom, cp, time, reach, false);
-            drawTongues(ps.last().pose(), gloom, cp, time, reach);
+            drawTongues(ps.last().pose(), gloom, cp, time, reach, false);
             buf.endBatch(GlowTypes.GLOOM);
+            // The lower half of the tongues hides the clouds, which the game draws later. Too faint to see, it only marks the depth.
+            drawTongues(ps.last().pose(), buf.getBuffer(RenderType.debugQuads()), cp, time, reach, true);
+            buf.endBatch(RenderType.debugQuads());
         }
         com.snowikss.fadedworld.client.fx.PartnerThread.draw(ps, buf, mc, cp, e.getPartialTick());
         ps.popPose();
@@ -96,13 +99,13 @@ public final class WorldRenderer {
     }
 
     /** Above the curtain the gloom thins out into tongues of dark flame: the sky over the light stays open. */
-    private static void drawTongues(Matrix4f m, VertexConsumer vc, Vec3 cp, float time, float reach) {
+    private static void drawTongues(Matrix4f m, VertexConsumer vc, Vec3 cp, float time, float reach, boolean depth) {
         double cx = ClientState.core.getX() + 0.5, cz = ClientState.core.getZ() + 0.5;
         double r = ClientState.shownRadius;
         int segs = Mth.clamp((int) (r * 2.2), 48, 720);
         float dark = com.snowikss.fadedworld.client.fx.Shaders.dark();
         double edge = edgeOf(cp);
-        for (int layer = 0; layer <= LAYERS.length; layer++) {
+        for (int layer = depth ? LAYERS.length : 0; layer <= LAYERS.length; layer++) {
             boolean last = layer == LAYERS.length;
             double rr = r + layer * 1.4;
             float limit = last ? reach : Math.min(reach, 80);
@@ -112,16 +115,17 @@ public final class WorldRenderer {
                 double x1 = cx + Math.cos(a1) * rr, z1 = cz + Math.sin(a1) * rr;
                 float d0 = (float) Math.hypot(x0 - cp.x, z0 - cp.z), d1 = (float) Math.hypot(x1 - cp.x, z1 - cp.z);
                 if (Math.min(d0, d1) > limit) continue;
-                float al0 = last ? 1 : LAYERS[layer] * strength(i, segs, layer, time) * near(d0, limit);
-                float al1 = last ? 1 : LAYERS[layer] * strength(i + 1, segs, layer, time) * near(d1, limit);
+                float al0 = depth ? 0.008F : last ? 1 : LAYERS[layer] * strength(i, segs, layer, time) * near(d0, limit);
+                float al1 = depth ? 0.008F : last ? 1 : LAYERS[layer] * strength(i + 1, segs, layer, time) * near(d1, limit);
                 float b0 = blue(i, segs, time) * dark, b1 = blue(i + 1, segs, time) * dark;
                 float f0 = last ? haze(d0, edge) : 0, f1 = last ? haze(d1, edge) : 0;
                 float h0 = (float) cp.y + Math.max(9, d0 * 0.5F), h1 = (float) cp.y + Math.max(9, d1 * 0.5F);
-                float t0 = h0 + tongue(i, segs, layer, time), t1 = h1 + tongue(i + 1, segs, layer, time);
+                float part = depth ? 0.5F : 1, end0 = depth ? al0 : 0, end1 = depth ? al1 : 0;
+                float t0 = h0 + tongue(i, segs, layer, time) * part, t1 = h1 + tongue(i + 1, segs, layer, time) * part;
                 corner(m, vc, x0, h0, z0, b0, dark, f0, al0);
                 corner(m, vc, x1, h1, z1, b1, dark, f1, al1);
-                corner(m, vc, x1, t1, z1, b1, dark, f1, 0F);
-                corner(m, vc, x0, t0, z0, b0, dark, f0, 0F);
+                corner(m, vc, x1, t1, z1, b1, dark, f1, end1);
+                corner(m, vc, x0, t0, z0, b0, dark, f0, end0);
             }
         }
     }
