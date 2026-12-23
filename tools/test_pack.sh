@@ -133,13 +133,13 @@ if join; then
   # the memory of the Core: each island is photographed, then a player goes in by the door, falls, comes back
   where() { send "execute as Keeper at @s if dimension $1 run say KEEPER IN $2" 2; grep -q "KEEPER IN $2" server/server.out || { echo "=== the player is not where they should be: $2"; FAIL=1; }; }
   send "core admin memory open" 4
-  DOOR=$(grep -oE "Memory opened at .*" server/server.out | tail -1 | grep -oE -- "-?[0-9]+" | tr '\n' ' '); echo "door $DOOR"
+  DOOR=$(grep -oE "Memory opened at .*" server/server.out | tail -1 | grep -oE -- "-?[0-9]+" | xargs); echo "door $DOOR"
   send "execute in minecraft:overworld run tp Keeper $DOOR" 3
   send "gamemode survival Keeper" 3
   shot door
   xdotool keydown Shift_L; sleep 3; shot door_crouch; sleep 2; xdotool keyup Shift_L; sleep 5
   where fadedworld:memory "MEMORY BY THE DOOR"
-  send "execute as Keeper at @s run tp @s ~ 95 ~" 5
+  send "execute as Keeper at @s if dimension fadedworld:memory run tp @s ~ 95 ~" 5
   send "execute as Keeper at @s if entity @s[y=118,dy=6] run say KEEPER ON THE ISLAND" 2
   grep -q "KEEPER ON THE ISLAND" server/server.out || { echo "=== a fall was not caught"; FAIL=1; }
   xdotool key F1
@@ -170,8 +170,12 @@ if join; then
   send "core admin points 100000"
   send "core admin ignite" 3
   send "item replace entity Keeper weapon.mainhand with fadedworld:smoldering_ember 16"
-  send "execute in minecraft:overworld run tp Keeper $X $Y $((Z + 2)) facing $X.5 $Y.5 $Z.5" 3
+  send "execute in minecraft:overworld run tp Keeper $X $Y $((Z + 2)) 180 30" 3
+  send "gamemode survival Keeper"
   xdotool click 3; sleep 1; shot stoke
+  send "clear Keeper fadedworld:smoldering_ember 0" 2
+  grep -q "Found 15 matching item" server/server.out || { echo "=== the Core did not take the fuel"; FAIL=1; }
+  send "gamemode creative Keeper"
   send "core admin finish" 12
   send "clear Keeper"
   send "gamerule doMobSpawning true"
