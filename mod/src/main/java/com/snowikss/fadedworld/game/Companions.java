@@ -252,7 +252,7 @@ public final class Companions {
         if (key.equals(SENT.put(p.getUUID(), key))) return;
         Integer before = SPARKS.put(p.getUUID(), sparks);
         if (sparks > (before == null ? 0 : before)) WispTree.announceSparks(p, sparks);
-        WispTree.sync(p, r, false);
+        WispTree.sync(p, r, 0);
     }
 
     private static void learn(ServerPlayer p, PlayerRecord r, EmberWisp w, String id, String trait, double practice) {
