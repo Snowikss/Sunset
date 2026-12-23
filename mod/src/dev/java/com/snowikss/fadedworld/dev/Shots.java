@@ -931,8 +931,9 @@ public final class Shots {
             BlockPos bed = c.offset(4 + i % 3, 0, 6 + i / 3 * 2);
             var s = l.getBlockState(bed);
             if (s.getBlock() instanceof net.minecraft.world.level.block.CropBlock crop) {
-                if (crop.getAge(s) == 0) young++;
-                if (i == 5 && crop.getAge(s) == 3) left++;
+                // a bed may have grown a step while we waited
+                if (crop.getAge(s) <= 1) young++;
+                if (i == 5 && crop.getAge(s) >= 3) left++;
             }
             l.setBlock(bed, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
             l.setBlock(bed.below(), ModBlocks.GLOOM_GRASS.get().defaultBlockState(), 2);
