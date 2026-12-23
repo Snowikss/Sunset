@@ -34,7 +34,7 @@ public final class Ambience {
     }
 
     private static int eventFor(ServerPlayer p) {
-        if (Citadels.siegeNear(p)) return AmbiencePacket.CITADEL;
+        if (Citadels.siegeNear(p) || Holds.holding(p)) return AmbiencePacket.CITADEL;
         return switch (NightEvents.active) {
             case ROOT -> AmbiencePacket.ROOT;
             case SIEGE -> AmbiencePacket.SIEGE;
