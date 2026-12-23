@@ -29,12 +29,8 @@ import java.util.Set;
  */
 public class WispTreeScreen extends Screen {
     private static final ResourceLocation SKY = new ResourceLocation(FadedWorld.MODID, "textures/gui/wisp_sky.png");
-    private static final int HALF = 12;
-    private static final Map<String, Integer> ICONS = Map.ofEntries(
-            Map.entry("ore", RaysScreen.PICK), Map.entry("pull", RaysScreen.MAGNET), Map.entry("zeal", RaysScreen.HASTE), Map.entry("vein", RaysScreen.CRYSTAL),
-            Map.entry("fetch", RaysScreen.HAND), Map.entry("balls", RaysScreen.FLAME),
-            Map.entry("dash", RaysScreen.COMET), Map.entry("mark", RaysScreen.LOOK), Map.entry("sheaf", RaysScreen.BURST), Map.entry("shield", RaysScreen.SHIELD),
-            Map.entry("ward", RaysScreen.AMULET), Map.entry("home", RaysScreen.HOME), Map.entry("wick", RaysScreen.LANTERN), Map.entry("warmth", RaysScreen.HEART));
+    /** Half the size of a picture; set by the room there is. */
+    private int half = 13;
 
     private UiTheme.FadedButton undress;
     private int ox, oy, age;
@@ -83,7 +79,8 @@ public class WispTreeScreen extends Screen {
         ox = treeW() / 2;
         oy = height - 48;
         // The outer skills stand at about ±47 degrees from the vertical.
-        reach = Math.min(Math.min(oy - 44, 230), (treeW() / 2F - HALF - 8) / 0.74F);
+        reach = Math.min(Math.min(oy - 44, 230), (treeW() / 2F - 22) / 0.74F);
+        half = Mth.clamp((int) (reach * 0.11F) - 3, 13, 21);
         addRenderableWidget(new UiTheme.FadedButton(8, 20, 62, 14, Component.literal("Лучи (K)"),
                 b -> Net.CHANNEL.sendToServer(new com.snowikss.fadedworld.network.RaysActionPacket("open", ""))));
         undress = addRenderableWidget(new UiTheme.FadedButton(ox + 48, height - 26, 40, 14, Component.literal("Снять"),
@@ -124,7 +121,7 @@ public class WispTreeScreen extends Screen {
     }
 
     private WispTree.Skill skillAt(double mx, double my) {
-        for (WispTree.Skill s : WispTree.SKILLS) if (Math.hypot(mx - nodeX(s), my - nodeY(s)) <= HALF + 1) return s;
+        for (WispTree.Skill s : WispTree.SKILLS) if (Math.hypot(mx - nodeX(s), my - nodeY(s)) <= half + 1) return s;
         return null;
     }
 
@@ -161,7 +158,7 @@ public class WispTreeScreen extends Screen {
 
         for (WispTree.Path p : WispTree.Path.values()) {
             WispTree.Skill tip = WispTree.SKILLS.get(p.ordinal() * 4 + 3);
-            g.drawCenteredString(font, Component.literal(p.title).withStyle(ChatFormatting.BOLD), nodeX(tip), nodeY(tip) - HALF - 13, p.color);
+            g.drawCenteredString(font, Component.literal(p.title).withStyle(ChatFormatting.BOLD), nodeX(tip), nodeY(tip) - half - 13, p.color);
         }
 
         g.drawString(font, Component.literal("Древо Огонька").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), 8, 7, 0xFFFFFF);
@@ -220,16 +217,12 @@ public class WispTreeScreen extends Screen {
         for (WispTree.Skill s : WispTree.SKILLS) {
             int x = nodeX(s), y = nodeY(s), c = s.path().color;
             boolean got = open(s), can = WispTree.available(ClientState.wispNodes, s), ready = can && ClientState.wispSparks > 0;
-            int d = (HALF + (s == hovered ? 1 : 0)) * 2;
+            int d = (half + (s == hovered ? 1 : 0)) * 2;
             if (got) RaysScreen.sprite(g, RaysScreen.GLOW, x, y, d * 2, RaysScreen.alpha(c, 0.55F), true);
             else if (ready) RaysScreen.sprite(g, RaysScreen.GLOW, x, y, d * 2, RaysScreen.alpha(c, 0.25F + 0.3F * pulse), true);
-            if (s == selected) RaysScreen.sprite(g, RaysScreen.RING, x, y, d + 8, RaysScreen.alpha(0xFFFFFF, 0.6F + 0.3F * pulse), false);
-            int edge = got ? RaysScreen.blend(c, 0xFF262230, 0.45F) : ready ? RaysScreen.blend(c, 0xFFFFFFFF, 0.2F + 0.35F * pulse)
-                    : can ? c : RaysScreen.blend(c, 0xFF262230, s == hovered ? 0.4F : 0.62F);
-            int icon = got ? 0xFFFFF6E6 : can ? c : RaysScreen.blend(c, 0xFF262230, s == hovered ? 0.3F : 0.5F);
-            RaysScreen.sprite(g, RaysScreen.DISC, x, y, d, got ? RaysScreen.blend(0xFF1C1622, c, 0.38F) : 0xFF1C1622, false);
-            RaysScreen.sprite(g, RaysScreen.RING, x, y, d, edge, false);
-            RaysScreen.sprite(g, ICONS.get(s.id()), x, y, (int) (d * 0.72F), icon, false);
+            WispArt.picture(g, s.id(), x, y, d, got);
+            if (ready) WispArt.frame(g, x, y, d, 0.35F + 0.65F * pulse);
+            else if (s == hovered || s == selected) WispArt.frame(g, x, y, d, 0.7F);
         }
     }
 
@@ -242,13 +235,13 @@ public class WispTreeScreen extends Screen {
             int steps = 60, full = Math.round(steps * WispTree.rankProgress(s, uses(s)));
             for (int i = 0; i < full; i++) {
                 double a = -Math.PI / 2 + i * Math.PI * 2 / steps;
-                int px = x + (int) Math.round(Math.cos(a) * (HALF - 0.5)), py = y + (int) Math.round(Math.sin(a) * (HALF - 0.5));
+                int px = x + (int) Math.round(Math.cos(a) * (half - 0.5)), py = y + (int) Math.round(Math.sin(a) * (half - 0.5));
                 g.fill(px - 1, py - 1, px + 1, py + 1, bright);
             }
             for (int i = 0; i < WispTree.MAX_RANK; i++) {
                 int px = x - 9 + i * 4;
-                g.fill(px - 1, y + HALF, px + 3, y + HALF + 4, 0xFF0C0910);
-                g.fill(px, y + HALF + 1, px + 2, y + HALF + 3, i < rank ? 0xFFFFE6A8 : 0xFF4A4250);
+                g.fill(px - 1, y + half, px + 3, y + half + 4, 0xFF0C0910);
+                g.fill(px, y + half + 1, px + 2, y + half + 3, i < rank ? 0xFFFFE6A8 : 0xFF4A4250);
             }
         }
     }
@@ -258,7 +251,7 @@ public class WispTreeScreen extends Screen {
             WispTree.Skill s = WispTree.skill(id);
             if (s == null) return;
             float a = v + pt, fade = 1 - a / 25F;
-            RaysScreen.ringCircleSolid(g, nodeX(s), nodeY(s), HALF + a * 2, RaysScreen.alpha(s.path().color, fade));
+            RaysScreen.ringCircleSolid(g, nodeX(s), nodeY(s), half + a * 2, RaysScreen.alpha(s.path().color, fade));
             for (int i = 0; i < 10; i++) {
                 double ang = i * Math.PI / 5;
                 int sx = nodeX(s) + (int) (Math.cos(ang) * a * 3), sy = nodeY(s) + (int) (Math.sin(ang) * a * 3);
@@ -270,12 +263,11 @@ public class WispTreeScreen extends Screen {
     // ---------------------------------------------------------------- the card
 
     private void drawCard(GuiGraphics g, float t, WispTree.Skill hovered) {
-        int w = cardW(), x0 = width - w - 6, x1 = x0 + w, y0 = 8, y1 = height - 8, pad = 7, x = x0 + pad, tw = w - pad * 2;
-        g.fill(x0, y0, x1, y1, 0xFF7A5A30);
-        g.fill(x0 + 1, y0 + 1, x1 - 1, y1 - 1, 0xFF110C16);
+        int w = cardW(), x0 = width - w - 6, x1 = x0 + w, y0 = 8, y1 = height - 8, pad = 11, x = x0 + pad, tw = w - pad * 2;
+        WispArt.panel(g, x0, y0, w, y1 - y0);
         btnAction = "";
         WispTree.Skill s = selected != null ? selected : hovered;
-        int y = y0 + 8;
+        int y = y0 + 12;
         if (s == null) {
             y = text(g, "Огонёк", x, y, tw, 0xFFF0C060, true) + 4;
             y = text(g, "Он растёт и копит искры. Искра открывает умение, а дальше оно крепнет само, от дела.", x, y, tw, 0xFFE6DECC, false) + 5;
@@ -283,16 +275,14 @@ public class WispTreeScreen extends Screen {
             text(g, "Ошибиться нельзя: искру можно забрать, а навык он запомнит.", x, y, tw, 0xFFBDB2A0, false);
             return;
         }
-        int c = s.path().color, my = y + 13;
+        int c = s.path().color, big = height >= 230 ? 64 : 40, my = y + big / 2 - 2;
         boolean got = open(s);
         int rank = WispTree.rank(s, uses(s));
-        RaysScreen.sprite(g, RaysScreen.GLOW, x + 13, my, 46, RaysScreen.alpha(c, got ? 0.5F : 0.3F), true);
-        RaysScreen.sprite(g, RaysScreen.DISC, x + 13, my, 28, got ? RaysScreen.blend(0xFF1C1622, c, 0.4F) : 0xFF1C1622, false);
-        RaysScreen.sprite(g, RaysScreen.RING, x + 13, my, 28, c, false);
-        RaysScreen.sprite(g, ICONS.get(s.id()), x + 13, my, 20, got ? 0xFFFFF6E6 : c, false);
-        int ty = text(g, s.title(), x + 32, y + 1, tw - 32, RaysScreen.blend(c, 0xFFFFFFFF, 0.35F), true);
-        ty = text(g, got ? "Ступень " + WispTree.roman(rank) : s.path().title, x + 32, ty, tw - 32, 0xFF9C8A6E, false);
-        y = Math.max(y + 32, ty + 3);
+        RaysScreen.sprite(g, RaysScreen.GLOW, x + tw / 2, my, big * 3 / 2, RaysScreen.alpha(c, got ? 0.5F : 0.25F), true);
+        WispArt.picture(g, s.id(), x + tw / 2, my, big, got);
+        int ty = text(g, s.title(), x, y + big + 2, tw, RaysScreen.blend(c, 0xFFFFFFFF, 0.35F), true);
+        ty = text(g, got ? "Ступень " + WispTree.roman(rank) : s.path().title, x, ty, tw, 0xFF9C8A6E, false);
+        y = ty + 3;
         y = text(g, s.desc(), x, y, tw, 0xFFE6DECC, false) + 4;
         y = text(g, WispTree.effect(s.id(), rank), x, y, tw, 0xFFF0C060, false);
         if (rank < WispTree.MAX_RANK) {
@@ -306,7 +296,7 @@ public class WispTreeScreen extends Screen {
         }
 
         boolean can = WispTree.available(ClientState.wispNodes, s), ready = can && ClientState.wispSparks > 0;
-        int by1 = y1 - 7, by0 = by1 - 16;
+        int by1 = y1 - 11, by0 = by1 - 16;
         if (ready || WispTree.forgettable(ClientState.wispNodes, ClientState.wispFree, s)) {
             btnAction = ready ? "unlock" : "forget";
             btnX0 = x; btnX1 = x1 - pad; btnY0 = by0; btnY1 = by1;
