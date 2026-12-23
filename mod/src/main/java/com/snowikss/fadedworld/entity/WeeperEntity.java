@@ -33,7 +33,7 @@ import net.minecraft.world.phys.AABB;
 
 /**
  * The Weeper: a tall gaunt figure, heard crying from far away. Follows slowly without ever stopping,
- * then rears up, screams and rushes.
+ * then rears up and rushes. No screams: silence, then the dry crack of joints.
  * Freezes while someone looks at it holding a light; while frozen it is easy to hit.
  */
 public class WeeperEntity extends DarkMonster {
@@ -141,14 +141,14 @@ public class WeeperEntity extends DarkMonster {
                 double want = STALK;
                 if (lungeLeft > 0) {
                     want = lungeLeft > RUSH_TICKS ? REAR : RUSH;
-                    if (--lungeLeft == RUSH_TICKS) cry(ModSounds.WEEPER_LUNGE.get(), 1.0F);
+                    if (--lungeLeft == RUSH_TICKS) creak(ModSounds.WEEPER_LUNGE.get(), 1.0F);
                     if (lungeLeft == 0) entityData.set(LUNGING, false);
                 } else if (lungeAgain == 0 && getTarget() != null && distanceToSqr(getTarget()) < 11 * 11 && hasLineOfSight(getTarget())) {
                     lungeLeft = REAR_TICKS + RUSH_TICKS;
                     lungeAgain = 110 + random.nextInt(70);
                     entityData.set(LUNGING, true);
-                    cry(ModSounds.WEEPER_MOVE.get(), 0.7F);
-                } else if (tickCount % 50 == 0) cry(ModSounds.WEEPER_MOVE.get(), 0.45F);
+                    creak(ModSounds.WEEPER_MOVE.get(), 0.7F);
+                } else if (tickCount % 50 == 0) creak(ModSounds.WEEPER_MOVE.get(), 0.45F);
                 pace += (want - pace) * 0.25;
                 getNavigation().setSpeedModifier(pace);
             }
@@ -203,7 +203,8 @@ public class WeeperEntity extends DarkMonster {
         if (hushAgain == 0 && getTarget() instanceof ServerPlayer p && distanceToSqr(p) < 20 * 20) hush(p);
     }
 
-    private void cry(SoundEvent sound, float volume) {
+    /** Joints, never a voice. */
+    private void creak(SoundEvent sound, float volume) {
         level().playSound(null, blockPosition(), sound, SoundSource.HOSTILE, volume, 0.95F + random.nextFloat() * 0.1F);
     }
 
