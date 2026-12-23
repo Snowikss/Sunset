@@ -607,6 +607,8 @@ public final class Shots {
                 seen[1] = step < 0.01 ? seen[1] + 1 : 0;
                 seen[2] = Math.max(seen[2], seen[1]);
             }
+            if (seen[1] == 10) FadedWorld.LOGGER.info("Walk test: stands at tick {}, {} blocks away, target {}, way {}, frozen {}, on ground {}, player alive {}", seen[0],
+                    (int) w.distanceTo(p), w.getTarget() == null ? "none" : w.getTarget().getType().toShortString(), !w.getNavigation().isDone(), w.isFrozen(), w.onGround(), p.isAlive());
             boolean came = w.distanceTo(p) < 3;
             if (!came && !w.isRemoved() && seen[0] < 300) {
                 measure(p, w, c, w.position(), seen, max);
@@ -683,6 +685,7 @@ public final class Shots {
             server.execute(() -> {
                 ServerLevel l = server.overworld();
                 l.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, server);
+                l.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, server);     // nobody else may walk into the pictures and the measurement
                 l.setDayTime(14000);
                 for (BlockPos q : BlockPos.betweenClosed(core.offset(-10, -1, -10), core.offset(10, -1, 10))) l.setBlock(q, ModBlocks.GLOOM_GRASS.get().defaultBlockState(), 2);
                 server.getPlayerList().getPlayers().get(0).setGameMode(GameType.SPECTATOR);

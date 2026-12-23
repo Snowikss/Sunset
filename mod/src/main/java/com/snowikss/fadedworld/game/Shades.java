@@ -12,6 +12,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
@@ -91,7 +92,8 @@ public final class Shades {
         List<DarkMonster> all = new ArrayList<>();
         int hidden = 0;
         for (int i = 0; i < 10; i++) {
-            DarkMonster m = NightEvents.spawnAt(level, state, i % 2 == 0 ? ModEntities.WEEPER.get() : ModEntities.WHISPERER.get(), i * Math.PI / 5, state.radius + 2);
+            EntityType<? extends DarkMonster> type = i % 2 == 0 ? ModEntities.WEEPER.get() : ModEntities.WHISPERER.get();
+            DarkMonster m = NightEvents.spawnAt(level, state, type, i * Math.PI / 5, state.radius + 2);
             if (m == null) continue;
             m.setWary(true);
             all.add(m);
