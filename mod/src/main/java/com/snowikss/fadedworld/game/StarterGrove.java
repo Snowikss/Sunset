@@ -242,7 +242,7 @@ public final class StarterGrove {
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
                 BlockPos col = ground.offset(dx, 0, dz);
-                int h = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, col.getX(), col.getZ()) - 1;
+                int h = soil(level, col.getX(), col.getZ()).getY();
                 if (Math.abs(h - ground.getY()) > 2) return false;
                 for (int dy = 0; dy <= 3; dy++) if (!natural(level.getBlockState(col.above(dy)))) return false;
             }
