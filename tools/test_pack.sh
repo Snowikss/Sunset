@@ -115,25 +115,13 @@ if join; then
   shot shaders_night
   send "core admin finish" 3
   shot shaders_finish
-  # small events with a real player: the first is photographed, the next two are played through
+  # small events with a real player, by day and with nobody hostile near
   send "core admin night end"
-  send "time set 12900"
-  stand 2 27 0.1 5
-  send "gamemode spectator Keeper"
-  send "execute in minecraft:overworld positioned $((X + 9)) 0 $((Z + 9)) positioned over motion_blocking_no_leaves run core admin happening star here" 20
-  # above the trees, from three sides, without the interface
-  send "title Keeper clear" 1; xdotool key F1
-  send "execute in minecraft:overworld run tp Keeper $((X + 3)) $((Y + 18)) $((Z + 32)) facing $((X + 5)) $((Y + 7)) $((Z + 6))" 6
-  shot happening
-  send "execute in minecraft:overworld run tp Keeper $((X + 30)) $((Y + 15)) $((Z + 16)) facing $((X + 5)) $((Y + 6)) $((Z + 6))" 6
-  shot happening_east
-  send "execute in minecraft:overworld run tp Keeper $((X - 14)) $((Y + 20)) $((Z - 8)) facing $((X + 6)) $((Y + 5)) $((Z + 6))" 6
-  shot happening_back
-  xdotool key F1
-  send "core admin happening end"
-  stand 2 27 0.1 2
-  send "gamemode creative Keeper"
-  send "kill @e[type=fadedworld:whisperer]"
+  send "gamerule doMobSpawning false"
+  send "time set 6000"
+  stand 2 14 0.1 3
+  for m in fadedworld:whisperer fadedworld:weeper minecraft:zombie minecraft:skeleton minecraft:creeper minecraft:spider; do send "kill @e[type=$m]" 0.3; done
+  sleep 3
   send "clear Keeper"
   send "execute at Keeper run core admin happening breath here" 17
   send "clear Keeper fadedworld:dark_shard 0" 2
@@ -147,7 +135,9 @@ if join; then
   send "core admin memory open" 4
   DOOR=$(grep -oE "Memory opened at .*" server/server.out | tail -1 | grep -oE -- "-?[0-9]+" | tr '\n' ' '); echo "door $DOOR"
   send "execute in minecraft:overworld run tp Keeper $DOOR" 3
-  xdotool keydown Shift_L; sleep 4; xdotool keyup Shift_L; sleep 6
+  send "gamemode survival Keeper" 3
+  shot door
+  xdotool keydown Shift_L; sleep 3; shot door_crouch; sleep 2; xdotool keyup Shift_L; sleep 5
   where fadedworld:memory "MEMORY BY THE DOOR"
   send "execute as Keeper at @s run tp @s ~ 95 ~" 5
   send "execute as Keeper at @s if entity @s[y=118,dy=6] run say KEEPER ON THE ISLAND" 2
@@ -169,7 +159,7 @@ if join; then
   send "time set 14000"
   send "core admin tale fire" 2
   FIRE=$(grep -oE "Tale: fire at [-0-9 ]+" server/server.out | tail -1 | grep -oE -- "-?[0-9]+" | tr '\n' ' '); read -r FX FY FZ <<< "$FIRE"
-  send "execute in minecraft:overworld run tp Keeper $((FX + 2)) $((FY + 1)) $((FZ + 1)) facing $((FX - 2)) $FY $((FZ - 1))"
+  send "execute in minecraft:overworld run tp Keeper $((FX + 1)) $((FY + 1)) $((FZ - 4)) facing $((FX - 2)) $((FY + 1)) $((FZ - 1))"
   send "give Keeper minecraft:bread 1" 72
   shot tale
   send "execute as Keeper run core camp share" 2
@@ -180,10 +170,12 @@ if join; then
   send "core admin points 100000"
   send "core admin ignite" 3
   send "item replace entity Keeper weapon.mainhand with fadedworld:smoldering_ember 16"
-  send "execute in minecraft:overworld run tp Keeper $X $Y $((Z + 3)) facing $X $Y $Z" 3
+  send "execute in minecraft:overworld run tp Keeper $X $Y $((Z + 2)) facing $X.5 $Y.5 $Z.5" 3
   xdotool click 3; sleep 1; shot stoke
   send "core admin finish" 12
   send "clear Keeper"
+  send "gamerule doMobSpawning true"
+  echo "=== events in the server log"; grep -E "KEEPER|Memory|Tale|matching item|No items|mall event" server/server.out | tail -40
   send "kill @e[type=fadedworld:whisperer]"
   send "gamemode spectator Keeper"
   stand 1 46 14 1
