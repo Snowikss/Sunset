@@ -32,6 +32,8 @@ public final class ClientEvents {
             "key.fadedworld.hud", com.mojang.blaze3d.platform.InputConstants.KEY_H, "key.categories.fadedworld");
     public static final net.minecraft.client.KeyMapping BOOK_KEY = new net.minecraft.client.KeyMapping(
             "key.fadedworld.book", com.mojang.blaze3d.platform.InputConstants.KEY_J, "key.categories.fadedworld");
+    public static final net.minecraft.client.KeyMapping TASK_KEY = new net.minecraft.client.KeyMapping(
+            "key.fadedworld.task", com.mojang.blaze3d.platform.InputConstants.KEY_Y, "key.categories.fadedworld");
     public static final net.minecraft.client.KeyMapping WISP_KEY = new net.minecraft.client.KeyMapping(
             "key.fadedworld.wisp", com.mojang.blaze3d.platform.InputConstants.KEY_U, "key.categories.fadedworld");
     public static final net.minecraft.client.KeyMapping WISP_MENU_KEY = new net.minecraft.client.KeyMapping(
@@ -56,6 +58,7 @@ public final class ClientEvents {
             e.register(RAYS_KEY);
             e.register(BOOK_KEY);
             e.register(HUD_KEY);
+            e.register(TASK_KEY);
             e.register(WISP_KEY);
             e.register(WISP_MENU_KEY);
         }
@@ -67,6 +70,7 @@ public final class ClientEvents {
             e.registerAboveAll("quiet_cards", new QuietHud());
             e.registerAboveAll("subtitles", new SubtitleOverlay());
             e.registerAboveAll("faded_hud", new HudOverlay());
+            e.registerAboveAll("faded_task", new TaskHud());
             e.registerAboveAll("faded_fight", new FightOverlay());
             e.registerAboveAll("ore_guide", OreGuide::overlay);
         }
@@ -111,6 +115,7 @@ public final class ClientEvents {
         @SubscribeEvent
         public static void raysKey(TickEvent.ClientTickEvent e) {
             if (e.phase != TickEvent.Phase.END) return;
+            while (TASK_KEY.consumeClick()) TaskHud.hidden = !TaskHud.hidden;
             while (HUD_KEY.consumeClick()) {
                 HudOverlay.hidden = !HudOverlay.hidden;
             }
@@ -270,6 +275,7 @@ public final class ClientEvents {
         @SubscribeEvent
         public static void logout(ClientPlayerNetworkEvent.LoggingOut e) {
             ClientState.reset();
+            TaskHud.reset();
             QuietView.reset();
         }
     }

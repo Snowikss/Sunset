@@ -1173,6 +1173,13 @@ public final class CoreManager {
         return out;
     }
 
+    private static com.snowikss.fadedworld.network.TaskPacket taskPacket(WorldState state, PlayerRecord r) {
+        if (state.phase != Phase.GATHERING || !r.hasTask()) return com.snowikss.fadedworld.network.TaskPacket.NONE;
+        TaskPool.Entry e = TaskPool.byKey(r.taskKey);
+        return new com.snowikss.fadedworld.network.TaskPacket(r.taskKey, e == null ? r.taskKey : e.name(), r.taskAmount, r.taskDelivered,
+                !r.rerollUsed && r.taskDelivered == 0);
+    }
+
     private static void updateBossBar(MinecraftServer server, WorldState state) {
         if (bossBar == null) return;
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
@@ -1207,6 +1214,7 @@ public final class CoreManager {
             PlayerRecord r = state.player(p.getUUID());
             com.snowikss.fadedworld.network.Net.to(p, new com.snowikss.fadedworld.network.HudPacket(bossBar.isVisible(), bossBar.getName().getString(),
                     bossBar.getProgress(), state.phase == Phase.IGNITING, state.stage, (float) r.concern, dark));
+            Net.to(p, taskPacket(state, r));
         }
     }
 

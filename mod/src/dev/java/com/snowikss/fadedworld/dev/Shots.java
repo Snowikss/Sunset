@@ -343,8 +343,43 @@ public final class Shots {
             p.getInventory().add(new ItemStack(net.minecraft.world.item.Items.RAW_IRON, 5));
             com.snowikss.fadedworld.game.Trades.sync(p, true);
         }));
+        // The Core's task as the server really sends it; then the smallest interface with a fight on.
+        SHOTS.add(new Shot("task_hud", 60, (l, p, c) -> {
+            p.closeContainer();
+            var s = com.snowikss.fadedworld.data.WorldState.get(p.server);
+            var r = s.player(p.getUUID());
+            s.phase = com.snowikss.fadedworld.data.Phase.GATHERING;
+            r.taskKey = "minecraft:charcoal";
+            r.taskAmount = 32;
+            r.taskDelivered = 12;
+            r.concern = 30;
+            p.getInventory().add(new ItemStack(net.minecraft.world.item.Items.CHARCOAL, 9));
+            Minecraft.getInstance().execute(() -> Minecraft.getInstance().setScreen(null));
+        }));
+        SHOTS.add(new Shot("task_book", 20, (l, p, c) -> Minecraft.getInstance().execute(() ->
+                Minecraft.getInstance().setScreen(new com.snowikss.fadedworld.client.KeeperBookScreen()))));
+        SHOTS.add(new Shot("task_small", 60, (l, p, c) -> {
+            hold = () -> com.snowikss.fadedworld.client.FightOverlay.demo("Осада Цитадели", 7, 12, false, 0);
+            Minecraft.getInstance().execute(() -> {
+                Minecraft.getInstance().setScreen(null);
+                Minecraft.getInstance().getWindow().setWindowed(640, 480);
+            });
+        }));
+        SHOTS.add(new Shot("task_done", 60, (l, p, c) -> {
+            hold = () -> { };
+            var r = com.snowikss.fadedworld.data.WorldState.get(p.server).player(p.getUUID());
+            r.taskDelivered = r.taskAmount;
+            Minecraft.getInstance().execute(() -> {
+                com.snowikss.fadedworld.client.FightOverlay.reset();
+                Minecraft.getInstance().getWindow().setWindowed(854, 480);
+            });
+        }));
         SHOTS.add(new Shot("sky_sun", 40, (l, p, c) -> {
             p.closeContainer();
+            var ws = com.snowikss.fadedworld.data.WorldState.get(p.server);
+            ws.phase = com.snowikss.fadedworld.data.Phase.DORMANT;
+            ws.player(p.getUUID()).taskKey = "";
+            ws.player(p.getUUID()).concern = 0;
             p.setGameMode(GameType.SPECTATOR);
             l.setDayTime(2600);
             p.connection.teleport(c.getX() + 0.5, c.getY() + 40, c.getZ() + 0.5, -90F, -38F);
