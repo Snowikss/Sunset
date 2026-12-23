@@ -37,6 +37,11 @@ public class EmberWisp extends PathfinderMob {
     /** Trip for a gift: ticks left (0 = not on a trip) and where it goes. */
     public int fetchTicks;
     public Vec3 fetchAt;
+    /** An order in hand: blocks still to take, whether it is wood, the foot of the tree, and what it has gathered. */
+    public final java.util.ArrayDeque<BlockPos> job = new java.util.ArrayDeque<>();
+    public boolean jobWood;
+    public BlockPos jobFoot;
+    public final java.util.List<ItemStack> loot = new java.util.ArrayList<>();
     public int lookTicks, lookCooldown, abilityCooldown, loopTicks, pointTicks;
     public BlockPos pointAt;
     /** Set while it points at ore: then it hangs before its Keeper instead of flying into the stone. */
