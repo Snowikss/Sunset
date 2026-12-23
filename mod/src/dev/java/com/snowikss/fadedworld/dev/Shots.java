@@ -1185,7 +1185,10 @@ public final class Shots {
                             FadedWorld.LOGGER.info("Beast test: ringer down {}, after {} ticks, bite open {}, player {}", beast.isOpen(), took, Math.round(bite(p, 10) * 10), Math.round(p.getHealth()));
                             beast.setNoAi(true);
                             p.setGameMode(GameType.SPECTATOR);
-                            p.connection.teleport(beast.getX() - 4.2, beast.getY() + 0.6, beast.getZ() + 2.4, 240, 2);
+                            beast.setYRot(70);
+                            beast.setYBodyRot(70);
+                            beast.setYHeadRot(70);
+                            p.connection.teleport(beast.getX() - 4.2, beast.getY() + 0.6, beast.getZ() + 1.4, 252, 2);
                         });
                     });
                 });

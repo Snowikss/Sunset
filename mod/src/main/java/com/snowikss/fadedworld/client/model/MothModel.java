@@ -7,6 +7,7 @@ import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.util.Mth;
 
 /** A pale moth, wider than a room, with a small calm mask for a face. In the air it hangs upright; burnt, it crawls under its own wings. */
@@ -19,6 +20,7 @@ public class MothModel extends HierarchicalModel<MothEntity> {
     private float down, dive, gust;
 
     public MothModel(ModelPart root) {
+        super(RenderType::entityCutout);     // flat pieces show one side at a time, or both flicker through each other
         this.root = root;
         body = root.getChild("body");
         head = body.getChild("neck").getChild("head");
