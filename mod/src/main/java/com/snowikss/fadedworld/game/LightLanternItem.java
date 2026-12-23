@@ -89,12 +89,6 @@ public class LightLanternItem extends Item {
         return c <= 0 ? 1 : c <= max * 0.3F ? 0.5F : 0;
     }
 
-    /** The charge changes all the time: the hand must not dip each time. */
-    @Override
-    public boolean shouldCauseReequipAnimation(ItemStack old, ItemStack now, boolean slotChanged) {
-        return slotChanged || !old.is(now.getItem());
-    }
-
     public static int mode(ItemStack s) {
         return Mth.clamp(s.getOrCreateTag().getInt("Mode"), 0, MODES.length - 1);
     }
