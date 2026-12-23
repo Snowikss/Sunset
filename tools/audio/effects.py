@@ -317,6 +317,105 @@ def weeper_freeze():
     return finish(_wet(mono(m.buf), 1.0, .22), .45)
 
 
+def glutton_breath(i):
+    """Air going through a very large and wet place, slowly in and slowly out."""
+    seed(3500 + i)
+    d = 3.6
+    t = tl(d)
+    x = _breath(d, ('uou', 'ouo', 'uoa')[i], .52)
+    x = x / np.std(x) * .22 * points(d, [(0, 0), (1.2, .8), (1.6, .12), (1.9, .15), (2.4, 1), (d, 0)])
+    rattle = np.clip(np.sin(2 * np.pi * np.cumsum(15 + wander(d, 3, 4)) / SR), 0, 1) ** 3
+    x *= .55 + .9 * rattle * points(d, [(0, .2), (1.8, .3), (2.4, 1), (d, .5)])
+    x += lp(crackle(d, 10, 120, 900, 120), 800) * .25
+    return finish(_wet(x, .9, .2, 1800), .5)
+
+
+def glutton_step(i):
+    """Weight, then the flesh that follows it."""
+    seed(3510 + i)
+    d = .8
+    x = drum(78, 34, d, 1, .25) * .9
+    slap = bp(noise(d), 120, 620) * points(d, [(0, 0), (.09, 0), (.14, 1), (.34, 0), (d, 0)])
+    return finish(_wet(lp(x, 900) + slap / np.max(np.abs(slap)) * .22, .5, .12, 1500), .6)
+
+
+def glutton_open(i):
+    """Old stitches give way one by one, then something wet comes apart."""
+    seed(3520 + i)
+    m = Mix(1.7)
+    at = .02
+    for k in range(9):
+        m.add(crack(rng.uniform(.45, .7)), at, .35 + .06 * k)
+        at += .13 * .86 ** k + rng.uniform(0, .02)
+    d = 1.0
+    wet = varfilter_noise(d, points(d, [(0, 240), (.6, 900), (d, 380)]), 3) * points(d, [(0, 0), (.5, 1), (d, 0)]) * (.5 + .5 * np.clip(lp(noise(d), 35) * 9, 0, 1))
+    m.add(wet / np.max(np.abs(wet)), .35, .5)
+    air = _breath(1.1, 'uo', .5)
+    m.add(air / np.std(air) * .15 * env(1.1, .4, .5), .5, 1)
+    return finish(_wet(mono(m.buf), .7, .16, 2600), .7)
+
+
+def glutton_slam(i):
+    seed(3530 + i)
+    d = 1.6
+    x = np.tanh(drum(96, 27, d, 1, .5) * 2)
+    x += lp(crackle(d, 40, 150, 1600, 160), 1400) * np.exp(-tl(d) * 4) * .7
+    slap = bp(noise(d), 150, 900) * np.exp(-tl(d) * 16)
+    return finish(_wet(x + slap / np.max(np.abs(slap)) * .4, 1.1, .2, 1800), .85)
+
+
+def glutton_hurt(i):
+    seed(3540 + i)
+    d = .6
+    x = _breath(d, ('uo', 'ou')[i], .55)
+    x = x / np.std(x) * .3 * points(d, [(0, 0), (.03, 1), (.25, .4), (d, 0)])
+    slap = bp(noise(d), 110, 500) * np.exp(-tl(d) * 24)
+    return finish(_wet(x + slap / np.max(np.abs(slap)) * .5, .5, .14, 1900), .6)
+
+
+def glutton_death():
+    """All the air leaves it, it sits down, and the little lantern inside goes out."""
+    seed(3550)
+    d = 4.2
+    x = _breath(d, 'ouu', .5)
+    x = x / np.std(x) * .24 * points(d, [(0, 0), (.3, 1), (1.6, .5), (3.0, 0), (d, 0)])
+    m = Mix(d)
+    m.add(x, 0, 1)
+    m.add(lp(drum(70, 28, 1.6, 1, .4), 700), 1.5, .9)
+    m.add(bell('D5', 1.6, .4, 2.41), 2.7, .12)
+    return finish(_wet(mono(m.buf), 1.4, .28, 2200), .7)
+
+
+def folded_fold(i):
+    """A great many joints, very quickly, and then nothing."""
+    seed(3560 + i)
+    m = Mix(.75)
+    at = 0
+    for k in range(12 + 2 * i):
+        m.add(crack(rng.uniform(.9, 1.7)), at, rng.uniform(.25, .9))
+        at += rng.uniform(.012, .05)
+    return finish(_wet(mono(m.buf), .35, .1, 5000), .5)
+
+
+def folded_breath(i):
+    """Right at the ear: in, a wait, and a long shaking out."""
+    seed(3570 + i)
+    d = 2.6
+    x = _breath(d, ('eha', 'iea')[i].replace('h', 'e'), 1.05)
+    x = x / np.std(x) * .2 * points(d, [(0, 0), (.55, .5), (.62, 0), (1.05, 0), (1.25, 1), (d, 0)])
+    x *= 1 - .45 * np.clip(np.sin(2 * np.pi * 7 * tl(d)), 0, 1) * points(d, [(0, 0), (1.1, 0), (1.6, 1), (d, 1)])
+    return finish(_wet(x, .25, .05, 6000), .5)
+
+
+def folded_vanish():
+    seed(3580)
+    m = Mix(1.4)
+    for k in range(9): m.add(crack(1.1 + .08 * k), .03 * k, .7 - .06 * k)
+    s = varfilter_noise(1.1, np.linspace(1900, 260, n_of(1.1)), 2) * env(1.1, .05, .9)
+    m.add(s / np.max(np.abs(s)) * .3, .15)
+    return finish(_wet(mono(m.buf), 1.3, .3, 3500), .55)
+
+
 # ---------------------------------------------------------------- night events, Citadels, ambushes
 
 def root_creep(i):
@@ -844,6 +943,15 @@ EFFECTS = {
     'entity.weeper.hurt': ('hostile', 'weeper_hurt', takes(weeper_hurt, 2), {}),
     'entity.weeper.death': ('hostile', 'weeper_death', [weeper_death], {}),
     'entity.weeper.freeze': ('hostile', 'weeper_freeze', [weeper_freeze], {}),
+    'entity.glutton.breath': ('hostile', 'glutton', takes(glutton_breath, 3), {'range': 20}),
+    'entity.glutton.step': ('hostile', None, takes(glutton_step, 3), {'range': 20}),
+    'entity.glutton.open': ('hostile', 'glutton_open', takes(glutton_open, 2), {}),
+    'entity.glutton.slam': ('hostile', 'glutton_slam', takes(glutton_slam, 2), {'range': 24}),
+    'entity.glutton.hurt': ('hostile', 'glutton_hurt', takes(glutton_hurt, 2), {}),
+    'entity.glutton.death': ('hostile', 'glutton_death', [glutton_death], {}),
+    'entity.folded.fold': ('hostile', 'folded', takes(folded_fold, 3), {}),
+    'entity.folded.breath': ('hostile', 'folded_breath', takes(folded_breath, 2), {}),
+    'entity.folded.vanish': ('hostile', 'folded', [folded_vanish], {}),
     'build.hearth': ('block', None, takes(hearth, 3), {'range': 12}),
     'build.forge_strike': ('block', 'forge', takes(forge_strike, 3), {}),
     'build.forge_done': ('block', 'forge', [forge_done], {}),

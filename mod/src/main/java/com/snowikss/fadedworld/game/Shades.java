@@ -53,9 +53,16 @@ public final class Shades {
         double wait = (night ? Config.WALL_SHADOWS_NIGHT.get() : Config.WALL_SHADOWS_DAY.get()) * (0.7 + RANDOM.nextDouble() * 0.6);
         left = inside <= 1 ? wait * 1.5 : wait;
         boolean weeper = night && RANDOM.nextDouble() < (state.stage == 0 ? 0.3 : 0.5);
-        DarkMonster m = weeper ? FearDirector.spawnNear(level, state, p, ModEntities.WEEPER.get(), 0, 0.9)
-                : FearDirector.spawnNear(level, state, p, ModEntities.WHISPERER.get(), 0, 0.7);
+        EntityType<? extends DarkMonster> type = weeper ? ModEntities.WEEPER.get() : ModEntities.WHISPERER.get();
+        // The heavy one waits until the Core has grown once, and there is never a second one about.
+        if (weeper && state.stage >= 1 && RANDOM.nextInt(4) == 0 && none(level, p, ModEntities.GLUTTON.get())) type = ModEntities.GLUTTON.get();
+        else if (!weeper && RANDOM.nextInt(3) == 0 && none(level, p, ModEntities.FOLDED.get())) type = ModEntities.FOLDED.get();
+        DarkMonster m = FearDirector.spawnNear(level, state, p, type, 0, weeper ? 0.9 : 0.7);
         if (m != null) m.setWary(true);
+    }
+
+    private static boolean none(ServerLevel level, ServerPlayer p, EntityType<? extends DarkMonster> type) {
+        return level.getEntities(type, p.getBoundingBox().inflate(64), DarkMonster::isAlive).isEmpty();
     }
 
     /** The Wall stirs where the shadow stands behind it, then the shadow walks in. For those already added to the world. */
@@ -92,7 +99,12 @@ public final class Shades {
         List<DarkMonster> all = new ArrayList<>();
         int hidden = 0;
         for (int i = 0; i < 10; i++) {
-            EntityType<? extends DarkMonster> type = i % 2 == 0 ? ModEntities.WEEPER.get() : ModEntities.WHISPERER.get();
+            EntityType<? extends DarkMonster> type = switch (i % 4) {
+                case 0 -> ModEntities.WEEPER.get();
+                case 1 -> ModEntities.WHISPERER.get();
+                case 2 -> ModEntities.GLUTTON.get();
+                default -> ModEntities.FOLDED.get();
+            };
             DarkMonster m = NightEvents.spawnAt(level, state, type, i * Math.PI / 5, state.radius + 2);
             if (m == null) continue;
             m.setWary(true);
@@ -106,11 +118,15 @@ public final class Shades {
         });
         Scheduler.later(300, () -> {
             int came = 0;
+            StringBuilder who = new StringBuilder();
             for (DarkMonster m : all) {
-                if (Border.distToCenter(state, m.position()) < state.radius) came++;
+                if (Border.distToCenter(state, m.position()) < state.radius) {
+                    came++;
+                    who.append(' ').append(m.getType().toShortString());
+                }
                 m.discard();
             }
-            FadedWorld.LOGGER.info("Shades: {} sent, {} behind the Wall, {} came, {} too deep", all.size(), behind, came, deep[0]);
+            FadedWorld.LOGGER.info("Shades: {} sent, {} behind the Wall, {} came, {} too deep; came:{}", all.size(), behind, came, deep[0], who);
         });
         return "Shades: test started";
     }

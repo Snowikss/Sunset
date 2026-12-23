@@ -270,8 +270,10 @@ public final class CoreCommand {
                             return ok(c, "Напряжение заполнено: встреча в ближайшую секунду (у края света).");
                         }))
                         .then(Commands.literal("spawn")
-                                .then(Commands.literal("whisperer").executes(c -> spawn(c, true)))
-                                .then(Commands.literal("weeper").executes(c -> spawn(c, false))))
+                                .then(Commands.literal("whisperer").executes(c -> spawn(c, ModEntities.WHISPERER.get())))
+                                .then(Commands.literal("weeper").executes(c -> spawn(c, ModEntities.WEEPER.get())))
+                                .then(Commands.literal("glutton").executes(c -> spawn(c, ModEntities.GLUTTON.get())))
+                                .then(Commands.literal("folded").executes(c -> spawn(c, ModEntities.FOLDED.get()))))
                         .then(Commands.literal("ruins").executes(c -> {
                             MinecraftServer server = c.getSource().getServer();
                             WorldState s = WorldState.get(server);
@@ -325,11 +327,10 @@ public final class CoreCommand {
                         }))));
     }
 
-    private static int spawn(CommandContext<CommandSourceStack> c, boolean whisperer) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+    private static int spawn(CommandContext<CommandSourceStack> c, net.minecraft.world.entity.EntityType<? extends com.snowikss.fadedworld.entity.DarkMonster> type) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         ServerPlayer p = c.getSource().getPlayerOrException();
         WorldState s = WorldState.get(p.server);
-        if (whisperer) FearDirector.spawnNear(p.serverLevel(), s, p, ModEntities.WHISPERER.get(), 3, 0.5);
-        else FearDirector.spawnNear(p.serverLevel(), s, p, ModEntities.WEEPER.get(), 4, 0.5);
+        FearDirector.spawnNear(p.serverLevel(), s, p, type, 4, 0.5);
         return ok(c, "Призвано за границей света.");
     }
 
