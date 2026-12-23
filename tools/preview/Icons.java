@@ -310,6 +310,86 @@ public class Icons {
             case "follow" -> { wisp(0, -.34, .2, 1.5, WispFace.JOY, 8, 8, .05, v(-.04, 0, 0), 20); spark(-.78, .42, 1, .17, 0xFFF3C8); spark(.8, .1, 1, .13, 0xFFF3C8); }
             case "tree" -> { fire(0, -.62, .3, .27, v(0, .5, 0), 25);
                 for (int e = -1; e <= 1; e++) { rod(new double[][]{v(e * .1, -.2, 0), v(e * .42, .22, 0), v(e * .74, .56 + (e == 0 ? .2 : 0), 0)}, .05, .035, 6, BRASS, .8); int q = e < 0 ? GOLD : e == 0 ? 0xFF6A4A : TEAL; glow(e * .74, .56 + (e == 0 ? .2 : 0), .3, .5, q, .5); ball(e * .74, .56 + (e == 0 ? .2 : 0), .05, .2, 8, q, .35, 1); } }
+            // ---- «Лучи»
+            case "r_spark" -> {
+                double[][] o = new double[16][]; for (int i = 0; i < 16; i++) { double a = i * Math.PI / 8 + Math.PI / 2, k = i % 4 == 0 ? 1.08 : i % 4 == 2 ? .52 : .26; o[i] = new double[]{Math.cos(a) * k, Math.sin(a) * k}; }
+                glow(0, 0, -.6, 1.4, GOLD, .7); place(turn(1, -16)); plate(o, -.1, .06, .22, .42, 0xFFB43C, 0xFFE28A, .25, .8); place(); spark(-.62, .62, .8, .16, 0xFFF3C8); spark(.66, -.62, .8, .13, 0xFFF3C8);
+            }
+            case "r_flame" -> {
+                rock(-.34, -.86, .1, .24, ASH_D, 2); rock(.34, -.88, .1, .24, ASH_D, 3); rock(0, -.94, .4, .26, ASH, 4);
+                fire(-.34, -.46, 0, .24, v(.05, .5, 0), 12); fire(.36, -.46, 0, .24, v(-.05, .5, 0), 32); fire(0, -.38, .25, .44, v(0, 1.0, 0), 51);
+            }
+            case "r_sun" -> {
+                glow(0, 0, -.6, 1.4, GOLD, .8);
+                for (int i = 0; i < 12; i++) { double a = i * Math.PI / 6 + .1, far = i % 2 == 0 ? 1.08 : .90; rod(new double[][]{v(Math.cos(a) * .60, Math.sin(a) * .60, 0), v(Math.cos(a) * far, Math.sin(a) * far, 0)}, .13, .01, 6, i % 2 == 0 ? 0xFFC24A : 0xFF9A3A, .6); }
+                ball(0, 0, 0, .56, 14, 0xFFD86A, .35, .9);
+            }
+            case "r_pick" -> { place(turn(2, -38), turn(1, 18)); pickaxe(0xB8C0D0); place(); rock(.62, -.74, .2, .26, ASH, 7); ball(.60, -.66, .44, .08, 6, GOLD, .5, 1); spark(-.80, .72, .8, .15, 0xFFF3C8); }
+            case "r_hand" -> {
+                place(move(0, -.30, 0), turn(1, -14), turn(2, 6));
+                box(-.36, -.62, -.12, .36, -.34, .16, BRASS); box(-.33, -.36, -.10, .33, .22, .13, IRON);
+                double[] h = {.50, .64, .60, .44};
+                for (int i = 0; i < 4; i++) { double x = -.25 + i * .167, u = (i - 1.5) * .09; rod(new double[][]{v(x, .18, .02), v(x + u * .6, .18 + h[i] * .5, .06), v(x + u, .18 + h[i], .02)}, .084, .062, 7, i % 2 == 0 ? 0x9CA2B0 : IRON, .8); ball(x + u * .55, .18 + h[i] * .46, .07, .085, 7, BRASS, 0, .8); }
+                rod(new double[][]{v(.28, -.18, .04), v(.52, .06, .12), v(.62, .32, .1)}, .10, .07, 7, 0x9CA2B0, .8);
+                place(); fire(0, -.44, .55, .17, v(0, .38, 0), 40);
+            }
+            case "r_heart" -> { glow(0, 0, -.6, 1.35, 0xFF5A4A, .5); place(move(0, .0, 0), turn(1, -16)); plate(heart(1.02), -.28, .16, .24, .66, 0xA82A30, 0xF05048, .12, 1); place(); spark(-.48, .48, 1, .2, 0xFFFFFF); }
+            case "r_sword" -> {
+                place(turn(2, -42), turn(1, 20));
+                double[][] e = {{-.15, -.38}, {-.13, .82}, {0, 1.14}, {.13, .82}, {.15, -.38}};
+                for (int z = -1; z <= 1; z += 2) for (int i = 0; i < 4; i++) { double[] a = e[i], b = e[i + 1]; facet(v(a[0], a[1], 0), v(b[0], b[1], 0), v(0, i == 1 || i == 2 ? .86 : b[1], z * .07), v(0, i == 1 || i == 2 ? .86 : a[1], z * .07), i < 2 ? 0x6E5AA0 : 0xA998E0, .08, 1); }
+                rod(new double[][]{v(-.42, -.36, 0), v(0, -.42, 0), v(.42, -.36, 0)}, .075, .075, 7, BRASS, .9); ball(-.44, -.35, 0, .10, 7, GOLD, 0, 1); ball(.44, -.35, 0, .10, 7, GOLD, 0, 1);
+                rod(new double[][]{v(0, -.44, 0), v(0, -.88, 0)}, .075, .07, 7, 0x4A2E3A, .3); ball(0, -.96, 0, .12, 8, 0xB06AF0, .3, 1); place(); spark(.42, .62, .9, .17, 0xF0E4FF);
+            }
+            case "r_feather" -> {
+                place(turn(2, -32), turn(1, 16));
+                double[][] q = new double[13][]; for (int i = 0; i < 13; i++) { double u = i / 12.0; q[i] = v(.22 * Math.sin(u * 2.2) - .12, -1.08 + u * 2.12, 0); }
+                for (int s = -1; s <= 1; s += 2) for (int i = 3; i < 12; i++) { double u = i / 12.0, w = .40 * Math.sin(Math.PI * Math.min(1, (u - .16) / .84) * .94 + .1); double[] a = q[i], b = q[i + 1];
+                    facet(a, b, v(b[0] + s * w * .92, b[1] + .16, -.14), v(a[0] + s * w, a[1] + .10, -.16), (i + (s > 0 ? 1 : 0)) % 2 == 0 ? 0xB9A6E6 : 0x8E78C8, .06, .3); }
+                rod(q, .045, .015, 6, CREAM, .6); place();
+            }
+            case "r_shield" -> { draw("shield"); }
+            case "r_moon" -> {
+                double[][] c = new double[26][]; glow(-.1, 0, -.6, 1.3, 0x9A6BD8, .7);
+                place(turn(2, 24), turn(1, -10));
+                for (int i = 0; i < 13; i++) { double a = Math.toRadians(62 + i * (236.0 / 12)), b = Math.toRadians(298 - i * (236.0 / 12)); double x = Math.cos(b), y = Math.sin(b); c[i] = v(Math.cos(a) * .94, Math.sin(a) * .94, 0); c[13 + i] = v(x * .70 + .28, y * .80, 0); }
+                for (int i = 0; i < 12; i++) { double[] a = c[i], b = c[i + 1], p = c[25 - i], n = c[24 - i], ma = v((a[0] + p[0]) / 2, (a[1] + p[1]) / 2, .20), mb = v((b[0] + n[0]) / 2, (b[1] + n[1]) / 2, .20);
+                    facet(a, b, mb, ma, i % 2 == 0 ? 0xE6DCF8 : 0xCFC0EE, .15, .6); facet(ma, mb, n, p, i % 2 == 0 ? 0xA894D8 : 0x9480C8, .1, .6); }
+                place(); spark(.52, .30, .8, .22, 0xFFF3C8); spark(.68, -.34, .8, .13, 0xF0E4FF);
+            }
+            case "r_food" -> {
+                place(move(0, -.14, 0), turn(0, 24), turn(2, 14), turn(1, 20));
+                double[][] was = at; at = Preview.mul(at, new double[][]{{1.0, 0, 0, 0}, {0, .56, 0, 0}, {0, 0, .62, 0}}); ball(0, 0, 0, .98, 12, 0xC88242, .04, .25); at = was;
+                for (int i = -1; i <= 1; i++) rod(new double[][]{v(i * .42 - .16, .42 - Math.abs(i) * .06, .24), v(i * .42, .50 - Math.abs(i) * .07, .02), v(i * .42 + .14, .42 - Math.abs(i) * .06, -.22)}, .07, .05, 6, 0xF6D69A, .1);
+                place(); glow(0, .2, .6, .9, GOLD, .22);
+                for (int i = 0; i < 3; i++) for (int k = 0; k < 7; k++) glow(-.36 + i * .36 + Math.sin(k * .9 + i) * .06, .52 + k * .08, .3, .10, CREAM, .32);
+            }
+            case "r_home" -> { draw("home"); }
+            case "r_crystal" -> {
+                rock(0, -.86, -.1, .62, ASH_D, 9); glow(0, 0, -.6, 1.3, TEAL, .55);
+                crystal(0, -.65, 0, .32, 1.62, -4, 0, 0x5FD8E4, .22); crystal(-.38, -.62, .1, .22, 1.05, 24, 0, 0x3FA8C8, .2); crystal(.40, -.62, .1, .23, 1.2, -24, 0, 0x8CEBEE, .2); crystal(.68, -.66, .2, .14, .6, -46, 0, 0x3FA8C8, .2);
+                spark(-.1, .82, 1, .2, 0xFFFFFF);
+            }
+            case "r_bond" -> {
+                for (int e = -1; e <= 1; e += 2) {
+                    place(move(e * .34, e * .10, 0), turn(2, 20), turn(1, e * 34));
+                    double[][] o = new double[25][]; for (int i = 0; i < 25; i++) { double a = i * Math.PI / 12; o[i] = v(Math.cos(a) * .52, Math.sin(a) * .52, 0); }
+                    rod(o, .125, .125, 8, e < 0 ? BRASS : 0x5FB85A, .9);
+                }
+                place(); glow(0, 0, .4, .5, GOLD, .5); spark(0, .02, .9, .2, 0xFFF3C8);
+            }
+            case "r_paw" -> {
+                glow(0, 0, -.5, 1.3, 0x72D46A, .6);
+                double[][] p = {{0, -.34, .46, .40}, {-.62, .10, .19, .25}, {-.24, .52, .20, .27}, {.24, .52, .20, .27}, {.62, .10, .19, .25}};
+                for (double[] q : p) { place(move(q[0], q[1], 0), new double[][]{{q[2], 0, 0, 0}, {0, q[3], 0, 0}, {0, 0, .22, 0}}); ball(0, 0, 0, 1, 12, q[2] > .3 ? 0x6FC867 : 0x8ADB7C, .15, .6); }
+                place();
+            }
+            case "r_leaf" -> {
+                place(turn(2, -28), turn(1, 18));
+                double[][] o = new double[20][]; for (int i = 0; i < 20; i++) { double a = i * Math.PI / 10, y = Math.cos(a), w = .56 * Math.pow(Math.abs(Math.sin(a)), 1.25) * (1 - .22 * y); o[i] = new double[]{Math.signum(Math.sin(a)) * w, y * 1.02}; }
+                for (int i = 0; i < 10; i++) { double[] a = o[i], b = o[i + 1]; for (int s = -1; s <= 1; s += 2) facet(v(s * a[0], a[1], -.1), v(s * b[0], b[1], -.1), v(0, b[1] - .12, .10), v(0, a[1] - .12, .10), i % 2 == 0 ? 0x5FB85A : 0x4DA04C, .06, .4); }
+                rod(new double[][]{v(0, .84, .12), v(0, 0, .15), v(0, -.98, .10), v(.10, -1.24, .05)}, .02, .055, 6, 0xC8E8A0, .4); place(); spark(-.60, .56, .9, .14, 0xEFFFD8);
+            }
             default -> throw new IllegalArgumentException(name);
         }
     }
@@ -325,11 +405,31 @@ public class Icons {
         for (int i = 0; i < 8; i++) { double a = i * Math.PI / 4 + Math.PI / 8; ball(Math.cos(a) * 1.16, Math.sin(a) * 1.16, .12, .055, 8, stud, 0, 1); }
     }
 
+    /** 0 = a round frame, 1 = the last node of a path (a crown of rays), 2 = a diamond for a node between two paths. */
+    static void raysFrame(int kind) {
+        double[][] was = at;
+        int metal = 0xD6D2CC, stud = 0xFFFFFF;
+        double k = kind == 1 ? .84 : 1;
+        place(kind == 2 ? turn(2, 0) : move(0, 0, 0), turn(0, 90));
+        if (kind == 2) lathe(new double[][]{{1.06, -.1}, {1.08, .06}, {1.13, .12}, {1.22, .12}, {1.30, .04}, {1.31, -.1}}, 4, metal, .05, .8);
+        else lathe(new double[][]{{1.0 * k, -.1}, {1.02 * k, .06}, {1.09 * k, .13}, {1.20 * k, .13}, {1.27 * k, .05}, {1.28 * k, -.1}}, 40, metal, .05, .8);
+        at = was;
+        place();
+        if (kind == 2) for (int i = 0; i < 4; i++) { double a = i * Math.PI / 2; ball(Math.cos(a) * 1.2, Math.sin(a) * 1.2, .1, .10, 8, stud, .1, 1); }
+        if (kind == 0) for (int i = 0; i < 4; i++) { double a = i * Math.PI / 2 + Math.PI / 4; ball(Math.cos(a) * 1.15, Math.sin(a) * 1.15, .12, .075, 8, stud, .1, 1); }
+        if (kind == 1) for (int i = 0; i < 12; i++) {
+            double a = i * Math.PI / 6, c = Math.cos(a), s = Math.sin(a);
+            rod(new double[][]{v(c * 1.04, s * 1.04, 0), v(c * (i % 3 == 0 ? 1.32 : 1.20), s * (i % 3 == 0 ? 1.32 : 1.20), 0)}, .11, .01, 6, stud, .8);
+        }
+    }
+
     public static void main(String[] a) throws Exception {
         File out = new File(a[0]);
         out.mkdirs();
         String[][] all = {{"ore", "E8B04A"}, {"pull", "E8B04A"}, {"zeal", "E8B04A"}, {"vein", "E8B04A"}, {"fetch", "E8B04A"}, {"dash", "E8704A"}, {"mark", "E8704A"}, {"sheaf", "E8704A"}, {"shield", "E8704A"},
-                {"balls", "E8704A"}, {"ward", "5FC8D8"}, {"home", "5FC8D8"}, {"wick", "5FC8D8"}, {"warmth", "5FC8D8"}, {"find", "E8B04A"}, {"wood", "72D46A"}, {"mine", "E8704A"}, {"crop", "D8C44A"}, {"follow", "5FC8D8"}, {"tree", "C08AE8"}};
+                {"balls", "E8704A"}, {"ward", "5FC8D8"}, {"home", "5FC8D8"}, {"wick", "5FC8D8"}, {"warmth", "5FC8D8"}, {"find", "E8B04A"}, {"wood", "72D46A"}, {"mine", "E8704A"}, {"crop", "D8C44A"}, {"follow", "5FC8D8"}, {"tree", "C08AE8"},
+                {"r_spark", "FFD9A0"}, {"r_flame", "FFD9A0"}, {"r_sun", "FFD9A0"}, {"r_pick", "FFD9A0"}, {"wick", "5FC8D8"}, {"r_hand", "FFD9A0"}, {"r_heart", "FFD9A0"}, {"mark", "E8704A"}, {"r_sword", "C8A8FF"}, {"r_feather", "C8A8FF"},
+                {"r_shield", "E8704A"}, {"r_moon", "C8A8FF"}, {"r_food", "FFD9A0"}, {"r_home", "5FC8D8"}, {"r_crystal", "9CEBF4"}, {"r_bond", "FFD9A0"}, {"r_paw", "B8F0A0"}, {"r_leaf", "C8F0A0"}};
         for (String[] s : all) {
             rim = Integer.parseInt(s[1], 16);
             Preview.begin(512, 512, camera, new double[]{0, 0, 0}, 23.6, mix(rim, 0x0C0912, .86));
@@ -346,6 +446,13 @@ public class Icons {
             frame(metals[k][0], metals[k][1]);
             BufferedImage f = Preview.cut(Preview.end());
             ImageIO.write(f, "png", new File(out, "frame" + k + ".png"));
+        }
+        // «Лучи»: frames of plain light metal, the screen gives them the colour of the path.
+        for (int k = 0; k < 3; k++) {
+            rim = 0xFFFFFF;
+            Preview.begin(512, 512, new double[]{0, 0, 6}, new double[]{0, 0, 0}, 25, 0);
+            raysFrame(k);
+            ImageIO.write(Preview.cut(Preview.end()), "png", new File(out, "rays_frame" + k + ".png"));
         }
     }
 }

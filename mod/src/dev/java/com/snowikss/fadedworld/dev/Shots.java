@@ -479,6 +479,10 @@ public final class Shots {
             com.snowikss.fadedworld.client.RaysScreen.NODES.addAll(List.of("l1", "lm20", "l2", "lm31", "k1", "km20", "k2"));
             mc.setScreen(new com.snowikss.fadedworld.client.RaysScreen().select("lm30"));
         })));
+        SHOTS.add(new Shot("rays_near", 20, (l, p, c) -> Minecraft.getInstance().execute(() -> {
+            // The same tree zoomed in, as a player sees it with the wheel.
+            if (Minecraft.getInstance().screen instanceof com.snowikss.fadedworld.client.RaysScreen r) for (int i = 0; i < 5; i++) r.mouseScrolled(r.width * 0.36, r.height * 0.5, 1);
+        })));
         SHOTS.add(new Shot("ore_guide", 30, (l, p, c) -> oreScene(l, p, c, 180)));
         SHOTS.add(new Shot("ore_arrow", 20, (l, p, c) -> oreScene(l, p, c, 70)));
         SHOTS.add(new Shot("wisp_gift", 30, (l, p, c) -> {
