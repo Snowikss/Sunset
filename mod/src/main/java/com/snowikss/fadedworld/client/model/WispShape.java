@@ -19,7 +19,7 @@ public final class WispShape {
     }
 
     /** Height of the flame above its widest place. */
-    static float height(float level, float time) {
+    public static float height(float level, float time) {
         return size(level) * (2.1F + 1.3F * Math.max(0, Math.min(1, (level - 1) / 5))) * (1 + 0.05F * (float) Math.sin(time * 0.11F));
     }
 
@@ -37,8 +37,12 @@ public final class WispShape {
         draw(out, level, learned, pale, WispWear.NONE, time, face, sway, cam);
     }
 
-    /** The same, leaving room for a thing it wears, one of {@link WispWear}: that is drawn on its own, because it keeps its colours in any fire. */
     public static void draw(CoreShape.Sink out, float level, int learned, boolean pale, int wear, float time, float[] face, float[] sway, float[] cam) {
+        draw(out, level, learned, pale, wear, time, face, face, WispFace.of(WispFace.CALM), sway, cam);
+    }
+
+    /** The same, leaving room for a thing it wears, one of {@link WispWear}: that is drawn on its own, because it keeps its colours in any fire. */
+    public static void draw(CoreShape.Sink out, float level, int learned, boolean pale, int wear, float time, float[] face, float[] look, WispFace feels, float[] sway, float[] cam) {
         boolean hat = wear == WispWear.SNUFFER;
         int sense = learned & 7, fervor = learned >> 3 & 7, ward = learned >> 6 & 7;
         float grown = Math.max(0, Math.min(1, (level - 1) / 5)), r = size(level);
@@ -53,7 +57,7 @@ public final class WispShape {
             float a = front + (i % 2 == 0 ? 1 : -1) * (1.45F + 1.5F * (i / 2) / Math.max(1, (side - 1) / 2F)) + 0.10F * (float) Math.sin(time * 0.07F + i), k = 0.75F + 0.25F * (float) Math.sin(time * 0.16F + i * 1.9F);
             float cx = (float) Math.cos(a), cz = (float) Math.sin(a), far = r * (0.62F + 0.05F * (i % 3));
             flame(out, new float[]{cx * far, r * (-0.25F + 0.28F * (i % 3)), cz * far}, r * (0.40F + 0.05F * (i % 2)), r * (1.15F + 0.85F * grown) * k,
-                    new float[]{cx * r * 0.42F + sway[0] * 0.7F, sway[1] * 0.4F, cz * r * 0.42F + sway[2] * 0.7F}, time + i * 17, 0.60F, blue * 0.6F, view, 10, 9, 1);
+                    new float[]{cx * r * 0.42F + sway[0] * 0.45F, sway[1] * 0.4F, cz * r * 0.42F + sway[2] * 0.45F}, time + i * 17, 0.60F, blue * 0.6F, view, 10, 9, 1);
         }
         // horns of the Fervor, swept back from the face
         float[] s = unit(-face[2], 0, face[0]);
@@ -64,7 +68,9 @@ public final class WispShape {
         }
         coal(out, r, level, blue, time, view);
         flame(out, new float[3], r, high, sway, time, 0.88F + 0.12F * grown, blue, view, 28, 26, hat ? 0.62F : 1);
-        eyes(out, r, high, time, face, sway);
+        // the face is turned to one side, the eyes go further, to what it looks at
+        float off = (float) Math.IEEEremainder(Math.atan2(look[2], look[0]) - front, 2 * Math.PI);
+        feels.draw(out, r, high, time, front, eyes(face), Math.max(-1, Math.min(1, off * 1.1F)), Math.max(-1, Math.min(1, (look[1] - face[1]) * 1.6F)));
 
         // a scrap of fire tears off the tip now and then and goes out
         float[] tip = spine(new float[3], r, high, sway, time, 0.93F);
@@ -83,6 +89,12 @@ public final class WispShape {
         CoreShape.halo(out, r * 1.15F, pale ? 0.5F : 0.22F + 0.05F * level, 0.6F, cam, time, 0);
     }
 
+    /** A thrown drop of its fire: the tip trails where {@code back} points. */
+    public static void bolt(CoreShape.Sink out, float r, float time, float[] back, float[] cam) {
+        flame(out, new float[3], r, r * 0.9F, back, time * 3, 1, 0, unit(cam[0], cam[1], cam[2]), 16, 14, 1);
+        CoreShape.halo(out, r * 1.6F, 0.5F, 0.6F, cam, time, 0);
+    }
+
     // ------------------------------------------------------------------ the flame
 
     /** Radius of a flame at height q = 0..1 above its widest place, as a part of the full radius: round, then drawn out to a tip. */
@@ -92,9 +104,9 @@ public final class WispShape {
 
     /** Middle line of the flame at q: the higher, the more it lags, and a slow wave runs up it. */
     private static float[] spine(float[] at, float r, float high, float[] lean, float time, float q) {
-        float w = q * q * r * (0.30F + 0.10F * high / r);
-        return new float[]{at[0] + lean[0] * q * q + w * (float) Math.sin(time * 0.13F - q * 3.2F), at[1] + q * high + lean[1] * q * q,
-                at[2] + lean[2] * q * q + w * (float) Math.cos(time * 0.10F - q * 2.7F)};
+        float w = q * q * r * (0.30F + 0.10F * high / r), bend = q < 0.25F ? 0 : (float) Math.pow((q - 0.25F) / 0.75F, 1.5);     // stiff where the face is
+        return new float[]{at[0] + lean[0] * bend + w * (float) Math.sin(time * 0.13F - q * 3.2F), at[1] + q * high + lean[1] * bend,
+                at[2] + lean[2] * bend + w * (float) Math.cos(time * 0.10F - q * 2.7F)};
     }
 
     /** Flickering of the surface: folds that travel up, strongest near the tip. */
@@ -195,40 +207,11 @@ public final class WispShape {
         }
     }
 
-    // ------------------------------------------------------------------ the face
+    // ------------------------------------------------------------------ the skin
 
-    /** Tall soft eyes with a glint, drawn on the body itself. They blink, and narrow a little when it rushes. */
-    private static void eyes(CoreShape.Sink out, float r, float high, float time, float[] face, float[] sway) {
-        float beat = time % 113, open = beat < 5 ? Math.abs(beat - 2.5F) / 2.5F : beat > 101 && beat < 105 ? Math.abs(beat - 103) / 2 : 1;
-        float rush = Math.min(0.35F, (Math.abs(sway[0]) + Math.abs(sway[2])) * 1.2F);
-        open = Math.max(0.10F, open * (1 - rush));
-        float flat = (float) Math.sqrt(face[0] * face[0] + face[2] * face[2]);
-        float turn = (float) Math.atan2(face[2], face[0]), up = Math.max(-0.30F, Math.min(0.42F, face[1] * 0.45F));
-        if (flat < 1.0E-3F) turn = (float) Math.PI / 2;
-        float mid = 0.10F + up * 0.32F;                                  // height on the flame, in parts of it
-        for (int e = -1; e <= 1; e += 2) {
-            float a = turn + e * 0.40F;
-            ellipse(out, r, high, time, sway, a, mid, 0.15F, 0.125F * open, 1.035F, 0x32110A);
-            if (open > 0.5F) ellipse(out, r, high, time, sway, a + 0.055F, mid + 0.050F * open, 0.05F, 0.034F, 1.055F, 0xFFF3D0);
-        }
-    }
-
-    /** A patch on the surface of the body: a, q its middle, da and dq its half sizes. */
-    private static void ellipse(CoreShape.Sink out, float r, float high, float time, float[] sway, float a, float q, float da, float dq, float lift, int rgb) {
-        int n = 10;
-        float[] prevL = null, prevR = null;
-        for (int j = 0; j <= n; j++) {
-            float t = -1 + 2F * j / n, w = (float) Math.sqrt(Math.max(0, 1 - t * t)) * da;
-            if (j == 0 || j == n) w = da * 0.35F;
-            float[] left = onBody(r, high, time, sway, a - w, q + t * dq, lift), right = onBody(r, high, time, sway, a + w, q + t * dq, lift);
-            if (prevL != null) {
-                float[] m0 = onBody(r, high, time, sway, a, q + (t - 2F / n) * dq, lift + 0.01F), m1 = onBody(r, high, time, sway, a, q + t * dq, lift + 0.01F);
-                out.solid(join(prevL, m0, m1, left), 0, 1, 0, rgb, 1);
-                out.solid(join(m0, prevR, right, m1), 0, 1, 0, rgb, 1);
-            }
-            prevL = left;
-            prevR = right;
-        }
+    /** Height of its eyes on the flame, in parts of it. */
+    static float eyes(float[] face) {
+        return 0.10F + Math.max(-0.30F, Math.min(0.42F, face[1] * 0.45F)) * 0.32F;
     }
 
     /** A point on the skin of the body: a the angle, q the height; lift 1 lies on it, more stands off. */

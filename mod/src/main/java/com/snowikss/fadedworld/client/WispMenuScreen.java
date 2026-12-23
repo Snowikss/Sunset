@@ -7,7 +7,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 
-/** What to ask of the small light: four signs in a row. Click one or press 1..4. Key R, or crouch + right click on the light. */
+/** What to ask of the small light: signs in a row. Click one or press its number. Key R, or crouch + right click on the light. */
 public class WispMenuScreen extends Screen {
     private record Order(String id, String title, int icon, int color, String needs, String hint) {}
 
@@ -15,6 +15,7 @@ public class WispMenuScreen extends Screen {
             new Order("find", "Найди руду", RaysScreen.LOOK, 0xFFE8B04A, "ore", "Нужно умение «Нюх на руду»"),
             new Order("wood", "Принеси дерево", RaysScreen.LEAF, 0xFF72D46A, "fetch", "Нужно умение «Гостинец»"),
             new Order("mine", "Принеси руду", RaysScreen.PICK, 0xFFE8704A, "fetch", "Нужно умение «Гостинец»"),
+            new Order("crop", "Собери урожай", RaysScreen.FOOD, 0xFFD8C44A, "fetch", "Нужно умение «Гостинец»"),
             new Order("follow", "За мной", RaysScreen.PAW, 0xFF5FC8D8, "", "")};
     private static final int R = 19;
     private int age;
@@ -66,10 +67,12 @@ public class WispMenuScreen extends Screen {
             RaysScreen.sprite(g, RaysScreen.DISC, x(i), cy, d, ok ? RaysScreen.blend(0xFF1C1622, c, i == hover ? 0.4F : 0.2F) : 0xFF16121C, false);
             RaysScreen.sprite(g, RaysScreen.RING, x(i), cy, d, c, false);
             RaysScreen.sprite(g, o.icon, x(i), cy, (int) (d * 0.7F), ok ? 0xFFFFF6E6 : c, false);
-            g.drawCenteredString(font, o.title, x(i), cy + R + 6, ok ? 0xFFE6DECC : 0xFF7A7280);
+            // Two lines where five signs stand close.
+            String[] lines = font.width(o.title) > step() - 6 ? o.title.split(" ", 2) : new String[]{o.title};
+            for (int j = 0; j < lines.length; j++) g.drawCenteredString(font, lines[j], x(i), cy + R + 6 + j * 10, ok ? 0xFFE6DECC : 0xFF7A7280);
             g.drawCenteredString(font, "" + (i + 1), x(i), cy - R - 12, ok ? 0xFF9C8A6E : 0xFF4A4452);
         }
-        if (hover >= 0 && !open(ORDERS[hover])) g.drawCenteredString(font, ORDERS[hover].hint, width / 2, cy + 41, 0xFFE0A060);
+        if (hover >= 0 && !open(ORDERS[hover])) g.drawCenteredString(font, ORDERS[hover].hint, width / 2, cy - 60, 0xFFE0A060);
         super.render(g, mx, my, pt);
     }
 
@@ -87,7 +90,7 @@ public class WispMenuScreen extends Screen {
 
     @Override
     public boolean keyPressed(int key, int scan, int mods) {
-        if (key >= '1' && key <= '4' && order(key - '1')) return true;
+        if (key >= '1' && key < '1' + ORDERS.length && order(key - '1')) return true;
         if (ClientEvents.WISP_MENU_KEY.matches(key, scan)) {
             onClose();
             return true;

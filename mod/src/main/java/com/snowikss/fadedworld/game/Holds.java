@@ -96,6 +96,8 @@ public final class Holds {
 
     public static final class Data extends SavedData {
         CompoundTag sites = new CompoundTag();
+        /** The two big buildings, kept by {@link Lairs}. */
+        CompoundTag lairs = new CompoundTag();
         long lastDay = -1;
         int tries;
         /** Ruins whose chest is known to give everyone their own loot. */
@@ -104,6 +106,7 @@ public final class Holds {
         static Data load(CompoundTag t) {
             Data d = new Data();
             d.sites = t.getCompound("sites");
+            d.lairs = t.getCompound("lairs");
             d.lastDay = t.contains("lastDay") ? t.getLong("lastDay") : -1;
             d.tries = t.getInt("tries");
             for (int i : t.getIntArray("mended")) d.mended.add(i);
@@ -113,6 +116,7 @@ public final class Holds {
         @Override
         public CompoundTag save(CompoundTag t) {
             t.put("sites", sites);
+            t.put("lairs", lairs);
             t.putLong("lastDay", lastDay);
             t.putInt("tries", tries);
             t.putIntArray("mended", mended.stream().mapToInt(i -> i).toArray());
@@ -135,11 +139,7 @@ public final class Holds {
 
     /** Is there one of the places within this many blocks of its edge? For everything else that looks for room. */
     public static boolean near(ServerLevel level, BlockPos at, int room) {
-        Data d = data(level);
-        for (Kind k : Kind.values()) {
-            BlockPos o = d.pos(k);
-            if (o != null && flat(o, at.getX() + 0.5, at.getZ() + 0.5) < k.radius + room) return true;
-        }
+        for (int[] c : circles(level)) if (Math.hypot(at.getX() - c[0], at.getZ() - c[1]) < c[2] + room) return true;
         return false;
     }
 
@@ -151,20 +151,21 @@ public final class Holds {
             BlockPos o = d.pos(k);
             if (o != null) out.add(new int[]{o.getX(), o.getZ(), k.radius});
         }
+        for (Lairs.Kind k : Lairs.Kind.values()) {
+            BlockPos o = Lairs.pos(d, k);
+            if (o != null) out.add(new int[]{o.getX(), o.getZ(), k.radius});
+        }
         return out;
     }
 
-    private static double flat(BlockPos o, double x, double z) {
+    static double flat(BlockPos o, double x, double z) {
         return Math.hypot(x - o.getX() - 0.5, z - o.getZ() - 0.5);
     }
 
     /** The Darkness does not close over these places; a lit lighthouse also keeps a way open from the Core. */
     public static boolean open(ServerLevel level, WorldState s, Vec3 at) {
         Data d = data(level);
-        for (Kind k : Kind.values()) {
-            BlockPos o = d.pos(k);
-            if (o != null && flat(o, at.x, at.z) < k.radius + 6) return true;
-        }
+        for (int[] c : circles(level)) if (Math.hypot(at.x - c[0] - 0.5, at.z - c[1] - 0.5) < c[2] + 6) return true;
         return road(d, s, at) < 4;
     }
 
@@ -183,19 +184,19 @@ public final class Holds {
 
     // ------------------------------------------------------------------ finding a place
 
-    private static double light(WorldState s) {
+    static double light(WorldState s) {
         return Math.max(Math.max(s.radius, s.targetRadius), s.nightShrink);
     }
 
-    private static int surface(ServerLevel level, int x, int z) {
+    static int surface(ServerLevel level, int x, int z) {
         BlockPos.MutableBlockPos b = new BlockPos.MutableBlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1, z);
         while (level.getBlockState(b).is(BlockTags.LOGS) && Settlers.isWild(level, b)) b.move(Direction.DOWN);
         return b.getY();
     }
 
     /** The height of the floor for this place, or MIN_VALUE when it does not fit here. */
-    private static int suits(ServerLevel level, WorldState s, BlockPos at, Kind kind, int slope) {
-        int r = kind.radius + 3;
+    static int suits(ServerLevel level, WorldState s, BlockPos at, int radius, int slope) {
+        int r = radius + 3;
         if (s.keySite != null && s.keySite.atY(0).distSqr(at.atY(0)) < (r + 10) * (r + 10)) return Integer.MIN_VALUE;
         for (int i = 0; i < Citadels.count(); i++) if (Citadels.position(level, s, i).distSqr(at.atY(0)) < (r + 14) * (r + 14)) return Integer.MIN_VALUE;
         for (Ruins.Site u : Ruins.sites()) if (Ruins.position(level, s, u).distSqr(at.atY(0)) < (r + 8) * (r + 8)) return Integer.MIN_VALUE;
@@ -237,11 +238,11 @@ public final class Holds {
             double r = out + RANDOM.nextInt(8);
             BlockPos at = new BlockPos(Mth.floor(s.corePos.getX() + 0.5 + Math.cos(a) * r), 0, Mth.floor(s.corePos.getZ() + 0.5 + Math.sin(a) * r));
             if (!loaded(level, at, kind.radius + 8, force)) continue;
-            int y = suits(level, s, at, kind, 4 + Math.min(4, d.tries / 4));
+            int y = suits(level, s, at, kind.radius, 4 + Math.min(4, d.tries / 4));
             if (y == Integer.MIN_VALUE) continue;
             d.tries = 0;
             BlockPos o = at.atY(y);
-            clearing(level, o, kind.radius);
+            clearing(level, o, kind.radius, 6, 22);
             HoldBuilds.build(level, o, kind, level.getSeed() ^ o.asLong());
             CompoundTag t = new CompoundTag();
             t.putLong("pos", o.asLong());
@@ -255,7 +256,7 @@ public final class Holds {
         return false;
     }
 
-    private static boolean loaded(ServerLevel level, BlockPos at, int r, boolean force) {
+    static boolean loaded(ServerLevel level, BlockPos at, int r, boolean force) {
         for (int cx = at.getX() - r >> 4; cx <= at.getX() + r >> 4; cx++) for (int cz = at.getZ() - r >> 4; cz <= at.getZ() + r >> 4; cz++) {
             if (force) level.getChunk(cx, cz);
             else if (!level.getChunkSource().hasChunk(cx, cz)) return false;
@@ -264,8 +265,8 @@ public final class Holds {
     }
 
     /** Level ground for the building; around it the land comes up or goes down in steps, not in a wall. Only wild blocks are touched. */
-    private static void clearing(ServerLevel level, BlockPos o, int radius) {
-        int apron = radius + 6;
+    static void clearing(ServerLevel level, BlockPos o, int radius, int ledge, int height) {
+        int apron = radius + ledge;
         for (int x = -apron; x <= apron; x++) for (int z = -apron; z <= apron; z++) {
             double d = Math.hypot(x, z);
             if (d > apron) continue;
@@ -276,7 +277,7 @@ public final class Holds {
             BlockState skin = level.getBlockState(g), body = skin.is(BlockTags.SAND) ? Blocks.SANDSTONE.defaultBlockState() : ModBlocks.ASH_SOIL.get().defaultBlockState();
             if (!skin.getFluidState().isEmpty() || skin.isAir()) skin = body;
             int want = Mth.clamp(top, floor - ease, floor + ease);
-            if (d <= radius || top > want) for (int y = Math.max(top, o.getY() + (d <= radius ? 22 : 0)); y > want; y--) {
+            if (d <= radius || top > want) for (int y = Math.max(top, o.getY() + (d <= radius ? height : 0)); y > want; y--) {
                 BlockPos b = new BlockPos(gx, y, gz);
                 BlockState st = level.getBlockState(b);
                 if (!st.isAir() && (Settlers.isWild(level, b) || !st.getFluidState().isEmpty())) level.setBlock(b, Blocks.AIR.defaultBlockState(), 2 | 16);
@@ -338,12 +339,15 @@ public final class Holds {
     public static void clear() {
         run = null;
         seconds = 0;
+        Lairs.clear();
     }
 
     public static void reset(ServerLevel level) {
         if (run != null) stop(level);
         Data d = data(level);
         d.sites = new CompoundTag();
+        d.lairs = new CompoundTag();
+        Lairs.reset(level);
         d.lastDay = -1;
         d.tries = 0;
         d.mended.clear();
@@ -386,10 +390,13 @@ public final class Holds {
                         Voices.sayTo(p, "narrator", hint(k), 120);
                         p.sendSystemMessage(where(s, o, "Во Тьме что-то показалось: "));
                     }
+                    break;
                 }
-                break;
+                if (d.tries % 3 != 0) break;        // no room for this one now: the next may be luckier
             }
+            if (day != d.lastDay) Lairs.settle(server, s, d);
         }
+        Lairs.second(level, s, d);
         for (Kind k : Kind.values()) {
             BlockPos o = d.pos(k);
             if (o == null) continue;
@@ -435,7 +442,7 @@ public final class Holds {
         };
     }
 
-    private static Component where(WorldState s, BlockPos o, String before) {
+    static Component where(WorldState s, BlockPos o, String before) {
         double dx = o.getX() - s.corePos.getX(), dz = o.getZ() - s.corePos.getZ();
         int i = Math.floorMod((int) Math.round(Math.toDegrees(Math.atan2(dx, -dz)) / 45.0), 8);
         return Component.literal(before + "на " + DIRS[i] + ", ~" + (int) Math.hypot(dx, dz) + " бл. от Ядра. Ищите искру в небе. Сама Тьма внутрь не заходит, фонарь там не тратится.").withStyle(ChatFormatting.LIGHT_PURPLE);
@@ -480,6 +487,7 @@ public final class Holds {
         if (level != p.server.overworld() || Rescue.isFallen(p.getUUID())) return;
         Kind k = at(level, pos);
         WorldState s = WorldState.get(p.server);
+        if (k == null && s.corePos != null && p.isShiftKeyDown() && Lairs.at(level, pos) != null && Border.distToCenter(s, p.position()) > s.radius) home(level, s, p);
         if (k == null || s.corePos == null) return;
         if (run != null && run.kind == k) {
             help(level, run, pos, p.getMainHandItem(), p);
@@ -512,7 +520,7 @@ public final class Holds {
     }
 
     /** Whoever is left there without a lantern is led back to the light. */
-    private static void home(ServerLevel level, WorldState s, ServerPlayer p) {
+    static void home(ServerLevel level, WorldState s, ServerPlayer p) {
         double dx = p.getX() - s.corePos.getX() - 0.5, dz = p.getZ() - s.corePos.getZ() - 0.5, d = Math.hypot(dx, dz), r = Math.max(2, s.radius - 4);
         int x = Mth.floor(s.corePos.getX() + 0.5 + dx / d * r), z = Mth.floor(s.corePos.getZ() + 0.5 + dz / d * r);
         level.getChunk(x >> 4, z >> 4);
@@ -1097,14 +1105,14 @@ public final class Holds {
         for (int i = 0; i < 200 && wild == null; i++) {
             BlockPos q = new BlockPos(far.getX() + 40 + i % 20 * 7, 0, far.getZ() - 60 + i / 20 * 12);
             loaded(level, q, 17, true);
-            if (suits(level, s, q, Kind.HOUSE, 9) != Integer.MIN_VALUE) wild = q;
+            if (suits(level, s, q, Kind.HOUSE.radius, 9) != Integer.MIN_VALUE) wild = q;
         }
         boolean guard = false;
         if (wild != null) {
             BlockPos b = new BlockPos(wild.getX() + 5, surface(level, wild.getX() + 5, wild.getZ()) + 1, wild.getZ());
             BlockState was = level.getBlockState(b);
             level.setBlock(b, Blocks.OAK_PLANKS.defaultBlockState(), 2);
-            guard = suits(level, s, wild, Kind.HOUSE, 9) == Integer.MIN_VALUE;
+            guard = suits(level, s, wild, Kind.HOUSE.radius, 9) == Integer.MIN_VALUE;
             level.setBlock(b, was, 2);
         }
         d.sites = kept;

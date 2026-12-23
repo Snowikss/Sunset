@@ -56,11 +56,17 @@ send "core admin blight test" 20
 send "core admin quiet test" 10
 send "core admin citadelguard 0" 3
 send "core admin lantern" 2
+send "core admin arms" 2
 send "core admin holds test" 25
+send "core admin lairs test" 25
 send "core admin machines" 3
 send "core admin trades" 2
 send "core admin wisptree" 2
 send "core admin fight 12" 3
+send "core admin happening test" 6
+send "core admin memory test" 10
+send "core admin tale start" 2
+send "core admin tale end" 2
 send "core admin night root" 6
 send "core admin night end" 2
 send "core admin night siege" 4
@@ -85,6 +91,7 @@ grep -q "Разжигание завершено" server.out || { echo "=== cons
 grep -q "Лучей выдано" server.out || { echo "=== rays command failed"; FAIL=1; }
 grep -q "Built Key site" server.out || { echo "=== key site was not built"; FAIL=1; }
 grep -q "Machine test: [1-9][0-9]* items in 1 h, machines left: 0" server.out || { echo "=== machines did not work"; FAIL=1; }
+grep -q "Arms: heat 5, swept 1 true, aims true, behind true, marked 1.6 then 1.0, dawn 4 true false, dusk 4 1.3, deaf true, forged dusk_helmet 2 left 0, refused true" server.out || { echo "=== the gear of Light and Darkness does not do its work"; grep "Arms" server.out; FAIL=1; }
 grep -qE "Life: 8 out, [5-8] homes, [1-9][0-9]* flowers, [1-9] birds, circle false, missing lines \[\]" server.out || { echo "=== life around the Core did not wake"; FAIL=1; }
 grep -q "Village: ok ok ok ok ok ok ok ok ok ok ok, dreams true" server.out || { echo "=== village plans are broken"; FAIL=1; }
 grep -q "guard true" server.out || { echo "=== the village would build over players"; FAIL=1; }
@@ -99,14 +106,18 @@ grep -qE "Defence: armed [1-4], bites [1-5], foe alive true; Friends: top 100, a
 grep -qE "Blight: light [0-9]+, chunks [1-9][0-9]*, waiting [0-9]+, sick inside 0, outside [1-9]" server.out || { echo "=== the land beyond the Wall is not sick, or did not heal"; grep "Blight:" server.out; FAIL=1; }
 grep -qE "Blight test: ground [1-9][0-9]*, trees [1-9][0-9]*, plants [0-9]+, changed 0, hand kept true, grove true, drops true, looks [4-5], remixed true" server.out || { echo "=== the sick land loses something"; grep "Blight test" server.out; FAIL=1; }
 grep -q "Quiet: 0 ok, 1 ok, 2 ok, 3 ok, 4 ok, allows true false, eyes true, shut true false, deals true, kept true, words true, left 0 false" server.out || { grep -qE "Quiet: no room .*water=([5-9][0-9]|[1-9][0-9][0-9])" server.out && echo "an ocean around: no room for the place beyond the Wall this time"; } || { echo "=== the place beyond the Wall is broken"; grep "Quiet" server.out; FAIL=1; }
+grep -qE "Lairs:( [A-Z]+ chests 4 own 4 reached 4 hall true floor true holes 9;){2} open true, beasts at home 2" server.out || { echo "=== the big buildings are broken"; grep "Lairs\?[: ]" server.out; FAIL=1; }
 grep -qE "Holds:( [A-Z]+ harmed true mended true won true;){4} chests 4, own loot 4, old ruins refilled true, used kept true, beside true, hands kept true, road true" server.out || { echo "=== the places to hold are broken"; grep "Holds\?[: ]" server.out; FAIL=1; }
 grep -q "Lantern: seen true, hidden true, seen again true, spent 2, fire true false, trail 6 s, torn 1" server.out || { echo "=== the Dark lantern does not do its work"; grep "Lantern" server.out; FAIL=1; }
 grep -qE "Life: 8 out, .*circle true" server.out || { echo "=== no evening circle"; FAIL=1; }
-grep -q "Wild tree test: logs 5, house left alone true" server.out || { echo "=== wild tree check failed"; FAIL=1; }
-grep -q "Wisp tree test: opened 13, dash rank 4, saved true" server.out || { echo "=== wisp tree failed"; grep "Wisp tree" server.out; FAIL=1; }
+grep -q "Wild tree test: logs 5, house left alone true. Garden test: ripe 2, young left true, seed kept true" server.out || { echo "=== wild tree check failed"; FAIL=1; }
+grep -q "Wisp tree test: opened 14, dash rank 4, saved true" server.out || { echo "=== wisp tree failed"; grep "Wisp tree" server.out; FAIL=1; }
 grep -q "Fight test: spawned 12, bar .*осталось 3 из 12.*, glowing true" server.out || { echo "=== fight bar did not work"; grep "Fight test" server.out; FAIL=1; }
 grep -qE "Trades: [1-9][0-9]* offers, bad \[\], exchange ok" server.out || { echo "=== barter at the Core is broken"; grep "Trades:" server.out; FAIL=1; }
 grep -qE "Shades: ([0-9]+) sent, \1 behind the Wall, [1-9][0-9]* came, 0 too deep" server.out || { echo "=== nobody comes out of the Wall"; grep "Shades:" server.out; FAIL=1; }
+grep -q "Happenings: crack ok star ok stray ok steps ok breath ok wind ok, blocks left 0" server.out || { echo "=== small events are broken"; grep "Happenings:" server.out; FAIL=1; }
+grep -q "Memory: lamps ok bridge ok orchard ok sleeper ok choice ok lamps ok bridge ok orchard ok sleeper ok choice ok, left 0, door true" server.out || { echo "=== the memory is broken"; grep "Memory:" server.out; FAIL=1; }
+grep -q "Tale: begun" server.out || { echo "=== the long story did not begin"; grep "Tale:" server.out; FAIL=1; }
 grep -q "Prelude over: the circle opens to 18" server.out || { echo "=== the circle did not open after the touch"; FAIL=1; }
 grep -q "Built Citadel" server.out || { echo "=== citadel was not built"; FAIL=1; }
 grep -q "Citadel garrison: [2-5] placed, [2-5] alive" server.out || { echo "=== citadel had no guards"; grep "Citadel garrison" server.out; FAIL=1; }

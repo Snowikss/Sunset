@@ -201,16 +201,30 @@ public final class DarkMobRenderers {
         public void render(EmberWisp e, float yaw, float partial, PoseStack ps, MultiBufferSource buffers, int light) {
             float time = e.level().getGameTime() % 720000 + partial;
             Vec3 at = e.getPosition(partial).add(0, 0.15, 0);
-            Vec3 face = e.gazeOld.lerp(e.gaze, partial).normalize();
+            Vec3 face = e.faceOld.lerp(e.face, partial).normalize(), look = e.gazeOld.lerp(e.gaze, partial).normalize();
+            WispFace feels = e.feelsOld.to(e.feels, partial);
             float grown = Math.max(1, e.grownOld + (e.grown - e.grownOld) * partial);
             Vec3 cam = entityRenderDispatcher.camera.getPosition().subtract(at);
             boolean pale = e.isPale();
             ps.pushPose();
-            ps.translate(0, 0.15, 0);
-            GlowTypes.Painter painter = new GlowTypes.Painter(ps, buffers, LightTexture.FULL_BRIGHT, pale ? Wisp::pale : c -> c);
-            float own = time + e.getId() * 37 % 1000;
-            float[] sway = vec(e.swayOld.lerp(e.sway, partial));
-            WispShape.draw(painter, grown, e.learned(), pale, e.wear(), own, vec(face), sway, vec(cam));
+            float own = time + e.getId() * 37 % 1000, tall = feels.tall(own), wide = (float) Math.sqrt(1 / tall);
+            // the way it carries itself: hops, trembles, stretches or sinks
+            ps.translate(-face.z * feels.shake(own), 0.15 + feels.hop(own), face.x * feels.shake(own));
+            ps.scale(wide, tall, wide);
+            float doze = e.dozeOld + (e.doze - e.dozeOld) * partial;
+            float cold = e.chillOld + (e.chill - e.chillOld) * partial, hot = e.angerOld + (e.anger - e.angerOld) * partial;
+            // Near a lair the fire loses its warmth; a light that is cold already turns violet. In a fight it reddens.
+            java.util.function.IntUnaryOperator tint = c -> {
+                int base = pale ? pale(c) : c;
+                if (cold > 0.02F) base = CoreShape.mix(base, pale ? violet(c) : pale(c), cold * 0.85F);
+                if (doze > 0.02F) base = CoreShape.mix(base, 0x401810, doze * 0.3F);
+                return hot > 0.02F ? CoreShape.mix(base, red(c), hot * 0.55F) : base;
+            };
+            GlowTypes.Painter painter = new GlowTypes.Painter(ps, buffers, LightTexture.FULL_BRIGHT, tint);
+            // tilted is the flame alone, to the side of the face
+            float bow = feels.tilt(own) * WispShape.height(grown, own) * 1.1F;
+            float[] sway = vec(e.swayOld.lerp(e.sway, partial).add(new Vec3(-face.z, 0, face.x).normalize().scale(bow)));
+            WispShape.draw(painter, grown, e.learned(), pale, e.wear(), own, vec(face), vec(look), feels, sway, vec(cam));
             painter.flush();
             if (e.wear() != 0) {
                 GlowTypes.Painter cloth = new GlowTypes.Painter(ps, buffers, LightTexture.FULL_BRIGHT, c -> c);
@@ -233,6 +247,14 @@ public final class DarkMobRenderers {
             return new float[]{(float) v.x, (float) v.y, (float) v.z};
         }
 
+        private static int violet(int c) {
+            return (c >> 16 & 255) * 3 / 4 << 16 | (c >> 8 & 255) / 3 << 8 | c >> 16 & 255;
+        }
+
+        private static int red(int c) {
+            return (c >> 16 & 255) << 16 | (c >> 8 & 255) * 2 / 5 << 8 | (c & 255) / 3;
+        }
+
         /** The same fire, but cold and white. */
         static int pale(int c) {
             return (c >> 8 & 255) << 16 | ((c >> 16 & 255) * 2 + (c >> 8 & 255)) / 3 << 8 | c >> 16 & 255;
@@ -240,6 +262,29 @@ public final class DarkMobRenderers {
 
         @Override
         public ResourceLocation getTextureLocation(EmberWisp e) {
+            return FadedWorld.id("textures/entity/white.png");
+        }
+    }
+
+    /** What the small light throws: a drop of the same fire with its tail behind it. */
+    public static final class Bolt extends EntityRenderer<com.snowikss.fadedworld.entity.EmberBolt> {
+        public Bolt(EntityRendererProvider.Context ctx) {
+            super(ctx);
+        }
+
+        @Override
+        public void render(com.snowikss.fadedworld.entity.EmberBolt e, float yaw, float partial, PoseStack ps, MultiBufferSource buffers, int light) {
+            Vec3 cam = entityRenderDispatcher.camera.getPosition().subtract(e.getPosition(partial));
+            Vec3 back = new Vec3(e.xo - e.getX(), e.yo - e.getY(), e.zo - e.getZ());
+            back = back.lengthSqr() < 1.0E-4 ? new Vec3(0, 0.2, 0) : back.normalize().scale(0.35);
+            GlowTypes.Painter painter = new GlowTypes.Painter(ps, buffers, LightTexture.FULL_BRIGHT, c -> c);
+            WispShape.bolt(painter, 0.09F, e.tickCount + partial, Wisp.vec(back), Wisp.vec(cam));
+            painter.flush();
+            super.render(e, yaw, partial, ps, buffers, light);
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(com.snowikss.fadedworld.entity.EmberBolt e) {
             return FadedWorld.id("textures/entity/white.png");
         }
     }

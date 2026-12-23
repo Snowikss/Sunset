@@ -47,6 +47,14 @@ public final class ModEntities {
                     .updateInterval(1)
                     .build("ember_wisp"));
 
+    public static final RegistryObject<EntityType<com.snowikss.fadedworld.entity.EmberBolt>> EMBER_BOLT = ENTITIES.register("ember_bolt",
+            () -> EntityType.Builder.<com.snowikss.fadedworld.entity.EmberBolt>of(com.snowikss.fadedworld.entity.EmberBolt::new, MobCategory.MISC)
+                    .sized(0.2F, 0.2F)
+                    .clientTrackingRange(4)
+                    .updateInterval(1)
+                    .fireImmune()
+                    .build("ember_bolt"));
+
     public static final RegistryObject<EntityType<com.snowikss.fadedworld.entity.ShadowEcho>> SHADOW_ECHO = ENTITIES.register("shadow_echo",
             () -> EntityType.Builder.of(com.snowikss.fadedworld.entity.ShadowEcho::new, MobCategory.MISC)
                     .sized(0.6F, 1.8F)

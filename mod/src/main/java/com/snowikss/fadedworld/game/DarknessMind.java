@@ -37,7 +37,7 @@ public final class DarknessMind {
         // Habits seen this second.
         for (ServerPlayer p : ps) {
             if (p.isSpectator()) continue;
-            boolean outside = Border.distToCenter(state, p.position()) > CoreManager.safeRadius(state, state.radius);
+            boolean outside = Border.distToCenter(state, p) > CoreManager.safeRadius(state, state.radius);
             if (!outside) continue;
             if (LightItems.holdsLight(p)) add(state, "light", 0.5);
             for (ServerPlayer o : ps) {

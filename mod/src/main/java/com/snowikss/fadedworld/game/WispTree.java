@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The small light's own skill tree: three paths of four skills and a side skill, «Гостинец». Growing gives sparks, a spark opens a skill, and an open
+ * The small light's own skill tree: three paths of four skills and two side skills, «Гостинец» and «Огненные шарики». Growing gives sparks, a spark opens a skill, and an open
  * skill then grows by itself (ranks I..V) from being used. The first skill of a path opens for free once the light has
  * seen its Keeper do that work. Any choice can be taken back without loss: the spark returns, the rank is remembered.
  * The definitions are shared with the screen.
@@ -45,7 +45,7 @@ public final class WispTree {
     /** base: uses needed for rank II; the next ranks take 3, 6 and 10 times that. */
     public record Skill(String id, Path path, int tier, String title, String desc, String grows, int base) {
         public Skill parent() {
-            return id.equals("fetch") ? skill("ore") : tier == 1 ? null : SKILLS.get(SKILLS.indexOf(this) - 1);
+            return id.equals("fetch") ? skill("ore") : id.equals("balls") ? skill("sheaf") : tier == 1 ? null : SKILLS.get(SKILLS.indexOf(this) - 1);
         }
     }
 
@@ -53,7 +53,7 @@ public final class WispTree {
     private static final int[] RANK_AT = {0, 1, 3, 6, 10};
     private static final String[] ROMAN = {"", "I", "II", "III", "IV", "V"};
     /** Growth of the light at which each spark comes; the first one is there from the start. Enough for the whole tree. */
-    private static final double[] SPARK_AT = {0, 3, 8, 15, 25, 35, 45, 55, 65, 75, 85, 95, 105};
+    private static final double[] SPARK_AT = {0, 3, 8, 15, 25, 35, 45, 55, 65, 75, 85, 95, 105, 115};
 
     public static final List<Skill> SKILLS = List.of(
             new Skill("ore", Path.SENSE, 1, "Нюх на руду", "Находит руду рядом и показывает тебе дорогу: руда светится сквозь камень.", "находит руду", 4),
@@ -68,8 +68,9 @@ public final class WispTree {
             new Skill("home", Path.WARD, 2, "Дорога домой", "Вдали от Ядра присядь на пару секунд: огонёк покажет, в какой стороне дом.", "показывает дорогу", 3),
             new Skill("wick", Path.WARD, 3, "Бережный огонь", "За Стеной Фонарь Тьмы горит дольше.", "бережёт фонарь", 25),
             new Skill("warmth", Path.WARD, 4, "Тёплый бок", "В затишье понемногу лечит тебя.", "греет тебя", 12),
-            // Stands aside from the paths, so it comes last.
-            new Skill("fetch", Path.SENSE, 2, "Гостинец", "Сам носит мелкие подарки. А по просьбе (клавиша R) срубит дикое дерево или добудет руду. Постройки не трогает.", "приносит добычу", 3));
+            // These two stand aside from the paths, so they come last.
+            new Skill("fetch", Path.SENSE, 2, "Гостинец", "Сам носит мелкие подарки. А по просьбе (клавиша R) срубит дикое дерево, добудет руду или соберёт урожай. Постройки не трогает.", "приносит добычу", 3),
+            new Skill("balls", Path.FERVOR, 4, "Огненные шарики", "В драке пуляет во врага шариками огня. Бьёт слабо, зато сам, и ничего не поджигает.", "попадает шариками", 12));
 
     // ------------------------------------------------------------------ shared with the screen
 
@@ -101,12 +102,13 @@ public final class WispTree {
         return switch (id) {
             case "ore" -> "Чует на " + oreRadius(rank) + " бл., светит " + oreSeconds(rank) + " с";
             case "pull" -> "Тянет с " + pullRadius(rank) + " бл.";
-            case "fetch" -> "Брёвен до " + woodLimit(rank) + ", руды до " + mineLimit(rank);
+            case "fetch" -> "Брёвен " + woodLimit(rank) + ", руды " + mineLimit(rank) + ", грядок " + cropLimit(rank);
             case "zeal" -> "Ускорение на " + zealSeconds(rank) + " с";
             case "vein" -> "Шанс " + veinPercent(rank) + "%";
             case "dash" -> "Урон +" + (rank - 1) + ", отдых " + dashCooldown(rank) + " с";
             case "mark" -> "Видит на " + markRadius(rank) + " бл.";
             case "sheaf" -> "Задевает ещё до " + sheafTargets(rank);
+            case "balls" -> "Урон " + String.format(java.util.Locale.ROOT, "%.1f", ballDamage(rank)).replace('.', ',') + ", раз в " + ballSeconds(rank) + " с";
             case "shield" -> "Отдых " + shieldCooldown(rank) + " с";
             case "ward" -> "Искажение −" + wardPercent(rank) + "%";
             case "home" -> "След на " + homeLength(rank) + " бл.";
@@ -128,6 +130,9 @@ public final class WispTree {
     public static int dashCooldown(int rank) { return 16 - rank; }
     public static int markRadius(int rank) { return 8 + rank * 2; }
     public static int sheafTargets(int rank) { return 1 + rank / 2; }
+    public static float ballDamage(int rank) { return 1 + rank * 0.5F; }
+    public static int ballSeconds(int rank) { return rank >= 4 ? 3 : rank >= 2 ? 4 : 5; }
+    public static int cropLimit(int rank) { return 12 + rank * 4; }
     public static int shieldCooldown(int rank) { return 100 - rank * 10; }
     public static int wardPercent(int rank) { return 26 + rank * 4; }
     public static int homeLength(int rank) { return 4 + rank * 2; }

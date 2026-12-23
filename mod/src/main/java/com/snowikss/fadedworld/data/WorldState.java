@@ -27,6 +27,8 @@ public class WorldState extends SavedData {
     public BlockPos anchor;
     public boolean coreMoved;
     /** New world before the first touch: only the 3x3 around the Core is lit; the circle opens in the opening scene. */
+    /** Set by an admin: only those who are online count, nobody waits for a Keeper who is away. */
+    public boolean alone;
     public boolean prelude;
     /** The Core spot whose light circle was last checked for trees, water and animals. */
     public BlockPos groveFor;
@@ -42,6 +44,7 @@ public class WorldState extends SavedData {
     public int ignitionTicks;       // progress of the running ignition
     public int ignitionTotalTicks;
     public int ignitionTrimmed;     // ticks cut off this ignition by shadows killed near the Core
+    public int ignitionFed;         // ticks cut off this ignition by fuel thrown into the Core
     public int sceneStep;
     public int sceneTimer;
     public int phaseTicks;
@@ -72,6 +75,8 @@ public class WorldState extends SavedData {
     public CompoundTag settlers = new CompoundTag();
     /** The place beyond the Wall: see Quiet. */
     public CompoundTag quiet = new CompoundTag();
+    /** Long stories and what the Keepers chose in them: see Memory and Tale. */
+    public CompoundTag tales = new CompoundTag();
     /** Rare guests with a light: see LightFolk. */
     public CompoundTag lights = new CompoundTag();
     /** Halls of the rare beasts: see Beasts. */
@@ -106,6 +111,7 @@ public class WorldState extends SavedData {
         if (corePos != null) t.put("core", NbtUtils.writeBlockPos(corePos));
         if (anchor != null) t.put("anchor", NbtUtils.writeBlockPos(anchor));
         t.putBoolean("coreMoved", coreMoved);
+        t.putBoolean("alone", alone);
         t.putBoolean("prelude", prelude);
         if (groveFor != null) t.put("groveFor", NbtUtils.writeBlockPos(groveFor));
         t.putInt("herdPending", herdPending);
@@ -120,6 +126,7 @@ public class WorldState extends SavedData {
         t.putInt("ignitionTicks", ignitionTicks);
         t.putInt("ignitionTotal", ignitionTotalTicks);
         t.putInt("ignitionTrimmed", ignitionTrimmed);
+        t.putInt("ignitionFed", ignitionFed);
         t.putInt("sceneStep", sceneStep);
         t.putInt("sceneTimer", sceneTimer);
         t.putInt("phaseTicks", phaseTicks);
@@ -145,6 +152,7 @@ public class WorldState extends SavedData {
         t.putLong("machinesLastMillis", machinesLastMillis);
         t.put("settlers", settlers);
         t.put("quiet", quiet);
+        t.put("tales", tales);
         t.put("lights", lights);
         t.put("beasts", beasts);
         t.putIntArray("ruins", builtRuins.toIntArray());
@@ -166,6 +174,7 @@ public class WorldState extends SavedData {
         if (t.contains("core")) s.corePos = NbtUtils.readBlockPos(t.getCompound("core"));
         if (t.contains("anchor")) s.anchor = NbtUtils.readBlockPos(t.getCompound("anchor"));
         s.coreMoved = t.getBoolean("coreMoved");
+        s.alone = t.getBoolean("alone");
         s.prelude = t.getBoolean("prelude");
         if (t.contains("groveFor")) s.groveFor = NbtUtils.readBlockPos(t.getCompound("groveFor"));
         s.herdPending = t.getInt("herdPending");
@@ -184,6 +193,7 @@ public class WorldState extends SavedData {
         s.ignitionTicks = t.getInt("ignitionTicks");
         s.ignitionTotalTicks = t.getInt("ignitionTotal");
         s.ignitionTrimmed = t.getInt("ignitionTrimmed");
+        s.ignitionFed = t.getInt("ignitionFed");
         s.sceneStep = t.getInt("sceneStep");
         s.sceneTimer = t.getInt("sceneTimer");
         s.phaseTicks = t.getInt("phaseTicks");
@@ -202,6 +212,7 @@ public class WorldState extends SavedData {
         s.machinesLastMillis = t.getLong("machinesLastMillis");
         s.settlers = t.getCompound("settlers");
         s.quiet = t.getCompound("quiet");
+        s.tales = t.getCompound("tales");
         s.lights = t.getCompound("lights");
         s.beasts = t.getCompound("beasts");
         CompoundTag hb = t.getCompound("habits");

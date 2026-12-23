@@ -74,6 +74,9 @@ for _ in $(seq 1 40); do grep -q "Hold TOLLS stands at" server/server.out && bre
 grep "Hold TOLLS stands at" server/server.out || { echo "=== no new place appeared by itself in the old world"; FAIL=1; }
 grep -E "Ruin [0-9]+: " server/server.out
 own_loot
+send "core admin lairs test" 30
+grep -E "Lair [A-Z]+ stands at" server/server.out
+grep -qE "Lairs:( [A-Z]+ chests 4 own 4 reached 4 hall true floor true holes 9;){2} open true, beasts at home 2" server/server.out || { echo "=== the big buildings are broken in the old world"; grep "Lairs\?[: ]" server/server.out; FAIL=1; }
 if grep -E "Exception|Caused by" server/server.out | grep -iE "fadedworld|snowikss"; then echo "=== errors after the new places"; FAIL=1; fi
 send "stop" 10
 [ "$FAIL" = 0 ] && echo "=== the old world goes on in the new build"

@@ -90,6 +90,7 @@ public final class ClientEvents {
 
         @SubscribeEvent
         public static void layers(EntityRenderersEvent.RegisterLayerDefinitions e) {
+            com.snowikss.fadedworld.client.model.ShardArmorRenderer.layers(e);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.WarmlingModel.LAYER, com.snowikss.fadedworld.client.model.WarmlingModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.AshBirdModel.LAYER, com.snowikss.fadedworld.client.model.AshBirdModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.StillkinModel.LAYER, com.snowikss.fadedworld.client.model.StillkinModel::createBodyLayer);
@@ -103,6 +104,11 @@ public final class ClientEvents {
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.MothModel.LAYER, com.snowikss.fadedworld.client.model.MothModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.RingerModel.LAYER, com.snowikss.fadedworld.client.model.RingerModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.CandlerModel.LAYER, com.snowikss.fadedworld.client.model.CandlerModel::createBodyLayer);
+        }
+
+        @SubscribeEvent
+        public static void wornGlow(EntityRenderersEvent.AddLayers e) {
+            com.snowikss.fadedworld.client.model.ShardArmorRenderer.addGlow(e);
         }
 
         @SubscribeEvent
@@ -121,6 +127,7 @@ public final class ClientEvents {
             e.registerEntityRenderer(ModEntities.DEAF_RINGER.get(), DarkMobRenderers.Ringer::new);
             e.registerEntityRenderer(ModEntities.CANDLER.get(), DarkMobRenderers.Candler::new);
             e.registerEntityRenderer(ModEntities.EMBER_WISP.get(), DarkMobRenderers.Wisp::new);
+            e.registerEntityRenderer(ModEntities.EMBER_BOLT.get(), DarkMobRenderers.Bolt::new);
             e.registerEntityRenderer(ModEntities.SHADOW_ECHO.get(), DarkMobRenderers.Echo::new);
         }
     }
@@ -216,7 +223,7 @@ public final class ClientEvents {
             com.snowikss.fadedworld.client.fx.PartnerThread.tick(mc);
             double dxs = mc.player.getX() - ClientState.core.getX() - 0.5, dzs = mc.player.getZ() - ClientState.core.getZ() - 0.5;
             double toSafe = Math.sqrt(dxs * dxs + dzs * dzs) - ClientState.safe;
-            if (Math.abs(toSafe) < 8 && mc.level.random.nextInt(2) == 0) {
+            if (Math.abs(toSafe) < 8 && mc.level.dimension() == net.minecraft.world.level.Level.OVERWORLD && mc.level.random.nextInt(2) == 0) {
                 // Warm glow on the border of the safe zone.
                 var r = mc.level.random;
                 double a = Math.atan2(dzs, dxs) + (r.nextDouble() - 0.5) * 0.9;
