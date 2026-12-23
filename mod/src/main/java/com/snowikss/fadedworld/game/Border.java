@@ -32,17 +32,24 @@ public final class Border {
             double d = Math.sqrt(dx * dx + dz * dz);
             if (d < r - 0.6) {
                 LAST_OK.put(p.getUUID(), p.position());
+                OUT.remove(p.getUUID());
                 continue;
             }
             if (honestPass(state, p)) {
                 LAST_OK.put(p.getUUID(), p.position());
+                OUT.remove(p.getUUID());
                 continue;
             }
             if (LightItems.darkLanternPass(p, d > r)) {
                 LAST_OK.put(p.getUUID(), p.position());
+                OUT.remove(p.getUUID());
                 continue;
             }
-            if (d <= r) LAST_OK.put(p.getUUID(), p.position());
+            if (d <= r) {
+                LAST_OK.put(p.getUUID(), p.position());
+                OUT.remove(p.getUUID());
+            }
+            if (d > r && strandedOutside(level, state, p, cx, cz, d)) continue;
             double nx = -dx / Math.max(d, 0.001), nz = -dz / Math.max(d, 0.001);
             if (d > r && backToPlace(state, p)) {
                 // handled: stepped off an open place beyond the Wall, sent back into it
@@ -87,6 +94,9 @@ public final class Border {
                 LAST_OK.put(p.getUUID(), p.position());
                 continue;
             }
+            if (OUT.containsKey(p.getUUID())) continue; // stranded with a dead lantern: handled softly in enforce
+            Vec3 ok = LAST_OK.get(p.getUUID());
+            if (ok != null && distToCenter(state, ok) > r && !passAt(state, ok)) continue; // just lost the lantern out there
             if (d <= r + HARD || backToPlace(state, p)) continue;
             snapBack(level, p, cx, cz, dx / d, dz / d, r);
         }
@@ -108,11 +118,59 @@ public final class Border {
         return NightEvents.allowsPassage(state, at) || Citadels.inOutpost(state, at);
     }
 
+    /** Ticks since a player who was rightfully outside lost the lantern's protection. */
+    private static final java.util.Map<java.util.UUID, Integer> OUT = new java.util.HashMap<>();
+    private static final int GRACE = 8 * 20, WALK_BACK = 20 * 20, FAR = 48;
+
+    /**
+     * Someone who went out rightfully (a burning lantern) and lost it out there: the lantern ran out or left the
+     * hotbar. First 8 s of warning with growing darkness, outward steps held back (so this opens no way out); then the
+     * Wall pushes them home with a little pain; only if they are very far or stay out too long are they carried back.
+     * False when this does not apply (they walked into the Wall from inside).
+     */
+    private static boolean strandedOutside(ServerLevel level, WorldState state, ServerPlayer p, double cx, double cz, double d) {
+        java.util.UUID id = p.getUUID();
+        Vec3 ok = LAST_OK.get(id);
+        if (!OUT.containsKey(id) && (ok == null || distToCenter(state, ok) <= state.radius || passAt(state, ok))) return false;
+        int t = OUT.merge(id, 4, Integer::sum);
+        double r = state.radius;
+        double nx = -(p.getX() - cx) / Math.max(d, 0.001), nz = -(p.getZ() - cz) / Math.max(d, 0.001);
+        if (d > r + FAR || t > GRACE + WALK_BACK) {
+            OUT.remove(id);
+            snapBack(level, p, cx, cz, -nx, -nz, r);
+            return true;
+        }
+        Vec3 v = p.getDeltaMovement();
+        if (t <= GRACE) {
+            double out = -(v.x * nx + v.z * nz);
+            if (out > 0) {
+                p.setDeltaMovement(v.x + nx * out, v.y, v.z + nz * out);
+                p.hurtMarked = true;
+            }
+            p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 80, 0, false, false));
+            if (t > GRACE / 2) p.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 30, 0, false, false));
+            int left = Math.max(1, (GRACE - t) / 20 + 1);
+            p.displayClientMessage(Component.literal("Фонарь Тьмы погас. Тьма сомкнётся через " + left + " с. Назад к свету!").withStyle(ChatFormatting.DARK_PURPLE), true);
+            if (t % 20 < 4) level.playSound(null, BlockPos.containing(p.position()), ModSounds.WALL_PULSE.get(), SoundSource.AMBIENT, 0.3F + t / (float) GRACE * 0.6F, 0.5F);
+            return true;
+        }
+        p.setDeltaMovement(nx * 0.35, Math.min(v.y, 0.1), nz * 0.35);
+        p.hurtMarked = true;
+        p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 60, 0, false, false));
+        if (t % 20 < 4) {
+            p.hurt(p.damageSources().magic(), 1.0F);
+            level.playSound(null, BlockPos.containing(p.position()), ModSounds.WALL_PULSE.get(), SoundSource.AMBIENT, 0.8F, 0.6F);
+            p.displayClientMessage(Component.literal("Тьма выталкивает тебя к свету.").withStyle(ChatFormatting.DARK_GRAY), true);
+        }
+        return true;
+    }
+
     /** Where each player last stood rightfully: inside the light, in an open place, or with a burning lantern. */
     private static final java.util.Map<java.util.UUID, Vec3> LAST_OK = new java.util.HashMap<>();
 
     public static void forget(ServerPlayer p) {
         LAST_OK.remove(p.getUUID());
+        OUT.remove(p.getUUID());
     }
 
     /**
@@ -141,10 +199,7 @@ public final class Border {
     }
 
     private static boolean lanternLit(ServerPlayer p) {
-        for (var s : new net.minecraft.world.item.ItemStack[]{p.getMainHandItem(), p.getOffhandItem()}) {
-            if (s.is(com.snowikss.fadedworld.registry.ModItems.DARK_LANTERN.get()) && s.getDamageValue() < s.getMaxDamage() - 1) return true;
-        }
-        return false;
+        return !LightItems.burningDarkLantern(p).isEmpty();
     }
 
     /** Puts the player (off any mount) just inside the Wall on the same side, standing still. */
