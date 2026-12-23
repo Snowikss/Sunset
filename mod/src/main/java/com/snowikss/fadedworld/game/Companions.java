@@ -155,6 +155,7 @@ public final class Companions {
         w.moveTo(at.x, at.y, at.z, 0, 0);
         w.setWispLevel(wispLevel(r));
         w.setPale(r.wispSpoke2);
+        w.setLearned(EmberWisp.learned(r.wispNodes));
         p.serverLevel().addFreshEntity(w);
         WISPS.put(p.getUUID(), w);
         return w;
@@ -879,6 +880,7 @@ public final class Companions {
                 if (w == null || w.isRemoved() || w.level() != p.level()) w = spawnWisp(p, r, p.getEyePosition().add(0, 0.5, 0));
                 if (w != null) {
                     w.setWispLevel(wispLevel(r));
+                    w.setLearned(EmberWisp.learned(r.wispNodes));
                     if (beyond) {
                         int t = EXPLORE_TICKS.merge(p.getUUID(), 1, Integer::sum);
                         if (t % 10 == 0) r.wispExplore++;

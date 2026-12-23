@@ -205,7 +205,7 @@ public final class Shots {
                 p.connection.teleport(c.getX() + x + 1.7, c.getY() + 0.1, c.getZ() + 6.6, 150, 24);
             }));
         }
-        SHOTS.add(new Shot("walk", 330, Shots::walk));
+        SHOTS.add(new Shot("walk", 345, Shots::walk));
         SHOTS.add(new Shot("weeper", 40, (l, p, c) -> mob(l, p, c, ModEntities.WEEPER.get())));
         SHOTS.add(new Shot("whisperer", 40, (l, p, c) -> mob(l, p, c, ModEntities.WHISPERER.get())));
         SHOTS.add(new Shot("echo", 40, (l, p, c) -> mob(l, p, c, ModEntities.SHADOW_ECHO.get())));
@@ -389,6 +389,8 @@ public final class Shots {
         SHOTS.add(new Shot("wisp_gift", 30, (l, p, c) -> {
             if (mob(l, p, c, ModEntities.EMBER_WISP.get()) instanceof EmberWisp w) {
                 w.pointAt = c.offset(0, 1, 6);
+                w.setWispLevel(1);
+                w.setLearned(0);
                 w.carry(new ItemStack(net.minecraft.world.item.Items.OAK_LOG, 3));
             }
             Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true);
@@ -516,6 +518,46 @@ public final class Shots {
         SHOTS.add(new Shot("film_scold", 80, (l, p, c) -> scold(l, p, c, false, 1)));
         SHOTS.add(new Shot("film_scold_own", 80, (l, p, c) -> scold(l, p, c, true, 1)));
         SHOTS.add(new Shot("film_pet_own", 80, (l, p, c) -> scold(l, p, c, true, 0)));
+        // Both lanterns in the hands, every state in the slots, the three beacons on the ground, one of each dropped.
+        for (int k = 0; k < 2; k++) {
+            boolean front = k == 1;
+            SHOTS.add(new Shot(front ? "lanterns_carried" : "lanterns", 60, (l, p, c) -> lanterns(l, p, c, front)));
+        }
+    }
+
+    private static void lanterns(ServerLevel l, ServerPlayer p, BlockPos c, boolean front) {
+        BlockPos g = c.above(60);
+        for (BlockPos q : BlockPos.betweenClosed(g.offset(-8, -1, -8), g.offset(8, -1, 8))) l.setBlock(q, ModBlocks.GLOOM_GRASS.get().defaultBlockState(), 2);
+        for (int t = 1; t <= 3; t++) l.setBlock(g.offset(t * 2 - 4, 0, -1), ModBlocks.LIGHT_BEACON.get().defaultBlockState().setValue(com.snowikss.fadedworld.game.LightBeaconBlock.TIER, t), 3);
+        p.closeContainer();
+        p.setGameMode(GameType.CREATIVE);
+        p.getAbilities().flying = true;       // the floor reaches the client a moment later
+        p.onUpdateAbilities();
+        p.getInventory().clearContent();
+        for (int i = 0; i < 3; i++) {
+            ItemStack light = new ItemStack(ModItems.LIGHT_LANTERN.get()), dark = new ItemStack(ModItems.DARK_LANTERN.get());
+            com.snowikss.fadedworld.game.LightLanternItem.setCharge(light, new int[]{100, 20, 0}[i]);
+            dark.setDamageValue(new int[]{0, 95, 119}[i]);
+            p.getInventory().setItem(i, light);
+            p.getInventory().setItem(i + 3, dark);
+        }
+        p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, new ItemStack(ModItems.DARK_LANTERN.get()));
+        if (!front) for (int i = 0; i < 2; i++) {
+            ItemEntity e = new ItemEntity(l, g.getX() + i * 2 - 0.5, g.getY() + 0.1, g.getZ() + 1, p.getInventory().getItem(i * 3).copy(), 0, 0, 0);
+            e.setNeverPickUp();
+            l.addFreshEntity(e);
+        }
+        l.setDayTime(14000);
+        p.connection.teleport(g.getX() + 0.5, g.getY(), g.getZ() + 4.0, 180, 12);
+        Minecraft.getInstance().execute(() -> {
+            Minecraft mc = Minecraft.getInstance();
+            mc.setScreen(null);
+            mc.options.hideGui = false;
+            mc.options.fov().set(70);
+            mc.gui.getChat().clearMessages(false);
+            mc.options.setCameraType(front ? net.minecraft.client.CameraType.THIRD_PERSON_FRONT : net.minecraft.client.CameraType.FIRST_PERSON);
+            if (mc.player != null) mc.player.getInventory().selected = 0;
+        });
     }
 
     private static void world(BlockPos at, float radius, boolean igniting) {
@@ -719,15 +761,20 @@ public final class Shots {
     private static void walk(ServerLevel l, ServerPlayer p, BlockPos c) {
         BlockPos g = c.above(100);
         for (BlockPos q : BlockPos.betweenClosed(g.offset(-4, -1, -4), g.offset(4, -1, 32))) l.setBlock(q, ModBlocks.GLOOM_GRASS.get().defaultBlockState(), 2);
-        p.setGameMode(GameType.SURVIVAL);
-        p.getInventory().clearContent();
+        // The client must have the floor before the player stands on it, or it falls a hundred blocks and dies.
+        l.getGameRules().getRule(GameRules.RULE_FALL_DAMAGE).set(false, l.getServer());
         p.connection.teleport(g.getX() + 0.5, g.getY(), g.getZ() + 0.5, 180, 0);
-        WeeperEntity w = ModEntities.WEEPER.get().create(l);
-        w.setPersistenceRequired();
-        w.moveTo(g.getX() + 0.5, g.getY(), g.getZ() + 28.5, 180, 0);
-        l.addFreshEntity(w);
-        w.setTarget(p);
-        measure(p, w, c, w.position(), new int[3], 0);
+        com.snowikss.fadedworld.game.Scheduler.later(15, () -> {
+            p.setGameMode(GameType.SURVIVAL);
+            p.getInventory().clearContent();
+            p.connection.teleport(g.getX() + 0.5, g.getY(), g.getZ() + 0.5, 180, 0);
+            WeeperEntity w = ModEntities.WEEPER.get().create(l);
+            w.setPersistenceRequired();
+            w.moveTo(g.getX() + 0.5, g.getY(), g.getZ() + 28.5, 180, 0);
+            l.addFreshEntity(w);
+            w.setTarget(p);
+            measure(p, w, c, w.position(), new int[3], 0);
+        });
     }
 
     /** seen: ticks, standing still now, the longest stand. */
@@ -772,6 +819,7 @@ public final class Shots {
         if (m instanceof EmberWisp w) {
             w.owner = p.getUUID();
             w.setWispLevel(4);
+            w.setLearned(EmberWisp.learned(List.of("ore", "pull", "dash", "ward", "home")));
             w.pointAt = c.offset(0, 1, 6);      // hovers in front of the camera
             w.pointTicks = 100000;
             try {
