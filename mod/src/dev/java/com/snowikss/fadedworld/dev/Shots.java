@@ -228,6 +228,13 @@ public final class Shots {
         SHOTS.add(new Shot("glutton_slam", 330, Shots::slam));
         SHOTS.add(new Shot("folded_behind", 330, Shots::stalk));
         SHOTS.add(new Shot("folded_gone", 70, Shots::stalked));
+        SHOTS.add(new Shot("guide", 40, (l, p, c) -> {
+            var g = (com.snowikss.fadedworld.entity.GuideEntity) mob(l, p, c, ModEntities.GUIDE.get());
+            for (int i = 0; i < 4; i++) g.light();
+            p.connection.teleport(c.getX() + 3.0, c.getY() + 1.2, c.getZ() + 12.5, 160, -4);
+        }));
+        SHOTS.add(new Shot("candler", 40, (l, p, c) -> ((com.snowikss.fadedworld.entity.CandlerEntity) mob(l, p, c, ModEntities.CANDLER.get())).offer(true)));
+        SHOTS.add(new Shot("guide_walk", 900, Shots::follow));
         SHOTS.add(new Shot("whisperer", 40, (l, p, c) -> mob(l, p, c, ModEntities.WHISPERER.get())));
         SHOTS.add(new Shot("echo", 40, (l, p, c) -> mob(l, p, c, ModEntities.SHADOW_ECHO.get())));
         SHOTS.add(new Shot("wisp", 40, (l, p, c) -> mob(l, p, c, ModEntities.EMBER_WISP.get())));
@@ -993,6 +1000,69 @@ public final class Shots {
                 m.setNoAi(true);
                 p.setGameMode(GameType.SPECTATOR);
                 p.connection.teleport(m.getX() + 1.2, m.getY() + 0.3, m.getZ() - 4.2, 14, 4);
+            });
+        });
+    }
+
+    /** Beyond the Wall with the Guide: no lantern, no harm; whoever steps out of its light is pulled back. A candle burns down meanwhile. */
+    private static void follow(ServerLevel l, ServerPlayer p, BlockPos c) {
+        l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(20)).forEach(Mob::discard);
+        var s = com.snowikss.fadedworld.data.WorldState.get(l.getServer());
+        if (s.corePos == null) s.corePos = c;
+        double radius = s.radius, target = s.targetRadius;
+        var phase = s.phase;
+        s.radius = s.targetRadius = 18;
+        s.phase = com.snowikss.fadedworld.data.Phase.GATHERING;
+        l.setDayTime(6000);
+        double cx = s.corePos.getX() + 0.5, cz = s.corePos.getZ() + 0.5;
+        var g = ModEntities.GUIDE.get().create(l);
+        p.connection.teleport(cx + 14, l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) cx + 14, (int) cz), cz, 0, 0);
+        com.snowikss.fadedworld.game.Scheduler.later(20, () -> {
+            g.moveTo(cx + 15, p.getY(), cz, 0, 0);
+            l.addFreshEntity(g);
+            com.snowikss.fadedworld.game.LightFolk.use(g);
+            g.rush();
+            p.setGameMode(GameType.SURVIVAL);
+            p.setHealth(p.getMaxHealth());
+            p.getInventory().clearContent();
+            p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, new ItemStack(ModItems.STRANGE_CANDLE.get()));
+            followWait(l, p, g, 0, () -> {
+                s.radius = radius;
+                s.targetRadius = target;
+                s.phase = phase;
+            });
+        });
+    }
+
+    private static void followWait(ServerLevel l, ServerPlayer p, com.snowikss.fadedworld.entity.GuideEntity g, int t, Runnable after) {
+        var s = com.snowikss.fadedworld.data.WorldState.get(l.getServer());
+        com.snowikss.fadedworld.game.Scheduler.later(10, () -> {
+            double out = com.snowikss.fadedworld.game.Border.distToCenter(s, p.position()) - s.radius;
+            if (out < 9 && t < 640 && !g.isRemoved()) {
+                var back = g.position().subtract(net.minecraft.world.phys.Vec3.atCenterOf(s.corePos)).multiply(1, 0, 1).normalize().scale(-3);
+                int x = (int) Math.floor(g.getX() + back.x), z = (int) Math.floor(g.getZ() + back.z);
+                p.connection.teleport(x + 0.5, l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z + 0.5, 0, 0);
+                followWait(l, p, g, t + 10, after);
+                return;
+            }
+            boolean hurt = p.getHealth() < p.getMaxHealth();
+            g.setNoAi(true);
+            double x = p.getX(), z = p.getZ(), far = g.reach() + 4;
+            int gx = (int) Math.floor(g.getX() + (x - g.getX()) / 3), gz = (int) Math.floor(g.getZ() + far);
+            p.connection.teleport(gx + 0.5, l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, gx, gz), gz + 0.5, 180, 0);
+            double before = p.position().subtract(g.position()).horizontalDistance();
+            com.snowikss.fadedworld.game.Scheduler.later(60, () -> {
+                double now = p.position().subtract(g.position()).horizontalDistance();
+                FadedWorld.LOGGER.info("Guide test: outside {}, ticks {}, hurt {}, pulled {}, hurt then {}, candle left {}", Math.round(out), t, hurt, now < before - 0.5, p.getHealth() < p.getMaxHealth(),
+                        com.snowikss.fadedworld.game.StrangeCandleItem.left(p.getOffhandItem()));
+                p.setGameMode(GameType.SPECTATOR);
+                p.connection.teleport(g.getX() + 3, g.getY() + 2, g.getZ() + 8, 160, 0);
+                com.snowikss.fadedworld.game.Scheduler.later(120, () -> {
+                    after.run();
+                    g.discard();
+                    p.getInventory().clearContent();
+                    p.removeAllEffects();
+                });
             });
         });
     }

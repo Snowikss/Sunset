@@ -72,6 +72,8 @@ public class WorldState extends SavedData {
     public CompoundTag settlers = new CompoundTag();
     /** The place beyond the Wall: see Quiet. */
     public CompoundTag quiet = new CompoundTag();
+    /** Rare guests with a light: see LightFolk. */
+    public CompoundTag lights = new CompoundTag();
     public final it.unimi.dsi.fastutil.ints.IntOpenHashSet builtRuins = new it.unimi.dsi.fastutil.ints.IntOpenHashSet();
     public final Map<UUID, PlayerRecord> players = new LinkedHashMap<>();
     /** How many times each item was given outside of tasks in this stage (Core hunger). */
@@ -141,6 +143,7 @@ public class WorldState extends SavedData {
         t.putLong("machinesLastMillis", machinesLastMillis);
         t.put("settlers", settlers);
         t.put("quiet", quiet);
+        t.put("lights", lights);
         t.putIntArray("ruins", builtRuins.toIntArray());
         ListTag ps = new ListTag();
         for (PlayerRecord r : players.values()) ps.add(r.save());
@@ -196,6 +199,7 @@ public class WorldState extends SavedData {
         s.machinesLastMillis = t.getLong("machinesLastMillis");
         s.settlers = t.getCompound("settlers");
         s.quiet = t.getCompound("quiet");
+        s.lights = t.getCompound("lights");
         CompoundTag hb = t.getCompound("habits");
         for (String k : hb.getAllKeys()) s.habits.put(k, hb.getDouble(k));
         for (String a : t.getString("adapted").split(",")) if (!a.isEmpty()) s.adapted.add(a);
