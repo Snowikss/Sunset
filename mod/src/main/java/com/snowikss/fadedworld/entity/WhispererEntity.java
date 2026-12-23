@@ -9,6 +9,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -19,6 +20,7 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -68,9 +70,10 @@ public class WhispererEntity extends DarkMonster {
         }
         if (retreating && life > 100) {
             BlockPos c = CoreManager.center;
-            if (c != null) {
-                Vec3 away = position().subtract(Vec3.atCenterOf(c)).normalize().scale(6);
-                getNavigation().moveTo(getX() + away.x, getY(), getZ() + away.z, 0.8);
+            if (c != null && life % 20 == 1) {     // a new path every tick made it stumble in place
+                Vec3 away = position().subtract(Vec3.atCenterOf(c)).multiply(1, 0, 1).normalize().scale(10);
+                int x = Mth.floor(getX() + away.x), z = Mth.floor(getZ() + away.z);
+                getNavigation().moveTo(x + 0.5, level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z + 0.5, 0.8);
             }
             if (life > 260) {
                 vanish();

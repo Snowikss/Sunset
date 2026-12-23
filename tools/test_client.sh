@@ -10,6 +10,8 @@ FAIL=0
 grep -q "All shots saved" client.out || { echo "=== the client did not finish"; tail -120 client.out; FAIL=1; }
 if grep -E "Exception|Caused by|ERROR" client.out | grep -iE "fadedworld|snowikss"; then echo "=== mod errors found"; FAIL=1; fi
 grep -E "Unable to (load|resolve|bake)|Missing textures|FileNotFound" client.out | grep -i fadedworld && FAIL=1
+grep -o "Walk test: .*" client.out
+grep -qE "Walk test: came true, ticks [0-9]+, longest stand [0-4], longest step 0\.[0-4]" client.out || { echo "=== the Weeper stumbles or leaps"; FAIL=1; }
 for f in run/shots/*.png; do
   [ -f "$f" ] && convert "$f" -quality 82 shot.jpg && echo "SHOT $(basename "$f" .png) $(base64 -w0 shot.jpg)"
 done

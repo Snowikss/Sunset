@@ -4,5 +4,6 @@ public class Mth {
     public static float sqrt(float a) { return (float) Math.sqrt(a); }
     public static float sin(float a) { return (float) Math.sin(a); }
     public static float cos(float a) { return (float) Math.cos(a); }
+    public static int floor(float a) { return (int) Math.floor(a); }
     public static float lerp(float k, float a, float b) { return a + k * (b - a); }
 }
