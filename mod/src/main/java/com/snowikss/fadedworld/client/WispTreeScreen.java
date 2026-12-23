@@ -275,9 +275,12 @@ public class WispTreeScreen extends Screen {
             text(g, "Ошибиться нельзя: искру можно забрать, а навык он запомнит.", x, y, tw, 0xFFBDB2A0, false);
             return;
         }
-        int c = s.path().color, big = height >= 230 ? 64 : 40, my = y + big / 2 - 2;
         boolean got = open(s);
         int rank = WispTree.rank(s, uses(s));
+        // The picture takes what the words leave, so the last line never hides under the button.
+        int rows = lines(s.title(), tw, true) + 1 + lines(s.desc(), tw, false) + lines(WispTree.effect(s.id(), rank), tw, false);
+        if (rank < WispTree.MAX_RANK) rows += lines(WispTree.roman(rank + 1) + ": " + WispTree.effect(s.id(), rank + 1), tw, false) + lines("Крепнет, когда " + s.grows() + ".", tw, false) + 1;
+        int c = s.path().color, big = Mth.clamp(y1 - 11 - 16 - 4 - y - rows * 10 - 13, 28, 64), my = y + big / 2 - 2;
         RaysScreen.sprite(g, RaysScreen.GLOW, x + tw / 2, my, big * 3 / 2, RaysScreen.alpha(c, got ? 0.5F : 0.25F), true);
         WispArt.picture(g, s.id(), x + tw / 2, my, big, got);
         int ty = text(g, s.title(), x, y + big + 2, tw, RaysScreen.blend(c, 0xFFFFFFFF, 0.35F), true);
@@ -309,6 +312,10 @@ public class WispTreeScreen extends Screen {
         String state = got ? ClientState.wispFree.contains(s.id()) ? "Научился сам" : "Открыто" : can ? "Нужна искра: корми его" : "Сначала предыдущее умение";
         List<FormattedCharSequence> lines = font.split(Component.literal(state), tw);
         text(g, state, x, by1 - lines.size() * 10 + 1, tw, got ? 0xFF7AD46A : 0xFFB09880, false);
+    }
+
+    private int lines(String s, int w, boolean bold) {
+        return font.split(bold ? Component.literal(s).withStyle(ChatFormatting.BOLD) : Component.literal(s), w).size();
     }
 
     /** Wrapped text, returns the y under it. */
