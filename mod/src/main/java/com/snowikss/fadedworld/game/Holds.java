@@ -701,7 +701,7 @@ public final class Holds {
     }
 
     private static void bar(Run r, String text, double part) {
-        r.bar.setName(Component.literal(r.kind.title + ": " + text));
+        r.bar.setName(Component.literal(r.kind.title + " · " + text));
         r.bar.setProgress((float) Mth.clamp(part, 0, 1));
     }
 
@@ -766,7 +766,7 @@ public final class Holds {
         int wait = 30;
         if (calm && r.tolls >= 7 || r.tolls >= 3 && r.quiet > wait) win(level, s, r, r.tolls >= 7 ? 3 : r.tolls >= 5 ? 2 : 1);
         else if (r.quiet > 60) fail(level, r, "Колокол затих. Трёх ударов не было, и ничего не случилось.");
-        else bar(r, "удар " + r.tolls + " из 7" + (r.rest > 0 ? " · дрожит" : r.tolls >= 3 && calm ? " · бить дальше или замолчать? " + Math.max(0, wait - r.quiet) : " · можно бить"), r.tolls / 7.0);
+        else bar(r, "бей в колокол: удар " + r.tolls + " из 7" + (r.rest > 0 ? " · дрожит" : r.tolls >= 3 && calm ? " · бить дальше или замолчать? " + Math.max(0, wait - r.quiet) : " · можно бить"), r.tolls / 7.0);
     }
 
     private static boolean shut(ServerLevel level, BlockPos p) {
@@ -822,7 +822,7 @@ public final class Holds {
         else if (gone >= 1) win(level, s, r, 0);
         else {
             r.bar.setColor(r.life > 50 ? BossEvent.BossBarColor.YELLOW : BossEvent.BossBarColor.RED);
-            bar(r, "лампада " + r.life + "% · до утра в доме " + CoreManager.time((int) (hold - r.fed)), r.life / 100.0);
+            bar(r, "не дай лампаде погаснуть: " + r.life + "% · до утра в доме " + CoreManager.time((int) (hold - r.fed)), r.life / 100.0);
         }
     }
 
@@ -863,7 +863,7 @@ public final class Holds {
         }
         if (r.dark > 25) fail(level, r, "Лампады погасли. Маяк снова спит, но огонь можно разжечь заново.");
         else if (r.fed >= need) win(level, s, r, 0);
-        else bar(r, burning.isEmpty() ? "всё погасло! " + (25 - r.dark) : "горит " + burning.size() + " из 3", r.fed / need);
+        else bar(r, burning.isEmpty() ? "всё погасло! " + (25 - r.dark) : "зажигай лампады: горит " + burning.size() + " из 3", r.fed / need);
     }
 
     private static Vec3 flamePos(Run r) {
@@ -901,7 +901,7 @@ public final class Holds {
         for (DarkMonster m : r.mobs) if (r.work.containsKey(m)) walk(level, r, m, to);
         if (part >= 1) win(level, s, r, 0);
         else if (r.seconds > 1500) fail(level, r, "Огонь устал ждать и вернулся в середину круга.");
-        else bar(r, r.held ? "тень держит огонь!" : "лампад " + r.lit + " из 8", part);
+        else bar(r, r.held ? "тень держит огонь, отгони её!" : "веди огонь по кругу: лампад " + r.lit + " из 8", part);
     }
 
     // ------------------------------------------------------------------ the end of it

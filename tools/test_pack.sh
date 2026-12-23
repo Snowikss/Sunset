@@ -216,6 +216,23 @@ if join; then
   send "core admin tale status" 2
   grep -q "Tale: part 7, .* shared 1" server/server.out || { echo "=== nobody came to the fire"; grep "Tale:" server/server.out; FAIL=1; }
   send "core admin tale end"
+  # the Split: near, from the Core, and half sealed
+  send "core admin night end" 1
+  send "time set 18000"
+  send "gamemode creative Keeper"
+  send "core admin night split" 5
+  RIFT=$(grep -oE "Split at [-0-9 ]+" server/server.out | tail -1 | grep -oE -- "-?[0-9]+" | xargs); read -r RX RY RZ <<< "$RIFT"; echo "rift $RIFT"
+  send "execute in minecraft:overworld run tp Keeper $((RX + 5)) $((RY + 1)) $((RZ + 5)) facing $RX $((RY + 2)) $RZ" 4
+  shot rift
+  send "gamemode spectator Keeper"
+  send "execute in minecraft:overworld positioned $X 0 $((Z + 4)) positioned over motion_blocking_no_leaves run tp Keeper ~ ~6 ~ facing $RX $((RY + 9)) $RZ" 3
+  shot rift_far
+  send "gamemode creative Keeper"
+  send "execute in minecraft:overworld run tp Keeper $((RX + 2)) $RY $((RZ + 2)) facing $RX $((RY + 2)) $RZ" 21
+  shot rift_sealing
+  sleep 13
+  grep -rqh "Трещина закрыта" game/logs/latest.log && grep -q "Split sealed" server/server.out || { echo "=== the tear did not close"; FAIL=1; }
+  send "core admin night end"
   # fuel shortens an ignition
   send "core admin points 100000"
   send "core admin ignite" 3

@@ -297,7 +297,7 @@ public final class Memory {
         }
         Room room = ROOMS.get(current);
         int left = admin ? total - age : (state.ignitionTotalTicks - state.ignitionTicks) / 20;
-        bar.setName(Component.literal("Память Ядра " + (current + 1) + "/" + ROOMS.size() + " · " + room.status() + " · " + CoreManager.time(Math.max(0, left)) + (saved > 0 ? " · выиграно " + CoreManager.time(saved / 20) : "")));
+        bar.setName(Component.literal("Память Ядра " + (current + 1) + " из " + ROOMS.size() + " · " + room.status() + " · " + CoreManager.time(Math.max(0, left)) + (saved > 0 ? " · выиграно " + CoreManager.time(saved / 20) : "")));
         // Nobody is left inside, or the won time is all that remains.
         if (saved > 0 && (level.players().isEmpty() && MOVING.isEmpty() || !admin && left * 20 <= saved)) spend(server, state);
         bar.setProgress(Math.max(0, Math.min(1, left / (float) Math.max(1, total))));
@@ -701,7 +701,7 @@ public final class Memory {
 
         @Override
         String status() {
-            return "мелодия " + Math.min(round + 1, rounds()) + " из " + rounds();
+            return "повтори мелодию фонарей: " + Math.min(round + 1, rounds()) + " из " + rounds();
         }
 
         @Override
@@ -805,7 +805,7 @@ public final class Memory {
 
         @Override
         String status() {
-            return "мост, которого нет";
+            return "перейди по мосту, которого не видно";
         }
 
         @Override
@@ -935,7 +935,7 @@ public final class Memory {
 
         @Override
         String status() {
-            return "огоньки " + found + " из " + need();
+            return "собери огоньки: " + found + " из " + need();
         }
 
         @Override
@@ -1054,7 +1054,7 @@ public final class Memory {
 
         @Override
         String status() {
-            return part == 0 ? "спит" : part == 1 ? "шевелится" : "слушает";
+            return part == 0 ? "иди, пока он спит" : part == 1 ? "он шевелится" : "он слушает, замри";
         }
 
         @Override
@@ -1203,7 +1203,7 @@ public final class Memory {
 
         @Override
         String status() {
-            return done ? "решено" : "выбор";
+            return done ? "решено" : "выбери, кому отдать память";
         }
 
         @Override

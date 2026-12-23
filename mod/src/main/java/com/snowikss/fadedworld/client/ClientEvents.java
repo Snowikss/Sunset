@@ -115,6 +115,7 @@ public final class ClientEvents {
         @SubscribeEvent
         public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
             e.registerBlockEntityRenderer(ModBlockEntities.CORE.get(), CoreRenderer::new);
+            e.registerBlockEntityRenderer(ModBlockEntities.RIFT.get(), com.snowikss.fadedworld.client.model.RiftRenderer::new);
             e.registerBlockEntityRenderer(ModBlockEntities.MACHINE.get(), MachineRenderer::new);
             e.registerEntityRenderer(ModEntities.WARMLING.get(), com.snowikss.fadedworld.client.model.WarmlingRenderer::new);
             e.registerEntityRenderer(ModEntities.ASH_BIRD.get(), com.snowikss.fadedworld.client.model.WarmlingRenderer.Bird::new);
@@ -212,7 +213,7 @@ public final class ClientEvents {
                     return;
                 }
             }
-            FightOverlay.noteBossBar(e.getY() + e.getIncrement());
+            EventBars.draw(e);
         }
 
         @SubscribeEvent

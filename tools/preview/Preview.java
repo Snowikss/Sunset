@@ -492,6 +492,20 @@ public class Preview {
         return end();
     }
 
+    static BufferedImage riftShot(float sealed, float time, double[] from, double[] at, double fov, int w, int h) throws Exception {
+        begin(w, h, from, at, fov, 0x0A0814);
+        ambient = .55F; lamp = new double[]{0, 2, .8, .9};
+        ground("gloom_grass_top", 0, 0, 14);
+        for (double[] t : new double[][]{{-6, -5}, {7, -7}, {-9, 3}, {10, 1}}) {
+            solid(move(t[0], 0, t[1]), -4, 0, -4, 4, 80, 4, 0x3A2C24);
+            solid(move(t[0], 0, t[1]), -36, 60, -36, 36, 105, 36, 0x24361E);
+        }
+        double[][] b = mul(move(2.3, 1.501 * .9375, 1.6), new double[][]{{-.9375, 0, 0, 0}, {0, -.9375, 0, 0}, {0, 0, .9375, 0}});
+        solid(b, -4, 0, -2, 4, 12, 2, 0x5A6478); solid(b, -4, -8, -4, 4, 0, 4, 0x6B4A34); solid(b, -8, 0, -2, -4, 12, 2, 0x4E586A); solid(b, 4, 0, -2, 8, 12, 2, 0x4E586A); solid(b, -3.9, 12, -2, 3.9, 24, 2, 0x3C4250);
+        RiftShape.draw(sink(new double[3], 1), 1, sealed, time, new float[]{(float) from[0], (float) from[1], (float) from[2]}, 70);
+        return end();
+    }
+
     static SlumbererModel slumberer = new SlumbererModel(SlumbererModel.createBodyLayer().bakeRoot());
 
     /** The giant on a bright meadow, a plain figure beside it for the size. */
@@ -853,6 +867,7 @@ public class Preview {
                     folded(1.75, .5, -28, 100, 0, 1, 0);
                     yield end();
                 }
+                case "rift" -> row(riftShot(0, 100, new double[]{1, 1.9, 9}, new double[]{.4, 2.3, 0}, 42, 760, 700), riftShot(.8F, 140, new double[]{-5, 2.4, 6}, new double[]{0, 1.8, 0}, 42, 600, 700), riftShot(0, 100, new double[]{6, 2, 34}, new double[]{0, 11, 0}, 50, 600, 700));
                 case "slumberer" -> {
                     double[] from = {1.2, 2.6, 17}, at = {0, 2.7, 0};
                     yield row(slumberShot(0, 35, 0, 0, from, at, 38, 760, 640), slumberShot(0, 35, 1, 0, from, at, 38, 760, 640), slumberShot(0, 35, 1, 1, from, at, 38, 760, 640));
