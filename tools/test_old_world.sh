@@ -69,5 +69,11 @@ vein "after the next ignition"
 grep -o "Animals came into the light.*" server/server.out || {
   echo "=== no animals came back after the ignition"; grep -o "Animals could not come yet.*" server/server.out; FAIL=1; }
 grep -iE "blight" server/server.out | tail -3
+send "time set 1000" 1
+for _ in $(seq 1 40); do grep -q "Hold TOLLS stands at" server/server.out && break; sleep 3; done
+grep "Hold TOLLS stands at" server/server.out || { echo "=== no new place appeared by itself in the old world"; FAIL=1; }
+grep -E "Ruin [0-9]+: " server/server.out
+own_loot
+if grep -E "Exception|Caused by" server/server.out | grep -iE "fadedworld|snowikss"; then echo "=== errors after the new places"; FAIL=1; fi
 send "stop" 10
 [ "$FAIL" = 0 ] && echo "=== the old world goes on in the new build"

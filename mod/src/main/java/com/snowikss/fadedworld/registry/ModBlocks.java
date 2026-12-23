@@ -89,6 +89,9 @@ public final class ModBlocks {
     public static final RegistryObject<com.snowikss.fadedworld.game.EventBlocks.LightWarden> LIGHT_WARDEN = BLOCKS.register("light_warden", () -> new com.snowikss.fadedworld.game.EventBlocks.LightWarden(
             BlockBehaviour.Properties.copy(Blocks.GLOWSTONE).mapColor(MapColor.GOLD).strength(1.5F).lightLevel(s -> 15).noOcclusion()));
 
+    public static final RegistryObject<com.snowikss.fadedworld.game.HoldFireBlock> HOLD_FIRE = BLOCKS.register("hold_fire", () -> new com.snowikss.fadedworld.game.HoldFireBlock(
+            BlockBehaviour.Properties.of().mapColor(MapColor.GOLD).strength(-1.0F, 3600000.0F).noLootTable().noOcclusion().sound(SoundType.LANTERN).lightLevel(s -> s.getValue(com.snowikss.fadedworld.game.HoldFireBlock.LIT) ? 15 : 0)));
+
     public static final RegistryObject<com.snowikss.fadedworld.game.EventBlocks.Rift> RIFT = BLOCKS.register("rift", () -> new com.snowikss.fadedworld.game.EventBlocks.Rift(
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(-1.0F, 3600000.0F).noLootTable().noOcclusion().lightLevel(s -> 4)));
 

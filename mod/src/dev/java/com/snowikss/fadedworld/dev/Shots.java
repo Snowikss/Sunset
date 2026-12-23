@@ -654,6 +654,15 @@ public final class Shots {
             SHOTS.add(new Shot(front ? "lanterns_carried" : "lanterns", 90, (l, p, c) -> lanterns(l, p, c, front)));
         }
         SHOTS.add(new Shot("buildings", 90, Shots::buildings));
+        double[][] from = {{13, 6, 15}, {9, 6, 17}, {15, 9, 21}, {5, 11, 20}};
+        for (com.snowikss.fadedworld.game.Holds.Kind k : com.snowikss.fadedworld.game.Holds.Kind.values()) {
+            double[] f = from[k.ordinal()];
+            SHOTS.add(new Shot("hold_" + k.name().toLowerCase(java.util.Locale.ROOT), 130, (l, p, c) -> hold(l, p, c, k, f)));
+        }
+        SHOTS.add(new Shot("hold_inside", 60, (l, p, c) -> {
+            BlockPos o = c.offset(HOLD * 48, -50, 0);
+            p.connection.teleport(o.getX() + 3.0, o.getY() + 0.6, o.getZ() + 2.8, 140, 14);
+        }));
     }
 
     /** Every building of the base on one floor, the same as items in the slots. */
@@ -1117,6 +1126,23 @@ public final class Shots {
         }
         p.connection.teleport(c.getX() + 0.5, c.getY() + 0.2, c.getZ() + 8.3, 180, 0);
         return m;
+    }
+
+    /** The house stands second in the row. */
+    private static final int HOLD = 2;
+
+    private static void hold(ServerLevel l, ServerPlayer p, BlockPos c, com.snowikss.fadedworld.game.Holds.Kind k, double[] from) {
+        BlockPos o = c.offset((k.ordinal() + 1) * 48, -50, 0);
+        for (BlockPos q : BlockPos.betweenClosed(o.offset(-17, -1, -17), o.offset(17, -1, 17))) l.setBlock(q, ModBlocks.GLOOM_GRASS.get().defaultBlockState(), 2);
+        com.snowikss.fadedworld.game.Holds.show(l, o, k);
+        l.setDayTime(12900);
+        p.setGameMode(GameType.SPECTATOR);
+        double x = from[0], y = from[1], z = from[2], look = k == com.snowikss.fadedworld.game.Holds.Kind.LAMPS ? 8 : 3;
+        p.connection.teleport(o.getX() + 0.5 + x, o.getY() + y, o.getZ() + 0.5 + z, (float) Math.toDegrees(Math.atan2(x, -z)), (float) Math.toDegrees(Math.atan2(y + 1.6 - look, Math.hypot(x, z))));
+        Minecraft.getInstance().execute(() -> {
+            Minecraft.getInstance().getWindow().setWindowed(854, 480);
+            Minecraft.getInstance().options.hideGui = true;
+        });
     }
 
     private static BlockPos MINE;

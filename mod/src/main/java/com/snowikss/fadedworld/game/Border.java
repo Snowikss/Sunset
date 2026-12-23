@@ -153,7 +153,8 @@ public final class Border {
 
     /** Places beyond the Wall that are open to anyone right now (a Root's path, a taken Citadel...). */
     private static boolean passAt(WorldState state, Vec3 at) {
-        return NightEvents.allowsPassage(state, at) || Citadels.inOutpost(state, at) || Quiet.allows(state, at);
+        return NightEvents.allowsPassage(state, at) || Citadels.inOutpost(state, at) || Quiet.allows(state, at)
+                || Holds.open(net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer().overworld(), state, at);
     }
 
     /** Ticks since a player who was rightfully outside lost the lantern's protection. */

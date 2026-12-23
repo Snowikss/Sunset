@@ -88,6 +88,10 @@ free() { send "execute as Keeper at @s anchored eyes positioned ^ ^ ^ if block ~
   grep -q "EYES FREE $1" server/server.out && echo "eyes free: $1" || { echo "=== the player's head is inside a block: $1"; FAIL=1; }; }
 # The camera stands on the ground beside the Core and looks at it. Low branches make way for it.
 stand() { send "execute in minecraft:overworld positioned $((X + $1)) 0 $((Z + $2)) positioned over motion_blocking_no_leaves run tp Keeper ~ ~$3 ~ facing $X $((Y + 4)) $Z" 1; send "execute at Keeper run fill ~-1 ~ ~-1 ~1 ~2 ~1 air replace #minecraft:leaves" "$4"; }
+# With Lootr in the pack every chest of ours has to be its chest: own loot for each player.
+own_loot() { send "core admin holds test" 40
+  grep "Holds:" server/server.out | tail -1
+  grep -qE "Holds:.* chests 4, own loot 4, old ruins refilled true, used kept true, beside true" server/server.out || { echo "=== a chest is not for everyone"; grep "Hold " server/server.out | tail; FAIL=1; }; }
 leave() { pkill -f 'username Keeper'; sleep 8; }
 FAIL=0
 if [ -n "${OLD_JAR:-}" ]; then . "$ROOT/tools/test_old_world.sh"; exit "$FAIL"; fi
@@ -178,6 +182,7 @@ if join; then
 else
   echo "=== the client did not join"; tail -150 game/client.out; shot failed; FAIL=1
 fi
+own_loot
 send "stop"
 wait_for 'All dimensions are saved' server/server.out 60 || true
 echo "=== voice chat through the tunnel"; cat relay.out; grep -hi voicechat server/server.out game/client.out | grep -iE "connect|auth|listen|start|port" | head -20
