@@ -27,6 +27,8 @@ public class WorldState extends SavedData {
     public BlockPos anchor;
     public boolean coreMoved;
     /** New world before the first touch: only the 3x3 around the Core is lit; the circle opens in the opening scene. */
+    /** Set by an admin: only those who are online count, nobody waits for a Keeper who is away. */
+    public boolean alone;
     public boolean prelude;
     /** The Core spot whose light circle was last checked for trees, water and animals. */
     public BlockPos groveFor;
@@ -109,6 +111,7 @@ public class WorldState extends SavedData {
         if (corePos != null) t.put("core", NbtUtils.writeBlockPos(corePos));
         if (anchor != null) t.put("anchor", NbtUtils.writeBlockPos(anchor));
         t.putBoolean("coreMoved", coreMoved);
+        t.putBoolean("alone", alone);
         t.putBoolean("prelude", prelude);
         if (groveFor != null) t.put("groveFor", NbtUtils.writeBlockPos(groveFor));
         t.putInt("herdPending", herdPending);
@@ -171,6 +174,7 @@ public class WorldState extends SavedData {
         if (t.contains("core")) s.corePos = NbtUtils.readBlockPos(t.getCompound("core"));
         if (t.contains("anchor")) s.anchor = NbtUtils.readBlockPos(t.getCompound("anchor"));
         s.coreMoved = t.getBoolean("coreMoved");
+        s.alone = t.getBoolean("alone");
         s.prelude = t.getBoolean("prelude");
         if (t.contains("groveFor")) s.groveFor = NbtUtils.readBlockPos(t.getCompound("groveFor"));
         s.herdPending = t.getInt("herdPending");

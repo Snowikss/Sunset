@@ -102,7 +102,9 @@ if join; then
   shot joined
   free joined
   send "gamerule doDaylightCycle false"
-  send "core admin start" 6
+  # one player alone wakes the Core with two touches, nobody else is needed
+  xdotool click 3; sleep 2; xdotool click 3; sleep 5
+  grep -q "The Core wakes, players here: 1" server/server.out || { echo "=== the Core does not wake for one player"; FAIL=1; send "core admin start" 6; }
   for k in 1 2 3 4; do shot "reveal$k"; sleep 3; done
   sleep 20
   send "core admin morning" 12

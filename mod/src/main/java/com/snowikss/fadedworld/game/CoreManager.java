@@ -480,6 +480,7 @@ public final class CoreManager {
 
     public static void beginCountdown(MinecraftServer server, WorldState state) {
         state.phase = Phase.COUNTDOWN;
+        FadedWorld.LOGGER.info("The Core wakes, players here: {}", server.getPlayerList().getPlayerCount());
         state.phaseTicks = 0;
         state.setDirty();
         playAll(server, ModSounds.CORE_HUM.get(), 1.0F, 0.6F);
@@ -680,10 +681,11 @@ public final class CoreManager {
     public static List<PlayerRecord> activePlayers(MinecraftServer server, WorldState state) {
         long now = System.currentTimeMillis();
         long window = Config.ACTIVE_DAYS.get() * 24L * 3600L * 1000L;
+        boolean here = state.alone && !server.getPlayerList().getPlayers().isEmpty();
         List<PlayerRecord> out = new ArrayList<>();
         for (PlayerRecord r : state.players.values()) {
             boolean online = server.getPlayerList().getPlayer(r.id) != null;
-            if (online || now - r.lastSeenMillis <= window) out.add(r);
+            if (online || !here && now - r.lastSeenMillis <= window) out.add(r);
         }
         return out;
     }

@@ -290,6 +290,12 @@ public final class CoreCommand {
                             CoreManager.startIgnition(c.getSource().getServer(), WorldState.get(c.getSource().getServer()));
                             return ok(c, "Разжигание запущено.");
                         }))
+                        .then(Commands.literal("solo").executes(c -> {
+                            WorldState s = WorldState.get(c.getSource().getServer());
+                            s.alone = !s.alone;
+                            s.setDirty();
+                            return ok(c, s.alone ? "Играем без отсутствующих: печати, доли и сила врагов считаются только по тем, кто в сети." : "Снова ждём всех, кто был здесь за последние дни.");
+                        }))
                         .then(Commands.literal("charge").executes(c -> {
                             WorldState s = WorldState.get(c.getSource().getServer());
                             s.ignitionTicks = s.ignitionTotalTicks;
