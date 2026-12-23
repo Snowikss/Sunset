@@ -57,6 +57,10 @@ public final class QuietHud implements IGuiOverlay {
         shownNoise = 0;
     }
 
+    public static boolean crowded(int w) {
+        return w < 600 && (enter != null || news != null || look != null);
+    }
+
     @Override
     public void render(ForgeGui gui, GuiGraphics g, float pt, int w, int h) {
         Minecraft mc = Minecraft.getInstance();
@@ -64,7 +68,7 @@ public final class QuietHud implements IGuiOverlay {
         long now = System.currentTimeMillis();
         Font font = mc.font;
         // on a small screen the corner gives way to what is in the middle
-        boolean crowded = w < 600 && (enter != null || news != null || look != null);
+        boolean crowded = crowded(w);
         if (state != null && now - stateAt < 3000 && !HudOverlay.hidden && !crowded) state(g, font, now);
         if (enter != null) {
             float t = (now - enterAt) / 1000F, all = enter.time() / 20F;
@@ -178,7 +182,7 @@ public final class QuietHud implements IGuiOverlay {
 
     /** Under the concern panel: an eye that opens, and what woke it. */
     private static void state(GuiGraphics g, Font font, long now) {
-        int x = 6, y = 72;
+        int x = 6, y = Math.max(72, TaskHud.bottom + 4);
         if (state.bar() >= 0) {
             shownNoise += (state.bar() - shownNoise) * 0.08F;
             float n = Mth.clamp(shownNoise, 0, 1);

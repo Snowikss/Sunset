@@ -17,6 +17,8 @@ import net.minecraftforge.client.gui.overlay.IGuiOverlay;
 public class HudOverlay implements IGuiOverlay {
     public static HudPacket last;
     public static boolean hidden;
+    /** Lower edge of the panels in the left corner, 0 = none. */
+    public static int bottom;
     private static float shownProgress, shownConcern;
 
     public static void onPacket(HudPacket p) {
@@ -29,6 +31,7 @@ public class HudOverlay implements IGuiOverlay {
 
     @Override
     public void render(ForgeGui gui, GuiGraphics g, float pt, int w, int h) {
+        bottom = 0;
         Minecraft mc = Minecraft.getInstance();
         if (hidden || last == null || mc.player == null || mc.options.hideGui) return;
         Font font = mc.font;
@@ -38,6 +41,7 @@ public class HudOverlay implements IGuiOverlay {
         // Core panel, top left.
         if (last.visible()) {
             int x = 6, y = 6, pw = 168;
+            bottom = 36;
             UiTheme.panel(g, x, y, pw, 30);
             float pulse = 0.6F + 0.4F * (float) Math.sin(t / 400.0);
             int core = last.igniting() ? 0xFF5A2A : 0xFFB050;
@@ -52,6 +56,7 @@ public class HudOverlay implements IGuiOverlay {
         // Concern, under the Core panel.
         if (shownConcern > 0.5F) {
             int x = 6, y = last.visible() ? 40 : 6;
+            bottom = y + 16;
             UiTheme.panel(g, x, y, 168, 16);
             g.drawString(font, "Озабоченность", x + 5, y + 4, 0xFFB89CD8, false);
             int bx = x + 6 + font.width("Озабоченность") + 4;
@@ -74,6 +79,7 @@ public class HudOverlay implements IGuiOverlay {
         }
         // Darkness stage, tiny, top right of the Core panel.
         if (last.visible() && last.darkStage() > 0) {
+            bottom = Math.max(bottom, 6 + 30 + (shownConcern > 0.5F ? 22 : 2) + 9);
             String ds = "Тьма " + "▮".repeat(last.darkStage()) + "▯".repeat(Math.max(0, 5 - last.darkStage()));
             g.drawString(font, ds, 6 + 168 - font.width(ds) - 4, 6 + 30 + (shownConcern > 0.5F ? 22 : 2), 0xFF7A6A8A, false);
         }

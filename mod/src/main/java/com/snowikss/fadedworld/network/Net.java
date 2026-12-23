@@ -77,6 +77,9 @@ public final class Net {
         CHANNEL.messageBuilder(OrePointPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(OrePointPacket::encode).decoder(OrePointPacket::decode)
                 .consumerMainThread(OrePointPacket::handle).add();
+        CHANNEL.messageBuilder(TaskPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(TaskPacket::encode).decoder(TaskPacket::decode)
+                .consumerMainThread(TaskPacket::handle).add();
     }
 
     public static void to(ServerPlayer player, Object msg) {

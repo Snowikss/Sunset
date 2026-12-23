@@ -32,12 +32,14 @@ public class KeeperBookScreen extends Screen {
     private static final List<Entry> ENTRIES = new ArrayList<>();
     /** Marks the page of the player's small light (drawn from ClientState, not from an item). */
     private static final String WISP = "@wisp";
+    private static final String TASK = "@task";
 
     private static void e(String group, Supplier<Item> item, String text) {
         ENTRIES.add(new Entry(group, item, text));
     }
 
     static {
+        e("Сейчас", () -> ModItems.CORE.get(), TASK);
         e("Материалы", () -> ModItems.SMOLDERING_EMBER.get(), "Выпадает при чистке блоков Тьмы, из Ловушки и Корня. Ядро ценит угольки выше обычных ресурсов.");
         e("Материалы", () -> ModItems.LIGHT_SHARD.get(), "Из руды Света. Основа почти всех светлых вещей.");
         e("Материалы", () -> ModItems.DARK_SHARD.get(), "Из руды Тьмы и Плакальщиц. Нужен Кузне и тёмным вещам.");
@@ -171,9 +173,9 @@ public class KeeperBookScreen extends Screen {
             if (row >= scroll && row - scroll < rows()) {
                 boolean locked = locked(en);
                 if (idx == selected) g.fill(x0 - 2, y - 1, x0 + 140, y + 17, 0x40FFD27A);
-                ItemStack st = new ItemStack(en.item().get());
+                ItemStack st = en.text().equals(TASK) ? TaskHud.icon() : new ItemStack(en.item().get());
                 g.renderItem(st, x0 + 2, y);
-                String name = en.text().equals(WISP) ? "Огонёк" : st.getHoverName().getString();
+                String name = en.text().equals(WISP) ? "Огонёк" : en.text().equals(TASK) ? "Задание Ядра" : st.getHoverName().getString();
                 g.drawString(font, locked ? "???" : font.plainSubstrByWidth(name, 112), x0 + 22, y + 5, locked ? 0x666066 : 0xE8E2D0);
             }
             row++;
@@ -183,6 +185,11 @@ public class KeeperBookScreen extends Screen {
         int px = x0 + 154, py = top();
         ItemStack st = new ItemStack(en.item().get());
         CoreRecipes.Recipe core = CoreRecipes.byResult(en.item().get());
+        if (en.text().equals(TASK)) {
+            taskPage(g, px, py);
+            super.render(g, mx, my, pt);
+            return;
+        }
         if (en.text().equals(WISP)) {
             wispPage(g, px, py);
             super.render(g, mx, my, pt);
@@ -252,6 +259,34 @@ public class KeeperBookScreen extends Screen {
         }
         if (!hover.isEmpty()) g.renderTooltip(font, hover, mx, my);
         super.render(g, mx, my, pt);
+    }
+
+    /** The Core's task of this player, so that nobody has to remember it. */
+    private void taskPage(GuiGraphics g, int px, int py) {
+        boolean active = TaskHud.active(), done = TaskHud.done();
+        g.pose().pushPose();
+        g.pose().scale(2, 2, 1);
+        g.renderItem(TaskHud.icon(), px / 2, py / 2);
+        g.pose().popPose();
+        g.drawString(font, "Задание Ядра", px + 38, py + 4, 0xFFD27A);
+        var t = TaskHud.task;
+        g.drawString(font, !active ? "Сейчас задания нет" : done ? "Выполнено" : "Принеси: " + t.amount() + " " + t.name(), px + 38, py + 18, done ? 0xB8D888 : 0xE8E2D0);
+        int ty = py + 44;
+        String text = "Задание появится утром или после разжигания.";
+        if (active) {
+            TaskHud.bar(g, px, ty, 236, 8, t.delivered() / (float) Math.max(1, t.amount()));
+            ty += 14;
+            g.drawString(font, "Сдано " + t.delivered() + " из " + t.amount(), px, ty, 0xE8E2D0);
+            if (!done) g.drawString(font, "С собой: " + TaskHud.carried(), px + 130, ty, 0x9A9088);
+            ty += 18;
+            text = done ? "Следующее Ядро даст после разжигания." : "Возьми в руку и нажми ПКМ по Ядру. Можно сдавать частями."
+                    + (t.canReroll() ? " Не нравится задание? Один раз за разжигание можно попросить другое: ПКМ пустой рукой по Ядру." : "");
+        }
+        for (FormattedCharSequence line : font.split(Component.literal(text), 240)) {
+            g.drawString(font, line, px, ty, 0xD8D0C0);
+            ty += 11;
+        }
+        g.drawString(font, "Строка на экране: клавиша " + ClientEvents.TASK_KEY.getTranslatedKeyMessage().getString(), px, ty + 8, 0x888888);
     }
 
     /** What the small light is now and what it has learned. Nothing about what comes later. */
