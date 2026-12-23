@@ -31,6 +31,8 @@ wait_for 'Done (' server/server.out 420 || { echo "=== the old world did not ope
 join || { echo "=== the new client did not join the old world"; tail -60 game/client.out; tail -40 server/server.out; exit 1; }
 sleep 40
 ask after.txt
+grep -h "Starter circle" server/old.out | sed 's/.*Starter/before: Starter/'; grep "Starter circle" server/server.out | sed 's/.*Starter/after: Starter/'
+grep -qE "Starter circle ready: radius [1-3][0-9], logs ([2-9][0-9]|[0-9]{3}), water true, animals ([4-9]|[1-9][0-9])" server/server.out || { echo "=== no trees, water or animals in a world that is already going on"; FAIL=1; }
 echo "=== before"; cat before.txt
 echo "=== after"; cat after.txt
 shot old_world
