@@ -162,6 +162,9 @@ public final class CoreCommand {
                         })))
                         .then(Commands.literal("fight").then(Commands.argument("n", IntegerArgumentType.integer(1, 30)).executes(c ->
                                 ok(c, com.snowikss.fadedworld.game.FightBar.testWave(c.getSource().getServer(), IntegerArgumentType.getInteger(c, "n"))))))
+                        .then(Commands.literal("holds")
+                                .then(Commands.literal("test").executes(c -> ok(c, com.snowikss.fadedworld.game.Holds.selfTest(c.getSource().getServer()))))
+                                .then(Commands.argument("kind", StringArgumentType.word()).executes(c -> ok(c, com.snowikss.fadedworld.game.Holds.force(c.getSource().getServer(), StringArgumentType.getString(c, "kind"))))))
                         .then(Commands.literal("shades").executes(c -> ok(c, com.snowikss.fadedworld.game.Shades.selfTest(c.getSource().getServer()))))
                         .then(Commands.literal("lights").executes(c -> ok(c, com.snowikss.fadedworld.game.LightFolk.selfTest(c.getSource().getServer())))
                                 .then(Commands.literal("guide").executes(c -> ok(c, com.snowikss.fadedworld.game.LightFolk.call(c.getSource().getPlayerOrException(), true))))
@@ -322,6 +325,7 @@ public final class CoreCommand {
                             s.citadels = new net.minecraft.nbt.CompoundTag();
                             s.machines = new net.minecraft.nbt.CompoundTag();
                             com.snowikss.fadedworld.game.Citadels.clear();
+                            com.snowikss.fadedworld.game.Holds.reset(server.overworld());
                             com.snowikss.fadedworld.game.Settlers.reset(server.overworld(), s);
                             com.snowikss.fadedworld.game.Quiet.reset(server.overworld(), s);
                             for (PlayerRecord r : s.players.values()) {

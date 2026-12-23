@@ -315,6 +315,10 @@ public final class Blight {
             if (Citadels.taken(s, i)) add(out, p, 20);
         }
         if (s.keySite != null) add(sites, s.keySite, 7);
+        for (int[] h : Holds.circles(level)) {
+            sites.add(h);
+            out.add(h);
+        }
         BlockPos quiet = Quiet.center(s);
         if (quiet != null) add(out, quiet, Quiet.RADIUS + 1);
         for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) {

@@ -358,6 +358,16 @@ def warden():
     return o + four(shield)
 
 
+def hold_fire(lit):
+    """An old lamp from beyond the Wall: a bowl on a waisted pillar, four iron prongs hold the fire. Out, only cold coal is left."""
+    o = [box([3.4, 0, 3.4], [12.6, 1.4, 12.6], 'stone')] + eight(3.8, 1.4, 2.4, 'dark') + eight(2.0, 2.4, 6.6, 'stone') + eight(2.7, 3.9, 4.7, 'brass') + eight(3.0, 6.6, 7.4, 'stone')
+    o += eight(3.6, 7.4, 8.0, 'dark') + hoop(3.5, 4.4, 8.0, 10.2, 'stone') + eight(3.7, 9.0, 9.5, 'coal' if lit else 'irond', 13 if lit else 0) + hoop(3.4, 4.7, 10.0, 10.7, 'brass')
+    for s in (3.0, 12.3): o += [box([7.6, 9.2, s], [8.4, 13.6, s + .7], 'iron', ('y', 45, [8, 8, 8])), box([s, 9.2, 7.6], [s + .7, 13.6, 8.4], 'iron', ('y', 45, [8, 8, 8]))]
+    for x, z, k, t in ((6.6, 7.0, 1.1, 22.5), (9.4, 7.6, 1.2, 45), (7.8, 9.6, 1.1, 0)):
+        o.append(box([x - k, 9.2, z - k], [x + k, 9.2 + k * 1.7, z + k], 'coal' if lit else 'irond', ('y', t, [x, 9, z]), lit=13 if lit else 0))
+    return o + (fire(9.4, 16, 3.4) if lit else [])
+
+
 def write_block(name, elements, **more):
     L, B = 'fadedworld:block/lantern_', 'fadedworld:block/building_'
     t = {'stone': B + 'stone', 'glass': B + 'glass', 'day': B + 'light', 'night': B + 'dark', 'water': B + 'water', 'star': B + 'water', 'coal': B + 'coal', 'soil': B + 'soil', 'plant': B + 'plant', 'panes': B + 'panes', 'sky': B + 'sky',
@@ -369,6 +379,8 @@ def write_block(name, elements, **more):
 def models():
     for name, make in (('distiller', distiller), ('hearth', hearth), ('ember_forge', forge), ('cleansing_workshop', cleansing), ('greenhouse', greenhouse), ('observatory', observatory),
                        ('watchtower', watchtower), ('shadow_trap', trap), ('light_warden', warden)): write_block(name, make())
+    write_block('hold_fire', hold_fire(True))
+    write_block('hold_fire_out', hold_fire(False))
     parts = [{'apply': {'model': 'fadedworld:block/shadow_trap'}}]
     for what, tex, side in (('embers', 'coal', -1), ('shards', 'night', 1)):
         for n in (1, 2, 3):
