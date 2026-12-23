@@ -378,13 +378,12 @@ public final class Shots {
         SHOTS.add(new Shot("ui_pause", 30, (l, p, c) -> Minecraft.getInstance().execute(() ->
                 Minecraft.getInstance().setScreen(new net.minecraft.client.gui.screens.PauseScreen(true)))));
         SHOTS.add(new Shot("fx_ignition", 80, (l, p, c) -> {
+            com.snowikss.fadedworld.game.Rescue.release(p);
+            p.setGameMode(GameType.SPECTATOR);
             l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(20)).forEach(Mob::discard);
             l.setBlock(c, ModBlocks.CORE.get().defaultBlockState().setValue(CoreBlock.GLOW, 3), 3);
             for (int x = -5; x <= 5; x++) for (int y = 0; y < 3; y++) l.removeBlock(c.offset(x, y, 2), false);
-            Minecraft.getInstance().execute(() -> {
-                Minecraft.getInstance().options.hideGui = true;
-                com.snowikss.fadedworld.client.FallenFx.onPacket(new com.snowikss.fadedworld.network.FallenPacket(java.util.List.of()));
-            });
+            Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true);
             l.setDayTime(18000);
             p.connection.teleport(c.getX() + 2.5, c.getY() + 0.3, c.getZ() + 18.0, 176, -22);
             hold = () -> world(c, 60, true);

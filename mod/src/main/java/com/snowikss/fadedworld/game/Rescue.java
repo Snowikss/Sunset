@@ -93,6 +93,14 @@ public final class Rescue {
         sync(server);
     }
 
+    /** Ends the fall at once, without a partner. */
+    public static void release(ServerPlayer p) {
+        FALLEN.remove(p.getUUID());
+        clearFallEffects(p);
+        p.setHealth(p.getMaxHealth());
+        sync(p.server);
+    }
+
     /** Tells every client who lies fallen (they draw the body on the ground), how long is left and the rescue progress. */
     public static void sync(MinecraftServer server) {
         java.util.List<com.snowikss.fadedworld.network.FallenPacket.Entry> list = new java.util.ArrayList<>();
