@@ -26,6 +26,8 @@ public class WorldState extends SavedData {
     /** Where the Core first stood: ruins, Citadels and Key sites are laid out around it, so they stay put if the Core moves. */
     public BlockPos anchor;
     public boolean coreMoved;
+    /** The Core spot whose light circle was last checked for trees, water and animals. */
+    public BlockPos groveFor;
     public Phase phase = Phase.DORMANT;
     public int stage;               // number of finished ignitions
     public double radius;           // current light radius (animated)
@@ -90,6 +92,7 @@ public class WorldState extends SavedData {
         if (corePos != null) t.put("core", NbtUtils.writeBlockPos(corePos));
         if (anchor != null) t.put("anchor", NbtUtils.writeBlockPos(anchor));
         t.putBoolean("coreMoved", coreMoved);
+        if (groveFor != null) t.put("groveFor", NbtUtils.writeBlockPos(groveFor));
         t.putString("phase", phase.name());
         t.putInt("stage", stage);
         t.putDouble("radius", radius);
@@ -140,6 +143,7 @@ public class WorldState extends SavedData {
         if (t.contains("core")) s.corePos = NbtUtils.readBlockPos(t.getCompound("core"));
         if (t.contains("anchor")) s.anchor = NbtUtils.readBlockPos(t.getCompound("anchor"));
         s.coreMoved = t.getBoolean("coreMoved");
+        if (t.contains("groveFor")) s.groveFor = NbtUtils.readBlockPos(t.getCompound("groveFor"));
         try {
             s.phase = Phase.valueOf(t.getString("phase"));
         } catch (IllegalArgumentException e) {

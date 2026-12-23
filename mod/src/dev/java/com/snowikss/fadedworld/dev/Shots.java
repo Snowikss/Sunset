@@ -198,6 +198,23 @@ public final class Shots {
                 Minecraft.getInstance().options.hideGui = true;
             });
         }));
+        SHOTS.add(new Shot("fallen_body", 50, (l, p, c) -> {
+            p.closeContainer();
+            p.setGameMode(GameType.SURVIVAL);
+            p.connection.teleport(c.getX() + 3.5, c.getY(), c.getZ() + 3.5, 0F, 0F);
+            com.snowikss.fadedworld.game.Rescue.fall(p);
+            Minecraft.getInstance().execute(() -> {
+                Minecraft mc = Minecraft.getInstance();
+                mc.setScreen(null);
+                mc.options.hideGui = true;
+                mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
+            });
+        }));
+        SHOTS.add(new Shot("fallen_self", 20, (l, p, c) -> Minecraft.getInstance().execute(() -> {
+            Minecraft mc = Minecraft.getInstance();
+            mc.options.hideGui = false;
+            mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+        })));
         SHOTS.add(new Shot("ui_pause", 30, (l, p, c) -> Minecraft.getInstance().execute(() ->
                 Minecraft.getInstance().setScreen(new net.minecraft.client.gui.screens.PauseScreen(true)))));
     }

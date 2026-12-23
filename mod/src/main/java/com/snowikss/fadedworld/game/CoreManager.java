@@ -576,8 +576,11 @@ public final class CoreManager {
             totalDelta += d;
         }
         List<TaskPool.Entry> candidates = new ArrayList<>();
+        boolean noTrees = StarterGrove.logsInCircle(p.serverLevel(), state) == 0;
         for (TaskPool.Entry e : pool) {
             if (e.key().equals(r.lastTaskKey) || e.key().equals(r.taskKey)) continue;
+            // No trees in the light: nothing that needs wood (or apples) can be asked.
+            if (noTrees && (e.category().equals("wood") || e.key().equals("minecraft:apple"))) continue;
             candidates.add(e);
         }
         if (candidates.isEmpty()) candidates.addAll(pool);

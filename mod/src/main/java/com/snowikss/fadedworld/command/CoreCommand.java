@@ -189,6 +189,10 @@ public final class CoreCommand {
                             c.getSource().sendSystemMessage(Component.literal("Древо сброшено, Лучи возвращены."));
                             return 1;
                         }))
+                        .then(Commands.literal("fall").executes(c -> {
+                            com.snowikss.fadedworld.game.Rescue.fall(c.getSource().getPlayerOrException());
+                            return 1;
+                        }))
                         .then(Commands.literal("givekey").executes(c -> {
                             ServerPlayer p = c.getSource().getPlayerOrException();
                             p.getInventory().add(new ItemStack(ModItems.CORE_KEY.get()));

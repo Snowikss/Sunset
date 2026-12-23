@@ -55,6 +55,13 @@ public final class Rescue {
         r.concern = Math.min(100, r.concern + 15);
         state.setDirty();
         if (!partner) return false;
+        fall(p);
+        return true;
+    }
+
+    /** Puts a player into the fallen state (also used by /core admin fall for testing). */
+    public static void fall(ServerPlayer p) {
+        MinecraftServer server = p.server;
         FALLEN.put(p.getUUID(), new Fallen());
         DarknessMind.add(WorldState.get(p.server), "fall", 40);
         p.setHealth(1.0F);
@@ -75,8 +82,18 @@ public final class Rescue {
             o.sendSystemMessage(Component.literal(p.getGameProfile().getName() + " упал(а) в " + Math.round(o.distanceTo(p))
                     + " бл. (" + at.getX() + " " + at.getY() + " " + at.getZ() + "). Присядь рядом, чтобы поднять. Есть минута.").withStyle(ChatFormatting.GOLD));
         }
-        return true;
+        sync(server);
     }
+
+    /** Tells every client who lies fallen (they draw the body on the ground), how long is left and the rescue progress. */
+    public static void sync(MinecraftServer server) {
+        java.util.List<com.snowikss.fadedworld.network.FallenPacket.Entry> list = new java.util.ArrayList<>();
+        FALLEN.forEach((id, f) -> list.add(new com.snowikss.fadedworld.network.FallenPacket.Entry(id, f.ticksLeft, f.progress * 100 / RESCUE_TICKS)));
+        com.snowikss.fadedworld.network.Net.toAll(new com.snowikss.fadedworld.network.FallenPacket(list));
+        sentEmpty = list.isEmpty();
+    }
+
+    private static boolean sentEmpty = true;
 
     public static void tick(MinecraftServer server) {
         for (Iterator<Map.Entry<UUID, Fallen>> it = FALLEN.entrySet().iterator(); it.hasNext(); ) {
@@ -122,6 +139,7 @@ public final class Rescue {
                 wakeAtCore(p);
             }
         }
+        if (server.getTickCount() % 5 == 0 && (!FALLEN.isEmpty() || !sentEmpty)) sync(server);
         if (server.getTickCount() % 20 == 0 && !DECAY.isEmpty()) {
             WorldState state = WorldState.get(server);
             for (Iterator<Map.Entry<UUID, Integer>> it = DECAY.entrySet().iterator(); it.hasNext(); ) {
