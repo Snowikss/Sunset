@@ -99,11 +99,14 @@ public final class FearDirector {
     public static void ignitionWave(MinecraftServer server, WorldState state) {
         ServerLevel level = server.overworld();
         int stage = DarknessGrowth.stage(state);
+        // Never more than 4 living shadows per player in a wave (2 when alone), counting those still around.
+        int cap = level.players().size() <= 1 ? 2 : 4;
         for (ServerPlayer p : level.players()) {
             if (p.isSpectator()) continue;
-            int n = 1 + (stage >= 2 && RANDOM.nextBoolean() ? 1 : 0) + (DarknessMind.knows(state, "pair") && RANDOM.nextBoolean() ? 1 : 0);
+            int room = cap - level.getEntitiesOfClass(DarkMonster.class, p.getBoundingBox().inflate(48)).size();
+            int n = Math.min(room, 1 + (stage >= 2 && RANDOM.nextBoolean() ? 1 : 0) + (DarknessMind.knows(state, "pair") && RANDOM.nextBoolean() ? 1 : 0));
             for (int i = 0; i < n; i++) spawnNear(level, state, p, ModEntities.WEEPER.get(), 4 + RANDOM.nextInt(6), 1.0);
-            if (RANDOM.nextBoolean()) spawnNear(level, state, p, ModEntities.WHISPERER.get(), 3, 1.2);
+            if (room - Math.max(0, n) > 0 && RANDOM.nextBoolean()) spawnNear(level, state, p, ModEntities.WHISPERER.get(), 3, 1.2);
         }
         if (RANDOM.nextDouble() < 0.5) CoreManager.sayAll(server, "ignite.wave", Map.of());
     }

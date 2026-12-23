@@ -36,6 +36,7 @@ public class WorldState extends SavedData {
     public long firstSealMillis;    // 0 = no seal yet in this stage
     public int ignitionTicks;       // progress of the running ignition
     public int ignitionTotalTicks;
+    public int ignitionTrimmed;     // ticks cut off this ignition by shadows killed near the Core
     public int sceneStep;
     public int sceneTimer;
     public int phaseTicks;
@@ -101,6 +102,7 @@ public class WorldState extends SavedData {
         t.putLong("firstSeal", firstSealMillis);
         t.putInt("ignitionTicks", ignitionTicks);
         t.putInt("ignitionTotal", ignitionTotalTicks);
+        t.putInt("ignitionTrimmed", ignitionTrimmed);
         t.putInt("sceneStep", sceneStep);
         t.putInt("sceneTimer", sceneTimer);
         t.putInt("phaseTicks", phaseTicks);
@@ -156,6 +158,7 @@ public class WorldState extends SavedData {
         s.firstSealMillis = t.getLong("firstSeal");
         s.ignitionTicks = t.getInt("ignitionTicks");
         s.ignitionTotalTicks = t.getInt("ignitionTotal");
+        s.ignitionTrimmed = t.getInt("ignitionTrimmed");
         s.sceneStep = t.getInt("sceneStep");
         s.sceneTimer = t.getInt("sceneTimer");
         s.phaseTicks = t.getInt("phaseTicks");

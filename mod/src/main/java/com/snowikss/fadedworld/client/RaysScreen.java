@@ -290,9 +290,11 @@ public class RaysScreen extends Screen {
 
         // Title and counters over the tree.
         int mid = treeR / 2;
-        g.drawCenteredString(font, Component.literal("Древо Лучей").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), mid, 8, 0xFFFFFF);
         Rays.Branch mine = Rays.Branch.of(rayClass);
         String path = mine == null ? "Путь не выбран" : "Путь: " + mine.title;
+        Component title = Component.literal("Древо Лучей").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD);
+        // The title only when it fits between the path and the counter.
+        if (mid - font.width(title) / 2 > 18 + font.width(path)) g.drawCenteredString(font, title, mid, 8, 0xFFFFFF);
         g.drawString(font, path, 10, 8, mine == null ? 0xAAAAAA : color(mine));
         String pts = "Лучи: " + rays;
         g.drawString(font, pts, treeR - 8 - font.width(pts), 8, rays > 0 ? 0xFFF0C060 : 0x888888);

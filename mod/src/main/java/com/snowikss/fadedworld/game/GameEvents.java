@@ -193,7 +193,8 @@ public final class GameEvents {
     @SubscribeEvent
     public static void death(LivingDeathEvent e) {
         if (e.getEntity().level().isClientSide) return;
-        if (e.getEntity() instanceof DarkMonster && e.getSource().getEntity() instanceof ServerPlayer killer) {
+        if (e.getEntity() instanceof DarkMonster dm && e.getSource().getEntity() instanceof ServerPlayer killer) {
+            CoreManager.onShadowKilled(killer, dm);
             Companions.onShadowKill(killer, LightItems.holdingDarkBlade(killer));
             if (LightItems.holdingDarkBlade(killer)) DarknessMind.add(WorldState.get(killer.server), "blade", 6);
         }
