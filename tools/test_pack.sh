@@ -97,7 +97,13 @@ leave() { pkill -f 'username Keeper'; sleep 8; }
 wall() { send "core info" 1; local r; r=$(grep -oE "свет: [0-9]+" server/server.out | tail -1 | grep -oE "[0-9]+")
   send "execute in minecraft:overworld positioned $X 0 $((Z + r - 2)) positioned over motion_blocking_no_leaves run tp Keeper ~ ~0.1 ~ 20 4" 8
   send "execute as Keeper at @s anchored eyes run particle fadedworld:dark_wisp ^ ^ ^2.5 1.2 0.8 1.2 0 40 force" 1.2
-  shot "$1"; sleep 2; shot "${1}_later"; }
+  shot "$1"; sleep 2; shot "${1}_later"
+  # everything half-transparent at once: words over a head, a name, glass
+  send "execute as Keeper at @s anchored eyes positioned ^0.7 ^0.4 ^3 run summon text_display ~ ~ ~ {Tags:[\"seen\"],billboard:\"center\",text:'\"За словами стоит Стена\"'}"
+  send "execute as Keeper at @s positioned ^-1.4 ^ ^3.5 run summon armor_stand ~ ~ ~ {Tags:[\"seen\"],CustomName:'\"Имя у Стены\"',CustomNameVisible:1b}"
+  send "execute as Keeper at @s positioned ^2.4 ^1 ^3.5 run setblock ~ ~ ~ minecraft:purple_stained_glass" 2
+  shot "${1}_words"
+  send "execute as Keeper at @s positioned ^2.4 ^1 ^3.5 run setblock ~ ~ ~ minecraft:air"; send "kill @e[tag=seen]"; }
 FAIL=0
 if [ -n "${OLD_JAR:-}" ]; then . "$ROOT/tools/test_old_world.sh"; exit "$FAIL"; fi
 if join; then
