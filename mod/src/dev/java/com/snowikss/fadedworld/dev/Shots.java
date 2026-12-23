@@ -513,7 +513,7 @@ public final class Shots {
         // Both lanterns in the hands, every state in the slots, the three beacons on the ground, one of each dropped.
         for (int k = 0; k < 2; k++) {
             boolean front = k == 1;
-            SHOTS.add(new Shot(front ? "lanterns_carried" : "lanterns", 60, (l, p, c) -> lanterns(l, p, c, front)));
+            SHOTS.add(new Shot(front ? "lanterns_carried" : "lanterns", 90, (l, p, c) -> lanterns(l, p, c, front)));
         }
     }
 
@@ -547,6 +547,7 @@ public final class Shots {
             mc.setScreen(null);
             mc.options.hideGui = false;
             mc.options.fov().set(70);
+            com.snowikss.fadedworld.client.Gestures.reset();       // the last film leaves a frozen hand
             mc.gui.getChat().clearMessages(false);
             mc.options.setCameraType(front ? net.minecraft.client.CameraType.THIRD_PERSON_FRONT : net.minecraft.client.CameraType.FIRST_PERSON);
             if (mc.player != null) mc.player.getInventory().selected = 0;
