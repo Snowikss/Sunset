@@ -1359,6 +1359,17 @@ public final class Shots {
         tollOnce(l, p, r, true, behind -> tollOnce(l, p, r, false, open -> {
             FadedWorld.LOGGER.info("Beast test: toll behind a column {}, in the open {}", Math.round(behind), Math.round(open));
             beast.discard();
+            p.getInventory().clearContent();
+            p.getInventory().add(new ItemStack(ModItems.MOTH_WING.get(), 2));
+            p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, new ItemStack(ModItems.BELL_TONGUE.get()));
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(ModItems.DAWN_GLAIVE.get()));
+            com.snowikss.fadedworld.game.ShardForge.use(p, l, hall, p.getMainHandItem());
+            boolean glaive = p.getMainHandItem().is(ModItems.MOTH_GLAIVE.get());
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(ModItems.DARK_BLADE.get()));
+            com.snowikss.fadedworld.game.ShardForge.use(p, l, hall, p.getMainHandItem());
+            FadedWorld.LOGGER.info("Beast test: glaive {}, wings left {}, blade {}, tongues left {}", glaive, p.getInventory().countItem(ModItems.MOTH_WING.get()), p.getMainHandItem().is(ModItems.BELL_BLADE.get()),
+                    p.getInventory().countItem(ModItems.BELL_TONGUE.get()));
+            p.getInventory().clearContent();
             p.removeAllEffects();
             p.setHealth(p.getMaxHealth());
             p.setGameMode(GameType.SPECTATOR);
