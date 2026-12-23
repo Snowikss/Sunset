@@ -311,6 +311,14 @@ public class Preview {
         return o;
     }
 
+    /** fly: how fast it moves to the right, in blocks a tick. */
+    static BufferedImage wispShot(float level, int learned, float time, double yaw, double fly, int w, int h) {
+        begin(w, h, new double[]{.12, .22, 1.35}, new double[]{0, .10, 0}, 34, 0x14121C);
+        double a = Math.toRadians(yaw);
+        WispShape.draw(sink(new double[3], 1), level, learned, false, time, new float[]{(float) Math.sin(a), .1F, (float) Math.cos(a)}, new float[]{(float) -fly * 2, 0, 0}, new float[]{.12F, .22F, 1.35F});
+        return end();
+    }
+
     static double[] arr(JsonObject o, String k) { JsonArray a = o.getAsJsonArray(k); double[] d = new double[a.size()]; for (int i = 0; i < d.length; i++) d[i] = a.get(i).getAsDouble(); return d; }
 
     static void ground(String tex, double cx, double cz, int r) throws Exception {
@@ -549,6 +557,18 @@ public class Preview {
                 }
                 continue;
             }
+            if (s.equals("wisp_move")) {
+                // hangs, darts to the right, comes back; the tip follows with the same lag as in the game
+                float x = 0, lag = 0;
+                for (int f = 0; f < 120; f++) {
+                    float to = f < 40 ? 0 : f < 75 ? .55F : -.1F, v = (to - x) * .10F;
+                    x += v; lag += (-v * 3.2F - lag) * .22F;
+                    begin(640, 480, new double[]{.25, .25, 1.9}, new double[]{.22, .10, 0}, 34, 0x14121C);
+                    WispShape.draw(sink(new double[]{x, Math.sin(f * .11) * .02, 0}, 1), 4, WispShape.learned(2, 1, 1), false, 300 + f, new float[]{.15F, .05F, .98F}, new float[]{lag, 0, 0}, new float[]{.25F - x, .25F, 1.9F});
+                    ImageIO.write(end(), "png", new File(out, String.format("wisp_move%03d.png", f)));
+                }
+                continue;
+            }
             if (s.equals("lantern_icons")) {
                 for (String n : new String[]{"light", "dark"}) for (String t : new String[]{"full", "low", "out"})
                     ImageIO.write(iconShot(n + "_lantern_" + t, n.equals("light") ? 22 : 45), "png", new File(out, n + "_lantern_" + t + ".png"));
@@ -587,15 +607,14 @@ public class Preview {
                 case "beacons" -> row(standShot("light_beacon_1", 30, 420, 500), standShot("light_beacon_2", 30, 420, 500), standShot("light_beacon_3", 30, 420, 500));
                 case "drill" -> machineShot(MachineModel.Kind.LIGHT, 900, 1000);
                 case "wisp" -> {
-                    BufferedImage[] r = new BufferedImage[4];
-                    for (int k = 0; k < 4; k++) {
-                        begin(420, 420, new double[]{.25, .25, 1.0}, new double[]{0, .05, 0}, 40, 0x0D0C13);
-                        double[] f = norm(new double[]{.3 - k * .2, .1, 1});
-                        WispShape.draw(sink(new double[3], 1), 1 + k * 5 / 3, false, 40 + k * 17, new float[]{(float) f[0], (float) f[1], (float) f[2]}, new float[]{k * .02F, 0, 0}, new float[]{.25F, .25F, 1});
-                        r[k] = end();
-                    }
+                    // every step of growth, then the same with skills learned
+                    BufferedImage[] r = new BufferedImage[6];
+                    for (int k = 0; k < 6; k++) r[k] = wispShot(k + 1, 0, 300 + k * 23, 20 - k * 8, 0, 300, 420);
                     yield row(r);
                 }
+                case "wisp_skills" -> row(wispShot(3, WispShape.learned(4, 0, 0), 300, 15, 0, 400, 480), wispShot(3, WispShape.learned(0, 4, 0), 330, 15, 0, 400, 480),
+                        wispShot(3, WispShape.learned(0, 0, 4), 360, 15, 0, 400, 480), wispShot(5, WispShape.learned(5, 4, 4), 390, 15, 0, 400, 480));
+                case "wisp_big" -> row(wispShot(4, WispShape.learned(2, 1, 1), 310, 18, 0, 800, 900));
                 default -> throw new IllegalArgumentException(s);
             };
             ImageIO.write(i, "png", new File(out, s + ".png"));
