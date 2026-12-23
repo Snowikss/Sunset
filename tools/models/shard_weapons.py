@@ -324,10 +324,10 @@ def models():
     light = {'brass': L + 'brass', 'dark': L + 'brass_dark', 'heart': L + 'ember_full', 'aura': L + 'flame_full', 'edge': S + 'dawn_edge', 'wrap': S + 'grip_ash', 'wood': S + 'wood', 'light': S + 'dawn_light'}
     shade = {'iron': L + 'iron', 'dark': L + 'iron_dark', 'heart': L + 'eye_full', 'edge': S + 'dusk_edge', 'wrap': S + 'grip_hide', 'light': S + 'dusk_light'}
     for name, make, tex, d in (
-            ('dawn_glaive', dawn_glaive, light, hand(1.0, -1.5, .46, tilt3=40, tilt1=(4, -72, -8), at=(-4.2, .2, 0))),
-            ('moth_glaive', moth_glaive, light | {'wing': S + 'wing'}, hand(1.0, -1.5, .46, tilt3=40, tilt1=(4, -72, -8), at=(-4.2, .2, 0))),
-            ('dark_blade', dark_blade, shade, hand(.82, -2.5, .5, tilt1=(6, -68, -18), at=(-3.8, 2.6, 0))),
-            ('bell_blade', bell_blade, shade | {'rust': S + 'rust'}, hand(.82, -2.5, .5, tilt1=(6, -68, -18), at=(-3.8, 2.6, 0)))):
+            ('dawn_glaive', dawn_glaive, light, hand(1.0, -1.5, .38, tilt3=40, tilt1=(4, -72, -8), at=(-4.2, .2, 0))),
+            ('moth_glaive', moth_glaive, light | {'wing': S + 'wing'}, hand(1.0, -1.5, .38, tilt3=40, tilt1=(4, -72, -8), at=(-4.2, .2, 0))),
+            ('dark_blade', dark_blade, shade, hand(.82, -2.5, .4, tilt1=(6, -68, -18), at=(-3.8, 2.6, 0))),
+            ('bell_blade', bell_blade, shade | {'rust': S + 'rust'}, hand(.82, -2.5, .4, tilt1=(6, -68, -18), at=(-3.8, 2.6, 0)))):
         els = make()
         used = {f['texture'][1:] for e in els for f in e['faces'].values()}
         for e in els:
