@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The small light's own skill tree: three paths of four skills. Growing gives sparks, a spark opens a skill, and an open
+ * The small light's own skill tree: three paths of four skills and a side skill, «Гостинец». Growing gives sparks, a spark opens a skill, and an open
  * skill then grows by itself (ranks I..V) from being used. The first skill of a path opens for free once the light has
  * seen its Keeper do that work. Any choice can be taken back without loss: the spark returns, the rank is remembered.
  * The definitions are shared with the screen.
@@ -45,7 +45,7 @@ public final class WispTree {
     /** base: uses needed for rank II; the next ranks take 3, 6 and 10 times that. */
     public record Skill(String id, Path path, int tier, String title, String desc, String grows, int base) {
         public Skill parent() {
-            return tier == 1 ? null : SKILLS.get(SKILLS.indexOf(this) - 1);
+            return id.equals("fetch") ? skill("ore") : tier == 1 ? null : SKILLS.get(SKILLS.indexOf(this) - 1);
         }
     }
 
@@ -53,7 +53,7 @@ public final class WispTree {
     private static final int[] RANK_AT = {0, 1, 3, 6, 10};
     private static final String[] ROMAN = {"", "I", "II", "III", "IV", "V"};
     /** Growth of the light at which each spark comes; the first one is there from the start. Enough for the whole tree. */
-    private static final double[] SPARK_AT = {0, 3, 8, 15, 25, 35, 45, 55, 65, 75, 85, 95};
+    private static final double[] SPARK_AT = {0, 3, 8, 15, 25, 35, 45, 55, 65, 75, 85, 95, 105};
 
     public static final List<Skill> SKILLS = List.of(
             new Skill("ore", Path.SENSE, 1, "Нюх на руду", "Находит руду рядом и показывает тебе дорогу: руда светится сквозь камень.", "находит руду", 4),
@@ -67,7 +67,9 @@ public final class WispTree {
             new Skill("ward", Path.WARD, 1, "Оберег", "За Стеной твоё снаряжение искажается медленнее.", "ты бываешь за Стеной", 12),
             new Skill("home", Path.WARD, 2, "Дорога домой", "Вдали от Ядра присядь на пару секунд: огонёк покажет, в какой стороне дом.", "показывает дорогу", 3),
             new Skill("wick", Path.WARD, 3, "Бережный огонь", "За Стеной Фонарь Тьмы горит дольше.", "бережёт фонарь", 25),
-            new Skill("warmth", Path.WARD, 4, "Тёплый бок", "В затишье понемногу лечит тебя.", "греет тебя", 12));
+            new Skill("warmth", Path.WARD, 4, "Тёплый бок", "В затишье понемногу лечит тебя.", "греет тебя", 12),
+            // Stands aside from the paths, so it comes last.
+            new Skill("fetch", Path.SENSE, 2, "Гостинец", "Время от времени улетает и приносит тебе что-нибудь: у деревьев бревно, под землёй уголь или руду. Ничего не ломает.", "приносит добычу", 3));
 
     // ------------------------------------------------------------------ shared with the screen
 
@@ -99,6 +101,7 @@ public final class WispTree {
         return switch (id) {
             case "ore" -> "Чует на " + oreRadius(rank) + " бл., светит " + oreSeconds(rank) + " с";
             case "pull" -> "Тянет с " + pullRadius(rank) + " бл.";
+            case "fetch" -> "Раз в " + fetchMinutes(rank) + " мин, до " + (2 + rank) + " шт.";
             case "zeal" -> "Ускорение на " + zealSeconds(rank) + " с";
             case "vein" -> "Шанс " + veinPercent(rank) + "%";
             case "dash" -> "Урон +" + (rank - 1) + ", отдых " + dashCooldown(rank) + " с";
@@ -116,6 +119,7 @@ public final class WispTree {
     public static int oreRadius(int rank) { return 6 + rank; }
     public static int oreSeconds(int rank) { return 6 + rank * 2; }
     public static int pullRadius(int rank) { return 3 + rank; }
+    public static int fetchMinutes(int rank) { return 9 - rank; }
     public static int zealSeconds(int rank) { return 3 + rank * 2; }
     public static int veinPercent(int rank) { return 4 + rank * 4; }
     public static int dashCooldown(int rank) { return 16 - rank; }
@@ -135,7 +139,7 @@ public final class WispTree {
     /** Whether the skill can be taken back: it was bought, and nothing further on its path hangs on it. */
     public static boolean forgettable(Collection<String> open, Collection<String> free, Skill s) {
         if (!open.contains(s.id) || free.contains(s.id)) return false;
-        for (Skill o : SKILLS) if (o.tier == s.tier + 1 && o.path == s.path && open.contains(o.id)) return false;
+        for (Skill o : SKILLS) if (o.parent() == s && open.contains(o.id)) return false;
         return true;
     }
 

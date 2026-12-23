@@ -88,6 +88,14 @@ public final class DarkMobRenderers {
             WispShape.draw(painter, e.wispLevel(), pale, time, vec(face), vec(move), vec(cam));
             painter.flush();
             ps.popPose();
+            if (!e.carried().isEmpty()) {
+                ps.pushPose();
+                ps.translate(0, -0.42 + 0.03 * Math.sin(time * 0.15), 0);
+                ps.mulPose(com.mojang.math.Axis.YP.rotation(time * 0.06F));
+                net.minecraft.client.Minecraft.getInstance().getItemRenderer().renderStatic(e.carried(), net.minecraft.world.item.ItemDisplayContext.GROUND,
+                        LightTexture.FULL_BRIGHT, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, ps, buffers, e.level(), e.getId());
+                ps.popPose();
+            }
             super.render(e, yaw, partial, ps, buffers, light);
         }
 

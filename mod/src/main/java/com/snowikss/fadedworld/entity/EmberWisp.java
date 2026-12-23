@@ -18,6 +18,7 @@ import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
@@ -28,7 +29,13 @@ public class EmberWisp extends PathfinderMob {
     private static final EntityDataAccessor<Integer> LEVEL = SynchedEntityData.defineId(EmberWisp.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> PALE = SynchedEntityData.defineId(EmberWisp.class, EntityDataSerializers.BOOLEAN);
 
+    /** What it brings to its Keeper, shown under it on the way back. */
+    private static final EntityDataAccessor<ItemStack> CARRY = SynchedEntityData.defineId(EmberWisp.class, EntityDataSerializers.ITEM_STACK);
+
     public UUID owner;
+    /** Trip for a gift: ticks left (0 = not on a trip) and where it goes. */
+    public int fetchTicks;
+    public Vec3 fetchAt;
     public int lookTicks, lookCooldown, abilityCooldown, loopTicks, pointTicks;
     public BlockPos pointAt;
     /** Set while it points at ore: then it hangs before its Keeper instead of flying into the stone. */
@@ -50,6 +57,7 @@ public class EmberWisp extends PathfinderMob {
         super.defineSynchedData();
         entityData.define(LEVEL, 1);
         entityData.define(PALE, false);
+        entityData.define(CARRY, ItemStack.EMPTY);
     }
 
     public int wispLevel() {
@@ -58,6 +66,14 @@ public class EmberWisp extends PathfinderMob {
 
     public void setWispLevel(int l) {
         entityData.set(LEVEL, l);
+    }
+
+    public ItemStack carried() {
+        return entityData.get(CARRY);
+    }
+
+    public void carry(ItemStack s) {
+        entityData.set(CARRY, s);
     }
 
     public boolean isPale() {

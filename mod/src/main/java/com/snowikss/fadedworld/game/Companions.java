@@ -19,6 +19,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -30,6 +31,7 @@ import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Block;
@@ -66,6 +68,7 @@ public final class Companions {
         HURT.clear();
         RESTS.clear();
         PULLED.clear();
+        GIFTED_AT.clear();
         ECHOES.clear();
         TRAILS.clear();
         EXPLORE_TICKS.clear();
@@ -167,7 +170,9 @@ public final class Companions {
         if (w.abilityCooldown > 0) w.abilityCooldown--;
         int t = w.tickCount;
         Vec3 target;
-        if (w.pointTicks > 0 && w.pointAt != null && w.pointOre) {
+        if (w.fetchTicks > 0) {
+            target = fetchTrip(p, r, w, level);
+        } else if (w.pointTicks > 0 && w.pointAt != null && w.pointOre) {
             // Hangs before its Keeper, on the straight way to the ore; the way itself is drawn on the owner's screen.
             w.pointTicks--;
             Vec3 way = Vec3.atCenterOf(w.pointAt).subtract(p.getEyePosition());
@@ -224,6 +229,8 @@ public final class Companions {
 
     private static final Map<UUID, String> SENT = new HashMap<>();
     private static final Map<UUID, Integer> SPARKS = new HashMap<>(), CROUCH = new HashMap<>(), HURT = new HashMap<>();
+    /** Where the last gift was handed over. */
+    private static final Map<UUID, Vec3> GIFTED_AT = new HashMap<>();
     /** Player + skill -> the second it last worked. */
     private static final Map<String, Integer> RESTS = new HashMap<>();
     /** Items already counted for the pull, so one stuck item does not train it forever. */
@@ -330,7 +337,7 @@ public final class Companions {
         WorldState state = WorldState.get(p.server);
         boolean quick = Rays.has(r, "b5");
         int ore = WispTree.rank(r, "ore");
-        if (ore > 0 && w.abilityCooldown == 0 && w.pointTicks == 0) {
+        if (ore > 0 && w.fetchTicks == 0 && w.abilityCooldown == 0 && w.pointTicks == 0) {
             BlockPos at = findOre(p, WispTree.oreRadius(ore), Rays.has(r, "bl2"));
             if (at != null) {
                 // Staying by the same ore teaches it nothing new.
@@ -362,6 +369,8 @@ public final class Companions {
                 n++;
             }
         }
+
+        maybeFetch(p, r, w);
 
         int mark = WispTree.rank(r, "mark");
         if (mark > 0 && ready(p, "mark", quick ? 12 : 20)) {
@@ -411,6 +420,76 @@ public final class Companions {
             p.heal(1.0F);
             l.sendParticles(ParticleTypes.HEART, p.getX(), p.getEyeY() + 0.4, p.getZ(), 1, 0.1, 0.1, 0.1, 0);
         }
+    }
+
+    /** Now and then, in a quiet moment, the light goes off for a gift. Not while its Keeper just stands there: it is no farm. */
+    private static void maybeFetch(ServerPlayer p, PlayerRecord r, EmberWisp w) {
+        int fetch = WispTree.rank(r, "fetch");
+        if (fetch == 0 || w.fetchTicks > 0 || w.pointTicks > 0) return;
+        // The first trip comes a minute after it has learned to, or after its Keeper came in.
+        RESTS.putIfAbsent(p.getUUID() + "fetch", seconds - WispTree.fetchMinutes(fetch) * 60 + 60);
+        if (!ready(p, "fetch", WispTree.fetchMinutes(fetch) * 60)) return;
+        Vec3 last = GIFTED_AT.get(p.getUUID());
+        if (last != null && last.distanceToSqr(p.position()) < 6 * 6) return;
+        if (p.isShiftKeyDown() || Rescue.isFallen(p.getUUID()) || seconds - HURT.getOrDefault(p.getUUID(), -100) < 15) return;
+        rest(p, "fetch");
+        BlockPos tree = p.level().canSeeSky(p.blockPosition()) ? findLog(p) : null;
+        double a = RANDOM.nextDouble() * Math.PI * 2;
+        w.fetchAt = tree != null ? Vec3.atCenterOf(tree) : p.position().add(Math.cos(a) * 11, p.level().canSeeSky(p.blockPosition()) ? 2 : 0, Math.sin(a) * 11);
+        w.fetchTicks = 200;
+        w.chirp(1.5F);
+    }
+
+    /** 200..100: to the place; at 100 it has found something; then back to its Keeper. Nothing in the world is broken. */
+    private static Vec3 fetchTrip(ServerPlayer p, PlayerRecord r, EmberWisp w, ServerLevel level) {
+        w.fetchTicks--;
+        if (w.fetchTicks > 100) {
+            Vec3 way = w.fetchAt.subtract(w.position());
+            if (w.fetchTicks < 130) level.sendParticles(ParticleTypes.SMALL_FLAME, w.getX(), w.getY() + 0.1, w.getZ(), 1, 0.2, 0.2, 0.2, 0.01);
+            return w.position().add(way.scale(Math.min(1, 1.6 / Math.max(way.length(), 0.01))));
+        }
+        if (w.carried().isEmpty()) {
+            w.carry(gift(p, level, BlockPos.containing(w.fetchAt), Math.max(1, WispTree.rank(r, "fetch"))));
+            w.chirp(1.3F);
+        }
+        Vec3 home = p.getEyePosition().add(p.getViewVector(1.0F).multiply(1, 0, 1).normalize().scale(1.2)).add(0, -0.2, 0);
+        Vec3 way = home.subtract(w.position());
+        if (way.length() < 0.6 || w.fetchTicks <= 0) {
+            ItemStack s = w.carried().copy();
+            w.carry(ItemStack.EMPTY);
+            w.fetchTicks = 0;
+            w.loopTicks = 40;
+            w.chirp(1.8F);
+            p.displayClientMessage(Component.literal("Огонёк принёс тебе: ").append(s.getHoverName()).append(" ×" + s.getCount()).withStyle(ChatFormatting.GOLD), true);
+            if (!p.getInventory().add(s) && !s.isEmpty()) Block.popResource(level, p.blockPosition(), s);
+            GIFTED_AT.put(p.getUUID(), p.position());
+            WispTree.used(p, r, "fetch", 1);
+        }
+        return w.position().add(way.scale(Math.min(1, 1.6 / Math.max(way.length(), 0.01))));
+    }
+
+    /** A small ordinary thing, by the place: a log of the tree it flew to, something from the stone, or a trifle from the grass. */
+    private static ItemStack gift(ServerPlayer p, ServerLevel level, BlockPos at, int rank) {
+        BlockState s = level.getBlockState(at);
+        if (s.is(BlockTags.LOGS)) return new ItemStack(s.getBlock().asItem(), 2 + rank);
+        int roll = RANDOM.nextInt(10);
+        if (!level.canSeeSky(p.blockPosition())) {
+            return roll < 5 ? new ItemStack(Items.COAL, 2 + rank) : roll < 8 ? new ItemStack(Items.RAW_COPPER, 2 + rank) : new ItemStack(Items.RAW_IRON, 1 + rank / 2);
+        }
+        return roll < 4 ? new ItemStack(Items.STICK, 2 + rank) : roll < 7 ? new ItemStack(Items.APPLE, 1 + rank / 2) : new ItemStack(Items.FLINT, 1 + rank / 2);
+    }
+
+    /** A tree nearby: a log with leaves around it, so that it does not visit houses. */
+    private static BlockPos findLog(ServerPlayer p) {
+        BlockPos c = p.blockPosition();
+        for (int i = 0; i < 400; i++) {
+            BlockPos q = c.offset(RANDOM.nextInt(25) - 12, RANDOM.nextInt(10) - 2, RANDOM.nextInt(25) - 12);
+            if (!p.level().isLoaded(q) || !p.level().getBlockState(q).is(BlockTags.LOGS)) continue;
+            for (BlockPos l : BlockPos.betweenClosed(q.offset(-2, 0, -2), q.offset(2, 4, 2))) {
+                if (p.level().getBlockState(l).is(BlockTags.LEAVES)) return q;
+            }
+        }
+        return null;
     }
 
     private static boolean ready(ServerPlayer p, String skill, int restSeconds) {

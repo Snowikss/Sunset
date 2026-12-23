@@ -231,6 +231,13 @@ public final class Shots {
         })));
         SHOTS.add(new Shot("ore_guide", 30, (l, p, c) -> oreScene(l, p, c, 180)));
         SHOTS.add(new Shot("ore_arrow", 20, (l, p, c) -> oreScene(l, p, c, 70)));
+        SHOTS.add(new Shot("wisp_gift", 30, (l, p, c) -> {
+            if (mob(l, p, c, ModEntities.EMBER_WISP.get()) instanceof EmberWisp w) {
+                w.pointAt = c.offset(0, 1, 6);
+                w.carry(new ItemStack(net.minecraft.world.item.Items.OAK_LOG, 3));
+            }
+            Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true);
+        }));
         SHOTS.add(new Shot("wisp_tree", 30, (l, p, c) -> Minecraft.getInstance().execute(() -> {
             com.snowikss.fadedworld.client.WispTreeScreen.onState(new com.snowikss.fadedworld.network.WispPacket(4, 55, 2,
                     List.of("ore", "pull", "dash", "ward", "home"), List.of("ore", "dash"),
