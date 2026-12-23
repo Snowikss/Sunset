@@ -428,6 +428,31 @@ public class RaysScreen extends Screen {
         }
     }
 
+    private void drawBursts(GuiGraphics g, float pt) {
+        var it = bursts.entrySet().iterator();
+        while (it.hasNext()) {
+            var en = it.next();
+            Rays.Node n = Rays.node(en.getKey());
+            float a = en.getValue() + pt;
+            if (n == null || a > 24) {
+                it.remove();
+                continue;
+            }
+            int x = nodeX(n), y = nodeY(n);
+            int al = (int) (255 * (1 - a / 24F));
+            ringCircleSolid(g, x, y, half() + a * 2.2F, al << 24 | (nodeColor(n) & 0xFFFFFF));
+            for (int i = 0; i < 10; i++) {
+                double ang = i * Math.PI / 5 + n.id().hashCode();
+                int sx = x + (int) (Math.cos(ang) * a * 3), sy = y + (int) (Math.sin(ang) * a * 3);
+                g.fill(sx, sy, sx + 2, sy + 2, al << 24 | 0xFFF0C0);
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- the info card
+
+    private int btnX0, btnY0, btnX1, btnY1;
+
     private void drawCard(GuiGraphics g, float t, Rays.Node hovered, int x0, int w) {
         int y0 = 20, y1 = height - 8, x1 = x0 + w;
         WispArt.panel(g, x0, y0, w, y1 - y0);
