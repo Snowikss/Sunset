@@ -240,6 +240,7 @@ public final class GameEvents {
                 mult = Companions.onOwnerHurt(victim, (DarkMonster) e.getSource().getEntity(), mult, e.getAmount());
             }
             Companions.noteHurt(victim);
+            WispMoods.hurt(victim);
             if (e.getSource().getEntity() instanceof net.minecraft.world.entity.LivingEntity foe) WispMoods.fight(victim, foe);
             if (e.getSource().getEntity() instanceof DarkMonster && Rays.has(victim, "sk2")) {
                 for (ServerPlayer o : victim.serverLevel().players()) {

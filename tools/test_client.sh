@@ -20,9 +20,11 @@ grep -qE "Folded test: moved while watched 0\.0[0-9], stood up true" client.out 
 grep -oE "Guide test: .*" client.out
 grep -qE "Guide test: outside [1-9][0-9]*, ticks [0-9]+, hurt false, pulled true, hurt then false, candle left 1[0-9][0-9]" client.out || { echo "=== the light of the Guide does not protect"; FAIL=1; }
 grep -oE "Wisp mood test: .*" client.out
-for m in "dig, mood 2" "chop, mood 2" "fight, mood 1"; do
-  grep -qE "Wisp mood test: $m, off crosshair (1[2-9]|[2-9][0-9]), .* in the way false" client.out || { echo "=== the small light: wrong at $m"; FAIL=1; }
+for m in "dig, mood 2:1" "chop, mood 2:1" "fight, mood 1:7"; do
+  grep -qE "Wisp mood test: ${m%:*}, off crosshair (1[2-9]|[2-9][0-9]), .* in the way false, feels ${m#*:}" client.out || { echo "=== the small light: wrong at $m"; FAIL=1; }
 done
+grep -oE "Harvest test: .*" client.out
+grep -q "Harvest test: planted again 5, young left 1, wheat brought 5" client.out || { echo "=== the small light does not bring the harvest"; FAIL=1; }
 grep -qE "Bolt test: hits [1-9]" client.out || { echo "=== the small light does not hit with its balls"; grep "Bolt test" client.out; FAIL=1; }
 grep -oE "Beast test: .*" client.out
 grep -qE "Beast test: moth down true, after [0-9]+ ticks, bite closed [1-9][0-9], open 1[0-9][0-9], player" client.out && grep -q "Beast test: moth gone true, wing true, trophy true" client.out || { echo "=== the moth misbehaves"; FAIL=1; }

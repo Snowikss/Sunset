@@ -523,12 +523,31 @@ public final class Shots {
             Vec3 lair = Vec3.atCenterOf(c).add(30, 0, -14);
             com.snowikss.fadedworld.game.LairSense.SOURCES.add((level, at, reach) -> SHOTS.get(index).name.equals("wisp_lair") ? lair : null);
         }));
-        SHOTS.add(new Shot("wisp_tree", 30, (l, p, c) -> Minecraft.getInstance().execute(() -> {
+        // A whole errand in the real game: it flies to the beds, takes what is ripe, plants again and brings it home.
+        SHOTS.add(new Shot("wisp_harvest", 34, (l, p, c) -> {
+            moodScene(l, p, c);
+            var wheat = (net.minecraft.world.level.block.CropBlock) net.minecraft.world.level.block.Blocks.WHEAT;
+            for (int i = 0; i < 6; i++) {
+                BlockPos bed = c.offset(4 + i % 3, 0, 6 + i / 3 * 2);
+                l.setBlock(bed.below(), net.minecraft.world.level.block.Blocks.FARMLAND.defaultBlockState().setValue(net.minecraft.world.level.block.FarmBlock.MOISTURE, 7), 2);
+                l.setBlock(bed, wheat.getStateForAge(i == 5 ? 3 : wheat.getMaxAge()), 2);
+            }
+            var r = com.snowikss.fadedworld.data.WorldState.get(l.getServer()).player(p.getUUID());
+            r.hasWisp = true;
+            r.wispNodes.add("fetch");
+            p.getInventory().clearOrCountMatchingItems(s -> s.is(net.minecraft.world.item.Items.WHEAT), -1, p.inventoryMenu.getCraftSlots());
+            Companions.order(p, "crop");
+        }));
+        SHOTS.add(new Shot("wisp_harvest_home", 200, (l, p, c) -> { }));
+        SHOTS.add(new Shot("wisp_tree", 30, (l, p, c) -> {
+            harvestReport(l, p, c);
+            Minecraft.getInstance().execute(() -> {
             com.snowikss.fadedworld.client.WispTreeScreen.onState(new com.snowikss.fadedworld.network.WispPacket(4, 55, 2,
                     List.of("ore", "pull", "dash", "ward", "home"), List.of("ore", "dash"),
                     java.util.Map.of("ore", 20F, "pull", 60F, "dash", 11F, "ward", 5F, "home", 4F), 2, 0));
             Minecraft.getInstance().setScreen(new com.snowikss.fadedworld.client.WispTreeScreen().select("pull"));
-        })));
+            });
+        }));
         SHOTS.add(new Shot("wisp_menu", 30, (l, p, c) -> Minecraft.getInstance().execute(() -> {
             com.snowikss.fadedworld.client.ClientState.wispNodes = List.of("ore", "fetch");
             Minecraft.getInstance().setScreen(new com.snowikss.fadedworld.client.WispMenuScreen());
@@ -948,12 +967,31 @@ public final class Shots {
         });
     }
 
+    private static void harvestReport(ServerLevel l, ServerPlayer p, BlockPos c) {
+        int young = 0, left = 0;
+        for (int i = 0; i < 6; i++) {
+            BlockPos bed = c.offset(4 + i % 3, 0, 6 + i / 3 * 2);
+            var s = l.getBlockState(bed);
+            if (s.getBlock() instanceof net.minecraft.world.level.block.CropBlock crop) {
+                // a bed may have grown a step while we waited
+                if (crop.getAge(s) <= 1) young++;
+                if (i == 5 && crop.getAge(s) >= 3) left++;
+            }
+            l.setBlock(bed, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+            l.setBlock(bed.below(), ModBlocks.GLOOM_GRASS.get().defaultBlockState(), 2);
+        }
+        FadedWorld.LOGGER.info("Harvest test: planted again {}, young left {}, wheat brought {}", young, left, p.getInventory().countItem(net.minecraft.world.item.Items.WHEAT));
+        var r = com.snowikss.fadedworld.data.WorldState.get(l.getServer()).player(p.getUUID());
+        r.hasWisp = false;
+        r.wispNodes.remove("fetch");
+    }
+
     /** How far from the crosshair the light hangs and what it is at: it must neither hide the work nor catch the blow. */
     private static void moodReport(ServerPlayer p, String scene) {
         for (EmberWisp w : p.serverLevel().getEntitiesOfClass(EmberWisp.class, p.getBoundingBox().inflate(12))) {
             Vec3 to = w.position().add(0, 0.15, 0).subtract(p.getEyePosition());
-            FadedWorld.LOGGER.info("Wisp mood test: {}, mood {}, off crosshair {}, away {}, in the way {}", scene, w.mood(),
-                    Math.round(Math.toDegrees(Math.acos(p.getViewVector(1).dot(to.normalize())))), String.format(java.util.Locale.ROOT, "%.1f", to.length()), w.isPickable());
+            FadedWorld.LOGGER.info("Wisp mood test: {}, mood {}, off crosshair {}, away {}, in the way {}, feels {}", scene, w.mood(),
+                    Math.round(Math.toDegrees(Math.acos(p.getViewVector(1).dot(to.normalize())))), String.format(java.util.Locale.ROOT, "%.1f", to.length()), w.isPickable(), w.feel());
         }
     }
 

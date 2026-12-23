@@ -333,6 +333,40 @@ public class Preview {
         return end();
     }
 
+    /** One feeling: the camera a little above, the face three quarters to it, the eyes on something at its side. */
+    static BufferedImage feelShot(int feel, float time, double yaw, double eyes, double down, int wear, int w, int h) {
+        begin(w, h, new double[]{.12, .22, 1.35}, new double[]{0, .13, 0}, 30, 0x14121C);
+        double a = Math.toRadians(yaw), b = Math.toRadians(eyes);
+        float[] f = {(float) Math.sin(a), .06F, (float) Math.cos(a)}, look = {(float) Math.sin(b), (float) down, (float) Math.cos(b)}, sway = {-.03F, 0, 0};
+        if (feel == WispFace.DREAD) sway[0] = -.16F;
+        if (feel == WispFace.ANGER) sway[0] = -.08F;
+        WispFace face = WispFace.of(feel);
+        float tall = face.tall(time), wide = (float) Math.sqrt(1 / tall), bow = face.tilt(time) * WispShape.height(3, time) * 1.1F;
+        sway[0] -= f[2] * bow; sway[2] += f[0] * bow;
+        CoreShape.Sink to = sink(new double[3], 1), posed = new CoreShape.Sink() {
+            float[] move(float[] v) {
+                float[] o = new float[12];
+                for (int i = 0; i < 12; i += 3) {
+                    float x = v[i] * wide, y = v[i + 1] * tall;
+                    o[i] = x + face.shake(time);
+                    o[i + 1] = y + face.hop(time);
+                    o[i + 2] = v[i + 2] * wide;
+                }
+                return o;
+            }
+            int tint(int c) {
+                int pale = (c >> 8 & 255) << 16 | ((c >> 16 & 255) * 2 + (c >> 8 & 255)) / 3 << 8 | c >> 16 & 255;
+                int red = (c >> 16 & 255) << 16 | (c >> 8 & 255) * 2 / 5 << 8 | (c & 255) / 3;
+                return feel == WispFace.DREAD ? CoreShape.mix(c, pale, .5F) : feel == WispFace.ANGER ? CoreShape.mix(c, red, .5F) : feel == WispFace.SLEEP ? CoreShape.mix(c, 0x401810, .35F) : c;
+            }
+            public void solid(float[] v, float nx, float ny, float nz, int rgb, float glow) { to.solid(move(v), nx, ny, nz, tint(rgb), glow); }
+            public void light(float[] v, int rgb, float a0, float a1, float a2, float a3) { to.light(move(v), tint(rgb), a0, a1, a2, a3); }
+        };
+        WispShape.draw(posed, 3, WispShape.learned(1, 0, 0), false, wear, time, f, look, face, sway, new float[]{.12F, .22F, 1.35F});
+        if (wear != 0) WispWear.draw(posed, wear, 3, time, f, sway);
+        return end();
+    }
+
     static BufferedImage wearShot(int kind, float level, int learned, float time, double yaw, int w, int h) {
         begin(w, h, new double[]{.12, .22, 1.35}, new double[]{0, .13, 0}, 27, 0x14121C);
         double a = Math.toRadians(yaw);
@@ -858,6 +892,14 @@ public class Preview {
                         wearShot(WispWear.GOGGLES, 3, 0, 380, 14, 700, 800), wearShot(WispWear.SNUFFER, 3, 0, 420, 12, 700, 800));
                 case "wisp_skills" -> row(wispShot(3, WispShape.learned(4, 0, 0), 300, 15, 0, 400, 480), wispShot(3, WispShape.learned(0, 4, 0), 330, 15, 0, 400, 480),
                         wispShot(3, WispShape.learned(0, 0, 4), 360, 15, 0, 400, 480), wispShot(5, WispShape.learned(5, 4, 4), 390, 15, 0, 400, 480));
+                case "wisp_feel" -> {
+                    BufferedImage[] r = new BufferedImage[9];
+                    // calm, curious, joy, proud, bored, asleep, fright, anger, dread
+                    double[] yaw = {8, 26, 6, -8, 18, 14, 6, -20, 24}, eyes = {8, 70, 6, -8, 40, 14, 0, -50, -60}, down = {.06, -.25, .06, .1, -.1, 0, .1, 0, .1};
+                    for (int k = 0; k < 9; k++) r[k] = feelShot(k, 322 + k * 113, yaw[k], eyes[k], down[k], 0, 420, 460);
+                    yield row(r);
+                }
+                case "wisp_feel_wear" -> row(feelShot(1, 330, 20, 60, -.2, WispWear.GOGGLES, 420, 460), feelShot(2, 330, 6, 6, 0, WispWear.SCARF, 420, 460), feelShot(7, 330, -10, -40, 0, WispWear.CROWN, 420, 460), feelShot(6, 330, 6, 6, 0, WispWear.SNUFFER, 420, 460));
                 case "wisp_big" -> row(wispShot(4, WispShape.learned(2, 1, 1), 310, 18, 0, 800, 900), wispShot(5, WispShape.learned(3, 4, 4), 346, -8, 0, 800, 900));
                 default -> throw new IllegalArgumentException(s);
             };

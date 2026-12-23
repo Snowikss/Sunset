@@ -1,5 +1,6 @@
 package com.snowikss.fadedworld.game;
 
+import com.snowikss.fadedworld.client.model.WispFace;
 import com.snowikss.fadedworld.entity.EmberWisp;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -34,6 +35,9 @@ public final class WispMoods {
     /** Digging: so long by the block, then so long at its own business. */
     private static final int VISIT = 70, AWAY = 110;
 
+    /** Ticks of a Keeper standing still: then it is bored, then it falls asleep. */
+    private static final int BORING = 700, SLEEPY = 1500;
+
     private enum Idle { SHOULDER, INSPECT, WATCH, LOOP, STARE }
 
     /** What is on its mind. Lives as long as the light itself. */
@@ -54,6 +58,11 @@ public final class WispMoods {
         /** Where its Keeper was a tick ago and how fast they go, blocks a tick. */
         Vec3 step;
         double stride;
+        /** Ticks its Keeper has not stirred. */
+        public int still;
+        private float yaw;
+        /** A passing feeling and until when it lasts. */
+        private int moment, momentUntil = -1;
         /** 0..1, how strongly it feels a lair right now. */
         public float scent;
     }
@@ -79,7 +88,10 @@ public final class WispMoods {
         EmberWisp w = Companions.wispOf(p);
         if (w == null || !at.equals(w.mind.work)) return;
         w.mind.hop = ore ? 24 : 10;
-        if (ore) w.chirp(1.6F);
+        if (ore) {
+            w.chirp(1.6F);
+            moment(w, WispFace.PROUD, 40);
+        }
     }
 
     /** The Keeper was hurt by somebody, or hurts somebody. */
@@ -96,12 +108,47 @@ public final class WispMoods {
         }
     }
 
+    /** Shows a feeling for a while, over whatever else is on its mind. */
+    static void moment(EmberWisp w, int feeling, int ticks) {
+        w.mind.moment = feeling;
+        w.mind.momentUntil = w.tickCount + ticks;
+    }
+
+    /** Its Keeper was hurt. */
+    public static void hurt(ServerPlayer p) {
+        EmberWisp w = Companions.wispOf(p);
+        if (w == null) return;
+        w.mind.still = 0;
+        moment(w, WispFace.FRIGHT, 16);
+    }
+
+    /** What its face shows now. */
+    static int feeling(EmberWisp w, ServerPlayer p, boolean errand) {
+        Mind m = w.mind;
+        int t = w.tickCount;
+        if (t < m.momentUntil) return m.moment;
+        if (errand) return !w.carried().isEmpty() || w.pointTicks > 0 && w.pointOre ? WispFace.PROUD : WispFace.CURIOUS;
+        if (w.mood() == EmberWisp.FIGHT) return p.getHealth() < p.getMaxHealth() * 0.3F ? WispFace.FRIGHT : WispFace.ANGER;
+        if (t <= m.workUntil) return m.hop > 0 ? WispFace.JOY : WispFace.CURIOUS;
+        if (w.loopTicks > 0) return WispFace.JOY;
+        if (m.scent > 0.2F && m.lair != null) return m.lair.distanceTo(p.position()) < 14 ? WispFace.FRIGHT : WispFace.DREAD;
+        if (w.lookTicks > 10) return WispFace.JOY;
+        if (m.still > SLEEPY) return WispFace.SLEEP;
+        if (m.still > BORING) return WispFace.BORED;
+        return switch (m.idle) {
+            case INSPECT, WATCH -> WispFace.CURIOUS;
+            case LOOP, STARE -> WispFace.JOY;
+            default -> WispFace.CALM;
+        };
+    }
+
     /** A blow meant for something behind it: it slips aside and does not stand in the way for a while. */
     public static void dodge(EmberWisp w) {
         w.mind.dodgeUntil = w.tickCount + 60;
         w.mind.side = -w.mind.side;
         w.mind.idle = Idle.SHOULDER;
         w.mind.idleUntil = w.tickCount + 60;
+        moment(w, WispFace.FRIGHT, 14);
     }
 
     // ------------------------------------------------------------------ every tick
@@ -112,6 +159,13 @@ public final class WispMoods {
         int t = w.tickCount;
         m.stride += ((m.step == null ? 0 : Math.min(1, m.step.distanceTo(p.position()))) - m.stride) * 0.3;
         m.step = p.position();
+        boolean stirred = m.stride > 0.02 || Math.abs(Mth.wrapDegrees(p.getYRot() - m.yaw)) > 1 || p.swinging || t <= m.foeUntil || m.scent > 0.2F;
+        m.yaw = p.getYRot();
+        if (stirred && m.still > SLEEPY) {      // woken up
+            moment(w, WispFace.FRIGHT, 14);
+            w.chirp(1.7F);
+        }
+        m.still = stirred ? 0 : m.still + 1;
         if (t % 20 == 3) smell(w, p, l);
         if (t % 10 == 5 && t > m.foeUntil - 15) notice(w, p, l);
         if (m.hop > 0) m.hop--;
@@ -141,7 +195,7 @@ public final class WispMoods {
             if (m.wood) return chopping(w, p, l);
             int turn = (t - m.workFrom) % (VISIT + AWAY);
             if (turn < VISIT || m.hop > 12) return digging(w, p, l, turn);
-            w.lookAt(null);
+            w.lookAt(turn % 60 < 42 ? Vec3.atCenterOf(m.work) : null);
             return shoulder(w, p, 1.35, -0.05);
         }
         w.setMood(t < m.dodgeUntil ? EmberWisp.WORK : EmberWisp.CALM);
@@ -329,6 +383,14 @@ public final class WispMoods {
         Mind m = w.mind;
         int t = w.tickCount;
         boolean running = m.stride > 0.17;
+        if (m.still > SLEEPY) {
+            // sinks low beside its Keeper and breathes out a little smoke
+            w.lookAt(null);
+            if (t % 50 == 0) l.sendParticles(ParticleTypes.SMOKE, w.getX(), w.getY() + 0.45, w.getZ(), 1, 0.02, 0.02, 0.02, 0.002);
+            if (Double.isNaN(m.angle)) m.angle = 0;
+            return ring(p, m.angle, 1.05, -0.85 + Math.sin(t * 0.07) * 0.03);
+        }
+        if (m.still > BORING) next(m, Idle.SHOULDER, t + 20);
         if (running && m.idle != Idle.SHOULDER || p.isShiftKeyDown() && m.idle != Idle.SHOULDER) next(m, Idle.SHOULDER, t + 60);
         else if (t >= m.idleUntil) think(w, p, l);
         switch (m.idle) {
