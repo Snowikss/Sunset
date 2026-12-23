@@ -794,6 +794,9 @@ public final class CoreManager {
         }
 
         int amount = Math.max(1, (int) Math.round(share / chosen.value() * (0.8 + RANDOM.nextDouble() * 0.4)));
+        // The first tasks are small enough to gather in a few minutes, even alone; the rest of the cost comes from free gifts.
+        double maxPoints = state.stage == 0 ? 24 : state.stage == 1 ? 40 : state.stage == 2 ? 64 : Double.MAX_VALUE;
+        amount = Math.max(1, Math.min(amount, (int) Math.floor(maxPoints / chosen.value())));
         if (chosen.category().equals("wood")) {
             // never ask for more wood than half of what grows in the light
             int most = (int) Math.floor(logsHere * 0.5 / logsPer(chosen));
