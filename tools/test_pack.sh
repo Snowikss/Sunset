@@ -121,6 +121,8 @@ if join; then
   stand 1 12 0.1 25
   free day
   shot shaders_day
+  . "$ROOT/tools/test_own_body.sh"
+  stand 1 12 0.1 2
   send "time set 18000" 15
   shot shaders_night
   # the real end of an ignition: the timer runs out, the camera flies, a blow does nothing, the camera comes back
