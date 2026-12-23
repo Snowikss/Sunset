@@ -128,4 +128,91 @@ def dusk_dust():
     finish(i, 'dusk_dust', (40, 24, 62), 9, 4)
 
 
-for f in (star_glass, echo_crystal, dawn_prism, core_lens, lumen_resin, ash_thread, dusk_dust): f()
+def ball(img, cx, cy, rx, ry, light, dark, power=1.0):
+    """A shaded ellipse, light from the upper left."""
+    px = img.load()
+    for y in range(32):
+        for x in range(32):
+            u, v = (x - cx) / rx, (y - cy) / ry
+            if u * u + v * v <= 1:
+                k = max(0, min(1, .5 + (u * .55 + v * .75) * .62)) ** power
+                px[x, y] = tuple(int(light[q] * (1 - k) + dark[q] * k) for q in range(3)) + (255,)
+
+
+def ash_loaf():
+    i = new(); d = ImageDraw.Draw(i)
+    ball(i, 15.5, 18, 13.5, 9.5, (206, 160, 104), (92, 60, 44))
+    ball(i, 15, 15.5, 11.5, 6.5, (232, 194, 136), (160, 110, 72))
+    for a in (8, 14, 20):                          # cuts with heat still inside
+        d.line([(a, 18), (a + 4, 12)], fill=(96, 48, 30, 255), width=2); d.line([(a + 1, 17), (a + 3, 13)], fill=(255, 150, 62, 255))
+    for x, y in ((6, 19), (11, 22), (17, 21), (24, 18), (22, 23), (12, 11), (19, 11), (26, 21)):
+        d.rectangle([x, y, x + 1, y], fill=(186, 178, 176, 255))
+    finish(i, 'ash_loaf', (52, 32, 28), 11, 6)
+
+
+def ember_fruit():
+    i = new(); d = ImageDraw.Draw(i)
+    ball(i, 15.5, 18.5, 10.5, 10.5, (214, 84, 58), (72, 20, 40))
+    d.polygon([(14, 9), (18, 9), (16, 12)], fill=(82, 26, 36, 255))
+    d.line([(16, 10), (17, 4)], fill=(74, 52, 44, 255), width=2)
+    d.polygon([(18, 7), (22, 3), (27, 4), (23, 8)], fill=(140, 132, 124, 255)); d.line([(19, 7), (25, 4)], fill=(96, 90, 88, 255))
+    for line in ([(18, 27), (17, 22), (20, 19), (19, 15)], [(17, 22), (13, 20)], [(20, 19), (24, 18)]):
+        d.line(line, fill=(255, 158, 60, 255))
+    for x, y in ((17, 22), (20, 19)): i.putpixel((x, y), (255, 236, 170, 255))
+    d.line([(9, 17), (10, 14), (12, 12)], fill=(250, 172, 142, 255), width=2)
+    finish(i, 'ember_fruit', (44, 12, 26), 12, 6)
+
+
+def baked_roots():
+    i = new(); d = ImageDraw.Draw(i)
+    def root(pts, w, light, dark):
+        n = 40
+        for k in range(n + 1):
+            t = k / n; a, b, c = pts
+            x = (1 - t) ** 2 * a[0] + 2 * t * (1 - t) * b[0] + t * t * c[0]; y = (1 - t) ** 2 * a[1] + 2 * t * (1 - t) * b[1] + t * t * c[1]
+            r = w * (1 - t) ** .6 + .7
+            d.ellipse([x - r, y - r, x + r, y + r], fill=dark + (255,)); d.ellipse([x - r, y - r, x + r * .35, y + r * .35], fill=light + (255,))
+    root([(24, 9), (17, 16), (4, 19)], 4.6, (196, 118, 84), (122, 58, 56))
+    root([(9, 9), (17, 14), (22, 28)], 4.8, (228, 166, 88), (150, 88, 48))
+    for a, b in (((8, 12), (12, 9)), ((12, 15), (16, 12)), ((16, 20), (19, 17)), ((20, 15), (17, 13))): d.line([a, b], fill=(74, 40, 34, 255))
+    for x, y in ((7, 5), (10, 4), (25, 4), (28, 6)): d.line([(9 if x < 15 else 25, 7), (x, y)], fill=(112, 122, 92, 255))
+    finish(i, 'baked_roots', (46, 26, 26), 13, 6)
+
+
+def hearth_stew():
+    i = new(); d = ImageDraw.Draw(i)
+    ball(i, 15.5, 16, 13.5, 12.5, (150, 104, 74), (52, 32, 34))
+    d.rectangle([0, 0, 31, 14], fill=(0, 0, 0, 0))
+    d.ellipse([2, 10, 29, 20], fill=(176, 126, 88, 255)); d.ellipse([4, 11, 27, 19], fill=(150, 66, 32, 255)); d.ellipse([5, 12, 26, 18], fill=(208, 104, 44, 255))
+    for x, y, c in ((8, 13, (238, 180, 92)), (15, 12, (126, 146, 88)), (20, 14, (240, 190, 104)), (13, 15, (150, 70, 52)), (18, 16, (238, 180, 92))):
+        d.rectangle([x, y, x + 2, y + 1], fill=c + (255,))
+    for x in (10, 16, 22):                         # steam
+        d.line([(x, 8), (x + 1, 6), (x, 4), (x + 1, 2)], fill=(214, 206, 200, 150))
+    d.line([(10, 23), (21, 23)], fill=(222, 150, 74, 255)); d.line([(12, 25), (19, 25)], fill=(120, 74, 52, 255))
+    finish(i, 'hearth_stew', (34, 20, 24), 14, 5)
+
+
+def smoked_meat():
+    i = new(); d = ImageDraw.Draw(i)
+    d.line([(21, 21), (27, 27)], fill=(226, 214, 194, 255), width=4); d.ellipse([25, 23, 29, 27], fill=(238, 228, 210, 255)); d.ellipse([23, 26, 27, 30], fill=(206, 192, 172, 255))
+    ball(i, 13.5, 13.5, 11, 11, (190, 92, 66), (66, 24, 30))
+    ball(i, 19, 19, 6, 6, (142, 60, 48), (58, 22, 28))
+    ball(i, 11.5, 11.5, 6, 6, (232, 146, 116), (170, 74, 62)); d.ellipse([10, 10, 13, 13], fill=(244, 222, 196, 255))
+    for a in ((19, 7, 23, 11), (18, 11, 23, 16), (6, 19, 10, 23), (11, 19, 16, 24)): d.line(a, fill=(48, 20, 24, 255))
+    finish(i, 'smoked_meat', (36, 14, 20), 15, 6)
+
+
+def sun_comb():
+    i = new(); d = ImageDraw.Draw(i)
+    d.polygon([(3, 11), (10, 3), (22, 3), (29, 11), (29, 21), (22, 28), (10, 28), (3, 21)], fill=(178, 104, 34, 255))
+    for x, y in ((12, 9), (20, 9), (8, 16), (16, 16), (24, 16), (12, 23), (20, 23)):      # open cells, brightest in the middle
+        hot = math.hypot(x - 16, y - 16) / 11
+        d.polygon([(x - 1, y - 3), (x + 1, y - 3), (x + 3, y - 1), (x + 3, y + 1), (x + 1, y + 3), (x - 1, y + 3), (x - 3, y + 1), (x - 3, y - 1)],
+                  fill=(255, int(236 - 64 * hot), int(150 - 100 * hot), 255))
+        d.line([(x - 1, y - 2), (x - 2, y - 1)], fill=(255, 250, 214, 255))
+    d.line([(12, 24), (12, 29)], fill=(255, 186, 66, 255), width=2); d.line([(21, 24), (21, 30)], fill=(255, 200, 90, 255), width=2)
+    finish(i, 'sun_comb', (92, 46, 14), 16, 5)
+
+
+for f in (star_glass, echo_crystal, dawn_prism, core_lens, lumen_resin, ash_thread, dusk_dust,
+          ash_loaf, ember_fruit, baked_roots, hearth_stew, smoked_meat, sun_comb): f()

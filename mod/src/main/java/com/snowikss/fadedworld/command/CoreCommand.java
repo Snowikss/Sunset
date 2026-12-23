@@ -51,6 +51,10 @@ public final class CoreCommand {
                     CoreManager.assignTask(p, s, true);
                     return 1;
                 }))
+                .then(Commands.literal("trade").executes(c -> {
+                    com.snowikss.fadedworld.game.Trades.open(c.getSource().getPlayerOrException());
+                    return 1;
+                }))
                 .then(Commands.literal("top").executes(CoreCommand::top))
                 .then(Commands.literal("me").executes(c -> {
                     ServerPlayer p = c.getSource().getPlayerOrException();
@@ -154,6 +158,7 @@ public final class CoreCommand {
                         })))
                         .then(Commands.literal("fight").then(Commands.argument("n", IntegerArgumentType.integer(1, 30)).executes(c ->
                                 ok(c, com.snowikss.fadedworld.game.FightBar.testWave(c.getSource().getServer(), IntegerArgumentType.getInteger(c, "n"))))))
+                        .then(Commands.literal("trades").executes(c -> ok(c, com.snowikss.fadedworld.game.Trades.selfTest(c.getSource().getServer().overworld()))))
                         .then(Commands.literal("machines").executes(c -> ok(c, com.snowikss.fadedworld.game.Machines.selfTest(c.getSource().getServer()))))
                         .then(Commands.literal("citadel").then(Commands.argument("i", IntegerArgumentType.integer(0, 2)).executes(c -> {
                             MinecraftServer server = c.getSource().getServer();
@@ -197,6 +202,10 @@ public final class CoreCommand {
                             for (PlayerRecord r : s.players.values()) com.snowikss.fadedworld.game.Rays.reset(r);
                             s.setDirty();
                             c.getSource().sendSystemMessage(Component.literal("Древо сброшено, Лучи возвращены."));
+                            return 1;
+                        }))
+                        .then(Commands.literal("fall").executes(c -> {
+                            com.snowikss.fadedworld.game.Rescue.fall(c.getSource().getPlayerOrException());
                             return 1;
                         }))
                         .then(Commands.literal("givekey").executes(c -> {
@@ -296,6 +305,7 @@ public final class CoreCommand {
                                 r.taskDelivered = 0;
                                 r.stageContributed = 0;
                                 r.concern = 0;
+                                r.trades.clear();
                             }
                             s.setDirty();
                             CoreManager.setGlow(server.overworld(), s, 0);

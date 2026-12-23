@@ -51,6 +51,10 @@ public class PlayerRecord {
     public float echoHp = 20;
     public long echoReturnAt;
 
+    /** Barter at the Core: the day of the last exchange and how often each offer was used that day. */
+    public long tradeDay = -1;
+    public final Map<String, Integer> trades = new HashMap<>();
+
     public PlayerRecord(UUID id) {
         this.id = id;
     }
@@ -108,6 +112,10 @@ public class PlayerRecord {
         c.putFloat("echoHp", echoHp);
         c.putLong("echoReturn", echoReturnAt);
         t.put("companions", c);
+        CompoundTag tr = new CompoundTag();
+        trades.forEach(tr::putInt);
+        t.put("trades", tr);
+        t.putLong("tradeDay", tradeDay);
         return t;
     }
 
@@ -134,6 +142,9 @@ public class PlayerRecord {
         r.rays = t.getInt("rays");
         r.rayClass = t.getString("rayClass");
         for (String n : t.getString("rayNodes").split(",")) if (!n.isEmpty()) r.rayNodes.add(n);
+        CompoundTag tr = t.getCompound("trades");
+        for (String k : tr.getAllKeys()) r.trades.put(k, tr.getInt(k));
+        r.tradeDay = t.contains("tradeDay") ? t.getLong("tradeDay") : -1;
         CompoundTag c = t.getCompound("companions");
         r.hasWisp = c.getBoolean("wisp");
         r.hasEcho = c.getBoolean("echo");
