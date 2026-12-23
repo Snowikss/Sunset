@@ -84,7 +84,7 @@ public final class SkyFx {
         float drift = 0.88F + 0.12F * Mth.sin(a * 2 + time * 0.0011F + up * 6) * Mth.sin(a * 5 - time * 0.0007F + up * 3);
         float dark = drift * (Shaders.on() ? 0.5F : 1);
         b.vertex(m, Mth.cos(a) * Mth.cos(p) * 60, Mth.sin(p) * 60, Mth.sin(a) * Mth.cos(p) * 60)
-                .color(Mth.lerp(low, 0.115F, SMOKE[0]) * dark, Mth.lerp(low, 0.095F, SMOKE[1]) * dark, Mth.lerp(low, 0.120F, SMOKE[2]) * dark, 0.93F * power).endVertex();
+                .color(Mth.lerp(low, 0.225F, SMOKE[0]) * dark, Mth.lerp(low, 0.185F, SMOKE[1]) * dark, Mth.lerp(low, 0.195F, SMOKE[2]) * dark, 0.93F * power).endVertex();
     }
 
     private static java.util.List<int[]> husk;
@@ -106,7 +106,7 @@ public final class SkyFx {
     }
 
     /** Smoke at the horizon; the fog of the distance takes the same colour. */
-    public static final float[] SMOKE = {0.33F, 0.235F, 0.19F};
+    public static final float[] SMOKE = {0.45F, 0.33F, 0.265F};
 
     /** The burnt-out sun hangs in front of the smoke: a cooled crust with cracks and a faint glow of heat around it. */
     private static void burntSun(PoseStack ps, Minecraft mc, float pt, float scale) {
