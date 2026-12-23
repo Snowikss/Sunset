@@ -306,7 +306,12 @@ public class Preview {
         begin(512, 512, new double[]{Math.sin(a) * 9, 2.6, Math.cos(a) * 9}, new double[]{0, .485, 0}, 6.3, 0);
         ambient = model.startsWith("dark") ? 1.1F : .72F; lamp = new double[]{Math.sin(a - .7) * 1.5, 1.6, Math.cos(a - .7) * 1.5, .3};
         block(model, 0, 0, 0);
-        BufferedImage rgb = end(), o = new BufferedImage(512, 512, BufferedImage.TYPE_INT_ARGB);
+        return cut(end());
+    }
+
+    /** Drops everything where nothing was drawn. */
+    static BufferedImage cut(BufferedImage rgb) {
+        BufferedImage o = new BufferedImage(512, 512, BufferedImage.TYPE_INT_ARGB);
         for (int y = 0; y < 512; y++) for (int x = 0; x < 512; x++) if (depth[y * SS * W + x * SS] < 1e8F) o.setRGB(x, y, 0xFF000000 | rgb.getRGB(x, y));
         return o;
     }
@@ -324,6 +329,7 @@ public class Preview {
         double a = Math.toRadians(yaw);
         float[] f = {(float) Math.sin(a), .06F, (float) Math.cos(a)}, sway = {-.03F, 0, 0};
         WispShape.draw(sink(new double[3], 1), level, learned, false, kind, time, f, sway, new float[]{.12F, .22F, 1.35F});
+        WispWear.draw(sink(new double[3], 1), kind, level, time, f, sway);
         return end();
     }
 
@@ -574,6 +580,15 @@ public class Preview {
                     begin(640, 480, new double[]{.25, .25, 1.9}, new double[]{.22, .10, 0}, 34, 0x14121C);
                     WispShape.draw(sink(new double[]{x, Math.sin(f * .11) * .02, 0}, 1), 4, WispShape.learned(2, 1, 1), false, 300 + f, new float[]{.15F, .05F, .98F}, new float[]{lag, 0, 0}, new float[]{.25F - x, .25F, 1.9F});
                     ImageIO.write(end(), "png", new File(out, String.format("wisp_move%03d.png", f)));
+                }
+                continue;
+            }
+            if (s.equals("wear_icons")) {
+                String[] names = {"wisp_scarf", "wisp_crown", "wisp_goggles", "wisp_snuffer"};
+                for (int k = 1; k <= 4; k++) {
+                    begin(512, 512, new double[]{0, .32, 1.35}, new double[]{0, .12, 0}, 27, 0);
+                    WispWear.draw(sink(new double[3], 1), k, 3, 300, new float[]{k == 1 ? -.5F : .1F, 0, k == 1 ? .87F : .99F}, new float[3]);
+                    ImageIO.write(cut(end()), "png", new File(out, names[k - 1] + ".png"));
                 }
                 continue;
             }

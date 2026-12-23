@@ -27,6 +27,7 @@ public record WispActionPacket(String action, String arg) {
             case "order" -> com.snowikss.fadedworld.game.Companions.order(sp, p.arg);
             case "unlock" -> WispTree.unlock(sp, p.arg);
             case "forget" -> WispTree.forget(sp, p.arg);
+            case "undress" -> com.snowikss.fadedworld.game.Companions.undressWisp(sp);
             default -> { }
         }
     }

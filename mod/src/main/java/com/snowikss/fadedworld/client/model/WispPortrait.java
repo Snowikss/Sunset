@@ -14,21 +14,25 @@ import java.util.List;
 public final class WispPortrait {
     private record Quad(float[] v, int rgb, float[] a) {}
 
+    private record Pen(List<Quad> body, List<Quad> light, boolean pale) implements CoreShape.Sink {
+        @Override
+        public void solid(float[] v, float nx, float ny, float nz, int rgb, float glow) {
+            body.add(new Quad(v, pale ? DarkMobRenderers.Wisp.pale(rgb) : rgb, new float[]{1, 1, 1, 1}));
+        }
+
+        @Override
+        public void light(float[] v, int rgb, float a0, float a1, float a2, float a3) {
+            light.add(new Quad(v, pale ? DarkMobRenderers.Wisp.pale(rgb) : rgb, new float[]{a0, a1, a2, a3}));
+        }
+    }
+
     /** @param r radius of its body in pixels; x, y is the middle of the body */
-    public static void draw(GuiGraphics g, float x, float y, float r, int level, int learned, float time) {
+    public static void draw(GuiGraphics g, float x, float y, float r, int level, int learned, int wear, float time) {
         List<Quad> body = new ArrayList<>(), light = new ArrayList<>();
         boolean pale = level >= 6;
-        WispShape.draw(new CoreShape.Sink() {
-            @Override
-            public void solid(float[] v, float nx, float ny, float nz, int rgb, float glow) {
-                body.add(new Quad(v, pale ? DarkMobRenderers.Wisp.pale(rgb) : rgb, new float[]{1, 1, 1, 1}));
-            }
-
-            @Override
-            public void light(float[] v, int rgb, float a0, float a1, float a2, float a3) {
-                light.add(new Quad(v, pale ? DarkMobRenderers.Wisp.pale(rgb) : rgb, new float[]{a0, a1, a2, a3}));
-            }
-        }, level, learned, pale, time, look(time), new float[3], new float[]{0, 0, 1});
+        float[] face = look(time), still = new float[3];
+        WispShape.draw(new Pen(body, light, pale), level, learned, pale, wear, time, face, still, new float[]{0, 0, 1});
+        WispWear.draw(new Pen(body, light, false), wear, level, time, face, still);
 
         g.flush();
         PoseStack ps = g.pose();

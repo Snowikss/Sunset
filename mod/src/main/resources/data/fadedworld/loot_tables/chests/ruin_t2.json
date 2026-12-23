@@ -153,6 +153,21 @@
           "weight": 32
         }
       ]
+    },
+    {
+      "rolls": 1,
+      "conditions": [
+        {
+          "condition": "minecraft:random_chance",
+          "chance": 0.18
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "fadedworld:wisp_snuffer"
+        }
+      ]
     }
   ]
 }

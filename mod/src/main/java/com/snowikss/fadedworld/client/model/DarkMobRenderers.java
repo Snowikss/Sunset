@@ -82,8 +82,15 @@ public final class DarkMobRenderers {
             ps.pushPose();
             ps.translate(0, 0.15, 0);
             GlowTypes.Painter painter = new GlowTypes.Painter(ps, buffers, LightTexture.FULL_BRIGHT, pale ? Wisp::pale : c -> c);
-            WispShape.draw(painter, grown, e.learned(), pale, time + e.getId() * 37 % 1000, vec(face), vec(e.swayOld.lerp(e.sway, partial)), vec(cam));
+            float own = time + e.getId() * 37 % 1000;
+            float[] sway = vec(e.swayOld.lerp(e.sway, partial));
+            WispShape.draw(painter, grown, e.learned(), pale, e.wear(), own, vec(face), sway, vec(cam));
             painter.flush();
+            if (e.wear() != 0) {
+                GlowTypes.Painter cloth = new GlowTypes.Painter(ps, buffers, LightTexture.FULL_BRIGHT, c -> c);
+                WispWear.draw(cloth, e.wear(), grown, own, vec(face), sway);
+                cloth.flush();
+            }
             ps.popPose();
             if (!e.carried().isEmpty()) {
                 ps.pushPose();

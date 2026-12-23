@@ -234,7 +234,7 @@ public final class WispTree {
         Map<String, Float> uses = new HashMap<>();
         r.wispUse.forEach((k, v) -> uses.put(k, v.floatValue()));
         Net.to(p, new WispPacket(r.hasWisp ? Companions.wispLevel(r) : 0, Companions.wispProgress(r), sparks(r),
-                new ArrayList<>(r.wispNodes), new ArrayList<>(r.wispFree), uses, open));
+                new ArrayList<>(r.wispNodes), new ArrayList<>(r.wispFree), uses, r.wispWear, open));
     }
 
     /** Server console check: plays a made-up Keeper through the whole tree and a save. */
@@ -258,8 +258,9 @@ public final class WispTree {
             return "Wisp tree test: FAILED, taking back";
         }
         r.wispUse.put("dash", 5.0 * 6);
+        r.wispWear = WispWearItem.CROWN;
         PlayerRecord b = PlayerRecord.load(r.save());
-        boolean same = b.wispNodes.equals(r.wispNodes) && b.wispFree.equals(r.wispFree) && b.wispUse.equals(r.wispUse);
+        boolean same = b.wispNodes.equals(r.wispNodes) && b.wispFree.equals(r.wispFree) && b.wispUse.equals(r.wispUse) && b.wispWear == r.wispWear;
         return "Wisp tree test: opened " + opened + ", dash rank " + rank(b, "dash") + ", saved " + same;
     }
 

@@ -37,10 +37,9 @@ public final class WispShape {
         draw(out, level, learned, pale, WispWear.NONE, time, face, sway, cam);
     }
 
-    /** The same with a thing it wears, one of {@link WispWear}. */
+    /** The same, leaving room for a thing it wears, one of {@link WispWear}: that is drawn on its own, because it keeps its colours in any fire. */
     public static void draw(CoreShape.Sink out, float level, int learned, boolean pale, int wear, float time, float[] face, float[] sway, float[] cam) {
         boolean hat = wear == WispWear.SNUFFER;
-        WispWear.draw(out, wear, level, time, face, sway);
         int sense = learned & 7, fervor = learned >> 3 & 7, ward = learned >> 6 & 7;
         float grown = Math.max(0, Math.min(1, (level - 1) / 5)), r = size(level);
         float breath = (float) Math.sin(time * 0.11F), high = r * (2.1F + 1.3F * grown) * (1 + 0.05F * breath);

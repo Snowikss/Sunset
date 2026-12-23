@@ -391,6 +391,7 @@ public final class Shots {
                 w.pointAt = c.offset(0, 1, 6);
                 w.setWispLevel(1);
                 w.setLearned(0);
+                w.setWear(1);
                 w.carry(new ItemStack(net.minecraft.world.item.Items.OAK_LOG, 3));
             }
             Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true);
@@ -398,7 +399,7 @@ public final class Shots {
         SHOTS.add(new Shot("wisp_tree", 30, (l, p, c) -> Minecraft.getInstance().execute(() -> {
             com.snowikss.fadedworld.client.WispTreeScreen.onState(new com.snowikss.fadedworld.network.WispPacket(4, 55, 2,
                     List.of("ore", "pull", "dash", "ward", "home"), List.of("ore", "dash"),
-                    java.util.Map.of("ore", 20F, "pull", 60F, "dash", 11F, "ward", 5F, "home", 4F), 0));
+                    java.util.Map.of("ore", 20F, "pull", 60F, "dash", 11F, "ward", 5F, "home", 4F), 2, 0));
             Minecraft.getInstance().setScreen(new com.snowikss.fadedworld.client.WispTreeScreen().select("pull"));
         })));
         SHOTS.add(new Shot("wisp_menu", 30, (l, p, c) -> Minecraft.getInstance().execute(() -> {
@@ -531,6 +532,7 @@ public final class Shots {
             dark.setDamageValue(new int[]{0, 95, 119}[i]);
             p.getInventory().setItem(i, light);
             p.getInventory().setItem(i + 3, dark);
+            p.getInventory().setItem(i + 6, com.snowikss.fadedworld.game.WispWearItem.stack(i + 2));
         }
         p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, new ItemStack(ModItems.DARK_LANTERN.get()));
         if (!front) for (int i = 0; i < 2; i++) {

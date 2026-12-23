@@ -51,6 +51,8 @@ public class PlayerRecord {
     /** The small light's tree: open skills, those of them learned for free, and how much each one has been used. */
     public final java.util.Set<String> wispNodes = new java.util.LinkedHashSet<>(), wispFree = new java.util.LinkedHashSet<>();
     public final Map<String, Double> wispUse = new HashMap<>();
+    /** What the small light wears, 0 for nothing. */
+    public int wispWear;
     public double wispXp, echoGrowth;
     public int wispMine, wispFight, wispExplore, bladeKills;
     public float echoHp = 20;
@@ -114,6 +116,7 @@ public class PlayerRecord {
         CompoundTag use = new CompoundTag();
         wispUse.forEach(use::putDouble);
         c.put("wispUse", use);
+        c.putInt("wispWear", wispWear);
         c.putDouble("wispXp", wispXp);
         c.putDouble("echoGrowth", echoGrowth);
         c.putInt("mine", wispMine);
@@ -167,6 +170,7 @@ public class PlayerRecord {
         for (String n : c.getString("wispFree").split(",")) if (!n.isEmpty()) r.wispFree.add(n);
         CompoundTag use = c.getCompound("wispUse");
         for (String k : use.getAllKeys()) r.wispUse.put(k, use.getDouble(k));
+        r.wispWear = c.getInt("wispWear");
         r.wispXp = c.getDouble("wispXp");
         r.echoGrowth = c.getDouble("echoGrowth");
         r.wispMine = c.getInt("mine");

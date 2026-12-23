@@ -308,21 +308,29 @@ def models():
 
 
 # ---- icons -------------------------------------------------------------------------------------------------------
+def shrink(a, outline):
+    """A 512x512 cut-out to 32x32: hard edges, a dark outline, a bit more contrast than the model has."""
+    a = a.astype(float).reshape(32, 16, 32, 16, 4).transpose(0, 2, 1, 3, 4).reshape(32, 32, 256, 4)
+    cover = (a[..., 3] > 0).sum(2)
+    rgb = (a[..., :3] * (a[..., 3:] > 0)).sum(2) / np.maximum(cover, 1)[..., None]
+    on = cover > 100
+    grey = rgb.mean(2, keepdims=True)
+    rgb = np.clip((grey + (rgb - grey) * 1.15 - 90) * 1.25 + 94, 0, 255)
+    near = np.zeros_like(on)
+    near[1:] |= on[:-1]; near[:-1] |= on[1:]; near[:, 1:] |= on[:, :-1]; near[:, :-1] |= on[:, 1:]
+    line = near & ~on
+    rgb[line] = outline
+    return rgb, on, line
+
+
+def save_icon(name, rgb, on, line):
+    Image.fromarray(np.dstack([rgb, (on | line) * 255.0]).astype(np.uint8), 'RGBA').save(os.path.join(RES, 'textures', 'item', name + '.png'))
+
+
 def icons(folder):
-    """Shrinks the renders of the models to 32x32: hard edges, a dark outline, a bit more contrast than the model has."""
     for name in ('light', 'dark'):
         for s in STATES:
-            a = np.asarray(Image.open(os.path.join(folder, f'{name}_lantern_{s}.png')).convert('RGBA')).astype(float)
-            a = a.reshape(32, 16, 32, 16, 4).transpose(0, 2, 1, 3, 4).reshape(32, 32, 256, 4)
-            cover = (a[..., 3] > 0).sum(2)
-            rgb = (a[..., :3] * (a[..., 3:] > 0)).sum(2) / np.maximum(cover, 1)[..., None]
-            on = cover > 100
-            grey = rgb.mean(2, keepdims=True)
-            rgb = np.clip((grey + (rgb - grey) * 1.15 - 90) * 1.25 + 94, 0, 255)
-            near = np.zeros_like(on)
-            near[1:] |= on[:-1]; near[:-1] |= on[1:]; near[:, 1:] |= on[:, :-1]; near[:, :-1] |= on[:, 1:]
-            line = near & ~on
-            rgb[line] = (38, 24, 14) if name == 'light' else (12, 9, 20)
+            rgb, on, line = shrink(np.asarray(Image.open(os.path.join(folder, f'{name}_lantern_{s}.png')).convert('RGBA')), (38, 24, 14) if name == 'light' else (12, 9, 20))
             if name == 'dark' and s != 'out':      # the pupil is too thin to survive the shrinking
                 row, col = np.unravel_index(np.argmax(np.where(on, rgb.sum(2), 0)[14:23, 12:20]), (9, 8))
                 row, col = row + 14, col + 12
@@ -332,8 +340,7 @@ def icons(folder):
                 else:                                  # half closed
                     rgb[row, col - 1:col + 2] = (170, 100, 208)
                     rgb[row, col] = (22, 6, 34)
-            path = os.path.join(RES, 'textures', 'item', f'{name}_lantern_{s}.png')
-            Image.fromarray(np.dstack([rgb, (on | line) * 255.0]).astype(np.uint8), 'RGBA').save(path)
+            save_icon(f'{name}_lantern_{s}', rgb, on, line)
 
 
 if __name__ == '__main__':

@@ -318,6 +318,7 @@ public final class Citadels {
         if (!d.getBoolean("sphere")) {
             d.putBoolean("sphere", true);
             Block.popResource(level, heart.above(), new ItemStack(ModItems.SPHERE.get()));
+            Block.popResource(level, heart.above(), new ItemStack(ModItems.WISP_CROWN.get()));
         }
         for (PlayerRecord r : CoreManager.activePlayers(server, state)) {
             ServerPlayer p = server.getPlayerList().getPlayer(r.id);

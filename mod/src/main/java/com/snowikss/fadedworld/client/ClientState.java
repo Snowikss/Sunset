@@ -39,7 +39,7 @@ public final class ClientState {
 
     public static boolean hasCore;
     /** The small light: level (0 = none yet), progress to the next level in %, what it has learned. */
-    public static int wispLevel, wispProgress, wispSparks;
+    public static int wispLevel, wispProgress, wispSparks, wispWear;
     public static List<String> wispNodes = List.of(), wispFree = List.of();
     public static java.util.Map<String, Float> wispUses = java.util.Map.of();
     public static int stage;
@@ -90,7 +90,7 @@ public final class ClientState {
         SUBS.clear();
         fade = fadeFrom = fadeTarget = 0;
         hasCore = false;
-        wispLevel = wispProgress = wispSparks = 0;
+        wispLevel = wispProgress = wispSparks = wispWear = 0;
         wispNodes = wispFree = List.of();
         wispUses = java.util.Map.of();
         label = List.of();
