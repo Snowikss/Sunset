@@ -25,18 +25,23 @@ import java.util.List;
  */
 public final class StarterGrove {
     private static final int SCAN = 30;
+    /** Raise to run the check again once in worlds that were already checked (only adds, never touches what players built). */
+    private static final int GROVE_REV = 2;
     private static int cachedLogs = -1;
     private static long cachedAt;
 
     public static void tryRun(ServerLevel level, WorldState state) {
-        if (state.prelude) return; // the circle is not open yet
-        if (state.corePos == null || state.corePos.equals(state.groveFor)) return;
+        if (state.prelude || state.corePos == null) return; // the circle is not open yet
+        // Wait until the Wall has stopped moving: a check while the circle was still opening saw a tiny ring and gave nothing.
+        if (state.radius < state.targetRadius - 0.01 || state.radius < CoreManager.radii().get(0) - 0.01) return;
+        if (state.corePos.equals(state.groveFor) && state.groveRev >= GROVE_REV) return;
         int r = scanRadius(state);
         BlockPos c = state.corePos;
         for (int[] d : new int[][]{{-r, -r}, {r, r}, {-r, r}, {r, -r}, {0, r}, {0, -r}, {r, 0}, {-r, 0}}) {
             if (!level.hasChunkAt(c.offset(d[0], 0, d[1]))) return;
         }
         state.groveFor = c.immutable();
+        state.groveRev = GROVE_REV;
         state.setDirty();
         try {
             run(level, state, r);
@@ -76,10 +81,11 @@ public final class StarterGrove {
         java.util.Collections.shuffle(spots, new java.util.Random(level.getSeed() ^ c.asLong()));
         int trees = 0, ponds = 0, animals = 0;
         List<BlockPos> used = new ArrayList<>();
-        if (logs < 12) {
+        // a circle with one lonely tree is as bad as none: top it up to about five
+        if (logs < 40) {
             var feature = level.registryAccess().registryOrThrow(Registries.CONFIGURED_FEATURE).getHolder(TreeFeatures.OAK);
             for (BlockPos g : spots) {
-                if (trees >= 3 || feature.isEmpty()) break;
+                if (trees >= Math.max(1, Math.min(6, (40 - logs + 5) / 6)) || feature.isEmpty()) break;
                 if (far(used, g, 5) && feature.get().value().place(level, level.getChunkSource().getGenerator(), rnd, g.above())) {
                     used.add(g);
                     trees++;
@@ -103,10 +109,11 @@ public final class StarterGrove {
             }
         }
         AABB box = new AABB(c).inflate(r, 24, r);
-        if (level.getEntitiesOfClass(Animal.class, box).isEmpty()) {
+        int have = level.getEntitiesOfClass(Animal.class, box).size();
+        if (have < 4) {
             EntityType<?>[] kinds = {EntityType.COW, EntityType.COW, EntityType.CHICKEN, EntityType.CHICKEN};
             for (BlockPos g : spots) {
-                if (animals >= kinds.length) break;
+                if (animals >= kinds.length - have) break;
                 if (!far(used, g, 2)) continue;
                 if (kinds[animals].spawn(level, g.above(), MobSpawnType.EVENT) != null) animals++;
                 used.add(g);
@@ -114,6 +121,22 @@ public final class StarterGrove {
         }
         cachedLogs = -1;
         FadedWorld.LOGGER.info("Starter circle at {}: logs {}, water {} -> trees +{}, pond +{}, animals +{}", c, logs, water, trees, ponds, animals);
+        int logsNow = 0;
+        boolean waterNow = false;
+        for (int dx = -r; dx <= r; dx++) {
+            for (int dz = -r; dz <= r; dz++) {
+                if (dx * dx + dz * dz > r * r) continue;
+                int x = c.getX() + dx, z = c.getZ() + dz;
+                int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
+                for (int y = top - 12; y <= top; y++) {
+                    BlockState bs = level.getBlockState(new BlockPos(x, y, z));
+                    if (bs.is(BlockTags.LOGS)) logsNow++;
+                    if (bs.is(Blocks.WATER)) waterNow = true;
+                }
+            }
+        }
+        FadedWorld.LOGGER.info("Starter circle ready: radius {}, logs {}, water {}, animals {}", r, logsNow, waterNow,
+                level.getEntitiesOfClass(Animal.class, box).size());
     }
 
     private static boolean far(List<BlockPos> used, BlockPos p, int d) {
@@ -311,13 +334,13 @@ public final class StarterGrove {
         int r = scanRadius(state), n = 0;
         BlockPos c = state.corePos;
         if (c == null) return 0;
-        for (int dx = -r; dx <= r && n < 4; dx++) {
-            for (int dz = -r; dz <= r && n < 4; dz++) {
+        for (int dx = -r; dx <= r && n < 400; dx++) {
+            for (int dz = -r; dz <= r && n < 400; dz++) {
                 if (dx * dx + dz * dz > r * r) continue;
                 int x = c.getX() + dx, z = c.getZ() + dz;
                 if (!level.hasChunkAt(new BlockPos(x, 0, z))) continue;
                 int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
-                for (int y = top - 10; y <= top && n < 4; y++) if (level.getBlockState(new BlockPos(x, y, z)).is(BlockTags.LOGS)) n++;
+                for (int y = top - 10; y <= top && n < 400; y++) if (level.getBlockState(new BlockPos(x, y, z)).is(BlockTags.LOGS)) n++;
             }
         }
         cachedLogs = n;

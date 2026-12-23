@@ -7,6 +7,7 @@ import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.util.Mth;
 
 /** A bent figure that has run down like a candle and carries other candles on its back. */
@@ -20,6 +21,7 @@ public class CandlerModel extends HierarchicalModel<CandlerEntity> {
     private float offer;
 
     public CandlerModel(ModelPart root) {
+        super(RenderType::entityCutout);     // flat pieces show one side at a time, or both flicker through each other
         this.root = root;
         base = root.getChild("base");
         skirt = root.getChild("skirt");

@@ -196,6 +196,11 @@ public final class Holds {
 
     /** The height of the floor for this place, or MIN_VALUE when it does not fit here. */
     static int suits(ServerLevel level, WorldState s, BlockPos at, int radius, int slope) {
+        return suits(level, s, at, radius, slope, false);
+    }
+
+    /** With water true a lake or a sea will do: only for an admin who wants the place at once. */
+    static int suits(ServerLevel level, WorldState s, BlockPos at, int radius, int slope, boolean water) {
         int r = radius + 3;
         if (s.keySite != null && s.keySite.atY(0).distSqr(at.atY(0)) < (r + 10) * (r + 10)) return Integer.MIN_VALUE;
         for (int i = 0; i < Citadels.count(); i++) if (Citadels.position(level, s, i).distSqr(at.atY(0)) < (r + 14) * (r + 14)) return Integer.MIN_VALUE;
@@ -221,7 +226,7 @@ public final class Holds {
         }
         heights.sort(null);
         int low = heights.get(0), high = heights.get(heights.size() - 1), mid = heights.get(heights.size() / 2);
-        if (wet > heights.size() / 8 || high - mid > slope || mid - low > slope || high > 255) return Integer.MIN_VALUE;
+        if (!water && wet > heights.size() / 8 || high - mid > slope || mid - low > slope || high > 255) return Integer.MIN_VALUE;
         // chests, furnaces and beds under the ground are somebody's cellar
         for (int cx = at.getX() - r >> 4; cx <= at.getX() + r >> 4; cx++) for (int cz = at.getZ() - r >> 4; cz <= at.getZ() + r >> 4; cz++) {
             for (BlockPos be : level.getChunk(cx, cz).getBlockEntitiesPos()) if (be.getY() > low - 14 && be.atY(0).distSqr(at.atY(0)) < (r + 3) * (r + 3)) return Integer.MIN_VALUE;
@@ -234,11 +239,13 @@ public final class Holds {
         Data d = data(level);
         double out = light(s) + kind.radius + 12 + Math.min(force ? 400 : 60, d.tries * (force ? 7 : 3));
         double a = RANDOM.nextDouble() * Math.PI * 2;
-        for (int i = 0; i < 10; i++, a += Math.PI / 5) {
+        int looks = force ? 4 : 16;
+        boolean any = force && d.tries > 5;
+        for (int i = 0; i < looks; i++, a += Math.PI * 2 / looks) {
             double r = out + RANDOM.nextInt(8);
             BlockPos at = new BlockPos(Mth.floor(s.corePos.getX() + 0.5 + Math.cos(a) * r), 0, Mth.floor(s.corePos.getZ() + 0.5 + Math.sin(a) * r));
             if (!loaded(level, at, kind.radius + 8, force)) continue;
-            int y = suits(level, s, at, kind.radius, 4 + Math.min(4, d.tries / 4));
+            int y = suits(level, s, at, kind.radius, any ? 24 : 4 + Math.min(5, d.tries / 3), any);
             if (y == Integer.MIN_VALUE) continue;
             d.tries = 0;
             BlockPos o = at.atY(y);
@@ -379,7 +386,7 @@ public final class Holds {
         Data d = data(level);
         long day = level.getDayTime() / 24000, time = level.getDayTime() % 24000;
         if (seconds % 5 == 0) Ruins.mend(level, s, d);
-        if (seconds % 10 == 0 && s.stage >= 1 && run == null && day != d.lastDay && time < 11000) {
+        if (seconds % 5 == 0 && s.stage >= 1 && run == null && day != d.lastDay && time < 11000) {
             for (Kind k : Kind.values()) {
                 if (d.site(k) != null) continue;
                 if (settle(server, s, k, false)) {
@@ -1098,27 +1105,18 @@ public final class Holds {
             out.append(' ').append(k).append(" harmed ").append(hurt).append(" mended ").append(mended).append(" won ").append(won(d, k)).append(';');
         }
         // A single block laid by a hand keeps the place away.
-        BlockPos far = d.pos(Kind.HOUSE);
-        CompoundTag kept = d.sites;
-        d.sites = new CompoundTag();
-        BlockPos wild = null;
-        for (int i = 0; i < 200 && wild == null; i++) {
-            BlockPos q = new BlockPos(far.getX() + 40 + i % 20 * 7, 0, far.getZ() - 60 + i / 20 * 12);
-            loaded(level, q, 17, true);
-            if (suits(level, s, q, Kind.HOUSE.radius, 9) != Integer.MIN_VALUE) wild = q;
-        }
-        boolean guard = false;
-        if (wild != null) {
-            BlockPos b = new BlockPos(wild.getX() + 5, surface(level, wild.getX() + 5, wild.getZ()) + 1, wild.getZ());
-            BlockState was = level.getBlockState(b);
-            level.setBlock(b, Blocks.OAK_PLANKS.defaultBlockState(), 2);
-            guard = suits(level, s, wild, Kind.HOUSE.radius, 9) == Integer.MIN_VALUE;
-            level.setBlock(b, was, 2);
-        }
-        d.sites = kept;
+        // Tried on a lawn of its own high in the air, so that it does not depend on the land around.
+        BlockPos lawn = new BlockPos(s.corePos.getX() + 900, 220, s.corePos.getZ() + 900);
+        int n = Kind.HOUSE.radius + 6;
+        loaded(level, lawn, n, true);
+        for (BlockPos b : BlockPos.betweenClosed(lawn.offset(-n, -5, -n), lawn.offset(n, -1, n))) level.setBlock(b, Blocks.DIRT.defaultBlockState(), 2 | 16);
+        boolean wild = suits(level, s, lawn, Kind.HOUSE.radius, 4) == lawn.getY();
+        level.setBlock(lawn.offset(5, 0, 0), Blocks.OAK_PLANKS.defaultBlockState(), 2);
+        boolean guard = wild && suits(level, s, lawn, Kind.HOUSE.radius, 4) == Integer.MIN_VALUE;
+        for (BlockPos b : BlockPos.betweenClosed(lawn.offset(-n, -5, -n), lawn.offset(n, 0, n))) level.setBlock(b, Blocks.AIR.defaultBlockState(), 2 | 16);
         BlockPos tower = d.pos(Kind.LAMPS);
         Vec3 half = Vec3.atCenterOf(s.corePos).lerp(Vec3.atCenterOf(tower), 0.7);
-        return out + " chests " + chests + ", own loot " + own + ", " + Ruins.chestReport(level, s) + ", hands kept " + guard + ", road " + open(level, s, half);
+        return out + " chests " + chests + ", own loot " + own + ", " + Ruins.chestReport(level, s) + ", hands kept " + (wild ? guard : "untested") + ", road " + open(level, s, half);
     }
 
     private Holds() {}

@@ -486,8 +486,8 @@ public final class Blight {
     public static String selfTest(MinecraftServer server) {
         WorldState s = WorldState.get(server);
         ServerLevel level = server.overworld();
-        for (int turn = 0; turn < 20; turn++) {
-            double a = turn * 0.63, far = turn < 10 ? 280 : 700;     // the second circle is for a world of snow or sea
+        for (int turn = 0; turn < 40; turn++) {
+            double a = turn * 0.63, far = 280 + turn / 10 * 420;     // the wider circles are for a world of snow or sea
             BlockPos at = new BlockPos((int) (s.corePos.getX() + Math.cos(a) * far), 0, (int) (s.corePos.getZ() + Math.sin(a) * far));
             ChunkPos c = new ChunkPos(at);
             for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) level.getChunk(c.x + x, c.z + z);

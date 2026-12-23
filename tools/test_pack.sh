@@ -93,6 +93,11 @@ own_loot() { send "core admin holds test" 40
   grep "Holds:" server/server.out | tail -1
   grep -qE "Holds:.* chests 4, own loot 4, old ruins refilled true, used kept true, beside true" server/server.out || { echo "=== a chest is not for everyone"; grep "Hold " server/server.out | tail; FAIL=1; }; }
 leave() { pkill -f 'username Keeper'; sleep 8; }
+# By day, a step from the Wall, in the middle of its smoke: the Wall has to be solid, no land may be seen behind it.
+wall() { send "core info" 1; local r; r=$(grep -oE "свет: [0-9]+" server/server.out | tail -1 | grep -oE "[0-9]+")
+  send "execute in minecraft:overworld positioned $X 0 $((Z + r - 2)) positioned over motion_blocking_no_leaves run tp Keeper ~ ~0.1 ~ 20 4" 8
+  send "execute as Keeper at @s anchored eyes run particle fadedworld:dark_wisp ^ ^ ^2.5 1.2 0.8 1.2 0 40 force" 1.2
+  shot "$1"; sleep 2; shot "${1}_later"; }
 FAIL=0
 if [ -n "${OLD_JAR:-}" ]; then . "$ROOT/tools/test_old_world.sh"; exit "$FAIL"; fi
 if join; then
@@ -227,6 +232,10 @@ if join; then
   send "core admin night end"
   send "time set 6000" 25
   shot shaders_outside
+  send "gamemode creative Keeper"
+  wall shaders_wall
+  send "gamemode spectator Keeper"
+  stand 1 46 14 1
   send "time set 18000" 15
   shot shaders_outside_night
   send "execute as Keeper at @s run tp @s ~ ~ ~ 0 -16" 3
@@ -250,6 +259,7 @@ if join; then
     # a pillar of light beyond the Wall has to stay visible
     send "execute in minecraft:overworld run particle minecraft:end_rod $X $((Y + 22)) $((Z - 70)) 0.2 9 0.2 0 250 force" 1
     shot plain_day
+    wall plain_wall
     send "gamemode spectator Keeper"
     send "execute in minecraft:overworld run tp Keeper $((X + 1)) $((Y + 26)) $((Z + 6)) -90 -38"
     send "time set 2600" 10

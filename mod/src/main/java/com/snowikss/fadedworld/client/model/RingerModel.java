@@ -7,6 +7,7 @@ import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.util.Mth;
 
 /** A bell-ringer who wears his bell. White fingers hold its rim from the inside. */
@@ -19,6 +20,7 @@ public class RingerModel extends HierarchicalModel<RingerEntity> {
     private float raise, struck, daze, charge;
 
     public RingerModel(ModelPart root) {
+        super(RenderType::entityCutout);     // flat pieces show one side at a time, or both flicker through each other
         this.root = root;
         body = root.getChild("body");
         chest = body.getChild("chest");
