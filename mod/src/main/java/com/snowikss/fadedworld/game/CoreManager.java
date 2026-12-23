@@ -101,23 +101,139 @@ public final class CoreManager {
 
     private static void placeCoreAtSpawn(ServerLevel level, WorldState state) {
         BlockPos spawn = level.getSharedSpawnPos();
-        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, spawn.getX(), spawn.getZ());
-        BlockPos core = new BlockPos(spawn.getX(), y, spawn.getZ());
-        for (int dx = -2; dx <= 2; dx++) {
-            for (int dz = -2; dz <= 2; dz++) {
-                level.setBlock(core.offset(dx, -1, dz), (Math.abs(dx) == 2 || Math.abs(dz) == 2)
-                        ? Blocks.CRACKED_POLISHED_BLACKSTONE_BRICKS.defaultBlockState()
-                        : Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState(), 3);
-                for (int dy = 0; dy <= 3; dy++) {
-                    level.setBlock(core.offset(dx, dy, dz), Blocks.AIR.defaultBlockState(), 3);
-                }
-            }
-        }
+        BlockPos core = findOpenGround(level, spawn);
+        prepareSite(level, core);
         level.setBlock(core, ModBlocks.CORE.get().defaultBlockState(), 3);
         state.corePos = core;
         level.setDefaultSpawnPos(core.offset(0, 0, 3), 0);
         level.getGameRules().getRule(GameRules.RULE_SPAWN_RADIUS).set(2, level.getServer());
         FadedWorld.LOGGER.info("Placed the Core at {}", core);
+    }
+
+    /** Real ground under a column: skips leaves, logs, plants and snow; null over water or lava. */
+    public static BlockPos groundAt(ServerLevel level, int x, int z) {
+        int y = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
+        int min = level.getMinBuildHeight();
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos(x, y, z);
+        while (m.getY() > min) {
+            var bs = level.getBlockState(m);
+            if (!bs.getFluidState().isEmpty()) return null;
+            boolean soft = bs.isAir() || bs.is(net.minecraft.tags.BlockTags.LEAVES) || bs.is(net.minecraft.tags.BlockTags.LOGS)
+                    || bs.canBeReplaced() || !bs.isCollisionShapeFullBlock(level, m);
+            if (!soft) return m.above().immutable();
+            m.move(0, -1, 0);
+        }
+        return null;
+    }
+
+    /** Is there a tree, water or a wall in the 5x5 space above this spot (9 blocks high, the Core grows up)? */
+    private static int clutter(ServerLevel level, BlockPos at) {
+        int n = 0;
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                for (int dy = 0; dy <= 8; dy++) {
+                    var bs = level.getBlockState(at.offset(dx, dy, dz));
+                    if (bs.is(net.minecraft.tags.BlockTags.LOGS) || !bs.getFluidState().isEmpty()) n += 4;
+                    else if (!bs.isAir() && !bs.canBeReplaced()) n++;
+                }
+            }
+        }
+        return n;
+    }
+
+    /** Looks around a point for dry ground with open sky: never on a tree crown or in the water. */
+    public static BlockPos findOpenGround(ServerLevel level, BlockPos near) {
+        BlockPos best = null;
+        int bestScore = Integer.MAX_VALUE;
+        for (int r = 0; r <= 32 && bestScore > 0; r += 2) {
+            for (int dx = -r; dx <= r; dx += 2) {
+                for (int dz = -r; dz <= r; dz += 2) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
+                    BlockPos g = groundAt(level, near.getX() + dx, near.getZ() + dz);
+                    if (g == null) continue;
+                    int score = clutter(level, g) * 4 + r;
+                    if (score < bestScore) {
+                        bestScore = score;
+                        best = g;
+                    }
+                }
+            }
+            if (best != null && bestScore <= r + 8) break;
+        }
+        if (best != null) return best;
+        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, near.getX(), near.getZ());
+        return new BlockPos(near.getX(), y, near.getZ());
+    }
+
+    /** A small stone floor under the Core and free space above it. */
+    private static void prepareSite(ServerLevel level, BlockPos core) {
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                level.setBlock(core.offset(dx, -1, dz), (Math.abs(dx) == 2 || Math.abs(dz) == 2)
+                        ? Blocks.CRACKED_POLISHED_BLACKSTONE_BRICKS.defaultBlockState()
+                        : Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState(), 3);
+                for (int dy = 0; dy <= 8; dy++) {
+                    level.setBlock(core.offset(dx, dy, dz), Blocks.AIR.defaultBlockState(), 3);
+                }
+            }
+        }
+    }
+
+    public static final int MOVE_RANGE = 48;
+
+    /** Why the Core can't move to the player's feet right now, or null if it can. */
+    public static String moveProblem(ServerPlayer p, WorldState state) {
+        if (state.corePos == null) return "Ядра нет.";
+        if (state.coreMoved) return "Ядро уже переносили. Второй раз оно не сдвинется.";
+        if (p.level() != p.server.overworld()) return "Ядро может стоять только в обычном мире.";
+        if (state.phase == Phase.SCENE || state.phase == Phase.COUNTDOWN || state.phase == Phase.IGNITING) return "Не сейчас: Ядро занято.";
+        if (NightEvents.active != NightEvents.Kind.NONE) return "Не сейчас: идёт ночное событие.";
+        BlockPos at = p.blockPosition();
+        double d = Math.sqrt(at.distSqr(state.corePos));
+        if (d > MOVE_RANGE) return "Слишком далеко: не дальше " + MOVE_RANGE + " блоков от Ядра (сейчас " + (int) d + ").";
+        if (d < 3) return "Это почти то же место.";
+        if (!p.onGround() || p.isInWater()) return "Встань на твёрдую землю.";
+        if (level(p).getBlockState(at.below()).is(net.minecraft.tags.BlockTags.LEAVES) || level(p).getBlockState(at.below()).is(net.minecraft.tags.BlockTags.LOGS)) {
+            return "Под ногами дерево. Встань на землю.";
+        }
+        return null;
+    }
+
+    private static ServerLevel level(ServerPlayer p) {
+        return p.serverLevel();
+    }
+
+    /** Moves the Core (once per world) to the player's feet; the light circle, Wall and safe zone follow it. */
+    public static boolean moveCore(ServerPlayer p) {
+        WorldState state = WorldState.get(p.server);
+        String why = moveProblem(p, state);
+        if (why != null) {
+            p.sendSystemMessage(Component.literal(why).withStyle(ChatFormatting.GRAY));
+            return false;
+        }
+        ServerLevel level = p.server.overworld();
+        BlockPos old = state.corePos;
+        BlockPos to = p.blockPosition();
+        var look = level.getBlockState(old);
+        if (state.anchor == null) state.anchor = old;
+        level.setBlock(old, Blocks.AIR.defaultBlockState(), 3);
+        prepareSite(level, to);
+        level.setBlock(to, look.getBlock() instanceof CoreBlock ? look : ModBlocks.CORE.get().defaultBlockState(), 3);
+        state.corePos = to;
+        state.coreMoved = true;
+        state.setDirty();
+        updateCache(state);
+        level.setDefaultSpawnPos(to.offset(0, 0, 3), 0);
+        // Darkness that ended up inside the new safe zone burns away.
+        LightItems.cleanseArea(level, to, (int) Math.ceil(safeRadius(state, state.radius)), 20000, false);
+        p.teleportTo(to.getX() + 0.5, to.getY(), to.getZ() + 3.5);
+        level.playSound(null, to, ModSounds.CORE_IGNITE.get(), SoundSource.BLOCKS, 1.5F, 1.2F);
+        level.sendParticles(ParticleTypes.FLAME, to.getX() + 0.5, to.getY() + 1, to.getZ() + 0.5, 60, 0.6, 0.8, 0.6, 0.03);
+        for (ServerPlayer o : p.server.getPlayerList().getPlayers()) {
+            o.sendSystemMessage(Component.literal(p.getGameProfile().getName() + " переносит Ядро. Свет следует за ним.").withStyle(ChatFormatting.GOLD));
+        }
+        FadedWorld.LOGGER.info("Core moved from {} to {}", old, to);
+        return true;
     }
 
     private static void freezeWorld(MinecraftServer server) {

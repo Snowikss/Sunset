@@ -449,3 +449,39 @@ for i in range(16):
     if i % 5 == 0: px[i, (i * 7) % 16] = (150, 110, 80, 255)
 p = os.path.join(ROOT, '..', '..', 'minecraft', 'textures', 'gui', 'options_background.png')
 os.makedirs(os.path.dirname(p), exist_ok=True); tile.save(p)
+
+def dying_sun():
+    """The sun in the sky: a burnt-out husk of the old sun, cracked and ember-dark. Drawn additively by the game,
+    so black is invisible; daylight itself is unchanged."""
+    S = 64
+    img = Image.new('RGBA', (S, S), (0, 0, 0, 255)); px = img.load()
+    rnd = random.Random(4242)
+    c = (S - 1) / 2
+    # Cracks: random walks from the rim inward.
+    cracks = set()
+    for k in range(9):
+        a = k * 2 * math.pi / 9 + rnd.uniform(-0.3, 0.3)
+        x, y = c + math.cos(a) * S * 0.29, c + math.sin(a) * S * 0.29
+        for _ in range(rnd.randint(8, 15)):
+            cracks.add((int(round(x)), int(round(y))))
+            a += rnd.uniform(-0.6, 0.6)
+            x -= math.cos(a) * 1.2; y -= math.sin(a) * 1.2
+    for y in range(S):
+        for x in range(S):
+            d = math.hypot(x - c, y - c) / S
+            n = rnd.uniform(-1, 1)
+            if d < 0.30:
+                t = d / 0.30
+                # Dull ash-orange core, a warmer ring near the rim where it still smoulders.
+                # A dead husk: the body barely tints the sky, only the rim and the cracks still smoulder.
+                base = (34 + 10 * t + 6 * n, 16 + 4 * t + 3 * n, 10 + 2 * n)
+                if t > 0.86: base = (120 + 15 * n, 52 + 8 * n, 22)
+                if (x, y) in cracks: base = (190 + 20 * n, 86 + 10 * n, 30)
+                px[x, y] = tuple(clamp(v) for v in base) + (255,)
+            elif d < 0.48:
+                f = (1 - (d - 0.30) / 0.18) ** 2.6
+                px[x, y] = (clamp(60 * f), clamp(24 * f), clamp(10 * f), 255)
+    p = os.path.join(ROOT, '..', '..', 'minecraft', 'textures', 'environment', 'sun.png')
+    os.makedirs(os.path.dirname(p), exist_ok=True); img.save(p)
+    return img
+dying_sun()

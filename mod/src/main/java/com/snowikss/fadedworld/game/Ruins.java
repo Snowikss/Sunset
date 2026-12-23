@@ -49,10 +49,10 @@ public final class Ruins {
 
     public static BlockPos position(ServerLevel level, WorldState state, Site site) {
         double golden = Math.PI * (3 - Math.sqrt(5));
-        double base = DarknessWorldgen.hash(level.getSeed(), state.corePos.getX(), 7, state.corePos.getZ()) * Math.PI * 2;
+        double base = DarknessWorldgen.hash(level.getSeed(), state.anchor().getX(), 7, state.anchor().getZ()) * Math.PI * 2;
         double a = base + site.index * golden * 1.3;
-        int x = (int) Math.floor(state.corePos.getX() + Math.cos(a) * site.dist);
-        int z = (int) Math.floor(state.corePos.getZ() + Math.sin(a) * site.dist);
+        int x = (int) Math.floor(state.anchor().getX() + Math.cos(a) * site.dist);
+        int z = (int) Math.floor(state.anchor().getZ() + Math.sin(a) * site.dist);
         return new BlockPos(x, 0, z);
     }
 

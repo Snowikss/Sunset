@@ -74,9 +74,9 @@ public final class Citadels {
     }
 
     public static BlockPos position(ServerLevel level, WorldState state, int i) {
-        double base = DarknessWorldgen.hash(level.getSeed(), state.corePos.getX(), 23, state.corePos.getZ()) * Math.PI * 2;
+        double base = DarknessWorldgen.hash(level.getSeed(), state.anchor().getX(), 23, state.anchor().getZ()) * Math.PI * 2;
         double a = base + i * Math.PI * 2 / 3 + 0.4;
-        return new BlockPos((int) Math.floor(state.corePos.getX() + Math.cos(a) * DIST[i]), 0, (int) Math.floor(state.corePos.getZ() + Math.sin(a) * DIST[i]));
+        return new BlockPos((int) Math.floor(state.anchor().getX() + Math.cos(a) * DIST[i]), 0, (int) Math.floor(state.anchor().getZ() + Math.sin(a) * DIST[i]));
     }
 
     public static boolean anyTaken(WorldState s) {
