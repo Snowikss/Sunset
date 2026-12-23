@@ -24,6 +24,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.storage.loot.LootParams;
@@ -178,21 +179,53 @@ public final class LightFolk {
         return best != null ? best : new Vec3(cx + Math.cos(base) * (state.radius + 12), g.getY(), cz + Math.sin(base) * (state.radius + 12));
     }
 
-    /** Light ore rises under its feet. Only wild ground is changed. */
+    /** Light ore rises under its feet. Only wild ground is changed, also under trees, bamboo and shallow water. */
     public static int unearth(ServerLevel level, BlockPos at, int n) {
         int done = 0;
-        for (int i = 0; i < n * 8 && done < n; i++) {
-            int x = at.getX() + RANDOM.nextInt(7) - 3, z = at.getZ() + RANDOM.nextInt(7) - 3;
-            int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1 - (done < 2 ? 0 : RANDOM.nextInt(3));
-            BlockPos p = new BlockPos(x, y, z);
-            BlockState s = level.getBlockState(p);
-            if (Math.abs(y - at.getY()) > 5 || level.getBlockEntity(p) != null) continue;
-            if (!s.is(BlockTags.DIRT) && !s.is(BlockTags.BASE_STONE_OVERWORLD) && !s.is(BlockTags.SAND) && !s.is(ModBlocks.SHADED_STONE.get()) && !(s.getBlock() instanceof DarknessBlock) && !s.is(net.minecraft.world.level.block.Blocks.GRAVEL)
-                    && !(s.getBlock() instanceof BlightBlocks.SickSoil) && !(s.getBlock() instanceof BlightBlocks.SickSand) && !(s.getBlock() instanceof BlightBlocks.SickStone)) continue;
+        for (int i = 0; i < n * 14 && done < n; i++) {
+            int r = 3 + i / (n * 5);       // a wider search where there is little ground
+            BlockPos top = earth(level, at.getX() + RANDOM.nextInt(2 * r + 1) - r, at.getY(), at.getZ() + RANDOM.nextInt(2 * r + 1) - r);
+            if (top == null) continue;
+            BlockPos p = top.below(done < 2 ? 0 : RANDOM.nextInt(3));
+            if (!wild(level, p)) continue;
             level.setBlock(p, ModBlocks.LIGHT_ORE.get().defaultBlockState(), 3);
             done++;
         }
         return done;
+    }
+
+    /** The upper block of the ground near this height; what grows on it is looked through. */
+    private static BlockPos earth(ServerLevel level, int x, int y, int z) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, Math.min(y + 5, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z)), z);
+        for (int low = Math.max(level.getMinBuildHeight(), y - 40); p.getY() > low; p.move(0, -1, 0)) {
+            if (wild(level, p)) return p.immutable();
+            BlockState s = level.getBlockState(p);
+            if (s.blocksMotion() && !s.is(BlockTags.LOGS) && !s.is(BlockTags.LEAVES) && !s.is(Blocks.BAMBOO) && !s.is(Blocks.CACTUS) && !s.is(Blocks.MUSHROOM_STEM)
+                    && !s.is(Blocks.RED_MUSHROOM_BLOCK) && !s.is(Blocks.BROWN_MUSHROOM_BLOCK) && !s.is(Blocks.ICE)) return null;       // somebody's floor or roof
+        }
+        return null;
+    }
+
+    private static boolean wild(ServerLevel level, BlockPos p) {
+        BlockState s = level.getBlockState(p);
+        return s.is(BlockTags.DIRT) || s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(BlockTags.SAND) || s.is(ModBlocks.SHADED_STONE.get()) || s.getBlock() instanceof DarknessBlock
+                || s.getBlock() instanceof BlightBlocks.Ground<?> || s.is(Blocks.GRAVEL) || s.is(Blocks.CLAY) || s.is(Blocks.SNOW_BLOCK) || s.is(Blocks.SANDSTONE) || s.is(Blocks.TERRACOTTA)
+                || s.is(BlockTags.TERRACOTTA);
+    }
+
+    /** High in the air: ground under a wood and under bamboo gives ore, a plank floor gives none. */
+    private static String unearthTest(ServerLevel level, BlockPos near) {
+        BlockPos b = new BlockPos(near.getX(), 240, near.getZ());
+        int[] found = new int[2];
+        for (int k = 0; k < 2; k++) {
+            for (BlockPos q : BlockPos.betweenClosed(b.offset(-6, 0, -6), b.offset(6, 7, 6))) {
+                boolean stem = (q.getX() + q.getZ()) % 2 == 0;
+                level.setBlock(q, (k == 1 ? q.getY() == b.getY() ? Blocks.OAK_PLANKS : Blocks.AIR : q.getY() < b.getY() + 3 ? Blocks.DIRT : stem ? Blocks.JUNGLE_LOG : Blocks.BAMBOO).defaultBlockState(), 18);
+            }
+            found[k] = unearth(level, b.above(k == 0 ? 8 : 1), 12);
+        }
+        for (BlockPos q : BlockPos.betweenClosed(b.offset(-6, 0, -6), b.offset(6, 7, 6))) level.setBlock(q, Blocks.AIR.defaultBlockState(), 18);
+        return "under trees " + found[0] + ", in a floor " + found[1];
     }
 
     /** A shadow some way off to the side of the Guide. */
@@ -262,7 +295,7 @@ public final class LightFolk {
         g.rush();
         guide = g;
         watch(state, g, 0, 0, 0);
-        return "Lights: test started";
+        return "Lights: test started, " + unearthTest(level, state.corePos);
     }
 
     private static void watch(WorldState state, GuideEntity g, int t, double far, int digAt) {
@@ -284,7 +317,7 @@ public final class LightFolk {
         BlockPos at = g.blockPosition();
         ServerLevel level = (ServerLevel) g.level();
         g.discard();
-        for (BlockPos p : BlockPos.betweenClosed(at.offset(-6, -4, -6), at.offset(6, 6, 6))) if (level.getBlockState(p).is(net.minecraft.world.level.block.Blocks.LIGHT)) return true;
+        for (BlockPos p : BlockPos.betweenClosed(at.offset(-6, -4, -6), at.offset(6, 6, 6))) if (level.getBlockState(p).is(Blocks.LIGHT)) return true;
         return false;
     }
 

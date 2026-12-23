@@ -48,6 +48,7 @@ public final class NightEvents {
     private static ServerBossEvent bar;
     private static boolean suppress;
     private static boolean solo;
+    private static final List<Kind> DECK = new ArrayList<>();
 
     // Root
     private static BlockPos heart;
@@ -72,6 +73,12 @@ public final class NightEvents {
     /** Somebody small hits the Root: it loses about a quarter of its speed, however many they are. */
     static void annoyRoot() {
         annoyed = 40;
+    }
+
+    /** From dusk, a little before anyone can lie down, until the first light. */
+    private static boolean lateHours(ServerLevel level) {
+        long t = level.getDayTime() % 24000;
+        return t >= 12300 && t < 23000;
     }
 
     public static boolean isActive() {
@@ -104,6 +111,7 @@ public final class NightEvents {
         RIFTS.clear();
         RIFT_PROGRESS.clear();
         heart = null;
+        DECK.clear();
     }
 
     /** The heart of the Root while it lives, for sound. */
@@ -115,11 +123,10 @@ public final class NightEvents {
         suppress = true;
         for (long l : state.eventBlocks.toLongArray()) {
             BlockPos p = BlockPos.of(l);
-            if (level.isLoaded(p)) {
-                BlockState s = level.getBlockState(p);
-                if (s.is(ModBlocks.DARK_ROOT.get()) || s.is(ModBlocks.ROOT_HEART.get()) || s.is(ModBlocks.RIFT.get())) {
-                    level.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
-                }
+            // The chunk is loaded if need be: the list is emptied below, a block that is skipped would stay in the world for good.
+            BlockState s = level.getBlockState(p);
+            if (s.is(ModBlocks.DARK_ROOT.get()) || s.is(ModBlocks.ROOT_HEART.get()) || s.is(ModBlocks.RIFT.get())) {
+                level.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
             }
         }
         suppress = false;
@@ -173,7 +180,7 @@ public final class NightEvents {
     public static void everySecond(MinecraftServer server, WorldState state) {
         ServerLevel level = server.overworld();
         if (state.corePos == null) return;
-        boolean night = isNight(level);
+        boolean night = lateHours(level);
         if (!night && state.nightShrink > 0) {
             state.targetRadius = state.nightShrink;
             state.nightShrink = 0;
@@ -187,18 +194,11 @@ public final class NightEvents {
         }
         if (!night || state.phase != Phase.GATHERING || state.stage < 1 || !Config.NIGHT_EVENTS.get()) return;
         long day = level.getDayTime() / 24000;
-        if (state.lastNightDay == day) return;
+        if (state.lastNightDay == day || Tale.holdsNight(state)) return;
         state.lastNightDay = day;
         state.setDirty();
         solo = CoreManager.activePlayers(server, state).size() <= 1;
-        List<Kind> bag = new ArrayList<>();
-        for (int i = 0; i < 3; i++) bag.add(Kind.NONE);
-        for (int i = 0; i < 3; i++) bag.add(Kind.ROOT);
-        for (int i = 0; i < 2; i++) bag.add(Kind.SPLIT);
-        if (state.stage >= 2) for (int i = 0; i < 2; i++) bag.add(Kind.SIEGE);
-        if (Citadels.anyTaken(state)) for (int i = 0; i < 2; i++) bag.add(Kind.COUNTER);
-        Kind k = bag.get(RANDOM.nextInt(bag.size()));
-        switch (k) {
+        switch (draw(state)) {
             case ROOT -> startRoot(server, state, level);
             case SIEGE -> startSiege(server, state);
             case SPLIT -> startSplit(server, state, level);
@@ -207,6 +207,21 @@ public final class NightEvents {
             }
             default -> { }
         }
+    }
+
+    /** A shuffled deck instead of dice: every kind comes round, and there is a quiet night after each of them. */
+    private static Kind draw(WorldState state) {
+        if (DECK.isEmpty()) {
+            List<Kind> all = new ArrayList<>(List.of(Kind.SPLIT, Kind.ROOT));
+            if (state.stage >= 2) all.add(Kind.SIEGE);
+            if (Citadels.anyTaken(state)) all.add(Kind.COUNTER);
+            java.util.Collections.shuffle(all, RANDOM);
+            for (Kind k : all) {
+                DECK.add(k);
+                DECK.add(Kind.NONE);
+            }
+        }
+        return DECK.remove(0);
     }
 
     private static void secondOfEvent(MinecraftServer server, WorldState state, ServerLevel level, boolean night) {
@@ -344,7 +359,7 @@ public final class NightEvents {
         if (Config.DISCORD_IGNITION.get()) Discord.send("🌑 Ночь: Корень Тьмы ползёт к Ядру.");
     }
 
-    private static String dir(BlockPos from, BlockPos to) {
+    static String dir(BlockPos from, BlockPos to) {
         String[] d = {"севера", "северо-востока", "востока", "юго-востока", "юга", "юго-запада", "запада", "северо-запада"};
         double deg = Math.toDegrees(Math.atan2(to.getX() - from.getX(), -(to.getZ() - from.getZ())));
         return d[Math.floorMod((int) Math.round(deg / 45.0), 8)];
@@ -368,7 +383,7 @@ public final class NightEvents {
         level.playSound(null, pos, ModSounds.ROOT_CUT.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
     }
 
-    private static void removeEventBlock(ServerLevel level, WorldState state, BlockPos p) {
+    static void removeEventBlock(ServerLevel level, WorldState state, BlockPos p) {
         BlockState s = level.getBlockState(p);
         if (s.is(ModBlocks.DARK_ROOT.get()) || s.is(ModBlocks.RIFT.get()) || s.is(ModBlocks.ROOT_HEART.get())) {
             boolean old = suppress;

@@ -57,6 +57,9 @@ public final class GameEvents {
         Companions.clear();
         Ambushes.clear();
         NightEvents.clear();
+        Happenings.clear();
+        Tale.clear();
+        Memory.clear();
         Citadels.clear();
         FalseLights.clear();
         CoreRecipes.clear();
@@ -66,6 +69,36 @@ public final class GameEvents {
         LightFolk.clear();
         DarkLanternArts.clear();
         FightBar.clear();
+    }
+
+    // ---- the memory of the Core: nothing can be hurt, broken or built there
+
+    @SubscribeEvent
+    public static void memoryHurt(LivingAttackEvent e) {
+        if (Memory.isMemory(e.getEntity().level()) && !e.getSource().is(net.minecraft.world.damagesource.DamageTypes.GENERIC_KILL)) e.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void memoryBreak(net.minecraftforge.event.level.BlockEvent.BreakEvent e) {
+        if (e.getLevel() instanceof Level l && Memory.isMemory(l)) e.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void memoryPlace(net.minecraftforge.event.level.BlockEvent.EntityPlaceEvent e) {
+        if (e.getLevel() instanceof Level l && Memory.isMemory(l)) e.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void memoryBucket(net.minecraftforge.event.entity.player.FillBucketEvent e) {
+        if (Memory.isMemory(e.getLevel())) e.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void memoryUse(net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickBlock e) {
+        if (!Memory.isMemory(e.getLevel())) return;
+        e.setCanceled(true);
+        e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
+        if (e.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND && e.getEntity() instanceof ServerPlayer sp) Memory.onUse(sp, e.getPos());
     }
 
     /** A fallen player cannot be hurt and cannot hit. */
@@ -97,6 +130,8 @@ public final class GameEvents {
         DarknessWorldgen.tick(e.getServer());
         Blight.tick(e.getServer());
         NightEvents.tick(e.getServer());
+        Happenings.tick(e.getServer());
+        Memory.tick(e.getServer());
         Settlers.tick(e.getServer());
         Quiet.tick(e.getServer());
     }
@@ -120,6 +155,7 @@ public final class GameEvents {
             CoreManager.onLogin(sp);
             Rays.sync(sp, false);
             NightEvents.onLogin(sp);
+            Memory.onLogin(sp);
             Machines.onLogin(sp);
             Settlers.onLogin(sp);
         }
@@ -133,6 +169,7 @@ public final class GameEvents {
             Rescue.forget(sp.getUUID());
             Companions.onLogout(sp);
             NightEvents.onLogout(sp);
+            Memory.onLogout(sp);
             Settlers.onLogout(sp);
             FightBar.onLogout(sp);
         }
@@ -156,6 +193,7 @@ public final class GameEvents {
     /** Before the scene nothing hostile spawns; afterwards the lit circle is safe from natural spawns. */
     @SubscribeEvent
     public static void spawnCheck(MobSpawnEvent.PositionCheck e) {
+        if (e.getLevel() instanceof ServerLevel m && Memory.isMemory(m) && e.getSpawnType() == MobSpawnType.NATURAL) e.setResult(Event.Result.DENY);
         if (!(e.getLevel() instanceof ServerLevel sl) || sl.dimension() != Level.OVERWORLD) return;
         if (e.getEntity().getType().getCategory() != MobCategory.MONSTER) return;
         if (e.getSpawnType() != MobSpawnType.NATURAL && e.getSpawnType() != MobSpawnType.CHUNK_GENERATION) return;

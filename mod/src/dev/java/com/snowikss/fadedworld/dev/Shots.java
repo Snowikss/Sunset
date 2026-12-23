@@ -1223,6 +1223,7 @@ public final class Shots {
             l.addFreshEntity(g);
             com.snowikss.fadedworld.game.LightFolk.use(g);
             g.rush();
+            HURT_BY.clear();
             p.setGameMode(GameType.SURVIVAL);
             p.setHealth(p.getMaxHealth());
             p.getInventory().clearContent();
@@ -1235,9 +1236,24 @@ public final class Shots {
         });
     }
 
+    /** What hurt the player since the last look. Beasts and falls of a random world say nothing about the light. */
+    private static final java.util.Set<String> HURT_BY = new java.util.TreeSet<>();
+
+    private static void noteHurt(ServerPlayer p) {
+        if (p.getHealth() >= p.getMaxHealth()) return;
+        HURT_BY.add(p.getLastDamageSource() == null ? "unknown" : p.getLastDamageSource().getMsgId());
+        p.setHealth(p.getMaxHealth());
+    }
+
+    /** The Darkness beyond the Wall hurts with magic. */
+    private static boolean burnt() {
+        return HURT_BY.contains("magic") || HURT_BY.contains("unknown");
+    }
+
     private static void followWait(ServerLevel l, ServerPlayer p, com.snowikss.fadedworld.entity.GuideEntity g, int t, Runnable after) {
         var s = com.snowikss.fadedworld.data.WorldState.get(l.getServer());
         com.snowikss.fadedworld.game.Scheduler.later(10, () -> {
+            noteHurt(p);
             double out = com.snowikss.fadedworld.game.Border.distToCenter(s, p.position()) - s.radius;
             if (out < 9 && t < 640 && !g.isRemoved()) {
                 var back = g.position().subtract(net.minecraft.world.phys.Vec3.atCenterOf(s.corePos)).multiply(1, 0, 1).normalize().scale(-3);
@@ -1246,7 +1262,7 @@ public final class Shots {
                 followWait(l, p, g, t + 10, after);
                 return;
             }
-            boolean hurt = p.getHealth() < p.getMaxHealth();
+            boolean hurt = burnt();
             g.setNoAi(true);
             double x = p.getX(), z = p.getZ(), far = g.reach() + 4;
             int gx = (int) Math.floor(g.getX() + (x - g.getX()) / 3), gz = (int) Math.floor(g.getZ() + far);
@@ -1254,8 +1270,9 @@ public final class Shots {
             double before = p.position().subtract(g.position()).horizontalDistance();
             com.snowikss.fadedworld.game.Scheduler.later(60, () -> {
                 double now = p.position().subtract(g.position()).horizontalDistance();
-                FadedWorld.LOGGER.info("Guide test: outside {}, ticks {}, hurt {}, pulled {}, hurt then {}, candle left {}", Math.round(out), t, hurt, now < before - 0.5, p.getHealth() < p.getMaxHealth(),
-                        com.snowikss.fadedworld.game.StrangeCandleItem.left(p.getOffhandItem()));
+                noteHurt(p);
+                FadedWorld.LOGGER.info("Guide test: outside {}, ticks {}, hurt {}, pulled {}, hurt then {}, candle left {}, hurt by {}", Math.round(out), t, hurt, now < before - 0.5, burnt(),
+                        com.snowikss.fadedworld.game.StrangeCandleItem.left(p.getOffhandItem()), HURT_BY);
                 p.setGameMode(GameType.SPECTATOR);
                 p.connection.teleport(g.getX() + 3, g.getY() + 2, g.getZ() + 8, 160, 0);
                 com.snowikss.fadedworld.game.Scheduler.later(120, () -> {

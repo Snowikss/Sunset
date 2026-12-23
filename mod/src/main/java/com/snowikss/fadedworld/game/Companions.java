@@ -445,7 +445,7 @@ public final class Companions {
             }
         }
 
-        double fromCore = Border.distToCenter(state, p.position());
+        double fromCore = Border.distToCenter(state, p);
         int home = WispTree.rank(r, "home");
         if (home > 0 && fromCore > CoreManager.safeRadius(state, state.radius) && p.level().dimension() == net.minecraft.world.level.Level.OVERWORLD) {
             int still = p.isShiftKeyDown() ? CROUCH.merge(p.getUUID(), 1, Integer::sum) : 0;
@@ -956,7 +956,7 @@ public final class Companions {
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             if (p.isSpectator()) continue;
             PlayerRecord r = state.player(p.getUUID());
-            boolean beyond = Border.distToCenter(state, p.position()) > state.radius;
+            boolean beyond = Border.distToCenter(state, p) > state.radius;
 
             // The light.
             if (r.hasWisp) {
