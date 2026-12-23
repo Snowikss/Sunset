@@ -11,6 +11,7 @@ K = .70711
 WOOD, CORD, BRASS = ['2e221d', '4d3a30', '6d5545', '8d7360'], ['5a4a44', '8c7a70'], ['3e2a16', '7c5726', 'b98a42', 'ecc87e']
 IRON = ['2f3036', '565961', '888c95', 'b9bdc4', 'e9ecef']
 CRYSTAL = ['104852', '23828e', '49bcc0', '98ece4', 'f0fffb']
+STRING = 'b8aca0'                                 # a bowstring gets no dark outline, or it turns into a rope in the hand
 EMBER = ['a83c14', 'f08030', 'ffd488']
 ROOT = ['3a2619', '5c3d28', '86603f', 'b48a5c', 'dcb988']
 FLINT = ['2a292d', '474549', '69676b', '918f91', 'c2c0bd']
@@ -55,19 +56,19 @@ class Icon:
 
     def save(self, name, line='17141a', grain=5, folder=OUT):
         r, src, out = random.Random(zlib.crc32(name.encode())), self.i.load(), Image.new('RGBA', (self.w, self.h), (0, 0, 0, 0))
-        px = out.load()
+        px, thin = out.load(), set()
         for y in range(self.h):
             for x in range(self.w):
                 n = {}
                 for v in range(S):
                     for u in range(S): c = src[x * S + u, y * S + v]; n[c] = n.get(c, 0) + 1
                 if sum(k for c, k in n.items() if c[3]) * 2 >= S * S:
-                    c = max((c for c in n if c[3]), key=n.get); g = r.randint(-grain, grain)
+                    c = max((c for c in n if c[3]), key=n.get); thin |= {(x, y)} if c[:3] == rgb(STRING) else set(); g = r.randint(-grain, grain)
                     px[x, y] = tuple(max(0, min(255, q + g)) for q in c[:3]) + (255,)
         s = out.copy().load()
         for y in range(32 if line else 0):
             for x in range(32):
-                if not s[x, y][3] and any(0 <= x + a < 32 and 0 <= y + b < 32 and s[x + a, y + b][3] for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))): px[x, y] = rgb(line) + (255,)
+                if not s[x, y][3] and any(0 <= x + a < 32 and 0 <= y + b < 32 and s[x + a, y + b][3] and (x + a, y + b) not in thin for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))): px[x, y] = rgb(line) + (255,)
         os.makedirs(folder, exist_ok=True); out.save(os.path.join(folder, name + '.png'))
 
 
@@ -346,7 +347,7 @@ def arrow(i, nock, tip):
 def bow(name, pull):
     i = Icon(squeeze=False); tip, back = 18 - pull * 1.3, .4 + pull * 1.5
     nock = back + (0, 5, 7.5, 10)[pull]
-    i.line(CORD[1], .9, (tip, back), (0, nock), (-tip, back))
+    i.line(STRING, 1.3, (tip, back), (0, nock), (-tip, back))
     for s in (-1, 1):
         i.plate(ROOT, [(0, -9.8), (6 * s, -9.4), (12 * s, -6.6 + pull * .5), ((tip + 1.4) * s, back - .8), ((tip - .6) * s, back + 1), (11 * s, -3.8 + pull * .5), (6 * s, -6.4), (0, -7)], 1.2, .5)
         i.plate(['5c4a48', '9a8480', 'cbb8b0', 'ece0d8', 'fffaf4'], [(5 * s, -10), (12.4 * s, -7 + pull * .5), (tip * s, back - 1.6), (12 * s, -5.8 + pull * .5), (6 * s, -8.6)], .8, .5)
@@ -364,7 +365,7 @@ def crossbow(name, pull, load=None):
     for s in (-1, 1):
         i.plate(IRON, [(0, -11), (7 * s, -9.6), (13 * s, -5.6), ((tip + 1) * s, back - .6), ((tip - 1) * s, back + .8), (11.6 * s, -3.8), (6 * s, -7), (0, -8)], 1.2, .55)
         i.plate(BRASS + ['ecc87e'], [((tip - 1.6) * s, back - 2.4), ((tip + 1.6) * s, back - .8), (tip * s, back + 1.4), ((tip - 2.6) * s, back - .4)], .9)
-    i.line(CORD[1], .9, (tip, back), (0, nock), (-tip, back))
+    i.line(STRING, 1.3, (tip, back), (0, nock), (-tip, back))
     if load == 'arrow': arrow(i, 8, -11)
     if load == 'firework':
         i.plate(['5a1410', '8a2018', 'c03424', 'e85a3a', 'ffb090'], [(-2.8, 6), (2.8, 6), (2.8, -8), (0, -14.6), (-2.8, -8)], 1.4, .5)
