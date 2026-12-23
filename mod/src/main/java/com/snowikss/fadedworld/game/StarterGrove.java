@@ -141,7 +141,12 @@ public final class StarterGrove {
         return s.isAir() || s.is(BlockTags.DIRT) || s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(BlockTags.SAND)
                 || s.is(BlockTags.LEAVES) || s.is(BlockTags.LOGS) || s.is(BlockTags.FLOWERS) || s.is(BlockTags.REPLACEABLE)
                 || s.is(Blocks.GRAVEL) || s.is(Blocks.WATER) || s.is(Blocks.SNOW) || s.is(Blocks.CLAY)
-                || s.is(BlockTags.COAL_ORES) || s.is(BlockTags.IRON_ORES) || s.is(BlockTags.COPPER_ORES);
+                || s.is(BlockTags.COAL_ORES) || s.is(BlockTags.IRON_ORES) || s.is(BlockTags.COPPER_ORES)
+                || s.is(Blocks.BAMBOO) || s.is(Blocks.MELON) || s.is(Blocks.PUMPKIN) || s.is(Blocks.COCOA) || s.is(Blocks.VINE)
+                || s.is(Blocks.BROWN_MUSHROOM) || s.is(Blocks.RED_MUSHROOM) || s.is(Blocks.SUGAR_CANE) || s.is(Blocks.CACTUS)
+                || s.is(Blocks.SWEET_BERRY_BUSH) || s.is(Blocks.MOSS_BLOCK) || s.is(Blocks.MOSS_CARPET) || s.is(BlockTags.SAPLINGS)
+                || s.is(Blocks.MUD) || s.is(Blocks.ICE) || s.is(Blocks.POWDER_SNOW) || s.is(Blocks.LILY_PAD) || s.is(Blocks.BIG_DRIPLEAF)
+                || s.is(Blocks.BIG_DRIPLEAF_STEM) || s.is(Blocks.SMALL_DRIPLEAF) || s.is(Blocks.AZALEA) || s.is(Blocks.FLOWERING_AZALEA);
     }
 
     // ------------------------------------------------------------------ animals come back
@@ -169,7 +174,7 @@ public final class StarterGrove {
         double r = s.radius;
         BlockPos c = s.corePos;
         int n = level.getEntitiesOfClass(Animal.class, new AABB(c).inflate(r, 32, r),
-                a -> Border.distToCenter(s, a.position()) < r).size();
+                a -> FOOD.contains(a.getType()) && Border.distToCenter(s, a.position()) < r).size();
         long now = level.getGameTime();
         if (n > 0) {
             s.herdEmptySince = 0;
@@ -184,24 +189,65 @@ public final class StarterGrove {
         RandomSource rnd = level.getRandom();
         double inner = Math.max(8, r * 0.55), outer = r - 2;
         if (outer <= inner) inner = Math.max(6, outer - 4);
+        int[] why = new int[4]; // unloaded, ground, player near, spawn failed
         for (int tries = 0; tries < 24; tries++) {
             double a = rnd.nextDouble() * Math.PI * 2, d = inner + rnd.nextDouble() * Math.max(1, outer - inner);
             int x = (int) Math.floor(c.getX() + 0.5 + Math.cos(a) * d), z = (int) Math.floor(c.getZ() + 0.5 + Math.sin(a) * d);
             BlockPos ground = new BlockPos(x, 0, z);
-            if (!level.hasChunkAt(ground)) continue;
-            ground = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1, z);
-            if (!untouched(level, ground) || level.getNearestPlayer(x + 0.5, ground.getY(), z + 0.5, 12, false) != null) continue;
+            if (!level.hasChunkAt(ground)) { why[0]++; continue; }
+            ground = soil(level, x, z);
+            // Strict 5x5 first; after a few misses a looser 3x3 patch (still nothing built by players).
+            boolean ok = tries < 8 ? untouched(level, ground) : roughlyWild(level, ground);
+            if (!ok) { why[1]++; continue; }
+            if (level.getNearestPlayer(x + 0.5, ground.getY(), z + 0.5, 12, false) != null) { why[2]++; continue; }
             EntityType<?> kind = kindFor(level, ground, rnd);
             int made = 0;
             for (int i = 0; i < 2; i++) {
                 if (kind.spawn(level, ground.above().offset(i, 0, 0), MobSpawnType.NATURAL) != null) made++;
             }
-            if (made == 0) continue;
+            if (made == 0) { why[3]++; continue; }
             s.herdPending = Math.max(0, s.herdPending - 2);
             s.setDirty();
             FadedWorld.LOGGER.info("Animals came into the light: 2 x {} at {}", EntityType.getKey(kind), ground);
             return;
         }
+        if (now - lastWhy > 1200) {
+            lastWhy = now;
+            FadedWorld.LOGGER.info("Animals could not come yet ({} waiting, {} in circle): chunk not loaded {}, no wild ground {}, player near {}, spawn failed {}",
+                    s.herdPending, n, why[0], why[1], why[2], why[3]);
+        }
+    }
+
+    private static long lastWhy;
+
+    /** The real ground under bamboo, cane, melons and the like (the height map stops on top of them). */
+    private static BlockPos soil(ServerLevel level, int x, int z) {
+        BlockPos p = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1, z);
+        for (int i = 0; i < 16; i++) {
+            BlockState b = level.getBlockState(p);
+            if (b.is(BlockTags.DIRT) || b.is(BlockTags.SAND) || b.is(BlockTags.BASE_STONE_OVERWORLD) || b.is(Blocks.SNOW_BLOCK)
+                    || !natural(b) || b.is(BlockTags.LOGS)) return p;
+            p = p.below();
+        }
+        return p;
+    }
+    private static final java.util.Set<EntityType<?>> FOOD = java.util.Set.of(EntityType.COW, EntityType.SHEEP, EntityType.PIG,
+            EntityType.CHICKEN, EntityType.RABBIT, EntityType.GOAT, EntityType.MOOSHROOM);
+
+    /** Looser ground for animals: solid natural top, 3x3 within 2 blocks of height, nothing made by players above. */
+    private static boolean roughlyWild(ServerLevel level, BlockPos ground) {
+        BlockState g = level.getBlockState(ground);
+        if (!(g.is(BlockTags.DIRT) || g.is(BlockTags.SAND) || g.is(Blocks.SNOW_BLOCK) || g.is(BlockTags.BASE_STONE_OVERWORLD))) return false;
+        if (!level.getFluidState(ground.above()).isEmpty()) return false;
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                BlockPos col = ground.offset(dx, 0, dz);
+                int h = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, col.getX(), col.getZ()) - 1;
+                if (Math.abs(h - ground.getY()) > 2) return false;
+                for (int dy = 0; dy <= 3; dy++) if (!natural(level.getBlockState(col.above(dy)))) return false;
+            }
+        }
+        return true;
     }
 
     /**
