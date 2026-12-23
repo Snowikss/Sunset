@@ -18,6 +18,23 @@ import net.minecraft.world.item.ItemStack;
 public final class Distortion {
     public static final String TAG = "fw_distortion";
     private static int counter;
+    /**
+     * Distortion owed to the item in the main hand while its owner is digging. Any change of the held tool's data
+     * makes the client restart the block it is breaking, so the main hand is only written once digging has paused.
+     */
+    private static final java.util.Map<java.util.UUID, Float> OWED = new java.util.HashMap<>();
+    private static final java.util.Map<java.util.UUID, Long> LAST_DIG = new java.util.HashMap<>();
+    private static final int DIG_QUIET = 10 * 20;
+
+    /** Called when the player starts or keeps hitting a block. */
+    public static void onDig(Player p) {
+        LAST_DIG.put(p.getUUID(), p.level().getGameTime());
+    }
+
+    private static boolean digging(Player p) {
+        Long t = LAST_DIG.get(p.getUUID());
+        return t != null && p.level().getGameTime() - t < DIG_QUIET;
+    }
 
     public static float get(ItemStack s) {
         return s.hasTag() ? s.getTag().getFloat(TAG) : 0F;
@@ -48,12 +65,20 @@ public final class Distortion {
                 float add = 0.2F * (1 + DarknessGrowth.stage(state) * 0.25F);
                 add *= (float) Rays.less(r, "distort", 0.2);
                 if (Companions.wispTrait(r, "explore")) add *= 0.7F;
-                grow(p, p.getMainHandItem(), add);
+                if (digging(p)) OWED.merge(p.getUUID(), add, Float::sum);
+                else {
+                    Float owed = OWED.remove(p.getUUID());
+                    grow(p, p.getMainHandItem(), add + (owed == null ? 0F : owed));
+                }
                 for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
                     grow(p, p.getItemBySlot(slot), add);
                 }
             } else if (d < 8 && counter % 2 == 0) {
                 cleanAll(p, Rays.has(r, "k4") ? 3F : 1F);
+            }
+            if (d <= state.radius && !digging(p)) {
+                Float owed = OWED.remove(p.getUUID());
+                if (owed != null) grow(p, p.getMainHandItem(), owed);
             }
         }
     }
@@ -70,7 +95,9 @@ public final class Distortion {
     }
 
     public static void cleanAll(Player p, float amount) {
-        for (ItemStack s : p.getInventory().items) if (get(s) > 0) set(s, get(s) - amount);
+        ItemStack held = p.getMainHandItem();
+        boolean busy = digging(p);
+        for (ItemStack s : p.getInventory().items) if (get(s) > 0 && !(busy && s == held)) set(s, get(s) - amount);
         for (ItemStack s : p.getInventory().armor) if (get(s) > 0) set(s, get(s) - amount);
         for (ItemStack s : p.getInventory().offhand) if (get(s) > 0) set(s, get(s) - amount);
     }

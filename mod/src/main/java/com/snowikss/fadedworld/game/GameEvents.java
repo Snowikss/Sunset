@@ -194,6 +194,16 @@ public final class GameEvents {
     }
 
     @SubscribeEvent
+    public static void dig(net.minecraftforge.event.entity.player.PlayerEvent.BreakSpeed e) {
+        if (!e.getEntity().level().isClientSide) Distortion.onDig(e.getEntity());
+    }
+
+    @SubscribeEvent
+    public static void digStart(net.minecraftforge.event.entity.player.PlayerInteractEvent.LeftClickBlock e) {
+        if (!e.getLevel().isClientSide) Distortion.onDig(e.getEntity());
+    }
+
+    @SubscribeEvent
     public static void fallenSafe(LivingAttackEvent e) {
         if (e.getEntity() instanceof ServerPlayer p && Rescue.ignoresDamage(p, e.getSource())) e.setCanceled(true);
     }

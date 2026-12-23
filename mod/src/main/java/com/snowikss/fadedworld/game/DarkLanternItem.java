@@ -52,4 +52,15 @@ public class DarkLanternItem extends Item {
         tip.add(Component.literal("Пока он в руке, Тьма растёт быстрее").withStyle(ChatFormatting.DARK_GRAY));
         tip.add(Component.literal("Пополнить: ПКМ с осколком Тьмы во второй руке").withStyle(ChatFormatting.DARK_GRAY));
     }
+
+    /** Burning down changes its data every second: that must not restart digging or replay the raise animation. */
+    @Override
+    public boolean shouldCauseBlockBreakReset(ItemStack oldStack, ItemStack newStack) {
+        return !newStack.is(oldStack.getItem());
+    }
+
+    @Override
+    public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
+        return slotChanged || !newStack.is(oldStack.getItem());
+    }
 }
