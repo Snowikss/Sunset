@@ -1,5 +1,7 @@
 package com.snowikss.fadedworld.game;
 
+import com.snowikss.fadedworld.registry.ModParticles;
+import com.snowikss.fadedworld.registry.ModSounds;
 import com.snowikss.fadedworld.data.WorldState;
 import com.snowikss.fadedworld.registry.ModItems;
 import net.minecraft.ChatFormatting;
@@ -45,7 +47,7 @@ public final class EventBlocks {
 
         @Override
         public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource r) {
-            if (r.nextInt(4) == 0) level.addParticle(ParticleTypes.SQUID_INK, pos.getX() + r.nextDouble(), pos.getY() + 0.4, pos.getZ() + r.nextDouble(), 0, 0.01, 0);
+            if (r.nextInt(4) == 0) level.addParticle(ModParticles.DARK_WISP.get(), pos.getX() + r.nextDouble(), pos.getY() + 0.4, pos.getZ() + r.nextDouble(), 0, 0.01, 0);
         }
     }
 
@@ -75,7 +77,7 @@ public final class EventBlocks {
 
         @Override
         public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource r) {
-            if (r.nextInt(2) == 0) level.addParticle(ParticleTypes.END_ROD, pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5, 0, 0.03, 0);
+            if (r.nextInt(2) == 0) level.addParticle(ModParticles.LIGHT_MOTE.get(), pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5, 0, 0.03, 0);
         }
     }
 
@@ -134,7 +136,7 @@ public final class EventBlocks {
                 st.setDirty();
                 s.shrink(1);
                 sp.serverLevel().sendParticles(ParticleTypes.REVERSE_PORTAL, sp.getX(), sp.getY() + 1, sp.getZ(), 60, 0.4, 0.8, 0.4, 0.1);
-                sp.playNotifySound(net.minecraft.sounds.SoundEvents.BEACON_DEACTIVATE, net.minecraft.sounds.SoundSource.PLAYERS, 1.0F, 0.8F);
+                sp.playNotifySound(ModSounds.EVENT_RIFT_CLOSE.get(), net.minecraft.sounds.SoundSource.PLAYERS, 1.0F, 0.8F);
                 sp.sendSystemMessage(Component.literal("Ты забываешь свой путь. Все Лучи вернулись, выбери путь заново.").withStyle(ChatFormatting.LIGHT_PURPLE));
                 Rays.sync(sp, true);
             }

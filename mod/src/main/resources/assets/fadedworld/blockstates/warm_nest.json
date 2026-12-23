@@ -1,0 +1,100 @@
+{
+ "variants": {
+  "facing=north,lit=false,step=0": {
+   "model": "fadedworld:block/warm_nest_0",
+   "y": 0
+  },
+  "facing=north,lit=true,step=0": {
+   "model": "fadedworld:block/warm_nest_0",
+   "y": 0
+  },
+  "facing=north,lit=false,step=1": {
+   "model": "fadedworld:block/warm_nest_1",
+   "y": 0
+  },
+  "facing=north,lit=true,step=1": {
+   "model": "fadedworld:block/warm_nest_1",
+   "y": 0
+  },
+  "facing=north,lit=false,step=2": {
+   "model": "fadedworld:block/warm_nest_2",
+   "y": 0
+  },
+  "facing=north,lit=true,step=2": {
+   "model": "fadedworld:block/warm_nest_2_lit",
+   "y": 0
+  },
+  "facing=east,lit=false,step=0": {
+   "model": "fadedworld:block/warm_nest_0",
+   "y": 90
+  },
+  "facing=east,lit=true,step=0": {
+   "model": "fadedworld:block/warm_nest_0",
+   "y": 90
+  },
+  "facing=east,lit=false,step=1": {
+   "model": "fadedworld:block/warm_nest_1",
+   "y": 90
+  },
+  "facing=east,lit=true,step=1": {
+   "model": "fadedworld:block/warm_nest_1",
+   "y": 90
+  },
+  "facing=east,lit=false,step=2": {
+   "model": "fadedworld:block/warm_nest_2",
+   "y": 90
+  },
+  "facing=east,lit=true,step=2": {
+   "model": "fadedworld:block/warm_nest_2_lit",
+   "y": 90
+  },
+  "facing=south,lit=false,step=0": {
+   "model": "fadedworld:block/warm_nest_0",
+   "y": 180
+  },
+  "facing=south,lit=true,step=0": {
+   "model": "fadedworld:block/warm_nest_0",
+   "y": 180
+  },
+  "facing=south,lit=false,step=1": {
+   "model": "fadedworld:block/warm_nest_1",
+   "y": 180
+  },
+  "facing=south,lit=true,step=1": {
+   "model": "fadedworld:block/warm_nest_1",
+   "y": 180
+  },
+  "facing=south,lit=false,step=2": {
+   "model": "fadedworld:block/warm_nest_2",
+   "y": 180
+  },
+  "facing=south,lit=true,step=2": {
+   "model": "fadedworld:block/warm_nest_2_lit",
+   "y": 180
+  },
+  "facing=west,lit=false,step=0": {
+   "model": "fadedworld:block/warm_nest_0",
+   "y": 270
+  },
+  "facing=west,lit=true,step=0": {
+   "model": "fadedworld:block/warm_nest_0",
+   "y": 270
+  },
+  "facing=west,lit=false,step=1": {
+   "model": "fadedworld:block/warm_nest_1",
+   "y": 270
+  },
+  "facing=west,lit=true,step=1": {
+   "model": "fadedworld:block/warm_nest_1",
+   "y": 270
+  },
+  "facing=west,lit=false,step=2": {
+   "model": "fadedworld:block/warm_nest_2",
+   "y": 270
+  },
+  "facing=west,lit=true,step=2": {
+   "model": "fadedworld:block/warm_nest_2_lit",
+   "y": 270
+  }
+ }
+}

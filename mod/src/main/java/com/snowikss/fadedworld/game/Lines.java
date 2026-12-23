@@ -51,10 +51,13 @@ public class Lines extends SimpleJsonResourceReloadListener {
                     for (JsonElement el : arr) {
                         JsonObject o = el.getAsJsonObject();
                         String text = GsonHelper.getAsString(o, "text", "");
+                        String voice = GsonHelper.getAsString(o, "voice", "none");
+                        VoiceIndex.Recording rec = VoiceIndex.find(voice, text);
                         list.add(new Line(
-                                GsonHelper.getAsString(o, "voice", "none"),
+                                voice,
                                 text,
-                                GsonHelper.getAsInt(o, "ticks", defaultTicks(text)),
+                                // a recorded line is never cut off by the next one
+                                Math.max(GsonHelper.getAsInt(o, "ticks", defaultTicks(text)), rec == null ? 0 : rec.ticks() + 4),
                                 GsonHelper.getAsString(o, "event", ""),
                                 GsonHelper.getAsString(o, "to", "")));
                     }

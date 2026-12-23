@@ -1,5 +1,6 @@
 package com.snowikss.fadedworld.game;
 
+import com.snowikss.fadedworld.registry.ModSounds;
 import com.snowikss.fadedworld.data.PlayerRecord;
 import com.snowikss.fadedworld.data.WorldState;
 import net.minecraft.ChatFormatting;
@@ -10,7 +11,6 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -198,7 +198,23 @@ public final class Rays {
                 }
             }
         }
+        // About the neighbours around the Core, not about strength: a side path that nothing else needs, open to every path.
+        double k = Branch.KEEPER.angle;
+        out.add(new Node("kf1", Branch.KEEPER, null, 2, 1, "Доброе слово", "Жители у Ядра быстрее к тебе привыкают", st(), k, false));
+        out.add(new Node("kf2", Branch.KEEPER, null, 3, 1, "Открытая дверь", "Жители чаще заглядывают к тебе в гости", st(), k - 12, false));
+        out.add(new Node("kf3", Branch.KEEPER, null, 3, 1, "Полный дом", "В гости приходит больше жителей, и сидят они дольше", st(), k + 12, false));
+        out.add(new Node("kf4", Branch.KEEPER, null, 4, 1, "Долгая память", "Жители почти не остывают к тебе, даже если ты надолго ушёл во Тьму", st(), k, false));
+        // The same for those who do not only fight on the other side.
+        double q = Branch.SHADOW.angle;
+        out.add(new Node("sf1", Branch.SHADOW, null, 2, 1, "Лёгкая поступь", "Там, где ценят тишину, тебя почти не слышно", st(), q, false));
+        out.add(new Node("sf2", Branch.SHADOW, null, 3, 1, "Честный торг", "Сделки с Тьмой обходятся тебе дешевле", st(), q - 12, false));
+        out.add(new Node("sf3", Branch.SHADOW, null, 3, 1, "Глубокие корни", "Посаженное тобой за Стеной укрывает больше места", st(), q + 12, false));
         return List.copyOf(out);
+    }
+
+    /** The side paths about neighbours, on both sides. */
+    private static boolean folk(Node n) {
+        return n.id.startsWith("kf") || n.id.startsWith("sf");
     }
 
     public static String describe(java.util.Map<String, Integer> stats) {
@@ -298,7 +314,7 @@ public final class Rays {
 
     /** Off-path limit: other paths only up to ring 2; a hybrid of ring 3 needs your own path on one side. */
     public static boolean lockedFor(String rayClass, Node n) {
-        if (rayClass.isEmpty()) return false;
+        if (rayClass.isEmpty() || folk(n)) return false;
         boolean main = n.branch.id.equals(rayClass) || (n.second != null && n.second.id.equals(rayClass));
         return !main && n.ring > OFF_BRANCH_MAX_RING;
     }
@@ -311,7 +327,7 @@ public final class Rays {
     private static Node closest(Branch b, int ring, double angle) {
         Node best = null;
         for (Node o : NODES) {
-            if (o.hybrid() || o.branch != b || o.ring != ring) continue;
+            if (o.hybrid() || folk(o) || o.branch != b || o.ring != ring) continue;
             if (best == null || angDist(o.angle, angle) < angDist(best.angle, angle)) best = o;
         }
         return best;
@@ -324,6 +340,10 @@ public final class Rays {
         return PARENTS.computeIfAbsent(n.id, k -> {
             List<Node> out = new ArrayList<>();
             if (n.ring <= 1) return out;
+            if (folk(n)) {
+                out.add(n.id.equals("sf1") ? node("s1") : n.id.startsWith("sf") ? node("sf1") : n.id.equals("kf1") ? node("k1") : n.id.equals("kf4") ? node("kf2") : node("kf1"));
+                return out;
+            }
             Node a = closest(n.branch, n.ring - 1, n.angle);
             if (a != null) out.add(a);
             if (n.second != null) {
@@ -392,7 +412,7 @@ public final class Rays {
         }
         r.rayClass = b.id;
         s.setDirty();
-        p.playNotifySound(SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.0F, 1.2F);
+        p.playNotifySound(ModSounds.UI_RAYS_KEYSTONE.get(), SoundSource.MASTER, 0.8F, 1.0F);
         p.sendSystemMessage(Component.literal("Твой путь: " + b.title + ".").withStyle(b.color));
         sync(p, false);
     }
@@ -412,7 +432,7 @@ public final class Rays {
         r.rays -= n.cost;
         r.rayNodes.add(n.id);
         s.setDirty();
-        p.playNotifySound(SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.0F, 1.3F);
+        p.playNotifySound(n.keystone() ? ModSounds.UI_RAYS_KEYSTONE.get() : ModSounds.UI_RAYS_UNLOCK.get(), SoundSource.MASTER, 0.8F, 0.94F + n.ring * 0.03F);
         p.displayClientMessage(Component.literal("Открыто: " + n.title + ".").withStyle(ChatFormatting.GREEN), true);
         sync(p, false);
     }

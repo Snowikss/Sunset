@@ -1,5 +1,6 @@
 package com.snowikss.fadedworld.game;
 
+import com.snowikss.fadedworld.registry.ModSounds;
 import com.snowikss.fadedworld.data.WorldState;
 import com.snowikss.fadedworld.entity.DarkMonster;
 import com.snowikss.fadedworld.registry.ModItems;
@@ -96,7 +97,7 @@ public final class Relics {
         t.putInt("lvl", level(stack));
         l.add(t);
         stack.shrink(1);
-        p.playNotifySound(net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_RESONATE, net.minecraft.sounds.SoundSource.PLAYERS, 1.0F, 1.0F);
+        p.playNotifySound(ModSounds.ITEM_RELIC.get(), net.minecraft.sounds.SoundSource.PLAYERS, 1.0F, 1.0F);
         p.displayClientMessage(Component.literal(kind.title + " теперь с тобой (" + l.size() + "/" + SLOTS + ").").withStyle(ChatFormatting.GOLD), true);
         apply(p);
     }

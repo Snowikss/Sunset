@@ -1,0 +1,13 @@
+{
+ "variants": {
+  "kind=0": {
+   "model": "fadedworld:block/quiet_fruit_0"
+  },
+  "kind=1": {
+   "model": "fadedworld:block/quiet_fruit_1"
+  },
+  "kind=2": {
+   "model": "fadedworld:block/quiet_fruit_2"
+  }
+ }
+}

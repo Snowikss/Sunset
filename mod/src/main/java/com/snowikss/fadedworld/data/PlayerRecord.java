@@ -19,6 +19,8 @@ public class PlayerRecord {
     public boolean heardIntro;
     /** Saw the prologue (the flight to the Core before the first touch). */
     public boolean heardPrologue;
+    /** Scenes with a flying camera this player has already seen in full. */
+    public final java.util.Set<String> seenScenes = new java.util.LinkedHashSet<>();
 
     /** Total points this player has given to the Core, all time. */
     public double totalContributed;
@@ -50,10 +52,19 @@ public class PlayerRecord {
     public boolean hasWisp, hasEcho, echoBroken, wispSpoke, wispSpoke2;
     /** Traits of the small light the player has already been told about, comma separated. */
     public String wispSeen = "";
+    /** The small light's tree: open skills, those of them learned for free, and how much each one has been used. */
+    public final java.util.Set<String> wispNodes = new java.util.LinkedHashSet<>(), wispFree = new java.util.LinkedHashSet<>();
+    public final Map<String, Double> wispUse = new HashMap<>();
+    /** What the small light wears, 0 for nothing. */
+    public int wispWear;
     public double wispXp, echoGrowth;
     public int wispMine, wispFight, wispExplore, bladeKills;
     public float echoHp = 20;
     public long echoReturnAt;
+
+    /** Barter at the Core: the day of the last exchange and how often each offer was used that day. */
+    public long tradeDay = -1;
+    public final Map<String, Integer> trades = new HashMap<>();
 
     public PlayerRecord(UUID id) {
         this.id = id;
@@ -79,6 +90,7 @@ public class PlayerRecord {
         t.putBoolean("ready", ready);
         t.putBoolean("heardIntro", heardIntro);
         t.putBoolean("heardPrologue", heardPrologue);
+        t.putString("seenScenes", String.join(",", seenScenes));
         t.putDouble("total", totalContributed);
         t.putDouble("stage", stageContributed);
         t.putString("taskKey", taskKey);
@@ -105,6 +117,12 @@ public class PlayerRecord {
         c.putBoolean("spoke", wispSpoke);
         c.putBoolean("spoke2", wispSpoke2);
         c.putString("wispSeen", wispSeen);
+        c.putString("wispNodes", String.join(",", wispNodes));
+        c.putString("wispFree", String.join(",", wispFree));
+        CompoundTag use = new CompoundTag();
+        wispUse.forEach(use::putDouble);
+        c.put("wispUse", use);
+        c.putInt("wispWear", wispWear);
         c.putDouble("wispXp", wispXp);
         c.putDouble("echoGrowth", echoGrowth);
         c.putInt("mine", wispMine);
@@ -114,6 +132,10 @@ public class PlayerRecord {
         c.putFloat("echoHp", echoHp);
         c.putLong("echoReturn", echoReturnAt);
         t.put("companions", c);
+        CompoundTag tr = new CompoundTag();
+        trades.forEach(tr::putInt);
+        t.put("trades", tr);
+        t.putLong("tradeDay", tradeDay);
         return t;
     }
 
@@ -124,6 +146,7 @@ public class PlayerRecord {
         r.ready = t.getBoolean("ready");
         r.heardIntro = t.getBoolean("heardIntro");
         r.heardPrologue = t.getBoolean("heardPrologue");
+        for (String n : t.getString("seenScenes").split(",")) if (!n.isEmpty()) r.seenScenes.add(n);
         r.totalContributed = t.getDouble("total");
         r.stageContributed = t.getDouble("stage");
         r.taskKey = t.getString("taskKey");
@@ -141,6 +164,9 @@ public class PlayerRecord {
         r.rays = t.getInt("rays");
         r.rayClass = t.getString("rayClass");
         for (String n : t.getString("rayNodes").split(",")) if (!n.isEmpty()) r.rayNodes.add(n);
+        CompoundTag tr = t.getCompound("trades");
+        for (String k : tr.getAllKeys()) r.trades.put(k, tr.getInt(k));
+        r.tradeDay = t.contains("tradeDay") ? t.getLong("tradeDay") : -1;
         CompoundTag c = t.getCompound("companions");
         r.hasWisp = c.getBoolean("wisp");
         r.hasEcho = c.getBoolean("echo");
@@ -148,6 +174,11 @@ public class PlayerRecord {
         r.wispSpoke = c.getBoolean("spoke");
         r.wispSpoke2 = c.getBoolean("spoke2");
         r.wispSeen = c.getString("wispSeen");
+        for (String n : c.getString("wispNodes").split(",")) if (!n.isEmpty()) r.wispNodes.add(n);
+        for (String n : c.getString("wispFree").split(",")) if (!n.isEmpty()) r.wispFree.add(n);
+        CompoundTag use = c.getCompound("wispUse");
+        for (String k : use.getAllKeys()) r.wispUse.put(k, use.getDouble(k));
+        r.wispWear = c.getInt("wispWear");
         r.wispXp = c.getDouble("wispXp");
         r.echoGrowth = c.getDouble("echoGrowth");
         r.wispMine = c.getInt("mine");

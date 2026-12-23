@@ -19,11 +19,37 @@ import java.util.function.IntUnaryOperator;
 public final class GlowTypes extends RenderType {
     private static final RenderType SOLID = RenderType.entityCutoutNoCull(FadedWorld.id("textures/entity/white.png"));
     /** Additive light that hides nothing behind it. */
-    private static final RenderType GLOW = create("fadedworld_glow", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 4096, false, true,
+    public static final RenderType GLOW = create("fadedworld_glow", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 4096, false, true,
             CompositeState.builder()
                     .setShaderState(RENDERTYPE_LIGHTNING_SHADER)
                     .setTransparencyState(LIGHTNING_TRANSPARENCY)
                     .setWriteMaskState(COLOR_WRITE)
+                    .setCullState(NO_CULL)
+                    .createCompositeState(false));
+
+    /** Layers of darkness one behind another. They write no depth: a near layer would cut holes in the ones behind it. */
+    public static final RenderType GLOOM = create("fadedworld_gloom", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 65536, false, false,
+            CompositeState.builder()
+                    .setShaderState(POSITION_COLOR_SHADER)
+                    .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                    .setWriteMaskState(COLOR_WRITE)
+                    .setCullState(NO_CULL)
+                    .createCompositeState(false));
+
+    /** The same light, but seen through walls and through fog. */
+    public static final RenderType THROUGH = create("fadedworld_glow_through", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 4096, false, true,
+            CompositeState.builder()
+                    .setShaderState(POSITION_COLOR_SHADER)
+                    .setTransparencyState(LIGHTNING_TRANSPARENCY)
+                    .setDepthTestState(NO_DEPTH_TEST)
+                    .setWriteMaskState(COLOR_WRITE)
+                    .setCullState(NO_CULL)
+                    .createCompositeState(false));
+
+    /** Bodies drawn on a screen: plain colours, the near parts hide the far ones. */
+    static final RenderType ON_SCREEN = create("fadedworld_on_screen", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 65536, false, false,
+            CompositeState.builder()
+                    .setShaderState(POSITION_COLOR_SHADER)
                     .setCullState(NO_CULL)
                     .createCompositeState(false));
 

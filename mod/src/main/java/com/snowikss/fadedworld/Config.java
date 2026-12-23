@@ -38,6 +38,7 @@ public final class Config {
     public static final ForgeConfigSpec.DoubleValue FAMILIAR_TASK_CHANCE;
     public static final ForgeConfigSpec.DoubleValue SPECIAL_EMBER_VALUE;
     public static final ForgeConfigSpec.ConfigValue<List<? extends String>> TASK_POOL;
+    public static final ForgeConfigSpec.ConfigValue<List<? extends String>> TRADES;
 
     public static final ForgeConfigSpec.ConfigValue<List<? extends String>> DARKNESS_DENSITY;
     public static final ForgeConfigSpec.IntValue DARKNESS_CHUNKS_PER_TICK;
@@ -49,6 +50,11 @@ public final class Config {
     public static final ForgeConfigSpec.BooleanValue NIGHT_EVENTS;
     public static final ForgeConfigSpec.BooleanValue CITADELS;
     public static final ForgeConfigSpec.BooleanValue FALSE_LIGHTS;
+    public static final ForgeConfigSpec.BooleanValue QUIET;
+    public static final ForgeConfigSpec.BooleanValue BLIGHT;
+    public static final ForgeConfigSpec.BooleanValue CORE_LIFE;
+    public static final ForgeConfigSpec.BooleanValue LIFE_HUNT;
+    public static final ForgeConfigSpec.BooleanValue LIFE_MISCHIEF;
     public static final ForgeConfigSpec.IntValue TENSION_THRESHOLD;
     public static final ForgeConfigSpec.IntValue FEAR_COOLDOWN_SECONDS;
     public static final ForgeConfigSpec.IntValue WAVE_INTERVAL_SECONDS;
@@ -56,6 +62,10 @@ public final class Config {
     public static final ForgeConfigSpec.IntValue IGNITION_KILL_SECONDS;
     public static final ForgeConfigSpec.DoubleValue IGNITION_KILL_CAP;
     public static final ForgeConfigSpec.IntValue IGNITION_CHARGE_SECONDS;
+    public static final ForgeConfigSpec.BooleanValue WALL_SHADOWS;
+    public static final ForgeConfigSpec.IntValue WALL_SHADOWS_CAP;
+    public static final ForgeConfigSpec.IntValue WALL_SHADOWS_NIGHT;
+    public static final ForgeConfigSpec.IntValue WALL_SHADOWS_DAY;
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
@@ -143,6 +153,38 @@ public final class Config {
                 ), o -> o instanceof String s && s.split("\\|").length == 4);
         b.pop();
 
+        b.push("trades");
+        TRADES = b.comment("Barter at the Core: tab | payment id (or several, comma separated) | count | goods id | count | times a day per player | ignitions needed")
+                .defineList("offers", List.of(
+                        "Еда|minecraft:cobblestone,minecraft:cobbled_deepslate|16|fadedworld:ash_loaf|2|6|0",
+                        "Еда|minecraft:cobblestone,minecraft:cobbled_deepslate|12|fadedworld:ember_fruit|2|4|0",
+                        "Еда|minecraft:coal|4|fadedworld:baked_roots|2|4|0",
+                        "Еда|minecraft:coal|8|fadedworld:hearth_stew|2|3|0",
+                        "Еда|minecraft:coal|6|fadedworld:smoked_meat|2|3|1",
+                        "Еда|minecraft:raw_iron,minecraft:iron_ingot|3|fadedworld:sun_comb|3|2|2",
+                        "Посадки|minecraft:cobblestone,minecraft:cobbled_deepslate|12|minecraft:oak_sapling|1|3|0",
+                        "Посадки|minecraft:cobblestone,minecraft:cobbled_deepslate|12|minecraft:birch_sapling|1|3|0",
+                        "Посадки|minecraft:cobblestone,minecraft:cobbled_deepslate|12|minecraft:spruce_sapling|1|3|0",
+                        "Посадки|minecraft:cobblestone,minecraft:cobbled_deepslate|8|minecraft:wheat_seeds|3|4|0",
+                        "Посадки|minecraft:coal|4|minecraft:carrot|1|2|0",
+                        "Посадки|minecraft:coal|4|minecraft:potato|1|2|0",
+                        "Посадки|minecraft:coal|4|minecraft:sugar_cane|2|2|0",
+                        "Посадки|minecraft:coal|4|minecraft:bone_meal|3|4|0",
+                        "Припасы|minecraft:cobblestone,minecraft:cobbled_deepslate|8|minecraft:oak_log|1|16|0",
+                        "Припасы|minecraft:coal|4|minecraft:spruce_log|3|4|0",
+                        "Припасы|minecraft:raw_iron,minecraft:iron_ingot|4|minecraft:water_bucket|1|1|0",
+                        "Припасы|minecraft:coal|4|minecraft:white_wool|1|6|0",
+                        "Припасы|minecraft:coal|4|minecraft:string|2|4|0",
+                        "Припасы|minecraft:cobblestone,minecraft:cobbled_deepslate|8|minecraft:sand|4|8|0",
+                        "Припасы|minecraft:cobblestone,minecraft:cobbled_deepslate|8|minecraft:clay_ball|4|4|0",
+                        "Припасы|minecraft:raw_iron,minecraft:iron_ingot|2|minecraft:leather|3|3|1",
+                        "Живность|minecraft:raw_iron,minecraft:iron_ingot|3|minecraft:chicken_spawn_egg|1|1|0",
+                        "Живность|minecraft:raw_iron,minecraft:iron_ingot|6|minecraft:cow_spawn_egg|1|1|0",
+                        "Живность|minecraft:raw_iron,minecraft:iron_ingot|6|minecraft:sheep_spawn_egg|1|1|0",
+                        "Живность|minecraft:raw_iron,minecraft:iron_ingot|5|minecraft:pig_spawn_egg|1|1|0"
+                ), o -> o instanceof String s && s.split("\\|").length == 7);
+        b.pop();
+
         b.push("darkness");
         DARKNESS_DENSITY = b.comment("Share of surface blocks turned into Darkness, by distance from the Core: radius:fraction, ascending.")
                 .defineList("density", List.of("20:0.0", "40:0.04", "64:0.10", "128:0.18", "256:0.30", "448:0.45", "704:0.60", "1024:0.80"),
@@ -158,6 +200,8 @@ public final class Config {
         NIGHT_EVENTS = b.comment("Night events (at most one per night, only while someone is online).").define("nightEvents", true);
         CITADELS = b.comment("Darkness Citadels in the world beyond the Wall.").define("citadels", true);
         FALSE_LIGHTS = b.comment("Lures in the Darkness at night.").define("falseLights", true);
+        QUIET = b.comment("There is more beyond the Wall than enemies.").define("quietPlace", true);
+        BLIGHT = b.comment("The land beyond the Wall is sick and heals when the light grows over it.").define("sickLand", true);
         FEAR_LEVEL = b.comment("Fear multiplier. 0 turns the fear director off, 1 is normal, 2 is twice as often.")
                 .defineInRange("fearLevel", 1.0, 0.0, 5.0);
         TENSION_THRESHOLD = b.comment("Tension needed for an encounter (grows ~1 per second near the edge of the light).")
@@ -172,8 +216,21 @@ public final class Config {
                 .defineInRange("ignitionKillSeconds", 3, 0, 600);
         IGNITION_KILL_CAP = b.comment("Kills can cut at most this share of the ignition time.")
                 .defineInRange("ignitionKillCap", 0.33, 0.0, 0.9);
-        IGNITION_CHARGE_SECONDS = b.comment("When the timer ends, the Core gathers strength this long before the flash.")
-                .defineInRange("ignitionChargeSeconds", 6, 0, 60);
+        IGNITION_CHARGE_SECONDS = b.comment("When the timer ends, the closing scene goes on this long before the flash.")
+                .defineInRange("ignitionSceneSeconds", 12, 0, 60);
+        WALL_SHADOWS = b.comment("Shadows step out of the Wall by themselves, without an event. They keep out of the safe zone.").define("wallShadows", true);
+        WALL_SHADOWS_CAP = b.comment("None come while this many shadows of any kind are already near the player.")
+                .defineInRange("wallShadowsCap", 2, 1, 16);
+        WALL_SHADOWS_NIGHT = b.comment("Average seconds between them at night. Alone it takes half as long again.")
+                .defineInRange("wallShadowsNightSeconds", 120, 10, 100000);
+        WALL_SHADOWS_DAY = b.comment("The same by day (then only those that watch and never attack).")
+                .defineInRange("wallShadowsDaySeconds", 480, 10, 100000);
+        b.pop();
+
+        b.push("life");
+        CORE_LIFE = b.comment("The growing Core brings life back around it. Only for company, does not change the balance.").define("coreLife", true);
+        LIFE_MISCHIEF = b.comment("Every few days one of them may pull a single ripe crop out of a field. It can be caught.").define("coreLifeMischief", true);
+        LIFE_HUNT = b.comment("They may now and then hunt a wild animal for themselves. Never one that a player has named, fed, led or fenced in.").define("coreLifeHunts", true);
         b.pop();
 
         SPEC = b.build();

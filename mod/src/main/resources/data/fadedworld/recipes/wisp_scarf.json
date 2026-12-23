@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "TTT",
+    "T T",
+    "E E"
+  ],
+  "key": {
+    "T": {
+      "item": "fadedworld:ash_thread"
+    },
+    "E": {
+      "item": "fadedworld:smoldering_ember"
+    }
+  },
+  "result": {
+    "item": "fadedworld:wisp_scarf",
+    "count": 1
+  }
+}

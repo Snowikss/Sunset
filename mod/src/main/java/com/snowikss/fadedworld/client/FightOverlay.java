@@ -39,6 +39,8 @@ public class FightOverlay implements IGuiOverlay {
 
     private static final Map<String, View> VIEWS = new HashMap<>();
     private static int bossBottom, bossFrame, frame;
+    /** Lower edge of the fight panels in the last frame, 0 = no fight. */
+    public static int bottom;
 
     public static void onPacket(FightPacket p) {
         long now = System.currentTimeMillis();
@@ -72,6 +74,7 @@ public class FightOverlay implements IGuiOverlay {
         Minecraft mc = Minecraft.getInstance();
         int top = (bossFrame == frame ? bossBottom + 4 : 4);
         frame++;
+        bottom = 0;
         if (VIEWS.isEmpty() || mc.options.hideGui) return;
         long now = System.currentTimeMillis();
         int y = top;
@@ -84,6 +87,7 @@ public class FightOverlay implements IGuiOverlay {
                 continue;
             }
             y += draw(g, mc.font, v, w, y, now, alpha) + 3;
+            bottom = y;
         }
     }
 
@@ -211,6 +215,10 @@ public class FightOverlay implements IGuiOverlay {
     }
 
     /** For the in-game screenshot only. */
+    public static void reset() {
+        VIEWS.clear();
+    }
+
     public static void demo(String title, int left, int total, boolean glow, int justFell) {
         VIEWS.clear();
         onPacket(new FightPacket(List.of(new FightPacket.Entry("demo", title, left + justFell, total, false))));

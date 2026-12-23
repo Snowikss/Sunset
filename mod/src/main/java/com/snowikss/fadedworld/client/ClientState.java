@@ -1,5 +1,6 @@
 package com.snowikss.fadedworld.client;
 
+import com.snowikss.fadedworld.client.fx.VoicePlayer;
 import com.snowikss.fadedworld.network.FadePacket;
 import com.snowikss.fadedworld.network.StatePacket;
 import com.snowikss.fadedworld.network.SubtitlePacket;
@@ -38,8 +39,9 @@ public final class ClientState {
 
     public static boolean hasCore;
     /** The small light: level (0 = none yet), progress to the next level in %, what it has learned. */
-    public static int wispLevel, wispProgress;
-    public static List<String> wispTraits = List.of();
+    public static int wispLevel, wispProgress, wispSparks, wispWear;
+    public static List<String> wispNodes = List.of(), wispFree = List.of();
+    public static java.util.Map<String, Float> wispUses = java.util.Map.of();
     public static int stage;
     public static BlockPos core = BlockPos.ZERO;
     public static float radius = 18, shownRadius = 18, safe = 10;
@@ -47,6 +49,7 @@ public final class ClientState {
     public static List<String> label = List.of();
 
     public static void onSubtitle(SubtitlePacket p) {
+        VoicePlayer.say(p.voice(), p.recording());
         SUBS.removeIf(s -> s.voice.equals(p.voice()));
         SUBS.add(new Sub(p.voice(), p.text(), Math.max(20, p.ticks()), RANDOM));
         JOURNAL.add(p.voice() + ": " + p.text());
@@ -80,13 +83,16 @@ public final class ClientState {
         } else {
             fade = fadeTarget;
         }
-        shownRadius += (radius - shownRadius) * 0.2F;
+        shownRadius += (radius * com.snowikss.fadedworld.client.fx.IgnitionFx.squeeze() - shownRadius) * 0.2F;
     }
 
     public static void reset() {
         SUBS.clear();
         fade = fadeFrom = fadeTarget = 0;
         hasCore = false;
+        wispLevel = wispProgress = wispSparks = wispWear = 0;
+        wispNodes = wispFree = List.of();
+        wispUses = java.util.Map.of();
         label = List.of();
     }
 

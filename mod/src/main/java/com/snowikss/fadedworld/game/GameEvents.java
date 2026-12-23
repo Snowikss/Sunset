@@ -36,15 +36,22 @@ public final class GameEvents {
 
     @SubscribeEvent
     public static void serverStarted(ServerStartedEvent e) {
+        CoreManager.film = Cinema::play;
         CoreManager.onServerStarted(e.getServer());
         NightEvents.onServerStarted(e.getServer());
         Machines.onServerStarted(e.getServer());
     }
 
     @SubscribeEvent
+    public static void serverStopping(net.minecraftforge.event.server.ServerStoppingEvent e) {
+        LightFolk.stopping();
+    }
+
+    @SubscribeEvent
     public static void serverStopped(ServerStoppedEvent e) {
         CoreManager.onServerStopped();
         DarknessWorldgen.clear();
+        Blight.clear();
         DarknessGrowth.clear();
         Rescue.clear();
         Companions.clear();
@@ -53,6 +60,11 @@ public final class GameEvents {
         Citadels.clear();
         FalseLights.clear();
         CoreRecipes.clear();
+        Settlers.clear();
+        Quiet.clear();
+        Shades.clear();
+        LightFolk.clear();
+        DarkLanternArts.clear();
         FightBar.clear();
     }
 
@@ -67,20 +79,39 @@ public final class GameEvents {
     }
 
     @SubscribeEvent
+    public static void animalTouched(net.minecraftforge.event.entity.player.PlayerInteractEvent.EntityInteract e) {
+        if (!e.getLevel().isClientSide) Hunt.keep(e.getTarget());
+    }
+
+    @SubscribeEvent
+    public static void animalBorn(net.minecraftforge.event.entity.living.BabyEntitySpawnEvent e) {
+        for (var a : new net.minecraft.world.entity.Entity[]{e.getParentA(), e.getParentB(), e.getChild()}) if (a != null) Hunt.keep(a);
+    }
+
+    @SubscribeEvent
     public static void serverTick(TickEvent.ServerTickEvent e) {
         if (e.phase != TickEvent.Phase.END) return;
         CoreManager.tick(e.getServer());
         Rescue.tick(e.getServer());
         Companions.tick(e.getServer());
         DarknessWorldgen.tick(e.getServer());
+        Blight.tick(e.getServer());
         NightEvents.tick(e.getServer());
+        Settlers.tick(e.getServer());
+        Quiet.tick(e.getServer());
     }
 
     @SubscribeEvent
     public static void chunkLoad(ChunkEvent.Load e) {
         if (e.getLevel() instanceof ServerLevel sl && sl.dimension() == Level.OVERWORLD) {
             DarknessWorldgen.onChunkLoad(e.getChunk().getPos().toLong());
+            Blight.onChunkLoad(e.getChunk().getPos().toLong());
         }
+    }
+
+    @SubscribeEvent
+    public static void chunkUnload(ChunkEvent.Unload e) {
+        if (e.getLevel() instanceof ServerLevel sl && sl.dimension() == Level.OVERWORLD) Blight.onChunkUnload(e.getChunk().getPos().toLong());
     }
 
     @SubscribeEvent
@@ -90,6 +121,7 @@ public final class GameEvents {
             Rays.sync(sp, false);
             NightEvents.onLogin(sp);
             Machines.onLogin(sp);
+            Settlers.onLogin(sp);
         }
     }
 
@@ -101,6 +133,7 @@ public final class GameEvents {
             Rescue.forget(sp.getUUID());
             Companions.onLogout(sp);
             NightEvents.onLogout(sp);
+            Settlers.onLogout(sp);
             FightBar.onLogout(sp);
         }
     }
@@ -113,6 +146,11 @@ public final class GameEvents {
     @SubscribeEvent
     public static void commands(RegisterCommandsEvent e) {
         CoreCommand.register(e.getDispatcher());
+    }
+
+    @SubscribeEvent
+    public static void chat(net.minecraftforge.event.ServerChatEvent e) {
+        if (Settlers.onChat(e.getPlayer(), e.getRawText())) e.setCanceled(true);
     }
 
     /** Before the scene nothing hostile spawns; afterwards the lit circle is safe from natural spawns. */
@@ -140,6 +178,7 @@ public final class GameEvents {
     @SubscribeEvent
     public static void hurt(LivingHurtEvent e) {
         if (e.getSource().getEntity() instanceof Player p && !p.level().isClientSide) {
+            if (p instanceof ServerPlayer sp) Quiet.loud(sp, 25);
             float mult = Distortion.toolFactor(p);
             if (e.getEntity() instanceof DarkMonster) {
                 mult *= Relics.damageBonus(p);
@@ -155,6 +194,7 @@ public final class GameEvents {
                 mult *= Math.max(0.4F, 1F - Rays.stat(victim, "armor") / 100F);
                 mult = Companions.onOwnerHurt(victim, (DarkMonster) e.getSource().getEntity(), mult, e.getAmount());
             }
+            Companions.noteHurt(victim);
             if (e.getSource().getEntity() instanceof DarkMonster && Rays.has(victim, "sk2")) {
                 for (ServerPlayer o : victim.serverLevel().players()) {
                     if (o != victim && o.distanceToSqr(victim) < 64) {
@@ -179,8 +219,25 @@ public final class GameEvents {
                 e.setCanceled(true);
                 return;
             }
-            Companions.onBreak(sp, e.getState());
+            Companions.onBreak(sp, e.getState(), e.getPos());
         }
+    }
+
+    @SubscribeEvent
+    public static void blockBroken(net.minecraftforge.event.level.BlockEvent.BreakEvent e) {
+        if (e.getPlayer() instanceof ServerPlayer sp) Quiet.loud(sp, 18);
+    }
+
+    /** Those who sneak with something in hand still reach what grows in the quiet place. */
+    @SubscribeEvent
+    public static void quietTouch(net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickBlock e) {
+        var b = e.getLevel().getBlockState(e.getPos()).getBlock();
+        if (b instanceof QuietBlocks.Fruit || b instanceof QuietBlocks.Hollow || b instanceof QuietBlocks.Bloom) e.setUseBlock(net.minecraftforge.eventbus.api.Event.Result.ALLOW);
+    }
+
+    @SubscribeEvent
+    public static void itemExpired(net.minecraftforge.event.entity.item.ItemExpireEvent e) {
+        Quiet.onLost(e.getEntity());
     }
 
     @SubscribeEvent

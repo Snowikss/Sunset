@@ -1,5 +1,8 @@
 package com.snowikss.fadedworld.game;
 
+import com.snowikss.fadedworld.registry.ModParticles;
+import com.snowikss.fadedworld.network.FxPacket;
+import com.snowikss.fadedworld.registry.ModSounds;
 import com.snowikss.fadedworld.Config;
 import com.snowikss.fadedworld.data.Phase;
 import com.snowikss.fadedworld.data.PlayerRecord;
@@ -18,7 +21,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.entity.EntityType;
@@ -51,7 +53,7 @@ public final class NightEvents {
     private static BlockPos heart;
     private static final List<int[]> PATH = new ArrayList<>();
     private static final List<BlockPos> PLACED = new ArrayList<>();
-    private static int stepTimer, pause, buffer = -1;
+    private static int stepTimer, pause, annoyed, buffer = -1;
 
     // Siege
     private static final List<DarkMonster> MOBS = new ArrayList<>();
@@ -61,6 +63,20 @@ public final class NightEvents {
     private static final List<BlockPos> RIFTS = new ArrayList<>();
     private static final List<Integer> RIFT_PROGRESS = new ArrayList<>();
     private static int splitLeft, splitAge;
+
+    /** The growing end of the Root, or null. */
+    static BlockPos rootHead() {
+        return active == Kind.ROOT && !PLACED.isEmpty() ? PLACED.get(PLACED.size() - 1) : null;
+    }
+
+    /** Somebody small hits the Root: it loses about a quarter of its speed, however many they are. */
+    static void annoyRoot() {
+        annoyed = 40;
+    }
+
+    public static boolean isActive() {
+        return active != Kind.NONE;
+    }
 
     public static boolean isNight(ServerLevel level) {
         long t = level.getDayTime() % 24000;
@@ -88,6 +104,11 @@ public final class NightEvents {
         RIFTS.clear();
         RIFT_PROGRESS.clear();
         heart = null;
+    }
+
+    /** The heart of the Root while it lives, for sound. */
+    static BlockPos rootHeart() {
+        return active == Kind.ROOT ? heart : null;
     }
 
     private static void cleanup(ServerLevel level, WorldState state) {
@@ -133,6 +154,14 @@ public final class NightEvents {
 
     private static void say(MinecraftServer server, String voice, String text) {
         for (ServerPlayer p : server.getPlayerList().getPlayers()) Voices.sayTo(p, voice, text, Math.max(80, text.length() * 3));
+    }
+
+    private static void won(MinecraftServer server) {
+        Ambience.all(server, ModSounds.EVENT_WON.get(), SoundSource.NEUTRAL, 0.9F, 1.0F);
+    }
+
+    private static void lost(MinecraftServer server) {
+        Ambience.all(server, ModSounds.EVENT_LOST.get(), SoundSource.NEUTRAL, 0.9F, 1.0F);
     }
 
     private static void tell(MinecraftServer server, String text, ChatFormatting color) {
@@ -232,12 +261,15 @@ public final class NightEvents {
             pause--;
             return;
         }
+        if (annoyed > 0 && annoyed-- % 4 == 0) return;
         if (++stepTimer < (solo ? 100 : 50)) return;
         stepTimer = 0;
         int next = PLACED.size();
         if (next >= PATH.size()) {
             buffer = 20 * 120;
             CoreManager.setGlow(level, state, 0);
+            Ambience.all(server, ModSounds.CORE_HURT.get(), SoundSource.BLOCKS, 0.9F, 1.0F);
+            Ambience.fx(level, FxPacket.Kind.HURT, state.corePos, 1, 0);
             say(server, "core", "Он здесь... Он во мне. Найдите сердце, пока я ещё держусь!");
             return;
         }
@@ -250,14 +282,15 @@ public final class NightEvents {
             state.eventBlocks.add(p.asLong());
         }
         PLACED.add(p);
-        if (next % 4 == 0) level.playSound(null, p, SoundEvents.SCULK_VEIN_PLACE, SoundSource.HOSTILE, 1.0F, 0.6F);
+        if (next % 4 == 0) level.playSound(null, p, ModSounds.ROOT_CREEP.get(), SoundSource.HOSTILE, 1.0F, 0.9F + RANDOM.nextFloat() * 0.2F);
         // A Light Warden holds the Root for two minutes, then burns out.
         for (BlockPos q : BlockPos.betweenClosed(p.offset(-3, -2, -3), p.offset(3, 2, 3))) {
             if (level.getBlockState(q).is(ModBlocks.LIGHT_WARDEN.get())) {
                 level.setBlock(q, ModBlocks.LIGHT_BLOCK.get().defaultBlockState(), 3);
                 pause = 20 * 120;
-                level.sendParticles(ParticleTypes.END_ROD, q.getX() + 0.5, q.getY() + 1, q.getZ() + 0.5, 40, 0.4, 0.6, 0.4, 0.06);
-                level.playSound(null, q, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1.5F, 1.2F);
+                level.sendParticles(ModParticles.LIGHT_MOTE.get(), q.getX() + 0.5, q.getY() + 1, q.getZ() + 0.5, 40, 0.4, 0.6, 0.4, 0.06);
+                level.playSound(null, q, ModSounds.ITEM_BEACON.get(), SoundSource.BLOCKS, 1.5F, 1.0F);
+                Ambience.fx(level, FxPacket.Kind.LIGHT_RING, q, 6, 64);
                 tell(server, "Страж света держит Корень. Две минуты.", ChatFormatting.GOLD);
                 break;
             }
@@ -301,6 +334,9 @@ public final class NightEvents {
         active = Kind.ROOT;
         state.setDirty();
         startBar(server, "Корень Тьмы", BossEvent.BossBarColor.PURPLE);
+        Ambience.all(server, ModSounds.EVENT_START.get(), SoundSource.HOSTILE, 0.9F, 1.0F);
+        Ambience.fx(level, FxPacket.Kind.DARK_WAVE, heart, (float) dist, 0);
+        Cinema.attack(state, level);
         say(server, "darkness", "Я пущу корни прямо в ваше тепло.");
         String dir = dir(state.corePos, heart);
         tell(server, "Корень Тьмы ползёт к Ядру с " + dir + ". Рубите корень, чтобы отбросить его, или уничтожьте сердце "
@@ -329,7 +365,7 @@ public final class NightEvents {
             buffer = -1;
             CoreManager.setGlow(level, state, Math.max(1, Math.min(4, 1 + state.stage)));
         }
-        level.playSound(null, pos, SoundEvents.SCULK_SHRIEKER_BREAK, SoundSource.HOSTILE, 1.0F, 1.4F);
+        level.playSound(null, pos, ModSounds.ROOT_CUT.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
     }
 
     private static void removeEventBlock(ServerLevel level, WorldState state, BlockPos p) {
@@ -352,6 +388,9 @@ public final class NightEvents {
         level.sendParticles(ParticleTypes.SCULK_SOUL, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 60, 0.6, 0.6, 0.6, 0.1);
         net.minecraft.world.level.block.Block.popResource(level, pos, new ItemStack(ModItems.SMOLDERING_EMBER.get(), 4 + RANDOM.nextInt(3)));
         net.minecraft.world.level.block.Block.popResource(level, pos, new ItemStack(ModItems.DARK_SHARD.get(), 2 + RANDOM.nextInt(2)));
+        level.playSound(null, pos, ModSounds.WEEPER_DEATH.get(), SoundSource.HOSTILE, 1.5F, 0.6F);
+        Ambience.fx(level, FxPacket.Kind.LIGHT_WAVE, pos, 24, 96);
+        won(server);
         say(server, "core", "Он отпустил. Спасибо. Я снова дышу.");
         for (PlayerRecord r : CoreManager.activePlayers(server, state)) Rays.give(server, r, 1, "сердце Корня");
         if (Config.DISCORD_IGNITION.get()) Discord.send("✨ Сердце Корня уничтожено.");
@@ -380,12 +419,19 @@ public final class NightEvents {
     private static void coreBitten(MinecraftServer server, WorldState state) {
         double cost = CoreManager.stageCost(server, state);
         state.stagePoints = Math.max(0, state.stagePoints - cost * 0.1);
-        if (state.nightShrink <= 0) state.nightShrink = state.targetRadius;
-        state.targetRadius = Math.max(CoreManager.radii().get(0), state.targetRadius * 0.8);
-        state.setDirty();
+        dim(state, 0.8);
+        Ambience.fx(server.overworld(), FxPacket.Kind.HURT, state.corePos, 1, 0);
+        lost(server);
         say(server, "core", "Больно... Я сжимаюсь. До утра мой свет будет меньше.");
         tell(server, "Корень ранил Ядро: −10% искр этого разжигания, свет меньше до рассвета.", ChatFormatting.RED);
         if (Config.DISCORD_IGNITION.get()) Discord.send("⚠ Корень Тьмы добрался до Ядра.");
+    }
+
+    /** The Core shines less until morning. */
+    static void dim(WorldState state, double part) {
+        if (state.nightShrink <= 0) state.nightShrink = state.targetRadius;
+        state.targetRadius = Math.max(CoreManager.radii().get(0), state.targetRadius * part);
+        state.setDirty();
     }
 
     /** During a Root the Wall lets Keepers through along the root line. */
@@ -411,6 +457,9 @@ public final class NightEvents {
         MOBS.clear();
         active = Kind.SIEGE;
         startBar(server, "Осада Ядра", BossEvent.BossBarColor.RED);
+        Ambience.all(server, ModSounds.EVENT_SIEGE.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
+        Ambience.fx(server.overworld(), FxPacket.Kind.DARK_WAVE, state.corePos, (float) state.radius, 0);
+        Cinema.attack(state, server.overworld());
         say(server, "darkness", "Сегодня мы придём к вашему огню. Все.");
         tell(server, "Осада! Тени пойдут к Ядру волнами. Каждая, что дотронется до Ядра, отнимет немного искр.", ChatFormatting.RED);
         if (Config.DISCORD_IGNITION.get()) Discord.send("🌑 Ночь: Осада Ядра.");
@@ -425,7 +474,8 @@ public final class NightEvents {
                 state.stagePoints = Math.max(0, state.stagePoints - CoreManager.stageCost(server, state) * 0.02);
                 state.setDirty();
                 level.sendParticles(ParticleTypes.SQUID_INK, m.getX(), m.getY() + 1, m.getZ(), 20, 0.3, 0.6, 0.3, 0.03);
-                level.playSound(null, c, SoundEvents.GLASS_BREAK, SoundSource.BLOCKS, 1.0F, 0.5F);
+                level.playSound(null, c, ModSounds.CORE_HURT.get(), SoundSource.BLOCKS, 0.8F, 1.1F);
+                Ambience.fx(level, FxPacket.Kind.HURT, c, 1, 48);
                 m.discard();
                 MOBS.remove(m);
             }
@@ -438,15 +488,18 @@ public final class NightEvents {
                 int n = (solo ? 2 : 3) + wave / 2;
                 for (int i = 0; i < n; i++) {
                     EntityType<? extends DarkMonster> type = RANDOM.nextInt(3) == 0 ? ModEntities.WHISPERER.get() : ModEntities.WEEPER.get();
+                    if (i == 0 && wave == waves && state.stage >= 1) type = ModEntities.GLUTTON.get();      // the last wave brings something heavy
                     DarkMonster m = spawnAt(level, state, type, a + (RANDOM.nextDouble() - 0.5) * 0.6, state.radius + 3);
                     if (m != null) MOBS.add(m);
                     FightBar.add("siege", "Осада Ядра", m, state.corePos);
                 }
+                if (wave > 1) Ambience.all(server, ModSounds.EVENT_SIEGE.get(), SoundSource.HOSTILE, 0.45F, 1.0F + wave * 0.03F);
                 tell(server, "Волна " + wave + "/" + waves + " идёт к Ядру.", ChatFormatting.RED);
             }
         } else {
             afterLast++;
             if (MOBS.isEmpty() || afterLast > 120) {
+                won(server);
                 say(server, "core", "Они отступили. Вы удержали меня.");
                 for (ServerPlayer p : server.getPlayerList().getPlayers()) {
                     ItemStack reward = new ItemStack(ModItems.SMOLDERING_EMBER.get(), 3);
@@ -464,9 +517,14 @@ public final class NightEvents {
     }
 
     static <T extends DarkMonster> T spawnAt(ServerLevel level, WorldState state, EntityType<T> type, double angle, double dist) {
+        // At the Wall means behind it: they come out of it, not out of the air in front.
+        boolean wall = dist > state.radius && dist < state.radius + 14;
+        if (wall) dist = Math.max(dist, state.radius + Shades.BEHIND);
         int x = (int) Math.floor(state.corePos.getX() + 0.5 + Math.cos(angle) * dist);
         int z = (int) Math.floor(state.corePos.getZ() + 0.5 + Math.sin(angle) * dist);
-        return spawnAtPos(level, state, type, x, z);
+        T m = spawnAtPos(level, state, type, x, z);
+        if (m != null && wall) Shades.fromWall(level, state, m);
+        return m;
     }
 
     static <T extends DarkMonster> T spawnAtPos(ServerLevel level, WorldState state, EntityType<T> type, int x, int z) {
@@ -508,6 +566,8 @@ public final class NightEvents {
         active = Kind.SPLIT;
         state.setDirty();
         startBar(server, "Раскол", BossEvent.BossBarColor.BLUE);
+        Ambience.all(server, ModSounds.EVENT_SPLIT.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
+        for (BlockPos r : RIFTS) Ambience.fx(level, FxPacket.Kind.DARK_WAVE, r, 12, 0);
         say(server, "narrator", "Земля треснула в двух местах сразу. Как будто нарочно, чтобы вы разошлись.");
         StringBuilder where = new StringBuilder();
         for (BlockPos r : RIFTS) where.append(where.isEmpty() ? "" : " и ").append(dir(state.corePos, r));
@@ -557,19 +617,21 @@ public final class NightEvents {
             if (someone) {
                 prog++;
                 RIFT_PROGRESS.set(i, prog);
-                level.sendParticles(ParticleTypes.END_ROD, r.getX() + 0.5, r.getY() + 1, r.getZ() + 0.5, 3, 0.3, 0.3, 0.3, 0.02);
+                level.sendParticles(ModParticles.LIGHT_MOTE.get(), r.getX() + 0.5, r.getY() + 1, r.getZ() + 0.5, 3, 0.3, 0.3, 0.3, 0.02);
                 if (prog % 8 == 0) {
                     double a = Math.atan2(r.getZ() - state.corePos.getZ(), r.getX() - state.corePos.getX());
                     FightBar.add("split" + i, "Разлом", spawnAt(level, state, ModEntities.WHISPERER.get(), a + (RANDOM.nextDouble() - 0.5) * 0.3, state.radius + 2), r);
                 }
                 if (prog >= 30) {
                     removeEventBlock(level, state, r);
-                    level.playSound(null, r, SoundEvents.END_PORTAL_FRAME_FILL, SoundSource.BLOCKS, 1.2F, 1.2F);
+                    level.playSound(null, r, ModSounds.EVENT_RIFT_CLOSE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
+                    Ambience.fx(level, FxPacket.Kind.LIGHT_RING, r, 9, 64);
                     tell(server, "Трещина закрыта.", ChatFormatting.AQUA);
                 }
             }
         }
         if (allSealed) {
+            won(server);
             say(server, "core", "Вы были далеко друг от друга. И всё равно успели.");
             for (ServerPlayer p : server.getPlayerList().getPlayers()) {
                 ItemStack reward = new ItemStack(ModItems.LIGHT_SHARD.get(), 2);
@@ -583,6 +645,7 @@ public final class NightEvents {
             state.stagePoints = Math.max(0, state.stagePoints - CoreManager.stageCost(server, state) * 0.05);
             state.darkSeconds += 1800;
             state.setDirty();
+            lost(server);
             say(server, "darkness", "Не успели. Трещины теперь мои.");
             tell(server, "Раскол не закрыт: −5% искр этого разжигания, Тьма стала сильнее.", ChatFormatting.RED);
             end(server, state);

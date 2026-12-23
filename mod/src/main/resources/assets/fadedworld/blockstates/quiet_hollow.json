@@ -1,0 +1,20 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "fadedworld:block/quiet_hollow",
+   "y": 0
+  },
+  "facing=east": {
+   "model": "fadedworld:block/quiet_hollow",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "fadedworld:block/quiet_hollow",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "fadedworld:block/quiet_hollow",
+   "y": 270
+  }
+ }
+}

@@ -1,5 +1,8 @@
 package com.snowikss.fadedworld.game;
 
+import com.snowikss.fadedworld.registry.ModParticles;
+import com.snowikss.fadedworld.network.FxPacket;
+import com.snowikss.fadedworld.registry.ModSounds;
 import com.snowikss.fadedworld.data.PlayerRecord;
 import com.snowikss.fadedworld.data.WorldState;
 import net.minecraft.ChatFormatting;
@@ -9,7 +12,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
@@ -54,13 +56,19 @@ public final class Rescue {
         PlayerRecord r = state.player(p.getUUID());
         r.concern = Math.min(100, r.concern + 15);
         state.setDirty();
-        if (!partner) return false;
-        fall(p);
+        // Alone there may still be somebody who comes, now and then.
+        boolean friends = !partner && Friends.willRescue(p);
+        if (!partner && !friends) return false;
+        fall(p, friends);
         return true;
     }
 
     /** Puts a player into the fallen state (also used by /core admin fall for testing). */
     public static void fall(ServerPlayer p) {
+        fall(p, false);
+    }
+
+    private static void fall(ServerPlayer p, boolean friends) {
         MinecraftServer server = p.server;
         FALLEN.put(p.getUUID(), new Fallen());
         DarknessMind.add(WorldState.get(p.server), "fall", 40);
@@ -71,8 +79,8 @@ public final class Rescue {
         p.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, FALL_TICKS + 40, 10, false, false));
         p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, FALL_TICKS + 40, 0, false, false));
         p.addEffect(new MobEffectInstance(MobEffects.GLOWING, FALL_TICKS + 40, 0, false, false));
-        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 1.5F, 0.6F);
-        p.displayClientMessage(Component.literal("Ты падаешь во Тьму. Напарник может поднять тебя.").withStyle(ChatFormatting.DARK_PURPLE), false);
+        p.serverLevel().playSound(null, p.blockPosition(), ModSounds.PLAYER_FALL.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
+        p.displayClientMessage(Component.literal(friends ? "Ты падаешь во Тьму. Но от Ядра кто-то бежит." : "Ты падаешь во Тьму. Напарник может поднять тебя.").withStyle(ChatFormatting.DARK_PURPLE), false);
         if (com.snowikss.fadedworld.Config.DISCORD_FALLS.get()) {
             Discord.send("🕯️ " + p.getGameProfile().getName() + " упал(а) во Тьму и ждёт помощи (минута).");
         }
@@ -83,6 +91,14 @@ public final class Rescue {
                     + " бл. (" + at.getX() + " " + at.getY() + " " + at.getZ() + "). Присядь рядом, чтобы поднять. Есть минута.").withStyle(ChatFormatting.GOLD));
         }
         sync(server);
+    }
+
+    /** Ends the fall at once, without a partner. */
+    public static void release(ServerPlayer p) {
+        FALLEN.remove(p.getUUID());
+        clearFallEffects(p);
+        p.setHealth(p.getMaxHealth());
+        sync(p.server);
     }
 
     /** Tells every client who lies fallen (they draw the body on the ground), how long is left and the rescue progress. */
@@ -154,14 +170,21 @@ public final class Rescue {
                 }
                 if (f.progress >= RESCUE_TICKS) {
                     it.remove();
+                    Friends.endRescue(p.getUUID());
                     standUp(p, helper);
                     continue;
                 }
             } else {
                 f.progress = Math.max(0, f.progress - 2);
             }
+            if (Friends.pull(p)) {
+                it.remove();
+                lifted(p);
+                continue;
+            }
             if (f.ticksLeft <= 0) {
                 it.remove();
+                Friends.endRescue(p.getUUID());
                 wakeAtCore(p);
             }
         }
@@ -190,11 +213,20 @@ public final class Rescue {
     private static void standUp(ServerPlayer p, ServerPlayer helper) {
         clearFallEffects(p);
         p.setHealth(8.0F);
-        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.0F, 1.6F);
-        p.serverLevel().sendParticles(ParticleTypes.END_ROD, p.getX(), p.getY() + 1, p.getZ(), 40, 0.4, 0.8, 0.4, 0.05);
+        p.serverLevel().playSound(null, p.blockPosition(), ModSounds.PLAYER_RESCUE.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
+        Ambience.fx(p.serverLevel(), FxPacket.Kind.LIGHT_RING, p.blockPosition(), 5, 48);
+        p.serverLevel().sendParticles(ModParticles.LIGHT_MOTE.get(), p.getX(), p.getY() + 1, p.getZ(), 40, 0.4, 0.8, 0.4, 0.05);
         DECAY.put(p.getUUID(), 10 * 60);
         p.displayClientMessage(Component.literal(helper.getGameProfile().getName() + " вытащил(а) тебя из Тьмы.").withStyle(ChatFormatting.GOLD), false);
         helper.displayClientMessage(Component.literal("Ты поднял(а) " + p.getGameProfile().getName() + ".").withStyle(ChatFormatting.GOLD), true);
+    }
+
+    /** Pulled out by small hands: weaker than after a partner's help, and the concern stays. */
+    private static void lifted(ServerPlayer p) {
+        clearFallEffects(p);
+        p.setHealth(5.0F);
+        p.serverLevel().sendParticles(ParticleTypes.END_ROD, p.getX(), p.getY() + 1, p.getZ(), 24, 0.4, 0.6, 0.4, 0.03);
+        p.displayClientMessage(Component.literal("Тебя подняли. Руки были маленькие, но их хватило.").withStyle(ChatFormatting.GOLD), false);
     }
 
     private static void wakeAtCore(ServerPlayer p) {
@@ -207,7 +239,7 @@ public final class Rescue {
         p.getFoodData().setFoodLevel(Math.max(p.getFoodData().getFoodLevel(), 14));
         p.displayClientMessage(Component.literal("Ты очнулся у Ядра. Тьма запомнила тебя.").withStyle(ChatFormatting.DARK_GRAY), false);
         if (state.corePos != null) {
-            level.playSound(null, state.corePos, SoundEvents.BEACON_AMBIENT, SoundSource.BLOCKS, 1.0F, 0.6F);
+            level.playSound(null, state.corePos, ModSounds.CORE_HUM.get(), SoundSource.BLOCKS, 1.0F, 0.9F);
         }
     }
 

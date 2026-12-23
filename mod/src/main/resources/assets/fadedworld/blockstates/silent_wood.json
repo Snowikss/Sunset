@@ -1,0 +1,13 @@
+{
+ "variants": {
+  "eye=0": {
+   "model": "fadedworld:block/silent_wood"
+  },
+  "eye=1": {
+   "model": "fadedworld:block/silent_wood_shut"
+  },
+  "eye=2": {
+   "model": "fadedworld:block/silent_wood_open"
+  }
+ }
+}

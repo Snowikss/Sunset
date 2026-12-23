@@ -1,5 +1,8 @@
 package com.snowikss.fadedworld.game;
 
+import com.snowikss.fadedworld.network.FxPacket;
+import com.snowikss.fadedworld.registry.ModParticles;
+import com.snowikss.fadedworld.registry.ModSounds;
 import com.snowikss.fadedworld.data.WorldState;
 import com.snowikss.fadedworld.entity.DarkMonster;
 import com.snowikss.fadedworld.registry.ModBlocks;
@@ -13,7 +16,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.EntityType;
@@ -67,7 +69,7 @@ public final class Ambushes {
             if (p.isSpectator() || p.isCreative() || Rescue.isFallen(p.getUUID())) continue;
             int cd = COOLDOWN.merge(p.getUUID(), -1, Integer::sum);
             if (cd > 0) continue;
-            if (Border.distToCenter(state, p.position()) < CoreManager.safeRadius(state, state.radius)) continue;
+            if (Quiet.calm(state, p) || Border.distToCenter(state, p.position()) < CoreManager.safeRadius(state, state.radius)) continue;
             boolean underground = !level.canSeeSky(p.blockPosition()) && p.getY() < level.getSeaLevel() - 4;
             boolean inRuin = nearRuin(level, state, p);
             if (!underground && !inRuin) continue;
@@ -134,7 +136,7 @@ public final class Ambushes {
         int strength = WARN_SECONDS - a.left;
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, s), c.x, c.y + 0.4, c.z, 4 + strength, 0.6, 0.4, 0.6, 0.05);
         level.sendParticles(ParticleTypes.ASH, c.x, c.y + 0.8, c.z, 6, 0.8, 0.5, 0.8, 0.0);
-        if (a.left % 3 == 0) level.playSound(null, a.pos, SoundEvents.DEEPSLATE_BREAK, SoundSource.HOSTILE, 0.5F + strength * 0.05F, 0.5F);
+        if (a.left % 3 == 0) level.playSound(null, a.pos, ModSounds.AMBUSH_CRACK.get(), SoundSource.HOSTILE, 0.5F + strength * 0.05F, 0.9F + strength * 0.01F);
         if (a.left == WARN_SECONDS - 1) {
             ServerPlayer p = level.getServer().getPlayerList().getPlayer(a.target);
             if (p != null) p.displayClientMessage(Component.literal("Где-то рядом трескается камень...").withStyle(ChatFormatting.DARK_GRAY), true);
@@ -153,8 +155,8 @@ public final class Ambushes {
             if (s.isEmpty() || LightLanternItem.charge(s) <= 0) continue;
             LightLanternItem.useCharge(s, 3);
             Vec3 c = Vec3.atCenterOf(a.pos);
-            level.sendParticles(ParticleTypes.END_ROD, c.x, c.y + 0.5, c.z, 30, 0.5, 0.5, 0.5, 0.05);
-            level.playSound(null, a.pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 1.0F, 0.7F);
+            level.sendParticles(ModParticles.LIGHT_MOTE.get(), c.x, c.y + 0.5, c.z, 30, 0.5, 0.5, 0.5, 0.05);
+            level.playSound(null, a.pos, ModSounds.DARK_BURN.get(), SoundSource.BLOCKS, 1.0F, 0.8F);
             Block.popResource(level, a.pos.above(), new ItemStack(ModItems.SMOLDERING_EMBER.get(), 1 + RANDOM.nextInt(2)));
             Block.popResource(level, a.pos.above(), new ItemStack(ModItems.DARK_SHARD.get(), 1 + RANDOM.nextInt(2)));
             p.displayClientMessage(Component.literal("Ты выжег засаду прежде, чем она проснулась.").withStyle(ChatFormatting.GOLD), true);
@@ -172,8 +174,10 @@ public final class Ambushes {
             if (stoneLike(s)) level.setBlock(q, shaded, 3);
         }
         level.destroyBlock(a.pos, false);
-        level.playSound(null, a.pos, SoundEvents.WARDEN_EMERGE, SoundSource.HOSTILE, 1.0F, 1.3F);
+        level.playSound(null, a.pos, ModSounds.AMBUSH_BURST.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
+        Ambience.fx(level, FxPacket.Kind.RUMBLE, a.pos, 1.0F, 32);
         Vec3 c = Vec3.atCenterOf(a.pos);
+        level.sendParticles(ModParticles.DARK_WISP.get(), c.x, c.y + 0.5, c.z, 40, 1.2, 0.8, 1.2, 0.05);
         level.sendParticles(ParticleTypes.LARGE_SMOKE, c.x, c.y, c.z, 40, 0.6, 0.6, 0.6, 0.05);
         boolean solo = CoreManager.activePlayers(level.getServer(), state).size() <= 1;
         if (RANDOM.nextBoolean()) spawn(level, state, a.pos, ModEntities.WEEPER.get());

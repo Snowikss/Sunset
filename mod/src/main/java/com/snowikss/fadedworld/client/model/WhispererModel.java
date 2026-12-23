@@ -47,8 +47,9 @@ public class WhispererModel extends HierarchicalModel<WhispererEntity> {
     public void setupAnim(WhispererEntity e, float limbSwing, float limbAmount, float age, float yaw, float pitch) {
         root.getAllParts().forEach(ModelPart::resetPose);
         float t = age + e.getId() * 37;
-        // The face follows you; the tilt grows slowly and then snaps back.
-        float tilt = (t % 170) / 170F;
+        // The face follows you; the tilt grows slowly and then quickly goes back.
+        float round = t % 170, back = Math.min(1, round / 9);
+        float tilt = round < 9 ? 1 - back * back * (3 - 2 * back) : (round - 9) / 161F;
         neck.yRot += yaw * Mth.DEG_TO_RAD * 0.4F;
         head.yRot += yaw * Mth.DEG_TO_RAD * 0.6F;
         head.xRot += pitch * Mth.DEG_TO_RAD * 0.7F;

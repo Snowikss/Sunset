@@ -1,5 +1,8 @@
 package com.snowikss.fadedworld.game;
 
+import com.snowikss.fadedworld.network.FxPacket;
+import com.snowikss.fadedworld.registry.ModParticles;
+import com.snowikss.fadedworld.registry.ModSounds;
 import com.snowikss.fadedworld.Config;
 import com.snowikss.fadedworld.data.WorldState;
 import com.snowikss.fadedworld.entity.DarkMonster;
@@ -11,7 +14,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
@@ -65,12 +67,12 @@ public final class LightItems {
             off.shrink(need);
             LightLanternItem.setTier(stack, tier + 1);
             LightLanternItem.setCharge(stack, LightLanternItem.maxCharge(stack));
-            p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1.0F, 1.5F);
+            p.serverLevel().playSound(null, p.blockPosition(), ModSounds.CORE_SPECIAL.get(), SoundSource.PLAYERS, 1.0F, 1.1F);
             p.displayClientMessage(Component.literal("Фонарь Света усилен: уровень " + (tier + 1)).withStyle(ChatFormatting.YELLOW), true);
             return true;
         }
         LightLanternItem.setCharge(stack, LightLanternItem.maxCharge(stack));
-        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.8F, 1.6F);
+        p.serverLevel().playSound(null, p.blockPosition(), ModSounds.ITEM_RECHARGE.get(), SoundSource.PLAYERS, 0.8F, 1.0F);
         p.displayClientMessage(Component.literal("Ядро наполняет фонарь светом.").withStyle(ChatFormatting.YELLOW), true);
         return true;
     }
@@ -78,7 +80,8 @@ public final class LightItems {
     /** Dark lantern lets you stand beyond the Wall while it has charge; it burns while you are outside. */
     private static boolean skipLanternWear(ServerPlayer p) {
         int l = Rays.stat(p, "lantern");
-        return l > 0 && p.getRandom().nextFloat() < l / (100F + l);
+        if (l > 0 && p.getRandom().nextFloat() < l / (100F + l)) return true;
+        return Companions.sparesLantern(p);
     }
 
     /**
@@ -117,7 +120,7 @@ public final class LightItems {
             if (s.isEmpty() || LightLanternItem.charge(s) <= 0) continue;
             int tier = LightLanternItem.tier(s);
             int burned = burnAround(level, p.blockPosition(), 2 + tier, 3 + tier * 2, 120);
-            if (burned > 0) LightLanternItem.useCharge(s, Math.max(1, burned / 2));
+            if (burned > 0) LightLanternItem.useCharge(s, Math.max(1, burned / 4));
             for (WhispererEntity w : level.getEntitiesOfClass(WhispererEntity.class, new AABB(p.blockPosition()).inflate(4 + tier * 2))) {
                 if (DarknessMind.knows(state, "light") && p.getRandom().nextBoolean()) continue;
                 w.vanish();
@@ -147,6 +150,8 @@ public final class LightItems {
             if (s.getBlock() instanceof DarknessBlock db && pos.distSqr(center) <= r * r) {
                 db.cleanse(level, pos.immutable(), s, embers);
                 n++;
+            } else if (Blight.is(s) && pos.distSqr(center) <= r * r) {
+                Blight.heal(level, pos.immutable(), s);
             }
         }
         return n;
@@ -159,9 +164,10 @@ public final class LightItems {
             m.onLightFlash(p, 4 + tier * 2);
         }
         burnAround(level, p.blockPosition(), 3 + tier, 40, 180);
-        level.playSound(null, p.blockPosition(), SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.PLAYERS, 1.0F, 1.6F);
+        level.playSound(null, p.blockPosition(), ModSounds.ITEM_FLASH.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
+        Ambience.fx(level, FxPacket.Kind.LIGHT_RING, p.blockPosition(), (float) r, 48);
         level.sendParticles(net.minecraft.core.particles.ParticleTypes.FLASH, p.getX(), p.getY() + 1, p.getZ(), 1, 0, 0, 0, 0);
-        level.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD, p.getX(), p.getY() + 1, p.getZ(), 60, r / 3, 1, r / 3, 0.15);
+        level.sendParticles(ModParticles.LIGHT_MOTE.get(), p.getX(), p.getY() + 1, p.getZ(), 60, r / 3, 1, r / 3, 0.15);
     }
 
     public static InteractionHand handOf(Player p, ItemStack s) {

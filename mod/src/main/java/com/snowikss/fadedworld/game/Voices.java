@@ -118,7 +118,10 @@ public final class Voices {
 
     /** Plays the line now; returns how long it lasts in ticks. */
     private static int play(ServerPlayer p, String voice, String text, int ticks) {
-        Net.to(p, new SubtitlePacket(voice, text, ticks));
+        VoiceIndex.Recording rec = VoiceIndex.find(voice, text);
+        int len = rec == null ? ticks : Math.max(ticks, rec.ticks());
+        Net.to(p, new SubtitlePacket(voice, text, len, rec == null ? "" : rec.id()));
+        if (rec != null) return len;
         SoundEvent sound = switch (voice) {
             case "core" -> ModSounds.VOICE_CORE.get();
             case "darkness" -> ModSounds.VOICE_DARKNESS.get();

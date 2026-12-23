@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "T T",
+    "GRG"
+  ],
+  "key": {
+    "T": {
+      "item": "fadedworld:ash_thread"
+    },
+    "G": {
+      "item": "fadedworld:star_glass"
+    },
+    "R": {
+      "item": "fadedworld:lumen_resin"
+    }
+  },
+  "result": {
+    "item": "fadedworld:wisp_goggles",
+    "count": 1
+  }
+}

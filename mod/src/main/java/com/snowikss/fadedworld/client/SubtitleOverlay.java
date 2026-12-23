@@ -42,7 +42,9 @@ public final class SubtitleOverlay implements IGuiOverlay {
             switch (s.voice) {
                 case "core" -> drawCore(g, font, text, w, h, alpha, time);
                 case "darkness" -> drawDarkness(g, font, text, w, h, alpha, s);
-                case "wisp" -> drawWisp(g, font, text, w, h, alpha, time);
+                case "wisp" -> {
+                    if (!WorldRenderer.captionShown) drawWisp(g, font, text, w, h, alpha, time);
+                }
                 default -> drawNarrator(g, font, text, w, h, alpha);
             }
         }

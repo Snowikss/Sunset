@@ -1,12 +1,12 @@
 package com.snowikss.fadedworld.game;
 
+import com.snowikss.fadedworld.registry.ModSounds;
 import com.snowikss.fadedworld.data.WorldState;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -34,7 +34,7 @@ public class ObservatoryBlock extends Block {
         if (!(player instanceof ServerPlayer p)) return InteractionResult.CONSUME;
         WorldState s = WorldState.get(p.server);
         ServerLevel sl = (ServerLevel) level;
-        level.playSound(null, pos, SoundEvents.SPYGLASS_USE, SoundSource.BLOCKS, 1.0F, 0.8F);
+        level.playSound(null, pos, ModSounds.BUILD_OBSERVATORY.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         p.sendSystemMessage(Component.literal("— Обсерватория —").withStyle(ChatFormatting.GOLD));
         long toNext = DarknessGrowth.SECONDS_PER_STAGE - s.darkSeconds % DarknessGrowth.SECONDS_PER_STAGE;
         int stage = DarknessGrowth.stage(s);

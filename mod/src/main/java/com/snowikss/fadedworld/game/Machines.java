@@ -1,5 +1,6 @@
 package com.snowikss.fadedworld.game;
 
+import com.snowikss.fadedworld.registry.ModParticles;
 import com.snowikss.fadedworld.FadedWorld;
 import com.snowikss.fadedworld.data.WorldState;
 import com.snowikss.fadedworld.registry.ModItems;
@@ -348,7 +349,7 @@ public final class Machines {
             }
             m.putInt("lvl", lvl + 1);
             if (!p.isCreative()) held.shrink(1);
-            p.serverLevel().sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD, pos.getX() + 0.5, pos.getY() + 1.2, pos.getZ() + 0.5, 30, 0.4, 0.4, 0.4, 0.05);
+            p.serverLevel().sendParticles(ModParticles.LIGHT_MOTE.get(), pos.getX() + 0.5, pos.getY() + 1.2, pos.getZ() + 0.5, 30, 0.4, 0.4, 0.4, 0.05);
             tell(p, title(kind) + ": уровень " + (lvl + 1) + ".", ChatFormatting.GOLD);
             state.setDirty();
             return;

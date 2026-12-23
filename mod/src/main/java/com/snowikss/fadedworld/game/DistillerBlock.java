@@ -1,12 +1,12 @@
 package com.snowikss.fadedworld.game;
 
+import com.snowikss.fadedworld.registry.ModParticles;
+import com.snowikss.fadedworld.registry.ModSounds;
 import com.snowikss.fadedworld.registry.ModItems;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -55,8 +55,8 @@ public class DistillerBlock extends Block {
         Block.popResource(level, pos.above(), new ItemStack(out, batches * give));
         ServerLevel sl = (ServerLevel) level;
         boolean toLight = out == ModItems.LIGHT_SHARD.get();
-        sl.sendParticles(toLight ? ParticleTypes.END_ROD : ParticleTypes.SQUID_INK, pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5, 20, 0.2, 0.3, 0.2, 0.03);
-        level.playSound(null, pos, SoundEvents.BREWING_STAND_BREW, SoundSource.BLOCKS, 1.0F, toLight ? 1.3F : 0.6F);
+        sl.sendParticles(toLight ? ModParticles.LIGHT_MOTE.get() : ModParticles.DARK_WISP.get(), pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5, 20, 0.2, 0.3, 0.2, 0.03);
+        level.playSound(null, pos, ModSounds.MACHINE_DUSK.get(), SoundSource.BLOCKS, 1.2F, toLight ? 1.2F : 0.75F);
         return InteractionResult.CONSUME;
     }
 }

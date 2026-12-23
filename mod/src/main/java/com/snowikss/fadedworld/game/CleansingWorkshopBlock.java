@@ -1,13 +1,13 @@
 package com.snowikss.fadedworld.game;
 
+import com.snowikss.fadedworld.registry.ModParticles;
+import com.snowikss.fadedworld.registry.ModSounds;
 import com.snowikss.fadedworld.registry.ModItems;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
@@ -51,8 +51,8 @@ public class CleansingWorkshopBlock extends Block {
             left -= t;
         }
         Distortion.set(in, 0);
-        level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.2F, 1.4F);
-        ((ServerLevel) level).sendParticles(ParticleTypes.END_ROD, pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5, 25, 0.25, 0.3, 0.25, 0.03);
+        level.playSound(null, pos, ModSounds.BUILD_CLEANSE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
+        ((ServerLevel) level).sendParticles(ModParticles.LIGHT_MOTE.get(), pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5, 25, 0.25, 0.3, 0.25, 0.03);
         player.displayClientMessage(Component.literal("Очищено.").withStyle(ChatFormatting.GOLD), true);
         return InteractionResult.CONSUME;
     }
@@ -70,6 +70,6 @@ public class CleansingWorkshopBlock extends Block {
 
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource r) {
-        if (r.nextInt(2) == 0) level.addParticle(ParticleTypes.END_ROD, pos.getX() + 0.2 + r.nextDouble() * 0.6, pos.getY() + 1.05, pos.getZ() + 0.2 + r.nextDouble() * 0.6, 0, 0.02, 0);
+        if (r.nextInt(2) == 0) level.addParticle(ModParticles.LIGHT_MOTE.get(), pos.getX() + 0.2 + r.nextDouble() * 0.6, pos.getY() + 1.05, pos.getZ() + 0.2 + r.nextDouble() * 0.6, 0, 0.02, 0);
     }
 }

@@ -1,7 +1,7 @@
 package com.snowikss.fadedworld.game;
 
+import com.snowikss.fadedworld.registry.ModParticles;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockGetter;
@@ -20,7 +20,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public class LightBeaconBlock extends Block {
     public static final IntegerProperty TIER = IntegerProperty.create("tier", 1, 3);
     public static final int MAX_RADIUS = 10;
-    private static final VoxelShape SHAPE = Block.box(4, 0, 4, 12, 12, 12);
+    private static final VoxelShape SHAPE = Block.box(3.5, 0, 3.5, 12.5, 14, 12.5);
 
     public LightBeaconBlock(Properties p) {
         super(p);
@@ -53,7 +53,7 @@ public class LightBeaconBlock extends Block {
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource r) {
         if (r.nextInt(2) == 0) {
-            level.addParticle(ParticleTypes.END_ROD, pos.getX() + 0.5 + r.nextGaussian() * 0.1, pos.getY() + 0.9, pos.getZ() + 0.5 + r.nextGaussian() * 0.1, 0, 0.03, 0);
+            level.addParticle(ModParticles.LIGHT_MOTE.get(), pos.getX() + 0.5 + r.nextGaussian() * 0.1, pos.getY() + 0.9, pos.getZ() + 0.5 + r.nextGaussian() * 0.1, 0, 0.03, 0);
         }
     }
 }

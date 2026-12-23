@@ -1,5 +1,5 @@
 """Generates the placeholder textures of the prototype (procedural pixel art).
-Run: python3 tools/gen_textures.py   (needs Pillow). Mobs, machines, their materials and the Core are made by tools/models."""
+Run: python3 tools/gen_textures.py   (needs Pillow). Mobs, machines, buildings, item icons and the Core are made by tools/models."""
 import os, random, math
 from PIL import Image
 
@@ -69,15 +69,6 @@ save(ore(shaded, (12, 8, 18, 255), 7, (120, 70, 170, 255)), 'block', 'dark_ore.p
 stone = noisy(32, (122, 122, 122), 14, seed=8)
 save(ore(stone, (255, 214, 120, 255), 9, (255, 248, 210, 255)), 'block', 'light_ore.png')
 
-lb = Image.new('RGBA', (32, 32)); px = lb.load()
-for y in range(32):
-    for x in range(32):
-        d = math.hypot(x - 15.5, y - 15.5) / 22
-        border = x in (0, 31) or y in (0, 31)
-        c = (200, 150, 60) if border else (clamp(255 - d * 40 + R.uniform(-8, 8)), clamp(222 - d * 60 + R.uniform(-8, 8)), clamp(140 - d * 80))
-        px[x, y] = (*c, 255)
-save(lb, 'block', 'light_block.png')
-
 # ---- Core (32x32): basalt casing + crystal ------------------------------------
 casing = veins(noisy(32, (34, 30, 30), 10, seed=10), (20, 16, 16, 255), 8, 11, 12)
 for i in range(32):
@@ -100,225 +91,7 @@ def crystal(lit):
 save(crystal(False), 'block', 'core_crystal_dim.png')
 save(crystal(True), 'block', 'core_crystal_lit.png')
 
-beacon = Image.new('RGBA', (16, 16), (0, 0, 0, 0)); px = beacon.load()
-for y in range(16):
-    for x in range(16):
-        if 4 <= x <= 11:
-            if y in (0, 1) or y >= 13 or x in (4, 11): px[x, y] = (70, 60, 40, 255)
-            else: px[x, y] = (255, clamp(220 - abs(x - 7.5) * 12), 120, 255)
-save(beacon, 'block', 'light_beacon.png')
-
-# ---- Items (16x16) -----------------------------------------------------------
-def shard(color, edge, seed):
-    img = Image.new('RGBA', (16, 16), (0, 0, 0, 0)); px = img.load(); r = random.Random(seed)
-    pts = [(8, 1), (12, 6), (10, 14), (5, 12), (4, 5)]
-    for y in range(16):
-        for x in range(16):
-            inside = True
-            for i in range(len(pts)):
-                (x1, y1), (x2, y2) = pts[i], pts[(i + 1) % len(pts)]
-                if (x2 - x1) * (y - y1) - (y2 - y1) * (x - x1) < 0: inside = False
-            if inside:
-                n = r.uniform(-20, 20)
-                px[x, y] = (clamp(color[0] + n), clamp(color[1] + n), clamp(color[2] + n), 255)
-    for (x, y) in pts: px[x, y] = edge
-    return img
-save(shard((255, 210, 110), (255, 250, 220, 255), 20), 'item', 'light_shard.png')
-save(shard((50, 30, 70), (140, 90, 200, 255), 21), 'item', 'dark_shard.png')
-save(shard((230, 90, 30), (255, 200, 80, 255), 22), 'item', 'smoldering_ember.png')
-
-def lantern(glass, frame):
-    img = Image.new('RGBA', (16, 16), (0, 0, 0, 0)); px = img.load()
-    for x in range(6, 10): px[x, 1] = frame
-    px[7, 0] = px[8, 0] = frame
-    for y in range(3, 14):
-        for x in range(4, 12):
-            if y in (3, 13) or x in (4, 11): px[x, y] = frame
-            else:
-                k = 1 - abs(x - 7.5) / 5
-                px[x, y] = (clamp(glass[0] * (0.7 + .3 * k)), clamp(glass[1] * (0.7 + .3 * k)), clamp(glass[2] * (0.7 + .3 * k)), 255)
-    for x in range(5, 11): px[x, 2] = frame
-    return img
-save(lantern((255, 225, 140), (90, 70, 40, 255)), 'item', 'light_lantern.png')
-save(lantern((70, 40, 110), (25, 20, 30, 255)), 'item', 'dark_lantern.png')
-
-blade = Image.new('RGBA', (16, 16), (0, 0, 0, 0)); px = blade.load()
-for i in range(2, 13):
-    px[i, 15 - i] = (60, 40, 90, 255); px[i + 1, 15 - i] = (25, 15, 35, 255)
-    if i % 3 == 0: px[i, 14 - i] = (150, 90, 210, 255)
-for i in range(1, 5): px[i, 15 - i + 1 if i < 4 else 12] = (70, 50, 40, 255)
-px[2, 11] = px[3, 12] = px[4, 11] = px[3, 10] = (110, 90, 120, 255)
-save(blade, 'item', 'dark_blade.png')
-
 print('textures written to', os.path.abspath(ROOT))
-
-# ---- Shadow trap and Distiller (added in step 2) ------------------------------
-trap_side = Image.new('RGBA', (32, 32)); px = trap_side.load()
-for y in range(32):
-    for x in range(32):
-        bar = x % 8 in (0, 1) or y in (0, 1, 30, 31)
-        px[x, y] = (60, 58, 66, 255) if bar else (clamp(10 + R.uniform(0, 8)), clamp(8 + R.uniform(0, 6)), clamp(16 + R.uniform(0, 10)), 255)
-save(trap_side, 'block', 'shadow_trap_side.png')
-trap_top = trap_side.copy(); px = trap_top.load()
-for y in range(10, 22):
-    for x in range(10, 22):
-        if math.hypot(x - 15.5, y - 15.5) < 6: px[x, y] = (40, 20, 60, 255) if (x + y) % 3 else (110, 60, 160, 255)
-save(trap_top, 'block', 'shadow_trap_top.png')
-dist_side = noisy(32, (70, 66, 74), 10, seed=50); px = dist_side.load()
-for y in range(8, 26):
-    for x in range(6, 26):
-        left = x < 16
-        px[x, y] = (40, 25, 70, 255) if left else (230, 190, 100, 255)
-        if x in (6, 25, 15, 16) or y in (8, 25): px[x, y] = (30, 28, 34, 255)
-save(dist_side, 'block', 'distiller_side.png')
-dist_top = noisy(32, (60, 56, 64), 8, seed=51); px = dist_top.load()
-for y in range(32):
-    for x in range(32):
-        if math.hypot(x - 15.5, y - 15.5) < 7: px[x, y] = (150, 120, 190, 255) if x < 16 else (255, 220, 140, 255)
-save(dist_top, 'block', 'distiller_top.png')
-
-# ---- Hearth (step 3) ----------------------------------------------------------
-h_side = noisy(32, (92, 84, 80), 12, seed=60); px = h_side.load()
-for y in range(32):
-    for x in range(32):
-        if y % 8 in (0,) or (x + (8 if (y // 8) % 2 else 0)) % 16 == 0: px[x, y] = (50, 44, 42, 255)
-for y in range(18, 30):
-    for x in range(8, 24):
-        k = (y - 18) / 12
-        px[x, y] = (255, clamp(120 + 100 * k + R.uniform(-20, 20)), clamp(30 + 40 * k), 255)
-save(h_side, 'block', 'hearth_side.png')
-h_top = noisy(32, (60, 50, 44), 10, seed=61); px = h_top.load()
-for y in range(32):
-    for x in range(32):
-        d = math.hypot(x - 15.5, y - 15.5)
-        if d < 10: px[x, y] = (255, clamp(220 - d * 12 + R.uniform(-20, 20)), clamp(90 - d * 6), 255)
-save(h_top, 'block', 'hearth_top.png')
-
-# ---- Step 4: Core Key, relics, Ember Forge, Watchtower --------------------------
-def pixels(rows, palette):
-    img = Image.new('RGBA', (16, 16), (0, 0, 0, 0)); px = img.load()
-    for y, row in enumerate(rows):
-        for x, ch in enumerate(row):
-            if ch in palette: px[x, y] = palette[ch]
-    return img
-
-key = pixels([
-    "................",
-    "....aaa.........",
-    "...abbba........",
-    "..abcccba.......",
-    "..abc.cba.......",
-    "..abcccba.......",
-    "...abbbaa.......",
-    "....aaabba......",
-    ".......abba.....",
-    "........abba....",
-    ".........abba...",
-    "........ab.bba..",
-    ".......ab..ab...",
-    "..........ab....",
-    "................",
-    "................"], {'a': (60, 30, 80, 255), 'b': (200, 150, 255, 255), 'c': (255, 240, 200, 255)})
-save(key, 'item', 'core_key.png')
-
-def gem(color, light, dark, seed, shape):
-    r = random.Random(seed); img = Image.new('RGBA', (16, 16), (0, 0, 0, 0)); px = img.load()
-    for y in range(16):
-        for x in range(16):
-            if shape(x, y):
-                n = r.uniform(-18, 18); k = (16 - y + 16 - x) / 32
-                c = tuple(clamp(dark[i] + (light[i] - dark[i]) * k + n) for i in range(3))
-                px[x, y] = c + (255,)
-    # outline
-    out = img.copy(); op = out.load()
-    for y in range(16):
-        for x in range(16):
-            if px[x, y][3] == 0 and any(0 <= x + dx < 16 and 0 <= y + dy < 16 and px[x + dx, y + dy][3] for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
-                op[x, y] = color
-    return out
-
-heart = lambda x, y: ((x - 5) ** 2 + (y - 6) ** 2 < 9 or (x - 10) ** 2 + (y - 6) ** 2 < 9 or (y >= 6 and abs(x - 7.5) < 14 - y))
-save(gem((90, 20, 20, 255), (255, 170, 90), (170, 40, 30), 70, heart), 'item', 'relic_warm_heart.png')
-eye = lambda x, y: ((x - 7.5) / 6.5) ** 2 + ((y - 7.5) / 3.6) ** 2 < 1
-img = gem((30, 20, 50, 255), (170, 140, 220), (60, 40, 90), 71, eye); px = img.load()
-for y in range(16):
-    for x in range(16):
-        if (x - 7.5) ** 2 + (y - 7.5) ** 2 < 4: px[x, y] = (250, 220, 120, 255)
-        if (x - 7.5) ** 2 + (y - 7.5) ** 2 < 1: px[x, y] = (10, 5, 15, 255)
-save(img, 'item', 'relic_dusk_eye.png')
-dawn = lambda x, y: abs(x - 7.5) + abs(y - 7.5) * 0.6 < 6.5 and y > 1 and y < 14
-save(gem((120, 80, 20, 255), (255, 245, 200), (240, 160, 60), 72, dawn), 'item', 'relic_dawn_shard.png')
-feather = lambda x, y: abs((x - 2) - (14 - y)) < 2.6 - abs(y - 8) * 0.12 and 2 < y < 15
-save(gem((40, 40, 44, 255), (210, 205, 200), (90, 86, 90), 73, feather), 'item', 'relic_ash_feather.png')
-
-f_side = noisy(32, (110, 50, 40), 14, seed=80); px = f_side.load()
-for y in range(32):
-    for x in range(32):
-        if y % 8 == 0 or (x + (8 if (y // 8) % 2 else 0)) % 16 == 0: px[x, y] = (60, 30, 26, 255)
-for y in range(14, 26):
-    for x in range(9, 23):
-        px[x, y] = (255, clamp(150 + R.uniform(-40, 40)), 40, 255) if 15 < y < 25 and 10 < x < 22 else (40, 36, 36, 255)
-save(f_side, 'block', 'ember_forge_side.png')
-f_top = noisy(32, (70, 66, 70), 10, seed=81); px = f_top.load()
-for y in range(8, 24):
-    for x in range(4, 28):
-        px[x, y] = (90, 90, 98, 255) if 10 < y < 22 else (50, 50, 56, 255)
-save(f_top, 'block', 'ember_forge_top.png')
-t_side = noisy(32, (120, 120, 116), 12, seed=82); px = t_side.load()
-for y in range(32):
-    for x in range(32):
-        if y % 8 == 0 or (x + (8 if (y // 8) % 2 else 0)) % 16 == 0: px[x, y] = (80, 80, 78, 255)
-for y in range(6, 14):
-    for x in range(12, 20):
-        px[x, y] = (255, 230, 150, 255)
-save(t_side, 'block', 'watchtower_side.png')
-t_top = noisy(32, (100, 100, 96), 10, seed=83); px = t_top.load()
-for y in range(32):
-    for x in range(32):
-        if math.hypot(x - 15.5, y - 15.5) < 6: px[x, y] = (220, 180, 60, 255)
-save(t_top, 'block', 'watchtower_top.png')
-
-# ---- Step 5: Cleansing Workshop -------------------------------------------------
-c_side = noisy(32, (196, 192, 186), 10, seed=90); px = c_side.load()
-for y in range(32):
-    for x in range(32):
-        if y in (0, 31) or x in (0, 31): px[x, y] = (150, 146, 140, 255)
-for y in range(8, 22):
-    for x in range(8, 24):
-        px[x, y] = (120, 190, 230, 255) if (x + y) % 5 else (230, 250, 255, 255)
-save(c_side, 'block', 'cleansing_workshop_side.png')
-c_top = noisy(32, (180, 176, 170), 8, seed=91); px = c_top.load()
-for y in range(32):
-    for x in range(32):
-        d = math.hypot(x - 15.5, y - 15.5)
-        if d < 9: px[x, y] = (clamp(90 + d * 8), clamp(170 + d * 5), 230, 255)
-save(c_top, 'block', 'cleansing_workshop_top.png')
-
-# ---- Step 7: Greenhouse, Observatory ---------------------------------------------
-g_side = noisy(32, (170, 210, 200), 10, seed=110, alpha=255); px = g_side.load()
-for y in range(32):
-    for x in range(32):
-        if x % 8 == 0 or y % 8 == 0: px[x, y] = (90, 110, 80, 255)
-        elif y > 22: px[x, y] = (70 + (x * 7) % 30, 140 + (y * 5) % 40, 60, 255)
-save(g_side, 'block', 'greenhouse_side.png')
-g_top = noisy(32, (190, 225, 215), 8, seed=111); px = g_top.load()
-for y in range(32):
-    for x in range(32):
-        if x % 8 == 0 or y % 8 == 0: px[x, y] = (90, 110, 80, 255)
-save(g_top, 'block', 'greenhouse_top.png')
-o_side = noisy(32, (70, 78, 110), 10, seed=112); px = o_side.load()
-for y in range(32):
-    for x in range(32):
-        if y % 8 == 0 or (x + (8 if (y // 8) % 2 else 0)) % 16 == 0: px[x, y] = (44, 48, 70, 255)
-for i in range(14):
-    px[R.randrange(4, 28), R.randrange(4, 28)] = (240, 240, 255, 255)
-save(o_side, 'block', 'observatory_side.png')
-o_top = noisy(32, (40, 44, 70), 8, seed=113); px = o_top.load()
-for y in range(32):
-    for x in range(32):
-        if math.hypot(x - 15.5, y - 15.5) < 7: px[x, y] = (150, 180, 255, 255)
-        if math.hypot(x - 15.5, y - 15.5) < 3: px[x, y] = (20, 20, 40, 255)
-save(o_top, 'block', 'observatory_top.png')
 
 # ---- Step 8: night events, Citadels -------------------------------------------
 root = noisy(32, (24, 18, 30), 8, seed=120); px = root.load()
@@ -334,18 +107,6 @@ for y in range(32):
         if d < 9: px[x, y] = (clamp(120 + (9 - d) * 12), 30, clamp(140 + (9 - d) * 10), 255)
         if d < 3: px[x, y] = (255, 120, 255, 255)
 save(rh, 'block', 'root_heart.png')
-ws = noisy(32, (200, 170, 90), 10, seed=123); px = ws.load()
-for y in range(32):
-    for x in range(32):
-        if x in (0, 31) or y in (0, 31): px[x, y] = (120, 90, 40, 255)
-        if abs(x - 15.5) < 3 and 4 < y < 28: px[x, y] = (255, 245, 200, 255)
-        if abs(y - 12) < 2 and 8 < x < 24: px[x, y] = (255, 245, 200, 255)
-save(ws, 'block', 'light_warden_side.png')
-wt = noisy(32, (220, 190, 110), 8, seed=124); px = wt.load()
-for y in range(32):
-    for x in range(32):
-        if math.hypot(x - 15.5, y - 15.5) < 6: px[x, y] = (255, 250, 220, 255)
-save(wt, 'block', 'light_warden_top.png')
 rf = noisy(32, (6, 4, 10), 4, seed=125); px = rf.load()
 for y in range(32):
     for x in range(32):
@@ -359,24 +120,6 @@ for y in range(32):
         if d < 4: px[x, y] = (200, 60, 90, 255)
 veins(ch, (60, 30, 80, 255), 8, 127, 10)
 save(ch, 'block', 'citadel_heart.png')
-sb = Image.new('RGBA', (16, 16)); px = sb.load()
-for y in range(16):
-    for x in range(16):
-        if 6 <= x <= 9 and 7 <= y <= 15: px[x, y] = (110, 80, 50, 255)
-        d = math.hypot(x - 7.5, y - 4.5)
-        if d < 3.6: px[x, y] = (255, clamp(230 - d * 20), 120, 255)
-        if 4 <= x <= 11 and y == 7: px[x, y] = (200, 180, 90, 255)
-save(sb, 'item', 'siege_beacon.png')
-sp = Image.new('RGBA', (16, 16)); px = sp.load()
-for y in range(16):
-    for x in range(16):
-        d = math.hypot(x - 7.5, y - 7.5)
-        if d < 6.5:
-            t = (x + y) / 30
-            px[x, y] = (clamp(90 + 120 * t), clamp(70 + 60 * (1 - t)), clamp(200 - 60 * t), 255)
-        if d < 6.5 and math.hypot(x - 5.5, y - 5) < 1.6: px[x, y] = (250, 250, 255, 255)
-save(sp, 'item', 'sphere.png')
-
 # ---- Step 9: Core machines and their materials --------------------------------
 def machine(base, line, glow, seed, name):
     side = noisy(32, base, 9, seed=seed); px = side.load()
@@ -485,3 +228,21 @@ def dying_sun():
     os.makedirs(os.path.dirname(p), exist_ok=True); img.save(p)
     return img
 dying_sun()
+
+def ash_clouds():
+    """Clouds of ash instead of white ones. One pixel is a cloud block, and the picture repeats across the sky."""
+    S = 256
+    rnd = random.Random(777)
+    waves = []
+    for _ in range(60):
+        fx, fy = rnd.randint(-14, 14), rnd.randint(-14, 14)
+        k = math.hypot(fx, fy)
+        if k > 2: waves.append((fx, fy, rnd.uniform(0, 2 * math.pi), 1 / k ** 0.7))
+    img = Image.new('RGBA', (S, S), (0, 0, 0, 0)); px = img.load()
+    v = [[sum(w * math.sin(2 * math.pi * (fx * x + fy * y) / S + ph) for fx, fy, ph, w in waves) for x in range(S)] for y in range(S)]
+    level = sorted(n for row in v for n in row)[int(S * S * 0.72)]
+    for y in range(S):
+        for x in range(S):
+            if v[y][x] > level: px[x, y] = (92, 78, 80, 255)
+    img.save(os.path.join(ROOT, '..', '..', 'minecraft', 'textures', 'environment', 'clouds.png'))
+ash_clouds()

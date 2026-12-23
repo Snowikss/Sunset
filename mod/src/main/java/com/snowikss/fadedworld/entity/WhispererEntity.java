@@ -1,5 +1,6 @@
 package com.snowikss.fadedworld.entity;
 
+import com.snowikss.fadedworld.registry.ModParticles;
 import com.snowikss.fadedworld.game.CoreManager;
 import com.snowikss.fadedworld.game.LightItems;
 import com.snowikss.fadedworld.registry.ModSounds;
@@ -8,6 +9,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -18,6 +20,7 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -55,8 +58,8 @@ public class WhispererEntity extends DarkMonster {
     public void tick() {
         super.tick();
         if (level().isClientSide) {
-            if (random.nextInt(3) == 0) {
-                level().addParticle(ParticleTypes.SMOKE, getRandomX(0.5), getRandomY(), getRandomZ(0.5), 0, 0.01, 0);
+            if (random.nextInt(2) == 0) {
+                level().addParticle(ModParticles.DARK_WISP.get(), getRandomX(0.5), getRandomY(), getRandomZ(0.5), 0, 0.01, 0);
             }
             return;
         }
@@ -67,9 +70,10 @@ public class WhispererEntity extends DarkMonster {
         }
         if (retreating && life > 100) {
             BlockPos c = CoreManager.center;
-            if (c != null) {
-                Vec3 away = position().subtract(Vec3.atCenterOf(c)).normalize().scale(6);
-                getNavigation().moveTo(getX() + away.x, getY(), getZ() + away.z, 0.8);
+            if (c != null && life % 20 == 1) {     // a new path every tick made it stumble in place
+                Vec3 away = position().subtract(Vec3.atCenterOf(c)).multiply(1, 0, 1).normalize().scale(10);
+                int x = Mth.floor(getX() + away.x), z = Mth.floor(getZ() + away.z);
+                getNavigation().moveTo(x + 0.5, level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z + 0.5, 0.8);
             }
             if (life > 260) {
                 vanish();
@@ -90,7 +94,7 @@ public class WhispererEntity extends DarkMonster {
             return;
         }
         if (life % 90 == 0) {
-            level().playSound(null, blockPosition(), ModSounds.WHISPER.get(), SoundSource.HOSTILE, 0.8F, 0.6F + random.nextFloat() * 0.3F);
+            level().playSound(null, blockPosition(), ModSounds.WHISPER.get(), SoundSource.HOSTILE, 0.8F, 0.85F + random.nextFloat() * 0.25F);
         }
         if (life % 120 == 60) extinguishTorch();
     }
@@ -109,8 +113,8 @@ public class WhispererEntity extends DarkMonster {
 
     public void vanish() {
         if (level() instanceof ServerLevel sl) {
-            sl.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY() + 1.2, getZ(), 25, 0.25, 0.8, 0.25, 0.02);
-            sl.playSound(null, blockPosition(), ModSounds.WHISPER.get(), SoundSource.HOSTILE, 0.6F, 1.3F);
+            sl.sendParticles(ModParticles.DARK_WISP.get(), getX(), getY() + 1.2, getZ(), 30, 0.25, 0.8, 0.25, 0.02);
+            sl.playSound(null, blockPosition(), ModSounds.WHISPERER_VANISH.get(), SoundSource.HOSTILE, 0.8F, 1.0F);
         }
         discard();
     }

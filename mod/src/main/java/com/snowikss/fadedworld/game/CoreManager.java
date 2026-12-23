@@ -1,5 +1,7 @@
 package com.snowikss.fadedworld.game;
 
+import com.snowikss.fadedworld.network.FxPacket;
+import com.snowikss.fadedworld.registry.ModParticles;
 import com.snowikss.fadedworld.Config;
 import com.snowikss.fadedworld.FadedWorld;
 import com.snowikss.fadedworld.data.Phase;
@@ -26,7 +28,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
@@ -266,8 +267,8 @@ public final class CoreManager {
     /** Prologue events touch only the one player who watches it. */
     private static void prologueEvent(ServerPlayer p, WorldState state, String event) {
         switch (event) {
-            case "prologue_wind" -> p.playNotifySound(SoundEvents.ELYTRA_FLYING, SoundSource.AMBIENT, 0.35F, 0.5F);
-            case "prologue_heartbeat" -> p.playNotifySound(SoundEvents.WARDEN_HEARTBEAT, SoundSource.AMBIENT, 0.8F, 0.7F);
+            case "prologue_wind" -> p.playNotifySound(ModSounds.AMBIENT_WIND.get(), SoundSource.AMBIENT, 0.6F, 0.9F);
+            case "prologue_heartbeat" -> p.playNotifySound(ModSounds.PLAYER_HEARTBEAT.get(), SoundSource.AMBIENT, 0.8F, 0.85F);
             case "prologue_flicker" -> {
                 p.playNotifySound(ModSounds.CORE_HUM.get(), SoundSource.BLOCKS, 1.0F, 0.8F);
                 p.serverLevel().sendParticles(p, ParticleTypes.SMALL_FLAME, true, state.corePos.getX() + 0.5, state.corePos.getY() + 0.7,
@@ -411,6 +412,7 @@ public final class CoreManager {
         }
         state.setDirty();
         Net.toAll(new StatePacket(true, state.corePos, (float) state.radius, (float) safeRadius(state, state.radius), state.phase == Phase.IGNITING, state.stage, label(server, state)));
+        Ambience.everySecond(server, state);
         // Nobody online: the world holds its breath (no day/night, no events). Ignition and Darkness growth go on.
         if (state.phase.ordinal() >= Phase.FIRST_EVENING.ordinal()) {
             boolean anyone = !server.getPlayerList().getPlayers().isEmpty();
@@ -429,6 +431,7 @@ public final class CoreManager {
             if (Config.DARKNESS_LEARNS.get()) DarknessMind.everySecond(server, state);
             if (Config.AMBUSHES.get()) Ambushes.everySecond(server, state);
             FearDirector.everySecond(server, state);
+            Shades.everySecond(server, state);
             DarknessGrowth.everySecond(server, state);
             NightEvents.everySecond(server, state);
             Citadels.everySecond(server, state);
@@ -436,6 +439,9 @@ public final class CoreManager {
             Machines.everySecond(server, state);
             FightBar.everySecond(server);
             CoreRecipes.everySecond(server, state);
+            Settlers.everySecond(server, state);
+            Quiet.everySecond(server, state);
+            LightFolk.everySecond(server, state);
         }
     }
 
@@ -484,6 +490,7 @@ public final class CoreManager {
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             state.player(p.getUUID()).heardIntro = true;
         }
+        Ambience.everySecond(server, state);
         state.setDirty();
     }
 
@@ -531,7 +538,8 @@ public final class CoreManager {
             }
             case "core_wake" -> {
                 setGlow(level, state, 1);
-                level.playSound(null, state.corePos, ModSounds.CORE_IGNITE.get(), SoundSource.BLOCKS, 1.5F, 0.7F);
+                level.playSound(null, state.corePos, ModSounds.CORE_IGNITE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
+                Ambience.fx(level, FxPacket.Kind.LIGHT_WAVE, state.corePos, 16, 0);
                 level.sendParticles(ParticleTypes.FLAME, state.corePos.getX() + 0.5, state.corePos.getY() + 0.7, state.corePos.getZ() + 0.5, 40, 0.4, 0.4, 0.4, 0.02);
             }
             case "core_flicker" -> {
@@ -542,8 +550,8 @@ public final class CoreManager {
             // cinema:<scene>:<ticks> — a camera scene for everyone online
             case "cinema" -> film.play(new ArrayList<>(server.getPlayerList().getPlayers()), parts.length > 1 ? parts[1] : "opening",
                     state.corePos, parts.length > 2 ? Integer.parseInt(parts[2]) : 300);
-            case "wind" -> playAll(server, SoundEvents.ELYTRA_FLYING, 0.35F, 0.5F);
-            case "heartbeat" -> playAll(server, SoundEvents.WARDEN_HEARTBEAT, 0.8F, 0.7F);
+            case "wind" -> playAll(server, ModSounds.AMBIENT_WIND.get(), 0.6F, 0.9F);
+            case "heartbeat" -> playAll(server, ModSounds.PLAYER_HEARTBEAT.get(), 0.8F, 0.85F);
             default -> FadedWorld.LOGGER.warn("Unknown scene event {}", event);
         }
     }
@@ -567,6 +575,7 @@ public final class CoreManager {
                     .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/core ask " + q[0]))
                     .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal("Стоя рядом с Ядром")))));
         }
+        if (Trades.available(WorldState.get(p.server))) msg.append(Trades.link());
         p.sendSystemMessage(msg);
     }
 
@@ -645,6 +654,7 @@ public final class CoreManager {
         state.phase = Phase.GATHERING;
         state.phaseTicks = 0;
         state.setDirty();
+        Net.toAll(new FadePacket(0.0F, 20));     // the scene may have been skipped while the screen was dark
         sayAll(server, "morning", Map.of());
         Scheduler.later(140, () -> assignAllTasks(server, state));
     }
@@ -790,7 +800,9 @@ public final class CoreManager {
             msg.append(Component.literal("[попросить другое]").withStyle(Style.EMPTY.withColor(ChatFormatting.DARK_AQUA)
                     .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/core reroll"))
                     .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal("Один раз за разжигание")))));
+            msg.append(" ");
         }
+        msg.append(Trades.link());
         p.sendSystemMessage(msg);
     }
 
@@ -801,6 +813,11 @@ public final class CoreManager {
         PlayerRecord r = state.player(p.getUUID());
         r.name = p.getGameProfile().getName();
         ItemStack stack = p.getItemInHand(hand);
+        // Crouching with an empty hand: barter.
+        if (stack.isEmpty() && p.isShiftKeyDown() && Trades.available(state)) {
+            Trades.open(p);
+            return;
+        }
         switch (state.phase) {
             case DORMANT, COUNTDOWN -> {
                 if (!r.ready) {
@@ -853,7 +870,7 @@ public final class CoreManager {
             double pts = special * n;
             stack.shrink(n);
             addPoints(server, state, r, pts, false);
-            feedback(p, state, "+" + fmt(pts) + " искр (особый ресурс)");
+            feedback(p, state, "+" + fmt(pts) + " искр (особый ресурс)", ModSounds.CORE_SPECIAL.get());
             Voices.say(server, Lines.INSTANCE.pick("contribute.special"), List.of(p), Map.of("name", r.name));
             afterChange(server, state);
             return;
@@ -867,6 +884,7 @@ public final class CoreManager {
             addPoints(server, state, r, n * valueOf(r.taskKey), false);
             if (r.taskComplete()) {
                 r.tasksDone++;
+                p.serverLevel().playSound(null, state.corePos, ModSounds.CORE_SPECIAL.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
                 Rays.give(server, r, Rays.RAYS_PER_TASK, "задание выполнено");
                 Companions.onTaskDone(p, r);
                 Voices.say(server, Lines.INSTANCE.pick("task.done"), List.of(p), Map.of("name", r.name));
@@ -886,7 +904,7 @@ public final class CoreManager {
                 double mult = Rays.has(r, "k4") ? Math.min(1.2, Config.COVER_MULTIPLIER.get()) : Config.COVER_MULTIPLIER.get();
                 int units = Math.min(o.taskRemaining(), (int) Math.floor(stack.getCount() / mult));
                 if (units <= 0) {
-                    feedback(p, state, "Чтобы покрыть задание " + o.name + ", нужно минимум " + (int) Math.ceil(mult) + " шт.");
+                    refuse(p, state, "Чтобы покрыть задание " + o.name + ", нужно минимум " + (int) Math.ceil(mult) + " шт.");
                     return;
                 }
                 int used = (int) Math.ceil(units * mult);
@@ -904,16 +922,16 @@ public final class CoreManager {
         // Free contribution with Core hunger and the personal cap.
         TaskPool.Entry e = TaskPool.find(stack);
         if (e == null) {
-            feedback(p, state, "Ядро не принимает это.");
+            refuse(p, state, "Ядро не принимает это.");
             return;
         }
         if (state.stagePoints >= cost) {
-            feedback(p, state, "Ядру хватает. Ему нужны ваши личные задания.");
+            refuse(p, state, "Ядру хватает. Ему нужны ваши личные задания.");
             return;
         }
         double room = Math.min(personalCap(server, state) - r.stageContributed, cost - state.stagePoints);
         if (room <= 0.01) {
-            feedback(p, state, "Ядро не берёт больше от тебя одного. Пусть поможет напарник.");
+            refuse(p, state, "Ядро не берёт больше от тебя одного. Пусть поможет напарник.");
             Voices.say(server, Lines.INSTANCE.pick("contribute.cap"), List.of(p), Map.of("name", r.name));
             return;
         }
@@ -943,8 +961,16 @@ public final class CoreManager {
     }
 
     private static void feedback(ServerPlayer p, WorldState state, String text) {
+        feedback(p, state, text, ModSounds.CORE_FEED.get());
+    }
+
+    private static void refuse(ServerPlayer p, WorldState state, String text) {
+        feedback(p, state, text, ModSounds.CORE_HUM.get());
+    }
+
+    private static void feedback(ServerPlayer p, WorldState state, String text, net.minecraft.sounds.SoundEvent sound) {
         p.displayClientMessage(Component.literal(text).withStyle(ChatFormatting.GOLD), true);
-        p.serverLevel().playSound(null, state.corePos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.8F, 0.8F + RANDOM.nextFloat() * 0.3F);
+        p.serverLevel().playSound(null, state.corePos, sound, SoundSource.BLOCKS, 0.8F, 0.95F + RANDOM.nextFloat() * 0.1F);
     }
 
     private static boolean readyAnnounced;
@@ -952,6 +978,7 @@ public final class CoreManager {
     private static void afterChange(MinecraftServer server, WorldState state) {
         ServerLevel level = server.overworld();
         level.sendParticles(ParticleTypes.FLAME, state.corePos.getX() + 0.5, state.corePos.getY() + 0.8, state.corePos.getZ() + 0.5, 8, 0.2, 0.2, 0.2, 0.02);
+        level.sendParticles(ModParticles.LIGHT_MOTE.get(), state.corePos.getX() + 0.5, state.corePos.getY() + 0.9, state.corePos.getZ() + 0.5, 16, 0.35, 0.3, 0.35, 0.04);
         if (ignitionReady(server, state)) {
             if (!readyAnnounced) {
                 readyAnnounced = true;
@@ -996,13 +1023,14 @@ public final class CoreManager {
     private static void seal(ServerPlayer p, WorldState state, PlayerRecord r) {
         MinecraftServer server = p.server;
         if (r.sealed) {
-            feedback(p, state, "Твоя печать уже стоит. Печати: " + sealCount(server, state) + "/" + sealsRequired(server, state));
+            refuse(p, state, "Твоя печать уже стоит. Печати: " + sealCount(server, state) + "/" + sealsRequired(server, state));
             return;
         }
         r.sealed = true;
         if (state.firstSealMillis == 0) state.firstSealMillis = System.currentTimeMillis();
         state.setDirty();
-        p.serverLevel().playSound(null, state.corePos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1.0F, 1.4F);
+        p.serverLevel().playSound(null, state.corePos, ModSounds.CORE_SEAL.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
+        Ambience.fx(p.serverLevel(), FxPacket.Kind.LIGHT_RING, state.corePos, 7, 64);
         int have = sealCount(server, state), need = sealsRequired(server, state);
         for (ServerPlayer o : server.getPlayerList().getPlayers()) {
             o.sendSystemMessage(Component.literal(r.name + " ставит печать на Ядро. Печати: " + have + "/" + need).withStyle(ChatFormatting.GOLD));
@@ -1043,7 +1071,8 @@ public final class CoreManager {
         waveTimer = 0;
         state.setDirty();
         ServerLevel level = server.overworld();
-        level.playSound(null, state.corePos, ModSounds.CORE_IGNITE.get(), SoundSource.BLOCKS, 2.0F, 0.8F);
+        level.playSound(null, state.corePos, ModSounds.CORE_IGNITE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
+        Ambience.fx(level, FxPacket.Kind.LIGHT_WAVE, state.corePos, 14, 0);
         sayAll(server, "ignite.start", Map.of());
         if (Config.DISCORD_IGNITION.get()) Discord.send("✨ Разжигание началось. Осталось " + time(state.ignitionTotalTicks / 20) + ".");
     }
@@ -1087,24 +1116,49 @@ public final class CoreManager {
         return state.phase == Phase.IGNITING && state.ignitionTicks >= state.ignitionTotalTicks;
     }
 
-    /** Light is pulled into the Core, its hum rises, then finishIgnition gives the flash. */
+    /** Those who have been offered the closing scene of this ignition. */
+    private static final java.util.Set<UUID> SCENE_SHOWN = new java.util.HashSet<>();
+    /** Ticks of the closing scene after the flash: the wave runs out and the camera comes back. */
+    private static final int AFTER_FLASH = 130;
+
+    /** The closing scene: the light of the world runs into the Core, then finishIgnition gives the flash. */
     private static void chargeFx(ServerLevel level, WorldState state, int t) {
         int total = Math.max(1, Config.IGNITION_CHARGE_SECONDS.get() * 20);
-        float k = Math.min(1F, t / (float) total);
         BlockPos c = state.corePos;
+        if (t == 1) {
+            SCENE_SHOWN.clear();
+            Ambience.fx(level, FxPacket.Kind.CHARGE, c, total, 0);
+        }
+        // The second time for those who have just come back from another world.
+        if ((t == 1 || t == 30) && total - t >= 60) {
+            double reach = Math.min(48, state.radius + 10);
+            List<ServerPlayer> near = new ArrayList<>();
+            for (ServerPlayer p : level.players()) {
+                if (Math.hypot(p.getX() - c.getX() - 0.5, p.getZ() - c.getZ() - 0.5) < reach && Math.abs(p.getY() - c.getY()) < 24 && SCENE_SHOWN.add(p.getUUID())) near.add(p);
+            }
+            if (!near.isEmpty()) Cinema.play(near, "ignition", c, total - t + AFTER_FLASH, () -> {
+                if (charging(state)) chargeTicks = Math.max(chargeTicks, total);
+            });
+        }
+        // The shadows inside the circle stand and look: what comes out of the Core will burn them.
+        if (t % 10 == 1) {
+            double r = state.radius + 24;
+            for (DarkMonster m : level.getEntitiesOfClass(DarkMonster.class, new AABB(c).inflate(r, 48, r))) {
+                m.setTarget(null);
+                m.getNavigation().stop();
+                m.getLookControl().setLookAt(c.getX() + 0.5, c.getY() + 3, c.getZ() + 0.5);
+            }
+        }
+        float k = Math.min(1F, t / (float) total);
         double ox = c.getX() + 0.5, oy = c.getY() + 1.5 + state.stage * 0.8, oz = c.getZ() + 0.5;
-        if (t == 1) level.playSound(null, c, ModSounds.CORE_IGNITE.get(), SoundSource.BLOCKS, 2.0F, 0.5F);
-        if (t % 10 == 0) level.playSound(null, c, ModSounds.CORE_HUM.get(), SoundSource.BLOCKS, 1.2F + k, 0.6F + k * 1.2F);
-        int n = 2 + (int) (k * 10);
+        int n = 1 + (int) (k * 5);
         for (int i = 0; i < n; i++) {
             double a = RANDOM.nextDouble() * Math.PI * 2, b = (RANDOM.nextDouble() - 0.5) * Math.PI;
             double r = 7 - k * 3;
             double dx = Math.cos(a) * Math.cos(b), dy = Math.sin(b), dz = Math.sin(a) * Math.cos(b);
             // count 0: the offsets are the velocity, so each spark flies into the Core.
             level.sendParticles(ParticleTypes.END_ROD, ox + dx * r, oy + dy * r, oz + dz * r, 0, -dx, -dy, -dz, 0.25 + k * 0.2);
-            if (RANDOM.nextFloat() < k) level.sendParticles(ParticleTypes.FLAME, ox + dx * r * 0.6, oy + dy * r * 0.6, oz + dz * r * 0.6, 0, -dx, -dy, -dz, 0.15);
         }
-        if (t % 4 == 0) level.sendParticles(ParticleTypes.FLASH, ox, oy, oz, 1, 0, 0, 0, 0);
     }
 
     /** Waves come a bit more often with more Keepers; solo stays as it was. */
@@ -1171,7 +1225,8 @@ public final class CoreManager {
             level.sendParticles(ParticleTypes.LARGE_SMOKE, m.getX(), m.getY() + 1, m.getZ(), 20, 0.3, 0.8, 0.3, 0.02);
             m.discard();
         }
-        level.playSound(null, c, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 2.0F, 0.6F);
+        Ambience.all(server, ModSounds.CORE_IGNITE_DONE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
+        Ambience.fx(level, FxPacket.Kind.LIGHT_WAVE, c, (float) state.targetRadius + 12, 0);
         DarknessGrowth.onIgnition(state);
         StarterGrove.onIgnition(state);
         boolean last = state.stage >= radii.size() - 1;
@@ -1267,6 +1322,13 @@ public final class CoreManager {
         return out;
     }
 
+    private static com.snowikss.fadedworld.network.TaskPacket taskPacket(WorldState state, PlayerRecord r) {
+        if (state.phase != Phase.GATHERING || !r.hasTask()) return com.snowikss.fadedworld.network.TaskPacket.NONE;
+        TaskPool.Entry e = TaskPool.byKey(r.taskKey);
+        return new com.snowikss.fadedworld.network.TaskPacket(r.taskKey, e == null ? r.taskKey : e.name(), r.taskAmount, r.taskDelivered,
+                !r.rerollUsed && r.taskDelivered == 0);
+    }
+
     private static void updateBossBar(MinecraftServer server, WorldState state) {
         if (bossBar == null) return;
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
@@ -1301,6 +1363,7 @@ public final class CoreManager {
             PlayerRecord r = state.player(p.getUUID());
             com.snowikss.fadedworld.network.Net.to(p, new com.snowikss.fadedworld.network.HudPacket(bossBar.isVisible(), bossBar.getName().getString(),
                     bossBar.getProgress(), state.phase == Phase.IGNITING, state.stage, (float) r.concern, dark));
+            Net.to(p, taskPacket(state, r));
         }
     }
 

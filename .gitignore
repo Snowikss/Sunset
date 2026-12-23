@@ -13,3 +13,4 @@ serverpack/work/
 mod/client.out
 mod/shot.jpg
 __pycache__/
+javac.*.args

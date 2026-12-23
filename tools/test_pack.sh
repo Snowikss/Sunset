@@ -1,0 +1,200 @@
+#!/usr/bin/env bash
+# CI check of the finished pack: installs the server and the client packs exactly as a player would, joins, photographs the screen
+# with shaders on and off. The pictures go to the log as text: grep SHOT and decode base64.
+set -uo pipefail
+cd "$(dirname "$0")/.."
+ROOT=$PWD
+rm -rf dist/play && mkdir -p dist/play/server dist/play/game dist/play/mc
+cd dist/play
+
+# ---- the client pack, unpacked by the rules of the .mrpack format
+python3 - "$ROOT/dist/fadedworld-client.mrpack" game <<'PY' || exit 1
+import hashlib, json, sys, urllib.request, zipfile
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+pack, game = zipfile.ZipFile(sys.argv[1]), Path(sys.argv[2])
+def fetch(f):
+    if f['env']['client'] != 'required':
+        return
+    req = urllib.request.Request(f['downloads'][0], headers={'User-Agent': 'modpack-build-script/1.0'})
+    data = urllib.request.urlopen(req, timeout=120).read()
+    assert hashlib.sha512(data).hexdigest() == f['hashes']['sha512'] and len(data) == f['fileSize'], f['path']
+    out = game / f['path']
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_bytes(data)
+list(ThreadPoolExecutor(6).map(fetch, json.loads(pack.read('modrinth.index.json'))['files']))
+for folder in ('overrides/', 'client-overrides/'):
+    for name in pack.namelist():
+        if name.startswith(folder) and not name.endswith('/'):
+            out = game / name[len(folder):]
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_bytes(pack.read(name))
+print(len(list((game / 'mods').iterdir())), 'client mods')
+PY
+# A runner without a graphics card: small picture, short sight, nothing that waits for a click.
+printf 'onboardAccessibility:false\npauseOnLostFocus:false\nskipMultiplayerWarning:true\njoinedFirstServer:true\nsoundCategory_master:0.0\n' >> game/options.txt
+sed -i 's/^renderDistance:.*/renderDistance:5/; s/^simulationDistance:.*/simulationDistance:5/' game/options.txt
+
+# ---- the server pack
+cd server
+unzip -q "$ROOT/dist/fadedworld-serverpack.zip"
+sed -i 's/-Xmx5G/-Xmx3G/' user_jvm_args.txt
+sed -i 's/^online-mode=.*/online-mode=false/; s/^view-distance=.*/view-distance=5/' server.properties
+echo 'server-ip=127.0.0.1' >> server.properties
+# The voice chat too must leave 127.0.0.2 to the relay.
+mkdir -p config/voicechat && printf 'port=24454\nbind_address=127.0.0.1\n' > config/voicechat/voicechat-server.properties
+bash install.sh > install.log 2>&1 || { tail -50 install.log; exit 1; }
+# OLD_JAR: start a world with an older mod, then open it with this build, see test_old_world.sh.
+if [ -n "${OLD_JAR:-}" ]; then
+  mkdir -p ../new && cp mods/fadedworld-*.jar ../new/
+  rm -f mods/fadedworld-*.jar ../game/mods/fadedworld-*.jar
+  cp "$OLD_JAR" mods/ && cp "$OLD_JAR" ../game/mods/
+fi
+mkfifo console
+./run.sh nogui < console > server.out 2>&1 &
+exec 3>console
+cd ..
+wait_for() { for _ in $(seq 1 "$3"); do grep -q "$1" "$2" 2>/dev/null && return 0; sleep 1; done; return 1; }
+send() { echo "$1" >&3; sleep "${2:-1}"; }
+wait_for 'Done (' server/server.out 420 || { echo "Server did not start"; tail -100 server/server.out; exit 1; }
+
+# ---- play
+# The client joins the way a guest does through a tunnel program: the game and the voice chat are passed on by a relay.
+python3 "$ROOT/tools/relay.py" 25565 24454 > relay.out 2>&1 &
+export LIBGL_ALWAYS_SOFTWARE=1 DISPLAY=:77
+Xvfb :77 -screen 0 854x480x24 > /dev/null 2>&1 &
+shot() { import -window root shot.png && convert shot.png -quality 80 shot.jpg && echo "SHOT pack_$1 $(base64 -w0 shot.jpg)"; }
+join() {
+  : > game/client.out
+  portablemc --main-dir mc --work-dir game start forge:1.20.1-47.4.0 --jvm "$JAVA_HOME/bin/java" "--jvm-args=-Xmx4G -Dfadedworld.demoSky=true" \
+    -u Keeper --resolution 854x480 -s 127.0.0.2 -p 25565 > game/client.out 2>&1 &
+  local before; before=$(grep -c "Keeper joined the game" server/server.out)
+  for _ in $(seq 1 600); do
+    [ "$(grep -c "Keeper joined the game" server/server.out)" -gt "$before" ] && return 0
+    kill -0 $! 2>/dev/null || break
+    sleep 1
+  done
+  return 1
+}
+memory() {
+  echo "=== memory: $1"
+  for pid in $(pgrep -x java); do
+    ps -o rss=,args= -p "$pid" | awk '{print "process MB:", int($1/1024), ($0 ~ /nogui/ ? "server" : "client")}'
+    "$JAVA_HOME/bin/jcmd" "$pid" GC.heap_info | grep -m1 used
+  done
+}
+# Is the head of the player in free air? A camera inside a block sees the world through the ground.
+free() { send "execute as Keeper at @s anchored eyes positioned ^ ^ ^ if block ~ ~ ~ #minecraft:replaceable run say EYES FREE $1" 2
+  grep -q "EYES FREE $1" server/server.out && echo "eyes free: $1" || { echo "=== the player's head is inside a block: $1"; FAIL=1; }; }
+# The camera stands on the ground beside the Core and looks at it. Low branches make way for it.
+stand() { send "execute in minecraft:overworld positioned $((X + $1)) 0 $((Z + $2)) positioned over motion_blocking_no_leaves run tp Keeper ~ ~$3 ~ facing $X $((Y + 4)) $Z" 1; send "execute at Keeper run fill ~-1 ~ ~-1 ~1 ~2 ~1 air replace #minecraft:leaves" "$4"; }
+leave() { pkill -f 'username Keeper'; sleep 8; }
+FAIL=0
+if [ -n "${OLD_JAR:-}" ]; then . "$ROOT/tools/test_old_world.sh"; exit "$FAIL"; fi
+if join; then
+  # a new world begins with the flight to the Core, then the player stands on the nine blocks beside it
+  for k in 1 2 3 4 5; do sleep 5; shot "prologue$k"; done
+  sleep 20
+  shot joined
+  free joined
+  send "gamerule doDaylightCycle false"
+  send "core admin start" 6
+  for k in 1 2 3 4; do shot "reveal$k"; sleep 3; done
+  sleep 20
+  send "core admin morning" 12
+  AT=$(grep -oE "Placed the Core at .*" server/server.out | grep -oE -- "-?[0-9]+" | head -3 | tr '\n' ' ')
+  read -r X Y Z <<< "$AT"
+  echo "Core at $AT"
+  free morning
+  send "execute as Keeper at @s run tp @s ~ ~ ~ facing $X $((Y + 4)) $Z" 4
+  shot start
+  send "gamemode creative Keeper"
+  send "time set 5000"
+  send "core admin points 100000"
+  send "core admin ignite" 4
+  stand 1 12 0.1 25
+  free day
+  shot shaders_day
+  send "time set 18000" 15
+  shot shaders_night
+  # the real end of an ignition: the timer runs out, the camera flies, a blow does nothing, the camera comes back
+  send "gamemode survival Keeper"
+  send "core admin charge" 3
+  shot shaders_scene1
+  send "damage Keeper 4 minecraft:mob_attack" 1
+  send "data get entity Keeper Health" 3
+  grep "has the following entity data: " server/server.out | tail -1 | grep -q "20.0f" || { echo "=== the player was hurt during the scene"; FAIL=1; }
+  shot shaders_scene2
+  sleep 4
+  shot shaders_finish
+  sleep 2
+  shot shaders_scene3
+  sleep 8
+  shot shaders_scene_end
+  send "gamemode creative Keeper"
+  stand 1 12 0.1 2
+  send "core admin night siege" 3
+  shot shaders_attack
+  send "core admin night end" 6
+  send "core admin citadel 0" 4
+  AT=$(grep -oE "Citadel at .*" server/server.out | tail -1 | grep -oE -- "-?[0-9]+" | tr '\n' ' '); read -r CX CY CZ <<< "$AT"
+  send "execute in minecraft:overworld positioned $((CX + 36)) 0 $CZ positioned over motion_blocking_no_leaves run tp Keeper ~ ~0.1 ~ facing $CX $CY $CZ" 7
+  shot shaders_citadel1; sleep 2; shot shaders_citadel2; sleep 6
+  stand 1 12 0.1 4
+  send "gamemode spectator Keeper"
+  stand 1 46 14 1
+  send "core admin night end"
+  send "time set 6000" 25
+  shot shaders_outside
+  send "time set 18000" 15
+  shot shaders_outside_night
+  send "execute as Keeper at @s run tp @s ~ ~ ~ 0 -16" 3
+  shot shaders_sky_dark
+  send "execute in minecraft:overworld run tp Keeper $((X + 1)) $((Y + 26)) $((Z + 6)) 200 12"
+  send "time set 1500" 20
+  shot shaders_above
+  send "execute in minecraft:overworld run tp Keeper $((X + 1)) $((Y + 26)) $((Z + 6)) -90 -38"
+  send "time set 2600" 15
+  shot shaders_sun
+  send "time set 14500" 15
+  shot shaders_above_night
+  memory 'both, after 5 minutes of play'
+  leave
+  sed -i 's/^enableShaders=.*/enableShaders=false/' game/config/oculus.properties
+  send "time set 6000"
+  if join; then
+    sleep 45
+    send "gamemode creative Keeper"
+    stand 1 12 0.1 20
+    # a pillar of light beyond the Wall has to stay visible
+    send "execute in minecraft:overworld run particle minecraft:end_rod $X $((Y + 22)) $((Z - 70)) 0.2 9 0.2 0 250 force" 1
+    shot plain_day
+    send "gamemode spectator Keeper"
+    send "execute in minecraft:overworld run tp Keeper $((X + 1)) $((Y + 26)) $((Z + 6)) -90 -38"
+    send "time set 2600" 10
+    shot plain_sun
+    stand 1 46 14 1
+    send "time set 6000" 20
+    shot plain_outside
+    send "time set 18000" 10
+    shot plain_outside_night
+    send "execute as Keeper at @s run tp @s ~ ~ ~ 0 -16" 3
+    shot plain_sky_dark
+    leave
+  else
+    echo "=== the client did not join with shaders off"; tail -60 game/client.out; shot failed; FAIL=1
+  fi
+else
+  echo "=== the client did not join"; tail -150 game/client.out; shot failed; FAIL=1
+fi
+send "stop"
+wait_for 'All dimensions are saved' server/server.out 60 || true
+echo "=== voice chat through the tunnel"; cat relay.out; grep -hi voicechat server/server.out game/client.out | grep -iE "connect|auth|listen|start|port" | head -20
+grep -q "voice: 10 packets to guest" relay.out || { echo "The voice chat did not work through the tunnel"; FAIL=1; }
+echo "=== shader settings"; cat game/config/oculus.properties
+echo "=== configs written by the mods"; ls game/config; grep -n 'mode' game/config/ryoamiclights.toml; echo '=== shader options'; cat game/shaderpacks/*.txt
+echo "=== errors"
+grep -E "ERROR|FATAL|Exception|Caused by" game/client.out | sort | uniq -c | sort -rn | head -60
+ls game/crash-reports 2>/dev/null && { tail -n +1 game/crash-reports/* | head -120; FAIL=1; }
+if grep -E "Exception|Caused by|ERROR" game/client.out | grep -iE "fadedworld|snowikss"; then echo "=== mod errors found"; FAIL=1; fi
+exit $FAIL
