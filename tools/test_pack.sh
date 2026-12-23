@@ -86,8 +86,8 @@ memory() {
 # Is the head of the player in free air? A camera inside a block sees the world through the ground.
 free() { send "execute as Keeper at @s anchored eyes positioned ^ ^ ^ if block ~ ~ ~ #minecraft:replaceable run say EYES FREE $1" 2
   grep -q "EYES FREE $1" server/server.out && echo "eyes free: $1" || { echo "=== the player's head is inside a block: $1"; FAIL=1; }; }
-# The camera stands on the ground beside the Core and looks at it.
-stand() { send "execute in minecraft:overworld positioned $((X + $1)) 0 $((Z + $2)) positioned over motion_blocking_no_leaves run tp Keeper ~ ~$3 ~ facing $X $((Y + 4)) $Z" "$4"; }
+# The camera stands on the ground beside the Core and looks at it. Low branches make way for it.
+stand() { send "execute in minecraft:overworld positioned $((X + $1)) 0 $((Z + $2)) positioned over motion_blocking_no_leaves run tp Keeper ~ ~$3 ~ facing $X $((Y + 4)) $Z" 1; send "execute at Keeper run fill ~-1 ~ ~-1 ~1 ~2 ~1 air replace #minecraft:leaves" "$4"; }
 leave() { pkill -f 'username Keeper'; sleep 8; }
 FAIL=0
 if [ -n "${OLD_JAR:-}" ]; then . "$ROOT/tools/test_old_world.sh"; exit "$FAIL"; fi

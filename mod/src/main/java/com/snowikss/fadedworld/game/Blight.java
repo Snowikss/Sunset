@@ -310,7 +310,8 @@ public final class Blight {
             LevelChunk c = level.getChunkSource().getChunkNow(cp.x + x, cp.z + z);
             if (c == null) continue;
             for (BlockPos b : c.getBlockEntities().keySet()) {
-                if (b.getY() < level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, b.getX(), b.getZ()) - 8 || inside(sites, b.getX(), b.getZ())) continue;
+                if (b.getY() < level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, b.getX(), b.getZ()) - 8 || inside(sites, b.getX(), b.getZ())
+                        || c.getBlockState(b).is(Blocks.BEE_NEST) || c.getBlockState(b).is(Blocks.SPAWNER)) continue;      // the world put these here itself
                 add(out, b, 5);
             }
         }
@@ -358,7 +359,7 @@ public final class Blight {
                 return;
             } else if (to != null) {
                 level.setBlock(m, to, FLAGS);
-            } else if (s.blocksMotion()) {
+            } else if (s.blocksMotion() && !s.is(Blocks.BEE_NEST) && !s.is(Blocks.MUSHROOM_STEM) && !s.is(Blocks.RED_MUSHROOM_BLOCK) && !s.is(Blocks.BROWN_MUSHROOM_BLOCK)) {
                 return;
             }
         }
