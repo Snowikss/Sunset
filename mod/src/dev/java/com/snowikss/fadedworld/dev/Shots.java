@@ -466,6 +466,8 @@ public final class Shots {
             int view = k;
             SHOTS.add(new Shot("quiet_" + k, k == 0 ? 160 : 60, (l, p, c) -> quiet(l, p, view)));
         }
+        SHOTS.add(new Shot("blight_0", 260, (l, p, c) -> sickLand(l, p, 0)));
+        SHOTS.add(new Shot("blight_1", 80, (l, p, c) -> sickLand(l, p, 1)));
         SHOTS.add(new Shot("film_scold", 80, (l, p, c) -> scold(l, p, c, false, 1)));
         SHOTS.add(new Shot("film_scold_own", 80, (l, p, c) -> scold(l, p, c, true, 1)));
         SHOTS.add(new Shot("film_pet_own", 80, (l, p, c) -> scold(l, p, c, true, 0)));
@@ -515,6 +517,63 @@ public final class Shots {
             l.addFreshEntity(m);
         }
         p.connection.teleport(c.getX() + 0.5, c.getY() + 1.5, c.getZ() + 9.5, 180, 6);
+    }
+
+    private static BlockPos sickSpot;
+
+    /** The land beyond the Wall by day: from a hill and from the eyes of a Keeper. */
+    private static void sickLand(ServerLevel l, ServerPlayer p, int view) {
+        var s = com.snowikss.fadedworld.data.WorldState.get(l.getServer());
+        var solid = net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES;
+        if (view == 0) {
+            int best = -1;
+            for (int i = 0; i < 9; i++) {      // dry land with some trees on it
+                BlockPos at = new BlockPos((int) (s.corePos.getX() + Math.cos(i * 0.7) * 210), 0, (int) (s.corePos.getZ() + Math.sin(i * 0.7) * 210));
+                int score = 0;
+                for (BlockPos q : BlockPos.betweenClosed(at.offset(-24, 0, -24), at.offset(24, 0, 24))) {
+                    if ((q.getX() + q.getZ() & 3) != 0) continue;
+                    l.getChunk(q);
+                    int y = l.getHeight(solid, q.getX(), q.getZ());
+                    if (!l.getFluidState(new BlockPos(q.getX(), y - 1, q.getZ())).isEmpty()) continue;
+                    boolean leaves = l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, q.getX(), q.getZ()) > y;
+                    score += leaves ? 3 : 2;
+                }
+                if (score > best) {
+                    best = score;
+                    sickSpot = at.immutable();
+                }
+            }
+            FadedWorld.LOGGER.info("Shot sick land: {} ms at {}", com.snowikss.fadedworld.game.Blight.force(l, sickSpot, 4, s.radius), sickSpot);
+        }
+        l.setDayTime(4000);
+        p.setGameMode(GameType.SPECTATOR);
+        double x = sickSpot.getX() + 0.5, z = sickSpot.getZ() + (view == 0 ? 26.5 : 8.5);
+        int y = l.getHeight(solid, (int) Math.floor(x), (int) Math.floor(z));
+        if (view == 0) {
+            for (int i = -4; i <= 4; i++) for (int k = -12; k <= 2; k += 2) y = Math.max(y, l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(x) + i, (int) Math.floor(z) + k));
+        } else {
+            // the clearest place nearby: an open view to the north
+            int best = -1;
+            for (int i = -20; i <= 20; i += 2) for (int k = -4; k <= 20; k += 2) {
+                int gx = sickSpot.getX() + i, gz = sickSpot.getZ() + k, g = l.getHeight(solid, gx, gz), free = 0;
+                if (!l.getFluidState(new BlockPos(gx, g - 1, gz)).isEmpty() || l.getBlockState(new BlockPos(gx, g - 1, gz)).is(net.minecraft.tags.BlockTags.LOGS)) continue;
+                while (free < 14 && l.getBlockState(new BlockPos(gx, g + 1, gz - free)).isAir() && l.getBlockState(new BlockPos(gx + 1, g + 1, gz - free)).isAir()) free++;
+                if (free <= best) continue;
+                best = free;
+                x = gx + 0.5;
+                z = gz + 0.5;
+                y = g;
+            }
+        }
+        p.connection.teleport(x, y + (view == 0 ? 3 : 0.2), z, 180, view == 0 ? 22 : 2);
+        Minecraft mc = Minecraft.getInstance();
+        mc.execute(() -> {
+            mc.setScreen(null);
+            mc.options.hideGui = true;
+            mc.getWindow().setWindowed(1280, 720);
+            com.snowikss.fadedworld.client.QuietView.set(null);
+            com.snowikss.fadedworld.client.QuietView.inside = 0;
+        });
     }
 
     /** The place beyond the Wall on the real ground, grown up: from outside, under the crown, and disturbed. */

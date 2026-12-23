@@ -135,6 +135,8 @@ public final class LightItems {
             if (s.getBlock() instanceof DarknessBlock db && pos.distSqr(center) <= r * r) {
                 db.cleanse(level, pos.immutable(), s, embers);
                 n++;
+            } else if (Blight.is(s) && pos.distSqr(center) <= r * r) {
+                Blight.heal(level, pos.immutable(), s);
             }
         }
         return n;

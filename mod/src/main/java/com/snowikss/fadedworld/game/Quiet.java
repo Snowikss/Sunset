@@ -307,7 +307,7 @@ public final class Quiet {
         return false;
     }
 
-    private static boolean suits(ServerLevel level, WorldState s, BlockPos at) {
+    static boolean suits(ServerLevel level, WorldState s, BlockPos at) {
         if (s.keySite != null && s.keySite.atY(0).distSqr(at.atY(0)) < 26 * 26) return no("key");
         for (int i = 0; i < Citadels.count(); i++) if (Citadels.position(level, s, i).distSqr(at.atY(0)) < 34 * 34) return no("citadel");
         for (Ruins.Site r : Ruins.sites()) if (Ruins.position(level, s, r).distSqr(at.atY(0)) < 20 * 20) return no("ruin");

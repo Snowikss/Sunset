@@ -43,6 +43,7 @@ public final class GameEvents {
     public static void serverStopped(ServerStoppedEvent e) {
         CoreManager.onServerStopped();
         DarknessWorldgen.clear();
+        Blight.clear();
         DarknessGrowth.clear();
         Rescue.clear();
         Companions.clear();
@@ -83,6 +84,7 @@ public final class GameEvents {
         Rescue.tick(e.getServer());
         Companions.tick(e.getServer());
         DarknessWorldgen.tick(e.getServer());
+        Blight.tick(e.getServer());
         NightEvents.tick(e.getServer());
         Settlers.tick(e.getServer());
         Quiet.tick(e.getServer());
@@ -92,7 +94,13 @@ public final class GameEvents {
     public static void chunkLoad(ChunkEvent.Load e) {
         if (e.getLevel() instanceof ServerLevel sl && sl.dimension() == Level.OVERWORLD) {
             DarknessWorldgen.onChunkLoad(e.getChunk().getPos().toLong());
+            Blight.onChunkLoad(e.getChunk().getPos().toLong());
         }
+    }
+
+    @SubscribeEvent
+    public static void chunkUnload(ChunkEvent.Unload e) {
+        if (e.getLevel() instanceof ServerLevel sl && sl.dimension() == Level.OVERWORLD) Blight.onChunkUnload(e.getChunk().getPos().toLong());
     }
 
     @SubscribeEvent

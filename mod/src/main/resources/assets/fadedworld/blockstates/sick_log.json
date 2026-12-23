@@ -1,0 +1,16 @@
+{
+ "variants": {
+  "axis=y": {
+   "model": "fadedworld:block/sick_log"
+  },
+  "axis=z": {
+   "model": "fadedworld:block/sick_log_horizontal",
+   "x": 90
+  },
+  "axis=x": {
+   "model": "fadedworld:block/sick_log_horizontal",
+   "x": 90,
+   "y": 90
+  }
+ }
+}

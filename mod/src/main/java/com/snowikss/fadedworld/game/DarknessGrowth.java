@@ -119,6 +119,7 @@ public final class DarknessGrowth {
     }
 
     public static Block darkFor(BlockState s) {
+        s = Blight.healed(s);
         if (s.is(Blocks.GRASS_BLOCK) || s.is(Blocks.PODZOL) || s.is(Blocks.MYCELIUM)) return ModBlocks.GLOOM_GRASS.get();
         if (s.is(Blocks.DIRT) || s.is(Blocks.COARSE_DIRT) || s.is(Blocks.ROOTED_DIRT)) return ModBlocks.ASH_SOIL.get();
         if (s.is(Blocks.STONE) || s.is(Blocks.ANDESITE) || s.is(Blocks.DIORITE) || s.is(Blocks.GRANITE)
