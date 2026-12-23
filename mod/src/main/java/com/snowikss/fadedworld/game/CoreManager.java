@@ -231,7 +231,7 @@ public final class CoreManager {
         level.setBlock(best.above(), Blocks.AIR.defaultBlockState(), 3);
         double dx = state.corePos.getX() - best.getX(), dz = state.corePos.getZ() - best.getZ();
         float yaw = (float) (Math.toDegrees(Math.atan2(dz, dx)) - 90);
-        p.teleportTo(level, best.getX() + 0.5, best.getY(), best.getZ() + 0.5, yaw, 10F);
+        p.teleportTo(level, best.getX() + 0.5, best.getY(), best.getZ() + 0.5, yaw, 36F); // the Core is right under the crosshair
         p.setDeltaMovement(Vec3.ZERO);
         p.fallDistance = 0;
     }
