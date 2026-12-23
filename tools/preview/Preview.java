@@ -319,6 +319,14 @@ public class Preview {
         return end();
     }
 
+    static BufferedImage wearShot(int kind, float level, int learned, float time, double yaw, int w, int h) {
+        begin(w, h, new double[]{.12, .22, 1.35}, new double[]{0, .13, 0}, 27, 0x14121C);
+        double a = Math.toRadians(yaw);
+        float[] f = {(float) Math.sin(a), .06F, (float) Math.cos(a)}, sway = {-.03F, 0, 0};
+        WispShape.draw(sink(new double[3], 1), level, learned, false, kind, time, f, sway, new float[]{.12F, .22F, 1.35F});
+        return end();
+    }
+
     static double[] arr(JsonObject o, String k) { JsonArray a = o.getAsJsonArray(k); double[] d = new double[a.size()]; for (int i = 0; i < d.length; i++) d[i] = a.get(i).getAsDouble(); return d; }
 
     static void ground(String tex, double cx, double cz, int r) throws Exception {
@@ -612,6 +620,8 @@ public class Preview {
                     for (int k = 0; k < 6; k++) r[k] = wispShot(k + 1, 0, 300 + k * 23, 20 - k * 8, 0, 300, 420);
                     yield row(r);
                 }
+                case "wisp_wear" -> row(wearShot(WispWear.SCARF, 3, 0, 300, 14, 700, 800), wearShot(WispWear.CROWN, 3, 0, 346, 10, 700, 800),
+                        wearShot(WispWear.GOGGLES, 3, 0, 380, 14, 700, 800), wearShot(WispWear.SNUFFER, 3, 0, 420, 12, 700, 800));
                 case "wisp_skills" -> row(wispShot(3, WispShape.learned(4, 0, 0), 300, 15, 0, 400, 480), wispShot(3, WispShape.learned(0, 4, 0), 330, 15, 0, 400, 480),
                         wispShot(3, WispShape.learned(0, 0, 4), 360, 15, 0, 400, 480), wispShot(5, WispShape.learned(5, 4, 4), 390, 15, 0, 400, 480));
                 case "wisp_big" -> row(wispShot(4, WispShape.learned(2, 1, 1), 310, 18, 0, 800, 900), wispShot(5, WispShape.learned(3, 4, 4), 346, -8, 0, 800, 900));
