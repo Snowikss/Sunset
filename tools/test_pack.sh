@@ -201,6 +201,7 @@ if join; then
   # fuel shortens an ignition
   send "core admin points 100000"
   send "core admin ignite" 3
+  send "clear Keeper"     # gifts of the earlier events would spoil the count
   send "item replace entity Keeper weapon.mainhand with fadedworld:smoldering_ember 16"
   send "execute in minecraft:overworld run tp Keeper $X $Y $((Z + 2)) 180 30" 3
   send "gamemode survival Keeper"
