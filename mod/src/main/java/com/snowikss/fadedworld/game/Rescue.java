@@ -131,9 +131,6 @@ public final class Rescue {
             } else {
                 f.progress = Math.max(0, f.progress - 2);
             }
-            if (f.ticksLeft % 20 == 0) {
-                p.displayClientMessage(Component.literal("Тьма тянет тебя: " + f.ticksLeft / 20 + " с").withStyle(ChatFormatting.DARK_PURPLE), true);
-            }
             if (f.ticksLeft <= 0) {
                 it.remove();
                 wakeAtCore(p);
