@@ -191,6 +191,11 @@ public final class Blight {
         infectSome(level, state, d);
     }
 
+    /** Rounded down: a float a hair above the real distance would skip the columns that lie exactly on it. */
+    private static float reach(double light) {
+        return Math.nextDown((float) light);
+    }
+
     /** Chunks which the light has newly reached turn back. */
     private static void wave(ServerLevel level, Data d) {
         pending = false;
@@ -210,7 +215,7 @@ public final class Blight {
                 return;
             }
             budget -= healChunk(level, chunk, d.core, from, d.light, true);
-            d.seen.put(l, (float) d.light);
+            d.seen.put(l, reach(d.light));
             d.setDirty();
         }
     }
@@ -274,7 +279,7 @@ public final class Blight {
         }
         for (int i = 0; i < COLUMNS_PER_TICK && job.column < 256; i++, job.column++) infectColumn(level, job, d.core, job.column);
         if (job.column < 256) return;
-        d.seen.put(cp.toLong(), (float) job.light);
+        d.seen.put(cp.toLong(), reach(job.light));
         d.setDirty();
         pending = true;
         job = null;
