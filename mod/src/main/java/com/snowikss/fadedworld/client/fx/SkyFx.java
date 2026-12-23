@@ -41,12 +41,42 @@ public final class SkyFx {
         float time = (mc.level.getGameTime() % 1000000) + e.getPartialTick();
         if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) {
             if (ClientConfig.SKY.get() && !Shaders.on()) sky(e.getPoseStack(), mc, time, e.getPartialTick(), 1);
+            if (ClientConfig.SKY.get() && Shaders.on() && Math.max(dome, day(mc, e.getPartialTick()) * (1 - dome)) > 0.5F) {
+                seal(new Matrix4f(e.getPoseStack().last().pose()).scale(mc.options.getEffectiveRenderDistance() * 16 * 1.76F / 60));
+            }
         } else if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
             light(e.getPoseStack(), e.getCamera(), mc, time, e.getPartialTick());
         }
     }
 
     // ------------------------------------------------------------------ sky
+
+    /**
+     * Shader packs shine rays of light from every piece of sky that has no depth, and a burnt-out sun must not blind anybody.
+     * So the sky gets a depth: farther than the land and than our own sky, which is drawn over it later. No colour is written.
+     */
+    private static void seal(Matrix4f m) {
+        begin();
+        RenderSystem.disableBlend();
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthMask(true);
+        RenderSystem.colorMask(false, false, false, false);
+        BufferBuilder b = Tesselator.getInstance().getBuilder();
+        b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        int seg = 24, rows = 10;
+        for (int r = 0; r < rows; r++) {
+            float p0 = -Mth.HALF_PI + r * Mth.PI / rows, p1 = -Mth.HALF_PI + (r + 1) * Mth.PI / rows;
+            for (int i = 0; i < seg; i++) {
+                float a0 = i * Mth.TWO_PI / seg, a1 = (i + 1) * Mth.TWO_PI / seg;
+                for (float[] k : new float[][]{{a0, p0}, {a1, p0}, {a1, p1}, {a0, p1}}) {
+                    b.vertex(m, Mth.cos(k[0]) * Mth.cos(k[1]) * 60, Mth.sin(k[1]) * 60, Mth.sin(k[0]) * Mth.cos(k[1]) * 60).color(0F, 0F, 0F, 1F).endVertex();
+                }
+            }
+        }
+        BufferUploader.drawWithShader(b.end());
+        RenderSystem.colorMask(true, true, true, true);
+        end();
+    }
 
     /** Shader packs paint their own sky over ours, so with them ours is hung behind the finished landscape instead. */
     public static void skyBehindWorld(PoseStack ps, Minecraft mc, float time, float pt) {
