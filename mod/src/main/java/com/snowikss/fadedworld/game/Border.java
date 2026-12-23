@@ -30,13 +30,23 @@ public final class Border {
             if (p.isCreative() || p.isSpectator()) continue;
             double dx = p.getX() - cx, dz = p.getZ() - cz;
             double d = Math.sqrt(dx * dx + dz * dz);
-            if (d < r - 0.6) continue;
-            if (honestPass(state, p)) continue;
-            if (LightItems.darkLanternPass(p, d > r)) {
+            if (d < r - 0.6) {
+                LAST_OK.put(p.getUUID(), p.position());
                 continue;
             }
+            if (honestPass(state, p)) {
+                LAST_OK.put(p.getUUID(), p.position());
+                continue;
+            }
+            if (LightItems.darkLanternPass(p, d > r)) {
+                LAST_OK.put(p.getUUID(), p.position());
+                continue;
+            }
+            if (d <= r) LAST_OK.put(p.getUUID(), p.position());
             double nx = -dx / Math.max(d, 0.001), nz = -dz / Math.max(d, 0.001);
-            if (d > r + HARD) {
+            if (d > r && backToPlace(state, p)) {
+                // handled: stepped off an open place beyond the Wall, sent back into it
+            } else if (d > r + HARD) {
                 snapBack(level, p, cx, cz, -nx, -nz, r);
             } else if (d > r) {
                 p.setDeltaMovement(nx * 0.5, Math.min(p.getDeltaMovement().y, 0.1), nz * 0.5);
@@ -73,7 +83,11 @@ public final class Border {
             if (p.isCreative() || p.isSpectator()) continue;
             double dx = p.getX() - cx, dz = p.getZ() - cz;
             double d = Math.sqrt(dx * dx + dz * dz);
-            if (d <= r + HARD || honestPass(state, p) || lanternLit(p)) continue;
+            if (d <= r || honestPass(state, p) || lanternLit(p)) {
+                LAST_OK.put(p.getUUID(), p.position());
+                continue;
+            }
+            if (d <= r + HARD || backToPlace(state, p)) continue;
             snapBack(level, p, cx, cz, dx / d, dz / d, r);
         }
     }
@@ -82,11 +96,48 @@ public final class Border {
     public static boolean mayBeAt(WorldState state, ServerPlayer p, Vec3 at) {
         if (state.corePos == null || p.isCreative() || p.isSpectator()) return true;
         if (distToCenter(state, at) <= state.radius + 0.5) return true;
-        return lanternLit(p) || NightEvents.allowsPassage(state, at) || Citadels.inOutpost(state, at);
+        return lanternLit(p) || passAt(state, at);
     }
 
     private static boolean honestPass(WorldState state, ServerPlayer p) {
-        return NightEvents.allowsPassage(state, p.position()) || Citadels.inOutpost(state, p.position());
+        return passAt(state, p.position());
+    }
+
+    /** Places beyond the Wall that are open to anyone right now (a Root's path, a taken Citadel...). */
+    private static boolean passAt(WorldState state, Vec3 at) {
+        return NightEvents.allowsPassage(state, at) || Citadels.inOutpost(state, at);
+    }
+
+    /** Where each player last stood rightfully: inside the light, in an open place, or with a burning lantern. */
+    private static final java.util.Map<java.util.UUID, Vec3> LAST_OK = new java.util.HashMap<>();
+
+    public static void forget(ServerPlayer p) {
+        LAST_OK.remove(p.getUUID());
+    }
+
+    /**
+     * A player who walks off the edge of an open place beyond the Wall is turned back into that place, softly,
+     * not thrown to the Core: the way back to the circle stays open. False when this does not apply.
+     */
+    private static boolean backToPlace(WorldState state, ServerPlayer p) {
+        Vec3 ok = LAST_OK.get(p.getUUID());
+        if (ok == null || distToCenter(state, ok) <= state.radius || !passAt(state, ok)) return false;
+        double far = ok.distanceTo(p.position());
+        if (far > 6) return false;
+        if (far > 2.5) {
+            if (p.isPassenger()) p.stopRiding();
+            p.setDeltaMovement(Vec3.ZERO);
+            p.teleportTo(p.serverLevel(), ok.x, ok.y, ok.z, p.getYRot(), p.getXRot());
+        } else {
+            Vec3 back = ok.subtract(p.position());
+            back = new Vec3(back.x, 0, back.z).normalize().scale(0.4);
+            p.setDeltaMovement(back.x, Math.min(p.getDeltaMovement().y, 0.1), back.z);
+        }
+        p.hurtMarked = true;
+        if (p.tickCount % 20 < 4) {
+            p.displayClientMessage(Component.literal("Дальше Тьма не пускает. Без Фонаря Тьмы отсюда можно только назад.").withStyle(ChatFormatting.DARK_GRAY), true);
+        }
+        return true;
     }
 
     private static boolean lanternLit(ServerPlayer p) {
