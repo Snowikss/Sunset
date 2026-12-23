@@ -25,6 +25,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
@@ -487,6 +488,38 @@ public final class Shots {
             }
             Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true);
         }));
+        // It watches real digging and chopping, fights and feels a lair; the next picture's start measures where it hung.
+        SHOTS.add(new Shot("wisp_dig", 62, (l, p, c) -> workScene(l, p, c, false)));
+        SHOTS.add(new Shot("wisp_chop", 75, (l, p, c) -> {
+            moodReport(p, "dig");
+            workScene(l, p, c, true);
+        }));
+        SHOTS.add(new Shot("wisp_fight", 58, (l, p, c) -> {
+            moodReport(p, "chop");
+            moodScene(l, p, c);
+            Mob z = EntityType.ZOMBIE.create(l);
+            if (z == null) return;
+            z.setNoAi(true);
+            z.moveTo(c.getX() + 5.5, c.getY(), c.getZ() + 7.5, 90, 0);
+            z.setYHeadRot(90);
+            l.addFreshEntity(z);
+            z.setTarget(p);
+            var r = com.snowikss.fadedworld.data.WorldState.get(l.getServer()).player(p.getUUID());
+            r.hasWisp = true;
+            r.wispXp = 30;
+            r.wispNodes.add("balls");
+        }));
+        SHOTS.add(new Shot("wisp_lair", 90, (l, p, c) -> {
+            moodReport(p, "fight");
+            var r = com.snowikss.fadedworld.data.WorldState.get(l.getServer()).player(p.getUUID());
+            FadedWorld.LOGGER.info("Bolt test: hits {}", r.wispUse.getOrDefault("balls", 0.0).intValue());
+            r.hasWisp = false;
+            r.wispNodes.remove("balls");
+            moodScene(l, p, c);
+            com.snowikss.fadedworld.game.LairSense.everywhere = true;
+            Vec3 lair = Vec3.atCenterOf(c).add(30, 0, -14);
+            com.snowikss.fadedworld.game.LairSense.SOURCES.add((level, at, reach) -> SHOTS.get(index).name.equals("wisp_lair") ? lair : null);
+        }));
         SHOTS.add(new Shot("wisp_tree", 30, (l, p, c) -> Minecraft.getInstance().execute(() -> {
             com.snowikss.fadedworld.client.WispTreeScreen.onState(new com.snowikss.fadedworld.network.WispPacket(4, 55, 2,
                     List.of("ore", "pull", "dash", "ward", "home"), List.of("ore", "dash"),
@@ -663,6 +696,50 @@ public final class Shots {
         SHOTS.add(new Shot("buildings", 90, Shots::buildings));
         SHOTS.add(new Shot("ores", 90, (l, p, c) -> ores(l, p, c, false)));
         SHOTS.add(new Shot("gear", 40, (l, p, c) -> ores(l, p, c, true)));
+        double[][] from = {{13, 6, 15}, {9, 6, 17}, {15, 9, 21}, {5, 11, 20}};
+        for (com.snowikss.fadedworld.game.Holds.Kind k : com.snowikss.fadedworld.game.Holds.Kind.values()) {
+            double[] f = from[k.ordinal()];
+            SHOTS.add(new Shot("hold_" + k.name().toLowerCase(java.util.Locale.ROOT), 130, (l, p, c) -> hold(l, p, c, k, f)));
+        }
+        SHOTS.add(new Shot("hold_inside", 60, (l, p, c) -> {
+            BlockPos o = c.offset(2 * 48, -50, 0);      // the house stands second in the row
+            p.connection.teleport(o.getX() + 3.0, o.getY() + 0.6, o.getZ() + 2.8, 140, 14);
+        }));
+        SHOTS.add(new Shot("armour", 90, (l, p, c) -> armour(l, p, c, false)));
+        SHOTS.add(new Shot("armour_back", 40, (l, p, c) -> armour(l, p, c, true)));
+    }
+
+    /** Every kind of armour on a stand, the bow or the crossbow in the hand. */
+    private static void armour(ServerLevel l, ServerPlayer p, BlockPos c, boolean back) {
+        BlockPos g = c.above(60);
+        p.closeContainer();
+        p.getInventory().clearContent();
+        l.getEntitiesOfClass(net.minecraft.world.entity.decoration.ArmorStand.class, p.getBoundingBox().inflate(40)).forEach(net.minecraft.world.entity.Entity::discard);
+        for (BlockPos q : BlockPos.betweenClosed(g.offset(-9, 0, -6), g.offset(9, 6, 8))) l.setBlock(q, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+        for (BlockPos q : BlockPos.betweenClosed(g.offset(-6, -1, -3), g.offset(6, -1, 6))) l.setBlock(q, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
+        var item = (java.util.function.Function<String, Item>) n -> net.minecraft.core.registries.BuiltInRegistries.ITEM.get(new net.minecraft.resources.ResourceLocation(n));
+        String[] tiers = {"leather", "chainmail", "iron", "golden", "diamond", "netherite"}, parts = {"helmet", "chestplate", "leggings", "boots"};
+        var slots = new net.minecraft.world.entity.EquipmentSlot[]{net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.entity.EquipmentSlot.CHEST,
+                net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET};
+        for (int i = 0; i < tiers.length; i++) {
+            var stand = new net.minecraft.world.entity.decoration.ArmorStand(l, g.getX() + 0.5 + (i - 2.5) * 1.1, g.getY(), g.getZ() + 0.5);
+            stand.moveTo(stand.getX(), stand.getY(), stand.getZ(), back ? 150 : 20, 0);
+            for (int k = 0; k < 4; k++) stand.setItemSlot(slots[k], new ItemStack(item.apply(tiers[i] + "_" + parts[k])));
+            l.addFreshEntity(stand);
+        }
+        String[] hand = {"bow", "crossbow", "arrow", "leather_chestplate", "chainmail_helmet", "iron_chestplate", "golden_helmet", "diamond_chestplate", "netherite_helmet"};
+        for (int i = 0; i < 9; i++) p.getInventory().setItem(i, new ItemStack(item.apply(hand[i])));
+        p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, ItemStack.EMPTY);
+        p.setGameMode(GameType.CREATIVE);
+        l.setDayTime(6000);
+        p.connection.teleport(g.getX() + 0.5, g.getY() + 0.1, g.getZ() + 4.2, 180, 8);
+        Minecraft.getInstance().execute(() -> {
+            Minecraft mc = Minecraft.getInstance();
+            mc.setScreen(null);
+            mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+            mc.options.hideGui = false;
+            if (mc.player != null) mc.player.getInventory().selected = back ? 1 : 0;
+        });
     }
 
     /** A wall of every ore, stone tools in the hands; or the bag open with all tools, metals and gems. */
@@ -793,6 +870,51 @@ public final class Shots {
     }
 
     /** A wall of stone with ore inside, the small light in front of it. */
+    /** The light free to do what it likes, its Keeper looking east on a floor of their own. */
+    private static void moodScene(ServerLevel l, ServerPlayer p, BlockPos c) {
+        MINE = null;
+        l.setDayTime(6000);
+        for (BlockPos q : BlockPos.betweenClosed(c.offset(-7, 0, 1), c.offset(9, 6, 10))) l.setBlock(q, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+        com.snowikss.fadedworld.game.Rescue.forget(p.getUUID());
+        com.snowikss.fadedworld.game.Rescue.sync(l.getServer());
+        p.removeAllEffects();
+        p.setHealth(p.getMaxHealth());
+        p.setGameMode(GameType.SURVIVAL);
+        if (mob(l, p, c, ModEntities.EMBER_WISP.get()) instanceof EmberWisp w) w.pointTicks = 0;
+        l.setDayTime(6000);
+        p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        p.connection.teleport(c.getX() + 0.5, c.getY(), c.getZ() + 7.5, -90, 12);
+        Minecraft.getInstance().execute(() -> {
+            Minecraft.getInstance().setScreen(null);
+            Minecraft.getInstance().options.hideGui = false;
+            Minecraft.getInstance().gui.getChat().clearMessages(false);
+        });
+    }
+
+    private static void workScene(ServerLevel l, ServerPlayer p, BlockPos c, boolean tree) {
+        moodScene(l, p, c);
+        BlockPos at = c.offset(3, 1, 7);
+        for (int y = 0; y <= (tree ? 4 : 1); y++) {
+            l.setBlock(at.atY(c.getY() + y), (tree ? net.minecraft.world.level.block.Blocks.OAK_LOG : net.minecraft.world.level.block.Blocks.OBSIDIAN).defaultBlockState(), 3);
+        }
+        if (!tree) p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.DIAMOND_PICKAXE));
+        else p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.STICK));
+        Minecraft.getInstance().execute(() -> {
+            MINE = at;
+            mineTicks = -20;
+        });
+    }
+
+    /** How far from the crosshair the light hangs and what it is at: it must neither hide the work nor catch the blow. */
+    private static void moodReport(ServerPlayer p, String scene) {
+        for (EmberWisp w : p.serverLevel().getEntitiesOfClass(EmberWisp.class, p.getBoundingBox().inflate(12))) {
+            Vec3 to = w.position().add(0, 0.15, 0).subtract(p.getEyePosition());
+            FadedWorld.LOGGER.info("Wisp mood test: {}, mood {}, off crosshair {}, away {}, in the way {}", scene, w.mood(),
+                    Math.round(Math.toDegrees(Math.acos(p.getViewVector(1).dot(to.normalize())))), String.format(java.util.Locale.ROOT, "%.1f", to.length()), w.isPickable());
+        }
+    }
+
     private static void oreScene(ServerLevel l, ServerPlayer p, BlockPos c, float yaw) {
         l.setDayTime(6000);
         for (BlockPos q : BlockPos.betweenClosed(c.offset(-7, 0, 0), c.offset(9, 6, 4))) l.setBlock(q, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
@@ -1064,6 +1186,7 @@ public final class Shots {
             l.addFreshEntity(g);
             com.snowikss.fadedworld.game.LightFolk.use(g);
             g.rush();
+            HURT_BY.clear();
             p.setGameMode(GameType.SURVIVAL);
             p.setHealth(p.getMaxHealth());
             p.getInventory().clearContent();
@@ -1076,9 +1199,24 @@ public final class Shots {
         });
     }
 
+    /** What hurt the player since the last look. Beasts and falls of a random world say nothing about the light. */
+    private static final java.util.Set<String> HURT_BY = new java.util.TreeSet<>();
+
+    private static void noteHurt(ServerPlayer p) {
+        if (p.getHealth() >= p.getMaxHealth()) return;
+        HURT_BY.add(p.getLastDamageSource() == null ? "unknown" : p.getLastDamageSource().getMsgId());
+        p.setHealth(p.getMaxHealth());
+    }
+
+    /** The Darkness beyond the Wall hurts with magic. */
+    private static boolean burnt() {
+        return HURT_BY.contains("magic") || HURT_BY.contains("unknown");
+    }
+
     private static void followWait(ServerLevel l, ServerPlayer p, com.snowikss.fadedworld.entity.GuideEntity g, int t, Runnable after) {
         var s = com.snowikss.fadedworld.data.WorldState.get(l.getServer());
         com.snowikss.fadedworld.game.Scheduler.later(10, () -> {
+            noteHurt(p);
             double out = com.snowikss.fadedworld.game.Border.distToCenter(s, p.position()) - s.radius;
             if (out < 9 && t < 640 && !g.isRemoved()) {
                 var back = g.position().subtract(net.minecraft.world.phys.Vec3.atCenterOf(s.corePos)).multiply(1, 0, 1).normalize().scale(-3);
@@ -1087,7 +1225,7 @@ public final class Shots {
                 followWait(l, p, g, t + 10, after);
                 return;
             }
-            boolean hurt = p.getHealth() < p.getMaxHealth();
+            boolean hurt = burnt();
             g.setNoAi(true);
             double x = p.getX(), z = p.getZ(), far = g.reach() + 4;
             int gx = (int) Math.floor(g.getX() + (x - g.getX()) / 3), gz = (int) Math.floor(g.getZ() + far);
@@ -1095,8 +1233,9 @@ public final class Shots {
             double before = p.position().subtract(g.position()).horizontalDistance();
             com.snowikss.fadedworld.game.Scheduler.later(60, () -> {
                 double now = p.position().subtract(g.position()).horizontalDistance();
-                FadedWorld.LOGGER.info("Guide test: outside {}, ticks {}, hurt {}, pulled {}, hurt then {}, candle left {}", Math.round(out), t, hurt, now < before - 0.5, p.getHealth() < p.getMaxHealth(),
-                        com.snowikss.fadedworld.game.StrangeCandleItem.left(p.getOffhandItem()));
+                noteHurt(p);
+                FadedWorld.LOGGER.info("Guide test: outside {}, ticks {}, hurt {}, pulled {}, hurt then {}, candle left {}, hurt by {}", Math.round(out), t, hurt, now < before - 0.5, burnt(),
+                        com.snowikss.fadedworld.game.StrangeCandleItem.left(p.getOffhandItem()), HURT_BY);
                 p.setGameMode(GameType.SPECTATOR);
                 p.connection.teleport(g.getX() + 3, g.getY() + 2, g.getZ() + 8, 160, 0);
                 com.snowikss.fadedworld.game.Scheduler.later(120, () -> {
@@ -1229,6 +1368,22 @@ public final class Shots {
         }
         p.connection.teleport(c.getX() + 0.5, c.getY() + 0.2, c.getZ() + 8.3, 180, 0);
         return m;
+    }
+
+    private static void hold(ServerLevel l, ServerPlayer p, BlockPos c, com.snowikss.fadedworld.game.Holds.Kind k, double[] from) {
+        BlockPos o = c.offset((k.ordinal() + 1) * 48, -50, 0);
+        for (BlockPos q : BlockPos.betweenClosed(o.offset(-17, -1, -17), o.offset(17, -1, 17))) l.setBlock(q, ModBlocks.GLOOM_GRASS.get().defaultBlockState(), 2);
+        com.snowikss.fadedworld.game.Holds.show(l, o, k);
+        l.setDayTime(12900);
+        hold = () -> world(o, 44, false);       // no Wall between the camera and the place
+        p.setGameMode(GameType.SPECTATOR);
+        double x = from[0], y = from[1], z = from[2], look = k == com.snowikss.fadedworld.game.Holds.Kind.LAMPS ? 8 : 3;
+        p.connection.teleport(o.getX() + 0.5 + x, o.getY() + y, o.getZ() + 0.5 + z, (float) Math.toDegrees(Math.atan2(x, -z)), (float) Math.toDegrees(Math.atan2(y + 1.6 - look, Math.hypot(x, z))));
+        Minecraft.getInstance().execute(() -> {
+            Minecraft.getInstance().setScreen(null);
+            Minecraft.getInstance().getWindow().setWindowed(854, 480);
+            Minecraft.getInstance().options.hideGui = true;
+        });
     }
 
     private static BlockPos MINE;

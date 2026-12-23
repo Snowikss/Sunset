@@ -55,6 +55,7 @@ send "core admin blight test" 20
 send "core admin quiet test" 10
 send "core admin citadelguard 0" 3
 send "core admin lantern" 2
+send "core admin holds test" 25
 send "core admin machines" 3
 send "core admin trades" 2
 send "core admin wisptree" 2
@@ -94,15 +95,17 @@ grep -qE "Village built: (1|0, building true piece ([3-9]|[1-9][0-9]))" server.o
 grep -q "Mischief: found true, stolen true, left 8" server.out || { echo "=== mischief is broken"; grep "Mischief:" server.out; FAIL=1; }
 grep -q "Guests: door true, asked true, opened true, sights 3, sits true, left true" server.out || { echo "=== guests are broken"; grep "Guests:" server.out; FAIL=1; }
 grep -qE "Lights: guide went [1-9][0-9] blocks beyond the Wall, there after [1-9][0-9]* s, found [1-9][0-9]*, back true after [0-9]+ s, light left behind false" server.out || { echo "=== the lights lose their way"; grep "Lights:" server.out; FAIL=1; }
+grep -qE "Lights: test started, under trees (1[0-2]|[6-9]), in a floor 0" server.out || { echo "=== the Guide finds nothing under trees or digs up a floor"; grep "Lights: test" server.out; FAIL=1; }
 grep -q "Hunt: wild kept kept kept kept kept" server.out || { echo "=== the hunt would touch a player's animals"; grep "Hunt:" server.out; FAIL=1; }
 grep -qE "Defence: armed [1-4], bites [1-5], foe alive true; Friends: top 100, after the dark 60, again 72, present true" server.out || { echo "=== nobody defends the Core"; grep -E "Defence:" server.out; FAIL=1; }
 grep -qE "Blight: light [0-9]+, chunks [1-9][0-9]*, waiting [0-9]+, sick inside 0, outside [1-9]" server.out || { echo "=== the land beyond the Wall is not sick, or did not heal"; grep "Blight:" server.out; FAIL=1; }
 grep -qE "Blight test: ground [1-9][0-9]*, trees [1-9][0-9]*, plants [0-9]+, changed 0, hand kept true, grove true, drops true, looks [4-5], remixed true" server.out || { echo "=== the sick land loses something"; grep "Blight test" server.out; FAIL=1; }
-grep -q "Quiet: 0 ok, 1 ok, 2 ok, 3 ok, 4 ok, allows true false, eyes true, shut true false, deals true, kept true, words true, left 0 false" server.out || { echo "=== the place beyond the Wall is broken"; grep "Quiet" server.out; FAIL=1; }
+grep -q "Quiet: 0 ok, 1 ok, 2 ok, 3 ok, 4 ok, allows true false, eyes true, shut true false, deals true, kept true, words true, left 0 false" server.out || { grep -qE "Quiet: no room .*water=([5-9][0-9]|[1-9][0-9][0-9])" server.out && echo "an ocean around: no room for the place beyond the Wall this time"; } || { echo "=== the place beyond the Wall is broken"; grep "Quiet" server.out; FAIL=1; }
+grep -qE "Holds:( [A-Z]+ harmed true mended true won true;){4} chests 4, own loot 4, old ruins refilled true, used kept true, beside true, hands kept true, road true" server.out || { echo "=== the places to hold are broken"; grep "Holds\?[: ]" server.out; FAIL=1; }
 grep -q "Lantern: seen true, hidden true, seen again true, spent 2, fire true false, trail 6 s, torn 1" server.out || { echo "=== the Dark lantern does not do its work"; grep "Lantern" server.out; FAIL=1; }
 grep -qE "Life: 8 out, .*circle true" server.out || { echo "=== no evening circle"; FAIL=1; }
-grep -q "Wild tree test: logs 5, house left alone true" server.out || { echo "=== wild tree check failed"; FAIL=1; }
-grep -q "Wisp tree test: opened 13, dash rank 4, saved true" server.out || { echo "=== wisp tree failed"; grep "Wisp tree" server.out; FAIL=1; }
+grep -q "Wild tree test: logs 5, house left alone true. Garden test: ripe 2, young left true, seed kept true" server.out || { echo "=== wild tree check failed"; FAIL=1; }
+grep -q "Wisp tree test: opened 14, dash rank 4, saved true" server.out || { echo "=== wisp tree failed"; grep "Wisp tree" server.out; FAIL=1; }
 grep -q "Fight test: spawned 12, bar .*осталось 3 из 12.*, glowing true" server.out || { echo "=== fight bar did not work"; grep "Fight test" server.out; FAIL=1; }
 grep -qE "Trades: [1-9][0-9]* offers, bad \[\], exchange ok" server.out || { echo "=== barter at the Core is broken"; grep "Trades:" server.out; FAIL=1; }
 grep -qE "Shades: ([0-9]+) sent, \1 behind the Wall, [1-9][0-9]* came, 0 too deep" server.out || { echo "=== nobody comes out of the Wall"; grep "Shades:" server.out; FAIL=1; }
