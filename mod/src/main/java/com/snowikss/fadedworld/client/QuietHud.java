@@ -63,7 +63,9 @@ public final class QuietHud implements IGuiOverlay {
         if (mc.player == null || mc.options.hideGui) return;
         long now = System.currentTimeMillis();
         Font font = mc.font;
-        if (state != null && now - stateAt < 3000 && !HudOverlay.hidden) state(g, font, now);
+        // on a small screen the corner gives way to what is in the middle
+        boolean crowded = w < 600 && (enter != null || news != null || look != null);
+        if (state != null && now - stateAt < 3000 && !HudOverlay.hidden && !crowded) state(g, font, now);
         if (enter != null) {
             float t = (now - enterAt) / 1000F, all = enter.time() / 20F;
             if (t > all) enter = null;
@@ -121,11 +123,16 @@ public final class QuietHud implements IGuiOverlay {
         List<FormattedCharSequence> hint = p.hint().isEmpty() ? List.of() : font.split(Component.literal(p.hint()), max);
         for (FormattedCharSequence s : hint) inner = Math.max(inner, font.width(s));
         height += hint.size() * 10 + (hint.isEmpty() ? 0 : 2) + (bar >= 0 ? 8 : 0);
-        int w = inner + 16, x = sw / 2 - w / 2, y = Math.min(sh / 2 + 16, sh - 54 - height);
+        int w = inner + 16, x = sw / 2 - w / 2, y = sh / 2 + 16;
+        if (y + height > sh - 54) {      // no room below: above, beside the panel of the Core
+            y = Math.max(4, sh / 2 - 12 - height);
+            if (y < 60) x = Math.max(x, Math.min(180, sw - w - 4));
+        }
+        int mid = x + w / 2;
         frame(g, x, y, w, height, k);
         y += 6;
         if (!p.title().isEmpty()) {
-            g.drawString(font, p.title(), sw / 2 - font.width(p.title()) / 2, y, a(k, PALE), false);
+            g.drawString(font, p.title(), mid - font.width(p.title()) / 2, y, a(k, PALE), false);
             y += 12;
         }
         for (int i = 0; i < p.rows().size(); i++) {
@@ -149,14 +156,14 @@ public final class QuietHud implements IGuiOverlay {
             y += 8;
         }
         for (FormattedCharSequence s : hint) {
-            g.drawString(font, s, sw / 2 - font.width(s) / 2, y, a(k, DIM), false);
+            g.drawString(font, s, mid - font.width(s) / 2, y, a(k, DIM), false);
             y += 10;
         }
     }
 
     private static void title(GuiGraphics g, Font font, int w, int h, float t, float k) {
         if (k <= 0.02F) return;
-        int y = h / 5, half = (int) (70 * Mth.clamp(t / 1.2F, 0, 1));
+        int y = Math.max(h / 5, 62), half = (int) (70 * Mth.clamp(t / 1.2F, 0, 1));
         g.fillGradient(0, y - 14, w, y + 14, 0, a(k, 0x78060914));
         g.fillGradient(0, y + 14, w, y + 44, a(k, 0x78060914), 0);
         g.pose().pushPose();
@@ -175,16 +182,16 @@ public final class QuietHud implements IGuiOverlay {
         if (state.bar() >= 0) {
             shownNoise += (state.bar() - shownNoise) * 0.08F;
             float n = Mth.clamp(shownNoise, 0, 1);
-            frame(g, x, y, 168, 24, 1);
+            frame(g, x, y, 130, 24, 1);
             icon(g, n < 0.2F ? QuietCards.EYE : n < 0.6F ? QuietCards.EYE + 1 : QuietCards.EYE + 2, x + 4, y + 2, 20, 1);
             g.drawString(font, state.hint(), x + 28, y + 4, n > 0.6F ? PRICE : PALE, false);
-            g.fill(x + 28, y + 15, x + 162, y + 19, 0xFF1A2136);
-            g.fill(x + 28, y + 15, x + 28 + (int) (134 * n), y + 19, n > 0.6F ? 0xFFD0609C : MARK);
+            g.fill(x + 28, y + 15, x + 124, y + 19, 0xFF1A2136);
+            g.fill(x + 28, y + 15, x + 28 + (int) (96 * n), y + 19, n > 0.6F ? 0xFFD0609C : MARK);
             y += 27;
         } else shownNoise = 0;
         if (state.time() > 0) {
             int left = Math.max(0, state.time() - (int) ((now - stateAt) / 1000));
-            frame(g, x, y, 168, 20, 1);
+            frame(g, x, y, 158, 20, 1);
             icon(g, QuietCards.MASK, x + 5, y + 2, 16, 1);
             g.drawString(font, "Тени не замечают " + left / 60 + ":" + (left % 60 < 10 ? "0" : "") + left % 60, x + 26, y + 6, GIFT, false);
         }
