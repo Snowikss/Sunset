@@ -91,6 +91,7 @@ grep -qE "Village built: (1|0, building true piece ([3-9]|[1-9][0-9]))" server.o
 grep -q "Mischief: found true, stolen true, left 8" server.out || { echo "=== mischief is broken"; grep "Mischief:" server.out; FAIL=1; }
 grep -q "Guests: door true, asked true, opened true, sights 3, sits true, left true" server.out || { echo "=== guests are broken"; grep "Guests:" server.out; FAIL=1; }
 grep -qE "Lights: guide went [1-9][0-9] blocks beyond the Wall, there after [1-9][0-9]* s, found [1-9][0-9]*, back true after [0-9]+ s, light left behind false" server.out || { echo "=== the lights lose their way"; grep "Lights:" server.out; FAIL=1; }
+grep -qE "Lights: test started, under trees (1[0-2]|[6-9]), in a floor 0" server.out || { echo "=== the Guide finds nothing under trees or digs up a floor"; grep "Lights: test" server.out; FAIL=1; }
 grep -q "Hunt: wild kept kept kept kept kept" server.out || { echo "=== the hunt would touch a player's animals"; grep "Hunt:" server.out; FAIL=1; }
 grep -qE "Defence: armed [1-4], bites [1-5], foe alive true; Friends: top 100, after the dark 60, again 72, present true" server.out || { echo "=== nobody defends the Core"; grep -E "Defence:" server.out; FAIL=1; }
 grep -qE "Blight: light [0-9]+, chunks [1-9][0-9]*, waiting [0-9]+, sick inside 0, outside [1-9]" server.out || { echo "=== the land beyond the Wall is not sick, or did not heal"; grep "Blight:" server.out; FAIL=1; }
