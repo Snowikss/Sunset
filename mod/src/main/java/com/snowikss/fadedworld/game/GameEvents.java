@@ -65,6 +65,7 @@ public final class GameEvents {
         Shades.clear();
         LightFolk.clear();
         DarkLanternArts.clear();
+        ShardArts.clear();
         FightBar.clear();
     }
 
@@ -180,6 +181,7 @@ public final class GameEvents {
         if (e.getSource().getEntity() instanceof Player p && !p.level().isClientSide) {
             if (p instanceof ServerPlayer sp) Quiet.loud(sp, 25);
             float mult = Distortion.toolFactor(p);
+            if (p instanceof ServerPlayer sp) mult *= ShardArts.strike(sp, e.getEntity(), e.getSource().getDirectEntity() == p, e.getAmount());
             if (e.getEntity() instanceof DarkMonster) {
                 mult *= Relics.damageBonus(p);
                 mult *= Math.max(0.5F, 1F + Rays.stat(p, "dmg") / 100F);
@@ -190,6 +192,7 @@ public final class GameEvents {
         }
         if (e.getEntity() instanceof ServerPlayer victim) {
             float mult = Distortion.armorFactor(victim);
+            mult *= ShardArts.suffer(victim, e.getSource().getEntity() instanceof net.minecraft.world.entity.LivingEntity l ? l : null, e.getAmount());
             if (e.getSource().getEntity() instanceof DarkMonster) {
                 mult *= Math.max(0.4F, 1F - Rays.stat(victim, "armor") / 100F);
                 mult = Companions.onOwnerHurt(victim, (DarkMonster) e.getSource().getEntity(), mult, e.getAmount());
@@ -297,6 +300,7 @@ public final class GameEvents {
     @SubscribeEvent
     public static void death(LivingDeathEvent e) {
         if (e.getEntity().level().isClientSide) return;
+        if (e.getSource().getEntity() instanceof ServerPlayer slayer) ShardArts.killed(slayer, e.getEntity());
         if (e.getEntity() instanceof DarkMonster dm && e.getSource().getEntity() instanceof ServerPlayer killer) {
             CoreManager.onShadowKilled(killer, dm);
             Companions.onShadowKill(killer, LightItems.holdingDarkBlade(killer));

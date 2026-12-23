@@ -50,6 +50,7 @@ public final class Distortion {
     }
 
     private static boolean warpable(ItemStack s) {
+        if (s.getItem() instanceof DarkBladeItem || s.getItem() instanceof ShardArmorItem a && a.side == ShardArmorItem.Side.DUSK) return false;    // made of it
         return !s.isEmpty() && s.isDamageableItem();
     }
 

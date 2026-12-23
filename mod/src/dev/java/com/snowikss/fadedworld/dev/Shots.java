@@ -660,6 +660,13 @@ public final class Shots {
             boolean front = k == 1;
             SHOTS.add(new Shot(front ? "lanterns_carried" : "lanterns", 90, (l, p, c) -> lanterns(l, p, c, front)));
         }
+        // Both armours from the front and the back with their weapons, then the hand and the slots.
+        SHOTS.add(new Shot("shard_dawn", 80, (l, p, c) -> shardGear(l, p, c, 0, 1)));
+        SHOTS.add(new Shot("shard_dusk", 50, (l, p, c) -> shardGear(l, p, c, 1, 1)));
+        SHOTS.add(new Shot("shard_dusk_back", 50, (l, p, c) -> shardGear(l, p, c, 1, 2)));
+        SHOTS.add(new Shot("shard_hand", 50, (l, p, c) -> shardGear(l, p, c, 0, 0)));
+        SHOTS.add(new Shot("shard_hand_dark", 50, (l, p, c) -> shardGear(l, p, c, 1, 0)));
+        SHOTS.add(new Shot("shard_bag", 50, (l, p, c) -> shardGear(l, p, c, 1, 3)));
         SHOTS.add(new Shot("buildings", 90, Shots::buildings));
         SHOTS.add(new Shot("ores", 90, (l, p, c) -> ores(l, p, c, false)));
         SHOTS.add(new Shot("gear", 40, (l, p, c) -> ores(l, p, c, true)));
@@ -702,6 +709,35 @@ public final class Shots {
             mc.gui.getChat().clearMessages(false);
             if (mc.player != null) mc.player.getInventory().selected = 0;
             mc.setScreen(bag ? new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player) : null);
+        });
+    }
+
+    /** view: 0 from the eyes, 1 from the front, 2 from behind, 3 the bag open. */
+    private static void shardGear(ServerLevel l, ServerPlayer p, BlockPos c, int side, int view) {
+        BlockPos g = c.above(60);
+        BlockPos.betweenClosed(g.offset(-8, 0, -8), g.offset(8, 6, 8)).forEach(q -> l.removeBlock(q, false));
+        for (BlockPos q : BlockPos.betweenClosed(g.offset(-8, -1, -8), g.offset(8, -1, 8))) l.setBlock(q, ModBlocks.GLOOM_GRASS.get().defaultBlockState(), 2);
+        p.closeContainer();
+        p.setGameMode(view == 3 ? GameType.SURVIVAL : GameType.CREATIVE);
+        p.getAbilities().flying = view != 3;
+        p.onUpdateAbilities();
+        p.getInventory().clearContent();
+        var sides = com.snowikss.fadedworld.game.ShardArmorItem.Side.values();
+        for (var a : ModItems.ARMOR.get(sides[side])) p.setItemSlot(((net.minecraft.world.item.ArmorItem) a.get()).getEquipmentSlot(), new ItemStack(a.get()));
+        Item[] arms = {side == 0 ? ModItems.DAWN_GLAIVE.get() : ModItems.DARK_BLADE.get(), side == 0 ? ModItems.DARK_BLADE.get() : ModItems.DAWN_GLAIVE.get(), ModItems.MOTH_GLAIVE.get(), ModItems.BELL_BLADE.get()};
+        for (int i = 0; i < 4; i++) p.getInventory().setItem(i, new ItemStack(arms[i]));
+        for (int i = 0; i < 4; i++) p.getInventory().setItem(i + 4, new ItemStack(ModItems.ARMOR.get(sides[1 - side]).get(i).get()));
+        p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, ItemStack.EMPTY);
+        l.setDayTime(6000);
+        p.connection.teleport(g.getX() + 0.5, g.getY(), g.getZ() + 3.0, 180, 4);
+        Minecraft.getInstance().execute(() -> {
+            Minecraft mc = Minecraft.getInstance();
+            mc.options.hideGui = view == 1 || view == 2;
+            com.snowikss.fadedworld.client.Gestures.reset();
+            mc.gui.getChat().clearMessages(false);
+            mc.options.setCameraType(view == 1 ? net.minecraft.client.CameraType.THIRD_PERSON_FRONT : view == 2 ? net.minecraft.client.CameraType.THIRD_PERSON_BACK : net.minecraft.client.CameraType.FIRST_PERSON);
+            if (mc.player != null) mc.player.getInventory().selected = 0;
+            mc.setScreen(view == 3 ? new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player) : null);
         });
     }
 
