@@ -101,8 +101,8 @@ grep -qE "Lairs:( [A-Z]+ chests 4 own 4 reached 4 hall true floor true holes 9;)
 grep -qE "Holds:( [A-Z]+ harmed true mended true won true;){4} chests 4, own loot 4, old ruins refilled true, used kept true, beside true, hands kept true, road true" server.out || { echo "=== the places to hold are broken"; grep "Holds\?[: ]" server.out; FAIL=1; }
 grep -q "Lantern: seen true, hidden true, seen again true, spent 2, fire true false, trail 6 s, torn 1" server.out || { echo "=== the Dark lantern does not do its work"; grep "Lantern" server.out; FAIL=1; }
 grep -qE "Life: 8 out, .*circle true" server.out || { echo "=== no evening circle"; FAIL=1; }
-grep -q "Wild tree test: logs 5, house left alone true" server.out || { echo "=== wild tree check failed"; FAIL=1; }
-grep -q "Wisp tree test: opened 13, dash rank 4, saved true" server.out || { echo "=== wisp tree failed"; grep "Wisp tree" server.out; FAIL=1; }
+grep -q "Wild tree test: logs 5, house left alone true. Garden test: ripe 2, young left true, seed kept true" server.out || { echo "=== wild tree check failed"; FAIL=1; }
+grep -q "Wisp tree test: opened 14, dash rank 4, saved true" server.out || { echo "=== wisp tree failed"; grep "Wisp tree" server.out; FAIL=1; }
 grep -q "Fight test: spawned 12, bar .*осталось 3 из 12.*, glowing true" server.out || { echo "=== fight bar did not work"; grep "Fight test" server.out; FAIL=1; }
 grep -qE "Trades: [1-9][0-9]* offers, bad \[\], exchange ok" server.out || { echo "=== barter at the Core is broken"; grep "Trades:" server.out; FAIL=1; }
 grep -qE "Shades: ([0-9]+) sent, \1 behind the Wall, [1-9][0-9]* came, 0 too deep" server.out || { echo "=== nobody comes out of the Wall"; grep "Shades:" server.out; FAIL=1; }

@@ -178,7 +178,10 @@ public final class GameEvents {
     @SubscribeEvent
     public static void hurt(LivingHurtEvent e) {
         if (e.getSource().getEntity() instanceof Player p && !p.level().isClientSide) {
-            if (p instanceof ServerPlayer sp) Quiet.loud(sp, 25);
+            if (p instanceof ServerPlayer sp) {
+                Quiet.loud(sp, 25);
+                if (e.getEntity() instanceof net.minecraft.world.entity.monster.Enemy) WispMoods.fight(sp, e.getEntity());
+            }
             float mult = Distortion.toolFactor(p);
             if (e.getEntity() instanceof DarkMonster) {
                 mult *= Relics.damageBonus(p);
@@ -195,6 +198,7 @@ public final class GameEvents {
                 mult = Companions.onOwnerHurt(victim, (DarkMonster) e.getSource().getEntity(), mult, e.getAmount());
             }
             Companions.noteHurt(victim);
+            if (e.getSource().getEntity() instanceof net.minecraft.world.entity.LivingEntity foe) WispMoods.fight(victim, foe);
             if (e.getSource().getEntity() instanceof DarkMonster && Rays.has(victim, "sk2")) {
                 for (ServerPlayer o : victim.serverLevel().players()) {
                     if (o != victim && o.distanceToSqr(victim) < 64) {
@@ -269,6 +273,7 @@ public final class GameEvents {
     @SubscribeEvent
     public static void digStart(net.minecraftforge.event.entity.player.PlayerInteractEvent.LeftClickBlock e) {
         if (!e.getLevel().isClientSide) Distortion.onDig(e.getEntity());
+        if (e.getEntity() instanceof ServerPlayer sp) WispMoods.struck(sp, e.getPos());
     }
 
     @SubscribeEvent
