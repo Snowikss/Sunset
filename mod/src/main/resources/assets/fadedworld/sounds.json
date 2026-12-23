@@ -934,6 +934,15 @@
       }
     ]
   },
+  "voice.line.081fd3761b": {
+    "category": "voice",
+    "sounds": [
+      {
+        "name": "fadedworld:voice/line/081fd3761b",
+        "stream": true
+      }
+    ]
+  },
   "voice.line.089562c851": {
     "category": "voice",
     "sounds": [
@@ -1065,6 +1074,15 @@
     "sounds": [
       {
         "name": "fadedworld:voice/line/20a74a5afa",
+        "stream": true
+      }
+    ]
+  },
+  "voice.line.22a3cd2ada": {
+    "category": "voice",
+    "sounds": [
+      {
+        "name": "fadedworld:voice/line/22a3cd2ada",
         "stream": true
       }
     ]
@@ -1240,6 +1258,15 @@
       }
     ]
   },
+  "voice.line.480c7cd0cd": {
+    "category": "voice",
+    "sounds": [
+      {
+        "name": "fadedworld:voice/line/480c7cd0cd",
+        "stream": true
+      }
+    ]
+  },
   "voice.line.4bcb5190fd": {
     "category": "voice",
     "sounds": [
@@ -1335,6 +1362,15 @@
     "sounds": [
       {
         "name": "fadedworld:voice/line/5cbecfca73",
+        "stream": true
+      }
+    ]
+  },
+  "voice.line.5d01d2f2ec": {
+    "category": "voice",
+    "sounds": [
+      {
+        "name": "fadedworld:voice/line/5d01d2f2ec",
         "stream": true
       }
     ]
@@ -1888,6 +1924,15 @@
       }
     ]
   },
+  "voice.line.cc07fac397": {
+    "category": "voice",
+    "sounds": [
+      {
+        "name": "fadedworld:voice/line/cc07fac397",
+        "stream": true
+      }
+    ]
+  },
   "voice.line.ccc8dd4997": {
     "category": "voice",
     "sounds": [
@@ -2019,6 +2064,15 @@
     "sounds": [
       {
         "name": "fadedworld:voice/line/f32f599f6d",
+        "stream": true
+      }
+    ]
+  },
+  "voice.line.f6152a5768": {
+    "category": "voice",
+    "sounds": [
+      {
+        "name": "fadedworld:voice/line/f6152a5768",
         "stream": true
       }
     ]

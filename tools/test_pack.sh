@@ -119,9 +119,20 @@ if join; then
   send "core admin night end"
   send "time set 12900"
   stand 2 27 0.1 5
-  send "execute in minecraft:overworld positioned $((X + 7)) 0 $((Z + 13)) positioned over motion_blocking_no_leaves run core admin happening star here" 9
+  send "gamemode spectator Keeper"
+  send "execute in minecraft:overworld positioned $((X + 9)) 0 $((Z + 9)) positioned over motion_blocking_no_leaves run core admin happening star here" 20
+  # above the trees, from three sides, without the interface
+  send "title Keeper clear" 1; xdotool key F1
+  send "execute in minecraft:overworld run tp Keeper $((X + 3)) $((Y + 18)) $((Z + 32)) facing $((X + 5)) $((Y + 7)) $((Z + 6))" 6
   shot happening
+  send "execute in minecraft:overworld run tp Keeper $((X + 30)) $((Y + 15)) $((Z + 16)) facing $((X + 5)) $((Y + 6)) $((Z + 6))" 6
+  shot happening_east
+  send "execute in minecraft:overworld run tp Keeper $((X - 14)) $((Y + 20)) $((Z - 8)) facing $((X + 6)) $((Y + 5)) $((Z + 6))" 6
+  shot happening_back
+  xdotool key F1
   send "core admin happening end"
+  stand 2 27 0.1 2
+  send "gamemode creative Keeper"
   send "kill @e[type=fadedworld:whisperer]"
   send "clear Keeper"
   send "execute at Keeper run core admin happening breath here" 17
