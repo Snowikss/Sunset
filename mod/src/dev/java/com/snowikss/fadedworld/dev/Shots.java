@@ -375,6 +375,34 @@ public final class Shots {
             mc.options.hideGui = false;
             mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
         })));
+        // Digging beyond the Wall with a burning Dark lantern in the other hand must break the block (it used to restart).
+        SHOTS.add(new Shot("mine_beyond", 330, (l, p, c) -> {
+            p.closeContainer();
+            com.snowikss.fadedworld.data.WorldState s = com.snowikss.fadedworld.data.WorldState.get(l.getServer());
+            if (s.corePos == null) {
+                FadedWorld.LOGGER.info("Mine test: skipped, no Core");
+                return;
+            }
+            p.setGameMode(GameType.SURVIVAL);
+            // Gear distortion (which used to restart digging) only runs from the tasks phase on.
+            if (s.phase.ordinal() < com.snowikss.fadedworld.data.Phase.GATHERING.ordinal()) s.phase = com.snowikss.fadedworld.data.Phase.GATHERING;
+            int x = s.corePos.getX() + (int) Math.ceil(s.radius) + 4, z = s.corePos.getZ();
+            l.getChunk(x >> 4, z >> 4);
+            int y = l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+            BlockPos feet = new BlockPos(x, y, z);
+            for (int dx = -1; dx <= 2; dx++) for (int dy = 0; dy <= 2; dy++) l.setBlock(feet.offset(dx, dy, 0), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            for (int dx = -1; dx <= 2; dx++) l.setBlock(feet.offset(dx, -1, 0), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+            BlockPos target = feet.offset(1, 0, 0);
+            l.setBlock(target, net.minecraft.world.level.block.Blocks.OBSIDIAN.defaultBlockState(), 3);
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.DIAMOND_PICKAXE));
+            p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, new ItemStack(ModItems.DARK_LANTERN.get()));
+            p.connection.teleport(x + 0.5, y, z + 0.5, -90F, 35F);
+            Minecraft.getInstance().execute(() -> {
+                Minecraft.getInstance().setScreen(null);
+                MINE = target;
+                mineTicks = -40; // let the teleport settle
+            });
+        }));
         SHOTS.add(new Shot("rays", 30, (l, p, c) -> Minecraft.getInstance().execute(() -> {
             Minecraft mc = Minecraft.getInstance();
             mc.options.hideGui = false;
@@ -835,10 +863,33 @@ public final class Shots {
         return m;
     }
 
+    private static BlockPos MINE;
+    private static int mineTicks;
+
+    /** Holds the attack key on MINE like a player would, until the block breaks or time is up. */
+    private static void mineStep(Minecraft mc) {
+        if (MINE == null || mc.level == null || mc.player == null || mc.gameMode == null) return;
+        if (++mineTicks <= 0) return;
+        if (mc.level.getBlockState(MINE).isAir()) {
+            FadedWorld.LOGGER.info("Mine test: broke the block beyond the Wall in {} ticks", mineTicks);
+            MINE = null;
+            return;
+        }
+        if (mineTicks > 280) {
+            FadedWorld.LOGGER.info("Mine test: FAILED, block still there after {} ticks", mineTicks);
+            MINE = null;
+            return;
+        }
+        if (mineTicks == 1) mc.gameMode.startDestroyBlock(MINE, net.minecraft.core.Direction.WEST);
+        else mc.gameMode.continueDestroyBlock(MINE, net.minecraft.core.Direction.WEST);
+        mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+    }
+
     @SubscribeEvent
     public static void tick(TickEvent.ClientTickEvent e) {
         if (!ON || e.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
+        mineStep(mc);
         if (!opened) {
             if (!(mc.screen instanceof TitleScreen || mc.screen instanceof FadedTitleScreen)) return;
             opened = true;

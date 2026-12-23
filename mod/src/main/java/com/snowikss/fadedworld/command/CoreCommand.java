@@ -183,6 +183,8 @@ public final class CoreCommand {
                                 .then(Commands.literal("test").executes(c -> ok(c, com.snowikss.fadedworld.game.Quiet.selfTest(c.getSource().getServer()))))
                                 .then(Commands.argument("level", IntegerArgumentType.integer(0, 4)).executes(c ->
                                         ok(c, com.snowikss.fadedworld.game.Quiet.force(c.getSource().getServer(), IntegerArgumentType.getInteger(c, "level"))))))
+                        .then(Commands.literal("citadelguard").then(Commands.argument("i", IntegerArgumentType.integer(0, 2)).executes(c ->
+                                ok(c, com.snowikss.fadedworld.game.Citadels.garrisonTest(c.getSource().getServer(), IntegerArgumentType.getInteger(c, "i"))))))
                         .then(Commands.literal("keysite").executes(c -> {
                             MinecraftServer server = c.getSource().getServer();
                             WorldState s = WorldState.get(server);

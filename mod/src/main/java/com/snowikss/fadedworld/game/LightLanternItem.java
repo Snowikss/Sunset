@@ -198,4 +198,15 @@ public class LightLanternItem extends Item {
         tip.add(Component.literal("В руке выжигает Тьму вокруг на время").withStyle(ChatFormatting.GRAY));
         tip.add(Component.literal("Подзарядка и улучшение — у Ядра").withStyle(ChatFormatting.GRAY));
     }
+
+    /** Burning down changes its data every second: that must not restart digging or replay the raise animation. */
+    @Override
+    public boolean shouldCauseBlockBreakReset(ItemStack oldStack, ItemStack newStack) {
+        return !newStack.is(oldStack.getItem());
+    }
+
+    @Override
+    public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
+        return slotChanged || !newStack.is(oldStack.getItem());
+    }
 }

@@ -52,6 +52,7 @@ send "core admin citadel 0" 8
 send "core admin blight" 3
 send "core admin blight test" 20
 send "core admin quiet test" 10
+send "core admin citadelguard 0" 3
 send "core admin machines" 3
 send "core admin trades" 2
 send "core admin wisptree" 2
@@ -97,6 +98,7 @@ grep -q "Fight test: spawned 12, bar .*осталось 3 из 12.*, glowing tru
 grep -qE "Trades: [1-9][0-9]* offers, bad \[\], exchange ok" server.out || { echo "=== barter at the Core is broken"; grep "Trades:" server.out; FAIL=1; }
 grep -qE "Shades: ([0-9]+) sent, \1 behind the Wall, [1-9][0-9]* came, 0 too deep" server.out || { echo "=== nobody comes out of the Wall"; grep "Shades:" server.out; FAIL=1; }
 grep -q "Built Citadel" server.out || { echo "=== citadel was not built"; FAIL=1; }
+grep -q "Citadel garrison: [2-5] placed, [2-5] alive" server.out || { echo "=== citadel had no guards"; grep "Citadel garrison" server.out; FAIL=1; }
 grep -q "Night event started: root" server.out || { echo "=== root night did not start"; FAIL=1; }
 grep -q "Night event started: siege" server.out || { echo "=== siege night did not start"; FAIL=1; }
 grep -q "фаза: GATHERING" server.out || { echo "=== chapter did not reach the tasks phase"; FAIL=1; }

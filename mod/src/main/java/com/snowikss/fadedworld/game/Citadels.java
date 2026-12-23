@@ -215,7 +215,88 @@ public final class Citadels {
         return true;
     }
 
+    // ------------------------------------------------------------------ garrison
+
+    /** Shadows that keep each untaken Citadel; they are there whenever a Keeper comes near. */
+    private static final java.util.Map<Integer, List<DarkMonster>> GARRISON = new java.util.HashMap<>();
+    private static final int NEAR = 44, GONE = 100, REFILL_TICKS = 10 * 60 * 20;
+
+    private static void garrisons(MinecraftServer server, WorldState state) {
+        ServerLevel level = server.overworld();
+        long now = level.getGameTime();
+        for (int i = 0; i < DIST.length; i++) {
+            CompoundTag d = data(state, i);
+            if (!d.contains("pos")) continue;
+            List<DarkMonster> g = GARRISON.computeIfAbsent(i, k -> new ArrayList<>());
+            g.removeIf(m -> !m.isAlive());
+            if (d.getBoolean("taken")) {
+                g.forEach(DarkMonster::discard);
+                g.clear();
+                continue;
+            }
+            BlockPos heart = BlockPos.of(d.getLong("pos"));
+            double nearest = Double.MAX_VALUE;
+            for (ServerPlayer p : level.players()) {
+                if (!p.isSpectator()) nearest = Math.min(nearest, Math.sqrt(p.distanceToSqr(Vec3.atCenterOf(heart))));
+            }
+            if (nearest > GONE) {
+                // Nobody around: the keep goes quiet. Untouched guards come back next time without a wait.
+                if (!g.isEmpty()) {
+                    boolean whole = g.stream().allMatch(m -> m.getHealth() >= m.getMaxHealth());
+                    g.forEach(DarkMonster::discard);
+                    g.clear();
+                    if (whole) d.putLong("garrisonAt", 0);
+                    state.setDirty();
+                }
+                continue;
+            }
+            if (nearest > NEAR || !g.isEmpty() || siegeIndex == i) continue;
+            long at = d.getLong("garrisonAt");
+            if (at != 0 && now - at < REFILL_TICKS) continue;
+            int made = garrison(level, state, i, heart);
+            if (made > 0) {
+                d.putLong("garrisonAt", now);
+                state.setDirty();
+            }
+        }
+    }
+
+    /** Puts the guards around a Citadel's heart: 2 for one Keeper, one more for each other (at most 5). */
+    private static int garrison(ServerLevel level, WorldState state, int i, BlockPos heart) {
+        int players = Math.max(1, CoreManager.activePlayers(level.getServer(), state).size());
+        int n = Math.min(5, 1 + players);
+        List<DarkMonster> g = GARRISON.computeIfAbsent(i, k -> new ArrayList<>());
+        for (int k = 0; k < n; k++) {
+            double a = k * Math.PI * 2 / n + RANDOM.nextDouble() * 0.5;
+            int x = (int) Math.floor(heart.getX() + 0.5 + Math.cos(a) * (5 + RANDOM.nextInt(4)));
+            int z = (int) Math.floor(heart.getZ() + 0.5 + Math.sin(a) * (5 + RANDOM.nextInt(4)));
+            DarkMonster m = k == n - 1 && n >= 3 ? NightEvents.spawnAtPos(level, state, ModEntities.WHISPERER.get(), x, z)
+                    : NightEvents.spawnAtPos(level, state, ModEntities.WEEPER.get(), x, z);
+            if (m != null) g.add(m);
+        }
+        com.snowikss.fadedworld.FadedWorld.LOGGER.info("Citadel {} garrison: {} guards", i, g.size());
+        return g.size();
+    }
+
+    /** Server self test: guards for Citadel i as if a Keeper came near. */
+    public static String garrisonTest(MinecraftServer server, int i) {
+        WorldState state = WorldState.get(server);
+        CompoundTag d = data(state, i);
+        if (!d.contains("pos")) return "Citadel garrison: citadel " + i + " not built";
+        List<DarkMonster> g = GARRISON.computeIfAbsent(i, k -> new ArrayList<>());
+        g.forEach(DarkMonster::discard);
+        g.clear();
+        BlockPos heart = BlockPos.of(d.getLong("pos"));
+        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) server.overworld().getChunk((heart.getX() >> 4) + dx, (heart.getZ() >> 4) + dz);
+        int made = garrison(server.overworld(), state, i, heart);
+        int alive = (int) g.stream().filter(DarkMonster::isAlive).count();
+        g.forEach(DarkMonster::discard);
+        g.clear();
+        return "Citadel garrison: " + made + " placed, " + alive + " alive";
+    }
+
     public static void everySecond(MinecraftServer server, WorldState state) {
+        if (server.overworld().getGameTime() % 40 < 20) garrisons(server, state);
         if (siegeIndex < 0) return;
         ServerLevel level = server.overworld();
         CompoundTag d = data(state, siegeIndex);
