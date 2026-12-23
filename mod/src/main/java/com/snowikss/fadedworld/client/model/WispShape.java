@@ -122,8 +122,12 @@ public final class WispShape {
                 float front = Math.max(0, ((float) Math.cos(a) * view[0] + (float) Math.sin(a) * view[2] + slope * view[1]) / l);
                 float k = heat * (0.42F + 0.62F * front * front) - 0.46F * Math.max(0, q) + 0.07F * (float) Math.sin(a * 2 + time * 0.12F - q * 8);
                 int c = ramp(k);
-                float h = blue <= 0 ? 0 : Math.max(0, Math.min(1, (blue * 0.55F - 0.75F - q) * 1.7F));
-                if (h > 0) c = CoreShape.mix(CoreShape.mix(c, 0xE4F0E4, Math.min(1, h * 1.6F)), CoreShape.mix(0x2C6FD0, 0x6CC8F6, front), Math.max(0, h * 1.5F - 0.5F));     // through white, as in a gas flame
+                if (blue > 0) {
+                    // blue heat at the coal: it creeps up in uneven licks and mostly along the edges, so it never makes a straight band
+                    float lick = 0.16F * (float) Math.sin(a * 3 + time * 0.07F) + 0.11F * (float) Math.sin(a * 5 - time * 0.11F) + 0.06F * (float) Math.sin(a * 9 + time * 0.17F);
+                    float h = Math.max(0, Math.min(1, (blue * 0.95F - 1.05F - q + lick) * 0.95F)) * (1 - 0.72F * front);
+                    c = CoreShape.mix(c, CoreShape.mix(0x4F86E0, 0xBFE6FF, front), h * h * (3 - 2 * h));
+                }
                 out.solid(v, 0, 1, 0, c, 1);
             }
         }

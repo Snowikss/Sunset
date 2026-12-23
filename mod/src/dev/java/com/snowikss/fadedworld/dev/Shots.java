@@ -205,7 +205,7 @@ public final class Shots {
                 p.connection.teleport(c.getX() + x + 1.7, c.getY() + 0.1, c.getZ() + 6.6, 150, 24);
             }));
         }
-        SHOTS.add(new Shot("walk", 330, Shots::walk));
+        SHOTS.add(new Shot("walk", 345, Shots::walk));
         SHOTS.add(new Shot("weeper", 40, (l, p, c) -> mob(l, p, c, ModEntities.WEEPER.get())));
         SHOTS.add(new Shot("whisperer", 40, (l, p, c) -> mob(l, p, c, ModEntities.WHISPERER.get())));
         SHOTS.add(new Shot("echo", 40, (l, p, c) -> mob(l, p, c, ModEntities.SHADOW_ECHO.get())));
@@ -522,6 +522,8 @@ public final class Shots {
         for (int t = 1; t <= 3; t++) l.setBlock(g.offset(t * 2 - 4, 0, -1), ModBlocks.LIGHT_BEACON.get().defaultBlockState().setValue(com.snowikss.fadedworld.game.LightBeaconBlock.TIER, t), 3);
         p.closeContainer();
         p.setGameMode(GameType.CREATIVE);
+        p.getAbilities().flying = true;       // the floor reaches the client a moment later
+        p.onUpdateAbilities();
         p.getInventory().clearContent();
         for (int i = 0; i < 3; i++) {
             ItemStack light = new ItemStack(ModItems.LIGHT_LANTERN.get()), dark = new ItemStack(ModItems.DARK_LANTERN.get());
@@ -740,15 +742,20 @@ public final class Shots {
     private static void walk(ServerLevel l, ServerPlayer p, BlockPos c) {
         BlockPos g = c.above(100);
         for (BlockPos q : BlockPos.betweenClosed(g.offset(-4, -1, -4), g.offset(4, -1, 32))) l.setBlock(q, ModBlocks.GLOOM_GRASS.get().defaultBlockState(), 2);
-        p.setGameMode(GameType.SURVIVAL);
-        p.getInventory().clearContent();
+        // The client must have the floor before the player stands on it, or it falls a hundred blocks and dies.
+        l.getGameRules().getRule(GameRules.RULE_FALL_DAMAGE).set(false, l.getServer());
         p.connection.teleport(g.getX() + 0.5, g.getY(), g.getZ() + 0.5, 180, 0);
-        WeeperEntity w = ModEntities.WEEPER.get().create(l);
-        w.setPersistenceRequired();
-        w.moveTo(g.getX() + 0.5, g.getY(), g.getZ() + 28.5, 180, 0);
-        l.addFreshEntity(w);
-        w.setTarget(p);
-        measure(p, w, c, w.position(), new int[3], 0);
+        com.snowikss.fadedworld.game.Scheduler.later(15, () -> {
+            p.setGameMode(GameType.SURVIVAL);
+            p.getInventory().clearContent();
+            p.connection.teleport(g.getX() + 0.5, g.getY(), g.getZ() + 0.5, 180, 0);
+            WeeperEntity w = ModEntities.WEEPER.get().create(l);
+            w.setPersistenceRequired();
+            w.moveTo(g.getX() + 0.5, g.getY(), g.getZ() + 28.5, 180, 0);
+            l.addFreshEntity(w);
+            w.setTarget(p);
+            measure(p, w, c, w.position(), new int[3], 0);
+        });
     }
 
     /** seen: ticks, standing still now, the longest stand. */
