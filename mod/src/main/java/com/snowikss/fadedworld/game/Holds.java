@@ -694,7 +694,8 @@ public final class Holds {
     private static DarkMonster send(ServerLevel level, WorldState s, Run r, double angle, BlockPos errand, boolean heavy) {
         double dist = r.kind.radius + 5;
         int x = Mth.floor(r.o.getX() + 0.5 + Math.cos(angle) * dist), z = Mth.floor(r.o.getZ() + 0.5 + Math.sin(angle) * dist);
-        DarkMonster m = NightEvents.spawnAtPos(level, s, heavy ? ModEntities.GLUTTON.get() : ModEntities.WEEPER.get(), x, z);
+        EntityType<? extends DarkMonster> type = heavy ? ModEntities.GLUTTON.get() : ModEntities.WEEPER.get();
+        DarkMonster m = NightEvents.spawnAtPos(level, s, type, x, z);
         if (m == null) return null;
         m.setErrand(errand);
         r.mobs.add(m);
@@ -953,7 +954,7 @@ public final class Holds {
         HoldBuilds.build(level, o, k, 7);
         lamps(level, k, o, true);
         for (int i = 0; i < 2; i++) {
-            var m = (i == 0 ? ModEntities.WEEPER : ModEntities.GLUTTON).get().create(level);
+            DarkMonster m = i == 0 ? ModEntities.WEEPER.get().create(level) : ModEntities.GLUTTON.get().create(level);
             if (m == null) continue;
             m.setNoAi(true);
             float yaw = i == 0 ? 100 : 60;
