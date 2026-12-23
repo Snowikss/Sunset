@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "fadedworld:block/hold_fire_out"
+    },
+    "lit=true": {
+      "model": "fadedworld:block/hold_fire"
+    }
+  }
+}

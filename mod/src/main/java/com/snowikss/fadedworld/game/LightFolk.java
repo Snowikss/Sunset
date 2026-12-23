@@ -143,7 +143,9 @@ public final class LightFolk {
         double d = to.length();
         if (d <= guide.reach() || d > guide.reach() + 14 || guide.lit() == 0) return false;
         Vec3 v = p.getDeltaMovement(), pull = to.scale(0.16 / d);
-        p.setDeltaMovement(v.x * 0.5 + pull.x, v.y, v.z * 0.5 + pull.z);
+        // A step or a stone in the way: up and over it.
+        boolean step = p.onGround() && !p.level().noCollision(p, p.getBoundingBox().move(to.scale(0.5 / d)));
+        p.setDeltaMovement(v.x * 0.5 + pull.x, step ? 0.45 : v.y, v.z * 0.5 + pull.z);
         p.hurtMarked = true;
         p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 50, 0, false, false));
         p.displayClientMessage(quiet("Ты вышел из света. Держись рядом с ним."), true);
