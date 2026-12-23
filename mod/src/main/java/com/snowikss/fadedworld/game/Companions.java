@@ -155,6 +155,7 @@ public final class Companions {
         w.moveTo(at.x, at.y, at.z, 0, 0);
         w.setWispLevel(wispLevel(r));
         w.setPale(r.wispSpoke2);
+        w.setLearned(EmberWisp.learned(r.wispNodes));
         p.serverLevel().addFreshEntity(w);
         WISPS.put(p.getUUID(), w);
         return w;
@@ -164,6 +165,7 @@ public final class Companions {
         if (!(w.level() instanceof ServerLevel level)) return;
         ServerPlayer p = w.owner == null ? null : level.getServer().getPlayerList().getPlayer(w.owner);
         if (p == null || p.level() != level || WISPS.get(w.owner) != w) {
+            spill(w);
             w.discard();
             return;
         }
@@ -172,7 +174,9 @@ public final class Companions {
         if (w.abilityCooldown > 0) w.abilityCooldown--;
         int t = w.tickCount;
         Vec3 target;
-        if (w.fetchTicks > 0) {
+        if (!w.job.isEmpty()) {
+            target = work(p, r, w, level);
+        } else if (w.fetchTicks > 0) {
             target = fetchTrip(p, r, w, level);
         } else if (w.pointTicks > 0 && w.pointAt != null && w.pointOre) {
             // Hangs before its Keeper, on the straight way to the ore; the way itself is drawn on the owner's screen.
@@ -251,7 +255,7 @@ public final class Companions {
         if (key.equals(SENT.put(p.getUUID(), key))) return;
         Integer before = SPARKS.put(p.getUUID(), sparks);
         if (sparks > (before == null ? 0 : before)) WispTree.announceSparks(p, sparks);
-        WispTree.sync(p, r, false);
+        WispTree.sync(p, r, 0);
     }
 
     private static void learn(ServerPlayer p, PlayerRecord r, EmberWisp w, String id, String trait, double practice) {
@@ -292,6 +296,11 @@ public final class Companions {
         if (!p.getUUID().equals(w.owner)) {
             w.chirp(0.7F);
             p.displayClientMessage(Component.literal("Огонёк смотрит на тебя и прячется за своего Хранителя.").withStyle(ChatFormatting.GRAY), true);
+            return true;
+        }
+        if (p.isShiftKeyDown()) {
+            WispTree.openMenu(p);
+            w.chirp(1.3F);
             return true;
         }
         PlayerRecord r = rec(p);
@@ -339,7 +348,7 @@ public final class Companions {
         WorldState state = WorldState.get(p.server);
         boolean quick = Rays.has(r, "b5");
         int ore = WispTree.rank(r, "ore");
-        if (ore > 0 && w.fetchTicks == 0 && w.abilityCooldown == 0 && w.pointTicks == 0) {
+        if (ore > 0 && w.fetchTicks == 0 && w.job.isEmpty() && w.abilityCooldown == 0 && w.pointTicks == 0) {
             BlockPos at = findOre(p, WispTree.oreRadius(ore), Rays.has(r, "bl2"));
             if (at != null) {
                 // Staying by the same ore teaches it nothing new.
@@ -427,7 +436,7 @@ public final class Companions {
     /** Now and then, in a quiet moment, the light goes off for a gift. Not while its Keeper just stands there: it is no farm. */
     private static void maybeFetch(ServerPlayer p, PlayerRecord r, EmberWisp w) {
         int fetch = WispTree.rank(r, "fetch");
-        if (fetch == 0 || w.fetchTicks > 0 || w.pointTicks > 0) return;
+        if (fetch == 0 || w.fetchTicks > 0 || !w.job.isEmpty() || w.pointTicks > 0) return;
         // The first trip comes a minute after it has learned to, or after its Keeper came in.
         RESTS.putIfAbsent(p.getUUID() + "fetch", seconds - WispTree.fetchMinutes(fetch) * 60 + 60);
         if (!ready(p, "fetch", WispTree.fetchMinutes(fetch) * 60)) return;
@@ -457,6 +466,10 @@ public final class Companions {
         Vec3 home = p.getEyePosition().add(p.getViewVector(1.0F).multiply(1, 0, 1).normalize().scale(1.2)).add(0, -0.2, 0);
         Vec3 way = home.subtract(w.position());
         if (way.length() < 0.6 || w.fetchTicks <= 0) {
+            if (!w.loot.isEmpty()) {
+                handOver(p, r, w);
+                return home;
+            }
             ItemStack s = w.carried().copy();
             w.carry(ItemStack.EMPTY);
             w.fetchTicks = 0;
@@ -468,6 +481,138 @@ public final class Companions {
             WispTree.used(p, r, "fetch", 1);
         }
         return w.position().add(way.scale(Math.min(1, 1.6 / Math.max(way.length(), 0.01))));
+    }
+
+    /** An order from the menu. Every answer is said aloud, a refusal too. */
+    public static void order(ServerPlayer p, String what) {
+        PlayerRecord r = rec(p);
+        EmberWisp w = WISPS.get(p.getUUID());
+        if (w == null || w.isRemoved() || Rescue.isFallen(p.getUUID()) || p.isSpectator()) return;
+        ServerLevel l = p.serverLevel();
+        if (what.equals("follow")) {
+            w.job.clear();
+            if (w.pointTicks > 0 && w.pointOre) Net.to(p, new OrePointPacket(w.pointAt, 0));
+            w.pointTicks = 0;
+            if (w.loot.isEmpty() && w.carried().isEmpty()) w.fetchTicks = 0;
+            else w.fetchTicks = Math.min(100, Math.max(1, w.fetchTicks));
+            w.loopTicks = 30;
+            answer(p, w, "Огонёк летит к тебе.", true);
+            return;
+        }
+        if (!w.job.isEmpty() || w.fetchTicks > 0) {
+            answer(p, w, "Огонёк уже занят делом.", false);
+            return;
+        }
+        int ore = WispTree.rank(r, "ore"), fetch = WispTree.rank(r, "fetch");
+        if (what.equals("find") && ore > 0) {
+            BlockPos at = findOre(p, WispTree.oreRadius(ore), Rays.has(r, "bl2"));
+            if (at == null) {
+                answer(p, w, "Огонёк принюхался: руды рядом нет.", false);
+                return;
+            }
+            w.pointAt = at;
+            w.pointOre = true;
+            w.pointTicks = WispTree.oreSeconds(ore) * 20;
+            w.abilityCooldown = Math.max(w.abilityCooldown, 400);
+            Net.to(p, new OrePointPacket(at, w.pointTicks));
+            answer(p, w, "Огонёк что-то учуял!", true);
+            return;
+        }
+        boolean wood = what.equals("wood");
+        if (fetch == 0 || !wood && !what.equals("mine")) return;
+        int wait = WispTree.orderRest(fetch) - (seconds - RESTS.getOrDefault(p.getUUID() + "order", -1000));
+        if (wait > 0) {
+            answer(p, w, "Огонёк переводит дух, ещё " + wait + " с.", false);
+            return;
+        }
+        List<BlockPos> blocks = wood ? WildBlocks.nearestTree(l, p.blockPosition(), 14)
+                : WildBlocks.nearestOre(l, p.blockPosition(), WispTree.oreRadius(Math.max(1, ore)), WispTree.mineLimit(fetch));
+        if (blocks == null || blocks.isEmpty()) {
+            answer(p, w, wood ? "Огонёк не нашёл рядом дикого дерева." : "Огонёк не нашёл рядом подходящей руды.", false);
+            return;
+        }
+        rest(p, "order");
+        w.jobWood = wood;
+        w.jobFoot = null;
+        int limit = wood ? WispTree.woodLimit(fetch) : blocks.size();
+        // The whole tree fits: it will plant a new one in its place.
+        if (wood && blocks.size() <= limit) w.jobFoot = blocks.get(blocks.size() - 1);
+        w.job.addAll(blocks.subList(0, Math.min(limit, blocks.size())));
+        w.pointTicks = 0;
+        answer(p, w, wood ? "Огонёк полетел за деревом." : "Огонёк полетел за рудой.", true);
+    }
+
+    private static void answer(ServerPlayer p, EmberWisp w, String text, boolean yes) {
+        w.chirp(yes ? 1.6F : 0.7F);
+        p.displayClientMessage(Component.literal(text).withStyle(yes ? ChatFormatting.GOLD : ChatFormatting.GRAY), true);
+    }
+
+    /** Flies to the next block of the order and takes it; each block is looked at again right before that. */
+    private static Vec3 work(ServerPlayer p, PlayerRecord r, EmberWisp w, ServerLevel level) {
+        BlockPos at = w.job.peek();
+        if (!level.isLoaded(at) || p.distanceToSqr(Vec3.atCenterOf(at)) > 40 * 40) {
+            w.job.clear();
+            w.fetchTicks = w.loot.isEmpty() ? 0 : 100;
+            return w.position();
+        }
+        Vec3 way = Vec3.atCenterOf(at).subtract(w.position());
+        if (way.length() > 1.3) return w.position().add(way.scale(Math.min(1, 1.6 / way.length())));
+        if (w.tickCount % 8 != 0) return w.position();
+        w.job.poll();
+        BlockState s = level.getBlockState(at);
+        if (w.jobWood ? s.is(BlockTags.LOGS) : WildBlocks.ore(level, at)) {
+            List<ItemStack> drops = w.jobWood ? List.of(new ItemStack(s.getBlock().asItem()))
+                    : Block.getDrops(s, level, at, null, w, new ItemStack(Items.IRON_PICKAXE));
+            level.destroyBlock(at, false);
+            level.sendParticles(ParticleTypes.FLAME, at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5, 10, 0.3, 0.3, 0.3, 0.02);
+            for (ItemStack d : drops) gather(w, d);
+            if (at.equals(w.jobFoot)) replant(level, at, s);
+        }
+        if (w.job.isEmpty()) w.fetchTicks = w.loot.isEmpty() ? 0 : 100;
+        return w.position();
+    }
+
+    private static void gather(EmberWisp w, ItemStack d) {
+        for (ItemStack o : w.loot) {
+            if (ItemStack.isSameItemSameTags(o, d) && o.getCount() + d.getCount() <= o.getMaxStackSize()) {
+                o.grow(d.getCount());
+                return;
+            }
+        }
+        if (d.isEmpty()) return;
+        w.loot.add(d.copy());
+        if (w.carried().isEmpty()) w.carry(d.copyWithCount(1));
+    }
+
+    private static void replant(ServerLevel l, BlockPos at, BlockState log) {
+        var id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(log.getBlock());
+        var sapling = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(
+                new net.minecraft.resources.ResourceLocation(id.getNamespace(), id.getPath().replace("_log", "_sapling")));
+        BlockState s = sapling.defaultBlockState();
+        if (s.is(BlockTags.SAPLINGS) && s.canSurvive(l, at)) l.setBlock(at, s, 3);
+    }
+
+    private static void handOver(ServerPlayer p, PlayerRecord r, EmberWisp w) {
+        net.minecraft.network.chat.MutableComponent text = Component.literal("Огонёк принёс тебе: ");
+        int n = 0;
+        for (ItemStack s : w.loot) {
+            text.append(n++ > 0 ? ", " : "").append(s.getHoverName()).append(" ×" + s.getCount());
+            if (!p.getInventory().add(s) && !s.isEmpty()) Block.popResource(p.serverLevel(), p.blockPosition(), s);
+        }
+        w.loot.clear();
+        w.carry(ItemStack.EMPTY);
+        w.fetchTicks = 0;
+        w.loopTicks = 40;
+        w.chirp(1.8F);
+        p.displayClientMessage(text.withStyle(ChatFormatting.GOLD), true);
+        WispTree.used(p, r, "fetch", 1);
+    }
+
+    /** Leaving in the middle of an errand: what was gathered is left on the spot, not lost. */
+    private static void spill(EmberWisp w) {
+        for (ItemStack s : w.loot) Block.popResource(w.level(), w.blockPosition(), s);
+        w.loot.clear();
+        w.job.clear();
     }
 
     /** A small ordinary thing, by the place: a log of the tree it flew to, something from the stone, or a trifle from the grass. */
@@ -710,7 +855,10 @@ public final class Companions {
         SPARKS.remove(p.getUUID());
         CROUCH.remove(p.getUUID());
         EmberWisp w = WISPS.remove(p.getUUID());
-        if (w != null) w.discard();
+        if (w != null) {
+            spill(w);
+            w.discard();
+        }
         ShadowEcho e = ECHOES.remove(p.getUUID());
         if (e != null) e.discard();
         TRAILS.remove(p.getUUID());
@@ -732,6 +880,7 @@ public final class Companions {
                 if (w == null || w.isRemoved() || w.level() != p.level()) w = spawnWisp(p, r, p.getEyePosition().add(0, 0.5, 0));
                 if (w != null) {
                     w.setWispLevel(wispLevel(r));
+                    w.setLearned(EmberWisp.learned(r.wispNodes));
                     if (beyond) {
                         int t = EXPLORE_TICKS.merge(p.getUUID(), 1, Integer::sum);
                         if (t % 10 == 0) r.wispExplore++;

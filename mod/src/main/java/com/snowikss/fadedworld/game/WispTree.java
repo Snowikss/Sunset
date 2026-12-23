@@ -69,7 +69,7 @@ public final class WispTree {
             new Skill("wick", Path.WARD, 3, "Бережный огонь", "За Стеной Фонарь Тьмы горит дольше.", "бережёт фонарь", 25),
             new Skill("warmth", Path.WARD, 4, "Тёплый бок", "В затишье понемногу лечит тебя.", "греет тебя", 12),
             // Stands aside from the paths, so it comes last.
-            new Skill("fetch", Path.SENSE, 2, "Гостинец", "Время от времени улетает и приносит тебе что-нибудь: у деревьев бревно, под землёй уголь или руду. Ничего не ломает.", "приносит добычу", 3));
+            new Skill("fetch", Path.SENSE, 2, "Гостинец", "Сам носит мелкие подарки. А по просьбе (клавиша R) срубит дикое дерево или добудет руду. Постройки не трогает.", "приносит добычу", 3));
 
     // ------------------------------------------------------------------ shared with the screen
 
@@ -101,7 +101,7 @@ public final class WispTree {
         return switch (id) {
             case "ore" -> "Чует на " + oreRadius(rank) + " бл., светит " + oreSeconds(rank) + " с";
             case "pull" -> "Тянет с " + pullRadius(rank) + " бл.";
-            case "fetch" -> "Раз в " + fetchMinutes(rank) + " мин, до " + (2 + rank) + " шт.";
+            case "fetch" -> "Брёвен до " + woodLimit(rank) + ", руды до " + mineLimit(rank);
             case "zeal" -> "Ускорение на " + zealSeconds(rank) + " с";
             case "vein" -> "Шанс " + veinPercent(rank) + "%";
             case "dash" -> "Урон +" + (rank - 1) + ", отдых " + dashCooldown(rank) + " с";
@@ -120,6 +120,9 @@ public final class WispTree {
     public static int oreSeconds(int rank) { return 6 + rank * 2; }
     public static int pullRadius(int rank) { return 3 + rank; }
     public static int fetchMinutes(int rank) { return 9 - rank; }
+    public static int woodLimit(int rank) { return 4 + rank * 2; }
+    public static int mineLimit(int rank) { return 1 + (rank + 1) / 2; }
+    public static int orderRest(int rank) { return 100 - rank * 10; }
     public static int zealSeconds(int rank) { return 3 + rank * 2; }
     public static int veinPercent(int rank) { return 4 + rank * 4; }
     public static int dashCooldown(int rank) { return 16 - rank; }
@@ -189,7 +192,7 @@ public final class WispTree {
         state.setDirty();
         p.playNotifySound(SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.0F, 1.5F);
         p.displayClientMessage(Component.literal("Огонёк теперь умеет: " + s.title + ".").withStyle(ChatFormatting.GOLD), true);
-        sync(p, r, false);
+        sync(p, r, 0);
     }
 
     public static void forget(ServerPlayer p, String id) {
@@ -201,16 +204,24 @@ public final class WispTree {
         state.setDirty();
         Companions.sparksKnown(p, sparks(r));
         p.playNotifySound(SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0F, 0.7F);
-        sync(p, r, false);
+        sync(p, r, 0);
     }
 
     public static void open(ServerPlayer p) {
+        show(p, 1);
+    }
+
+    public static void openMenu(ServerPlayer p) {
+        show(p, 2);
+    }
+
+    private static void show(ServerPlayer p, int what) {
         PlayerRecord r = WorldState.get(p.server).player(p.getUUID());
         if (!r.hasWisp) {
             p.displayClientMessage(Component.literal("Пока некого растить.").withStyle(ChatFormatting.GRAY), true);
             return;
         }
-        sync(p, r, true);
+        sync(p, r, what);
     }
 
     static void announceSparks(ServerPlayer p, int n) {
@@ -219,7 +230,7 @@ public final class WispTree {
                         .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/core wisp")))));
     }
 
-    public static void sync(ServerPlayer p, PlayerRecord r, boolean open) {
+    public static void sync(ServerPlayer p, PlayerRecord r, int open) {
         Map<String, Float> uses = new HashMap<>();
         r.wispUse.forEach((k, v) -> uses.put(k, v.floatValue()));
         Net.to(p, new WispPacket(r.hasWisp ? Companions.wispLevel(r) : 0, Companions.wispProgress(r), sparks(r),

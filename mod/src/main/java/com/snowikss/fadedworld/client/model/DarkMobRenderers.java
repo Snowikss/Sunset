@@ -15,7 +15,6 @@ import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.EyesLayer;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 public final class DarkMobRenderers {
@@ -76,16 +75,14 @@ public final class DarkMobRenderers {
         public void render(EmberWisp e, float yaw, float partial, PoseStack ps, MultiBufferSource buffers, int light) {
             float time = e.level().getGameTime() % 720000 + partial;
             Vec3 at = e.getPosition(partial).add(0, 0.15, 0);
-            Vec3 move = new Vec3(e.getX() - e.xOld, e.getY() - e.yOld, e.getZ() - e.zOld);
-            Player near = e.level().getNearestPlayer(e, 10);
-            Vec3 face = near != null ? near.getEyePosition(partial).subtract(at) : e.getViewVector(partial);
-            face = face.lengthSqr() < 1.0E-4 ? new Vec3(0, 0, 1) : face.normalize();
+            Vec3 face = e.gazeOld.lerp(e.gaze, partial).normalize();
+            float grown = Math.max(1, e.grownOld + (e.grown - e.grownOld) * partial);
             Vec3 cam = entityRenderDispatcher.camera.getPosition().subtract(at);
             boolean pale = e.isPale();
             ps.pushPose();
             ps.translate(0, 0.15, 0);
             GlowTypes.Painter painter = new GlowTypes.Painter(ps, buffers, LightTexture.FULL_BRIGHT, pale ? Wisp::pale : c -> c);
-            WispShape.draw(painter, e.wispLevel(), pale, time, vec(face), vec(move), vec(cam));
+            WispShape.draw(painter, grown, e.learned(), pale, time + e.getId() * 37 % 1000, vec(face), vec(e.swayOld.lerp(e.sway, partial)), vec(cam));
             painter.flush();
             ps.popPose();
             if (!e.carried().isEmpty()) {
@@ -104,7 +101,7 @@ public final class DarkMobRenderers {
         }
 
         /** The same fire, but cold and white. */
-        private static int pale(int c) {
+        static int pale(int c) {
             return (c >> 8 & 255) << 16 | ((c >> 16 & 255) * 2 + (c >> 8 & 255)) / 3 << 8 | c >> 16 & 255;
         }
 

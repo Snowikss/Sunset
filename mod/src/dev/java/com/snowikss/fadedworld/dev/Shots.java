@@ -389,6 +389,8 @@ public final class Shots {
         SHOTS.add(new Shot("wisp_gift", 30, (l, p, c) -> {
             if (mob(l, p, c, ModEntities.EMBER_WISP.get()) instanceof EmberWisp w) {
                 w.pointAt = c.offset(0, 1, 6);
+                w.setWispLevel(1);
+                w.setLearned(0);
                 w.carry(new ItemStack(net.minecraft.world.item.Items.OAK_LOG, 3));
             }
             Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true);
@@ -396,8 +398,12 @@ public final class Shots {
         SHOTS.add(new Shot("wisp_tree", 30, (l, p, c) -> Minecraft.getInstance().execute(() -> {
             com.snowikss.fadedworld.client.WispTreeScreen.onState(new com.snowikss.fadedworld.network.WispPacket(4, 55, 2,
                     List.of("ore", "pull", "dash", "ward", "home"), List.of("ore", "dash"),
-                    java.util.Map.of("ore", 20F, "pull", 60F, "dash", 11F, "ward", 5F, "home", 4F), false));
+                    java.util.Map.of("ore", 20F, "pull", 60F, "dash", 11F, "ward", 5F, "home", 4F), 0));
             Minecraft.getInstance().setScreen(new com.snowikss.fadedworld.client.WispTreeScreen().select("pull"));
+        })));
+        SHOTS.add(new Shot("wisp_menu", 30, (l, p, c) -> Minecraft.getInstance().execute(() -> {
+            com.snowikss.fadedworld.client.ClientState.wispNodes = List.of("ore", "fetch");
+            Minecraft.getInstance().setScreen(new com.snowikss.fadedworld.client.WispMenuScreen());
         })));
         SHOTS.add(new Shot("ui_pause", 30, (l, p, c) -> Minecraft.getInstance().execute(() ->
                 Minecraft.getInstance().setScreen(new net.minecraft.client.gui.screens.PauseScreen(true)))));
@@ -787,6 +793,7 @@ public final class Shots {
         if (m instanceof EmberWisp w) {
             w.owner = p.getUUID();
             w.setWispLevel(4);
+            w.setLearned(EmberWisp.learned(List.of("ore", "pull", "dash", "ward", "home")));
             w.pointAt = c.offset(0, 1, 6);      // hovers in front of the camera
             w.pointTicks = 100000;
             try {

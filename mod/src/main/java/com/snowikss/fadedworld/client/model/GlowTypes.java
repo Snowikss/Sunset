@@ -46,6 +46,13 @@ public final class GlowTypes extends RenderType {
                     .setCullState(NO_CULL)
                     .createCompositeState(false));
 
+    /** Bodies drawn on a screen: plain colours, the near parts hide the far ones. */
+    static final RenderType ON_SCREEN = create("fadedworld_on_screen", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 65536, false, false,
+            CompositeState.builder()
+                    .setShaderState(POSITION_COLOR_SHADER)
+                    .setCullState(NO_CULL)
+                    .createCompositeState(false));
+
     private record Light(float[] v, int rgb, float a0, float a1, float a2, float a3) {}
 
     private static final List<Light> WAITING = new ArrayList<>();

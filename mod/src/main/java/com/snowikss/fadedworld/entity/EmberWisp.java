@@ -3,6 +3,7 @@ package com.snowikss.fadedworld.entity;
 import com.snowikss.fadedworld.registry.ModParticles;
 import com.snowikss.fadedworld.registry.ModSounds;
 import com.snowikss.fadedworld.game.Companions;
+import com.snowikss.fadedworld.game.WispTree;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -30,13 +31,25 @@ public class EmberWisp extends PathfinderMob {
     private static final EntityDataAccessor<Integer> LEVEL = SynchedEntityData.defineId(EmberWisp.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> PALE = SynchedEntityData.defineId(EmberWisp.class, EntityDataSerializers.BOOLEAN);
 
+    /** Skills opened on each path of its tree, see {@link #learned(java.util.Collection)}: they show on its body. */
+    private static final EntityDataAccessor<Integer> LEARNED = SynchedEntityData.defineId(EmberWisp.class, EntityDataSerializers.INT);
+
     /** What it brings to its Keeper, shown under it on the way back. */
     private static final EntityDataAccessor<ItemStack> CARRY = SynchedEntityData.defineId(EmberWisp.class, EntityDataSerializers.ITEM_STACK);
+
+    /** Only on the client, smoothed for the picture: how far the tip of the flame lags behind, where it looks, how grown it is. */
+    public Vec3 sway = Vec3.ZERO, swayOld = Vec3.ZERO, gaze = new Vec3(0, 0, 1), gazeOld = gaze;
+    public float grown, grownOld;
 
     public UUID owner;
     /** Trip for a gift: ticks left (0 = not on a trip) and where it goes. */
     public int fetchTicks;
     public Vec3 fetchAt;
+    /** An order in hand: blocks still to take, whether it is wood, the foot of the tree, and what it has gathered. */
+    public final java.util.ArrayDeque<BlockPos> job = new java.util.ArrayDeque<>();
+    public boolean jobWood;
+    public BlockPos jobFoot;
+    public final java.util.List<ItemStack> loot = new java.util.ArrayList<>();
     public int lookTicks, lookCooldown, abilityCooldown, loopTicks, pointTicks;
     public BlockPos pointAt;
     /** Set while it points at ore: then it hangs before its Keeper instead of flying into the stone. */
@@ -58,6 +71,7 @@ public class EmberWisp extends PathfinderMob {
         super.defineSynchedData();
         entityData.define(LEVEL, 1);
         entityData.define(PALE, false);
+        entityData.define(LEARNED, 0);
         entityData.define(CARRY, ItemStack.EMPTY);
     }
 
@@ -67,6 +81,42 @@ public class EmberWisp extends PathfinderMob {
 
     public void setWispLevel(int l) {
         entityData.set(LEVEL, l);
+    }
+
+    public int learned() {
+        return entityData.get(LEARNED);
+    }
+
+    public void setLearned(int l) {
+        entityData.set(LEARNED, l);
+    }
+
+    /** Counts of open skills by path, three bits each: Sense, Fervor, Ward. */
+    public static int learned(java.util.Collection<String> skills) {
+        int all = 0;
+        for (String id : skills) {
+            WispTree.Skill s = WispTree.skill(id);
+            if (s != null) all += 1 << s.path().ordinal() * 3;
+        }
+        return all;
+    }
+
+    private void smooth() {
+        swayOld = sway;
+        gazeOld = gaze;
+        grownOld = grown;
+        Vec3 lag = new Vec3(xo - getX(), (yo - getY()) * 0.6, zo - getZ()).scale(3.2);
+        if (lag.length() > 0.45) lag = lag.normalize().scale(0.45);
+        sway = sway.lerp(lag, 0.22);
+        Player near = level().getNearestPlayer(this, 10);
+        Vec3 to = near != null ? near.getEyePosition().subtract(position().add(0, 0.15, 0)) : getViewVector(1);
+        if (to.lengthSqr() > 1.0E-4) {
+            Vec3 next = gaze.lerp(to.normalize(), 0.3);
+            // looking the opposite way: turn through the side, never through nothing
+            gaze = next.lengthSqr() < 0.05 ? new Vec3(-gaze.z, 0, gaze.x) : next.normalize();
+        }
+        grown = grown == 0 ? wispLevel() : grown + (wispLevel() - grown) * 0.05F;
+        if (grownOld == 0) grownOld = grown;
     }
 
     public ItemStack carried() {
@@ -91,11 +141,12 @@ public class EmberWisp extends PathfinderMob {
         setNoGravity(true);
         super.tick();
         if (level().isClientSide) {
+            smooth();
             int lvl = wispLevel();
             boolean pale = entityData.get(PALE);
             if (random.nextInt(9) < 1 + lvl / 2) {
                 level().addParticle(pale ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.SMALL_FLAME,
-                        getX() + (random.nextDouble() - 0.5) * 0.15, getY() + 0.15 + (random.nextDouble() - 0.5) * 0.15, getZ() + (random.nextDouble() - 0.5) * 0.15, 0, 0.004, 0);
+                        getX() + (random.nextDouble() - 0.5) * 0.15, getY() + 0.36 + random.nextDouble() * 0.1, getZ() + (random.nextDouble() - 0.5) * 0.15, 0, 0.004, 0);
             }
             if (lvl >= 2 && random.nextInt(6) == 0) {
                 level().addParticle(ModParticles.LIGHT_MOTE.get(), getX(), getY() + 0.15, getZ(), (random.nextDouble() - 0.5) * 0.02, 0.01, (random.nextDouble() - 0.5) * 0.02);
