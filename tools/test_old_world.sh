@@ -72,9 +72,17 @@ grep -iE "blight" server/server.out | tail -3
 send "time set 1000" 1
 for _ in $(seq 1 40); do grep -q "Hold TOLLS stands at" server/server.out && break; sleep 3; done
 grep "Hold TOLLS stands at" server/server.out || { echo "=== no new place appeared by itself in the old world"; FAIL=1; }
+# the next days bring the next place and the first of the big buildings, by themselves too
+send "time set 25000" 1
+for _ in $(seq 1 30); do grep -q "Hold HOUSE stands at" server/server.out && break; sleep 3; done
+send "time set 49000" 1
+for _ in $(seq 1 60); do grep -q "Lair MILL stands at" server/server.out && break; sleep 3; done
+grep "Lair MILL stands at" server/server.out || { echo "=== no big building appeared by itself in the old world"; grep "Hold HOUSE stands at" server/server.out; FAIL=1; }
 grep -E "Ruin [0-9]+: " server/server.out
 own_loot
-send "core admin lairs test" 30
+send "core admin lairs choir" 5             # looking for room makes new land, which takes a while
+for _ in $(seq 1 50); do grep -qE "Lair CHOIR( at|: no room)" server/server.out && break; sleep 3; done
+send "core admin lairs test" 15
 grep -E "Lair [A-Z]+ stands at" server/server.out
 grep -qE "Lairs:( [A-Z]+ chests 4 own 4 reached 4 hall true floor true holes 9;){2} open true, beasts at home 2" server/server.out || { echo "=== the big buildings are broken in the old world"; grep "Lairs\?[: ]" server/server.out; FAIL=1; }
 if grep -E "Exception|Caused by" server/server.out | grep -iE "fadedworld|snowikss"; then echo "=== errors after the new places"; FAIL=1; fi

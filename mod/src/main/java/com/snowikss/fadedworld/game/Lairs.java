@@ -128,6 +128,7 @@ public final class Lairs {
             if (!Holds.loaded(level, at, k.radius + 12, force)) continue;
             int y = Holds.suits(level, s, at, k.radius, 6 + Math.min(6, d.tries / 4));
             if (y == Integer.MIN_VALUE) continue;
+            int tries = d.tries;
             d.tries = 0;
             long started = System.nanoTime();
             BlockPos o = at.atY(y);
@@ -136,7 +137,7 @@ public final class Lairs {
             t.putLong("pos", o.asLong());
             d.lairs.put(k.name(), t);
             d.setDirty();
-            FadedWorld.LOGGER.info("Lair {} stands at {}, {} ms", k, o, (System.nanoTime() - started) / 1000000);
+            FadedWorld.LOGGER.info("Lair {} stands at {}, {} ms, after {} tries", k, o, (System.nanoTime() - started) / 1000000, tries);
             return true;
         }
         d.tries++;
