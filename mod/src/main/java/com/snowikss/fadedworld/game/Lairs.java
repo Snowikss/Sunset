@@ -121,17 +121,26 @@ public final class Lairs {
 
     private static boolean settle(MinecraftServer server, WorldState s, Holds.Data d, Kind k, boolean force) {
         ServerLevel level = server.overworld();
-        double out = Holds.light(s) + k.radius + 14 + Math.min(force ? 500 : 70, d.tries * (force ? 9 : 3)), a = RANDOM.nextDouble() * Math.PI * 2;
+        String what = "Lair " + k;
+        BlockPos seen = force ? null : Holds.scouted(what), last = null;
+        boolean looked = false;
+        double out = Holds.light(s) + k.radius + 14, more = Math.min(force ? 500 : 70, d.tries * (force ? 9 : 3)), a = RANDOM.nextDouble() * Math.PI * 2;
         int looks = force ? 4 : 12;
-        boolean any = force && d.tries > 5;
+        boolean any = force && d.tries > 5, sea = any || d.tries > Holds.SEA;
         for (int i = 0; i < looks; i++, a += Math.PI * 2 / looks) {
-            double r = out + RANDOM.nextInt(10);
-            BlockPos at = new BlockPos(Mth.floor(s.corePos.getX() + 0.5 + Math.cos(a) * r), 0, Mth.floor(s.corePos.getZ() + 0.5 + Math.sin(a) * r));
-            if (!Holds.loaded(level, at, k.radius + 12, force)) continue;
-            int y = Holds.suits(level, s, at, k.radius, any ? 24 : 6 + Math.min(6, d.tries / 3), any);
+            double r = out + (force ? more : RANDOM.nextDouble() * more) + RANDOM.nextInt(10);
+            BlockPos at = i == 0 && seen != null ? seen : new BlockPos(Mth.floor(s.corePos.getX() + 0.5 + Math.cos(a) * r), 0, Mth.floor(s.corePos.getZ() + 0.5 + Math.sin(a) * r));
+            if (!Holds.loaded(level, at, k.radius + 12, force)) {
+                last = at;
+                continue;
+            }
+            looked = true;
+            if (at == seen) Holds.looked(what);
+            int y = Holds.suits(level, s, at, k.radius, any ? 24 : 6 + Math.min(6, d.tries / 3), sea);
             if (y == Integer.MIN_VALUE) continue;
             int tries = d.tries;
             d.tries = 0;
+            Holds.WHY.clear();
             long started = System.nanoTime();
             BlockPos o = at.atY(y);
             raise(level, o, k);
@@ -142,8 +151,8 @@ public final class Lairs {
             FadedWorld.LOGGER.info("Lair {} stands at {}, {} ms, after {} tries", k, o, (System.nanoTime() - started) / 1000000, tries);
             return true;
         }
-        d.tries++;
-        d.setDirty();
+        if (looked) Holds.nothing(d, what);
+        if (!force && last != null) Holds.scout(level, what, last, k.radius + 12);
         return false;
     }
 

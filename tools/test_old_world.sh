@@ -78,9 +78,10 @@ for _ in $(seq 1 70); do [ "$(places)" -ge 1 ] && break; sleep 3; done
 send "time set 25000" 1
 for _ in $(seq 1 60); do [ "$(places)" -ge 2 ] && break; sleep 3; done
 grep -hE "Hold [A-Z]+ stands at" server/old.out server/server.out
+grep -o "[A-Z]*: no room after.*" server/server.out
 send "time set 49000" 1
 for _ in $(seq 1 60); do big > /dev/null && break; sleep 3; done
-big || { echo "=== no big building appeared by itself in the old world"; FAIL=1; }
+big || { echo "=== no big building appeared by itself in the old world"; grep -o "[A-Z]*: no room after.*" server/server.out | tail -4; FAIL=1; }
 grep -E "Ruin [0-9]+: " server/server.out
 own_loot
 send "core admin lairs choir" 5             # looking for room makes new land, which takes a while
