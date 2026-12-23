@@ -337,12 +337,13 @@ public final class Tale {
 
     private static void fight(MinecraftServer server, ServerLevel level, WorldState s, CompoundTag c, BlockPos fire) {
         int t = c.getInt("time");
-        if (t == 3 || FOES.isEmpty() && t < 3 && t > 0) {
-            if (t < 3) return;
+        if (t < 3) return;
+        if (t == 3) {
             List<ServerPlayer> here = near(level, Vec3.atCenterOf(fire), 32);
             int n = here.size() <= 1 ? 2 : Math.min(5, here.size() + 1);
             for (int i = 0; i < n && !here.isEmpty(); i++) {
-                DarkMonster m = FearDirector.spawnNear(level, s, here.get(i % here.size()), i % 2 == 0 ? ModEntities.WEEPER.get() : ModEntities.WHISPERER.get(), 0, 0.6);
+                ServerPlayer p = here.get(i % here.size());
+                DarkMonster m = i % 2 == 0 ? FearDirector.spawnNear(level, s, p, ModEntities.WEEPER.get(), 0, 0.6) : FearDirector.spawnNear(level, s, p, ModEntities.WHISPERER.get(), 0, 0.6);
                 if (m == null) continue;
                 FOES.add(m);
                 FightBar.add("camp", "Те, кто не просит", m, fire);
