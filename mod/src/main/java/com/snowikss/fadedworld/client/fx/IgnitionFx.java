@@ -174,6 +174,7 @@ public final class IgnitionFx {
             }
         } else {
             pillar(m, vc, heart, cp, after + pt, CoreShape.radius(stage));
+            wave(m, vc, mc, heart, cp, after + pt - 3);
         }
         buf.endBatch(GlowTypes.GLOW);
     }
@@ -245,6 +246,39 @@ public final class IgnitionFx {
                 band(m, vc, heart.add(0, u0 * height, 0), heart.add(0, u1 * height, 0), w, w, l[1] * left * (1 - u0 * u0), l[1] * left * (1 - u1 * u1), l[2]);
             }
         }
+    }
+
+    /** Rings of light that run away over the land, up the hills and down again. */
+    private static void wave(Matrix4f m, VertexConsumer vc, Minecraft mc, Vec3 heart, Vec3 cp, float t) {
+        for (int ring = 0; ring < 3; ring++) {
+            float w = t - ring * 11, power = (1 - ring * 0.28F) * ease(w / 5) * (1 - ease((w - 30) / 65));
+            if (w <= 0 || power <= 0.01F) continue;
+            float r = 1.5F + w * 0.62F, tail = Math.min(r, 3.5F + w * 0.05F);
+            int n = 96;
+            Vec3 out0 = null, in0 = null;
+            for (int i = 0; i <= n; i++) {
+                float a = i * Mth.TWO_PI / n;
+                Vec3 out = onGround(mc, heart, a, r), in = onGround(mc, heart, a, r - tail);
+                if (out0 != null) {
+                    // A bright edge that fades backwards, and a low curtain of light over it.
+                    vertex(m, vc, in0, 0, 0.3F);
+                    vertex(m, vc, out0, power * 0.55F, 0.5F);
+                    vertex(m, vc, out, power * 0.55F, 0.5F);
+                    vertex(m, vc, in, 0, 0.3F);
+                    vertex(m, vc, out0, power * 0.8F, 0.8F);
+                    vertex(m, vc, out0.add(0, 1.6, 0), 0, 0.4F);
+                    vertex(m, vc, out.add(0, 1.6, 0), 0, 0.4F);
+                    vertex(m, vc, out, power * 0.8F, 0.8F);
+                }
+                out0 = out;
+                in0 = in;
+            }
+        }
+    }
+
+    private static Vec3 onGround(Minecraft mc, Vec3 heart, float a, float r) {
+        double x = heart.x + Mth.cos(a) * r, z = heart.z + Mth.sin(a) * r;
+        return new Vec3(x, mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(x), Mth.floor(z)) + 0.15, z);
     }
 
     private static Vec3 side(Vec3 dir, Vec3 toCamera) {
