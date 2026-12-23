@@ -250,6 +250,16 @@ public final class Citadels {
                 }
                 continue;
             }
+            if (siegeIndex != i && nearest <= NEAR) {
+                // The first of them is looked at for longer than the rest.
+                for (ServerPlayer p : level.players()) {
+                    if (p.isSpectator() || p.distanceToSqr(Vec3.atCenterOf(heart)) > NEAR * NEAR) continue;
+                    var seen = state.player(p.getUUID()).seenScenes;
+                    if (Cinema.safe(p) || !seen.add("citadel" + i)) continue;
+                    Cinema.once(state, List.of(p), "citadel", heart, 170, 100);
+                    state.setDirty();
+                }
+            }
             if (nearest > NEAR || !g.isEmpty() || siegeIndex == i) continue;
             long at = d.getLong("garrisonAt");
             if (at != 0 && now - at < REFILL_TICKS) continue;

@@ -146,6 +146,17 @@ public final class CoreManager {
         return n;
     }
 
+    /** A lava lake beside the Core would burn the trees around it, and the house after them. */
+    private static boolean lavaNear(ServerLevel level, BlockPos at) {
+        for (int dx = -9; dx <= 9; dx += 3) {
+            for (int dz = -9; dz <= 9; dz += 3) {
+                int x = at.getX() + dx, z = at.getZ() + dz;
+                if (level.getFluidState(new BlockPos(x, level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1, z)).is(net.minecraft.tags.FluidTags.LAVA)) return true;
+            }
+        }
+        return false;
+    }
+
     /** Looks around a point for dry ground with open sky: never on a tree crown or in the water. */
     public static BlockPos findOpenGround(ServerLevel level, BlockPos near) {
         BlockPos best = null;
@@ -156,7 +167,7 @@ public final class CoreManager {
                     if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
                     BlockPos g = groundAt(level, near.getX() + dx, near.getZ() + dz);
                     if (g == null) continue;
-                    int score = clutter(level, g) * 4 + r;
+                    int score = clutter(level, g) * 4 + r + (lavaNear(level, g) ? 60 : 0);
                     if (score < bestScore) {
                         bestScore = score;
                         best = g;
@@ -1156,7 +1167,7 @@ public final class CoreManager {
             double r = 7 - k * 3;
             double dx = Math.cos(a) * Math.cos(b), dy = Math.sin(b), dz = Math.sin(a) * Math.cos(b);
             // count 0: the offsets are the velocity, so each spark flies into the Core.
-            level.sendParticles(ParticleTypes.END_ROD, ox + dx * r, oy + dy * r, oz + dz * r, 0, -dx, -dy, -dz, 0.25 + k * 0.2);
+            level.sendParticles(ModParticles.LIGHT_MOTE.get(), ox + dx * r, oy + dy * r, oz + dz * r, 0, -dx, -dy, -dz, r * 0.055);
         }
     }
 

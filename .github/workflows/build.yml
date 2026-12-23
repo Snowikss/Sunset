@@ -83,7 +83,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Install a virtual screen
-        run: sudo apt-get update -q && sudo apt-get install -yq xvfb libgl1-mesa-dri libglx-mesa0 imagemagick
+        run: for i in 1 2 3; do sudo timeout 180 sh -c "dpkg --configure -a; apt-get update -q && apt-get install -yq xvfb libgl1-mesa-dri libglx-mesa0 imagemagick" && break; done
 
       - name: Start the game client and photograph the models
         run: chmod +x mod/gradlew && bash tools/test_client.sh
@@ -112,7 +112,7 @@ jobs:
 
       - name: Install a virtual screen and a launcher
         run: |
-          sudo apt-get update -q && sudo apt-get install -yq xvfb xdotool libgl1-mesa-dri libglx-mesa0 imagemagick
+          for i in 1 2 3; do sudo timeout 180 sh -c "dpkg --configure -a; apt-get update -q && apt-get install -yq xvfb xdotool libgl1-mesa-dri libglx-mesa0 imagemagick" && break; done
           pip install -q portablemc==4.4.1
 
       - name: Play the whole pack on a real server
@@ -154,7 +154,7 @@ jobs:
 
       - name: Install a virtual screen and a launcher
         run: |
-          sudo apt-get update -q && sudo apt-get install -yq xvfb xdotool libgl1-mesa-dri libglx-mesa0 imagemagick
+          for i in 1 2 3; do sudo timeout 180 sh -c "dpkg --configure -a; apt-get update -q && apt-get install -yq xvfb xdotool libgl1-mesa-dri libglx-mesa0 imagemagick" && break; done
           pip install -q portablemc==4.4.1
 
       - name: Begin a game in the old build and go on in the new one

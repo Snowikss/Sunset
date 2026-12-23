@@ -42,7 +42,7 @@ import java.util.function.BiFunction;
  */
 public final class Blight {
     private static final int COLUMNS_PER_TICK = 48, HEAL_COLUMNS = 240, FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
-    private static final long PATCHES = 0xB119D7L, WORSE = 0x5EC0DL, GROWTHS = 0x7A11L;
+    private static final long PATCHES = 0xB119D7L, WORSE = 0x5EC0DL, GROWTHS = 0x7A11L, MIX = 0x31BEDL, ROCKS = 0x20C5L;
 
     private static final LongOpenHashSet LIVE = new LongOpenHashSet(), QUEUED = new LongOpenHashSet();
     private static final LongArrayFIFOQueue QUEUE = new LongArrayFIFOQueue();
@@ -55,9 +55,11 @@ public final class Blight {
         final LevelChunk chunk;
         final double light;
         final List<int[]> clean;      // x, z, radius: circles that stay as they are
+        final boolean remix;          // nothing new gets sick, only what already is gets its present look
         int column;
 
-        Job(LevelChunk chunk, double light, List<int[]> clean) {
+        Job(LevelChunk chunk, double light, List<int[]> clean, boolean remix) {
+            this.remix = remix;
             this.chunk = chunk;
             this.light = light;
             this.clean = clean;
@@ -66,6 +68,8 @@ public final class Blight {
 
     public static final class Data extends SavedData {
         final Long2FloatOpenHashMap seen = new Long2FloatOpenHashMap();
+        /** Chunks that got sick before the ground was mixed. */
+        final LongOpenHashSet remix = new LongOpenHashSet();
         BlockPos core;
         double light;
 
@@ -80,6 +84,8 @@ public final class Blight {
             long[] at = t.getLongArray("chunks");
             int[] r = t.getIntArray("reach");
             for (int i = 0; i < Math.min(at.length, r.length); i++) d.seen.put(at[i], Float.intBitsToFloat(r[i]));
+            if (t.getInt("version") < 2) d.remix.addAll(d.seen.keySet());
+            else for (long l : t.getLongArray("remix")) d.remix.add(l);
             return d;
         }
 
@@ -96,6 +102,8 @@ public final class Blight {
             }
             t.putLongArray("chunks", at);
             t.putIntArray("reach", r);
+            t.putInt("version", 2);
+            t.putLongArray("remix", remix.toLongArray());
             return t;
         }
     }
@@ -115,7 +123,7 @@ public final class Blight {
         for (var k : BlightBlocks.Trunk.values()) SICK.put(k.block(), (s, h) -> ModBlocks.SICK_LOG.get().defaultBlockState().setValue(BlightBlocks.TRUNK, k).setValue(RotatedPillarBlock.AXIS, s.getValue(RotatedPillarBlock.AXIS)));
         for (var k : BlightBlocks.Leaf.values()) SICK.put(k.block(), (s, h) -> BlightBlocks.SickLeaves.leaves(ModBlocks.SICK_LEAVES.get().defaultBlockState().setValue(BlightBlocks.LEAF, k), s));
         SICK.put(Blocks.VINE, (s, h) -> BlightBlocks.SickVine.vine(ModBlocks.SICK_VINE.get().defaultBlockState(), s));
-        for (var k : BlightBlocks.Herb.values()) if (k != BlightBlocks.Herb.NOTHING) SICK.put(k.block(), (s, h) -> ModBlocks.SICK_HERB.get().defaultBlockState().setValue(BlightBlocks.HERB, k));
+        for (var k : BlightBlocks.Herb.values()) if (k.block() != Blocks.AIR) SICK.put(k.block(), (s, h) -> ModBlocks.SICK_HERB.get().defaultBlockState().setValue(BlightBlocks.HERB, k));
         for (var k : BlightBlocks.TallHerb.values()) SICK.put(k.block(), (s, h) -> ModBlocks.SICK_TALL_HERB.get().defaultBlockState().setValue(BlightBlocks.TALL_HERB, k)
                 .setValue(BlightBlocks.SickTallHerb.HALF, s.getValue(DoublePlantBlock.HALF)));
     }
@@ -180,6 +188,7 @@ public final class Blight {
             d.core = state.corePos;
             d.light = light;
             d.seen.clear();
+            d.remix.clear();
             d.setDirty();
             job = null;
             for (long l : LIVE.toLongArray()) if (QUEUED.add(l)) QUEUE.enqueue(l);
@@ -261,15 +270,16 @@ public final class Blight {
         for (int tries = 8; job == null && tries > 0 && !QUEUE.isEmpty(); tries--) {
             long l = QUEUE.dequeueLong();
             QUEUED.remove(l);
-            if (d.seen.get(l) >= 0) continue;
+            boolean remix = d.remix.contains(l);
+            if (d.seen.get(l) >= 0 && !remix) continue;
             LevelChunk chunk = level.getChunkSource().getChunkNow(ChunkPos.getX(l), ChunkPos.getZ(l));
             if (chunk == null) continue;       // comes again when it loads
             if (!state.darkenedChunks.contains(l) || !neighbours(level, chunk.getPos())) {
                 if (QUEUED.add(l)) QUEUE.enqueue(l);
                 continue;
             }
-            healChunk(level, chunk, d.core, -1, d.light, false);
-            job = new Job(chunk, d.light, clean(level, state, chunk.getPos()));
+            if (!remix) healChunk(level, chunk, d.core, -1, d.light, false);
+            job = new Job(chunk, d.light, clean(level, state, chunk.getPos()), remix);
         }
         if (job == null) return;
         ChunkPos cp = job.chunk.getPos();
@@ -280,7 +290,8 @@ public final class Blight {
         }
         for (int i = 0; i < COLUMNS_PER_TICK && job.column < 256; i++, job.column++) infectColumn(level, job, d.core, job.column);
         if (job.column < 256) return;
-        d.seen.put(cp.toLong(), reach(job.light));
+        if (job.remix) d.remix.remove(cp.toLong());
+        else d.seen.put(cp.toLong(), reach(job.light));
         d.setDirty();
         pending = true;
         job = null;
@@ -336,18 +347,27 @@ public final class Blight {
         double dx = x - core.getX(), dz = z - core.getZ(), beyond = Math.sqrt(dx * dx + dz * dz) - j.light;
         if (beyond <= 0.5) return;
         long seed = level.getSeed();
-        if (DarknessWorldgen.noise(seed ^ PATCHES, x, z) >= 0.66 + 0.34 * Math.min(1, beyond / 32) || inside(j.clean, x, z)) return;
+        if (!j.remix && DarknessWorldgen.noise(seed ^ PATCHES, x, z) >= 0.66 + 0.34 * Math.min(1, beyond / 32) || inside(j.clean, x, z)) return;
         boolean heavy = DarknessWorldgen.noise(seed ^ WORSE, x, z) < Mth.clamp(0.25 + beyond / 90, 0, 0.8);
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) + 1, z);
-        boolean tree = false;
+        boolean tree = false, shade = false;
         for (int steps = 0; steps < 60 && m.getY() > level.getMinBuildHeight() + 4; steps++, m.move(0, -1, 0)) {
             BlockState s = j.chunk.getBlockState(m);
             if (s.isAir()) {
                 tree = false;
                 continue;
             }
-            if (s.getBlock() instanceof DarknessBlock || s.getBlock() instanceof BlightBlocks.Ground<?>) return;
+            if (s.getBlock() instanceof DarknessBlock) return;
+            shade |= s.is(BlockTags.LEAVES);
+            if (s.getBlock() instanceof BlightBlocks.Ground<?>) {
+                dress(level, j.chunk, m, s, shade, seed);
+                return;
+            }
             if (is(s)) continue;
+            if (j.remix) {
+                if (s.blocksMotion() && !s.is(BlockTags.LEAVES) && !s.is(BlockTags.LOGS)) return;
+                continue;
+            }
             BlockState to = sick(s, heavy);
             if (s.is(BlockTags.LEAVES)) {
                 if (s.hasProperty(LeavesBlock.PERSISTENT) && s.getValue(LeavesBlock.PERSISTENT)) return;      // put here by hand
@@ -359,7 +379,7 @@ public final class Blight {
             } else if (!s.getFluidState().isEmpty()) {
                 return;
             } else if (to != null && to.getBlock() instanceof BlightBlocks.Ground<?>) {
-                if (!Settlers.looksBuilt(level, m)) ground(level, j.chunk, m, to, heavy, seed);
+                if (!Settlers.looksBuilt(level, m)) ground(level, j.chunk, m, to, heavy, shade, seed);
                 return;
             } else if (to != null) {
                 level.setBlock(m, to, FLAGS);
@@ -369,17 +389,34 @@ public final class Blight {
         }
     }
 
-    /** Four blocks of ground, and now and then something growing on it. */
-    private static void ground(ServerLevel level, LevelChunk chunk, BlockPos.MutableBlockPos top, BlockState first, boolean heavy, long seed) {
+    /** Four blocks of ground. */
+    private static void ground(ServerLevel level, LevelChunk chunk, BlockPos.MutableBlockPos top, BlockState first, boolean heavy, boolean shade, long seed) {
         int x = top.getX(), y = top.getY(), z = top.getZ();
-        level.setBlock(top, first, FLAGS);
         for (int k = 1; k < 4; k++) {
             BlockState to = sick(chunk.getBlockState(top.set(x, y - k, z)), heavy);
             if (to != null && to.getBlock() instanceof BlightBlocks.Ground<?>) level.setBlock(top, to, FLAGS);
         }
-        if (chunk.getBlockState(top.set(x, y + 1, z)).isAir() && DarknessWorldgen.hash(seed ^ GROWTHS, x, 0, z) < (heavy ? 0.09 : 0.03)) {
-            level.setBlock(top, ModBlocks.SICK_HERB.get().defaultBlockState(), FLAGS);
+        dress(level, chunk, top.set(x, y, z), first, shade, seed);
+    }
+
+    /** The top of the ground: stone in patches, rubble around it, dead leaves under the trees, and now and then something standing on it. */
+    private static void dress(ServerLevel level, LevelChunk chunk, BlockPos.MutableBlockPos top, BlockState s, boolean shade, long seed) {
+        int x = top.getX(), y = top.getY(), z = top.getZ();
+        double h = DarknessWorldgen.hash(seed ^ MIX, x, 0, z), rock = DarknessWorldgen.noise(seed ^ ROCKS, x, z) + (h - 0.5) * 0.16;
+        BlightBlocks.Look look = BlightBlocks.Look.PLAIN;
+        if (s.hasProperty(BlightBlocks.LOOK)) {
+            double q = DarknessWorldgen.hash(seed ^ MIX, x, 1, z);
+            look = rock > 0.70 ? BlightBlocks.Look.STONE : rock > 0.64 ? BlightBlocks.Look.RUBBLE : shade && q < 0.55 ? BlightBlocks.Look.LITTER
+                    : q > 0.93 ? BlightBlocks.Look.RUBBLE : q > 0.78 ? BlightBlocks.Look.BARE : BlightBlocks.Look.PLAIN;
+            s = s.setValue(BlightBlocks.LOOK, look);
         }
+        if (chunk.getBlockState(top) != s) level.setBlock(top, s, FLAGS);
+        if (!chunk.getBlockState(top.set(x, y + 1, z)).isAir()) return;
+        double g = DarknessWorldgen.hash(seed ^ GROWTHS, x, 0, z), thorns = s.getValue(BlightBlocks.HEAVY) ? 0.03 : 0.01;
+        boolean hard = look == BlightBlocks.Look.STONE || look == BlightBlocks.Look.RUBBLE || !s.hasProperty(BlightBlocks.LOOK);
+        BlightBlocks.Herb herb = g < thorns ? BlightBlocks.Herb.NOTHING : hard ? g < thorns + 0.07 ? BlightBlocks.Herb.PEBBLES : null
+                : g < thorns + 0.09 ? BlightBlocks.Herb.TUFT : g < thorns + 0.115 ? BlightBlocks.Herb.BUSH : g < thorns + 0.13 ? BlightBlocks.Herb.PEBBLES : null;
+        if (herb != null) level.setBlock(top, ModBlocks.SICK_HERB.get().defaultBlockState().setValue(BlightBlocks.HERB, herb), FLAGS);
     }
 
     // ------------------------------------------------------------------ checks
@@ -404,18 +441,22 @@ public final class Blight {
                 }
             }
         }
-        return "Blight: light " + Math.round(d.light) + ", chunks " + d.seen.size() + ", waiting " + QUEUE.size() + ", sick inside " + in + ", outside " + out;
+        return "Blight: light " + Math.round(d.light) + ", chunks " + d.seen.size() + ", waiting " + QUEUE.size() + ", sick inside " + in + ", outside " + out + ", to mix " + d.remix.size();
     }
 
     /** Makes the chunks around a place sick at once, as if the light ended at the given distance from the Core. Returns the time in ms. */
     public static double force(ServerLevel level, BlockPos at, int chunks, double light) {
+        return force(level, at, chunks, light, false);
+    }
+
+    private static double force(ServerLevel level, BlockPos at, int chunks, double light, boolean remix) {
         WorldState s = WorldState.get(level.getServer());
         ChunkPos c = new ChunkPos(at);
         for (int x = -chunks - 1; x <= chunks + 1; x++) for (int z = -chunks - 1; z <= chunks + 1; z++) level.getChunk(c.x + x, c.z + z);
         long t = System.nanoTime();
         for (int x = -chunks; x <= chunks; x++) for (int z = -chunks; z <= chunks; z++) {
             LevelChunk chunk = level.getChunk(c.x + x, c.z + z);
-            Job j = new Job(chunk, light, clean(level, s, chunk.getPos()));
+            Job j = new Job(chunk, light, clean(level, s, chunk.getPos()), remix);
             for (int i = 0; i < 256; i++) infectColumn(level, j, s.corePos, i);
         }
         return (System.nanoTime() - t) / 1e6;
@@ -457,6 +498,17 @@ public final class Blight {
                 continue;
             }
             boolean grove = Quiet.suits(level, s, at) == suited;
+            // land that got sick before the ground was mixed must end up the same
+            java.util.Set<BlightBlocks.Look> looks = java.util.EnumSet.noneOf(BlightBlocks.Look.class);
+            for (BlockPos b : BlockPos.betweenClosed(c.getMinBlockX() - 16, y0, c.getMinBlockZ() - 16, c.getMaxBlockX() + 16, y1, c.getMaxBlockZ() + 16)) {
+                BlockState st = level.getBlockState(b);
+                if (st.hasProperty(BlightBlocks.LOOK)) {
+                    looks.add(st.getValue(BlightBlocks.LOOK));
+                    level.setBlock(b, st.setValue(BlightBlocks.LOOK, BlightBlocks.Look.PLAIN), FLAGS);
+                } else if (is(st) && healed(st).isAir()) level.setBlock(b, Blocks.AIR.defaultBlockState(), FLAGS);
+            }
+            force(level, at, 1, 100, true);
+            boolean remixed = copy(level, c, y0, y1).equals(ill);
             healAround(level, c, s.corePos);
             List<BlockState> after = copy(level, c, y0, y1);
             int changed = 0;
@@ -483,7 +535,7 @@ public final class Blight {
             BlockState soil = sick(Blocks.DIRT.defaultBlockState(), true), log = sick(Blocks.OAK_LOG.defaultBlockState(), false);
             boolean drops = dropsSame(level, at, soil, Blocks.DIRT) && dropsSame(level, at, log, Blocks.OAK_LOG);
             return "Blight test: ground " + ground + ", trees " + trees + ", plants " + herbs + ", changed " + changed + ", hand kept " + kept
-                    + ", grove " + grove + ", drops " + drops + String.format(java.util.Locale.ROOT, ", %.1f ms per chunk", ms);
+                    + ", grove " + grove + ", drops " + drops + ", looks " + looks.size() + ", remixed " + remixed + String.format(java.util.Locale.ROOT, ", %.1f ms per chunk", ms);
         }
         return "Blight test: no land with trees around";
     }

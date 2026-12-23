@@ -703,8 +703,8 @@ public final class Shots {
         p.getInventory().clearContent();
         for (int i = 0; i < 3; i++) {
             ItemStack light = new ItemStack(ModItems.LIGHT_LANTERN.get()), dark = new ItemStack(ModItems.DARK_LANTERN.get());
-            com.snowikss.fadedworld.game.LightLanternItem.setCharge(light, new int[]{100, 20, 0}[i]);
-            dark.setDamageValue(new int[]{0, 95, 119}[i]);
+            com.snowikss.fadedworld.game.LightLanternItem.setCharge(light, new int[]{300, 60, 0}[i]);
+            dark.setDamageValue(new int[]{0, 240, 299}[i]);
             p.getInventory().setItem(i, light);
             p.getInventory().setItem(i + 3, dark);
             p.getInventory().setItem(i + 6, com.snowikss.fadedworld.game.WispWearItem.stack(i + 2));

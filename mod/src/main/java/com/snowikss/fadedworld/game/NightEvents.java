@@ -336,6 +336,7 @@ public final class NightEvents {
         startBar(server, "Корень Тьмы", BossEvent.BossBarColor.PURPLE);
         Ambience.all(server, ModSounds.EVENT_START.get(), SoundSource.HOSTILE, 0.9F, 1.0F);
         Ambience.fx(level, FxPacket.Kind.DARK_WAVE, heart, (float) dist, 0);
+        Cinema.attack(state, level);
         say(server, "darkness", "Я пущу корни прямо в ваше тепло.");
         String dir = dir(state.corePos, heart);
         tell(server, "Корень Тьмы ползёт к Ядру с " + dir + ". Рубите корень, чтобы отбросить его, или уничтожьте сердце "
@@ -458,6 +459,7 @@ public final class NightEvents {
         startBar(server, "Осада Ядра", BossEvent.BossBarColor.RED);
         Ambience.all(server, ModSounds.EVENT_SIEGE.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
         Ambience.fx(server.overworld(), FxPacket.Kind.DARK_WAVE, state.corePos, (float) state.radius, 0);
+        Cinema.attack(state, server.overworld());
         say(server, "darkness", "Сегодня мы придём к вашему огню. Все.");
         tell(server, "Осада! Тени пойдут к Ядру волнами. Каждая, что дотронется до Ядра, отнимет немного искр.", ChatFormatting.RED);
         if (Config.DISCORD_IGNITION.get()) Discord.send("🌑 Ночь: Осада Ядра.");
