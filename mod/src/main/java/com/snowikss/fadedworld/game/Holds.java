@@ -1098,27 +1098,18 @@ public final class Holds {
             out.append(' ').append(k).append(" harmed ").append(hurt).append(" mended ").append(mended).append(" won ").append(won(d, k)).append(';');
         }
         // A single block laid by a hand keeps the place away.
-        BlockPos far = d.pos(Kind.HOUSE);
-        CompoundTag kept = d.sites;
-        d.sites = new CompoundTag();
-        BlockPos wild = null;
-        for (int i = 0; i < 200 && wild == null; i++) {
-            BlockPos q = new BlockPos(far.getX() + 40 + i % 20 * 7, 0, far.getZ() - 60 + i / 20 * 12);
-            loaded(level, q, 17, true);
-            if (suits(level, s, q, Kind.HOUSE.radius, 9) != Integer.MIN_VALUE) wild = q;
-        }
-        boolean guard = false;
-        if (wild != null) {
-            BlockPos b = new BlockPos(wild.getX() + 5, surface(level, wild.getX() + 5, wild.getZ()) + 1, wild.getZ());
-            BlockState was = level.getBlockState(b);
-            level.setBlock(b, Blocks.OAK_PLANKS.defaultBlockState(), 2);
-            guard = suits(level, s, wild, Kind.HOUSE.radius, 9) == Integer.MIN_VALUE;
-            level.setBlock(b, was, 2);
-        }
-        d.sites = kept;
+        // Tried on a lawn of its own high in the air, so that it does not depend on the land around.
+        BlockPos lawn = new BlockPos(s.corePos.getX() + 900, 220, s.corePos.getZ() + 900);
+        int n = Kind.HOUSE.radius + 6;
+        loaded(level, lawn, n, true);
+        for (BlockPos b : BlockPos.betweenClosed(lawn.offset(-n, -5, -n), lawn.offset(n, -1, n))) level.setBlock(b, Blocks.DIRT.defaultBlockState(), 2 | 16);
+        boolean wild = suits(level, s, lawn, Kind.HOUSE.radius, 4) == lawn.getY();
+        level.setBlock(lawn.offset(5, 0, 0), Blocks.OAK_PLANKS.defaultBlockState(), 2);
+        boolean guard = wild && suits(level, s, lawn, Kind.HOUSE.radius, 4) == Integer.MIN_VALUE;
+        for (BlockPos b : BlockPos.betweenClosed(lawn.offset(-n, -5, -n), lawn.offset(n, 0, n))) level.setBlock(b, Blocks.AIR.defaultBlockState(), 2 | 16);
         BlockPos tower = d.pos(Kind.LAMPS);
         Vec3 half = Vec3.atCenterOf(s.corePos).lerp(Vec3.atCenterOf(tower), 0.7);
-        return out + " chests " + chests + ", own loot " + own + ", " + Ruins.chestReport(level, s) + ", hands kept " + guard + ", road " + open(level, s, half);
+        return out + " chests " + chests + ", own loot " + own + ", " + Ruins.chestReport(level, s) + ", hands kept " + (wild ? guard : "untested") + ", road " + open(level, s, half);
     }
 
     private Holds() {}
