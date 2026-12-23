@@ -154,6 +154,7 @@ public final class StarterGrove {
     /** After an ignition a few animals wander into the newly lit ground. */
     public static void onIgnition(WorldState s) {
         s.herdPending = Math.min(6, s.herdPending + 2 + new java.util.Random().nextInt(2) * 2);
+        s.veinPending = true;
         s.setDirty();
     }
 
@@ -164,6 +165,7 @@ public final class StarterGrove {
      */
     public static void herds(ServerLevel level, WorldState s) {
         if (s.corePos == null || !s.corePos.equals(s.groveFor) || level.players().isEmpty()) return;
+        if (s.veinPending && s.radius >= s.targetRadius - 0.5) placeVein(level, s);
         double r = s.radius;
         BlockPos c = s.corePos;
         int n = level.getEntitiesOfClass(Animal.class, new AABB(c).inflate(r, 32, r),
@@ -198,6 +200,30 @@ public final class StarterGrove {
             s.herdPending = Math.max(0, s.herdPending - 2);
             s.setDirty();
             FadedWorld.LOGGER.info("Animals came into the light: 2 x {} at {}", EntityType.getKey(kind), ground);
+            return;
+        }
+    }
+
+    /**
+     * A small vein of Darkness ore just inside the Wall, its top block showing: enough shards (4 blocks, 1-2 each) for
+     * a first Dark lantern without luck with shadows. Laid at the start and after every ignition, on wild ground only.
+     */
+    private static void placeVein(ServerLevel level, WorldState s) {
+        RandomSource rnd = level.getRandom();
+        BlockPos c = s.corePos;
+        double r = s.radius;
+        for (int tries = 0; tries < 30; tries++) {
+            double a = rnd.nextDouble() * Math.PI * 2, d = Math.max(6, r - 2 - rnd.nextDouble() * 4);
+            int x = (int) Math.floor(c.getX() + 0.5 + Math.cos(a) * d), z = (int) Math.floor(c.getZ() + 0.5 + Math.sin(a) * d);
+            if (!level.hasChunkAt(new BlockPos(x, 0, z))) continue;
+            BlockPos g = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1, z);
+            BlockState top = level.getBlockState(g);
+            if (!untouched(level, g) && !top.is(BlockTags.BASE_STONE_OVERWORLD)) continue;
+            BlockState ore = com.snowikss.fadedworld.registry.ModBlocks.DARK_ORE.get().defaultBlockState();
+            for (BlockPos q : new BlockPos[]{g, g.below(), g.below().east(), g.below(2)}) level.setBlock(q, ore, 3);
+            s.veinPending = false;
+            s.setDirty();
+            FadedWorld.LOGGER.info("Darkness ore vein laid at {}", g);
             return;
         }
     }

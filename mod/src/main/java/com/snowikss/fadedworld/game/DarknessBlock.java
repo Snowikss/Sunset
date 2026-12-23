@@ -53,6 +53,10 @@ public class DarknessBlock extends Block {
         if (dropEmber && level.random.nextDouble() < Config.CLEANSE_EMBER_CHANCE.get()) {
             Block.popResource(level, pos.above(), new ItemStack(ModItems.SMOLDERING_EMBER.get()));
         }
+        // Now and then a shard of Darkness is left behind: enough for a first lantern without luck with shadows.
+        if (dropEmber && level.random.nextFloat() < 0.12F) {
+            Block.popResource(level, pos.above(), new ItemStack(ModItems.DARK_SHARD.get()));
+        }
     }
 
     @Override

@@ -95,6 +95,34 @@ public final class Rescue {
 
     private static boolean sentEmpty = true;
 
+    /**
+     * A fallen body does not swim, climb or ride: off any mount, it floats face up at the surface of water or lava
+     * (no drowning, no burning), slides down ladders and lies still otherwise. A partner can lift it right there.
+     */
+    private static void hold(ServerPlayer p) {
+        if (p.isPassenger()) p.stopRiding();
+        p.setAirSupply(p.getMaxAirSupply());
+        p.clearFire();
+        net.minecraft.world.phys.Vec3 v = p.getDeltaMovement();
+        double vy;
+        if (p.isInWater() || p.isInLava()) {
+            boolean under = p.isEyeInFluid(net.minecraft.tags.FluidTags.WATER) || p.isEyeInFluid(net.minecraft.tags.FluidTags.LAVA);
+            vy = under ? 0.08 : 0.0;
+        } else if (p.onClimbable()) {
+            vy = Math.max(-0.15, Math.min(v.y, 0));
+        } else {
+            vy = Math.min(v.y, 0);
+        }
+        p.setDeltaMovement(0, vy, 0);
+        p.hurtMarked = true;
+    }
+
+    /** Water, fire, lava, falling and walls do not hurt a fallen body: only the timer ends the fall. */
+    public static boolean ignoresDamage(ServerPlayer p, DamageSource s) {
+        return isFallen(p.getUUID()) && (s.is(DamageTypeTags.IS_FIRE) || s.is(DamageTypeTags.IS_DROWNING) || s.is(DamageTypeTags.IS_FALL)
+                || s.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL));
+    }
+
     public static void tick(MinecraftServer server) {
         for (Iterator<Map.Entry<UUID, Fallen>> it = FALLEN.entrySet().iterator(); it.hasNext(); ) {
             Map.Entry<UUID, Fallen> e = it.next();
@@ -106,6 +134,7 @@ public final class Rescue {
             }
             f.ticksLeft--;
             p.setHealth(Math.max(1.0F, p.getHealth()));
+            hold(p);
             ServerLevel level = p.serverLevel();
             if (f.ticksLeft % 10 == 0) {
                 for (ServerPlayer o : level.players()) {
