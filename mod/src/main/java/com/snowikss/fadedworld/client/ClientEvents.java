@@ -58,6 +58,7 @@ public final class ClientEvents {
             e.registerSpriteSet(ModParticles.FIREFLY.get(), s -> new FadeParticles.Provider(s, FadeParticles.Style.FIREFLY));
             e.registerSpriteSet(ModParticles.LEAF.get(), s -> new FadeParticles.Provider(s, FadeParticles.Style.LEAF));
             e.registerSpriteSet(ModParticles.MIST.get(), s -> new FadeParticles.Provider(s, FadeParticles.Style.MIST));
+            e.registerSpriteSet(net.minecraft.core.particles.ParticleTypes.END_ROD, com.snowikss.fadedworld.client.fx.SignalLight.Provider::new);
         }
 
         @SubscribeEvent
@@ -155,6 +156,7 @@ public final class ClientEvents {
             ClientState.tick();
             Minecraft mc = Minecraft.getInstance();
             if (mc.level == null || mc.player == null || !ClientState.hasCore || mc.isPaused()) return;
+            com.snowikss.fadedworld.client.fx.PartnerThread.tick(mc);
             double dxs = mc.player.getX() - ClientState.core.getX() - 0.5, dzs = mc.player.getZ() - ClientState.core.getZ() - 0.5;
             double toSafe = Math.sqrt(dxs * dxs + dzs * dzs) - ClientState.safe;
             if (Math.abs(toSafe) < 8 && mc.level.random.nextInt(2) == 0) {

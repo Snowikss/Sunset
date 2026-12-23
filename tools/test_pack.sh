@@ -113,6 +113,8 @@ if join; then
   send "core admin night end"
   send "time set 6000" 25
   shot shaders_outside
+  send "time set 18000" 15
+  shot shaders_outside_night
   send "execute in minecraft:overworld run tp Keeper $((X + 1)) $((Y + 26)) $((Z + 6)) 200 12"
   send "time set 1500" 20
   shot shaders_above
@@ -129,11 +131,18 @@ if join; then
     sleep 45
     send "gamemode creative Keeper"
     stand 1 12 0.1 20
+    # a pillar of light beyond the Wall has to stay visible
+    send "execute in minecraft:overworld run particle minecraft:end_rod $X $((Y + 22)) $((Z - 70)) 0.2 9 0.2 0 250 force" 1
     shot plain_day
     send "gamemode spectator Keeper"
     send "execute in minecraft:overworld run tp Keeper $((X + 1)) $((Y + 26)) $((Z + 6)) -90 -38"
     send "time set 2600" 10
     shot plain_sun
+    send "execute in minecraft:overworld run tp Keeper $((X + 1)) $((Y + 12)) $((Z + 62)) 150 6"
+    send "time set 6000" 20
+    shot plain_outside
+    send "time set 18000" 10
+    shot plain_outside_night
     leave
   else
     echo "=== the client did not join with shaders off"; tail -60 game/client.out; shot failed; FAIL=1
