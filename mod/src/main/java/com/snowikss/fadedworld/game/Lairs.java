@@ -62,6 +62,20 @@ public final class Lairs {
     private static final List<DarkMonster> shades = new ArrayList<>();
     private static int seconds;
 
+    static {
+        LairSense.SOURCES.add((level, at, reach) -> {
+            if (level != level.getServer().overworld()) return null;
+            net.minecraft.world.phys.Vec3 best = null;
+            for (Kind k : Kind.values()) {
+                BlockPos o = pos(Holds.data(level), k);
+                if (o == null) continue;
+                net.minecraft.world.phys.Vec3 door = net.minecraft.world.phys.Vec3.atBottomCenterOf(o.offset(0, 0, k.halfZ + 2));     // the way from the porch into the hall
+                if (door.distanceTo(at) < reach && (best == null || door.distanceToSqr(at) < best.distanceToSqr(at))) best = door;
+            }
+            return best;
+        });
+    }
+
     static void clear() {
         shades.clear();
         seconds = 0;
