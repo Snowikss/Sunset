@@ -27,10 +27,10 @@ public final class GlowTypes extends RenderType {
                     .setCullState(NO_CULL)
                     .createCompositeState(false));
 
-    /** The same light, but seen through walls. */
+    /** The same light, but seen through walls and through fog. */
     public static final RenderType THROUGH = create("fadedworld_glow_through", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 4096, false, true,
             CompositeState.builder()
-                    .setShaderState(RENDERTYPE_LIGHTNING_SHADER)
+                    .setShaderState(POSITION_COLOR_SHADER)
                     .setTransparencyState(LIGHTNING_TRANSPARENCY)
                     .setDepthTestState(NO_DEPTH_TEST)
                     .setWriteMaskState(COLOR_WRITE)

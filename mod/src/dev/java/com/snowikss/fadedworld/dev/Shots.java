@@ -247,6 +247,10 @@ public final class Shots {
         for (BlockPos q : BlockPos.betweenClosed(c.offset(-7, 0, 0), c.offset(9, 6, 4))) l.setBlock(q, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
         BlockPos ore = c.offset(2, 1, 2);
         l.setBlock(ore, net.minecraft.world.level.block.Blocks.IRON_ORE.defaultBlockState(), 3);
+        com.snowikss.fadedworld.game.Rescue.forget(p.getUUID());
+        com.snowikss.fadedworld.game.Rescue.sync(l.getServer());
+        p.removeAllEffects();
+        p.setHealth(p.getMaxHealth());
         Mob m = mob(l, p, c, ModEntities.EMBER_WISP.get());
         if (m instanceof EmberWisp w) {
             w.pointAt = ore;
@@ -256,6 +260,8 @@ public final class Shots {
         Minecraft.getInstance().execute(() -> {
             Minecraft.getInstance().setScreen(null);
             Minecraft.getInstance().options.hideGui = false;
+            Minecraft.getInstance().gui.getChat().clearMessages(false);
+            if (Minecraft.getInstance().player != null) Minecraft.getInstance().player.getInventory().selected = 2;
             com.snowikss.fadedworld.client.OreGuide.show(ore, 400);
         });
     }

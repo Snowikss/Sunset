@@ -28,6 +28,7 @@ public final class WorldRenderer {
         Minecraft mc = Minecraft.getInstance();
         drawWorld(e, mc);
         GlowTypes.drawLights(mc.renderBuffers().bufferSource());
+        OreGuide.render(e); // after the Wall, or the Wall would paint over it
     }
 
     private static void drawWorld(RenderLevelStageEvent e, Minecraft mc) {

@@ -58,9 +58,9 @@ public final class OreGuide {
         return Mth.clamp(Math.min((age + pt) / 8F, (left - pt) / 8F), 0, 1);
     }
 
-    @SubscribeEvent
-    public static void render(RenderLevelStageEvent e) {
-        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || pos == null) return;
+    /** Called by WorldRenderer. */
+    static void render(RenderLevelStageEvent e) {
+        if (pos == null) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) return;
         float pt = e.getPartialTick(), t = age + pt, k = strength(pt);
