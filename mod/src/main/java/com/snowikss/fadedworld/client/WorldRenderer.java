@@ -24,12 +24,15 @@ import org.joml.Matrix4f;
 public final class WorldRenderer {
 
     public static void render(RenderLevelStageEvent e) {
-        if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES) curtainFirst(e, Minecraft.getInstance());
+        if (e.getProjectionMatrix().m23() == 0) return; // the map of shadows of a shader pack, not what the player sees
+        // Before the land, so that nothing half-transparent can come earlier: the words over somebody's head are drawn together with the mobs.
+        // And once more over the same place, because a shader pack may paint what comes right after the sky in its own colours.
+        if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY || e.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES) curtainFirst(e, Minecraft.getInstance());
         if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) return;
         Minecraft mc = Minecraft.getInstance();
         drawWorld(e, mc);
         GlowTypes.drawLights(mc.renderBuffers().bufferSource());
-        Choices.render(e);
+        Speech.locate(e);
         OreGuide.render(e); // after the Wall, or the Wall would paint over it
     }
 
@@ -39,8 +42,8 @@ public final class WorldRenderer {
     }
 
     /**
-     * The solid curtain is drawn before water and particles. With shaders particles come before our usual stage, and each of them
-     * would keep the curtain out of its own outline: a puff of smoke near the eyes was a hole in the Wall.
+     * The solid curtain is drawn before the land, mobs, water and particles. Whatever half-transparent comes before it
+     * keeps it out of its own outline: a puff of smoke near the eyes or the back of a caption was a hole in the Wall.
      */
     private static void curtainFirst(RenderLevelStageEvent e, Minecraft mc) {
         if (mc.level == null || mc.player == null || !ClientState.hasCore) return;
@@ -74,6 +77,7 @@ public final class WorldRenderer {
             VertexConsumer gloom = buf.getBuffer(GlowTypes.GLOOM);
             drawWall(ps.last().pose(), gloom, cp, time, reach, false);
             drawTongues(ps.last().pose(), gloom, cp, time, reach, false);
+            com.snowikss.fadedworld.client.fx.WallLife.draw(ps.last().pose(), gloom, mc, cam, time, e.getPartialTick());
             buf.endBatch(GlowTypes.GLOOM);
             // The lower half of the tongues hides the clouds, which the game draws later. Too faint to see, it only marks the depth.
             drawTongues(ps.last().pose(), buf.getBuffer(RenderType.debugQuads()), cp, time, reach, true);

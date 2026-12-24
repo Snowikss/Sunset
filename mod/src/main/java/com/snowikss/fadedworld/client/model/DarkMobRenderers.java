@@ -10,6 +10,7 @@ import com.snowikss.fadedworld.entity.GuideEntity;
 import com.snowikss.fadedworld.entity.MothEntity;
 import com.snowikss.fadedworld.entity.RingerEntity;
 import com.snowikss.fadedworld.entity.ShadowEcho;
+import com.snowikss.fadedworld.entity.SlumbererEntity;
 import com.snowikss.fadedworld.entity.WeeperEntity;
 import com.snowikss.fadedworld.entity.WhispererEntity;
 import net.minecraft.client.renderer.LightTexture;
@@ -151,6 +152,31 @@ public final class DarkMobRenderers {
         }
     }
 
+    public static final class Slumberer extends MobRenderer<SlumbererEntity, SlumbererModel> {
+        private static final ResourceLocation TEX = FadedWorld.id("textures/entity/slumberer.png");
+        private static final RenderType EYES = RenderType.eyes(FadedWorld.id("textures/entity/slumberer_eyes.png"));
+
+        public Slumberer(EntityRendererProvider.Context ctx) {
+            super(ctx, new SlumbererModel(ctx.bakeLayer(SlumbererModel.LAYER)), 0);
+            addLayer(new EyesLayer<>(this) {
+                @Override
+                public RenderType renderType() {
+                    return EYES;
+                }
+            });
+        }
+
+        @Override
+        protected void scale(SlumbererEntity e, PoseStack ps, float partial) {
+            ps.scale(SlumbererEntity.SIZE, SlumbererEntity.SIZE, SlumbererEntity.SIZE);
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(SlumbererEntity e) {
+            return TEX;
+        }
+    }
+
     public static final class Moth extends MobRenderer<MothEntity, MothModel> {
         private static final ResourceLocation TEX = FadedWorld.id("textures/entity/moth.png");
         private static final RenderType EYES = RenderType.eyes(FadedWorld.id("textures/entity/moth_eyes.png"));
@@ -163,6 +189,12 @@ public final class DarkMobRenderers {
                     return EYES;
                 }
             });
+            addLayer(new BeastFallRenderer<>(this));
+        }
+
+        @Override
+        protected RenderType getRenderType(MothEntity e, boolean seen, boolean pale, boolean glows) {
+            return e.falls() ? null : super.getRenderType(e, seen, pale, glows);      // then BeastFallRenderer draws the body
         }
 
         @Override
@@ -183,6 +215,12 @@ public final class DarkMobRenderers {
                     return EYES;
                 }
             });
+            addLayer(new BeastFallRenderer<>(this));
+        }
+
+        @Override
+        protected RenderType getRenderType(RingerEntity e, boolean seen, boolean pale, boolean glows) {
+            return e.falls() ? null : super.getRenderType(e, seen, pale, glows);      // then BeastFallRenderer draws the body
         }
 
         @Override

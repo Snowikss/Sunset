@@ -75,6 +75,7 @@ public class FightOverlay implements IGuiOverlay {
         int top = (bossFrame == frame ? bossBottom + 4 : 4);
         frame++;
         bottom = 0;
+        EventBars.draw(g, mc.font, w);
         if (VIEWS.isEmpty() || mc.options.hideGui) return;
         long now = System.currentTimeMillis();
         int y = top;

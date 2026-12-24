@@ -322,6 +322,8 @@ public class Preview {
         return end();
     }
 
+    static final String[] CANDLES = {"full", "low", "out", "short_full", "short_low", "short_out", "stub"};
+
     static BufferedImage buildShot(String model, double angle) throws Exception {
         double a = Math.toRadians(angle);
         begin(800, 800, new double[]{Math.sin(a) * 3.0, 1.75, Math.cos(a) * 3.0}, new double[]{0, .46, 0}, 30, 0x14121C);
@@ -335,7 +337,7 @@ public class Preview {
     static BufferedImage iconShot(String model, double angle) throws Exception {
         double a = Math.toRadians(angle);
         begin(512, 512, new double[]{Math.sin(a) * 9, 2.6, Math.cos(a) * 9}, new double[]{0, .485, 0}, 6.3, 0);
-        ambient = model.startsWith("dark") ? 1.1F : .72F; lamp = new double[]{Math.sin(a - .7) * 1.5, 1.6, Math.cos(a - .7) * 1.5, .3};
+        ambient = model.startsWith("dark") || model.startsWith("strange") ? 1.1F : .72F; lamp = new double[]{Math.sin(a - .7) * 1.5, 1.6, Math.cos(a - .7) * 1.5, .3};
         block(model, 0, 0, 0);
         return cut(end());
     }
@@ -511,6 +513,49 @@ public class Preview {
         ambient = bright; lamp = new double[]{1.8, 2.4, 2.8, .6};
         ground("gloom_grass_top", 0, 0, 3);
         if (fat) glutton(0, 0, yaw, age, walk, a, b); else folded(0, 0, yaw, age, walk, a, b);
+        return end();
+    }
+
+    static BufferedImage riftShot(float sealed, float time, double[] from, double[] at, double fov, int w, int h) throws Exception {
+        begin(w, h, from, at, fov, 0x0A0814);
+        ambient = .55F; lamp = new double[]{0, 2, .8, .9};
+        ground("gloom_grass_top", 0, 0, 14);
+        for (double[] t : new double[][]{{-6, -5}, {7, -7}, {-9, 3}, {10, 1}}) {
+            solid(move(t[0], 0, t[1]), -4, 0, -4, 4, 80, 4, 0x3A2C24);
+            solid(move(t[0], 0, t[1]), -36, 60, -36, 36, 105, 36, 0x24361E);
+        }
+        double[][] b = mul(move(2.3, 1.501 * .9375, 1.6), new double[][]{{-.9375, 0, 0, 0}, {0, -.9375, 0, 0}, {0, 0, .9375, 0}});
+        solid(b, -4, 0, -2, 4, 12, 2, 0x5A6478); solid(b, -4, -8, -4, 4, 0, 4, 0x6B4A34); solid(b, -8, 0, -2, -4, 12, 2, 0x4E586A); solid(b, 4, 0, -2, 8, 12, 2, 0x4E586A); solid(b, -3.9, 12, -2, 3.9, 24, 2, 0x3C4250);
+        RiftShape.draw(sink(new double[3], 1), 1, sealed, time, new float[]{(float) from[0], (float) from[1], (float) from[2]}, 70);
+        return end();
+    }
+
+    static SlumbererModel slumberer = new SlumbererModel(SlumbererModel.createBodyLayer().bakeRoot());
+
+    /** The giant on a bright meadow, a plain figure beside it for the size. */
+    static BufferedImage slumberShot(double yaw, float age, float stir, float watch, double[] from, double[] at, double fov, int w, int h) throws Exception {
+        begin(w, h, from, at, fov, 0xB9BFD6);
+        for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
+            float k = y / (float) H;
+            int i = (y * W + x) * 3;
+            color[i] = 150 + 95 * k; color[i + 1] = 165 + 45 * k; color[i + 2] = 215 - 45 * k;
+        }
+        ambient = 1.0F;
+        Random rnd = new Random(4);
+        double q = .125;
+        for (double x = -11; x < 11; x += q) for (double z = -9; z < 11; z += q) {
+            int g = rnd.nextInt(38), c = (78 + g) << 16 | (118 + g) << 8 | (52 + g / 2);
+            double[] l = shade(new double[]{0, 1, 0}, new double[]{x, 0, z});
+            double dark = x * x / 36 + (z + 1) * (z + 1) / 26 < 1 ? .62 : 1;
+            for (int i = 0; i < 3; i++) l[i] *= dark;
+            quad(new double[][]{{x, 0, z}, {x + q, 0, z}, {x + q, 0, z + q}, {x, 0, z + q}}, new double[4][2], (u, v) -> 0xFF000000 | c, l, 0);
+        }
+        SlumbererEntity e = new SlumbererEntity(); e.stir = stir; e.watch = watch;
+        slumberer.prepareMobModel(e, 0, 0, 0);
+        slumberer.setupAnim(e, 0, 0, age, 0, 0);
+        entity(slumberer.root(), "slumberer", 512, 128, 0, 0, -1, yaw, 3, false);
+        double[][] b = mul(move(4.4, 1.501 * .9375, 5.2), new double[][]{{-.9375, 0, 0, 0}, {0, -.9375, 0, 0}, {0, 0, .9375, 0}});
+        solid(b, -4, 0, -2, 4, 12, 2, 0x5A6478); solid(b, -4, -8, -4, 4, 0, 4, 0x6B4A34); solid(b, -8, 0, -2, -4, 12, 2, 0x4E586A); solid(b, 4, 0, -2, 8, 12, 2, 0x4E586A); solid(b, -3.9, 12, -2, 3.9, 24, 2, 0x3C4250);
         return end();
     }
 
@@ -812,6 +857,10 @@ public class Preview {
                 }
                 continue;
             }
+            if (s.equals("candle_icons")) {
+                for (String n : CANDLES) ImageIO.write(iconShot("strange_candle_" + n, 28), "png", new File(out, "strange_candle_" + n + ".png"));
+                continue;
+            }
             if (s.equals("lantern_icons")) {
                 for (String n : new String[]{"light", "dark"}) for (String t : new String[]{"full", "low", "out"})
                     ImageIO.write(iconShot(n + "_lantern_" + t, n.equals("light") ? 22 : 45), "png", new File(out, n + "_lantern_" + t + ".png"));
@@ -846,6 +895,12 @@ public class Preview {
                     folded(1.75, .5, -28, 100, 0, 1, 0);
                     yield end();
                 }
+                case "rift" -> row(riftShot(0, 100, new double[]{1, 1.9, 9}, new double[]{.4, 2.3, 0}, 42, 760, 700), riftShot(.8F, 140, new double[]{-5, 2.4, 6}, new double[]{0, 1.8, 0}, 42, 600, 700), riftShot(0, 100, new double[]{6, 2, 34}, new double[]{0, 11, 0}, 50, 600, 700));
+                case "slumberer" -> {
+                    double[] from = {1.2, 2.6, 17}, at = {0, 2.7, 0};
+                    yield row(slumberShot(0, 35, 0, 0, from, at, 38, 760, 640), slumberShot(0, 35, 1, 0, from, at, 38, 760, 640), slumberShot(0, 35, 1, 1, from, at, 38, 760, 640));
+                }
+                case "slumberer_side" -> row(slumberShot(0, 35, 0, 0, new double[]{-11, 5, 11}, new double[]{0, 2, 0}, 42, 760, 640), slumberShot(0, 35, 1, 1, new double[]{11, 5, 11}, new double[]{0, 2, 0}, 42, 760, 640), slumberShot(0, 35, 0, 0, new double[]{-3, 6, -17}, new double[]{0, 2, 0}, 42, 760, 640));
                 case "guide" -> { bright = 1.1F; yield row(lightShot(true, 90, 100, 0, 6, 0, 640, 800), lightShot(true, 35, 157, 1, 4, 0, 640, 800), lightShot(true, 0, 100, 0, 0, 0, 480, 800), lightShot(true, 60, 105, 0, 3, 1, 640, 800)); }
                 case "lights" -> {
                     begin(1200, 760, new double[]{.3, 1.5, 7.9}, new double[]{.1, 2.4, 0}, 46, 0x07060B);
@@ -856,6 +911,7 @@ public class Preview {
                     yield end();
                 }
                 case "beasts" -> { bright = .62F; yield beasts(); }
+                case "candles" -> { BufferedImage[] r = new BufferedImage[CANDLES.length]; for (int k = 0; k < r.length; k++) r[k] = buildShot("strange_candle_" + CANDLES[k], 28); yield row(r); }
                 case "trophies" -> row(buildShot("trophy_moth", 205), buildShot("trophy_bell", 205), buildShot("lure_bowl", 28), buildShot("lure_bowl_lit", 28));
                 case "strike" -> { bright = 1.1F; yield row(ringerShot(0, 100, 0, 1, 0, 0, 0), ringerShot(0, 101, 0, 1, 1, 0, 0), ringerShot(40, 100, 0, 1, 0, 0, 0)); }
                 case "moth" -> { bright = 1.1F; yield row(mothShot(0, 100, 0, 0, 0), mothShot(40, 110, 0, 0, 0), mothShot(150, 100, 0, 0, 0), mothShot(60, 104, 0, 1, 0), mothShot(35, 100, 1, 0, 0)); }

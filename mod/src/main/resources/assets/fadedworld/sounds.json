@@ -242,6 +242,16 @@
       }
     ]
   },
+  "event.rift_loop": {
+    "category": "hostile",
+    "subtitle": "subtitles.fadedworld.rift",
+    "sounds": [
+      {
+        "name": "fadedworld:event/rift_loop",
+        "attenuation_distance": 72
+      }
+    ]
+  },
   "event.rift_close": {
     "category": "block",
     "subtitle": "subtitles.fadedworld.rift_close",
@@ -763,6 +773,26 @@
       {
         "name": "fadedworld:entity/moth/death",
         "attenuation_distance": 40
+      }
+    ]
+  },
+  "entity.moth.gone": {
+    "category": "hostile",
+    "subtitle": "subtitles.fadedworld.beast_gone",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/moth/gone",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "entity.ringer.gone": {
+    "category": "hostile",
+    "subtitle": "subtitles.fadedworld.beast_gone",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/ringer/gone",
+        "attenuation_distance": 48
       }
     ]
   },
@@ -1289,6 +1319,24 @@
     "sounds": [
       {
         "name": "fadedworld:music/fortress",
+        "stream": true
+      }
+    ]
+  },
+  "music.mother_moth": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "fadedworld:music/mother_moth",
+        "stream": true
+      }
+    ]
+  },
+  "music.deaf_ringer": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "fadedworld:music/deaf_ringer",
         "stream": true
       }
     ]

@@ -23,10 +23,14 @@ grep -oE "Wisp mood test: .*" client.out
 for m in "dig, mood 2:1" "chop, mood 2:1" "fight, mood 1:7"; do
   grep -qE "Wisp mood test: ${m%:*}, off crosshair (1[2-9]|[2-9][0-9]), .* in the way false, feels ${m#*:}" client.out || { echo "=== the small light: wrong at $m"; FAIL=1; }
 done
+grep -q "Wisp mood test: pet, .*feels 2" client.out && grep -q "Pet test: screen none" client.out || { echo "=== the small light does not answer a right click"; grep -E "test: pet|Pet test" client.out; FAIL=1; }
 grep -oE "Harvest test: .*" client.out
+grep -qE "Wisp mood test: company, .* off crosshair (3[5-9]|[4-9][0-9])," client.out || { echo "=== the small light hides the one its Keeper talks to"; FAIL=1; }
 grep -q "Harvest test: planted again 5, young left 1, wheat brought 5" client.out || { echo "=== the small light does not bring the harvest"; FAIL=1; }
 grep -qE "Bolt test: hits [1-9]" client.out || { echo "=== the small light does not hit with its balls"; grep "Bolt test" client.out; FAIL=1; }
 grep -oE "Beast test: .*" client.out
+grep -q "Guide test: .*candler back true" client.out || { echo "=== the Candler does not come back to whoever has his candle"; FAIL=1; }
+grep -q "Beast test: music MOTH" client.out && grep -q "Beast test: ringer gone true" client.out || { echo "=== no music in the fight or the beast does not go"; FAIL=1; }
 grep -qE "Beast test: moth down true, after [0-9]+ ticks, bite closed [1-9][0-9], open 1[0-9][0-9], player" client.out && grep -q "Beast test: moth gone true, wing true, trophy true" client.out || { echo "=== the moth misbehaves"; FAIL=1; }
 grep -q "Beast test: glaive true, wings left 1, blade true, tongues left 0" client.out || { echo "=== the Forge does not take the parts of the beasts"; FAIL=1; }
 grep -qE "Beast test: ringer down true, after [0-9]+ ticks, bite open 1[0-9][0-9]," client.out && grep -qE "Beast test: toll behind a column 0, in the open [1-9]" client.out || { echo "=== the ringer misbehaves"; FAIL=1; }
