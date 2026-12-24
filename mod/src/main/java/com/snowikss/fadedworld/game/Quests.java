@@ -38,6 +38,8 @@ import java.util.UUID;
 public final class Quests {
     /** Faces from 0 are the kinds of settlers. */
     public static final int PICTURE = -1, VILLAGE = 100, CANDLER = 101, GUIDE = 102;
+    /** What the settlers are called, "to them". */
+    public static final String TO_FOLK = "Теплышам";
     /** How a card looks: an ordinary request, a riddle, somebody who has not been asked yet, a place; a step of the Epoch now, ahead or behind (Path). */
     public static final int REQUEST = 0, RIDDLE = 1, UNASKED = 2, PLACE = 3, GOAL = 4, GOAL_AHEAD = 5, GOAL_DONE = 6;
 
@@ -166,8 +168,8 @@ public final class Quests {
     private static void candle(List<Quest> out, ServerPlayer p) {
         ItemStack c = StrangeCandleItem.find(p);
         CandlerEntity m = LightFolk.candler();
-        String where = m == null ? "Сейчас его нет, но он вернётся за свечой к краю света." : "";
-        Vec3 at = m == null ? null : round(m.position());
+        String where = m == null ? "Сейчас его нет, но он вернётся за свечой на то же место." : "";
+        Vec3 at = round(LightFolk.seat(p.server.overworld()));
         if (!c.isEmpty()) {
             int left = StrangeCandleItem.left(c);
             String text = left <= 0 ? "Свеча догорела. Отнеси ему, что осталось."
@@ -213,13 +215,13 @@ public final class Quests {
 
     // ------------------------------------------------------------------ tests
 
-    /** For the server test, which has no players: every settler has a riddle until told, then the next one. */
+    /** For the server test, which has no players: every settler has a riddle until it gets the thing, then the next one. */
     public static String selfTest(MinecraftServer server) {
         WorldState s = WorldState.get(server);
         int riddles = 0, found = 0;
         for (int k = 0; k < Settlers.KINDS; k++) {
             if (!Settlers.awake(s, k)) continue;
-            if (Settlers.riddle(s, k) != null) riddles++;
+            riddles += Settlers.riddleTest(s, k);
             if (Settlers.whereIs(s, k) != null) found++;
         }
         List<Quest> places = new ArrayList<>();

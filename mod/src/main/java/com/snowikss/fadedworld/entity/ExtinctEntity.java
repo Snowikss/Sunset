@@ -102,7 +102,7 @@ public class ExtinctEntity extends BeastEntity {
         struck = Math.max(0, struck - 0.07F);
         if (m == DRAW && draw > 0.3F) for (int i = 0; i < 4; i++) {
             double a = random.nextDouble() * Math.PI * 2, r = 5 + random.nextDouble() * 9;
-            Vec3 from = position().add(Math.cos(a) * r, random.nextDouble() * 4, Math.sin(a) * r), to = heart().subtract(from);
+            Vec3 from = position().add(Math.cos(a) * r, random.nextDouble() * 4, Math.sin(a) * r), to = sun().subtract(from);
             level().addParticle(ParticleTypes.SMOKE, from.x, from.y, from.z, to.x * 0.09, to.y * 0.09, to.z * 0.09);
         }
     }
@@ -139,8 +139,23 @@ public class ExtinctEntity extends BeastEntity {
     }
 
     /** The black sun in its ribs. */
-    public Vec3 heart() {
-        return position().add(0, 3.6, 0);
+    public Vec3 sun() {
+        return position().add(0, heart(), 0);
+    }
+
+    @Override
+    public double heart() {
+        return 3.6;
+    }
+
+    @Override
+    protected String guarded() {
+        return "Удары вязнут в шлаке";
+    }
+
+    @Override
+    protected String helpless() {
+        return "На коленях, бей!";
     }
 
     // ------------------------------------------------------------------ the fight
@@ -186,7 +201,7 @@ public class ExtinctEntity extends BeastEntity {
         switch (mood()) {
             case OPEN -> {
                 getNavigation().stop();
-                if (tickCount % 4 == 0) level.sendParticles(ModParticles.LIGHT_MOTE.get(), getX(), heart().y - 1.6, getZ(), 3, 0.6, 0.5, 0.6, 0.03);
+                if (tickCount % 4 == 0) level.sendParticles(ModParticles.LIGHT_MOTE.get(), getX(), sun().y - 1.6, getZ(), 3, 0.6, 0.5, 0.6, 0.03);
                 if (moodLeft == 0) rise(level);
             }
             case SWEEP -> {
@@ -331,7 +346,7 @@ public class ExtinctEntity extends BeastEntity {
         getNavigation().stop();
         if (moodLeft < DRAW_TELL - 24 && moodLeft > 0) for (ServerPlayer p : players) {
             Vec3 to = position().subtract(p.position()).multiply(1, 0, 1);
-            if (to.length() < 2.4 || !sees(level, heart(), p.getEyePosition())) continue;
+            if (to.length() < 2.4 || !sees(level, sun(), p.getEyePosition())) continue;
             Vec3 pull = to.normalize().scale(p.isCrouching() ? 0.035 : 0.065);
             p.push(pull.x, 0, pull.z);
             p.hurtMarked = true;
@@ -340,7 +355,7 @@ public class ExtinctEntity extends BeastEntity {
         play(ModSounds.EXTINCT_SLAM.get(), 2.4F, 0.75F);
         Ambience.fx(level, FxPacket.Kind.DARK_WAVE, blockPosition(), 9, 48);
         for (ServerPlayer p : players) {
-            if (distanceToSqr(p) > 7.5 * 7.5 || !sees(level, heart(), p.getEyePosition())) continue;
+            if (distanceToSqr(p) > 7.5 * 7.5 || !sees(level, sun(), p.getEyePosition())) continue;
             strike(p, 8, p.position().subtract(position()).multiply(1, 0, 1).normalize().scale(1.2), 0.4);
         }
         mood(WALK, 0);
@@ -405,11 +420,19 @@ public class ExtinctEntity extends BeastEntity {
     /** The coal in its chest catches fire for the last time, then the light leaves it. */
     @Override
     protected void crumble(ServerLevel level, int t) {
-        Vec3 h = heart();
+        Vec3 h = sun();
         level.sendParticles(ParticleTypes.ASH, getX(), getY() + 2, getZ(), 16, 1, 1.4, 1, 0.02);
         level.sendParticles(ModParticles.LIGHT_MOTE.get(), h.x, h.y - 1.4, h.z, 2 + t / 6, 0.3 + t * 0.012, 0.3 + t * 0.012, 0.3 + t * 0.012, 0.03);
         if (t % 16 == 0) level.broadcastEntityEvent(this, (byte) 70);
-        if (t == 68) Ambience.fx(level, FxPacket.Kind.LIGHT_RING, blockPosition(), 20, 64);
+    }
+
+    /** The crown comes apart and the coal inside is free. */
+    @Override
+    protected void burst(ServerLevel level, Vec3 c) {
+        Ambience.fx(level, FxPacket.Kind.LIGHT_RING, blockPosition(), 20, 64);
+        for (var s : List.of(net.minecraft.world.level.block.Blocks.GILDED_BLACKSTONE, net.minecraft.world.level.block.Blocks.BLACKSTONE, net.minecraft.world.level.block.Blocks.MAGMA_BLOCK))
+            level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, s.defaultBlockState()), c.x, c.y, c.z, 90, 0.9, 1.6, 0.9, 0.35);
+        level.sendParticles(ParticleTypes.ASH, c.x, c.y + 1, c.z, 400, 4, 2, 4, 0.02);
     }
 
     @Override

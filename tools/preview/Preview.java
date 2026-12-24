@@ -300,6 +300,8 @@ public class Preview {
         return end();
     }
 
+    static final String[] CANDLES = {"full", "low", "out", "short_full", "short_low", "short_out", "stub"};
+
     static BufferedImage buildShot(String model, double angle) throws Exception {
         double a = Math.toRadians(angle);
         begin(800, 800, new double[]{Math.sin(a) * 3.0, 1.75, Math.cos(a) * 3.0}, new double[]{0, .46, 0}, 30, 0x14121C);
@@ -313,7 +315,7 @@ public class Preview {
     static BufferedImage iconShot(String model, double angle) throws Exception {
         double a = Math.toRadians(angle);
         begin(512, 512, new double[]{Math.sin(a) * 9, 2.6, Math.cos(a) * 9}, new double[]{0, .485, 0}, 6.3, 0);
-        ambient = model.startsWith("dark") ? 1.1F : .72F; lamp = new double[]{Math.sin(a - .7) * 1.5, 1.6, Math.cos(a - .7) * 1.5, .3};
+        ambient = model.startsWith("dark") || model.startsWith("strange") ? 1.1F : .72F; lamp = new double[]{Math.sin(a - .7) * 1.5, 1.6, Math.cos(a - .7) * 1.5, .3};
         block(model, 0, 0, 0);
         return cut(end());
     }
@@ -854,6 +856,10 @@ public class Preview {
                 }
                 continue;
             }
+            if (s.equals("candle_icons")) {
+                for (String n : CANDLES) ImageIO.write(iconShot("strange_candle_" + n, 28), "png", new File(out, "strange_candle_" + n + ".png"));
+                continue;
+            }
             if (s.equals("lantern_icons")) {
                 for (String n : new String[]{"light", "dark"}) for (String t : new String[]{"full", "low", "out"})
                     ImageIO.write(iconShot(n + "_lantern_" + t, n.equals("light") ? 22 : 45), "png", new File(out, n + "_lantern_" + t + ".png"));
@@ -907,6 +913,7 @@ public class Preview {
                 case "extinct_poses" -> { bright = 1.0F; yield row(extinctPose(20, 60, .5F, 0, 0, 0, 0, 0), extinctPose(20, 100, 0, 1, 0, 0, 0, 0), extinctPose(20, 100, 0, 1, 0, 0, 0, 1), extinctPose(20, 100, 0, 0, 1, 0, 0, 0), extinctPose(20, 100, 0, 0, 1, 0, 0, 1), extinctPose(35, 100, 0, 0, 0, 1, 0, 0), extinctPose(15, 100, 0, 0, 0, 0, 1, 0)); }
                 case "extinct_teaser" -> { bright = .75F; yield extinctShot(1200, 1300, 20, new double[]{.8, 1.3, 11}, new double[]{0, 3.7, 0}, 47); }
                 case "beasts" -> { bright = .62F; yield beasts(); }
+                case "candles" -> { BufferedImage[] r = new BufferedImage[CANDLES.length]; for (int k = 0; k < r.length; k++) r[k] = buildShot("strange_candle_" + CANDLES[k], 28); yield row(r); }
                 case "trophies" -> row(buildShot("trophy_moth", 205), buildShot("trophy_bell", 205), buildShot("trophy_sun", 205), buildShot("lure_bowl", 28), buildShot("lure_bowl_lit", 28));
                 case "strike" -> { bright = 1.1F; yield row(ringerShot(0, 100, 0, 1, 0, 0, 0), ringerShot(0, 101, 0, 1, 1, 0, 0), ringerShot(40, 100, 0, 1, 0, 0, 0)); }
                 case "moth" -> { bright = 1.1F; yield row(mothShot(0, 100, 0, 0, 0), mothShot(40, 110, 0, 0, 0), mothShot(150, 100, 0, 0, 0), mothShot(60, 104, 0, 1, 0), mothShot(35, 100, 1, 0, 0)); }

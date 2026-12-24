@@ -2,6 +2,7 @@ package com.snowikss.fadedworld.client.fx;
 
 import com.snowikss.fadedworld.ClientConfig;
 import com.snowikss.fadedworld.FadedWorld;
+import com.snowikss.fadedworld.client.BeastCard;
 import com.snowikss.fadedworld.client.ClientState;
 import com.snowikss.fadedworld.client.RaysScreen;
 import com.snowikss.fadedworld.client.WorldRenderer;
@@ -43,6 +44,9 @@ public final class Soundscape {
     /** A piece of music, its length in ticks (0 = loop until told otherwise), and the silence after it in seconds. */
     private enum Track {
         SCENE(132 * 20, 600, 600, true),
+        /** The fights with the two rare beasts. */
+        MOTH(0, 0, 0, true),
+        RINGER(0, 0, 0, true),
         SIEGE(0, 0, 0, true),
         CITADEL(0, 0, 0, true),
         COUNTER(0, 0, 0, true),
@@ -67,12 +71,14 @@ public final class Soundscape {
 
         /** Starts at full volume, without waiting. */
         boolean sudden() {
-            return this == SCENE || this == SIEGE || this == CITADEL || this == COUNTER || this == FINALE;
+            return this == SCENE || this == MOTH || this == RINGER || this == SIEGE || this == CITADEL || this == COUNTER || this == FINALE;
         }
 
         SoundEvent sound() {
             return switch (this) {
                 case SCENE -> ModSounds.MUSIC_AWAKENING.get();
+                case MOTH -> ModSounds.MUSIC_MOTH.get();
+                case RINGER -> ModSounds.MUSIC_RINGER.get();
                 case SIEGE -> ModSounds.MUSIC_STORM.get();
                 case CITADEL -> ModSounds.MUSIC_FORTRESS.get();
                 case COUNTER -> ModSounds.MUSIC_SIEGE.get();
@@ -105,6 +111,11 @@ public final class Soundscape {
     /** Everything of ours falls silent at once and comes back slowly. Battles are never interrupted. */
     public static void hush(int ticks) {
         if (now.event() == AmbiencePacket.NONE) hush = ticks;
+    }
+
+    /** For tests: the piece that sounds now, or null. */
+    public static String playing() {
+        return music == null || music.isStopped() || music.fading() ? null : music.track.name();
     }
 
     public static Phase phase() {
@@ -241,9 +252,10 @@ public final class Soundscape {
 
     private static Track choose(Minecraft mc) {
         if (!ClientConfig.MUSIC.get()) return null;
-        if (mc.level != null && com.snowikss.fadedworld.game.Finale.isHere(mc.level)) {
-            return mc.level.getEntitiesOfClass(com.snowikss.fadedworld.entity.ExtinctEntity.class, mc.player.getBoundingBox().inflate(60), e -> e.mood() != com.snowikss.fadedworld.entity.BeastEntity.REST).isEmpty() ? null : Track.SIEGE;
-        }
+        var beast = BeastCard.foe();
+        if (beast instanceof com.snowikss.fadedworld.entity.ExtinctEntity) return Track.SIEGE;
+        if (beast != null) return beast.kind() == com.snowikss.fadedworld.game.Beasts.Kind.MOTH ? Track.MOTH : Track.RINGER;
+        if (mc.level != null && com.snowikss.fadedworld.game.Finale.isHere(mc.level)) return null;
         if (!inCoreWorld(mc)) return null;
         Phase phase = phase();
         if (phase == Phase.DORMANT || phase == Phase.COUNTDOWN) return null;
@@ -380,7 +392,7 @@ public final class Soundscape {
     public static void vanillaMusic(PlaySoundEvent e) {
         SoundInstance s = e.getSound();
         if (s == null || s.getSource() != SoundSource.MUSIC || FadedWorld.MODID.equals(s.getLocation().getNamespace())) return;
-        if (ClientConfig.MUSIC.get() && inCoreWorld(Minecraft.getInstance())) e.setSound(null);
+        if (ClientConfig.MUSIC.get() && (BeastCard.foe() != null || inCoreWorld(Minecraft.getInstance()))) e.setSound(null);
     }
 
     private Soundscape() {}

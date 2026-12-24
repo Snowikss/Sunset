@@ -124,7 +124,7 @@ public final class QuestHud implements IGuiOverlay {
             Quests.Quest n = next();
             if (n != null) {
                 QuestArt.mark(g, x + 8, y + 6, 3, 0.7F);
-                g.drawString(mc.font, mc.font.plainSubstrByWidth("Дальше: " + n.title(), W - 20), x + 17, y + 2, UiTheme.ASH, true);
+                g.drawString(mc.font, mc.font.plainSubstrByWidth("Дальше: " + n.title().replaceAll(" \\(.*\\)$", ""), W - 20), x + 17, y + 2, UiTheme.ASH, true);
                 y += 13;
             }
         }

@@ -289,7 +289,7 @@ public final class Finale {
 
     private static void flare(ServerLevel here) {
         if (!foe.dazzle(here)) return;
-        Vec3 to = foe.heart();
+        Vec3 to = foe.sun();
         for (int i = 0; i < BOWLS; i++) {
             if (!lit(here, i)) continue;
             Vec3 from = Vec3.atCenterOf(bowlAt(i)).add(0, 0.5, 0);
