@@ -1428,11 +1428,29 @@
       }
     ]
   },
+  "voice.line.0408740b9a": {
+    "category": "voice",
+    "sounds": [
+      {
+        "name": "fadedworld:voice/line/0408740b9a",
+        "stream": true
+      }
+    ]
+  },
   "voice.line.05f00961df": {
     "category": "voice",
     "sounds": [
       {
         "name": "fadedworld:voice/line/05f00961df",
+        "stream": true
+      }
+    ]
+  },
+  "voice.line.064f422661": {
+    "category": "voice",
+    "sounds": [
+      {
+        "name": "fadedworld:voice/line/064f422661",
         "stream": true
       }
     ]
@@ -1725,6 +1743,15 @@
       }
     ]
   },
+  "voice.line.3ca66ad740": {
+    "category": "voice",
+    "sounds": [
+      {
+        "name": "fadedworld:voice/line/3ca66ad740",
+        "stream": true
+      }
+    ]
+  },
   "voice.line.3eb4cf6ea1": {
     "category": "voice",
     "sounds": [
@@ -1874,6 +1901,15 @@
     "sounds": [
       {
         "name": "fadedworld:voice/line/574bb4673c",
+        "stream": true
+      }
+    ]
+  },
+  "voice.line.5884a18895": {
+    "category": "voice",
+    "sounds": [
+      {
+        "name": "fadedworld:voice/line/5884a18895",
         "stream": true
       }
     ]
@@ -2454,6 +2490,15 @@
       }
     ]
   },
+  "voice.line.c4bba4eebd": {
+    "category": "voice",
+    "sounds": [
+      {
+        "name": "fadedworld:voice/line/c4bba4eebd",
+        "stream": true
+      }
+    ]
+  },
   "voice.line.c6e448947f": {
     "category": "voice",
     "sounds": [
@@ -2544,11 +2589,29 @@
       }
     ]
   },
+  "voice.line.d4b025423f": {
+    "category": "voice",
+    "sounds": [
+      {
+        "name": "fadedworld:voice/line/d4b025423f",
+        "stream": true
+      }
+    ]
+  },
   "voice.line.da220d1449": {
     "category": "voice",
     "sounds": [
       {
         "name": "fadedworld:voice/line/da220d1449",
+        "stream": true
+      }
+    ]
+  },
+  "voice.line.dae3084f12": {
+    "category": "voice",
+    "sounds": [
+      {
+        "name": "fadedworld:voice/line/dae3084f12",
         "stream": true
       }
     ]

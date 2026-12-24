@@ -12,6 +12,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -386,8 +387,10 @@ public class ExtinctEntity extends BeastEntity {
     /** One kneeling costs it no more than a quarter, however sharp the blade is. */
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        boolean guarded = isOpen() && !fading() && floor > 0 && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY);
+        if (guarded) amount = Math.min(amount, Math.max(0, getHealth() - floor) / softness());
         boolean done = super.hurt(source, amount);
-        if (done && isOpen() && !fading() && floor > 0 && getHealth() <= floor && level() instanceof ServerLevel level) {
+        if (done && guarded && getHealth() <= floor + 0.05F && level() instanceof ServerLevel level) {
             setHealth(floor);
             rise(level);
         }
