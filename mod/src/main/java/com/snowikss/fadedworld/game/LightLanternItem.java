@@ -189,7 +189,7 @@ public class LightLanternItem extends Item {
     public void appendHoverText(ItemStack s, @Nullable Level level, List<Component> tip, TooltipFlag flag) {
         tip.add(Component.literal("Уровень " + tier(s) + " · свет " + charge(s) + "/" + maxCharge(s)).withStyle(ChatFormatting.GOLD));
         tip.add(Component.literal("Режим: " + MODES[mode(s)] + " (Shift+ПКМ — сменить)").withStyle(ChatFormatting.YELLOW));
-        tip.add(Component.literal("В руке выжигает Тьму вокруг на время").withStyle(ChatFormatting.GRAY));
+        tip.add(Component.literal("В руке выжигает Тьму: в безопасной зоне навсегда, дальше на время").withStyle(ChatFormatting.GRAY));
         tip.add(Component.literal("Подзарядка и улучшение — у Ядра").withStyle(ChatFormatting.GRAY));
     }
 

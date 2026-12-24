@@ -674,6 +674,22 @@ def ringer_death():
     return finish(_wet(mono(m.buf), 2.0, .28, 3200), .85)
 
 
+def beast_gone(i):
+    """What held the beast together lets go: a breath in, a soft blow of light, and for long after it the glass and the dust come down."""
+    seed(3860 + i)
+    m = Mix(6.5)
+    d = 1.1
+    pull = varfilter_noise(d, points(d, [(0, 260), (d, 2600)]), 1.4) * points(d, [(0, 0), (.95, 1), (d, 0)])
+    m.add(pull / np.max(np.abs(pull)), 0, .4)
+    m.add(np.tanh(drum(74, 26, 2.2, 1, .2) * 2.2), 1.08, .9)
+    air = lp(noise(2.4), 1500) * np.exp(-tl(2.4) * 2.4)
+    m.add(air / np.max(np.abs(air)), 1.08, .5)
+    for n in (('E4', 'B4', 'G4'), ('G3', 'D4', 'Bb3'))[i]: m.add(choir(n, 2.6, .5, 'oa', .1, 2.0, 3, .006, .06), 1.1, .3)
+    for k in range(26): m.add(bell((('E6', 'G6', 'B6', 'E7'), ('G5', 'D6', 'Bb6', 'G6'))[i][k % 4], 1.6, .3, 2.76), 1.15 + 3.6 * rng.random() ** 1.5, rng.uniform(.05, .2))
+    m.add(crackle(4.5, 26, 1800, 8000, 900) * np.exp(-tl(4.5) * .7), 1.2, .25)
+    return finish(_wet(mono(m.buf), 2.4, .34, 5200), .85)
+
+
 def root_creep(i):
     seed(400 + i)
     d = 1.6
@@ -1238,6 +1254,8 @@ EFFECTS = {
     'entity.moth.gust': ('hostile', 'moth_gust', [moth_gust], {'range': 32}),
     'entity.moth.hurt': ('hostile', 'moth_hurt', takes(moth_hurt, 3), {}),
     'entity.moth.death': ('hostile', 'moth_death', [moth_death], {'range': 40}),
+    'entity.moth.gone': ('hostile', 'beast_gone', [lambda: beast_gone(0)], {'range': 48}),
+    'entity.ringer.gone': ('hostile', 'beast_gone', [lambda: beast_gone(1)], {'range': 48}),
     'entity.ringer.toll': ('hostile', 'ringer_toll', takes(ringer_toll, 2), {'range': 48}),
     'entity.ringer.step': ('hostile', None, takes(ringer_step, 3), {'range': 24}),
     'entity.ringer.tell': ('hostile', 'ringer_tell', takes(ringer_tell, 2), {'range': 32}),
