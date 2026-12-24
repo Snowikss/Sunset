@@ -643,6 +643,14 @@ public final class Shots {
                 if (n == 2) FadedWorld.LOGGER.info("Wall test: somebody seen {}", com.snowikss.fadedworld.client.fx.WallLife.seen());
             }));
         }
+        // From the Darkness the same Wall is a curtain of light.
+        for (int k = 0; k < 2; k++) {
+            int n = k;
+            SHOTS.add(new Shot("wall_light" + n, 60, (l, p, c) -> {
+                p.connection.teleport(c.getX() + 0.5, c.getY() + (n == 0 ? 0.3 : 3), c.getZ() + 0.5 + (n == 0 ? 31 : 48), 180, -4);
+                hold = () -> world(c, 19, false);
+            }));
+        }
         SHOTS.add(new Shot("fx_aurora", 140, (l, p, c) -> {
             p.connection.teleport(c.getX() + 0.5, c.getY() + 0.5, c.getZ() + 9.0, 225, -26);
             hold = () -> world(c, 90, false);

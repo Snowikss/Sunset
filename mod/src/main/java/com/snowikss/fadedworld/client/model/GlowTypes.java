@@ -36,6 +36,15 @@ public final class GlowTypes extends RenderType {
                     .setCullState(NO_CULL)
                     .createCompositeState(false));
 
+    /** Light that no fog dims: the bright side of the Wall fades by itself. */
+    public static final RenderType SHINE = create("fadedworld_shine", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 65536, false, false,
+            CompositeState.builder()
+                    .setShaderState(POSITION_COLOR_SHADER)
+                    .setTransparencyState(LIGHTNING_TRANSPARENCY)
+                    .setWriteMaskState(COLOR_WRITE)
+                    .setCullState(NO_CULL)
+                    .createCompositeState(false));
+
     /** The same light, but seen through walls and through fog. */
     public static final RenderType THROUGH = create("fadedworld_glow_through", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 4096, false, true,
             CompositeState.builder()

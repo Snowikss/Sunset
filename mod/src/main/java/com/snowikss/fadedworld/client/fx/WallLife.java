@@ -23,7 +23,7 @@ import org.joml.Matrix4f;
 public final class WallLife {
     /** The smoke is slow, so its shape is counted about thirty times a second, however many frames the game draws. */
     private static final long KEEP_NANOS = 30_000_000L;
-    private static final float[] PLAIN = {1, 1, 1}, SHADER_TINT = {0.21F, 0.26F, 0.36F};
+    private static final float[] PLAIN = {1, 1, 1}, SHADER_TINT = {0.21F, 0.26F, 0.36F}, SHADER_LIGHT = {0.24F, 0.28F, 0.38F};
     private static float[] tint = PLAIN;
     private static float[] mesh = new float[7 * 4 * 8192];
     private static int size;
@@ -39,7 +39,9 @@ public final class WallLife {
         if (!ClientConfig.WALL_DETAIL.get()) return;
         Vec3 cp = camera.getPosition();
         double cx = ClientState.core.getX() + 0.5, cz = ClientState.core.getZ() + 0.5;
-        if (WallSkin.presence(ClientState.shownRadius - Math.hypot(cp.x - cx, cp.z - cz)) <= 0) return;
+        double from = Math.hypot(cp.x - cx, cp.z - cz) - ClientState.shownRadius;
+        boolean light = from > WallSkin.BACK;
+        if (light ? outside(cp) <= 0 : WallSkin.presence(from) <= 0) return;
         long now = System.nanoTime();
         if (now - made > KEEP_NANOS || Math.abs(cp.x - madeX) + Math.abs(cp.z - madeZ) > 1) {
             made = now;
@@ -47,18 +49,29 @@ public final class WallLife {
             madeZ = cp.z;
             size = 0;
             // Shader packs brighten dark colours and make them pink, see Shaders.dark. At night the smoke must not shine by itself.
-            tint = Shaders.on() ? SHADER_TINT : PLAIN;
-            float tone = (0.45F + 0.55F * mc.level.getSkyDarken(pt));
+            tint = light ? lightTint() : Shaders.on() ? SHADER_TINT : PLAIN;
+            float tone = light ? 1 : 0.45F + 0.55F * mc.level.getSkyDarken(pt);
             WallSkin.View view = new WallSkin.View(cx, cz, ClientState.shownRadius, cp.x, cp.y, cp.z, Math.toRadians(camera.getYRot() + 90), time, tone);
             float shape = Mth.lerp(pt, seenO, seen);
             for (int i = 0; i < WallSkin.sheets(); i++) {
-                if (i == WallSkin.sheets() - 1 && shape > 0.01F) WallSkin.figure(WallLife::keep, view, angle, feet, shape * 0.9F);
+                if (!light && i == WallSkin.sheets() - 1 && shape > 0.01F) WallSkin.figure(WallLife::keep, view, angle, feet, shape * 0.9F);
                 WallSkin.sheet(WallLife::keep, view, a -> WallStir.at(a, time), i);
             }
         }
         for (int i = 0; i < size; i += 7) {
             vc.vertex(m, mesh[i] + (float) cx, mesh[i + 1], mesh[i + 2] + (float) cz).color(mesh[i + 3], mesh[i + 4], mesh[i + 5], mesh[i + 6]).endVertex();
         }
+    }
+
+    /** How much of the light side is seen: nothing until the eyes are behind the solid curtain. A scene keeps its own look. */
+    public static float outside(Vec3 cp) {
+        if (Cinema.playing()) return 0;
+        double from = Math.hypot(cp.x - ClientState.core.getX() - 0.5, cp.z - ClientState.core.getZ() - 0.5);
+        return (float) Mth.clamp((from - ClientState.shownRadius - WallSkin.BACK) / 1.2, 0, 1);
+    }
+
+    public static float[] lightTint() {
+        return Shaders.on() ? SHADER_LIGHT : PLAIN;
     }
 
     private static void keep(double x, double y, double z, float r, float g, float b, float a) {
