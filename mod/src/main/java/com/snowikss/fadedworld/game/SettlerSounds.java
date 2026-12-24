@@ -27,6 +27,12 @@ public final class SettlerSounds {
                 0.97F + w.getRandom().nextFloat() * 0.06F);
     }
 
+    /** The Core speaks their language too, slowly and very low. */
+    static void coreTalk(net.minecraft.server.level.ServerLevel level, net.minecraft.world.phys.Vec3 at) {
+        level.playSound(null, at.x, at.y, at.z, ModSounds.FOLK_TALK.get(0).get(), SoundSource.NEUTRAL, 1.4F, 0.55F + level.random.nextFloat() * 0.04F);
+        level.playSound(null, at.x, at.y, at.z, ModSounds.CORE_HUM.get(), SoundSource.NEUTRAL, 0.35F, 1.2F);
+    }
+
     public static SoundEvent puff() { return SoundEvents.FIRE_EXTINGUISH; }
 
     public static SoundEvent build() { return SoundEvents.WOOD_PLACE; }

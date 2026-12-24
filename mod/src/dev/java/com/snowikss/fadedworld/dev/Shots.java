@@ -144,6 +144,34 @@ public final class Shots {
         Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = false);
     }
 
+    /** The Core and its neighbours talk in their language. */
+    private static void coreTalk(ServerLevel l, ServerPlayer p, BlockPos c) {
+        l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(120)).forEach(Mob::discard);
+        for (BlockPos q : BlockPos.betweenClosed(c.offset(-8, -1, -8), c.offset(8, 9, 10)))
+            if (!q.equals(c)) l.setBlock(q, (q.getY() < c.getY() ? net.minecraft.world.level.block.Blocks.GRASS_BLOCK : net.minecraft.world.level.block.Blocks.AIR).defaultBlockState(), 2);
+        l.setBlock(c, ModBlocks.CORE.get().defaultBlockState().setValue(CoreBlock.GLOW, 2), 3);
+        for (int i = 0; i < 4; i++) {
+            var w = ModEntities.WARMLING.get().create(l);
+            w.setNoAi(true);
+            w.setKind(i);
+            w.setMood(com.snowikss.fadedworld.entity.Warmling.SIT, 100000);
+            if (i == 1) w.setSpeech("Ту ми эм?", 100000);
+            double a = Math.PI * (0.05 + i * 0.3), x = Math.cos(a) * 3.4, z = Math.sin(a) * 3.4;
+            float yaw = (float) Math.toDegrees(Math.atan2(-z, -x)) - 90;
+            w.moveTo(c.getX() + 0.5 + x, c.getY(), c.getZ() + 0.5 + z, yaw, 0);
+            w.setYBodyRot(yaw);
+            w.setYHeadRot(yaw);
+            l.addFreshEntity(w);
+        }
+        p.setGameMode(GameType.CREATIVE);
+        p.connection.teleport(c.getX() + 0.5, c.getY(), c.getZ() + 9.0, 180, 2);
+        Minecraft mc = Minecraft.getInstance();
+        mc.execute(() -> {
+            mc.options.hideGui = false;
+            com.snowikss.fadedworld.client.ClientState.onSubtitle(new com.snowikss.fadedworld.network.SubtitlePacket(com.snowikss.fadedworld.game.CoreTalk.VOICE, "Ми ту-ту эм.", 390, ""));
+        });
+    }
+
     private static net.minecraft.client.player.RemotePlayer actor;
 
     private static void scold(ServerLevel l, ServerPlayer p, BlockPos c, boolean first, int gesture) {
@@ -771,6 +799,7 @@ public final class Shots {
             p.connection.teleport(g.getX() + 0.5, g.getY() + 1.6, g.getZ() + 10.6, 180, 14);
         }));
         SHOTS.add(new Shot("guests", 100, (l, p, c) -> room(l, p, c, true)));
+        SHOTS.add(new Shot("core_talk", 60, Shots::coreTalk));
         for (int k = 0; k < 4; k++) {
             int view = k;
             SHOTS.add(new Shot("speech_" + new String[]{"near", "far", "crowd", "ask"}[k], 60, (l, p, c) -> speech(l, p, c, view)));
