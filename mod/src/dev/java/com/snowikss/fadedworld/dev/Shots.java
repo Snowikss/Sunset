@@ -341,6 +341,19 @@ public final class Shots {
             l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(30)).forEach(Mob::discard);
             Minecraft.getInstance().execute(() -> com.snowikss.fadedworld.client.FightOverlay.demo("Осада Цитадели", 0, 12, false, 1));
         }));
+        SHOTS.add(new Shot("mine_words", 90, (l, p, c) -> {
+            BlockPos m = c.below(40);
+            for (BlockPos q : BlockPos.betweenClosed(m.offset(-2, -1, -9), m.offset(2, 3, 2))) {
+                boolean in = Math.abs(q.getX() - m.getX()) < 2 && q.getY() >= m.getY() && q.getY() < m.getY() + 3 && q.getZ() < m.getZ() + 2;
+                l.setBlock(q, (in ? net.minecraft.world.level.block.Blocks.AIR : net.minecraft.world.level.block.Blocks.STONE).defaultBlockState(), 2);
+            }
+            l.setBlock(m.offset(1, 0, -4), net.minecraft.world.level.block.Blocks.TORCH.defaultBlockState(), 2);
+            p.setGameMode(GameType.CREATIVE);
+            p.connection.teleport(m.getX() + 0.5, m.getY(), m.getZ() + 0.5, 180, 4);
+            com.snowikss.fadedworld.game.Scheduler.later(25, () -> com.snowikss.fadedworld.game.Depths.again(p));
+            com.snowikss.fadedworld.game.Scheduler.later(70, () -> Minecraft.getInstance().execute(() ->
+                    FadedWorld.LOGGER.info("Depths test: stone overhead {}", com.snowikss.fadedworld.client.fx.Soundscape.under())));
+        }));
         SHOTS.add(new Shot("ui_brewing", 30, (l, p, c) -> station(l, p, c.offset(6, 0, 7), net.minecraft.world.level.block.Blocks.BREWING_STAND)));
         SHOTS.add(new Shot("ui_hopper", 30, (l, p, c) -> station(l, p, c.offset(8, 0, 7), net.minecraft.world.level.block.Blocks.HOPPER)));
         SHOTS.add(new Shot("ui_anvil", 30, (l, p, c) -> station(l, p, c.offset(10, 0, 7), net.minecraft.world.level.block.Blocks.ANVIL)));

@@ -591,7 +591,6 @@ public final class Village {
         d.putLong("think", level.getGameTime() + 4000);
         s.setDirty();
         level.sendParticles(ParticleTypes.HAPPY_VILLAGER, at.getX() + 0.5, at.getY() + 1.5, at.getZ() + 0.5, 40, 2, 1.5, 2, 0);
-        level.playSound(null, at, SettlerSounds.happy(), SoundSource.NEUTRAL, 1.0F, 1.0F);
         Settlers.cheer("folk.v" + i + ".done", Vec3.atCenterOf(at));
         s.addJournal("У Ядра построено: " + PLANS[i].name + ".");
     }
