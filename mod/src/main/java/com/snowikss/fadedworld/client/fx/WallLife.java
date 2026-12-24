@@ -8,9 +8,9 @@ import com.snowikss.fadedworld.client.WorldRenderer;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;
@@ -23,6 +23,8 @@ import org.joml.Matrix4f;
 public final class WallLife {
     /** The smoke is slow, so its shape is counted about thirty times a second, however many frames the game draws. */
     private static final long KEEP_NANOS = 30_000_000L;
+    private static final float[] PLAIN = {1, 1, 1}, SHADER_TINT = {0.21F, 0.26F, 0.36F};
+    private static float[] tint = PLAIN;
     private static float[] mesh = new float[7 * 4 * 8192];
     private static int size;
     private static long made;
@@ -44,8 +46,9 @@ public final class WallLife {
             madeX = cp.x;
             madeZ = cp.z;
             size = 0;
-            // Shader packs brighten dark colours, see Shaders.dark. At night the smoke must not shine by itself.
-            float tone = (Shaders.on() ? 0.42F : 1) * (0.45F + 0.55F * mc.level.getSkyDarken(pt));
+            // Shader packs brighten dark colours and make them pink, see Shaders.dark. At night the smoke must not shine by itself.
+            tint = Shaders.on() ? SHADER_TINT : PLAIN;
+            float tone = (0.45F + 0.55F * mc.level.getSkyDarken(pt));
             WallSkin.View view = new WallSkin.View(cx, cz, ClientState.shownRadius, cp.x, cp.y, cp.z, Math.toRadians(camera.getYRot() + 90), time, tone);
             float shape = Mth.lerp(pt, seenO, seen);
             for (int i = 0; i < WallSkin.sheets(); i++) {
@@ -63,9 +66,9 @@ public final class WallLife {
         mesh[size++] = (float) (x - ClientState.core.getX() - 0.5);
         mesh[size++] = (float) y;
         mesh[size++] = (float) (z - ClientState.core.getZ() - 0.5);
-        mesh[size++] = r;
-        mesh[size++] = g;
-        mesh[size++] = b;
+        mesh[size++] = r * tint[0];
+        mesh[size++] = g * tint[1];
+        mesh[size++] = b * tint[2];
         mesh[size++] = a;
     }
 
@@ -97,16 +100,27 @@ public final class WallLife {
         }
     }
 
-    /** Only where the ground is about as high as the player's own, or it would hang in the air or stand below the earth. */
+    /** Only where there is ground about as high as the player's own, or it would hang in the air or stand below the earth. */
     public static void show(double at, int ticks) {
         Minecraft mc = Minecraft.getInstance();
         double r = ClientState.shownRadius + 1.3;
-        int y = mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(ClientState.core.getX() + 0.5 + Math.cos(at) * r), Mth.floor(ClientState.core.getZ() + 0.5 + Math.sin(at) * r));
-        if (Math.abs(y - mc.player.getY()) > 4) return;
+        BlockPos.MutableBlockPos q = BlockPos.containing(ClientState.core.getX() + 0.5 + Math.cos(at) * r, mc.player.getY() + 3, ClientState.core.getZ() + 0.5 + Math.sin(at) * r).mutable();
+        int y = q.getY(), low = y - 7;
+        while (y > low && !(clear(mc, q.setY(y)) && !clear(mc, q.setY(y - 1)))) y--;
+        if (y == low) return;
         angle = at;
         feet = y;
         left = ticks;
         watched = 0;
+    }
+
+    /** How clearly the one inside the Wall is seen now, 0 to 1. */
+    public static float seen() {
+        return seen;
+    }
+
+    private static boolean clear(Minecraft mc, BlockPos q) {
+        return mc.level.getBlockState(q).getCollisionShape(mc.level, q).isEmpty();
     }
 
     private WallLife() {}

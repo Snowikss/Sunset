@@ -630,6 +630,7 @@ public final class Shots {
                 p.connection.teleport(c.getX() + 0.5, c.getY() + 0.1, c.getZ() + 0.5 + 19 - back, n == 3 ? 30 : 0, n == 3 ? -20 : -4);
                 hold = () -> world(c, 19, false);
                 if (n == 1) Minecraft.getInstance().execute(() -> com.snowikss.fadedworld.client.fx.WallLife.show(Math.PI / 2 - 0.16, 100));
+                if (n == 2) FadedWorld.LOGGER.info("Wall test: somebody seen {}", com.snowikss.fadedworld.client.fx.WallLife.seen());
             }));
         }
         SHOTS.add(new Shot("fx_aurora", 140, (l, p, c) -> {
