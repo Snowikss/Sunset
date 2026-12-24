@@ -166,6 +166,21 @@ public final class ClientEvents {
             }
         }
 
+        /** The book key over a thing in any inventory opens the page about it. */
+        @SubscribeEvent
+        public static void bookOverSlot(net.minecraftforge.client.event.ScreenEvent.KeyPressed.Pre e) {
+            if (!(e.getScreen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> s)) return;
+            if (!BOOK_KEY.matches(e.getKeyCode(), e.getScanCode()) || s.getFocused() instanceof net.minecraft.client.gui.components.EditBox box && box.isFocused()) return;
+            var slot = s.getSlotUnderMouse();
+            var player = Minecraft.getInstance().player;
+            if (slot == null || !slot.hasItem() || player == null || !s.getMenu().getCarried().isEmpty()) return;
+            var item = slot.getItem().getItem();
+            if (KeeperBookScreen.page(item) < 0) return;
+            player.closeContainer();
+            Minecraft.getInstance().setScreen(new KeeperBookScreen(item));
+            e.setCanceled(true);
+        }
+
         /** Our main menu instead of the vanilla one. */
         @SubscribeEvent
         public static void screenOpening(net.minecraftforge.client.event.ScreenEvent.Opening e) {

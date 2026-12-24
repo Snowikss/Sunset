@@ -36,7 +36,7 @@ public final class ModItems {
             () -> new BlockItem(ModBlocks.GLOOM_GRASS.get(), new Item.Properties()));
 
     public static final RegistryObject<Item> SMOLDERING_EMBER = ITEMS.register("smoldering_ember",
-            () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON)));
+            () -> new com.snowikss.fadedworld.game.MaterialItem(com.snowikss.fadedworld.game.MaterialItem.Kind.EMBER, new Item.Properties().rarity(Rarity.UNCOMMON)));
 
     public static final RegistryObject<Item> DARK_ORE = ITEMS.register("dark_ore",
             () -> new BlockItem(ModBlocks.DARK_ORE.get(), new Item.Properties()));
@@ -89,19 +89,19 @@ public final class ModItems {
     public static final RegistryObject<Item> SPHERE = ITEMS.register("sphere",
             () -> new com.snowikss.fadedworld.game.EventBlocks.Sphere(new Item.Properties().rarity(Rarity.EPIC).stacksTo(1).fireResistant()));
     public static final RegistryObject<Item> DUSK_DUST = ITEMS.register("dusk_dust",
-            () -> new Item(new Item.Properties()));
+            () -> new com.snowikss.fadedworld.game.MaterialItem(com.snowikss.fadedworld.game.MaterialItem.Kind.DUST, new Item.Properties()));
     public static final RegistryObject<Item> LUMEN_RESIN = ITEMS.register("lumen_resin",
-            () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON)));
+            () -> new com.snowikss.fadedworld.game.MaterialItem(com.snowikss.fadedworld.game.MaterialItem.Kind.RESIN, new Item.Properties().rarity(Rarity.UNCOMMON)));
     public static final RegistryObject<Item> ASH_THREAD = ITEMS.register("ash_thread",
-            () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON)));
+            () -> new com.snowikss.fadedworld.game.MaterialItem(com.snowikss.fadedworld.game.MaterialItem.Kind.THREAD, new Item.Properties().rarity(Rarity.UNCOMMON)));
     public static final RegistryObject<Item> STAR_GLASS = ITEMS.register("star_glass",
-            () -> new Item(new Item.Properties().rarity(Rarity.RARE)));
+            () -> new com.snowikss.fadedworld.game.MaterialItem(com.snowikss.fadedworld.game.MaterialItem.Kind.GLASS, new Item.Properties().rarity(Rarity.RARE)));
     public static final RegistryObject<Item> ECHO_CRYSTAL = ITEMS.register("echo_crystal",
-            () -> new Item(new Item.Properties().rarity(Rarity.EPIC)));
+            () -> new com.snowikss.fadedworld.game.MaterialItem(com.snowikss.fadedworld.game.MaterialItem.Kind.ECHO, new Item.Properties().rarity(Rarity.EPIC)));
     public static final RegistryObject<Item> CORE_LENS = ITEMS.register("core_lens",
-            () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON).stacksTo(16)));
+            () -> new com.snowikss.fadedworld.game.MaterialItem(com.snowikss.fadedworld.game.MaterialItem.Kind.LENS, new Item.Properties().rarity(Rarity.UNCOMMON).stacksTo(16)));
     public static final RegistryObject<Item> DAWN_PRISM = ITEMS.register("dawn_prism",
-            () -> new Item(new Item.Properties().rarity(Rarity.EPIC).stacksTo(4)));
+            () -> new com.snowikss.fadedworld.game.MaterialItem(com.snowikss.fadedworld.game.MaterialItem.Kind.PRISM, new Item.Properties().rarity(Rarity.EPIC).stacksTo(4)));
     public static final RegistryObject<Item> LIGHT_DRILL = ITEMS.register("light_drill",
             () -> new com.snowikss.fadedworld.game.MachineBlock.MachineItem(ModBlocks.LIGHT_DRILL.get(), 2, new Item.Properties()));
     public static final RegistryObject<Item> SHADOW_MILL = ITEMS.register("shadow_mill",
@@ -139,9 +139,9 @@ public final class ModItems {
     public static final RegistryObject<Item> RELIC_ASH_FEATHER = ITEMS.register("relic_ash_feather",
             () -> new RelicItem(Relics.Kind.ASH_FEATHER, new Item.Properties().rarity(Rarity.RARE).stacksTo(1)));
     public static final RegistryObject<Item> DARK_SHARD = ITEMS.register("dark_shard",
-            () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON)));
+            () -> new com.snowikss.fadedworld.game.MaterialItem(com.snowikss.fadedworld.game.MaterialItem.Kind.DARK, new Item.Properties().rarity(Rarity.UNCOMMON)));
     public static final RegistryObject<Item> LIGHT_SHARD = ITEMS.register("light_shard",
-            () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON)));
+            () -> new com.snowikss.fadedworld.game.MaterialItem(com.snowikss.fadedworld.game.MaterialItem.Kind.LIGHT, new Item.Properties().rarity(Rarity.UNCOMMON)));
     public static final RegistryObject<Item> LIGHT_LANTERN = ITEMS.register("light_lantern",
             () -> new LightLanternItem(new Item.Properties().rarity(Rarity.RARE)));
     public static final RegistryObject<Item> DARK_LANTERN = ITEMS.register("dark_lantern",
