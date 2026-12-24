@@ -1280,19 +1280,20 @@ public final class Shots {
         meet(l, p, c, type, far, 0, m -> {
             // Skulkers bite only those who do not watch.
             if (type == ModEntities.SKULKER.get()) com.snowikss.fadedworld.game.Scheduler.later(60, () -> p.connection.teleport(p.getX(), p.getY(), p.getZ(), 180, 0));
-            fightsWait(p, m, 0);
+            fightsWait(p, m, 0, new StringBuilder());
         });
     }
 
-    private static void fightsWait(ServerPlayer p, Mob m, int t) {
+    private static void fightsWait(ServerPlayer p, Mob m, int t, StringBuilder way) {
         com.snowikss.fadedworld.game.Scheduler.later(1, () -> {
             boolean hurt = p.getHealth() < p.getMaxHealth();
+            if (t % 10 == 0) way.append(String.format(java.util.Locale.ROOT, " %.1f", m.distanceTo(p))).append(m instanceof com.snowikss.fadedworld.entity.SkulkerEntity s ? s.thoughts() : "");
             if (!hurt && t < 290 && !m.isRemoved()) {
-                fightsWait(p, m, t + 1);
+                fightsWait(p, m, t + 1, way);
                 return;
             }
-            FadedWorld.LOGGER.info("Horde fight: {} hurt {} after {} ticks, health left {}, {} blocks away", EntityType.getKey(m.getType()).getPath(), hurt, t, p.getHealth(),
-                    String.format(java.util.Locale.ROOT, "%.1f", m.distanceTo(p)));
+            FadedWorld.LOGGER.info("Horde fight: {} hurt {} after {} ticks, health left {}, {} blocks away, way{}", EntityType.getKey(m.getType()).getPath(), hurt, t, p.getHealth(),
+                    String.format(java.util.Locale.ROOT, "%.1f", m.distanceTo(p)), way);
             m.setNoAi(true);
             p.removeAllEffects();
             p.setGameMode(GameType.SPECTATOR);

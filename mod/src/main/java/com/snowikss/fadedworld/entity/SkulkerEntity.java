@@ -130,8 +130,8 @@ public class SkulkerEntity extends DarkMonster {
         planLeft--;
         switch (plan) {
             case RUSH -> {
-                if (tickCount % 5 == 0 || getNavigation().isDone()) getNavigation().moveTo(target, 1.28);
-                if (d < 1.9 * 1.9 && hasLineOfSight(target)) {
+                if (tickCount % 10 == 0 || getNavigation().isDone()) getNavigation().moveTo(target, 1.28);
+                if (getBoundingBox().inflate(0.7, 0.4, 0.7).intersects(target.getBoundingBox()) && hasLineOfSight(target)) {
                     swing(net.minecraft.world.InteractionHand.MAIN_HAND);
                     play(ModSounds.SKULKER_BITE.get(), 0.9F);
                     doHurtTarget(target);
@@ -160,11 +160,16 @@ public class SkulkerEntity extends DarkMonster {
                 }
                 if (patience <= 0) {
                     entityData.set(TENSE, false);
-                    plan(RUSH, 70);
+                    plan(RUSH, 90);
                     play(ModSounds.SKULKER_BREATH.get(), 0.9F);
                 }
             }
         }
+    }
+
+    /** For the test: what it is busy with. */
+    public String thoughts() {
+        return "CRA".charAt(plan) + (getTarget() == null ? "-" : "") + (getNavigation().isDone() ? "." : "");
     }
 
     private void runOff(LivingEntity from, int ticks) {
