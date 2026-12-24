@@ -82,6 +82,7 @@ public final class WorldRenderer {
             VertexConsumer gloom = buf.getBuffer(GlowTypes.GLOOM);
             drawWall(ps.last().pose(), gloom, cp, time, reach, false);
             drawTongues(ps.last().pose(), gloom, cp, time, reach, false);
+            com.snowikss.fadedworld.client.fx.WallTear.draw(ps.last().pose(), gloom, cp, time);
             boolean light = com.snowikss.fadedworld.client.fx.WallLife.outside(cp) > 0;
             if (light) {
                 buf.endBatch(GlowTypes.GLOOM);
@@ -133,6 +134,25 @@ public final class WorldRenderer {
                 // The farther the curtain, the higher it has to stand to hide the hills behind it.
                 float h0 = (float) cp.y + Math.max(9, d0 * 0.5F), h1 = (float) cp.y + Math.max(9, d1 * 0.5F);
                 float g0 = solid ? out * com.snowikss.fadedworld.client.fx.WallSkin.glow(d0) : 0, g1 = solid ? out * com.snowikss.fadedworld.client.fx.WallSkin.glow(d1) : 0;
+                if (com.snowikss.fadedworld.client.fx.WallTear.near(a0, a1)) {
+                    // Torn here: narrow strips that hang from the edge of the opening upward.
+                    int parts = Math.max(4, (int) Math.ceil((a1 - a0) * rr / 0.25));
+                    for (int k = 0; k < parts; k++) {
+                        float p = (float) k / parts, q = (float) (k + 1) / parts;
+                        double ap = Mth.lerp(p, a0, a1), aq = Mth.lerp(q, a0, a1), rp = Mth.lerp(p, r0, r1), rq = Mth.lerp(q, r0, r1);
+                        double xp = cx + Math.cos(ap) * rp, zp = cz + Math.sin(ap) * rp, xq = cx + Math.cos(aq) * rq, zq = cz + Math.sin(aq) * rq;
+                        double lp = com.snowikss.fadedworld.client.fx.WallTear.lowest(ap), lq = com.snowikss.fadedworld.client.fx.WallTear.lowest(aq);
+                        float hp = Mth.lerp(p, h0, h1), hq = Mth.lerp(q, h0, h1);
+                        // The strip at the side starts low at its whole edge, so no gap is left beside the opening.
+                        float yp = Double.isNaN(lp) ? y0 : Math.min(hp, (float) lp), yq = Double.isNaN(lq) ? y0 : Math.min(hq, (float) lq);
+                        if (Double.isNaN(lp) != Double.isNaN(lq)) yp = yq = y0;
+                        corner(m, vc, xp, yp, zp, Mth.lerp(p, b0, b1), dark, Mth.lerp(p, f0, f1), Mth.lerp(p, al0, al1), Mth.lerp(p, g0, g1), lit);
+                        corner(m, vc, xq, yq, zq, Mth.lerp(q, b0, b1), dark, Mth.lerp(q, f0, f1), Mth.lerp(q, al0, al1), Mth.lerp(q, g0, g1), lit);
+                        corner(m, vc, xq, hq, zq, Mth.lerp(q, b0, b1), dark, Mth.lerp(q, f0, f1), Mth.lerp(q, al0, al1), Mth.lerp(q, g0, g1) * 0.7F, lit);
+                        corner(m, vc, xp, hp, zp, Mth.lerp(p, b0, b1), dark, Mth.lerp(p, f0, f1), Mth.lerp(p, al0, al1), Mth.lerp(p, g0, g1) * 0.7F, lit);
+                    }
+                    continue;
+                }
                 corner(m, vc, x0, y0, z0, b0, dark, f0, al0, g0, lit);
                 corner(m, vc, x1, y0, z1, b1, dark, f1, al1, g1, lit);
                 corner(m, vc, x1, h1, z1, b1, dark, f1, al1, g1 * 0.7F, lit);

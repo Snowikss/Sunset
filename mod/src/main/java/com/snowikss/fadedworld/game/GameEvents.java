@@ -65,6 +65,7 @@ public final class GameEvents {
         CoreRecipes.clear();
         Settlers.clear();
         Quiet.clear();
+        Passage.clear();
         Shades.clear();
         LightFolk.clear();
         Beasts.clear();
@@ -136,6 +137,7 @@ public final class GameEvents {
         Memory.tick(e.getServer());
         Settlers.tick(e.getServer());
         Quiet.tick(e.getServer());
+        Passage.tick(e.getServer());
     }
 
     @SubscribeEvent

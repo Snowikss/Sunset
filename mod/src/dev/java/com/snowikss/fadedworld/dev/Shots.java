@@ -663,6 +663,20 @@ public final class Shots {
                 if (n == 2) FadedWorld.LOGGER.info("Wall test: somebody seen {}", com.snowikss.fadedworld.client.fx.WallLife.seen());
             }));
         }
+        // A torn place in the Wall with a way to something behind it: from afar, from near, on the way, and back from the Darkness.
+        for (int k = 0; k < 4; k++) {
+            int n = k;
+            SHOTS.add(new Shot("tear_" + n, n == 0 ? 120 : 60, (l, p, c) -> {
+                l.setDayTime(n == 1 ? 14000 : 5000);
+                if (n == 0) for (BlockPos q : BlockPos.betweenClosed(c.offset(-14, -1, 34), c.offset(14, -1, 60))) l.setBlock(q, ModBlocks.GLOOM_GRASS.get().defaultBlockState(), 2);
+                double at = 19 + new double[]{-11, -5, 2.5, 13}[n];
+                p.connection.teleport(c.getX() + (n == 0 ? 3.5 : 0.8), c.getY() + 0.1, c.getZ() + 0.5 + at, n == 3 ? 180 : n == 0 ? 14 : 4, -4);
+                hold = () -> {
+                    world(c, 19, false);
+                    com.snowikss.fadedworld.client.fx.WallTear.set(List.of(new com.snowikss.fadedworld.network.PassagePacket.Tear(c.getX() + 0.5F, c.getZ() + 40.5F, 13, 2.6F)));
+                };
+            }));
+        }
         // From the Darkness the same Wall is a curtain of light.
         for (int k = 0; k < 2; k++) {
             int n = k;

@@ -15,6 +15,13 @@ public final class WallSkin {
         double at(double angle);
     }
 
+    /** How much of the surface is missing at an angle and a height, 0 to 1: torn places. */
+    public interface Hole {
+        double at(double angle, double y);
+    }
+
+    public static Hole hole = (angle, y) -> 0;
+
     /**
      * @param cx    middle of the light
      * @param x     the eyes
@@ -84,6 +91,7 @@ public final class WallSkin {
                 row.y[k] = y;
                 row.z[k] = v.cz + Math.sin(a) * rr;
                 double close = clamp((Math.sqrt(sq(row.x[k] - v.x) + sq(up) + sq(row.z[k] - v.z)) - 0.5) / 1.6);
+                close *= 1 - hole.at(a, y);
                 if (fade * close <= 0.004) continue;
                 if (light) shine(row, k, v, index, wx, y, wz, ring, fade * close * seen);
                 else paint(row, k, v, index, wx, y, wz, ring, fade * close * seen * sheet[3]);

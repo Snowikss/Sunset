@@ -222,6 +222,7 @@ public final class CoreCommand {
                                 .then(Commands.literal("test").executes(c -> ok(c, com.snowikss.fadedworld.game.Blight.selfTest(c.getSource().getServer())))))
                         .then(Commands.literal("lantern").executes(c -> ok(c, com.snowikss.fadedworld.game.DarkLanternArts.selfTest(c.getSource().getServer()))))
                         .then(Commands.literal("arms").executes(c -> ok(c, com.snowikss.fadedworld.game.ShardArts.selfTest(c.getSource().getServer()))))
+                        .then(Commands.literal("passage").executes(c -> ok(c, com.snowikss.fadedworld.game.Passage.selfTest(c.getSource().getServer()))))
                         .then(Commands.literal("quiet")
                                 .then(Commands.literal("test").executes(c -> ok(c, com.snowikss.fadedworld.game.Quiet.selfTest(c.getSource().getServer()))))
                                 .then(Commands.argument("level", IntegerArgumentType.integer(0, 4)).executes(c ->

@@ -160,6 +160,19 @@ public final class Holds {
         return out;
     }
 
+    /** A place to which the Wall may open: its middle, how far around it the Darkness stays open, and whether a road from the Core leads there already. */
+    record Way(int x, int z, double radius, boolean road) {}
+
+    static List<Way> ways(ServerLevel level) {
+        Data d = data(level);
+        List<Way> out = new ArrayList<>();
+        for (Kind k : Kind.values()) {
+            BlockPos o = d.pos(k);
+            if (o != null) out.add(new Way(o.getX(), o.getZ(), k.radius + 6, k == Kind.LAMPS && won(d, k)));
+        }
+        return out;
+    }
+
     static double flat(BlockPos o, double x, double z) {
         return Math.hypot(x - o.getX() - 0.5, z - o.getZ() - 0.5);
     }

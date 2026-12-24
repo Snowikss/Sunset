@@ -63,7 +63,7 @@ public final class Quiet {
     public static final int RADIUS = 11, MAX_LEVEL = 4;
     /** Seconds of growth needed for each level. */
     private static final double[] GROWTH = {0, 3600, 3 * 3600, 7 * 3600, 14 * 3600};
-    private static final int RIPEN = 40 * 60, SHUT = 3 * 60, SHUT_ANGRY = 10 * 60, MAX_LOST = 27, MAX_SPROUTS = 4;
+    private static final int RIPEN = 40 * 60, SHUT = 3 * 60, SHUT_ANGRY = 10 * 60, LEAVE = 40, MAX_LOST = 27, MAX_SPROUTS = 4;
     private static final String[] DIRS = {"севере", "северо-востоке", "востоке", "юго-востоке", "юге", "юго-западе", "западе", "северо-западе"};
     private static final Random RANDOM = new Random();
 
@@ -119,6 +119,11 @@ public final class Quiet {
         return q(s).getLong("shutUntil") > now(s);
     }
 
+    /** After the place has shut there is time to walk home. */
+    static boolean open(WorldState s) {
+        return !shut(s) || q(s).getLong("shutAt") + LEAVE > now(s);
+    }
+
     private static double flat(BlockPos c, Vec3 p) {
         double dx = p.x - c.getX() - 0.5, dz = p.z - c.getZ() - 0.5;
         return Math.sqrt(dx * dx + dz * dz);
@@ -131,7 +136,7 @@ public final class Quiet {
 
     /** Whether the Wall lets a player stand here. After the place has shut there is a little time to leave. */
     public static boolean allows(WorldState s, Vec3 p) {
-        if (inside(s, p, 2) && (!shut(s) || q(s).getLong("shutAt") + 12 > now(s))) return true;
+        if (inside(s, p, 2) && open(s)) return true;
         return nearSprout(s, p);
     }
 
@@ -151,12 +156,13 @@ public final class Quiet {
         if (p.level().dimension() != Level.OVERWORLD || s.quiet.isEmpty()) return false;
         if (q(s).getCompound("masks").getLong(p.getStringUUID()) > now(s) && p.position().distanceToSqr(seeker) > 4.5 * 4.5) return true;
         if (inside(s, p.position(), 2)) return !shut(s);
+        if (Passage.quiet(p.position())) return true;
         return !LightItems.holdsLight(p) && nearSprout(s, p.position());
     }
 
     /** No sudden encounters in a quiet place. */
     public static boolean calm(WorldState s, ServerPlayer p) {
-        return !s.quiet.isEmpty() && allows(s, p.position());
+        return !s.quiet.isEmpty() && (allows(s, p.position()) || Passage.quiet(p.position()));
     }
 
     // ------------------------------------------------------------------ shape
@@ -360,7 +366,7 @@ public final class Quiet {
 
     private static boolean settle(MinecraftServer server, WorldState s, ServerLevel level, boolean force) {
         int tries = q(s).getInt("tries");      // no room nearby: look a little farther each time
-        double out = light(s) + (CoreManager.activePlayers(server, s).size() <= 1 ? 16 : 24) + Math.min(60, tries * (force ? 8 : 2));
+        double out = light(s) + RADIUS + 6 + Math.min(60, tries * (force ? 8 : 2));
         double a = q(s).contains("angle") ? q(s).getDouble("angle") + 0.5 + RANDOM.nextDouble() * 0.8 : RANDOM.nextDouble() * Math.PI * 2;
         for (int i = 0; i < 12; i++, a += 0.55) {
             double r = out + RANDOM.nextInt(6);
@@ -603,7 +609,8 @@ public final class Quiet {
             double d = flat(o, p.position());
             if (d > 90 || d < RADIUS || Border.distToCenter(s, p.position()) < s.radius - 14) continue;
             if (!night && !LightItems.holdingDarkLantern(p)) continue;
-            double a = Math.atan2(o.getZ() + 0.5 - p.getZ(), o.getX() + 0.5 - p.getX());
+            Vec3 mouth = Border.distToCenter(s, p.position()) < s.radius ? Passage.quietMouth() : null;
+            double a = mouth != null ? Math.atan2(mouth.z - p.getZ(), mouth.x - p.getX()) : Math.atan2(o.getZ() + 0.5 - p.getZ(), o.getX() + 0.5 - p.getX());
             for (int i = 0; i < 3; i++) {
                 double r = 3 + RANDOM.nextDouble() * 6, b = a + (RANDOM.nextDouble() - 0.5) * 0.3;
                 level.sendParticles(p, QuietBlocks.PALE, true, p.getX() + Math.cos(b) * r, p.getY() + 0.6 + RANDOM.nextDouble() * 1.4, p.getZ() + Math.sin(b) * r, 1, 0.05, 0.05, 0.05, 0);

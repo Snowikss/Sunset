@@ -61,7 +61,7 @@ public final class Distortion {
             if (p.isCreative() || p.isSpectator()) continue;
             PlayerRecord r = state.player(p.getUUID());
             double d = Border.distToCenter(state, p);
-            if (d > state.radius) {
+            if (d > state.radius && !Passage.allows(p.position()) && !Quiet.allows(state, p.position())) {
                 // ~1% per 5 s, faster with a stronger Darkness.
                 float add = 0.2F * (1 + DarknessGrowth.stage(state) * 0.25F);
                 add *= (float) Rays.less(r, "distort", 0.2);
