@@ -58,6 +58,21 @@ public class MothEntity extends BeastEntity {
         return "Чаши на полу пахнут маслом. Она всё время косится на них.";
     }
 
+    @Override
+    protected String guarded() {
+        return "Пыль на крыльях гасит удары";
+    }
+
+    @Override
+    protected String helpless() {
+        return "Крылья опалены, бей!";
+    }
+
+    @Override
+    public double heart() {
+        return 0.9;
+    }
+
     // ------------------------------------------------------------------ client
 
     @Override
@@ -97,6 +112,10 @@ public class MothEntity extends BeastEntity {
     @Override
     public void travel(Vec3 input) {
         if (!isControlledByLocalInstance()) return;
+        if (fading()) {
+            move(MoverType.SELF, getDeltaMovement());
+            return;
+        }
         if (isOpen()) setDeltaMovement(getDeltaMovement().multiply(0.8, 1, 0.8).add(0, -0.06, 0));
         move(MoverType.SELF, getDeltaMovement());
         if (!isOpen()) setDeltaMovement(getDeltaMovement().scale(0.94));
@@ -271,9 +290,22 @@ public class MothEntity extends BeastEntity {
 
     @Override
     protected void crumble(ServerLevel level, int t) {
-        setDeltaMovement(0, -0.1, 0);
-        level.sendParticles(ParticleTypes.WHITE_ASH, getX(), getY() + 0.8, getZ(), 12, 1.6, 0.4, 1.6, 0.02);
-        if (t > 50) level.sendParticles(ModParticles.LIGHT_MOTE.get(), getX(), getY() + 0.8, getZ(), 5, 1.4, 0.4, 1.4, 0.03);
+        // down for a moment, then something lifts her one last time
+        setDeltaMovement(0, t < 22 ? -0.14 : Math.min(0.055, (t - 22) * 0.004), 0);
+        level.sendParticles(ParticleTypes.WHITE_ASH, getX(), getY() + 0.8, getZ(), 14, 1.6, 0.4, 1.6, 0.02);
+        if (t > 15) level.sendParticles(ModParticles.LIGHT_MOTE.get(), getX(), getY() + 0.8, getZ(), 2 + t / 30, 1.3, 0.3, 1.3, 0.02);
+    }
+
+    /** Hundreds of small wings fly up, the pale dust comes down for a long time. */
+    @Override
+    protected void burst(ServerLevel level, Vec3 c) {
+        play(ModSounds.MOTH_GONE.get(), 2.5F, 1);
+        for (int i = 0; i < 90; i++) {
+            double a = random.nextDouble() * Math.PI * 2, r = random.nextDouble();
+            level.sendParticles(ParticleTypes.END_ROD, c.x + Math.cos(a) * r * 1.6, c.y + random.nextGaussian() * 0.3, c.z + Math.sin(a) * r * 1.6, 0, Math.cos(a) * (0.05 + r * 0.16), 0.05 + random.nextDouble() * 0.16, Math.sin(a) * (0.05 + r * 0.16), 1);
+        }
+        level.sendParticles(ParticleTypes.CLOUD, c.x, c.y, c.z, 40, 1.4, 0.3, 1.4, 0.08);
+        level.sendParticles(ParticleTypes.WHITE_ASH, c.x, c.y + 2, c.z, 400, 4, 1.8, 4, 0.02);
     }
 
     @Override

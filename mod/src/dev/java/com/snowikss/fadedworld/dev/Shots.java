@@ -119,6 +119,31 @@ public final class Shots {
                 .setValue(com.snowikss.fadedworld.game.GuestFurnitureBlock.CLOTH, com.snowikss.fadedworld.game.GuestFurnitureBlock.Cloth.values()[cloth]), 2);
     }
 
+    /** Words of the small ones: from arm's length, from afar, three at once, a question with a plate under the crosshair. */
+    private static void speech(ServerLevel l, ServerPlayer p, BlockPos c, int view) {
+        BlockPos g = c.above(75);
+        l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(80)).forEach(Mob::discard);
+        for (BlockPos q : BlockPos.betweenClosed(g.offset(-7, -1, -9), g.offset(7, 5, 9)))
+            l.setBlock(q, (q.getY() < g.getY() ? net.minecraft.world.level.block.Blocks.SNOW_BLOCK : net.minecraft.world.level.block.Blocks.AIR).defaultBlockState(), 2);
+        String[] words = {"Темно... Нет, не бойся. Это хорошая темнота. В ней были дырочки, и оттуда светило.", "У костра вечер приходит раньше, чем темнеет.", "Этот пахнет вторником."};
+        for (int i = 0; i < (view == 2 ? 3 : 1); i++) {
+            var w = ModEntities.WARMLING.get().create(l);
+            w.setNoAi(true);
+            w.setKind(i);
+            w.setSpeech(view == 3 ? "Тук-тук. Можно?" : words[i], 100000);
+            if (view == 3) w.setChoice(com.snowikss.fadedworld.entity.Warmling.MAY_WE_IN);
+            if (i == 1) w.setIcon(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CARROT));
+            w.moveTo(g.getX() + 0.5 + (i == 0 ? 0 : i * 2 - 3) * 0.9, g.getY(), g.getZ() + 0.5 - i * 0.4, 0, 0);
+            w.setYBodyRot(0);
+            w.setYHeadRot(0);
+            l.addFreshEntity(w);
+        }
+        p.setGameMode(GameType.CREATIVE);
+        double[][] from = {{0, 1.7, 28}, {0, 9, 4}, {0, 4, 14}, {0.25, 2.5, 5}};
+        p.connection.teleport(g.getX() + 0.5 + from[view][0], g.getY(), g.getZ() + 0.5 + from[view][1], 180, (float) from[view][2]);
+        Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = false);
+    }
+
     private static net.minecraft.client.player.RemotePlayer actor;
 
     private static void scold(ServerLevel l, ServerPlayer p, BlockPos c, boolean first, int gesture) {
@@ -236,10 +261,33 @@ public final class Shots {
         }));
         SHOTS.add(new Shot("candler", 40, (l, p, c) -> ((com.snowikss.fadedworld.entity.CandlerEntity) mob(l, p, c, ModEntities.CANDLER.get())).offer(true)));
         SHOTS.add(new Shot("guide_walk", 900, Shots::follow));
-        SHOTS.add(new Shot("beast_moth", 520, Shots::mothHall));
+        SHOTS.add(new Shot("beast_card", 90, (l, p, c) -> {
+            Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = false);
+            enter(l, p, c, com.snowikss.fadedworld.game.Beasts.Kind.MOTH, 10, 10, 12, g -> l.setBlock(g.offset(6, 0, -4), ModBlocks.LURE_BOWL.get().defaultBlockState(), 3));
+            com.snowikss.fadedworld.game.Scheduler.later(80, () -> FadedWorld.LOGGER.info("Beast test: music {}", com.snowikss.fadedworld.client.fx.Soundscape.playing()));
+        }));
+        SHOTS.add(new Shot("beast_moth", 440, Shots::mothHall));
+        SHOTS.add(new Shot("beast_moth_end", 68, Shots::beastEnd));
         SHOTS.add(new Shot("beast_ringer", 760, Shots::ringerHall));
         SHOTS.add(new Shot("beast_toll", 420, Shots::ringerToll));
-        SHOTS.add(new Shot("whisperer", 40, (l, p, c) -> mob(l, p, c, ModEntities.WHISPERER.get())));
+        SHOTS.add(new Shot("beast_ringer_end", 68, Shots::beastEnd));
+        SHOTS.add(new Shot("candle_hands", 60, (l, p, c) -> com.snowikss.fadedworld.game.Scheduler.later(20, () -> {
+            FadedWorld.LOGGER.info("Beast test: ringer gone {}", Shots.beast.isRemoved());
+            l.getEntitiesOfClass(ItemEntity.class, new net.minecraft.world.phys.AABB(Shots.hall).inflate(16)).forEach(ItemEntity::discard);
+            p.getInventory().clearContent();
+            p.removeAllEffects();
+            ItemStack burnt = new ItemStack(ModItems.STRANGE_CANDLE.get());
+            com.snowikss.fadedworld.game.StrangeCandleItem.set(burnt, 100, 60);
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(ModItems.STRANGE_CANDLE.get()));
+            p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, burnt);
+            Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = false);
+        })));
+        SHOTS.add(new Shot("whisperer", 40, (l, p, c) -> {
+            Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true);
+            p.getInventory().clearContent();
+            p.setGameMode(GameType.SPECTATOR);
+            mob(l, p, c, ModEntities.WHISPERER.get());
+        }));
         SHOTS.add(new Shot("echo", 40, (l, p, c) -> mob(l, p, c, ModEntities.SHADOW_ECHO.get())));
         SHOTS.add(new Shot("wisp", 40, (l, p, c) -> mob(l, p, c, ModEntities.EMBER_WISP.get())));
         SHOTS.add(new Shot("life", 90, (l, p, c) -> {
@@ -733,6 +781,10 @@ public final class Shots {
             p.connection.teleport(g.getX() + 0.5, g.getY() + 1.6, g.getZ() + 10.6, 180, 14);
         }));
         SHOTS.add(new Shot("guests", 100, (l, p, c) -> room(l, p, c, true)));
+        for (int k = 0; k < 4; k++) {
+            int view = k;
+            SHOTS.add(new Shot("speech_" + new String[]{"near", "far", "crowd", "ask"}[k], 60, (l, p, c) -> speech(l, p, c, view)));
+        }
         SHOTS.add(new Shot("furniture", 100, (l, p, c) -> {
             p.setGameMode(GameType.SPECTATOR);
             room(l, p, c, false);
@@ -764,6 +816,10 @@ public final class Shots {
         SHOTS.add(new Shot("shard_hand", 50, (l, p, c) -> shardGear(l, p, c, 0, 0)));
         SHOTS.add(new Shot("shard_hand_dark", 50, (l, p, c) -> shardGear(l, p, c, 1, 0)));
         SHOTS.add(new Shot("shard_bag", 50, (l, p, c) -> shardGear(l, p, c, 1, 3)));
+        SHOTS.add(new Shot("warp_low", 50, (l, p, c) -> warped(l, p, c, ModItems.DAWN_GLAIVE.get(), 2, 11, 854, 480)));
+        SHOTS.add(new Shot("warp_tool", 50, (l, p, c) -> warped(l, p, c, net.minecraft.world.item.Items.IRON_PICKAXE, 46, 63, 1280, 720)));
+        SHOTS.add(new Shot("warp_small", 50, (l, p, c) -> warped(l, p, c, net.minecraft.world.item.Items.IRON_SWORD, 94, 100, 640, 480)));
+        SHOTS.add(new Shot("warp_none", 20, (l, p, c) -> warped(l, p, c, net.minecraft.world.item.Items.IRON_SWORD, 0, 0, 854, 480)));
         SHOTS.add(new Shot("buildings", 90, Shots::buildings));
         SHOTS.add(new Shot("ores", 90, (l, p, c) -> ores(l, p, c, false)));
         SHOTS.add(new Shot("gear", 40, (l, p, c) -> ores(l, p, c, true)));
@@ -857,6 +913,18 @@ public final class Shots {
     }
 
     /** view: 0 from the eyes, 1 from the front, 2 from behind, 3 the bag open. */
+    /** Signs of distortion beside the hotbar: a thing in hand and a chestplate, in a window of the given size. */
+    private static void warped(ServerLevel l, ServerPlayer p, BlockPos c, Item tool, float held, float worn, int w, int h) {
+        shardGear(l, p, c, 0, 0);
+        ItemStack hand = new ItemStack(tool), chest = new ItemStack(net.minecraft.world.item.Items.IRON_CHESTPLATE);
+        com.snowikss.fadedworld.game.Distortion.set(hand, held);
+        com.snowikss.fadedworld.game.Distortion.set(chest, worn);
+        p.getInventory().clearContent();
+        p.getInventory().setItem(0, hand);
+        p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, chest);
+        Minecraft.getInstance().execute(() -> Minecraft.getInstance().getWindow().setWindowed(w, h));
+    }
+
     private static void shardGear(ServerLevel l, ServerPlayer p, BlockPos c, int side, int view) {
         BlockPos g = c.above(60);
         BlockPos.betweenClosed(g.offset(-8, 0, -8), g.offset(8, 6, 8)).forEach(q -> l.removeBlock(q, false));
@@ -1335,7 +1403,7 @@ public final class Shots {
 
     /** The bowl calls her down, she burns herself and lies open. */
     private static void mothHall(ServerLevel l, ServerPlayer p, BlockPos c) {
-        enter(l, p, c, com.snowikss.fadedworld.game.Beasts.Kind.MOTH, 10, 10, 12, g -> l.setBlock(g.offset(6, 0, -4), ModBlocks.LURE_BOWL.get().defaultBlockState(), 3));
+        Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true);
         until(() -> beast != null && beast.fighting() && beast.tickCount > 50, 200, () -> {
             float closed = bite(p, 10);
             com.snowikss.fadedworld.game.LureBowlBlock.light(l, hall.offset(6, 0, -4));
@@ -1352,13 +1420,19 @@ public final class Shots {
         });
     }
 
-    /** First the moth's end and gifts, then the other hall: a struck bell stops the Ringer. */
-    private static void ringerHall(ServerLevel l, ServerPlayer p, BlockPos c) {
+    /** The last blow, then the light breaks out: seen from close by. */
+    private static void beastEnd(ServerLevel l, ServerPlayer p, BlockPos c) {
         beast.setNoAi(false);
         p.setGameMode(GameType.SURVIVAL);
-        p.connection.teleport(hall.getX() + 0.5, hall.getY(), hall.getZ() + 8.5, 180, 0);
-        com.snowikss.fadedworld.game.Scheduler.later(5, () -> {
-            bite(p, 1000);
+        double x = hall.getX() + 0.5 - beast.getX(), z = hall.getZ() + 0.5 - beast.getZ(), n = Math.max(0.1, Math.sqrt(x * x + z * z));
+        double px = beast.getX() + x / n * 5.5, pz = beast.getZ() + z / n * 5.5;
+        p.connection.teleport(px, hall.getY(), pz, (float) Math.toDegrees(Math.atan2(beast.getZ() - pz, beast.getX() - px)) - 90, -8);
+        com.snowikss.fadedworld.game.Scheduler.later(5, () -> bite(p, 1000));
+    }
+
+    /** First the moth's gifts, then the other hall: a struck bell stops the Ringer. */
+    private static void ringerHall(ServerLevel l, ServerPlayer p, BlockPos c) {
+        com.snowikss.fadedworld.game.Scheduler.later(1, () -> {
             var dead = beast;
             until(dead::isRemoved, 140, () -> {
                 java.util.Set<String> got = new java.util.TreeSet<>();
@@ -1400,7 +1474,6 @@ public final class Shots {
         var r = (com.snowikss.fadedworld.entity.RingerEntity) beast;
         tollOnce(l, p, r, true, behind -> tollOnce(l, p, r, false, open -> {
             FadedWorld.LOGGER.info("Beast test: toll behind a column {}, in the open {}", Math.round(behind), Math.round(open));
-            beast.discard();
             p.getInventory().clearContent();
             p.getInventory().setItem(9, new ItemStack(ModItems.MOTH_WING.get(), 2));     // not into the hand, the glaive goes there
             p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, new ItemStack(ModItems.BELL_TONGUE.get()));
@@ -1501,13 +1574,14 @@ public final class Shots {
             com.snowikss.fadedworld.game.Scheduler.later(60, () -> {
                 double now = p.position().subtract(g.position()).horizontalDistance();
                 noteHurt(p);
-                FadedWorld.LOGGER.info("Guide test: outside {}, ticks {}, hurt {}, pulled {}, hurt then {}, candle left {}, hurt by {}", Math.round(out), t, hurt, now < before - 0.5, burnt(),
-                        com.snowikss.fadedworld.game.StrangeCandleItem.left(p.getOffhandItem()), HURT_BY);
+                FadedWorld.LOGGER.info("Guide test: outside {}, ticks {}, hurt {}, pulled {}, hurt then {}, candle left {}, hurt by {}, candler back {}", Math.round(out), t, hurt, now < before - 0.5, burnt(),
+                        com.snowikss.fadedworld.game.StrangeCandleItem.left(p.getOffhandItem()), HURT_BY, com.snowikss.fadedworld.game.LightFolk.isThere());
                 p.setGameMode(GameType.SPECTATOR);
                 p.connection.teleport(g.getX() + 3, g.getY() + 2, g.getZ() + 8, 160, 0);
                 com.snowikss.fadedworld.game.Scheduler.later(120, () -> {
                     after.run();
                     g.discard();
+                    com.snowikss.fadedworld.game.LightFolk.stopping();
                     p.getInventory().clearContent();
                     p.removeAllEffects();
                 });
