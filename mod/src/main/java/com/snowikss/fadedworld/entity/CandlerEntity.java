@@ -26,10 +26,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 
-import java.util.HashSet;
-import java.util.Set;
-import java.util.UUID;
-
 /**
  * SPOILERS. The Candler: comes at dusk, sits near the edge of the light until morning and hands out candles that somebody
  * has to carry until they have burnt down. What is left of them it puts on its back. It does not say whose they are.
@@ -41,7 +37,6 @@ public class CandlerEntity extends LightDweller {
     private float offer, offerOld;      // client
     private int time;
     private boolean sits, leaves;
-    private final Set<UUID> given = new HashSet<>();
 
     public CandlerEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -127,11 +122,12 @@ public class CandlerEntity extends LightDweller {
             if (near.distanceToSqr(this) > 3 * 3) turnTo(near);
         }
         if (time % 10 != 0) return;
-        boolean o = near != null && near.distanceToSqr(this) < 7 * 7 && !given.contains(near.getUUID()) && !StrangeCandleItem.has(near);
+        boolean o = near != null && near.distanceToSqr(this) < 7 * 7 && LightFolk.give(near, false) && !StrangeCandleItem.has(near);
         if (o && !hasGift()) play(ModSounds.CANDLER_HUM.get(), 0.5F, 1.2F);
         entityData.set(OFFER, o);
         long t = level.getDayTime() % 24000;
-        if (!NightEvents.isNight(level) && (t < 12000 || t >= 23000)) {
+        // He does not go while somebody still carries a candle of his.
+        if (!LightFolk.owed(level.getServer()) && !NightEvents.isNight(level) && (t < 12000 || t >= 23000)) {
             time = 0;
             leave();
         }
@@ -149,7 +145,7 @@ public class CandlerEntity extends LightDweller {
         if (!(who instanceof ServerPlayer p)) return InteractionResult.SUCCESS;
         ItemStack own = StrangeCandleItem.find(p);
         if (own.isEmpty()) {
-            if (leaves || !given.add(p.getUUID())) {
+            if (leaves || !LightFolk.give(p, true)) {
                 p.displayClientMessage(LightFolk.quiet("Он качает головой. Сегодня свечей больше нет."), true);
                 return InteractionResult.CONSUME;
             }
@@ -158,17 +154,17 @@ public class CandlerEntity extends LightDweller {
             else if (!p.getInventory().add(c)) p.drop(c, false);
             play(ModSounds.GUIDE_LAMP.get(), 0.7F, 1.3F);
             entityData.set(OFFER, false);
-            p.displayClientMessage(LightFolk.quiet("Держи её в руке, пока не догорит. Не беги. У Ядра она не тает."), true);
+            p.displayClientMessage(LightFolk.quiet("Держи её в руке, пока не догорит, и уйди подальше от Ядра. Не беги: он не поспеет."), true);
         } else if (StrangeCandleItem.left(own) <= 0) {
             own.shrink(1);
-            given.add(p.getUUID());
+            LightFolk.give(p, true);
             LightFolk.kept(p, this);
             play(ModSounds.CANDLER_HUM.get(), 1, 1);
             ((ServerLevel) level()).sendParticles(ModParticles.LIGHT_MOTE.get(), getX(), getY() + 1.8, getZ(), 20, 0.4, 0.4, 0.4, 0.02);
         } else if (StrangeCandleItem.flame(own) <= 0) {
             StrangeCandleItem.set(own, 100, StrangeCandleItem.left(own));
             play(ModSounds.GUIDE_LAMP.get(), 0.7F, 1.2F);
-            p.displayClientMessage(LightFolk.quiet("Он молча зажигает её снова."), true);
+            p.displayClientMessage(LightFolk.quiet("Он молча зажигает её снова. Кто-то рядом перестал дрожать."), true);
         } else p.displayClientMessage(LightFolk.quiet("Она ещё не догорела. Он ждёт."), true);
         return InteractionResult.CONSUME;
     }

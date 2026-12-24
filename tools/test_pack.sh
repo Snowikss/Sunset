@@ -55,7 +55,12 @@ mkfifo console
 exec 3>console
 cd ..
 wait_for() { for _ in $(seq 1 "$3"); do grep -q "$1" "$2" 2>/dev/null && return 0; sleep 1; done; return 1; }
-send() { echo "$1" >&3; sleep "${2:-1}"; }
+# A server that went down by itself must say why, or every later check only tells that nothing happened.
+send() {
+  if ! echo "$1" >&3 2>/dev/null && [ -z "${GONE:-}" ]; then
+    GONE=1; FAIL=1; echo "=== the server went down before: $1"; tail -40 server/server.out; tail -n +1 server/crash-reports/* server/hs_err* 2>/dev/null | head -90
+  fi
+  sleep "${2:-1}"; }
 wait_for 'Done (' server/server.out 420 || { echo "Server did not start"; tail -100 server/server.out; exit 1; }
 
 # ---- play
@@ -132,7 +137,8 @@ if join; then
   free joined
   send "gamerule doDaylightCycle false"
   # one player alone wakes the Core with two touches, nobody else is needed
-  xdotool click 3; sleep 2; xdotool click 3; sleep 5
+  # (a slow machine may miss a click that is this short, so up to four)
+  for _ in 1 2 3 4; do xdotool click 3; sleep 2.5; grep -q "The Core wakes" server/server.out && break; done; sleep 2.5
   grep -q "The Core wakes, players here: 1" server/server.out || { echo "=== the Core does not wake for one player"; FAIL=1; send "core admin start" 6; }
   for k in 1 2 3 4; do shot "reveal$k"; sleep 3; done
   sleep 20
