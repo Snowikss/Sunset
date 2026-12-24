@@ -60,6 +60,7 @@ send "core admin arms" 2
 send "core admin holds test" 25
 send "core admin lairs test" 25
 send "core admin machines" 3
+send "core admin depths" 2
 send "core admin trades" 2
 send "core admin wisptree" 2
 send "core admin fight 12" 3
@@ -122,6 +123,7 @@ grep -q "Prelude over: the circle opens to 18" server.out || { echo "=== the cir
 grep -qE "Starter circle ready: radius 1[0-9], logs ([2-9][0-9]|[0-9]{3}), water true, animals ([4-9]|[1-9][0-9])" server.out || { echo "=== the starter circle lacks trees, water or animals"; grep "Starter circle" server.out; FAIL=1; }
 grep -q "Built Citadel" server.out || { echo "=== citadel was not built"; FAIL=1; }
 grep -q "Citadel garrison: [2-5] placed, [2-5] alive" server.out || { echo "=== citadel had no guards"; grep "Citadel garrison" server.out; FAIL=1; }
+grep -q "Depths: open sky 0, mine true, words 5, recorded 5" server.out || { echo "=== the Core does not notice who goes under the ground"; grep "Depths:" server.out; FAIL=1; }
 grep -q "Night event started: root" server.out || { echo "=== root night did not start"; FAIL=1; }
 grep -q "Night event started: siege" server.out || { echo "=== siege night did not start"; FAIL=1; }
 grep -q "фаза: GATHERING" server.out || { echo "=== chapter did not reach the tasks phase"; FAIL=1; }

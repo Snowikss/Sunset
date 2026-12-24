@@ -50,6 +50,8 @@ public final class ClientState {
 
     public static void onSubtitle(SubtitlePacket p) {
         VoicePlayer.say(p.voice(), p.recording());
+        // The Core speaks inside the head: the world around goes silent for as long as it lasts.
+        if (p.voice().equals("mind")) com.snowikss.fadedworld.client.fx.Soundscape.hush(p.ticks());
         SUBS.removeIf(s -> s.voice.equals(p.voice()));
         SUBS.add(new Sub(p.voice(), p.text(), Math.max(20, p.ticks()), RANDOM));
         JOURNAL.add(p.voice() + ": " + p.text());

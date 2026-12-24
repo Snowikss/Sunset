@@ -172,6 +172,7 @@ public final class GameEvents {
             Companions.onLogout(sp);
             NightEvents.onLogout(sp);
             Memory.onLogout(sp);
+            Depths.forget(sp.getUUID());
             Settlers.onLogout(sp);
             FightBar.onLogout(sp);
         }

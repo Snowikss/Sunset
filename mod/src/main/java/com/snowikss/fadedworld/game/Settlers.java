@@ -770,7 +770,7 @@ public final class Settlers {
         if (w.isRemoved()) return;
         w.setSpeech(text, ticks);
         w.quiet = 400 + RANDOM.nextInt(300);
-        w.level().playSound(null, w.blockPosition(), SettlerSounds.talk(), SoundSource.NEUTRAL, 0.5F, 1.25F + w.kind() * 0.07F);
+        SettlerSounds.talk(w, 0.5F);
     }
 
     // ------------------------------------------------------------------ what a Keeper can do with them
@@ -821,7 +821,7 @@ public final class Settlers {
         e.setDeltaMovement(d.x, 0.22, d.z);
         e.setPickUpDelay(12);
         level.addFreshEntity(e);
-        level.playSound(null, w.blockPosition(), SettlerSounds.happy(), SoundSource.NEUTRAL, 0.6F, 1.3F);
+        SettlerSounds.happy(w, 0.6F);
     }
 
     public static void onUse(ServerPlayer p, Warmling w) {
@@ -863,7 +863,7 @@ public final class Settlers {
             w.setMood(Warmling.JOY, 120);
             w.wander = 10;
             level.sendParticles(ParticleTypes.END_ROD, w.getX(), w.getY() + 1, w.getZ(), 20, 0.3, 0.3, 0.3, 0.04);
-            level.playSound(null, w.blockPosition(), SettlerSounds.happy(), SoundSource.NEUTRAL, 0.8F, 1.0F);
+            SettlerSounds.happy(w, 0.8F);
             List<Lines.Line> got = Lines.INSTANCE.sequence("folk." + kind + ".got");
             if (depth < got.size()) speak(w, Voices.fill(got.get(depth).text(), Map.of("name", p.getGameProfile().getName())), got.get(depth).ticks() + 30);
             return;
@@ -916,7 +916,7 @@ public final class Settlers {
             return;
         }
         p.serverLevel().sendParticles(ParticleTypes.WHITE_ASH, w.getX(), w.getY() + 0.5, w.getZ(), 25, 0.25, 0.3, 0.25, 0.03);
-        p.serverLevel().playSound(null, w.blockPosition(), SettlerSounds.upset(), SoundSource.NEUTRAL, 0.5F, 1.4F);
+        SettlerSounds.upset(w, 0.5F);
         w.getNavigation().stop();
         w.sulk = 30;
         w.setMood(Warmling.SULK, 600);
@@ -941,7 +941,7 @@ public final class Settlers {
         w.setMood(Warmling.JOY, 100);
         w.wander = 8;
         level.sendParticles(ParticleTypes.HAPPY_VILLAGER, w.getX(), w.getY() + 0.7, w.getZ(), 14, 0.4, 0.4, 0.4, 0);
-        level.playSound(null, w.blockPosition(), SettlerSounds.happy(), SoundSource.NEUTRAL, 0.8F, 1.5F);
+        SettlerSounds.happy(w, 0.8F);
         Friends.warm(WorldState.get(level.getServer()), p.getUUID(), 1.5);
         say(w, "folk.4.caught", 2, p);
     }
@@ -1299,7 +1299,14 @@ public final class Settlers {
     }
 
     static void cheer(String key, Vec3 at) {
-        for (Warmling w : ALIVE) if (w != null && !w.isRemoved() && w.sulk == 0) w.setMood(Warmling.JOY, 160);
+        int glad = 0;
+        for (Warmling w : ALIVE) if (w != null && !w.isRemoved() && w.sulk == 0) {
+            w.setMood(Warmling.JOY, 160);
+            // Three of those who stand near cry out, one after another.
+            if (glad < 3 && w.position().distanceToSqr(at) < 24 * 24) Scheduler.later(4 + 9 * glad++, () -> {
+                if (!w.isRemoved()) SettlerSounds.happy(w, 0.7F);
+            });
+        }
         announce(key, at);
     }
 

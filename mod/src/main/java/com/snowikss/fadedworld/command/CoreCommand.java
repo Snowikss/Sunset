@@ -206,6 +206,8 @@ public final class CoreCommand {
                                 .then(Commands.literal("ringer").executes(c -> ok(c, com.snowikss.fadedworld.game.Beasts.call(c.getSource().getPlayerOrException(), com.snowikss.fadedworld.game.Beasts.Kind.RINGER)))))
                         .then(Commands.literal("trades").executes(c -> ok(c, com.snowikss.fadedworld.game.Trades.selfTest(c.getSource().getServer().overworld()))))
                         .then(Commands.literal("wisptree").executes(c -> ok(c, com.snowikss.fadedworld.game.WispTree.selfTest() + ". " + com.snowikss.fadedworld.game.WildBlocks.selfTest(c.getSource().getServer().overworld(), c.getSource().getServer().overworld().getSharedSpawnPos()))))
+                        .then(Commands.literal("depths").executes(c -> ok(c, com.snowikss.fadedworld.game.Depths.selfTest(c.getSource().getServer().overworld())))
+                                .then(Commands.literal("speak").executes(c -> ok(c, com.snowikss.fadedworld.game.Depths.again(c.getSource().getPlayerOrException())))))
                         .then(Commands.literal("machines").executes(c -> ok(c, com.snowikss.fadedworld.game.Machines.selfTest(c.getSource().getServer()))))
                         .then(Commands.literal("citadel").then(Commands.argument("i", IntegerArgumentType.integer(0, 2)).executes(c -> {
                             MinecraftServer server = c.getSource().getServer();
