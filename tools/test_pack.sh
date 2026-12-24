@@ -272,6 +272,13 @@ if join; then
   shot shaders_outside
   send "gamemode creative Keeper"
   wall shaders_wall
+  # the lantern of Light eats the dark ground around the player
+  stand 4 9 0.1 2
+  send "execute at Keeper run fill ~-6 ~-2 ~-6 ~6 ~-1 ~6 fadedworld:gloom_grass replace #minecraft:dirt"
+  send "execute as Keeper at @s run tp @s ~ ~ ~ ~ 38" 1
+  send "item replace entity Keeper weapon.mainhand with fadedworld:light_lantern{Charge:300}" 0.9
+  shot burn1; sleep 0.4; shot burn2; sleep 1; shot burn3
+  send "clear Keeper"
   send "gamemode spectator Keeper"
   stand 1 46 14 1
   send "time set 18000" 15
