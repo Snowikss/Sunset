@@ -89,14 +89,14 @@ free() { send "execute as Keeper at @s anchored eyes positioned ^ ^ ^ if block ~
 # The camera stands on the ground beside the Core and looks at it. Low branches make way for it.
 stand() { send "execute in minecraft:overworld positioned $((X + $1)) 0 $((Z + $2)) positioned over motion_blocking_no_leaves run tp Keeper ~ ~$3 ~ facing $X $((Y + 4)) $Z" 1; send "execute at Keeper run fill ~-1 ~ ~-1 ~1 ~2 ~1 air replace #minecraft:leaves" "$4"; }
 leave() { pkill -f 'username Keeper'; sleep 8; }
-# The moon in the east, as the sun stands at 2600: full, a thin one, a half, and high up at midnight.
-moon() { send "gamemode spectator Keeper"; send "effect clear Keeper"; send "weather clear"
-  send "execute in minecraft:overworld run tp Keeper $((X + 1)) $((Y + 40)) $((Z + 6)) -90 -38"
-  send "time set 14600" 12; shot "$1_moon_full"
-  send "time set 86600" 8; shot "$1_moon_thin"
-  send "time set 158600" 8; shot "$1_moon_half"
+# The moon in the east, above the Wall: full, a thin one, a half, and high up at midnight.
+moon() { send "gamemode spectator Keeper"; send "effect clear Keeper"; send "weather clear"; send "gamerule doMobSpawning false"
+  send "execute in minecraft:overworld run tp Keeper $((X + 1)) $((Y + 40)) $((Z + 6)) -90 -52"
+  send "time set 16000" 12; shot "$1_moon_full"
+  send "time set 88000" 7; send "core admin night end" 1; shot "$1_moon_thin"
+  send "time set 160000" 7; send "core admin night end" 1; shot "$1_moon_half"
   send "execute as Keeper at @s run tp @s ~ ~ ~ -90 -80"
-  send "time set 18000" 8; shot "$1_moon_high"; }
+  send "time set 18000" 7; send "core admin night end" 1; shot "$1_moon_high"; send "gamerule doMobSpawning true"; }
 FAIL=0
 if [ -n "${OLD_JAR:-}" ]; then . "$ROOT/tools/test_old_world.sh"; exit "$FAIL"; fi
 if join; then
