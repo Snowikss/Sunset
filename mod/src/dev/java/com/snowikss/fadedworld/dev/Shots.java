@@ -552,9 +552,25 @@ public final class Shots {
                 Companions.feedWisp(p, w, ItemStack.EMPTY);
             }
         }));
-        SHOTS.add(new Shot("wisp_tree", 30, (l, p, c) -> {
+        // A talk with a neighbour: the light starts right before their face and has to go aside.
+        SHOTS.add(new Shot("wisp_company", 50, (l, p, c) -> {
             moodReport(p, "pet");
             FadedWorld.LOGGER.info("Pet test: screen {}", Minecraft.getInstance().screen == null ? "none" : "opened");
+            moodScene(l, p, c);
+            Mob friend = ModEntities.STILLKIN.get().create(l);
+            if (friend == null) throw new IllegalStateException("no neighbour");
+            friend.setNoAi(true);
+            friend.moveTo(c.getX() + 2.7, c.getY(), c.getZ() + 7.5, 90, 0);
+            friend.setYBodyRot(90);
+            friend.setYHeadRot(90);
+            l.addFreshEntity(friend);
+            for (EmberWisp w : l.getEntitiesOfClass(EmberWisp.class, new net.minecraft.world.phys.AABB(c).inflate(16))) {
+                w.tickCount = 400;
+                w.moveTo(c.getX() + 2.2, friend.getEyeY(), c.getZ() + 7.5);
+            }
+        }));
+        SHOTS.add(new Shot("wisp_tree", 30, (l, p, c) -> {
+            moodReport(p, "company");
             Minecraft.getInstance().execute(() -> {
             com.snowikss.fadedworld.client.WispTreeScreen.onState(new com.snowikss.fadedworld.network.WispPacket(4, 55, 2,
                     List.of("ore", "pull", "dash", "ward", "home"), List.of("ore", "dash"),

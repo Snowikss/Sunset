@@ -16,6 +16,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.Tags;
 
@@ -54,6 +55,9 @@ public final class WispMoods {
         int idleUntil;
         Vec3 spot, spotLook;
         LivingEntity friend;
+        /** Whom its Keeper looks at or talks to, and until when it keeps aside for them. */
+        LivingEntity company;
+        int companyUntil = -1;
         double angle = Double.NaN;
         /** Where its Keeper was a tick ago and how fast they go, blocks a tick. */
         Vec3 step;
@@ -269,6 +273,11 @@ public final class WispMoods {
         }
         w.setMood(t < m.dodgeUntil ? EmberWisp.WORK : EmberWisp.CALM);
         if (t < m.petUntil && t >= m.dodgeUntil) return petted(w, p);
+        if (t % 3 == 0) meet(w, p, l);
+        if (t < m.companyUntil && m.company.isAlive()) {
+            if (w.loopTicks > 0) w.loopTicks--;
+            return aside(w, p, l);
+        }
         if (w.loopTicks > 0) {
             w.loopTicks--;
             w.lookAt(null);
@@ -286,6 +295,60 @@ public final class WispMoods {
     static double pace(EmberWisp w, Vec3 target) {
         double d = w.position().distanceTo(target);
         return w.mood() == EmberWisp.FIGHT || w.tickCount < w.mind.petUntil ? 0.3 : Mth.clamp(0.09 + 0.035 * d, 0.1, 0.3);
+    }
+
+    // ------------------------------------------------------------------ company
+
+    /** Notices whom the Keeper looks at. The light itself does not hide them. */
+    private static void meet(EmberWisp w, ServerPlayer p, ServerLevel l) {
+        Mind m = w.mind;
+        Vec3 eye = p.getEyePosition(), far = eye.add(p.getViewVector(1).scale(7));
+        LivingEntity near = null;
+        for (LivingEntity o : l.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(7), o -> o != w && o != p && o.isAlive() && !o.isInvisible() && !o.isSpectator())) {
+            if (o.getBoundingBox().inflate(0.3).clip(eye, far).isPresent() && p.hasLineOfSight(o) && (near == null || o.distanceToSqr(p) < near.distanceToSqr(p))) near = o;
+        }
+        if (near == null) return;
+        if (w.tickCount >= m.companyUntil) {
+            // To the side where it already is.
+            Vec3 way = flat(near.position().subtract(p.position()), p), me = w.position().subtract(p.position());
+            m.side = way.x * me.z - way.z * me.x < 0 ? -1 : 1;
+        }
+        m.company = near;
+        m.companyUntil = w.tickCount + 40;
+        next(m, Idle.SHOULDER, w.tickCount + 60);
+    }
+
+    /** At the edge of the Keeper's sight, turned to the one they talk to. */
+    private static Vec3 aside(EmberWisp w, ServerPlayer p, ServerLevel l) {
+        Mind m = w.mind;
+        int t = w.tickCount;
+        w.lookAt(t % 90 < 70 ? m.company.getEyePosition() : null);
+        Vec3 way = flat(m.company.position().subtract(p.position()), p);
+        double ahead = Math.atan2(way.z, way.x), low = -0.05 + Math.sin(t * 0.11) * 0.06;
+        for (int i = 0; i < 2; i++) {
+            int s = i == 0 ? m.side : -m.side;
+            Vec3 q = ring(p, ahead + s * 0.87, 1.35, low);
+            if (free(l, q)) {
+                m.side = s;
+                m.angle = ahead + s * 0.87;
+                return q;
+            }
+        }
+        return ring(p, ahead + m.side * 1.4, 0.7, low);
+    }
+
+    /** Never inside another creature: moves the wished place out to its side. */
+    static Vec3 apart(EmberWisp w, ServerPlayer p, ServerLevel l, Vec3 q) {
+        for (LivingEntity o : l.getEntitiesOfClass(LivingEntity.class, new AABB(q, q).inflate(1.5), o -> o != w && o != p && o.isAlive() && !o.isSpectator())) {
+            AABB b = o.getBoundingBox();
+            double r = o.getBbWidth() / 2 + 0.5;
+            if (q.y > b.maxY + 0.1 || q.y < b.minY - 0.6) continue;
+            Vec3 off = new Vec3(q.x - o.getX(), 0, q.z - o.getZ());
+            if (off.lengthSqr() >= r * r) continue;
+            off = off.lengthSqr() < 0.0025 ? flat(p.position().subtract(o.position()), p).yRot(1.4F) : off.normalize();
+            q = new Vec3(o.getX() + off.x * r, q.y, o.getZ() + off.z * r);
+        }
+        return q;
     }
 
     // ------------------------------------------------------------------ work
@@ -477,7 +540,7 @@ public final class WispMoods {
                 }
                 if (t % 3 == 0) w.lookAt(m.friend.getEyePosition());
                 Vec3 from = flat(p.position().subtract(m.friend.position()), p);
-                double a = Math.atan2(from.z, from.x) + Math.sin(t * 0.03) * 0.9, r = 0.7 + m.friend.getBbWidth() / 2;
+                double a = Math.atan2(from.z, from.x) + m.side * (1.45 + Math.sin(t * 0.03) * 0.35), r = 0.75 + m.friend.getBbWidth() / 2; // beside them, not before their face
                 return m.friend.getEyePosition().add(Math.cos(a) * r, 0.15 + Math.sin(t * 0.12) * 0.1, Math.sin(a) * r);
             }
             case LOOP -> {
