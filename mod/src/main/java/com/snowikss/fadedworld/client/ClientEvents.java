@@ -213,7 +213,7 @@ public final class ClientEvents {
                     return;
                 }
             }
-            EventBars.draw(e);
+            EventBars.note(e);
         }
 
         @SubscribeEvent
