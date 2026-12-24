@@ -50,6 +50,13 @@ public class PlayerRecord {
     public int rays;
     public String rayClass = "";
     public java.util.Set<String> rayNodes = new java.util.LinkedHashSet<>();
+    /** Other paths opened in full by a Star of crossroads, and Stars used but not yet spent on a path. */
+    public final java.util.Set<String> rayOpen = new java.util.LinkedHashSet<>();
+    public int raySpare;
+    /** The very first path this player chose: it never changes and gives the clothes and the glow. */
+    public String firstClass = "";
+    /** What of them is shown: 1 clothes, 2 glow, 3 both, 0 nothing. */
+    public int garb = 3;
     /** Companions. */
     public boolean hasWisp, hasEcho, echoBroken, wispSpoke, wispSpoke2;
     /** Traits of the small light the player has already been told about, comma separated. */
@@ -113,6 +120,10 @@ public class PlayerRecord {
         t.putInt("rays", rays);
         t.putString("rayClass", rayClass);
         t.putString("rayNodes", String.join(",", rayNodes));
+        t.putString("rayOpen", String.join(",", rayOpen));
+        t.putInt("raySpare", raySpare);
+        t.putString("firstClass", firstClass);
+        t.putInt("garb", garb);
         CompoundTag c = new CompoundTag();
         c.putBoolean("wisp", hasWisp);
         c.putBoolean("echo", hasEcho);
@@ -168,6 +179,10 @@ public class PlayerRecord {
         r.rays = t.getInt("rays");
         r.rayClass = t.getString("rayClass");
         for (String n : t.getString("rayNodes").split(",")) if (!n.isEmpty()) r.rayNodes.add(n);
+        for (String n : t.getString("rayOpen").split(",")) if (!n.isEmpty()) r.rayOpen.add(n);
+        r.raySpare = t.getInt("raySpare");
+        r.firstClass = t.getString("firstClass");
+        r.garb = t.contains("garb") ? t.getInt("garb") : 3;
         CompoundTag tr = t.getCompound("trades");
         for (String k : tr.getAllKeys()) r.trades.put(k, tr.getInt(k));
         r.tradeDay = t.contains("tradeDay") ? t.getLong("tradeDay") : -1;

@@ -85,6 +85,7 @@ public class KeeperBookScreen extends Screen {
         e("Спутник", () -> ModItems.WISP_CROWN.get(), "Обновка для Огонька. Такую не сделать: ищи там, где Тьма держит осаду.");
         e("Спутник", () -> ModItems.WISP_SNUFFER.get(), "Обновка для Огонька. Такую не сделать: ищи в сундуках развалин.");
         e("Особое", () -> ModItems.SPHERE.get(), "Из отбитой Цитадели. Сбрасывает древо Лучей и возвращает все Лучи.");
+        e("Особое", () -> ModItems.CROSSROADS_STAR.get(), "");
         e("Для гостей", () -> com.snowikss.fadedworld.registry.ModBlocks.GUEST.get("stool").get().asItem(), "Для самых маленьких гостей. Доска в руке меняет дерево мебели, краситель меняет ткань, и ничего не тратится.");
         e("Для гостей", () -> com.snowikss.fadedworld.registry.ModBlocks.GUEST.get("armchair").get().asItem(), "Большому сюда не сесть, а маленькому в самый раз.");
         e("Для гостей", () -> com.snowikss.fadedworld.registry.ModBlocks.GUEST.get("sofa").get().asItem(), "Мягкий и немного скрипучий.");
@@ -101,6 +102,12 @@ public class KeeperBookScreen extends Screen {
 
     public KeeperBookScreen() {
         super(Component.literal("Книга Хранителя"));
+    }
+
+    /** Opens the book on the page of a thing. */
+    public KeeperBookScreen open(Item item) {
+        for (int i = 0; i < ENTRIES.size(); i++) if (ENTRIES.get(i).item().get() == item) selected = i;
+        return this;
     }
 
     @Override
@@ -233,7 +240,7 @@ public class KeeperBookScreen extends Screen {
             slot(g, cx + 14, ty);
             g.renderItem(st, cx + 15, ty + 1);
             ty += 26;
-            g.drawString(font, "Нужно разжиганий: " + core.stage() + ". Сколько машин потянет Ядро: 3 + разжигания / 2.", px, ty, 0x888888);
+            g.drawString(font, "Нужно разжиганий: " + core.stage() + "." + (en.item().get() instanceof com.snowikss.fadedworld.game.MachineBlock.MachineItem ? " Сколько машин потянет Ядро: 3 + разжигания / 2." : ""), px, ty, 0x888888);
         } else {
             CraftingRecipe r = findCrafting(en.item().get());
             if (r != null) {

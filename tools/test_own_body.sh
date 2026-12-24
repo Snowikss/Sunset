@@ -24,6 +24,18 @@ look 5 dusk
 look 85 dusk_down
 # the player in the window of things keeps the head
 xdotool key e; sleep 3; shot body_bag; xdotool key Escape; sleep 1
+# the clothes and the glow of the first path: down at the own feet, from behind, from the front; then a Star of crossroads
+send "clear Keeper"
+send "execute as Keeper run core rays class keeper" 6
+look 5 garb
+look 75 garb_down
+xdotool key F5; look 10 garb_back
+xdotool key F5; look 10 garb_front
+xdotool key F5; sleep 1
+hold fadedworld:crossroads_star minecraft:air
+sleep 1; xdotool click 3; sleep 4; shot body_star; xdotool key Escape; sleep 1
+send "execute as Keeper run core rays open light" 2
+grep -rqh "Путь «Светоносец» открыт" game/client.out game/logs/latest.log || { echo "=== the Star of crossroads opened nothing"; FAIL=1; }
 # no longer mortal before the meadow is taken away
 send "gamemode creative Keeper"
 send "execute in minecraft:overworld run fill $((X - 6)) $((Y + 30)) $((Z - 26)) $((X + 6)) $((Y + 30)) $((Z - 14)) air"
