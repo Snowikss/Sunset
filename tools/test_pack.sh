@@ -241,7 +241,9 @@ if join; then
   send "time set 14000"
   send "core admin tale fire" 2
   FIRE=$(grep -oE "Tale: fire at [-0-9 ]+" server/server.out | tail -1 | grep -oE -- "-?[0-9]+" | tr '\n' ' '); read -r FX FY FZ <<< "$FIRE"
-  send "execute in minecraft:overworld run tp Keeper $((FX + 1)) $((FY + 1)) $((FZ - 4)) facing $((FX - 2)) $((FY + 1)) $((FZ - 1))"
+  send "execute in minecraft:overworld run setblock $((FX + 1)) $((FY - 1)) $((FZ - 4)) minecraft:stone"     # may be water
+  send "execute in minecraft:overworld run fill $((FX + 1)) $FY $((FZ - 4)) $((FX + 1)) $((FY + 2)) $((FZ - 4)) minecraft:air"
+  send "execute in minecraft:overworld run tp Keeper $((FX + 1)) $FY $((FZ - 4)) facing $((FX - 2)) $((FY + 1)) $((FZ - 1))"
   send "give Keeper minecraft:bread 1" 72
   shot tale
   send "execute as Keeper run core camp share" 2
@@ -260,7 +262,9 @@ if join; then
   send "execute in minecraft:overworld positioned $X 0 $((Z + 4)) positioned over motion_blocking_no_leaves run tp Keeper ~ ~6 ~ facing $RX $((RY + 9)) $RZ" 3
   shot rift_far
   send "gamemode creative Keeper"
-  send "execute in minecraft:overworld run tp Keeper $((RX + 2)) $((RY + 1)) $((RZ + 2)) facing $RX $((RY + 2)) $RZ" 21
+  send "execute in minecraft:overworld run setblock $((RX + 2)) $((RY - 1)) $((RZ + 2)) minecraft:stone"     # may be a slope
+  send "execute in minecraft:overworld run fill $((RX + 2)) $RY $((RZ + 2)) $((RX + 2)) $((RY + 2)) $((RZ + 2)) minecraft:air"
+  send "execute in minecraft:overworld run tp Keeper $((RX + 2)) $RY $((RZ + 2)) facing $RX $((RY + 2)) $RZ" 21
   shot rift_sealing
   sleep 13
   grep -rqh "Трещина закрыта" game/logs/latest.log && grep -q "Split sealed" server/server.out || { echo "=== the tear did not close"; FAIL=1; }
