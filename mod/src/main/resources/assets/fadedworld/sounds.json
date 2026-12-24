@@ -2792,6 +2792,20 @@
       }
     ]
   },
+  "entity.folk.happy5": {
+    "category": "neutral",
+    "subtitle": "subtitles.fadedworld.folk_happy",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/folk/happy5_1",
+        "attenuation_distance": 14
+      },
+      {
+        "name": "fadedworld:entity/folk/happy5_2",
+        "attenuation_distance": 14
+      }
+    ]
+  },
   "entity.folk.happy6": {
     "category": "neutral",
     "subtitle": "subtitles.fadedworld.folk_happy",
@@ -2908,6 +2922,28 @@
       }
     ]
   },
+  "entity.folk.talk5": {
+    "category": "neutral",
+    "subtitle": "subtitles.fadedworld.folk",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/folk/talk5_1",
+        "attenuation_distance": 14
+      },
+      {
+        "name": "fadedworld:entity/folk/talk5_2",
+        "attenuation_distance": 14
+      },
+      {
+        "name": "fadedworld:entity/folk/talk5_3",
+        "attenuation_distance": 14
+      },
+      {
+        "name": "fadedworld:entity/folk/talk5_4",
+        "attenuation_distance": 14
+      }
+    ]
+  },
   "entity.folk.talk6": {
     "category": "neutral",
     "subtitle": "subtitles.fadedworld.folk",
@@ -3004,6 +3040,20 @@
       },
       {
         "name": "fadedworld:entity/folk/upset4_2",
+        "attenuation_distance": 14
+      }
+    ]
+  },
+  "entity.folk.upset5": {
+    "category": "neutral",
+    "subtitle": "subtitles.fadedworld.folk_upset",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/folk/upset5_1",
+        "attenuation_distance": 14
+      },
+      {
+        "name": "fadedworld:entity/folk/upset5_2",
         "attenuation_distance": 14
       }
     ]
