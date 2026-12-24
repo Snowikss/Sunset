@@ -103,7 +103,17 @@ wall() { send "core info" 1; local r; r=$(grep -oE "свет: [0-9]+" server/ser
   send "execute as Keeper at @s positioned ^-1.4 ^ ^3.5 run summon armor_stand ~ ~ ~ {Tags:[\"seen\"],CustomName:'\"Имя у Стены\"',CustomNameVisible:1b}"
   send "execute as Keeper at @s positioned ^2.4 ^1 ^3.5 run setblock ~ ~ ~ minecraft:purple_stained_glass" 2
   shot "${1}_words"
-  send "execute as Keeper at @s positioned ^2.4 ^1 ^3.5 run setblock ~ ~ ~ minecraft:air"; send "kill @e[tag=seen]"; }
+  send "execute as Keeper at @s positioned ^2.4 ^1 ^3.5 run setblock ~ ~ ~ minecraft:air"; send "kill @e[tag=seen]"
+  # a pond at the Wall: from under the water and over it no land may be seen beyond
+  send "execute at Keeper run fill ~-4 ~-4 ~-5 ~4 ~-1 ~2 minecraft:stone"
+  send "execute at Keeper run fill ~-3 ~-3 ~-4 ~3 ~-1 ~1 minecraft:water"
+  send "execute as Keeper at @s run tp @s ~ ~-2.6 ~-3 0 -28" 4; shot "${1}_under_water"
+  send "execute as Keeper at @s run tp @s ~ ~2.2 ~ 0 12" 3; shot "${1}_over_water"
+  # from the other side the Wall is light
+  send "gamemode spectator Keeper"
+  send "execute in minecraft:overworld positioned $X 0 $((Z + r + 13)) positioned over motion_blocking_no_leaves run tp Keeper ~ ~1 ~ 180 -4" 6; shot "${1}_light"
+  send "execute in minecraft:overworld positioned $X 0 $((Z + r + 36)) positioned over motion_blocking_no_leaves run tp Keeper ~ ~4 ~ 180 -2" 5; shot "${1}_light_far"
+  send "gamemode creative Keeper"; }
 # The moon in the east, above the Wall: full, a thin one, a half, and high up at midnight.
 moon() { send "gamemode spectator Keeper"; send "effect clear Keeper"; send "weather clear"; send "gamerule doMobSpawning false"
   send "execute in minecraft:overworld run tp Keeper $((X + 1)) $((Y + 40)) $((Z + 6)) -90 -52"
@@ -279,6 +289,11 @@ if join; then
   send "item replace entity Keeper weapon.mainhand with fadedworld:light_lantern{Charge:300}" 0.9
   shot burn1; sleep 0.4; shot burn2; sleep 1; shot burn3
   send "clear Keeper"
+  send "time set 18000"
+  send "gamemode spectator Keeper"
+  send "execute in minecraft:overworld positioned $X 0 $((Z + 40)) positioned over motion_blocking_no_leaves run tp Keeper ~ ~1 ~ 180 -4" 12; shot shaders_wall_night_light
+  R=$(grep -oE "свет: [0-9]+" server/server.out | tail -1 | grep -oE "[0-9]+")
+  send "execute in minecraft:overworld positioned $X 0 $((Z + R - 6)) positioned over motion_blocking_no_leaves run tp Keeper ~ ~0.1 ~ 20 -4" 6; shot shaders_wall_night
   send "gamemode spectator Keeper"
   stand 1 46 14 1
   send "time set 18000" 15

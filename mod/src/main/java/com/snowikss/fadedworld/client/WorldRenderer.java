@@ -82,8 +82,13 @@ public final class WorldRenderer {
             VertexConsumer gloom = buf.getBuffer(GlowTypes.GLOOM);
             drawWall(ps.last().pose(), gloom, cp, time, reach, false);
             drawTongues(ps.last().pose(), gloom, cp, time, reach, false);
+            boolean light = com.snowikss.fadedworld.client.fx.WallLife.outside(cp) > 0;
+            if (light) {
+                buf.endBatch(GlowTypes.GLOOM);
+                gloom = buf.getBuffer(GlowTypes.SHINE);
+            }
             com.snowikss.fadedworld.client.fx.WallLife.draw(ps.last().pose(), gloom, mc, cam, time, e.getPartialTick());
-            buf.endBatch(GlowTypes.GLOOM);
+            buf.endBatch(light ? GlowTypes.SHINE : GlowTypes.GLOOM);
             // The lower half of the tongues hides the clouds, which the game draws later. Too faint to see, it only marks the depth.
             drawTongues(ps.last().pose(), buf.getBuffer(RenderType.debugQuads()), cp, time, reach, true);
             buf.endBatch(RenderType.debugQuads());
@@ -108,6 +113,8 @@ public final class WorldRenderer {
         float y0 = (float) Math.min(cp.y - 48, -64);
         float dark = com.snowikss.fadedworld.client.fx.Shaders.dark();
         double edge = edgeOf(cp);
+        float out = com.snowikss.fadedworld.client.fx.WallLife.outside(cp);
+        float[] lit = com.snowikss.fadedworld.client.fx.WallLife.lightTint();
         for (int layer = solid ? LAYERS.length : 0; layer <= (solid ? LAYERS.length : LAYERS.length - 1); layer++) {
             double rr = r + layer * 1.4;
             float limit = solid ? reach : Math.min(reach, 80);
@@ -125,10 +132,11 @@ public final class WorldRenderer {
                 float f0 = solid ? haze(d0, edge) : 0, f1 = solid ? haze(d1, edge) : 0;
                 // The farther the curtain, the higher it has to stand to hide the hills behind it.
                 float h0 = (float) cp.y + Math.max(9, d0 * 0.5F), h1 = (float) cp.y + Math.max(9, d1 * 0.5F);
-                corner(m, vc, x0, y0, z0, b0, dark, f0, al0);
-                corner(m, vc, x1, y0, z1, b1, dark, f1, al1);
-                corner(m, vc, x1, h1, z1, b1, dark, f1, al1);
-                corner(m, vc, x0, h0, z0, b0, dark, f0, al0);
+                float g0 = solid ? out * com.snowikss.fadedworld.client.fx.WallSkin.glow(d0) : 0, g1 = solid ? out * com.snowikss.fadedworld.client.fx.WallSkin.glow(d1) : 0;
+                corner(m, vc, x0, y0, z0, b0, dark, f0, al0, g0, lit);
+                corner(m, vc, x1, y0, z1, b1, dark, f1, al1, g1, lit);
+                corner(m, vc, x1, h1, z1, b1, dark, f1, al1, g1 * 0.7F, lit);
+                corner(m, vc, x0, h0, z0, b0, dark, f0, al0, g0 * 0.7F, lit);
             }
         }
     }
@@ -140,6 +148,8 @@ public final class WorldRenderer {
         int segs = Mth.clamp((int) (r * 2.2), 48, 720);
         float dark = com.snowikss.fadedworld.client.fx.Shaders.dark();
         double edge = edgeOf(cp);
+        float out = com.snowikss.fadedworld.client.fx.WallLife.outside(cp);
+        float[] lit = com.snowikss.fadedworld.client.fx.WallLife.lightTint();
         for (int layer = depth ? LAYERS.length : 0; layer <= LAYERS.length; layer++) {
             boolean last = layer == LAYERS.length;
             double rr = r + layer * 1.4;
@@ -158,10 +168,11 @@ public final class WorldRenderer {
                 float h0 = (float) cp.y + Math.max(9, d0 * 0.5F), h1 = (float) cp.y + Math.max(9, d1 * 0.5F);
                 float part = depth ? 0.5F : 1, end0 = depth ? al0 : 0, end1 = depth ? al1 : 0;
                 float t0 = h0 + tongue(i, segs, layer, time) * part, t1 = h1 + tongue(i + 1, segs, layer, time) * part;
-                corner(m, vc, x0, h0, z0, b0, dark, f0, al0);
-                corner(m, vc, x1, h1, z1, b1, dark, f1, al1);
-                corner(m, vc, x1, t1, z1, b1, dark, f1, end1);
-                corner(m, vc, x0, t0, z0, b0, dark, f0, end0);
+                float g0 = last ? out * com.snowikss.fadedworld.client.fx.WallSkin.glow(d0) * 0.7F : 0, g1 = last ? out * com.snowikss.fadedworld.client.fx.WallSkin.glow(d1) * 0.7F : 0;
+                corner(m, vc, x0, h0, z0, b0, dark, f0, al0, g0, lit);
+                corner(m, vc, x1, h1, z1, b1, dark, f1, al1, g1, lit);
+                corner(m, vc, x1, t1, z1, b1, dark, f1, end1, g1 * 0.4F, lit);
+                corner(m, vc, x0, t0, z0, b0, dark, f0, end0, g0 * 0.4F, lit);
             }
         }
     }
@@ -175,9 +186,11 @@ public final class WorldRenderer {
         return ClientState.shownRadius - Math.hypot(p.x - ClientState.core.getX() - 0.5, p.z - ClientState.core.getZ() - 0.5);
     }
 
-    private static void corner(Matrix4f m, VertexConsumer vc, double x, float y, double z, float blue, float dark, float haze, float alpha) {
+    /** {@code glow} is how much of the light side of the Wall shows here, 0 from within the light. */
+    private static void corner(Matrix4f m, VertexConsumer vc, double x, float y, double z, float blue, float dark, float haze, float alpha, float glow, float[] lit) {
         vc.vertex(m, (float) x, y, (float) z)
-                .color(Mth.lerp(haze, 0.03F, 0.080F) * dark, Mth.lerp(haze, 0.02F, 0.052F) * dark, Mth.lerp(haze, blue, 0.145F * dark), alpha).endVertex();
+                .color(Mth.lerp(glow, Mth.lerp(haze, 0.03F, 0.080F) * dark, 0.42F * lit[0]), Mth.lerp(glow, Mth.lerp(haze, 0.02F, 0.052F) * dark, 0.29F * lit[1]),
+                        Mth.lerp(glow, Mth.lerp(haze, blue, 0.145F * dark), 0.14F * lit[2]), alpha).endVertex();
     }
 
     /** The curtain sinks into the same fog as the land around it, see ClientEvents.fog. */
