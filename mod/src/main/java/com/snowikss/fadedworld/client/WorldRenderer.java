@@ -32,7 +32,7 @@ public final class WorldRenderer {
         Minecraft mc = Minecraft.getInstance();
         drawWorld(e, mc);
         GlowTypes.drawLights(mc.renderBuffers().bufferSource());
-        Choices.render(e);
+        Speech.locate(e);
         OreGuide.render(e); // after the Wall, or the Wall would paint over it
     }
 

@@ -119,6 +119,31 @@ public final class Shots {
                 .setValue(com.snowikss.fadedworld.game.GuestFurnitureBlock.CLOTH, com.snowikss.fadedworld.game.GuestFurnitureBlock.Cloth.values()[cloth]), 2);
     }
 
+    /** Words of the small ones: from arm's length, from afar, three at once, a question with a plate under the crosshair. */
+    private static void speech(ServerLevel l, ServerPlayer p, BlockPos c, int view) {
+        BlockPos g = c.above(75);
+        l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(80)).forEach(Mob::discard);
+        for (BlockPos q : BlockPos.betweenClosed(g.offset(-7, -1, -9), g.offset(7, 5, 9)))
+            l.setBlock(q, (q.getY() < g.getY() ? net.minecraft.world.level.block.Blocks.SNOW_BLOCK : net.minecraft.world.level.block.Blocks.AIR).defaultBlockState(), 2);
+        String[] words = {"Темно... Нет, не бойся. Это хорошая темнота. В ней были дырочки, и оттуда светило.", "У костра вечер приходит раньше, чем темнеет.", "Этот пахнет вторником."};
+        for (int i = 0; i < (view == 2 ? 3 : 1); i++) {
+            var w = ModEntities.WARMLING.get().create(l);
+            w.setNoAi(true);
+            w.setKind(i);
+            w.setSpeech(view == 3 ? "Тук-тук. Можно?" : words[i], 100000);
+            if (view == 3) w.setChoice(com.snowikss.fadedworld.entity.Warmling.MAY_WE_IN);
+            if (i == 1) w.setIcon(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CARROT));
+            w.moveTo(g.getX() + 0.5 + (i == 0 ? 0 : i * 2 - 3) * 0.9, g.getY(), g.getZ() + 0.5 - i * 0.4, 0, 0);
+            w.setYBodyRot(0);
+            w.setYHeadRot(0);
+            l.addFreshEntity(w);
+        }
+        p.setGameMode(GameType.CREATIVE);
+        double[][] from = {{0, 1.7, 28}, {0, 9, 4}, {0, 4, 14}, {0.25, 2.5, 5}};
+        p.connection.teleport(g.getX() + 0.5 + from[view][0], g.getY(), g.getZ() + 0.5 + from[view][1], 180, (float) from[view][2]);
+        Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = false);
+    }
+
     private static net.minecraft.client.player.RemotePlayer actor;
 
     private static void scold(ServerLevel l, ServerPlayer p, BlockPos c, boolean first, int gesture) {
@@ -756,6 +781,10 @@ public final class Shots {
             p.connection.teleport(g.getX() + 0.5, g.getY() + 1.6, g.getZ() + 10.6, 180, 14);
         }));
         SHOTS.add(new Shot("guests", 100, (l, p, c) -> room(l, p, c, true)));
+        for (int k = 0; k < 4; k++) {
+            int view = k;
+            SHOTS.add(new Shot("speech_" + new String[]{"near", "far", "crowd", "ask"}[k], 60, (l, p, c) -> speech(l, p, c, view)));
+        }
         SHOTS.add(new Shot("furniture", 100, (l, p, c) -> {
             p.setGameMode(GameType.SPECTATOR);
             room(l, p, c, false);
