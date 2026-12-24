@@ -78,6 +78,8 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> MOTH_BURN = reg("entity.moth.burn");
     public static final RegistryObject<SoundEvent> MOTH_GUST = reg("entity.moth.gust");
     public static final RegistryObject<SoundEvent> MOTH_HURT = reg("entity.moth.hurt");
+    public static final RegistryObject<SoundEvent> MOTH_GONE = reg("entity.moth.gone");
+    public static final RegistryObject<SoundEvent> RINGER_GONE = reg("entity.ringer.gone");
     public static final RegistryObject<SoundEvent> MOTH_DEATH = reg("entity.moth.death");
     public static final RegistryObject<SoundEvent> RINGER_TOLL = reg("entity.ringer.toll");
     public static final RegistryObject<SoundEvent> RINGER_STEP = reg("entity.ringer.step");
@@ -131,6 +133,8 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> MUSIC_SIEGE = reg("music.siege");
     public static final RegistryObject<SoundEvent> MUSIC_CREEPING = reg("music.creeping");
     public static final RegistryObject<SoundEvent> MUSIC_ASCENSION = reg("music.ascension");
+    public static final RegistryObject<SoundEvent> MUSIC_MOTH = reg("music.mother_moth");
+    public static final RegistryObject<SoundEvent> MUSIC_RINGER = reg("music.deaf_ringer");
     public static final RegistryObject<SoundEvent> MUSIC_STORM = reg("music.storm");
     public static final RegistryObject<SoundEvent> MUSIC_FORTRESS = reg("music.fortress");
 
