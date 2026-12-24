@@ -24,7 +24,8 @@ look 5 dusk
 look 85 dusk_down
 # the player in the window of things keeps the head
 xdotool key e; sleep 3; shot body_bag; xdotool key Escape; sleep 1
+# no longer mortal before the meadow is taken away
+send "gamemode creative Keeper"
 send "execute in minecraft:overworld run fill $((X - 6)) $((Y + 30)) $((Z - 26)) $((X + 6)) $((Y + 30)) $((Z - 14)) air"
 send "clear Keeper"
-send "gamemode creative Keeper"
 grep -q "Own body: joined First-person Model" game/client.out || { echo "=== First-person Model does not listen to our mod"; FAIL=1; }
