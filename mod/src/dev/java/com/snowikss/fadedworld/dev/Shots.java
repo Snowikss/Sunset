@@ -1612,6 +1612,9 @@ public final class Shots {
         ItemStack s = p.getMainHandItem();
         Vec3 at = com.snowikss.fadedworld.game.PlumbItem.target(s);
         boolean early = false;
+        // What the cast gave is counted already.
+        l.getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(60)).forEach(ItemEntity::discard);
+        p.getInventory().items.replaceAll(i -> i == s ? i : ItemStack.EMPTY);
         if (at != null) {
             early = s.use(l, p, net.minecraft.world.InteractionHand.MAIN_HAND).getResult().consumesAction();
             p.connection.teleport(at.x, at.y, at.z + 1, 180, 40);
@@ -1619,7 +1622,7 @@ public final class Shots {
         boolean tooSoon = early;
         com.snowikss.fadedworld.game.Scheduler.later(5, () -> {
             boolean digs = s.use(l, p, net.minecraft.world.InteractionHand.MAIN_HAND).getResult().consumesAction();
-            com.snowikss.fadedworld.game.Scheduler.later(50, () -> FadedWorld.LOGGER.info("Outside test: plumb pulls {}, from afar {}, digs {}, gave {}", at != null, tooSoon, digs, count(l, p) - gifts));
+            com.snowikss.fadedworld.game.Scheduler.later(50, () -> FadedWorld.LOGGER.info("Outside test: plumb pulls {}, from afar {}, digs {}, gave {}", at != null, tooSoon, digs, count(l, p)));
         });
     }
 
