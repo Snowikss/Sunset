@@ -246,13 +246,23 @@ public final class Shots {
         SHOTS.add(new Shot("beast_ringer", 760, Shots::ringerHall));
         SHOTS.add(new Shot("beast_toll", 420, Shots::ringerToll));
         SHOTS.add(new Shot("beast_ringer_end", 68, Shots::beastEnd));
-        SHOTS.add(new Shot("whisperer", 60, (l, p, c) -> com.snowikss.fadedworld.game.Scheduler.later(20, () -> {
+        SHOTS.add(new Shot("candle_hands", 60, (l, p, c) -> com.snowikss.fadedworld.game.Scheduler.later(20, () -> {
             FadedWorld.LOGGER.info("Beast test: ringer gone {}", Shots.beast.isRemoved());
             l.getEntitiesOfClass(ItemEntity.class, new net.minecraft.world.phys.AABB(Shots.hall).inflate(16)).forEach(ItemEntity::discard);
             p.getInventory().clearContent();
+            p.removeAllEffects();
+            ItemStack burnt = new ItemStack(ModItems.STRANGE_CANDLE.get());
+            com.snowikss.fadedworld.game.StrangeCandleItem.set(burnt, 100, 60);
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(ModItems.STRANGE_CANDLE.get()));
+            p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, burnt);
+            Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = false);
+        })));
+        SHOTS.add(new Shot("whisperer", 40, (l, p, c) -> {
+            Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true);
+            p.getInventory().clearContent();
             p.setGameMode(GameType.SPECTATOR);
             mob(l, p, c, ModEntities.WHISPERER.get());
-        })));
+        }));
         SHOTS.add(new Shot("echo", 40, (l, p, c) -> mob(l, p, c, ModEntities.SHADOW_ECHO.get())));
         SHOTS.add(new Shot("wisp", 40, (l, p, c) -> mob(l, p, c, ModEntities.EMBER_WISP.get())));
         SHOTS.add(new Shot("life", 90, (l, p, c) -> {
