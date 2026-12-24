@@ -2,6 +2,7 @@ package com.snowikss.fadedworld.game;
 
 import com.snowikss.fadedworld.registry.ModParticles;
 import com.snowikss.fadedworld.registry.ModSounds;
+import com.snowikss.fadedworld.client.model.WispFace;
 import com.snowikss.fadedworld.data.PlayerRecord;
 import com.snowikss.fadedworld.data.WorldState;
 import com.snowikss.fadedworld.entity.DarkMonster;
@@ -120,6 +121,7 @@ public final class Companions {
             l.sendParticles(ModParticles.LIGHT_MOTE.get(), w.getX(), w.getY() + 0.2, w.getZ(), 30, 0.2, 0.2, 0.2, 0.08);
             l.playSound(null, w.blockPosition(), ModSounds.WISP_GROW.get(), SoundSource.NEUTRAL, 1.0F, 0.9F + after * 0.05F);
             w.loopTicks = 60;
+            WispMoods.moment(w, WispFace.PROUD, 100);
             l.sendParticles(ParticleTypes.FLAME, w.getX(), w.getY() + 0.2, w.getZ(), 24, 0.35, 0.35, 0.35, 0.03);
             l.sendParticles(ParticleTypes.FLASH, w.getX(), w.getY() + 0.2, w.getZ(), 1, 0, 0, 0, 0);
             p.displayClientMessage(Component.literal("✦ Огонёк вырос: ступень " + after + " ✦").withStyle(ChatFormatting.GOLD), true);
@@ -210,8 +212,9 @@ public final class Companions {
         }
         if (errand) {
             w.setMood(EmberWisp.CALM);
-            w.lookAt(!w.job.isEmpty() ? Vec3.atCenterOf(w.job.peek()) : w.pointTicks > 0 && w.pointAt != null ? Vec3.atCenterOf(w.pointAt) : null);
+            w.lookAt(!w.job.isEmpty() ? Vec3.atCenterOf(w.job.peek()) : w.pointTicks > 0 && w.pointAt != null && w.pointOre ? Vec3.atCenterOf(w.pointAt) : null);
         }
+        w.setFeel(WispMoods.feeling(w, p, errand));
         w.glideTo(target, errand ? 0.25 : WispMoods.pace(w, target));
         // It notices being looked at.
         if (w.mood() == EmberWisp.CALM && lookedAt(p, w)) {
@@ -370,6 +373,7 @@ public final class Companions {
         }
         if (s.is(ModItems.LIGHT_SHARD.get())) {
             w.chirp(0.6F);
+            WispMoods.moment(w, WispFace.BORED, 40);
             p.displayClientMessage(Component.literal("Огонёк отворачивается. Слишком ярко.").withStyle(ChatFormatting.GRAY), true);
             return true;
         }
@@ -382,6 +386,7 @@ public final class Companions {
         }
         // Anything else: a puff of smoke and a clear no.
         w.chirp(0.55F);
+        WispMoods.moment(w, WispFace.BORED, 40);
         l.sendParticles(ParticleTypes.SMOKE, w.getX(), w.getY() + 0.2, w.getZ(), 8, 0.08, 0.08, 0.08, 0.02);
         p.displayClientMessage(Component.literal("Огонёк фыркает дымом: это он не ест.").withStyle(ChatFormatting.GRAY), true);
         return true;
@@ -440,7 +445,7 @@ public final class Companions {
             }
         }
 
-        double fromCore = Border.distToCenter(state, p.position());
+        double fromCore = Border.distToCenter(state, p);
         int home = WispTree.rank(r, "home");
         if (home > 0 && fromCore > CoreManager.safeRadius(state, state.radius) && p.level().dimension() == net.minecraft.world.level.Level.OVERWORLD) {
             int still = p.isShiftKeyDown() ? CROUCH.merge(p.getUUID(), 1, Integer::sum) : 0;
@@ -519,6 +524,7 @@ public final class Companions {
             w.carry(ItemStack.EMPTY);
             w.fetchTicks = 0;
             w.loopTicks = 40;
+            WispMoods.moment(w, WispFace.PROUD, 60);
             w.chirp(1.8F);
             p.displayClientMessage(Component.literal("Огонёк принёс тебе: ").append(s.getHoverName()).append(" ×" + s.getCount()).withStyle(ChatFormatting.GOLD), true);
             if (!p.getInventory().add(s) && !s.isEmpty()) Block.popResource(level, p.blockPosition(), s);
@@ -591,6 +597,7 @@ public final class Companions {
 
     private static void answer(ServerPlayer p, EmberWisp w, String text, boolean yes) {
         w.chirp(yes ? 1.6F : 0.7F);
+        WispMoods.moment(w, yes ? WispFace.JOY : WispFace.BORED, 30);
         p.displayClientMessage(Component.literal(text).withStyle(yes ? ChatFormatting.GOLD : ChatFormatting.GRAY), true);
     }
 
@@ -652,6 +659,7 @@ public final class Companions {
         w.carry(ItemStack.EMPTY);
         w.fetchTicks = 0;
         w.loopTicks = 40;
+        WispMoods.moment(w, WispFace.PROUD, 60);
         w.chirp(1.8F);
         p.displayClientMessage(text.withStyle(ChatFormatting.GOLD), true);
         WispTree.used(p, r, "fetch", 1);
@@ -948,7 +956,7 @@ public final class Companions {
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             if (p.isSpectator()) continue;
             PlayerRecord r = state.player(p.getUUID());
-            boolean beyond = Border.distToCenter(state, p.position()) > state.radius;
+            boolean beyond = Border.distToCenter(state, p) > state.radius;
 
             // The light.
             if (r.hasWisp) {

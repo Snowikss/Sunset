@@ -180,7 +180,7 @@ public final class Relics {
         if (state.corePos == null) return;
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             apply(p);
-            double d = Border.distToCenter(state, p.position());
+            double d = Border.distToCenter(state, p);
             int eye = level(p, Kind.DUSK_EYE);
             if (eye > 0 && d > state.radius - 1) {
                 p.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 260, 0, true, false));
