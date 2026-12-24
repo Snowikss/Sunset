@@ -120,7 +120,13 @@ public class WispMenuScreen extends Screen {
         WispArt.panel(g, (width - plateW()) / 2, top(), plateW(), H);
         float pulse = 0.5F + 0.5F * Mth.sin((age + pt) * 0.15F);
         int hover = at(mx, my), y = row();
-        g.drawCenteredString(font, Component.literal("О чём попросить Огонька?").withStyle(ChatFormatting.BOLD), width / 2, top() + 13, 0xFFF0C060);
+        // How much strength it has for errands.
+        int bw = 46, x1 = (width + plateW()) / 2 - 16, y1 = top() + 17, on1 = Math.round(bw * ClientState.wispStrength / 100F);
+        g.drawString(font, "Силы", x1 - bw - 6 - font.width("Силы"), y1 - 4, 0xFFCFC4B0, false);
+        g.fill(x1 - bw - 1, y1 - 3, x1 + 1, y1 + 4, 0xFF7A5428);
+        g.fill(x1 - bw, y1 - 2, x1, y1 + 3, 0xFF1A121E);
+        g.fill(x1 - bw, y1 - 2, x1 - bw + on1, y1 + 3, ClientState.wispStrength < 40 ? 0xFFB8502C : 0xFFF0A840);
+        g.drawCenteredString(font, Component.literal("О чём попросить Огонька?").withStyle(ChatFormatting.BOLD), width / 2 - 30, top() + 13, 0xFFF0C060);
         for (int i = 0; i < ORDERS.length; i++) {
             Order o = ORDERS[i];
             boolean ok = open(o), on = i == hover;

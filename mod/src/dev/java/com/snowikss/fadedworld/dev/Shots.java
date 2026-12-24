@@ -549,7 +549,9 @@ public final class Shots {
             moodScene(l, p, c);
             for (EmberWisp w : l.getEntitiesOfClass(EmberWisp.class, new net.minecraft.world.phys.AABB(c).inflate(16))) {
                 w.tickCount = 200;
-                Companions.feedWisp(p, w, ItemStack.EMPTY);
+                w.setLearned(0);
+                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(ModItems.EMBER_MITT.get()));
+                Companions.feedWisp(p, w, p.getMainHandItem());
             }
         }));
         // A talk with a neighbour: the light starts right before their face and has to go aside.
@@ -574,7 +576,7 @@ public final class Shots {
             Minecraft.getInstance().execute(() -> {
             com.snowikss.fadedworld.client.WispTreeScreen.onState(new com.snowikss.fadedworld.network.WispPacket(4, 55, 2,
                     List.of("ore", "pull", "dash", "ward", "home"), List.of("ore", "dash"),
-                    java.util.Map.of("ore", 20F, "pull", 60F, "dash", 11F, "ward", 5F, "home", 4F), 2, List.of("iron", "gold", "diamond", "shard"), 0));
+                    java.util.Map.of("ore", 20F, "pull", 60F, "dash", 11F, "ward", 5F, "home", 4F), 2, List.of("iron", "gold", "diamond", "shard"), 64, 0));
             Minecraft.getInstance().setScreen(new com.snowikss.fadedworld.client.WispTreeScreen().select("pull"));
             });
         }));

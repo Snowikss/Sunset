@@ -215,6 +215,7 @@ public final class Companions {
         }
         if (w.job.isEmpty()) target = WispMoods.apart(w, p, level, target);
         w.setFeel(WispMoods.feeling(w, p, errand));
+        w.setLow(WispMoods.low(w, p));
         w.glideTo(target, errand ? 0.25 : WispMoods.pace(w, target));
         // It notices being looked at.
         if (w.mood() == EmberWisp.CALM && lookedAt(p, w)) {
@@ -354,6 +355,7 @@ public final class Companions {
         }
         if (s.is(ModItems.SMOLDERING_EMBER.get())) {
             s.shrink(1);
+            r.wispTired = Math.max(0, r.wispTired - 60);
             giveXp(p, r, 1.5, w);
             w.loopTicks = 30;
             w.chirp(1.6F);
@@ -363,6 +365,7 @@ public final class Companions {
         }
         if (s.is(net.minecraft.world.item.Items.COAL) || s.is(net.minecraft.world.item.Items.CHARCOAL)) {
             s.shrink(1);
+            r.wispTired = Math.max(0, r.wispTired - 25);
             giveXp(p, r, 0.2, w);
             w.loopTicks = 15;
             w.chirp(1.2F);
@@ -377,8 +380,10 @@ public final class Companions {
             p.displayClientMessage(Component.literal("Огонёк отворачивается. Слишком ярко.").withStyle(ChatFormatting.GRAY), true);
             return true;
         }
+        boolean mitt = s.is(ModItems.EMBER_MITT.get()) || p.getOffhandItem().is(ModItems.EMBER_MITT.get());
+        if (!s.is(ModItems.EMBER_MITT.get()) && WispPlay.offer(p, r, w, s)) return true;
         if (!s.isEdible()) {
-            WispMoods.pet(w, p);
+            stroke(p, r, w, mitt);
             return true;
         }
         // Food of people: a puff of smoke and a clear no.
@@ -387,6 +392,34 @@ public final class Companions {
         l.sendParticles(ParticleTypes.SMOKE, w.getX(), w.getY() + 0.2, w.getZ(), 8, 0.08, 0.08, 0.08, 0.02);
         p.displayClientMessage(Component.literal("Огонёк фыркает дымом: это он не ест.").withStyle(ChatFormatting.GRAY), true);
         return true;
+    }
+
+    /** How often it was stroked before it learned to burn low for a hand. */
+    private static final int TRUST = 3;
+
+    /** Strokes: at first too hot, then it learns to burn low, and with a mitt it need not. Each way brings them closer, once in a while. */
+    private static void stroke(ServerPlayer p, PlayerRecord r, EmberWisp w, boolean mitt) {
+        int how = mitt ? WispMoods.MITT : r.wispPets < TRUST ? WispMoods.HOT : WispMoods.SOFT;
+        if (!WispMoods.pet(w, p, how) || !ready(p, "pet", how == WispMoods.HOT ? 8 : 60)) return;
+        rest(p, "pet");
+        r.wispPets++;
+        giveXp(p, r, how == WispMoods.MITT ? 1.5 : how == WispMoods.SOFT ? 0.6 : 0.2, w);
+        if (how == WispMoods.HOT && r.wispPets == TRUST) {
+            Scheduler.later(50, () -> p.sendSystemMessage(Component.literal("Огонёк понял, что обжигает, и научился притухать, когда ты протягиваешь руку. "
+                    + "А будь у тебя толстая рукавица, ему и притухать бы не пришлось.").withStyle(ChatFormatting.GOLD)));
+        }
+    }
+
+    /** A small treat for playing with it, not more often than once a minute for each game. */
+    static void played(ServerPlayer p, PlayerRecord r, EmberWisp w, String game) {
+        if (!ready(p, "play" + game, 60)) return;
+        rest(p, "play" + game);
+        giveXp(p, r, 0.5, w);
+    }
+
+    /** 0..100. */
+    static double tired(ServerPlayer p) {
+        return rec(p).wispTired;
     }
 
     /** Skills that work by themselves, once a second. Each use makes the skill a little better. */
@@ -409,6 +442,7 @@ public final class Companions {
             }
         }
         if (beyond && seconds % 10 == 0) WispTree.used(p, r, "ward", 1);
+        if (r.wispTired > 0 && w.job.isEmpty()) r.wispTired = Math.max(0, r.wispTired - WispTree.recovery(wispLevel(r)));
 
         // Never near the Core: things are thrown there on purpose, to be fused.
         int pull = WispTree.rank(r, "pull");
@@ -556,9 +590,11 @@ public final class Companions {
         }
         boolean wood = what.equals("wood"), crop = what.equals("crop");
         if (fetch == 0 || !wood && !crop && !what.equals("mine")) return;
-        int wait = WispTree.orderRest(fetch) - (seconds - RESTS.getOrDefault(p.getUUID() + "order", -1000));
-        if (wait > 0) {
-            answer(p, w, "Огонёк переводит дух, ещё " + wait + " с.", false);
+        int level = wispLevel(r);
+        double cost = WispTree.errandCost(level, fetch) * (w.mind.fear > 0.3 ? 1.3 : 1);     // fear is tiring
+        if (r.wispTired + cost > 100) {
+            int wait = (int) Math.ceil((r.wispTired + cost - 100) / WispTree.recovery(level));
+            answer(p, w, "Огонёк выдохся, ещё " + wait + " с. Уголёк вернёт ему силы быстрее.", false);
             return;
         }
         List<BlockPos> blocks = crop ? WildBlocks.ripe(l, p.blockPosition(), 12, WispTree.cropLimit(fetch))
@@ -568,7 +604,7 @@ public final class Companions {
             answer(p, w, crop ? "Огонёк облетел округу: спелого рядом нет." : wood ? "Огонёк не нашёл рядом дикого дерева." : "Огонёк не нашёл рядом подходящей руды.", false);
             return;
         }
-        rest(p, "order");
+        r.wispTired += cost;
         w.jobWood = wood;
         w.jobCrop = crop;
         w.jobFoot = null;

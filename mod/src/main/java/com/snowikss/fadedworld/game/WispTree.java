@@ -146,7 +146,10 @@ public final class WispTree {
     public static int fetchMinutes(int rank) { return 9 - rank; }
     public static int woodLimit(int rank) { return 4 + rank * 2; }
     public static int mineLimit(int rank) { return 1 + (rank + 1) / 2; }
-    public static int orderRest(int rank) { return 100 - rank * 10; }
+    /** What an errand takes out of it, of 100: the more grown and the more skilled, the less. */
+    public static int errandCost(int level, int rank) { return Math.max(14, 50 - level * 5 - rank * 2); }
+    /** How much of its strength comes back in a second. */
+    public static double recovery(int level) { return 0.5 + 0.1 * level; }
     public static int zealSeconds(int rank) { return 3 + rank * 2; }
     public static int veinPercent(int rank) { return 4 + rank * 4; }
     public static int dashCooldown(int rank) { return 16 - rank; }
@@ -261,7 +264,7 @@ public final class WispTree {
         Map<String, Float> uses = new HashMap<>();
         r.wispUse.forEach((k, v) -> uses.put(k, v.floatValue()));
         Net.to(p, new WispPacket(r.hasWisp ? Companions.wispLevel(r) : 0, Companions.wispProgress(r), sparks(r),
-                new ArrayList<>(r.wispNodes), new ArrayList<>(r.wispFree), uses, r.wispWear, new ArrayList<>(r.wispOres), open));
+                new ArrayList<>(r.wispNodes), new ArrayList<>(r.wispFree), uses, r.wispWear, new ArrayList<>(r.wispOres), (int) Math.round(100 - r.wispTired), open));
     }
 
     /** Server console check: plays a made-up Keeper through the whole tree and a save. */
