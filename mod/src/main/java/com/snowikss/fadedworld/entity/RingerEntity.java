@@ -65,6 +65,21 @@ public class RingerEntity extends BeastEntity {
         return "Он идёт на шум. Колокол громче любых шагов.";
     }
 
+    @Override
+    protected String guarded() {
+        return "Железо держит удар";
+    }
+
+    @Override
+    protected String helpless() {
+        return "Оглушён, бей!";
+    }
+
+    @Override
+    public double heart() {
+        return 2;
+    }
+
     // ------------------------------------------------------------------ client
 
     @Override
@@ -331,12 +346,27 @@ public class RingerEntity extends BeastEntity {
 
     @Override
     protected void crumble(ServerLevel level, int t) {
-        if (t % 14 == 0) {
-            dust(level, position(), 20);
+        // the bell shakes faster and faster and cannot stop
+        if (t % Math.max(4, 16 - t / 6) == 0) {
+            dust(level, position(), 24);
             level.broadcastEntityEvent(this, (byte) 70);
+            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 2.6, getZ(), 8 + t / 4, 0.5, 0.5, 0.5, 0.4);
         }
         level.sendParticles(ParticleTypes.ASH, getX(), getY() + 1.4, getZ(), 10, 0.6, 0.9, 0.6, 0.02);
-        if (t > 50) level.sendParticles(ModParticles.LIGHT_MOTE.get(), getX(), getY() + 2, getZ(), 5, 0.5, 0.6, 0.5, 0.04);
+    }
+
+    /** Bronze and iron fly apart, the last ring goes out over the floor. */
+    @Override
+    protected void burst(ServerLevel level, Vec3 c) {
+        play(ModSounds.RINGER_GONE.get(), 2.5F, 1);
+        for (var s : List.of(net.minecraft.world.level.block.Blocks.GOLD_BLOCK, net.minecraft.world.level.block.Blocks.CHAIN, net.minecraft.world.level.block.Blocks.ANVIL))
+            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, s.defaultBlockState()), c.x, c.y, c.z, 60, 0.6, 0.8, 0.6, 0.35);
+        for (int i = 0; i < 72; i++) {
+            double a = i * Math.PI / 36;
+            level.sendParticles(ParticleTypes.END_ROD, c.x + Math.cos(a), getY() + 0.3, c.z + Math.sin(a), 0, Math.cos(a) * 0.3, 0.015, Math.sin(a) * 0.3, 1);
+        }
+        level.sendParticles(ParticleTypes.LARGE_SMOKE, c.x, c.y, c.z, 30, 0.7, 1, 0.7, 0.05);
+        level.sendParticles(ParticleTypes.ASH, c.x, c.y + 1, c.z, 300, 3, 1.5, 3, 0.02);
     }
 
     @Override

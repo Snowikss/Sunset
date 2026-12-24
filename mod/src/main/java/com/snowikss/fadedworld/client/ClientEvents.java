@@ -79,6 +79,7 @@ public final class ClientEvents {
             e.registerAboveAll("faded_task", new TaskHud());
             e.registerAboveAll("faded_quests", new QuestHud());
             e.registerAboveAll("faded_fight", new FightOverlay());
+            e.registerAboveAll("beast_card", BeastCard::draw);
             e.registerAboveAll("ore_guide", OreGuide::overlay);
         }
 
@@ -231,6 +232,7 @@ public final class ClientEvents {
             if (e.phase != TickEvent.Phase.END) return;
             ClientState.tick();
             QuietView.tick();
+            BeastCard.tick();
             Minecraft mc = Minecraft.getInstance();
             if (mc.level == null || mc.player == null || !ClientState.hasCore || mc.isPaused()) return;
             com.snowikss.fadedworld.client.fx.PartnerThread.tick(mc);

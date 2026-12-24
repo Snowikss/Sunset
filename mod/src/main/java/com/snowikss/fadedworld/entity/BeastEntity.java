@@ -1,11 +1,14 @@
 package com.snowikss.fadedworld.entity;
 
+import com.snowikss.fadedworld.game.Ambience;
 import com.snowikss.fadedworld.game.Beasts;
 import com.snowikss.fadedworld.game.LightFolk;
 import com.snowikss.fadedworld.game.Rescue;
 import com.snowikss.fadedworld.network.FxPacket;
 import com.snowikss.fadedworld.network.Net;
+import com.snowikss.fadedworld.registry.ModParticles;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -38,7 +41,11 @@ import java.util.UUID;
  */
 public abstract class BeastEntity extends DarkMonster {
     private static final EntityDataAccessor<Byte> MOOD = SynchedEntityData.defineId(BeastEntity.class, EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Byte> COURSE = SynchedEntityData.defineId(BeastEntity.class, EntityDataSerializers.BYTE);
+    private static final byte CALM = 0, FIGHTS = 1, FALLS = 2;
     private static final double HEALTH = 140;
+    /** From the last blow to the burst of light, in ticks. */
+    public static final int FALL = 78;
     /** In every beast mood 0 is rest and mood 1 is lying helpless. */
     public static final byte REST = 0, OPEN = 1;
 
@@ -49,12 +56,13 @@ public abstract class BeastEntity extends DarkMonster {
     private final Set<UUID> fighters = new HashSet<>();
     private boolean fighting;
     private int seen, empty, fading;
+    private int falling;        // client
 
     protected BeastEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
         this.xpReward = 60;
         setMaxUpStep(1.1F);
-        bar = new ServerBossEvent(getType().getDescription(), BossEvent.BossBarColor.WHITE, BossEvent.BossBarOverlay.NOTCHED_6);
+        bar = new ServerBossEvent(getType().getDescription(), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.NOTCHED_6);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -80,6 +88,11 @@ public abstract class BeastEntity extends DarkMonster {
 
     protected abstract String hint();
 
+    /** Under the name on the bar: why the blows do so little, and that now they do. */
+    protected abstract String guarded();
+
+    protected abstract String helpless();
+
     public void settle(BlockPos at, int hx, int hz, int h) {
         home = at;
         halfX = hx;
@@ -91,6 +104,30 @@ public abstract class BeastEntity extends DarkMonster {
     protected void defineSynchedData() {
         super.defineSynchedData();
         entityData.define(MOOD, REST);
+        entityData.define(COURSE, CALM);
+    }
+
+    /** Known to the client too: the fight goes on. */
+    public boolean fights() {
+        return entityData.get(COURSE) == FIGHTS;
+    }
+
+    public boolean falls() {
+        return entityData.get(COURSE) == FALLS;
+    }
+
+    /** Client: how much of the body has turned to light, 0 to 1. */
+    public float fallen(float partial) {
+        return falls() ? Math.min(1, (falling + partial) / FALL) : 0;
+    }
+
+    /** The middle of the body above the feet. */
+    public abstract double heart();
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (level().isClientSide) falling = falls() ? falling + 1 : 0;
     }
 
     public byte mood() {
@@ -154,6 +191,8 @@ public abstract class BeastEntity extends DarkMonster {
             for (ServerPlayer p : List.copyOf(bar.getPlayers())) if (!in.contains(p)) bar.removePlayer(p);
             in.forEach(bar::addPlayer);
         }
+        bar.setName(getType().getDescription().copy().append(" · " + (isOpen() ? helpless() : guarded())));
+        bar.setColor(isOpen() ? BossEvent.BossBarColor.WHITE : BossEvent.BossBarColor.PURPLE);
         bar.setProgress(Math.max(0, Math.min(1, getHealth() / getMaxHealth())));
         if (in.isEmpty()) {
             if (++empty > 260) calm(level);
@@ -168,6 +207,8 @@ public abstract class BeastEntity extends DarkMonster {
 
     private void begin(ServerLevel level, List<ServerPlayer> in) {
         fighting = true;
+        entityData.set(COURSE, FIGHTS);
+        shake(level, 0.6F);
         empty = sinceOpen = 0;
         fighters.clear();
         in.forEach(p -> p.displayClientMessage(LightFolk.quiet(greeting()), true));
@@ -183,6 +224,7 @@ public abstract class BeastEntity extends DarkMonster {
 
     private void calm(ServerLevel level) {
         fighting = false;
+        entityData.set(COURSE, CALM);
         seen = empty = 0;
         fighters.clear();
         bar.removeAllPlayers();
@@ -230,12 +272,16 @@ public abstract class BeastEntity extends DarkMonster {
             return;
         }
         if (fading > 0) return;
-        // It falls slowly: the body lies open for a while, then crumbles and leaves the gifts.
+        // Everything falls silent; the light it has swallowed breaks out, eats the body and leaves the gifts.
         setHealth(1);
         fading = 1;
+        entityData.set(COURSE, FALLS);
         mood(OPEN, 0);
         setDeltaMovement(Vec3.ZERO);
         getNavigation().stop();
+        ServerLevel here = (ServerLevel) level();
+        Ambience.fx(here, FxPacket.Kind.HUSH, blockPosition(), 5, 40);
+        shake(here, 1);
         play(getDeathSound(), 2.5F, 1);
         if (source.getEntity() instanceof ServerPlayer p) fighters.add(p.getUUID());
         bar.removeAllPlayers();
@@ -244,11 +290,29 @@ public abstract class BeastEntity extends DarkMonster {
 
     protected abstract void crumble(ServerLevel level, int t);
 
+    /** The burst: the last sound, and what is left of it in the air. */
+    protected abstract void burst(ServerLevel level, Vec3 heart);
+
     private void fade(ServerLevel level) {
         rest(level);
         crumble(level, ++fading);
-        if (fading == 70) Beasts.gifts(level, this, fighters);
-        if (fading > 84) discard();
+        Vec3 heart = position().add(0, heart(), 0);
+        if (fading > 20 && fading % 2 == 0) {
+            // light is drawn in from all around, faster and faster
+            for (int i = 0; i < 1 + fading / 20; i++) {
+                Vec3 out = new Vec3(random.nextGaussian(), random.nextGaussian() * 0.7, random.nextGaussian()).normalize().scale(3 + random.nextDouble() * 2), in = out.scale(-0.055);
+                level.sendParticles(ModParticles.LIGHT_MOTE.get(), heart.x + out.x, heart.y + out.y, heart.z + out.z, 0, in.x, in.y, in.z, 1);
+            }
+        }
+        if (fading % 12 == 0) shake(level, 0.1F + fading * 0.004F);
+        if (fading < FALL) return;
+        level.sendParticles(ModParticles.LIGHT_MOTE.get(), heart.x, heart.y, heart.z, 160, 0.5, 0.5, 0.5, 0.35);
+        level.sendParticles(ParticleTypes.FLASH, heart.x, heart.y, heart.z, 1, 0, 0, 0, 0);
+        Ambience.fx(level, FxPacket.Kind.LIGHT_RING, BlockPos.containing(heart), 14, 48);
+        shake(level, 1.2F);
+        burst(level, heart);
+        Beasts.gifts(level, this, fighters);
+        discard();
     }
 
     public boolean fading() {
