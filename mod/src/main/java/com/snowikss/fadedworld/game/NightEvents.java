@@ -360,11 +360,6 @@ public final class NightEvents {
         if (Config.DISCORD_IGNITION.get()) Discord.send("🌑 Ночь: Корень Тьмы ползёт к Ядру.");
     }
 
-    /** The heart of the Root while it creeps, or null. */
-    static BlockPos rootHeart() {
-        return active == Kind.ROOT ? heart : null;
-    }
-
     static String dir(BlockPos from, BlockPos to) {
         String[] d = {"севера", "северо-востока", "востока", "юго-востока", "юга", "юго-запада", "запада", "северо-запада"};
         double deg = Math.toDegrees(Math.atan2(to.getX() - from.getX(), -(to.getZ() - from.getZ())));
