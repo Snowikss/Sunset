@@ -479,6 +479,10 @@ public final class Shots {
             com.snowikss.fadedworld.client.RaysScreen.NODES.addAll(List.of("l1", "lm20", "l2", "lm31", "k1", "km20", "k2"));
             mc.setScreen(new com.snowikss.fadedworld.client.RaysScreen().select("lm30"));
         })));
+        SHOTS.add(new Shot("rays_near", 20, (l, p, c) -> Minecraft.getInstance().execute(() -> {
+            // The same tree zoomed in, as a player sees it with the wheel.
+            if (Minecraft.getInstance().screen instanceof com.snowikss.fadedworld.client.RaysScreen r) for (int i = 0; i < 5; i++) r.mouseScrolled(r.width * 0.36, r.height * 0.5, 1);
+        })));
         SHOTS.add(new Shot("ore_guide", 30, (l, p, c) -> oreScene(l, p, c, 180)));
         SHOTS.add(new Shot("ore_arrow", 20, (l, p, c) -> oreScene(l, p, c, 70)));
         SHOTS.add(new Shot("wisp_gift", 30, (l, p, c) -> {
@@ -548,9 +552,25 @@ public final class Shots {
                 Companions.feedWisp(p, w, ItemStack.EMPTY);
             }
         }));
-        SHOTS.add(new Shot("wisp_tree", 30, (l, p, c) -> {
+        // A talk with a neighbour: the light starts right before their face and has to go aside.
+        SHOTS.add(new Shot("wisp_company", 50, (l, p, c) -> {
             moodReport(p, "pet");
             FadedWorld.LOGGER.info("Pet test: screen {}", Minecraft.getInstance().screen == null ? "none" : "opened");
+            moodScene(l, p, c);
+            Mob friend = ModEntities.STILLKIN.get().create(l);
+            if (friend == null) throw new IllegalStateException("no neighbour");
+            friend.setNoAi(true);
+            friend.moveTo(c.getX() + 2.7, c.getY(), c.getZ() + 7.5, 90, 0);
+            friend.setYBodyRot(90);
+            friend.setYHeadRot(90);
+            l.addFreshEntity(friend);
+            for (EmberWisp w : l.getEntitiesOfClass(EmberWisp.class, new net.minecraft.world.phys.AABB(c).inflate(16))) {
+                w.tickCount = 400;
+                w.moveTo(c.getX() + 2.2, friend.getEyeY(), c.getZ() + 7.5);
+            }
+        }));
+        SHOTS.add(new Shot("wisp_tree", 30, (l, p, c) -> {
+            moodReport(p, "company");
             Minecraft.getInstance().execute(() -> {
             com.snowikss.fadedworld.client.WispTreeScreen.onState(new com.snowikss.fadedworld.network.WispPacket(4, 55, 2,
                     List.of("ore", "pull", "dash", "ward", "home"), List.of("ore", "dash"),
