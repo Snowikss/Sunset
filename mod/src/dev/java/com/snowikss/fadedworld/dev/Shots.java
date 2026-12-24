@@ -225,6 +225,13 @@ public final class Shots {
         }
         SHOTS.add(new Shot("walk", 345, Shots::walk));
         SHOTS.add(new Shot("weeper", 40, (l, p, c) -> mob(l, p, c, ModEntities.WEEPER.get())));
+        SHOTS.add(new Shot("dustling", 40, (l, p, c) -> mob(l, p, c, ModEntities.DUSTLING.get())));
+        SHOTS.add(new Shot("skulker", 40, (l, p, c) -> mob(l, p, c, ModEntities.SKULKER.get())));
+        SHOTS.add(new Shot("sooter", 40, (l, p, c) -> mob(l, p, c, ModEntities.SOOTER.get())));
+        SHOTS.add(new Shot("dustling_leap", 330, (l, p, c) -> fights(l, p, c, ModEntities.DUSTLING.get(), 9)));
+        SHOTS.add(new Shot("skulker_bite", 330, (l, p, c) -> fights(l, p, c, ModEntities.SKULKER.get(), 9)));
+        SHOTS.add(new Shot("sooter_shot", 330, (l, p, c) -> fights(l, p, c, ModEntities.SOOTER.get(), 12)));
+        SHOTS.add(new Shot("knocker_face", 420, Shots::knocker));
         SHOTS.add(new Shot("glutton", 40, (l, p, c) -> mob(l, p, c, ModEntities.GLUTTON.get())));
         SHOTS.add(new Shot("glutton_slam", 330, Shots::slam));
         SHOTS.add(new Shot("folded_behind", 330, Shots::stalk));
@@ -1265,6 +1272,43 @@ public final class Shots {
             l.addFreshEntity(m);
             m.setTarget(p);
             then.accept(m);
+        });
+    }
+
+    /** One new mob against a player who stands still and looks away from time to time: it has to hurt, within 300 ticks and not at once. */
+    private static void fights(ServerLevel l, ServerPlayer p, BlockPos c, EntityType<? extends Mob> type, int far) {
+        meet(l, p, c, type, far, 0, m -> {
+            // Skulkers bite only those who do not watch.
+            if (type == ModEntities.SKULKER.get()) com.snowikss.fadedworld.game.Scheduler.later(60, () -> p.connection.teleport(p.getX(), p.getY(), p.getZ(), 180, 0));
+            fightsWait(p, m, 0);
+        });
+    }
+
+    private static void fightsWait(ServerPlayer p, Mob m, int t) {
+        com.snowikss.fadedworld.game.Scheduler.later(1, () -> {
+            boolean hurt = p.getHealth() < p.getMaxHealth();
+            if (!hurt && t < 290 && !m.isRemoved()) {
+                fightsWait(p, m, t + 1);
+                return;
+            }
+            FadedWorld.LOGGER.info("Horde fight: {} hurt {} after {} ticks, health left {}, {} blocks away", EntityType.getKey(m.getType()).getPath(), hurt, t, p.getHealth(),
+                    String.format(java.util.Locale.ROOT, "%.1f", m.distanceTo(p)));
+            m.setNoAi(true);
+            p.removeAllEffects();
+            p.setGameMode(GameType.SPECTATOR);
+            p.connection.teleport(m.getX() + 1.2, m.getY() + 0.2, m.getZ() - 4.2, 14, 4);
+        });
+    }
+
+    /** The guest of the mines: seen from afar, then right in front, and not a scratch. */
+    private static void knocker(ServerLevel l, ServerPlayer p, BlockPos c) {
+        meet(l, p, c, ModEntities.KNOCKER.get(), 14, 0, m -> {
+            var k = (com.snowikss.fadedworld.entity.KnockerEntity) m;
+            k.haunt(p, false);
+            until(() -> k.isFacing() || k.isRemoved(), 380, () -> com.snowikss.fadedworld.game.Scheduler.later(8, () -> {
+                FadedWorld.LOGGER.info("Knocker test: face {}, unhurt {}, {} blocks away", k.isFacing(), p.getHealth() >= p.getMaxHealth(), String.format(java.util.Locale.ROOT, "%.1f", k.distanceTo(p)));
+                k.setNoAi(true);
+            }));
         });
     }
 

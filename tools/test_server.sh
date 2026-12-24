@@ -48,6 +48,7 @@ send "time set 1000" 1
 send "core admin life defend" 25
 send "core admin life defend report" 2
 send "core admin shades" 18
+send "core admin horde" 25
 send "core admin beasts" 2
 send "forceload remove all" 1
 send "core admin citadel 0" 8
@@ -115,6 +116,7 @@ grep -q "Wisp tree test: opened 14, dash rank 4, saved true" server.out || { ech
 grep -q "Fight test: spawned 12, bar .*осталось 3 из 12.*, glowing true" server.out || { echo "=== fight bar did not work"; grep "Fight test" server.out; FAIL=1; }
 grep -qE "Trades: [1-9][0-9]* offers, bad \[\], exchange ok" server.out || { echo "=== barter at the Core is broken"; grep "Trades:" server.out; FAIL=1; }
 grep -qE "Shades: ([0-9]+) sent, \1 behind the Wall, [1-9][0-9]* came, 0 too deep" server.out || { echo "=== nobody comes out of the Wall"; grep "Shades:" server.out; FAIL=1; }
+grep -qE "Horde: 4 sent, [2-4] came in, kept in true, kinds 5" server.out || { echo "=== the mixed band does not come in or falls back out"; grep "Horde:" server.out; FAIL=1; }
 grep -q "Happenings: crack ok star ok stray ok steps ok breath ok wind ok, blocks left 0" server.out || { echo "=== small events are broken"; grep "Happenings:" server.out; FAIL=1; }
 grep -q "Memory: lamps ok bridge ok orchard ok sleeper ok choice ok lamps ok bridge ok orchard ok sleeper ok choice ok, left 0, door true" server.out || { echo "=== the memory is broken"; grep "Memory:" server.out; FAIL=1; }
 grep -q "Tale: begun" server.out || { echo "=== the long story did not begin"; grep "Tale:" server.out; FAIL=1; }
