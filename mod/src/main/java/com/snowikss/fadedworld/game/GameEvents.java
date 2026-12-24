@@ -45,6 +45,7 @@ public final class GameEvents {
     @SubscribeEvent
     public static void serverStopping(net.minecraftforge.event.server.ServerStoppingEvent e) {
         LightFolk.stopping();
+        Outside.stopping();
     }
 
     @SubscribeEvent
@@ -67,6 +68,7 @@ public final class GameEvents {
         Quiet.clear();
         Shades.clear();
         LightFolk.clear();
+        Outside.clear();
         Beasts.clear();
         DarkLanternArts.clear();
         ShardArts.clear();

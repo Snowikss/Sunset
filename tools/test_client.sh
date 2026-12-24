@@ -34,6 +34,8 @@ grep -q "Beast test: glaive true, wings left 1, blade true, tongues left 0" clie
 grep -qE "Beast test: ringer down true, after [0-9]+ ticks, bite open 1[0-9][0-9]," client.out && grep -qE "Beast test: toll behind a column 0, in the open [1-9]" client.out || { echo "=== the ringer misbehaves"; FAIL=1; }
 grep -oE "Depths test: .*" client.out
 grep -q "Depths test: stone overhead 1.0" client.out || { echo "=== a mine does not sound like a mine"; FAIL=1; }
+grep -oE "Outside test: .*" client.out
+grep -qE "Outside test: cast worn true, gave [1-9]" client.out && grep -qE "Outside test: plumb pulls true, from afar false, digs true, gave [1-9]" client.out || { echo "=== the things beyond the Wall give nothing"; FAIL=1; }
 grep -oE "Cinema test: .*" client.out
 grep -q "Cinema test: watching true, safe true, hurt false" client.out && grep -q "Cinema test: camera back true, watching false" client.out || { echo "=== a scene does not protect the player or keeps the camera"; FAIL=1; }
 for f in run/shots/*.png; do

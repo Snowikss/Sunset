@@ -1,7 +1,6 @@
 package com.snowikss.fadedworld.client;
 
 import com.snowikss.fadedworld.FadedWorld;
-import com.snowikss.fadedworld.entity.Warmling;
 import com.snowikss.fadedworld.network.ChoicePacket;
 import com.snowikss.fadedworld.network.Net;
 import net.minecraft.client.Minecraft;
@@ -16,9 +15,9 @@ import net.minecraftforge.fml.common.Mod;
  */
 @Mod.EventBusSubscriber(modid = FadedWorld.MODID, value = Dist.CLIENT)
 public final class Choices {
-    /** By Warmling.choice(): columns of the picture and words. */
-    static final int[][] SIGN = {{}, {0, 1}, {2, 3}};
-    static final String[][] WORD = {{}, {"Входите!", "Не сейчас"}, {"Отругать", "Простить"}};
+    /** By Speaker.choice(): columns of the picture and words. */
+    static final int[][] SIGN = {{}, {0, 1}, {2, 3}, {4, 5}, {4, 5}, {4, 5}};
+    static final String[][] WORD = {{}, {"Входите!", "Не сейчас"}, {"Отругать", "Простить"}, {"Там, где свет", "Там, где темно"}, {"Держит свет", "Держит Тьму"}, {"Да", "Не знаю"}};
     static final double REACH = 16;
     private static int hovered = -1;
     private static boolean hoveredFirst;
@@ -29,7 +28,7 @@ public final class Choices {
     }
 
     /** Is the crosshair on this plate? The offsets are counted from the crosshair; only one plate at a time can be chosen. */
-    static boolean look(Warmling w, boolean first, float dx, float dy, float half) {
+    static boolean look(net.minecraft.world.entity.Entity w, boolean first, float dx, float dy, float half) {
         if (hovered >= 0 || Math.max(Math.abs(dx), Math.abs(dy)) > half) return false;
         hovered = w.getId();
         hoveredFirst = first;

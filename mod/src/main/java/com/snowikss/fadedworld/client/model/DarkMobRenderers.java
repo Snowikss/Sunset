@@ -152,6 +152,54 @@ public final class DarkMobRenderers {
         }
     }
 
+    public static final class Surveyor extends MobRenderer<com.snowikss.fadedworld.entity.SurveyorEntity, SurveyorModel> {
+        private static final ResourceLocation TEX = FadedWorld.id("textures/entity/surveyor.png");
+        private static final RenderType EYES = RenderType.eyes(FadedWorld.id("textures/entity/surveyor_eyes.png"));
+
+        public Surveyor(EntityRendererProvider.Context ctx) {
+            super(ctx, new SurveyorModel(ctx.bakeLayer(SurveyorModel.LAYER)), 0.5F);
+            addLayer(new EyesLayer<>(this) {
+                @Override
+                public RenderType renderType() {
+                    return EYES;
+                }
+            });
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(com.snowikss.fadedworld.entity.SurveyorEntity e) {
+            return TEX;
+        }
+    }
+
+    /** What stands beyond the Wall. Both sides of a piece are drawn: a player may look at the cast from within. */
+    public static final class Wonder extends MobRenderer<com.snowikss.fadedworld.entity.WonderEntity, WonderModel> {
+        private final ResourceLocation tex;
+
+        public Wonder(EntityRendererProvider.Context ctx, int kind) {
+            super(ctx, new WonderModel(ctx.bakeLayer(WonderModel.LAYER[kind]), kind), 0);
+            String name = "textures/entity/" + com.snowikss.fadedworld.entity.WonderEntity.NAME[kind];
+            tex = FadedWorld.id(name + ".png");
+            RenderType eyes = RenderType.eyes(FadedWorld.id(name + "_eyes.png"));
+            addLayer(new EyesLayer<>(this) {
+                @Override
+                public RenderType renderType() {
+                    return eyes;
+                }
+            });
+        }
+
+        @Override
+        protected RenderType getRenderType(com.snowikss.fadedworld.entity.WonderEntity e, boolean visible, boolean ghost, boolean glowing) {
+            return visible ? RenderType.entityCutoutNoCull(tex) : super.getRenderType(e, visible, ghost, glowing);
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(com.snowikss.fadedworld.entity.WonderEntity e) {
+            return tex;
+        }
+    }
+
     public static final class Slumberer extends MobRenderer<SlumbererEntity, SlumbererModel> {
         private static final ResourceLocation TEX = FadedWorld.id("textures/entity/slumberer.png");
         private static final RenderType EYES = RenderType.eyes(FadedWorld.id("textures/entity/slumberer_eyes.png"));

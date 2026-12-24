@@ -288,6 +288,12 @@ public final class Shots {
             p.connection.teleport(c.getX() + 3.0, c.getY() + 1.2, c.getZ() + 12.5, 160, -4);
         }));
         SHOTS.add(new Shot("candler", 40, (l, p, c) -> ((com.snowikss.fadedworld.entity.CandlerEntity) mob(l, p, c, ModEntities.CANDLER.get())).offer(true)));
+        for (int k = 0; k < 4; k++) {
+            int view = k;
+            SHOTS.add(new Shot(new String[]{"surveyor", "surveyor_talk", "wonders", "wonder_door"}[k], 70, (l, p, c) -> outside(l, p, c, view)));
+        }
+        SHOTS.add(new Shot("plumb", 230, Shots::plumb));
+        SHOTS.add(new Shot("plumb_dig", 70, Shots::plumbDig));
         SHOTS.add(new Shot("guide_walk", 900, Shots::follow));
         SHOTS.add(new Shot("beast_moth", 520, Shots::mothHall));
         SHOTS.add(new Shot("beast_ringer", 760, Shots::ringerHall));
@@ -1534,6 +1540,86 @@ public final class Shots {
                 s.targetRadius = target;
                 s.phase = phase;
             });
+        });
+    }
+
+    /** The Surveyor at work and in talk, then what stands beyond the Wall, on a piece of dark ground in the air. */
+    private static void outside(ServerLevel l, ServerPlayer p, BlockPos c, int view) {
+        BlockPos g = c.above(75);
+        l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(120)).forEach(Mob::discard);
+        for (BlockPos q : BlockPos.betweenClosed(g.offset(-12, -1, -12), g.offset(12, 6, 12)))
+            l.setBlock(q, (q.getY() < g.getY() ? ModBlocks.GLOOM_GRASS.get() : net.minecraft.world.level.block.Blocks.AIR).defaultBlockState(), 2);
+        l.setDayTime(view < 2 ? 12400 : 13400);
+        Vec3 o = Vec3.atBottomCenterOf(g);
+        if (view < 2) {
+            var s = ModEntities.SURVEYOR.get().create(l);
+            s.setNoAi(true);
+            s.moveTo(o.x, o.y, o.z, view == 0 ? 50 : 15, 0);
+            s.setYBodyRot(s.getYRot());
+            s.setYHeadRot(s.getYRot());
+            s.setAct(view == 0 ? com.snowikss.fadedworld.entity.SurveyorEntity.MEASURE : com.snowikss.fadedworld.entity.SurveyorEntity.TALK);
+            l.addFreshEntity(s);
+            if (view == 1) {
+                s.say(com.snowikss.fadedworld.game.SurveyorTalk.QUESTION[1], 100000);
+                s.showQuestion(1);
+            }
+        } else for (int k = 0; k < 3; k++) {
+            if (view == 3 && k != 1) continue;
+            var w = com.snowikss.fadedworld.game.Outside.place(l, view == 3 ? o : o.add(k * 3 - 3, 0, k == 1 ? -1.5 : 0), k, k * 20 - 20);
+            w.setNoAi(true);
+            if (view == 3) w.setOpen(true);
+        }
+        p.setGameMode(GameType.CREATIVE);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        p.connection.teleport(o.x, o.y, o.z + (view == 2 ? 6.5 : 4.6), 180, view == 1 ? -4 : 2);
+        Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = view != 1);
+    }
+
+    private static com.snowikss.fadedworld.entity.WonderEntity shell;
+    private static int gifts;
+
+    private static int count(ServerLevel l, ServerPlayer p) {
+        int n = 0;
+        for (ItemEntity e : l.getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(40))) if (e.getItem().getItem() instanceof com.snowikss.fadedworld.game.FindItem) n++;
+        for (ItemStack s : p.getInventory().items) if (s.getItem() instanceof com.snowikss.fadedworld.game.FindItem) n += s.getCount();
+        return n;
+    }
+
+    /** Beyond the Wall: the player stands in the cast as it stands, then takes the plumb in the hand. */
+    private static void plumb(ServerLevel l, ServerPlayer p, BlockPos c) {
+        var s = com.snowikss.fadedworld.data.WorldState.get(l.getServer());
+        if (s.corePos == null) s.corePos = c;
+        BlockPos g = BlockPos.containing(s.corePos.getX() + s.radius + 34, 190, s.corePos.getZ());
+        for (BlockPos q : BlockPos.betweenClosed(g.offset(-24, -1, -24), g.offset(24, -1, 24))) l.setBlock(q, ModBlocks.GLOOM_GRASS.get().defaultBlockState(), 2);
+        l.setDayTime(12600);
+        p.setGameMode(GameType.CREATIVE);
+        p.getInventory().clearContent();
+        Vec3 o = Vec3.atBottomCenterOf(g);
+        p.connection.teleport(o.x, o.y, o.z, 0, 8);
+        Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = false);
+        com.snowikss.fadedworld.game.Scheduler.later(30, () -> {
+            shell = com.snowikss.fadedworld.game.Outside.place(l, p.position(), 0, p.getYRot());
+            shell.setPose(com.snowikss.fadedworld.entity.WonderEntity.LOOKS);
+        });
+        com.snowikss.fadedworld.game.Scheduler.later(150, () -> {
+            gifts = count(l, p);
+            FadedWorld.LOGGER.info("Outside test: cast worn {}, gave {}", shell.isRemoved(), gifts);
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(ModItems.PLUMB.get()));
+        });
+    }
+
+    private static void plumbDig(ServerLevel l, ServerPlayer p, BlockPos c) {
+        ItemStack s = p.getMainHandItem();
+        Vec3 at = com.snowikss.fadedworld.game.PlumbItem.target(s);
+        boolean early = false;
+        if (at != null) {
+            early = s.use(l, p, net.minecraft.world.InteractionHand.MAIN_HAND).getResult().consumesAction();
+            p.connection.teleport(at.x, at.y, at.z + 1, 180, 40);
+        }
+        boolean tooSoon = early;
+        com.snowikss.fadedworld.game.Scheduler.later(5, () -> {
+            boolean digs = s.use(l, p, net.minecraft.world.InteractionHand.MAIN_HAND).getResult().consumesAction();
+            com.snowikss.fadedworld.game.Scheduler.later(50, () -> FadedWorld.LOGGER.info("Outside test: plumb pulls {}, from afar {}, digs {}, gave {}", at != null, tooSoon, digs, count(l, p) - gifts));
         });
     }
 

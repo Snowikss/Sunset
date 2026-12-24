@@ -2,7 +2,7 @@ package com.snowikss.fadedworld.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.snowikss.fadedworld.FadedWorld;
-import com.snowikss.fadedworld.entity.Warmling;
+import com.snowikss.fadedworld.entity.Speaker;
 import com.snowikss.fadedworld.client.model.CoreShape;
 import com.snowikss.fadedworld.game.CoreBlock;
 import net.minecraft.client.Minecraft;
@@ -37,7 +37,7 @@ public final class Speech implements IGuiOverlay {
     private static final int LINE = 10, SIGN = 26, MARGIN = 6;
 
     /** Somebody who speaks (nobody: the Core): x and y are shares of the screen, counted from the top left corner. */
-    private record Voice(Warmling who, String text, float x, float y, double distance) {}
+    private record Voice(Entity who, String text, float x, float y, double distance) {}
 
     private static final List<Voice> VOICES = new ArrayList<>();
 
@@ -61,14 +61,14 @@ public final class Speech implements IGuiOverlay {
         Vec3 eye = e.getCamera().getPosition();
         Matrix4f view = new Matrix4f(e.getProjectionMatrix()).mul(e.getPoseStack().last().pose());
         for (Entity q : mc.level.entitiesForRendering()) {
-            if (!(q instanceof Warmling w)) continue;
-            boolean asks = w.choice() != Warmling.NOTHING && !mc.player.isSpectator();
+            if (!(q instanceof Speaker w)) continue;
+            boolean asks = w.choice() != 0 && !mc.player.isSpectator();
             if (w.speech().isEmpty() && !asks) continue;
-            Vec3 head = w.getPosition(e.getPartialTick()).add(0, w.getBbHeight() + (w.icon().isEmpty() ? 0.3 : 1), 0);
+            Vec3 head = q.getPosition(e.getPartialTick()).add(0, q.getBbHeight() + (w.icon().isEmpty() ? 0.3 : 1), 0);
             double distance = head.distanceTo(eye);
             // A question is heard through a closed door too.
-            if (distance > (asks ? Choices.REACH : HEARD) || !asks && hidden(mc, eye, w, head)) continue;
-            add(view, eye, w, w.speech(), head, distance, distance < 5);
+            if (distance > (asks ? Choices.REACH : HEARD) || !asks && hidden(mc, eye, q, head)) continue;
+            add(view, eye, q, w.speech(), head, distance, distance < 5);
         }
         long left = coreUntil - mc.level.getGameTime();
         if (left > 0 && left < 400 && ClientState.hasCore) {
@@ -80,7 +80,7 @@ public final class Speech implements IGuiOverlay {
         VOICES.sort((a, b) -> Double.compare(a.distance, b.distance));
     }
 
-    private static void add(Matrix4f view, Vec3 eye, Warmling who, String text, Vec3 place, double distance, boolean lenient) {
+    private static void add(Matrix4f view, Vec3 eye, Entity who, String text, Vec3 place, double distance, boolean lenient) {
         Vector4f at = view.transform(new Vector4f((float) (place.x - eye.x), (float) (place.y - eye.y), (float) (place.z - eye.z), 1));
         if (at.w <= 0.05F) return;
         float x = at.x / at.w, y = at.y / at.w;
@@ -89,7 +89,7 @@ public final class Speech implements IGuiOverlay {
         VOICES.add(new Voice(who, text, (x + 1) / 2, (1 - y) / 2, distance));
     }
 
-    private static boolean hidden(Minecraft mc, Vec3 eye, Warmling w, Vec3 head) {
+    private static boolean hidden(Minecraft mc, Vec3 eye, Entity w, Vec3 head) {
         return blocked(mc, eye, w.getEyePosition()) && blocked(mc, eye, head);
     }
 
@@ -108,7 +108,7 @@ public final class Speech implements IGuiOverlay {
 
     private static void say(GuiGraphics g, Minecraft mc, Voice v, int w, int h, List<float[]> taken) {
         Font font = mc.font;
-        boolean core = v.who == null, asks = !core && v.who.choice() != Warmling.NOTHING && !mc.player.isSpectator();
+        boolean core = v.who == null, asks = !core && ((Speaker) v.who).choice() != 0 && !mc.player.isSpectator();
         List<FormattedCharSequence> lines = v.text.isEmpty() ? List.of()
                 : font.split(Component.literal(v.text), Math.min(w - 4 * MARGIN, Mth.clamp((int) (w * 0.42F), 130, 220)));
         int text = lines.stream().mapToInt(font::width).max().orElse(0);
@@ -162,7 +162,8 @@ public final class Speech implements IGuiOverlay {
         return Float.NaN;
     }
 
-    private static void signs(GuiGraphics g, Font font, Warmling who, float x, float y, int w, int h) {
+    private static void signs(GuiGraphics g, Font font, Entity who, float x, float y, int w, int h) {
+        int question = ((Speaker) who).choice();
         for (int i = 0; i < 2; i++) {
             float cx = x + (i == 0 ? -1 : 1) * (SIGN / 2F + 3), cy = y + SIGN / 2F;
             boolean on = Choices.look(who, i == 0, cx - w / 2F, cy - h / 2F, SIGN / 2F + 2);
@@ -170,10 +171,10 @@ public final class Speech implements IGuiOverlay {
             g.pose().pushPose();
             g.pose().translate(cx - half, cy - half, 0);
             g.pose().scale(half / 12, half / 12, 1);
-            g.blit(SIGNS, 0, 0, Choices.SIGN[who.choice()][i] * 24, on ? 24 : 0, 24, 24, 96, 48);
+            g.blit(SIGNS, 0, 0, Choices.SIGN[question][i] * 24, on ? 24 : 0, 24, 24, 144, 48);
             g.pose().popPose();
             if (!on) continue;
-            String word = Choices.WORD[who.choice()][i];
+            String word = Choices.WORD[question][i];
             int ww = font.width(word);
             g.pose().pushPose();
             g.pose().translate(cx, cy + half + 3, 0);

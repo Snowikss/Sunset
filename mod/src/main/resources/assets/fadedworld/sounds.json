@@ -799,6 +799,167 @@
       }
     ]
   },
+  "entity.surveyor.tap": {
+    "category": "neutral",
+    "subtitle": "subtitles.fadedworld.surveyor_tap",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/surveyor/tap1",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "fadedworld:entity/surveyor/tap2",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "fadedworld:entity/surveyor/tap3",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "entity.surveyor.mutter": {
+    "category": "neutral",
+    "subtitle": "subtitles.fadedworld.surveyor",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/surveyor/mutter1"
+      },
+      {
+        "name": "fadedworld:entity/surveyor/mutter2"
+      },
+      {
+        "name": "fadedworld:entity/surveyor/mutter3"
+      },
+      {
+        "name": "fadedworld:entity/surveyor/mutter4"
+      }
+    ]
+  },
+  "entity.surveyor.write": {
+    "category": "neutral",
+    "subtitle": "subtitles.fadedworld.surveyor_write",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/surveyor/write1",
+        "attenuation_distance": 10
+      },
+      {
+        "name": "fadedworld:entity/surveyor/write2",
+        "attenuation_distance": 10
+      }
+    ]
+  },
+  "wonder.door_knock": {
+    "category": "neutral",
+    "subtitle": "subtitles.fadedworld.door_knock",
+    "sounds": [
+      {
+        "name": "fadedworld:wonder/door_knock1",
+        "attenuation_distance": 36
+      },
+      {
+        "name": "fadedworld:wonder/door_knock2",
+        "attenuation_distance": 36
+      },
+      {
+        "name": "fadedworld:wonder/door_knock3",
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "wonder.door_rattle": {
+    "category": "neutral",
+    "subtitle": "subtitles.fadedworld.door_rattle",
+    "sounds": [
+      {
+        "name": "fadedworld:wonder/door_rattle"
+      }
+    ]
+  },
+  "wonder.door_open": {
+    "category": "neutral",
+    "subtitle": "subtitles.fadedworld.door_open",
+    "sounds": [
+      {
+        "name": "fadedworld:wonder/door_open",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "wonder.well_drop": {
+    "category": "neutral",
+    "subtitle": "subtitles.fadedworld.well_drop",
+    "sounds": [
+      {
+        "name": "fadedworld:wonder/well_drop",
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "wonder.well_back": {
+    "category": "neutral",
+    "subtitle": "subtitles.fadedworld.well_back",
+    "sounds": [
+      {
+        "name": "fadedworld:wonder/well_back"
+      }
+    ]
+  },
+  "wonder.cast_hum": {
+    "category": "neutral",
+    "subtitle": "subtitles.fadedworld.cast_hum",
+    "sounds": [
+      {
+        "name": "fadedworld:wonder/cast_hum1",
+        "attenuation_distance": 36
+      },
+      {
+        "name": "fadedworld:wonder/cast_hum2",
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "wonder.cast_break": {
+    "category": "neutral",
+    "subtitle": "subtitles.fadedworld.cast_break",
+    "sounds": [
+      {
+        "name": "fadedworld:wonder/cast_break"
+      }
+    ]
+  },
+  "item.plumb_pull": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "fadedworld:item/plumb_pull1"
+      },
+      {
+        "name": "fadedworld:item/plumb_pull2"
+      },
+      {
+        "name": "fadedworld:item/plumb_pull3"
+      }
+    ]
+  },
+  "item.plumb_found": {
+    "category": "player",
+    "subtitle": "subtitles.fadedworld.plumb_found",
+    "sounds": [
+      {
+        "name": "fadedworld:item/plumb_found"
+      }
+    ]
+  },
+  "item.mute_bell": {
+    "category": "player",
+    "subtitle": "subtitles.fadedworld.mute_bell",
+    "sounds": [
+      {
+        "name": "fadedworld:item/mute_bell"
+      }
+    ]
+  },
   "entity.moth.flutter": {
     "category": "hostile",
     "subtitle": "subtitles.fadedworld.moth",

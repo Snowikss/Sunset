@@ -560,6 +560,32 @@ public class Preview {
         return end();
     }
 
+    static SurveyorModel surveyor = new SurveyorModel(SurveyorModel.createBodyLayer().bakeRoot());
+    static WonderModel[] wonder = {new WonderModel(WonderModel.create(0).bakeRoot(), 0), new WonderModel(WonderModel.create(1).bakeRoot(), 1), new WonderModel(WonderModel.create(2).bakeRoot(), 2)};
+
+    static void surveyor(double x, double z, double yaw, float age, float walk, int act) throws Exception {
+        SurveyorEntity e = new SurveyorEntity(); e.act = act;
+        surveyor.prepareMobModel(e, 0, 0, 0);
+        surveyor.setupAnim(e, age * .5F, walk, age, 0, 0);
+        entity(surveyor.root(), "surveyor", 192, 96, x, 0, z, yaw, 1, false);
+    }
+
+    static void wonder(int kind, double x, double z, double yaw, int pose, float open) throws Exception {
+        WonderEntity e = new WonderEntity(); e.pose = pose; e.open = open;
+        wonder[kind].prepareMobModel(e, 0, 0, 0);
+        wonder[kind].setupAnim(e, 0, 0, 100, 0, 0);
+        entity(wonder[kind].root(), WonderEntity.NAME[kind], 128, kind == 1 ? 64 : 96, x, 0, z, yaw, 1, false);
+    }
+
+    /** kind -1 is the Surveyor. */
+    static BufferedImage outsideShot(int kind, double yaw, int pose, float open, float walk, int w, int h) throws Exception {
+        begin(w, h, new double[]{0, 1.9, kind < 0 ? 5.6 : kind == 2 ? 5.4 : 4.9}, new double[]{0, kind < 0 ? 1.6 : kind == 1 ? 1.2 : .9, 0}, 45, 0x0D0C13);
+        ambient = bright; lamp = new double[]{1.8, 2.8, 2.8, .6};
+        ground("gloom_grass_top", 0, 0, 4);
+        if (kind < 0) surveyor(0, 0, yaw, 121, walk, pose); else wonder(kind, 0, 0, yaw, pose, open);
+        return end();
+    }
+
     static MothModel moth = new MothModel(MothModel.createBodyLayer().bakeRoot());
     static RingerModel ringer = new RingerModel(RingerModel.createBodyLayer().bakeRoot());
 
@@ -874,6 +900,18 @@ public class Preview {
                 }
                 case "slumberer_side" -> row(slumberShot(0, 35, 0, 0, new double[]{-11, 5, 11}, new double[]{0, 2, 0}, 42, 760, 640), slumberShot(0, 35, 1, 1, new double[]{11, 5, 11}, new double[]{0, 2, 0}, 42, 760, 640), slumberShot(0, 35, 0, 0, new double[]{-3, 6, -17}, new double[]{0, 2, 0}, 42, 760, 640));
                 case "guide" -> { bright = 1.1F; yield row(lightShot(true, 90, 100, 0, 6, 0, 640, 800), lightShot(true, 35, 157, 1, 4, 0, 640, 800), lightShot(true, 0, 100, 0, 0, 0, 480, 800), lightShot(true, 60, 105, 0, 3, 1, 640, 800)); }
+                case "surveyor" -> { bright = 1.1F; yield row(outsideShot(-1, 20, 0, 0, 0, 560, 760), outsideShot(-1, 60, 0, 0, 1, 560, 760), outsideShot(-1, 75, 1, 0, 0, 560, 760), outsideShot(-1, 40, 2, 0, 0, 560, 760), outsideShot(-1, 10, 3, 0, 0, 560, 760), outsideShot(-1, 160, 0, 0, 0, 560, 760)); }
+                case "outside" -> {
+                    begin(1500, 860, new double[]{.2, 1.6, 7.6}, new double[]{.1, 1.45, 0}, 44, 0x07060B);
+                    ambient = .62F; lamp = new double[]{-.6, 2.2, 2.6, .7};
+                    ground("gloom_grass_top", 0, 0, 7);
+                    surveyor(-1.0, .9, 38, 121, 0, 3);
+                    wonder(1, 1.6, -.9, -16, 0, 0);
+                    wonder(0, -3.3, -.5, 40, 1, 0);
+                    wonder(2, 3.6, .9, -10, 0, 0);
+                    yield end();
+                }
+                case "wonders" -> { bright = 1.1F; yield row(outsideShot(0, 25, 0, 0, 0, 460, 620), outsideShot(0, 40, 1, 0, 0, 460, 620), outsideShot(0, 30, 2, 0, 0, 460, 620), outsideShot(1, 20, 0, 0, 0, 560, 620), outsideShot(1, 20, 0, .7F, 0, 560, 620), outsideShot(2, 20, 0, 0, 0, 700, 620)); }
                 case "lights" -> {
                     begin(1200, 760, new double[]{.3, 1.5, 7.9}, new double[]{.1, 2.4, 0}, 46, 0x07060B);
                     ambient = .56F; lamp = new double[]{.6, 1.9, 2.2, .8};

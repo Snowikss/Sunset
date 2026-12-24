@@ -106,6 +106,12 @@ public final class ClientEvents {
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.SlumbererModel.LAYER, com.snowikss.fadedworld.client.model.SlumbererModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.MothModel.LAYER, com.snowikss.fadedworld.client.model.MothModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.RingerModel.LAYER, com.snowikss.fadedworld.client.model.RingerModel::createBodyLayer);
+            e.registerLayerDefinition(com.snowikss.fadedworld.client.model.SurveyorModel.LAYER, com.snowikss.fadedworld.client.model.SurveyorModel::createBodyLayer);
+            for (int k = 0; k < com.snowikss.fadedworld.entity.WonderEntity.KINDS; k++) {
+                int kind = k;
+                e.registerLayerDefinition(com.snowikss.fadedworld.client.model.WonderModel.LAYER[k], () -> com.snowikss.fadedworld.client.model.WonderModel.create(kind));
+            }
+            e.registerLayerDefinition(com.snowikss.fadedworld.client.model.PlumbRenderer.LAYER, com.snowikss.fadedworld.client.model.mesh.PlumbMesh::create);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.CandlerModel.LAYER, com.snowikss.fadedworld.client.model.CandlerModel::createBodyLayer);
         }
 
@@ -130,6 +136,11 @@ public final class ClientEvents {
             e.registerEntityRenderer(ModEntities.SLUMBERER.get(), DarkMobRenderers.Slumberer::new);
             e.registerEntityRenderer(ModEntities.MOTHER_MOTH.get(), DarkMobRenderers.Moth::new);
             e.registerEntityRenderer(ModEntities.DEAF_RINGER.get(), DarkMobRenderers.Ringer::new);
+            e.registerEntityRenderer(ModEntities.SURVEYOR.get(), DarkMobRenderers.Surveyor::new);
+            for (int k = 0; k < com.snowikss.fadedworld.entity.WonderEntity.KINDS; k++) {
+                int kind = k;
+                e.registerEntityRenderer(ModEntities.WONDERS.get(k).get(), ctx -> new DarkMobRenderers.Wonder(ctx, kind));
+            }
             e.registerEntityRenderer(ModEntities.CANDLER.get(), DarkMobRenderers.Candler::new);
             e.registerEntityRenderer(ModEntities.EMBER_WISP.get(), DarkMobRenderers.Wisp::new);
             e.registerEntityRenderer(ModEntities.EMBER_BOLT.get(), DarkMobRenderers.Bolt::new);

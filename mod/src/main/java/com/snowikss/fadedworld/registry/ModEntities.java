@@ -93,6 +93,25 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .build("candler"));
 
+    public static final RegistryObject<EntityType<com.snowikss.fadedworld.entity.SurveyorEntity>> SURVEYOR = ENTITIES.register("surveyor",
+            () -> EntityType.Builder.of(com.snowikss.fadedworld.entity.SurveyorEntity::new, MobCategory.MISC)
+                    .sized(0.8F, 2.9F)
+                    .clientTrackingRange(10)
+                    .build("surveyor"));
+
+    /** By WonderEntity kind: a cast, a door, a well. */
+    public static final java.util.List<RegistryObject<EntityType<com.snowikss.fadedworld.entity.WonderEntity>>> WONDERS = java.util.List.of(
+            wonder(0, 0.8F, 1.9F), wonder(1, 1.2F, 2.35F), wonder(2, 1.4F, 0.7F));
+
+    private static RegistryObject<EntityType<com.snowikss.fadedworld.entity.WonderEntity>> wonder(int kind, float width, float height) {
+        String name = com.snowikss.fadedworld.entity.WonderEntity.NAME[kind];
+        return ENTITIES.register(name, () -> EntityType.Builder.<com.snowikss.fadedworld.entity.WonderEntity>of((t, l) -> new com.snowikss.fadedworld.entity.WonderEntity(t, l, kind), MobCategory.MISC)
+                .sized(width, height)
+                .fireImmune()
+                .clientTrackingRange(8)
+                .build(name));
+    }
+
     public static final RegistryObject<EntityType<com.snowikss.fadedworld.entity.MothEntity>> MOTHER_MOTH = ENTITIES.register("mother_moth",
             () -> EntityType.Builder.of(com.snowikss.fadedworld.entity.MothEntity::new, MobCategory.MONSTER)
                     .sized(1.8F, 2.6F)
@@ -122,6 +141,8 @@ public final class ModEntities {
         event.put(GLUTTON.get(), com.snowikss.fadedworld.entity.GluttonEntity.createAttributes().build());
         event.put(FOLDED.get(), com.snowikss.fadedworld.entity.FoldedEntity.createAttributes().build());
         event.put(GUIDE.get(), com.snowikss.fadedworld.entity.GuideEntity.createAttributes().build());
+        event.put(SURVEYOR.get(), com.snowikss.fadedworld.entity.SurveyorEntity.createAttributes().build());
+        WONDERS.forEach(w -> event.put(w.get(), com.snowikss.fadedworld.entity.WonderEntity.createAttributes().build()));
         event.put(CANDLER.get(), com.snowikss.fadedworld.entity.CandlerEntity.createAttributes().build());
         event.put(MOTHER_MOTH.get(), com.snowikss.fadedworld.entity.BeastEntity.createAttributes().build());
         event.put(DEAF_RINGER.get(), com.snowikss.fadedworld.entity.BeastEntity.createAttributes().build());

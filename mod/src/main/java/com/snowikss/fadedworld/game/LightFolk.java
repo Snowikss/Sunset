@@ -206,7 +206,7 @@ public final class LightFolk {
         return null;
     }
 
-    private static boolean wild(ServerLevel level, BlockPos p) {
+    static boolean wild(ServerLevel level, BlockPos p) {
         BlockState s = level.getBlockState(p);
         return s.is(BlockTags.DIRT) || s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(BlockTags.SAND) || s.is(ModBlocks.SHADED_STONE.get()) || s.getBlock() instanceof DarknessBlock
                 || s.getBlock() instanceof BlightBlocks.Ground<?> || s.is(Blocks.GRAVEL) || s.is(Blocks.CLAY) || s.is(Blocks.SNOW_BLOCK) || s.is(Blocks.SANDSTONE) || s.is(Blocks.TERRACOTTA)

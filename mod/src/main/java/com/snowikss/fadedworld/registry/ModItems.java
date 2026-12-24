@@ -215,6 +215,16 @@ public final class ModItems {
     public static final RegistryObject<Item> STRANGE_CANDLE = ITEMS.register("strange_candle",
             () -> new com.snowikss.fadedworld.game.StrangeCandleItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
 
+    /** The Surveyor's plumb and what is found with it beyond the Wall. */
+    public static final RegistryObject<Item> PLUMB = ITEMS.register("plumb",
+            () -> new com.snowikss.fadedworld.game.PlumbItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
+    public static final java.util.Map<com.snowikss.fadedworld.game.FindItem.Kind, RegistryObject<Item>> FINDS = new java.util.EnumMap<>(com.snowikss.fadedworld.game.FindItem.Kind.class);
+    static {
+        for (var k : com.snowikss.fadedworld.game.FindItem.Kind.values()) FINDS.put(k, ITEMS.register(k.id, () -> new com.snowikss.fadedworld.game.FindItem(k)));
+    }
+    public static final RegistryObject<Item> SURVEYOR_SPAWN_EGG = ITEMS.register("surveyor_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.SURVEYOR, 0xb8a888, 0x2c2a34, new Item.Properties()));
+
     public static final RegistryObject<CreativeModeTab> TAB = TABS.register("main", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.fadedworld"))
             .icon(() -> new ItemStack(SMOLDERING_EMBER.get()))
@@ -289,6 +299,9 @@ public final class ModItems {
                 out.accept(TROPHY_MOTH.get());
                 out.accept(TROPHY_BELL.get());
                 out.accept(LURE_BOWL.get());
+                out.accept(PLUMB.get());
+                FINDS.values().forEach(f -> out.accept(f.get()));
+                out.accept(SURVEYOR_SPAWN_EGG.get());
             })
             .build());
 

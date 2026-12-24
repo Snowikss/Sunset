@@ -81,6 +81,8 @@ public class WorldState extends SavedData {
     public CompoundTag tales = new CompoundTag();
     /** Rare guests with a light: see LightFolk. */
     public CompoundTag lights = new CompoundTag();
+    /** The Surveyor and what waits beyond the Wall: see Outside. */
+    public CompoundTag outside = new CompoundTag();
     /** Halls of the rare beasts: see Beasts. */
     public CompoundTag beasts = new CompoundTag();
     public final it.unimi.dsi.fastutil.ints.IntOpenHashSet builtRuins = new it.unimi.dsi.fastutil.ints.IntOpenHashSet();
@@ -157,6 +159,7 @@ public class WorldState extends SavedData {
         t.put("quiet", quiet);
         t.put("tales", tales);
         t.put("lights", lights);
+        t.put("outside", outside);
         t.put("beasts", beasts);
         t.putIntArray("ruins", builtRuins.toIntArray());
         ListTag ps = new ListTag();
@@ -218,6 +221,7 @@ public class WorldState extends SavedData {
         s.quiet = t.getCompound("quiet");
         s.tales = t.getCompound("tales");
         s.lights = t.getCompound("lights");
+        s.outside = t.getCompound("outside");
         s.beasts = t.getCompound("beasts");
         CompoundTag hb = t.getCompound("habits");
         for (String k : hb.getAllKeys()) s.habits.put(k, hb.getDouble(k));

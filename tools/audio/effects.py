@@ -517,6 +517,142 @@ def candle_out():
     return finish(_wet(puff / np.max(np.abs(puff)) + hiss, .5, .12, 6000), .45)
 
 
+# ---------------------------------------------------------------- beyond the Wall, nobody to fight
+
+def surveyor_tap(i):
+    """A rod set against something that is neither stone nor cloth; it answers from inside."""
+    seed(5200 + i)
+    m = Mix(2.0)
+    m.add(tick(.6, 1500 + 200 * i), 0, .5)
+    m.add(drum(210 - 20 * i, 130, .35, .7, .3), 0, .5)
+    m.add(bell(('D4', 'C4', 'E4')[i], 1.8, .3, 1.41), .02, .22)
+    m.add(lp(noise(1.6), 260) * points(1.6, [(0, 0), (.25, 1), (1.6, 0)]), .1, .5)
+    return finish(_wet(mono(m.buf), 1.6, .3, 3200), .5)
+
+
+def surveyor_mutter(i):
+    """It counts under its breath: a reed and small clicks, no words."""
+    seed(5210 + i)
+    m = Mix(1.9)
+    at = .02
+    for k in range(4 + i % 2):
+        d = rng.uniform(.14, .26)
+        f = rng.uniform(150, 210) * (1 - .04 * k)
+        x = voiced(points(d, [(0, f), (d * .4, f * 1.12), (d, f * .92)]), ('uo', 'oe', 'eu', 'ou')[int(rng.integers(4))], d, .25, .12)
+        m.add(x / (np.max(np.abs(x)) + 1e-9) * env(len(x) / SR, .02, .06), at, .5)
+        if rng.uniform() < .6: m.add(tick(.3, 2600), at + d, .3)
+        at += d + rng.uniform(.04, .12)
+    return finish(_wet(lp(mono(m.buf), 2600), .6, .14, 3600), .42)
+
+
+def surveyor_write(i):
+    """A dry pen in a hurry."""
+    seed(5220 + i)
+    d = 1.6
+    x = np.zeros(n_of(d))
+    at = .05
+    while at < d - .2:
+        w = rng.uniform(.05, .16)
+        s = bp(noise(w), 2400, 7600) * env(w, .01, .03)
+        a = n_of(at)
+        x[a:a + len(s)] += s[:len(x) - a] * rng.uniform(.5, 1)
+        at += w + rng.uniform(.01, .07)
+    return finish(_wet(x, .4, .08, 6000), .3)
+
+
+def door_knock(i):
+    """One knock on old wood from the other side."""
+    seed(5230 + i)
+    x = drum(190 + 12 * i, 92, .5, .9, .55) + bp(noise(.5), 300, 1500) * np.exp(-tl(.5) * 45) * .6
+    return finish(_wet(x, .9, .2, 2600), .7)
+
+
+def door_rattle():
+    seed(5240)
+    m = Mix(1.4)
+    for k in range(6): m.add(drum(170, 100, .2, .6, .5) + bp(noise(.2), 900, 3600) * np.exp(-tl(.2) * 40) * .5, .02 + k * .09 + rng.uniform(0, .03), .6 - .06 * k)
+    return finish(_wet(mono(m.buf), .8, .18, 3000), .55)
+
+
+def door_open():
+    """Hinges, then a warm room breathes out."""
+    seed(5250)
+    d = 4.2
+    f = points(1.5, [(0, 260), (.5, 330), (.9, 300), (1.5, 420)])
+    creak = np.sign(np.sin(2 * np.pi * np.cumsum(f * (.11 + .02 * noise(1.5))) / SR)) * .3
+    creak = bp(creak, 500, 2600) * points(1.5, [(0, 0), (.1, 1), (1.2, .6), (1.5, 0)])
+    m = Mix(d)
+    m.add(creak / np.max(np.abs(creak)), 0, .3)
+    m.add(pad('D4', 3.4, .4, 1500, .8, 1.6), .6, .4)
+    m.add(pad('A4', 3.2, .3, 1500, 1.0, 1.6), .8, .3)
+    m.add(bell('F#5', 2.6, .3, 2.0), 1.1, .2)
+    return finish(_wet(mono(m.buf), 1.6, .3, 4200), .6)
+
+
+def well_drop():
+    """It falls. It keeps falling."""
+    seed(5260)
+    m = Mix(3.4)
+    for k in range(5): m.add(tick(.5, 1900 - k * 260), .12 + k * .24 + k * k * .03, .5 * .72 ** k)
+    m.add(lp(noise(2.6), 420) * points(2.6, [(0, 0), (1.6, .5), (2.6, 0)]), .6, .3)
+    return finish(_wet(mono(m.buf), 3.2, .5, 2400), .5)
+
+
+def well_back():
+    """And something comes up again."""
+    seed(5270)
+    d = 1.8
+    x = varfilter_noise(d, points(d, [(0, 160), (1.1, 1300), (d, 500)]), 1.6) * points(d, [(0, 0), (1.05, 1), (1.2, .3), (d, 0)])
+    m = Mix(2.6)
+    m.add(x / np.max(np.abs(x)), 0, .5)
+    m.add(bell('A4', 1.5, .4, 2.76), 1.1, .3)
+    m.add(bell('E5', 1.3, .3, 2.76), 1.18, .18)
+    return finish(_wet(mono(m.buf), 2.4, .4, 3200), .55)
+
+
+def cast_hum(i):
+    """Somebody stood here and thought of somebody."""
+    seed(5280 + i)
+    x = choir(('A3', 'G3')[i], 2.8, .35, 'uu', 1.0, 1.4, 3, .006, .1)
+    return finish(_wet(lp(x, 1400), 1.6, .3, 2400), .32)
+
+
+def cast_break():
+    """A shell of ash gives way all at once."""
+    seed(5290)
+    d = 2.2
+    m = Mix(d)
+    m.add(crackle(d, 90, 700, 5200, 400) * points(d, [(0, 1), (.3, .8), (1.2, .1), (d, 0)]), 0, .7)
+    m.add(lp(noise(d), 900) * points(d, [(0, 0), (.06, 1), (.5, .2), (d, 0)]), 0, .4)
+    m.add(bell('D5', 1.8, .3, 2.0), .25, .16)
+    return finish(_wet(mono(m.buf), 1.2, .25, 4600), .55)
+
+
+def plumb_pull(i):
+    """The cord is drawn tight."""
+    seed(5300 + i)
+    m = Mix(.9)
+    m.add(pluck(('D4', 'F4', 'A4')[i], .6, .5, 1300), 0, .5)
+    m.add(tick(.25, 2300), 0, .3)
+    return finish(_wet(mono(m.buf), .6, .15, 3600), .32)
+
+
+def plumb_found():
+    seed(5310)
+    m = Mix(2.4)
+    m.add(crackle(.9, 60, 300, 2200, 300) * env(.9, .05, .4), 0, .5)
+    for k, n in enumerate(('D5', 'A5', 'F#5')): m.add(bell(n, 1.8, .4, 2.76), .35 + k * .11, .24)
+    return finish(_wet(mono(m.buf), 1.3, .28, 5200), .5)
+
+
+def mute_bell():
+    """The stroke is there, the sound is not: the air dips."""
+    seed(5320)
+    d = 2.0
+    x = lp(noise(d), 180) * points(d, [(0, 0), (.03, 1), (.25, .2), (d, 0)]) + sine(np.linspace(96, 52, n_of(d)), d) * points(d, [(0, 0), (.02, .8), (d, 0)])
+    return finish(_wet(x, 1.2, .2, 900), .7)
+
+
 # ---------------------------------------------------------------- night events, Citadels, ambushes
 
 def _wings(d, rate, depth, lo=140, hi=1500):
@@ -1358,6 +1494,19 @@ EFFECTS = {
     'entity.candler.drip': ('neutral', 'candler', takes(candler_drip, 3), {}),
     'entity.candler.hum': ('neutral', 'candler_hum', takes(candler_hum, 2), {}),
     'entity.candler.out': ('neutral', 'candle_out', [candle_out], {}),
+    'entity.surveyor.tap': ('neutral', 'surveyor_tap', takes(surveyor_tap, 3), {'range': 28}),
+    'entity.surveyor.mutter': ('neutral', 'surveyor', takes(surveyor_mutter, 4), {}),
+    'entity.surveyor.write': ('neutral', 'surveyor_write', takes(surveyor_write, 2), {'range': 10}),
+    'wonder.door_knock': ('neutral', 'door_knock', takes(door_knock, 3), {'range': 36}),
+    'wonder.door_rattle': ('neutral', 'door_rattle', [door_rattle], {}),
+    'wonder.door_open': ('neutral', 'door_open', [door_open], {'range': 24}),
+    'wonder.well_drop': ('neutral', 'well_drop', [well_drop], {'range': 36}),
+    'wonder.well_back': ('neutral', 'well_back', [well_back], {}),
+    'wonder.cast_hum': ('neutral', 'cast_hum', takes(cast_hum, 2), {'range': 36}),
+    'wonder.cast_break': ('neutral', 'cast_break', [cast_break], {}),
+    'item.plumb_pull': ('player', None, takes(plumb_pull, 3), {}),
+    'item.plumb_found': ('player', 'plumb_found', [plumb_found], {}),
+    'item.mute_bell': ('player', 'mute_bell', [mute_bell], {}),
     'entity.moth.flutter': ('hostile', 'moth', takes(moth_flutter, 3), {'range': 28}),
     'entity.moth.tell': ('hostile', 'moth_tell', takes(moth_tell, 2), {'range': 32}),
     'entity.moth.dive': ('hostile', 'moth', [moth_dive], {'range': 32}),
