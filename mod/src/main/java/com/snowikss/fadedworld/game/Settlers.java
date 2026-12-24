@@ -95,6 +95,7 @@ public final class Settlers {
         Hunt.clear();
         Mischief.clear();
         Guests.clear();
+        CoreTalk.clear();
     }
 
     // ------------------------------------------------------------------ what is remembered
@@ -198,6 +199,7 @@ public final class Settlers {
         if (awake(state, FLOWERS) && seconds % 25 == 0) plant(level, state);
         flock(level, state, t, loud);
         boolean calm = !loud && circle == null && (t < 12000 || t > 23600) && state.phase != Phase.IGNITING;
+        CoreTalk.everySecond(level, state, calm, circle != null && circle.equals(state.corePos));
         Household.everySecond(level, state, t, calm);
         Hunt.everySecond(level, state, t, calm);
         Mischief.everySecond(level, state, t, calm);
@@ -720,7 +722,7 @@ public final class Settlers {
         }
     }
 
-    private static void sitAround(Warmling w, BlockPos c, double r, int kind) {
+    static void sitAround(Warmling w, BlockPos c, double r, int kind) {
         double a = kind / (double) KINDS * Math.PI * 2 + 0.3;
         Vec3 seat = new Vec3(c.getX() + 0.5 + Math.cos(a) * r, c.getY(), c.getZ() + 0.5 + Math.sin(a) * r);
         double dx = seat.x - w.getX(), dz = seat.z - w.getZ();
@@ -766,7 +768,7 @@ public final class Settlers {
         speak(w, Voices.fill(l.text(), Map.of("name", to == null ? "Хранитель" : to.getGameProfile().getName())), l.ticks());
     }
 
-    private static void speak(Warmling w, String text, int ticks) {
+    static void speak(Warmling w, String text, int ticks) {
         if (w.isRemoved()) return;
         w.setSpeech(text, ticks);
         w.quiet = 400 + RANDOM.nextInt(300);
@@ -927,6 +929,7 @@ public final class Settlers {
         w.quiet = 0;
         w.speechLeft = 0;
         say(w, "folk.hit", 2, p);
+        CoreTalk.onHit(p.serverLevel(), WorldState.get(p.server));
     }
 
     private static void startTag(Warmling w, ServerPlayer p) {
@@ -1037,6 +1040,7 @@ public final class Settlers {
             beat = 0;
             return;
         }
+        if (CoreTalk.speaking(server.overworld())) return;
         if (server.getTickCount() % 5 == 0) song(server.overworld(), WorldState.get(server));
     }
 
@@ -1347,6 +1351,11 @@ public final class Settlers {
     }
 
     /** A shadow by the Core; ask again in a while with testDefenceReport. */
+    public static String testCoreTalk(MinecraftServer server, WorldState state) {
+        testSeconds = Math.max(testSeconds, 90);
+        return CoreTalk.test(state);
+    }
+
     public static String testDefence(MinecraftServer server, WorldState state) {
         testSeconds = 120;
         return Defence.test(server.overworld(), state);

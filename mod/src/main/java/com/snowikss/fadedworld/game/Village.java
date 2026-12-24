@@ -43,7 +43,7 @@ import java.util.Random;
  */
 public final class Village {
     static final int FIRE = 0, WELL = 1, TABLE = 2, FORGE = 3, KITCHEN = 4, MARKET = 5, GARDEN = 6, BIRDS = 7, LAUNDRY = 8, NOOK = 9, FIGURE = 10;
-    private static final String[] ROLE = {"камень", "доски", "брёвна", "шерсть", "факелы"};
+    private static final String[] ROLE = {"булыжник", "доски", "брёвна", "шерсть", "факелы"};
     private static final int STONE = 0, WOOD = 1, LOG = 2, CLOTH = 3, LIGHT = 4, ROLES = 5;
     /** How much of each they can keep. */
     private static final int[] STORE = {64, 64, 32, 16, 16};

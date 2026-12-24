@@ -49,6 +49,10 @@ public final class ClientState {
     public static List<String> label = List.of();
 
     public static void onSubtitle(SubtitlePacket p) {
+        if (p.voice().equals(com.snowikss.fadedworld.game.CoreTalk.VOICE)) {
+            Speech.fromCore(p.text(), p.ticks());
+            return;
+        }
         VoicePlayer.say(p.voice(), p.recording());
         // The Core speaks inside the head: the world around goes silent for as long as it lasts.
         if (p.voice().equals("mind")) com.snowikss.fadedworld.client.fx.Soundscape.hush(p.ticks());
