@@ -215,5 +215,13 @@
   "block.fadedworld.quiet_hollow": "Дупло",
   "block.fadedworld.quiet_sprout": "Тихий росток",
   "item.fadedworld.hush_petal": "Лепесток тихоцвета",
-  "entity.fadedworld.stillkin": "Тихий"
+  "entity.fadedworld.stillkin": "Тихий",
+  "entity.fadedworld.extinct": "Погасший",
+  "block.fadedworld.trophy_sun": "Трофей: чужой венец",
+  "subtitles.fadedworld.extinct_wake": "Что-то огромное поднимается",
+  "subtitles.fadedworld.extinct_tell": "Скрипит шлак",
+  "subtitles.fadedworld.extinct_slam": "Пол вздрагивает",
+  "subtitles.fadedworld.extinct_draw": "Воздух уходит внутрь",
+  "subtitles.fadedworld.extinct_kneel": "Звенят мёртвые фонари",
+  "subtitles.fadedworld.extinct_death": "Падает венец"
 }

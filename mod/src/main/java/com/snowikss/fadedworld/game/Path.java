@@ -50,8 +50,13 @@ public final class Path {
         return Config.CITADELS.get() && from >= 0 && s.phase == Phase.GATHERING && s.stage >= from && Citadels.everTaken(s) == 0;
     }
 
-    /** Everything this Epoch asks for is done. */
+    /** Everything this Epoch asks for is done, the very end included. */
     static boolean complete(WorldState s) {
+        return ready(s) && (!Config.FINALE.get() || Finale.done(s));
+    }
+
+    /** All ignitions and all Citadels are behind. */
+    static boolean ready(WorldState s) {
         return s.phase == Phase.CHAPTER_DONE && (!Config.CITADELS.get() || Citadels.everTaken(s) >= Citadels.count());
     }
 
@@ -73,6 +78,7 @@ public final class Path {
         ignition(now, behind, p, s, all);
         lantern(now, ahead, behind, p, s, needsKey);
         if (citadels) citadels(now, ahead, behind, p, s, level);
+        if (Config.FINALE.get()) last(now, ahead, behind, p, s);
 
         out.addAll(now);
         out.addAll(ahead);
@@ -167,6 +173,14 @@ public final class Path {
         }
     }
 
+    /** What is behind the door is not told. */
+    private static void last(List<Quests.Quest> now, List<Quests.Quest> ahead, List<Quests.Quest> behind, ServerPlayer p, WorldState s) {
+        Item it = ModItems.CORE_LENS.get();
+        if (Finale.done(s)) behind.add(card("goal_last", Quests.GOAL_DONE, it, "Дверь у Ядра", "За ней стало тихо.", DONE, null, 0));
+        else if (Finale.open(s)) now.add(0, card("goal_last", Quests.GOAL, it, "Дверь у Ядра", "Соберись и войди: встань в дверь и присядь. Потерять там ничего нельзя, раны того, кто внутри, не заживут.", "", Finale.door(p.server, s), 0));
+        else ahead.add(card("goal_last", Quests.GOAL_AHEAD, it, "?", "Когда всё остальное будет сделано, Ядро скажет само.", FAR, null, 0));
+    }
+
     private static Quests.Quest card(String id, int look, Item icon, String title, String text, String where, BlockPos at, int seconds) {
         return new Quests.Quest(id, look, Quests.PICTURE, icon, title, text, List.of(), where, at == null ? null : Vec3.atCenterOf(at), seconds);
     }
@@ -201,7 +215,7 @@ public final class Path {
             for (ServerPlayer p : server.getPlayerList().getPlayers()) {
                 p.sendSystemMessage(Component.literal("Первая Эпоха пройдена.").withStyle(ChatFormatting.GOLD));
             }
-        } else if (s.phase == Phase.CHAPTER_DONE) {
+        } else if (s.phase == Phase.CHAPTER_DONE && !ready(s)) {
             CoreManager.sayAll(server, "goal.left", Map.of());
         }
     }

@@ -79,6 +79,15 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> RINGER_CRASH = reg("entity.ringer.crash");
     public static final RegistryObject<SoundEvent> RINGER_HURT = reg("entity.ringer.hurt");
     public static final RegistryObject<SoundEvent> RINGER_DEATH = reg("entity.ringer.death");
+    public static final RegistryObject<SoundEvent> EXTINCT_WAKE = reg("entity.extinct.wake");
+    public static final RegistryObject<SoundEvent> EXTINCT_STEP = reg("entity.extinct.step");
+    public static final RegistryObject<SoundEvent> EXTINCT_TELL = reg("entity.extinct.tell");
+    public static final RegistryObject<SoundEvent> EXTINCT_SWEEP = reg("entity.extinct.sweep");
+    public static final RegistryObject<SoundEvent> EXTINCT_SLAM = reg("entity.extinct.slam");
+    public static final RegistryObject<SoundEvent> EXTINCT_DRAW = reg("entity.extinct.draw");
+    public static final RegistryObject<SoundEvent> EXTINCT_KNEEL = reg("entity.extinct.kneel");
+    public static final RegistryObject<SoundEvent> EXTINCT_HURT = reg("entity.extinct.hurt");
+    public static final RegistryObject<SoundEvent> EXTINCT_DEATH = reg("entity.extinct.death");
     public static final RegistryObject<SoundEvent> BUILD_HEARTH = reg("build.hearth");
     public static final RegistryObject<SoundEvent> BUILD_FORGE_STRIKE = reg("build.forge_strike");
     public static final RegistryObject<SoundEvent> BUILD_FORGE_DONE = reg("build.forge_done");

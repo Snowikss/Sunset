@@ -80,6 +80,20 @@ public abstract class BeastEntity extends DarkMonster {
 
     protected abstract String hint();
 
+    /** Its life against one player. */
+    protected double life() {
+        return HEALTH;
+    }
+
+    /** The part of its life it has again after everybody has gone. */
+    protected float restored() {
+        return 1;
+    }
+
+    protected void reward(ServerLevel level, Set<UUID> fighters) {
+        Beasts.gifts(level, this, fighters);
+    }
+
     public void settle(BlockPos at, int hx, int hz, int h) {
         home = at;
         halfX = hx;
@@ -177,17 +191,18 @@ public abstract class BeastEntity extends DarkMonster {
     /** One more player: more life, the wounds stay as they are. */
     private void grow() {
         float part = getHealth() / getMaxHealth();
-        getAttribute(Attributes.MAX_HEALTH).setBaseValue(HEALTH * (1 + 0.5 * (fighters.size() - 1)));
+        getAttribute(Attributes.MAX_HEALTH).setBaseValue(life() * (1 + 0.5 * (fighters.size() - 1)));
         setHealth(getMaxHealth() * part);
     }
 
     private void calm(ServerLevel level) {
+        float part = restored();
         fighting = false;
         seen = empty = 0;
         fighters.clear();
         bar.removeAllPlayers();
-        getAttribute(Attributes.MAX_HEALTH).setBaseValue(HEALTH);
-        setHealth(getMaxHealth());
+        getAttribute(Attributes.MAX_HEALTH).setBaseValue(life());
+        setHealth(getMaxHealth() * part);
         mood(REST, 0);
         begun(level);
     }
@@ -247,7 +262,7 @@ public abstract class BeastEntity extends DarkMonster {
     private void fade(ServerLevel level) {
         rest(level);
         crumble(level, ++fading);
-        if (fading == 70) Beasts.gifts(level, this, fighters);
+        if (fading == 70) reward(level, fighters);
         if (fading > 84) discard();
     }
 

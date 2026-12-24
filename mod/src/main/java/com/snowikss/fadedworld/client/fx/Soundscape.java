@@ -240,7 +240,11 @@ public final class Soundscape {
     }
 
     private static Track choose(Minecraft mc) {
-        if (!ClientConfig.MUSIC.get() || !inCoreWorld(mc)) return null;
+        if (!ClientConfig.MUSIC.get()) return null;
+        if (mc.level != null && com.snowikss.fadedworld.game.Finale.isHere(mc.level)) {
+            return mc.level.getEntitiesOfClass(com.snowikss.fadedworld.entity.ExtinctEntity.class, mc.player.getBoundingBox().inflate(60), e -> e.mood() != com.snowikss.fadedworld.entity.BeastEntity.REST).isEmpty() ? null : Track.SIEGE;
+        }
+        if (!inCoreWorld(mc)) return null;
         Phase phase = phase();
         if (phase == Phase.DORMANT || phase == Phase.COUNTDOWN) return null;
         if (phase == Phase.SCENE || phase == Phase.QUESTIONS && wanted == Track.SCENE && music != null) return Track.SCENE;

@@ -674,6 +674,112 @@ def ringer_death():
     return finish(_wet(mono(m.buf), 2.0, .28, 3200), .85)
 
 
+def _ember(d, seed_from, f=46):
+    """A hollow roar: a low voice inside a stove, coals cracking."""
+    t = tl(d)
+    x = np.tanh((np.sin(2 * np.pi * f * t + 2 * np.sin(2 * np.pi * 3.1 * t)) + .5 * np.sin(2 * np.pi * f * 1.51 * t)) * 1.6) * .4
+    a = _breath(d, seed_from, .42)
+    return x + a / np.std(a) * .22 + crackle(d, 26, 500, 4200, 320) * .35
+
+
+def extinct_wake():
+    seed(3900)
+    d = 4.2
+    x = _ember(d, 'uoau') * points(d, [(0, 0), (.9, .6), (1.7, 1), (d, 0)])
+    m = Mix(d + .8)
+    m.add(x, 0, .8)
+    m.add(_bigbell(3.0, 62, 1.1, 1.03), 1.2, .45)
+    m.add(choir('D#3', 3, .8, 'ou', .3, 1.4, 3, .012, .15), .9, .4)
+    return finish(_wet(mono(m.buf), 2.6, .34, 3000), .9)
+
+
+def extinct_step(i):
+    """Slag on stone, a dead lantern swings."""
+    seed(3905 + i)
+    d = 1.1
+    x = np.tanh(drum(74, 28, d, 1, .5) * 1.8) * .8 + lp(crackle(d, 70, 300, 3000, 240), 2600) * np.exp(-tl(d) * 9) * .6
+    c = _links(d, 3, .3)[:n_of(d)]
+    x[:len(c)] += c * .28
+    return finish(_wet(x, 1.3, .22, 2400), .65)
+
+
+def extinct_tell(i):
+    seed(3910 + i)
+    d = 1.5
+    x = _ember(d, ('uo', 'ou')[i], 58) * points(d, [(0, 0), (1.1, 1), (d, 0)])
+    c = _links(d, 12, 1.0)[:n_of(d)]
+    x[:len(c)] += c * .3
+    return finish(_wet(x, 1.4, .24, 3000), .65)
+
+
+def extinct_sweep(i):
+    seed(3915 + i)
+    d = 1.2
+    w = varfilter_noise(d, points(d, [(0, 240), (.22, 1500), (.5, 500), (d, 160)]), 1.6) * points(d, [(0, 0), (.2, 1), (.6, .3), (d, 0)])
+    x = w / np.max(np.abs(w)) + crackle(d, 90, 700, 5000, 400) * np.exp(-tl(d) * 5) * .5
+    h = np.tanh(drum(100, 36, .8, 1, .4) * 1.4)
+    x[n_of(.18):n_of(.18) + len(h)] += h * .5
+    return finish(_wet(x, 1.0, .2, 3600), .7)
+
+
+def extinct_slam():
+    seed(3920)
+    d = 3.6
+    x = lp(crackle(d, 110, 160, 2400, 200), 2200) * np.exp(-tl(d) * 2) * 1.2
+    h = np.tanh(drum(96, 22, 2.2, 1, .5) * 2.8)
+    x[:len(h)] += h * 1.2
+    b = _bigbell(3.0, 73, 2, 1.03)
+    x[:len(b)] += b * .35
+    return finish(_wet(x, 2.2, .28, 3000), .95)
+
+
+def extinct_draw():
+    """It breathes in, for four seconds."""
+    seed(3925)
+    d = 4.4
+    up = points(d, [(0, 120), (3.8, 1500), (4.1, 200), (d, 80)])
+    w = varfilter_noise(d, up * (1 + wander(d, 4, .2)), 1.5) * points(d, [(0, 0), (3.7, 1), (4.05, .1), (d, 0)])
+    t = tl(d)
+    f = points(d, [(0, 38), (3.8, 82), (d, 82)])
+    hum = np.sin(2 * np.pi * np.cumsum(f) / len(t) * d) * points(d, [(0, 0), (3.6, 1), (4.0, 0), (d, 0)])
+    return finish(_wet(w / np.max(np.abs(w)) * .7 + hum * .5, 1.8, .26, 3600), .85)
+
+
+def extinct_kneel():
+    """The light finds it: knees on stone, all its lanterns ring at once."""
+    seed(3930)
+    m = Mix(4.6)
+    for k, note in enumerate(('D4', 'A4', 'D5')): m.add(choir(note, 2.6, .3, 'aa', .2, 1.6, 3, .008, .1), .05 + k * .1, .3)
+    m.add(np.tanh(drum(84, 26, 1.6, 1, .5) * 2), .7, .9)
+    m.add(np.tanh(drum(76, 24, 1.6, 1, .5) * 2), 1.05, .7)
+    m.add(_links(2.0, 30, 1.5), .7, .6)
+    m.add(_ember(2.2, 'ao', 52) * env(2.2, .1, 1.5), .4, .5)
+    return finish(_wet(mono(m.buf), 2.2, .3, 4200), .88)
+
+
+def extinct_hurt(i):
+    seed(3935 + i)
+    d = .8
+    x = crackle(d, 120, 600, 4600, 380) * np.exp(-tl(d) * 7) * .8 + _bigbell(d, 170 + 22 * i, 9, 1.03) * .4
+    h = lp(drum(120, 50, .6, .8, .4), 900)
+    x[:len(h)] += h * .6
+    return finish(_wet(x, .9, .18, 3600), .6)
+
+
+def extinct_death():
+    """The coal flares, the crown comes down piece by piece, one clean chord is left."""
+    seed(3940)
+    m = Mix(9.0)
+    m.add(_ember(3.4, 'aou', 44) * points(3.4, [(0, 0), (.3, 1), (3.4, 0)]), 0, .8)
+    at = 1.0
+    for k in range(7):
+        m.add(_bigbell(1.6, 110 + 17 * k, 4, 1.02), at, .3)
+        m.add(drum(80, 30, .8, .8, .4), at, .35)
+        at += .42 - .02 * k
+    for k, note in enumerate(('D3', 'A3', 'D4', 'F#4', 'A4')): m.add(choir(note, 4.4, 1.2, 'aa', .4, 2.4, 3, .008, .1), 3.4 + .12 * k, .3)
+    return finish(_wet(mono(m.buf), 2.8, .36, 4600), .88)
+
+
 def root_creep(i):
     seed(400 + i)
     d = 1.6
@@ -1244,6 +1350,15 @@ EFFECTS = {
     'entity.ringer.crash': ('hostile', 'ringer_crash', [ringer_crash], {'range': 40}),
     'entity.ringer.hurt': ('hostile', 'ringer_hurt', takes(ringer_hurt, 2), {}),
     'entity.ringer.death': ('hostile', 'ringer_death', [ringer_death], {'range': 40}),
+    'entity.extinct.wake': ('hostile', 'extinct_wake', [extinct_wake], {'range': 64}),
+    'entity.extinct.step': ('hostile', None, takes(extinct_step, 3), {'range': 32}),
+    'entity.extinct.tell': ('hostile', 'extinct_tell', takes(extinct_tell, 2), {'range': 40}),
+    'entity.extinct.sweep': ('hostile', None, takes(extinct_sweep, 2), {'range': 32}),
+    'entity.extinct.slam': ('hostile', 'extinct_slam', [extinct_slam], {'range': 48}),
+    'entity.extinct.draw': ('hostile', 'extinct_draw', [extinct_draw], {'range': 48}),
+    'entity.extinct.kneel': ('hostile', 'extinct_kneel', [extinct_kneel], {'range': 48}),
+    'entity.extinct.hurt': ('hostile', None, takes(extinct_hurt, 2), {'range': 24}),
+    'entity.extinct.death': ('hostile', 'extinct_death', [extinct_death], {'range': 64}),
     'build.hearth': ('block', None, takes(hearth, 3), {'range': 12}),
     'build.forge_strike': ('block', 'forge', takes(forge_strike, 3), {}),
     'build.forge_done': ('block', 'forge', [forge_done], {}),

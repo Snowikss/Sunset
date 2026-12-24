@@ -181,6 +181,10 @@ public final class CoreCommand {
                                         ok(c, com.snowikss.fadedworld.game.Memory.adminShow(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "kind"))))))
                                 .then(Commands.literal("room").then(Commands.argument("i", IntegerArgumentType.integer(0, 4)).executes(c ->
                                         ok(c, com.snowikss.fadedworld.game.Memory.adminRoom(c.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(c, "i")))))))
+                        .then(Commands.literal("finale")
+                                .then(Commands.literal("test").executes(c -> ok(c, com.snowikss.fadedworld.game.Finale.selfTest(c.getSource().getServer()))))
+                                .then(Commands.argument("what", StringArgumentType.word()).executes(c ->
+                                        ok(c, com.snowikss.fadedworld.game.Finale.admin(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "what"))))))
                         .then(Commands.literal("happening")
                                 .then(Commands.literal("test").executes(c -> ok(c, com.snowikss.fadedworld.game.Happenings.selfTest(c.getSource().getServer()))))
                                 .then(Commands.literal("end").executes(c -> {

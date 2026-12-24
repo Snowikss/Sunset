@@ -212,6 +212,8 @@ public final class ModItems {
             () -> new BlockItem(ModBlocks.TROPHY_MOTH.get(), new Item.Properties().rarity(Rarity.EPIC)));
     public static final RegistryObject<Item> TROPHY_BELL = ITEMS.register("trophy_bell",
             () -> new BlockItem(ModBlocks.TROPHY_BELL.get(), new Item.Properties().rarity(Rarity.EPIC)));
+    public static final RegistryObject<Item> TROPHY_SUN = ITEMS.register("trophy_sun",
+            () -> new BlockItem(ModBlocks.TROPHY_SUN.get(), new Item.Properties().rarity(Rarity.EPIC)));
     public static final RegistryObject<Item> STRANGE_CANDLE = ITEMS.register("strange_candle",
             () -> new com.snowikss.fadedworld.game.StrangeCandleItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
 
@@ -288,6 +290,7 @@ public final class ModItems {
                 out.accept(BELL_TONGUE.get());
                 out.accept(TROPHY_MOTH.get());
                 out.accept(TROPHY_BELL.get());
+                out.accept(TROPHY_SUN.get());
                 out.accept(LURE_BOWL.get());
             })
             .build());

@@ -215,5 +215,13 @@
   "block.fadedworld.quiet_hollow": "Hollow",
   "block.fadedworld.quiet_sprout": "Quiet Sprout",
   "item.fadedworld.hush_petal": "Hush Petal",
-  "entity.fadedworld.stillkin": "Stillkin"
+  "entity.fadedworld.stillkin": "Stillkin",
+  "entity.fadedworld.extinct": "The Extinct",
+  "block.fadedworld.trophy_sun": "Trophy: Another's Crown",
+  "subtitles.fadedworld.extinct_wake": "Something vast stands up",
+  "subtitles.fadedworld.extinct_tell": "Slag creaks",
+  "subtitles.fadedworld.extinct_slam": "The floor jumps",
+  "subtitles.fadedworld.extinct_draw": "The air is drawn in",
+  "subtitles.fadedworld.extinct_kneel": "Dead lanterns ring",
+  "subtitles.fadedworld.extinct_death": "A crown falls"
 }

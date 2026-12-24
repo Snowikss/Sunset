@@ -108,6 +108,7 @@ public final class ClientEvents {
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.SlumbererModel.LAYER, com.snowikss.fadedworld.client.model.SlumbererModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.MothModel.LAYER, com.snowikss.fadedworld.client.model.MothModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.RingerModel.LAYER, com.snowikss.fadedworld.client.model.RingerModel::createBodyLayer);
+            e.registerLayerDefinition(com.snowikss.fadedworld.client.model.ExtinctModel.LAYER, com.snowikss.fadedworld.client.model.ExtinctModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.CandlerModel.LAYER, com.snowikss.fadedworld.client.model.CandlerModel::createBodyLayer);
         }
 
@@ -132,6 +133,7 @@ public final class ClientEvents {
             e.registerEntityRenderer(ModEntities.SLUMBERER.get(), DarkMobRenderers.Slumberer::new);
             e.registerEntityRenderer(ModEntities.MOTHER_MOTH.get(), DarkMobRenderers.Moth::new);
             e.registerEntityRenderer(ModEntities.DEAF_RINGER.get(), DarkMobRenderers.Ringer::new);
+            e.registerEntityRenderer(ModEntities.EXTINCT.get(), DarkMobRenderers.Extinct::new);
             e.registerEntityRenderer(ModEntities.CANDLER.get(), DarkMobRenderers.Candler::new);
             e.registerEntityRenderer(ModEntities.EMBER_WISP.get(), DarkMobRenderers.Wisp::new);
             e.registerEntityRenderer(ModEntities.EMBER_BOLT.get(), DarkMobRenderers.Bolt::new);

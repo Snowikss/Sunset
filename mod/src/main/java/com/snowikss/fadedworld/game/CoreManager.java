@@ -480,6 +480,7 @@ public final class CoreManager {
             Happenings.everySecond(server, state);
             Tale.everySecond(server, state);
             Memory.everySecond(server, state);
+            Finale.everySecond(server, state);
             Citadels.everySecond(server, state);
             FalseLights.everySecond(server, state);
             Machines.everySecond(server, state);

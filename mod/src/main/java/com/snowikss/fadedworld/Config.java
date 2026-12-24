@@ -54,6 +54,7 @@ public final class Config {
     public static final ForgeConfigSpec.DoubleValue TALE_MINUTES;
     public static final ForgeConfigSpec.BooleanValue IGNITION_MEMORY;
     public static final ForgeConfigSpec.BooleanValue CITADELS;
+    public static final ForgeConfigSpec.BooleanValue FINALE;
     public static final ForgeConfigSpec.BooleanValue HOLDS;
     public static final ForgeConfigSpec.BooleanValue FALSE_LIGHTS;
     public static final ForgeConfigSpec.BooleanValue QUIET;
@@ -215,6 +216,7 @@ public final class Config {
                 .defineInRange("longStoryMinutes", 70.0, 0.0, 6000.0);
         IGNITION_MEMORY = b.comment("There is something to do while the Core is being rekindled. Never needed for the ignition itself.").define("ignitionStory", true);
         CITADELS = b.comment("Darkness Citadels in the world beyond the Wall.").define("citadels", true);
+        FINALE = b.comment("The Epoch ends with a door beside the Core. Off: it ends with the last deed.").define("finale", true);
         HOLDS = b.comment("Places beyond the Wall that can be held against the shadows for a reward.").define("holds", true);
         FALSE_LIGHTS = b.comment("Lures in the Darkness at night.").define("falseLights", true);
         QUIET = b.comment("There is more beyond the Wall than enemies.").define("quietPlace", true);

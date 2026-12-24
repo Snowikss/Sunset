@@ -853,6 +853,113 @@
       }
     ]
   },
+  "entity.extinct.wake": {
+    "category": "hostile",
+    "subtitle": "subtitles.fadedworld.extinct_wake",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/extinct/wake",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "entity.extinct.step": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/extinct/step1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "fadedworld:entity/extinct/step2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "fadedworld:entity/extinct/step3",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "entity.extinct.tell": {
+    "category": "hostile",
+    "subtitle": "subtitles.fadedworld.extinct_tell",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/extinct/tell1",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "fadedworld:entity/extinct/tell2",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "entity.extinct.sweep": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/extinct/sweep1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "fadedworld:entity/extinct/sweep2",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "entity.extinct.slam": {
+    "category": "hostile",
+    "subtitle": "subtitles.fadedworld.extinct_slam",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/extinct/slam",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "entity.extinct.draw": {
+    "category": "hostile",
+    "subtitle": "subtitles.fadedworld.extinct_draw",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/extinct/draw",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "entity.extinct.kneel": {
+    "category": "hostile",
+    "subtitle": "subtitles.fadedworld.extinct_kneel",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/extinct/kneel",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "entity.extinct.hurt": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/extinct/hurt1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "fadedworld:entity/extinct/hurt2",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "entity.extinct.death": {
+    "category": "hostile",
+    "subtitle": "subtitles.fadedworld.extinct_death",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/extinct/death",
+        "attenuation_distance": 64
+      }
+    ]
+  },
   "build.hearth": {
     "category": "block",
     "sounds": [

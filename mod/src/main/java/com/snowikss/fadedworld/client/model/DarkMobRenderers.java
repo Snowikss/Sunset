@@ -8,6 +8,7 @@ import com.snowikss.fadedworld.entity.FoldedEntity;
 import com.snowikss.fadedworld.entity.GluttonEntity;
 import com.snowikss.fadedworld.entity.GuideEntity;
 import com.snowikss.fadedworld.entity.MothEntity;
+import com.snowikss.fadedworld.entity.ExtinctEntity;
 import com.snowikss.fadedworld.entity.RingerEntity;
 import com.snowikss.fadedworld.entity.ShadowEcho;
 import com.snowikss.fadedworld.entity.SlumbererEntity;
@@ -213,6 +214,31 @@ public final class DarkMobRenderers {
 
         @Override
         public ResourceLocation getTextureLocation(RingerEntity e) {
+            return TEX;
+        }
+    }
+
+    public static final class Extinct extends MobRenderer<ExtinctEntity, ExtinctModel> {
+        private static final ResourceLocation TEX = FadedWorld.id("textures/entity/extinct.png");
+        private static final RenderType EYES = RenderType.eyes(FadedWorld.id("textures/entity/extinct_eyes.png"));
+
+        public Extinct(EntityRendererProvider.Context ctx) {
+            super(ctx, new ExtinctModel(ctx.bakeLayer(ExtinctModel.LAYER)), 1.5F);
+            addLayer(new EyesLayer<>(this) {
+                @Override
+                public RenderType renderType() {
+                    return EYES;
+                }
+            });
+        }
+
+        @Override
+        protected void scale(ExtinctEntity e, PoseStack ps, float partial) {
+            ps.scale(ExtinctModel.SCALE, ExtinctModel.SCALE, ExtinctModel.SCALE);
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(ExtinctEntity e) {
             return TEX;
         }
     }

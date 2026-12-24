@@ -601,6 +601,19 @@ public class Preview {
         return end();
     }
 
+    /** raise, both arms, daze, draw, struck. */
+    static BufferedImage extinctPose(double yaw, float age, float walk, float raise, float both, float daze, float draw, float struck) throws Exception {
+        begin(560, 760, new double[]{0, 3, 14}, new double[]{0, 3.2, 0}, 44, 0x08070C);
+        ambient = bright; lamp = new double[]{1.8, 4.2, 4.6, .9};
+        ground("gloom_grass_top", 0, 0, 7);
+        var e = new com.snowikss.fadedworld.entity.ExtinctEntity(); e.raise = raise; e.both = both; e.daze = daze; e.draw = draw; e.struck = struck;
+        var m = new com.snowikss.fadedworld.client.model.ExtinctModel(com.snowikss.fadedworld.client.model.mesh.ExtinctMesh.create().bakeRoot());
+        m.prepareMobModel(e, 0, 0, 0);
+        m.setupAnim(e, age * .5F, walk, age, 0, 0);
+        entity(m.root(), "extinct", 256, 160, 0, 0, 0, yaw, 1.7, false);
+        return end();
+    }
+
     static BufferedImage beasts() throws Exception {
         begin(1500, 1000, new double[]{0, 1.5, 9.4}, new double[]{0, 2.05, 0}, 44, 0x08070C);
         ambient = bright; lamp = new double[]{.4, 2.6, 4.2, .7};
@@ -891,9 +904,10 @@ public class Preview {
                     yield end();
                 }
                 case "extinct" -> { bright = 1.0F; double[] e = {0, 3, 13}, t = {0, 3.4, 0}; yield row(extinctShot(700, 900, 0, e, t, 44), extinctShot(700, 900, 38, e, t, 44), extinctShot(700, 900, 155, e, t, 44)); }
+                case "extinct_poses" -> { bright = 1.0F; yield row(extinctPose(20, 60, .5F, 0, 0, 0, 0, 0), extinctPose(20, 100, 0, 1, 0, 0, 0, 0), extinctPose(20, 100, 0, 1, 0, 0, 0, 1), extinctPose(20, 100, 0, 0, 1, 0, 0, 0), extinctPose(20, 100, 0, 0, 1, 0, 0, 1), extinctPose(35, 100, 0, 0, 0, 1, 0, 0), extinctPose(15, 100, 0, 0, 0, 0, 1, 0)); }
                 case "extinct_teaser" -> { bright = .75F; yield extinctShot(1200, 1300, 20, new double[]{.8, 1.3, 11}, new double[]{0, 3.7, 0}, 47); }
                 case "beasts" -> { bright = .62F; yield beasts(); }
-                case "trophies" -> row(buildShot("trophy_moth", 205), buildShot("trophy_bell", 205), buildShot("lure_bowl", 28), buildShot("lure_bowl_lit", 28));
+                case "trophies" -> row(buildShot("trophy_moth", 205), buildShot("trophy_bell", 205), buildShot("trophy_sun", 205), buildShot("lure_bowl", 28), buildShot("lure_bowl_lit", 28));
                 case "strike" -> { bright = 1.1F; yield row(ringerShot(0, 100, 0, 1, 0, 0, 0), ringerShot(0, 101, 0, 1, 1, 0, 0), ringerShot(40, 100, 0, 1, 0, 0, 0)); }
                 case "moth" -> { bright = 1.1F; yield row(mothShot(0, 100, 0, 0, 0), mothShot(40, 110, 0, 0, 0), mothShot(150, 100, 0, 0, 0), mothShot(60, 104, 0, 1, 0), mothShot(35, 100, 1, 0, 0)); }
                 case "ringer" -> { bright = 1.1F; yield row(ringerShot(0, 100, 0, 0, 0, 0, 0), ringerShot(35, 157, .4F, 0, 0, 0, 0), ringerShot(15, 100, 0, 1, 0, 0, 0), ringerShot(20, 100, 0, 0, 0, 1, 0), ringerShot(150, 100, 0, 0, 0, 0, 0)); }

@@ -50,6 +50,7 @@ send "core admin life defend" 25
 send "core admin life defend report" 2
 send "core admin shades" 18
 send "core admin beasts" 2
+send "core admin finale test" 3
 send "forceload remove all" 1
 send "core admin citadel 0" 8
 send "core admin blight" 3
@@ -95,6 +96,7 @@ grep -q "Machine test: [1-9][0-9]* items in 1 h, machines left: 0" server.out ||
 grep -q "Arms: heat 5, swept 1 true, aims true, behind true, marked 1.6 then 1.0, dawn 4 true false, dusk 4 1.3, deaf true, forged dusk_helmet 2 left 0, refused true" server.out || { echo "=== the gear of Light and Darkness does not do its work"; grep "Arms" server.out; FAIL=1; }
 grep -qE "Life: 8 out, [5-8] homes, [1-9][0-9]* flowers, [1-9] birds, circle false, missing lines \[\]" server.out || { echo "=== life around the Core did not wake"; FAIL=1; }
 grep -qE "Quests: riddles 8, found 8, plans 11, places [0-9]+" server.out || { echo "=== the quests are broken"; grep "Quests:" server.out; FAIL=1; }
+grep -q "Finale: bowls 6, way true, lines true, gifts true, door true true true" server.out || { echo "=== the end of the Epoch is broken"; grep "Finale:" server.out; FAIL=1; }
 grep -q "Path: deed true true, cost 0.5, ignitions 4, citadels 3, lines true, complete false" server.out || { echo "=== the goal of the Epoch is broken"; grep "Path:" server.out; FAIL=1; }
 grep -q "Village: ok ok ok ok ok ok ok ok ok ok ok, dreams true" server.out || { echo "=== village plans are broken"; FAIL=1; }
 grep -q "guard true" server.out || { echo "=== the village would build over players"; FAIL=1; }
