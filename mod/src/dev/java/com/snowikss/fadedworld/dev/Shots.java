@@ -138,6 +138,7 @@ public final class Shots {
             w.setYHeadRot(0);
             l.addFreshEntity(w);
         }
+        hold = () -> { };
         p.setGameMode(GameType.CREATIVE);
         double[][] from = {{0, 1.7, 28}, {0, 9, 4}, {0, 4, 14}, {0.25, 2.5, 5}};
         p.connection.teleport(g.getX() + 0.5 + from[view][0], g.getY(), g.getZ() + 0.5 + from[view][1], 180, (float) from[view][2]);
@@ -168,6 +169,11 @@ public final class Shots {
         Minecraft mc = Minecraft.getInstance();
         mc.execute(() -> {
             mc.options.hideGui = false;
+            hold = () -> {
+                // The pictures have a Core of their own, high above the real one.
+                ClientState.hasCore = true;
+                ClientState.core = c;
+            };
             com.snowikss.fadedworld.client.ClientState.onSubtitle(new com.snowikss.fadedworld.network.SubtitlePacket(com.snowikss.fadedworld.game.CoreTalk.VOICE, "Ми ту-ту эм.", 390, ""));
         });
     }
