@@ -801,11 +801,13 @@ public final class CoreManager {
         }
 
         int amount = Math.max(1, (int) Math.round(share / chosen.value() * (0.8 + RANDOM.nextDouble() * 0.4)));
+        amount = Math.min(amount, taskLimit(state, chosen));
         if (chosen.category().equals("wood")) {
             // never ask for more wood than half of what grows in the light
             int most = (int) Math.floor(logsHere * 0.5 / logsPer(chosen));
             amount = Math.max(1, Math.min(amount, most));
         }
+        amount = roundCount(amount);
         int previous = r.taskAmount;
         double prevPoints = r.hasTask() ? previous * valueOf(r.taskKey) : share;
         double newPoints = amount * chosen.value();
@@ -826,6 +828,24 @@ public final class CoreManager {
         sendTaskInfo(p, state);
     }
 
+    /**
+     * The most of one thing a task may ask for: early on a few minutes of work, even alone; the rest of the cost
+     * comes from free gifts. Earth and the like dig holes in the small circle where players live, so even less of them.
+     */
+    static int taskLimit(WorldState state, TaskPool.Entry e) {
+        double maxPoints = state.stage == 0 ? 24 : state.stage == 1 ? 40 : state.stage == 2 ? 64 : 1.0E9;
+        int maxCount = state.stage == 0 ? 32 : state.stage == 1 ? 48 : state.stage == 2 ? 64 : Integer.MAX_VALUE;
+        if (e.category().equals("earth")) maxCount = Math.min(maxCount, 16 + 16 * state.stage);
+        return Math.max(1, Math.min(maxCount, (int) Math.floor(maxPoints / e.value())));
+    }
+
+    /** Round numbers read better: 23 -> 20, 47 -> 45, 85 -> 80. */
+    static int roundCount(int n) {
+        if (n >= 50) return n / 10 * 10;
+        if (n >= 20) return n / 5 * 5;
+        return Math.max(1, n);
+    }
+
     /** Logs it takes to make one of these (a log is worth 4 points; planks 1, sticks 0.5...). */
     private static double logsPer(TaskPool.Entry e) {
         return Math.max(0.05, e.value() / 4.0);
@@ -842,7 +862,16 @@ public final class CoreManager {
             PlayerRecord r = state.player(p.getUUID());
             if (!r.hasTask() || r.taskComplete()) continue;
             TaskPool.Entry e = TaskPool.byKey(r.taskKey);
-            if (e == null || !(e.category().equals("wood") || e.key().equals("minecraft:apple"))) continue;
+            if (e == null) continue;
+            // a task given before the limits (or before an update) shrinks to them
+            int limit = roundCount(taskLimit(state, e));
+            if (r.taskAmount > limit && r.taskAmount > r.taskDelivered + 1) {
+                r.taskAmount = Math.max(limit, r.taskDelivered + 1);
+                state.setDirty();
+                p.sendSystemMessage(Component.literal("Ядро просит меньше: " + e.name() + " теперь " + r.taskAmount + ".").withStyle(ChatFormatting.GOLD));
+                sendTaskInfo(p, state);
+            }
+            if (!(e.category().equals("wood") || e.key().equals("minecraft:apple"))) continue;
             if (logs < 0) logs = StarterGrove.logsInCircle(p.serverLevel(), state);
             int carried = 0;
             for (ItemStack s : p.getInventory().items) if (e.matches(s)) carried += s.getCount();
