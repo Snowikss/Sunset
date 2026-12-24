@@ -38,6 +38,8 @@ import java.util.UUID;
 public final class Quests {
     /** Faces from 0 are the kinds of settlers. */
     public static final int PICTURE = -1, VILLAGE = 100, CANDLER = 101, GUIDE = 102;
+    /** What the settlers are called, "to them". */
+    public static final String TO_FOLK = "Теплышам";
     /** How a card looks: an ordinary request, a riddle, somebody who has not been asked yet, a place. */
     public static final int REQUEST = 0, RIDDLE = 1, UNASKED = 2, PLACE = 3;
 
@@ -216,13 +218,13 @@ public final class Quests {
 
     // ------------------------------------------------------------------ tests
 
-    /** For the server test, which has no players: every settler has a riddle until told, then the next one. */
+    /** For the server test, which has no players: every settler has a riddle until it gets the thing, then the next one. */
     public static String selfTest(MinecraftServer server) {
         WorldState s = WorldState.get(server);
         int riddles = 0, found = 0;
         for (int k = 0; k < Settlers.KINDS; k++) {
             if (!Settlers.awake(s, k)) continue;
-            if (Settlers.riddle(s, k) != null) riddles++;
+            riddles += Settlers.riddleTest(s, k);
             if (Settlers.whereIs(s, k) != null) found++;
         }
         List<Quest> places = new ArrayList<>();

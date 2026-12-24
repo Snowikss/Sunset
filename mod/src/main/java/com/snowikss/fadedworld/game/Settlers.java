@@ -125,6 +125,23 @@ public final class Settlers {
         return data(s, kind).getInt("told") > depth(s, kind);
     }
 
+    /** Self test: how many wishes of this one get told, one after another. Leaves everything as it was. */
+    static int riddleTest(WorldState s, int kind) {
+        CompoundTag d = data(s, kind), was = d.copy();
+        int n = 0;
+        d.remove("told");
+        for (int i = 0; i < MAX_DEPTH; i++) {
+            d.putInt("depth", i);
+            boolean before = told(s, kind);
+            d.putInt("told", i + 1);
+            if (riddle(s, kind) != null && !before && told(s, kind)) n++;
+        }
+        d.putInt("depth", MAX_DEPTH);
+        if (riddle(s, kind) != null) n = -1;
+        s.settlers.put("k" + kind, was);
+        return n;
+    }
+
     /** The one itself, or its house while it is inside. */
     static Vec3 whereIs(WorldState s, int kind) {
         Warmling w = ALIVE[kind];

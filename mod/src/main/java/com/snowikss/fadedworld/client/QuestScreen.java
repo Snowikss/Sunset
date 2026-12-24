@@ -152,7 +152,7 @@ public class QuestScreen extends Screen {
         int over = at(mx, my);
         for (int i = scroll; i < Math.min(all.size(), scroll + rows()); i++) card(g, all.get(i), cardX(), cardY(i), i == over, pt);
         if (all.isEmpty()) {
-            String[] none = tab == 0 ? new String[]{"Пока никто ничего не просит.", "Загляни к человечкам у Ядра и поговори с ними."} : new String[]{"Пока никуда не зовут.", "О новых местах расскажут."};
+            String[] none = tab == 0 ? new String[]{"Пока никто ничего не просит.", "Загляни к " + Quests.TO_FOLK + " у Ядра и поговори с ними."} : new String[]{"Пока никуда не зовут.", "О новых местах расскажут."};
             for (int i = 0; i < 2; i++) g.drawCenteredString(font, none[i], width / 2, y + 70 + i * 12, i == 0 ? UiTheme.ASH : UiTheme.ASH_DIM);
         }
         int more = all.size() - rows();
@@ -175,6 +175,10 @@ public class QuestScreen extends Screen {
         List<FormattedCharSequence> lines = font.split(Component.literal(q.text()), room);
         int color = q.look() == Quests.RIDDLE ? 0xFFCDB6E6 : dim ? UiTheme.ASH_DIM : UiTheme.ASH;
         for (int i = 0; i < Math.min(q.needs().isEmpty() ? 3 : 2, lines.size()); i++) g.drawString(font, lines.get(i), tx, y + 15 + i * 9, color, false);
+        // Where it is when nobody knows the way: under the words if there is room, otherwise in a hint.
+        List<FormattedCharSequence> where = q.where().length() > 12 ? font.split(Component.literal(q.where()), room) : List.of();
+        boolean fits = q.needs().isEmpty() && lines.size() + where.size() <= 3;
+        for (int i = 0; fits && i < where.size(); i++) g.drawString(font, where.get(i), tx, y + 15 + (lines.size() + i) * 9, UiTheme.ASH_DIM, false);
         if (!q.needs().isEmpty()) QuestHud.needs(g, font, q, tx, y + (lines.size() > 1 ? 33 : 27), w - 50);
 
         // On the right: how far, which way, and until when.
@@ -189,6 +193,6 @@ public class QuestScreen extends Screen {
         if (pinned) QuestArt.mark(g, x + w - 8, y + 8, 4, 1);
         else if (over) QuestArt.mark(g, x + w - 8, y + 8, 4, 0.4F);
         QuestArt.portrait(g, q, x + 23, y + CARD_H / 2, 36, pinned, age + pt);
-        if (over && q.where().length() > 12) setTooltipForNextRenderPass(font.split(Component.literal(q.where()), 180));
+        if (over && !fits && !where.isEmpty()) setTooltipForNextRenderPass(font.split(Component.literal(q.where()), 180));
     }
 }
