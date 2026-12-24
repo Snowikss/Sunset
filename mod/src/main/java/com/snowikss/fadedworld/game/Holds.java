@@ -208,7 +208,7 @@ public final class Holds {
 
     /** Ground nobody has touched; the mossy boulders of old taigas are a part of it, and so is what grows by itself. */
     private static boolean natural(ServerLevel level, BlockPos p) {
-        if (natural(level, p)) return true;
+        if (Settlers.isWild(level, p)) return true;
         BlockState b = level.getBlockState(p);
         return b.is(Blocks.BROWN_MUSHROOM) || b.is(Blocks.RED_MUSHROOM) || b.is(Blocks.SWEET_BERRY_BUSH) || b.is(Blocks.MOSSY_COBBLESTONE) && level.getBiome(p).is(net.minecraft.tags.BiomeTags.IS_TAIGA);
     }
