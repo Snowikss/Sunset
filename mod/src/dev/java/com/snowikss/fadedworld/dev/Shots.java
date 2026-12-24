@@ -239,6 +239,9 @@ public final class Shots {
         SHOTS.add(new Shot("beast_moth", 520, Shots::mothHall));
         SHOTS.add(new Shot("beast_ringer", 760, Shots::ringerHall));
         SHOTS.add(new Shot("beast_toll", 420, Shots::ringerToll));
+        SHOTS.add(new Shot("finale_place", 260, Shots::finalePlace));
+        SHOTS.add(new Shot("finale_kneel", 620, Shots::finaleKneel));
+        SHOTS.add(new Shot("finale_end", 420, Shots::finaleEnd));
         SHOTS.add(new Shot("whisperer", 40, (l, p, c) -> mob(l, p, c, ModEntities.WHISPERER.get())));
         SHOTS.add(new Shot("echo", 40, (l, p, c) -> mob(l, p, c, ModEntities.SHADOW_ECHO.get())));
         SHOTS.add(new Shot("wisp", 40, (l, p, c) -> mob(l, p, c, ModEntities.EMBER_WISP.get())));
@@ -1389,6 +1392,98 @@ public final class Shots {
         beast.invulnerableTime = 0;
         beast.hurt(beast.damageSources().playerAttack(p), amount);
         return before - beast.getHealth();
+    }
+
+    private static com.snowikss.fadedworld.entity.ExtinctEntity foe() {
+        return com.snowikss.fadedworld.game.Finale.foe();
+    }
+
+    private static void look(ServerPlayer p, BlockPos g, double x, double y, double z, float yaw, float pitch) {
+        p.connection.teleport(g.getX() + x, g.getY() + y, g.getZ() + z, yaw, pitch);
+    }
+
+    /** Through the door: the place and the one in it, seen from the way in. */
+    private static void finalePlace(ServerLevel l, ServerPlayer p, BlockPos c) {
+        p.setGameMode(GameType.SURVIVAL);
+        p.getInventory().clearContent();
+        p.setHealth(p.getMaxHealth());
+        com.snowikss.fadedworld.game.Finale.admin(p, "enter");
+        until(() -> foe() != null, 200, () -> {
+            FadedWorld.LOGGER.info("Finale test: inside {}, there {}", com.snowikss.fadedworld.game.Finale.isHere(p.level()), foe() != null);
+            p.setGameMode(GameType.SPECTATOR);
+            look(p, com.snowikss.fadedworld.game.Finale.CENTER, 3.5, 1.2, 13, 166, -8);
+        });
+    }
+
+    /** Two bowls are warmed the way one player would do it; then it kneels and can be hurt. */
+    private static void finaleKneel(ServerLevel l, ServerPlayer p, BlockPos c) {
+        BlockPos g = com.snowikss.fadedworld.game.Finale.CENTER;
+        p.setGameMode(GameType.SURVIVAL);
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 600, 4, false, false));
+        look(p, g, 0.5, 0, 6.5, 180, 0);
+        until(() -> foe() != null && foe().fighting(), 160, () -> {
+            beast = foe();
+            float closed = bite(p, 10);
+            int from = beast.tickCount;
+            warm(p, 0, () -> warm(p, 1, () -> until(() -> foe().isOpen(), 60, () -> {
+                boolean open = foe().isOpen();
+                int took = beast.tickCount - from;
+                float bite = bite(p, 10);
+                bite(p, 1000);
+                FadedWorld.LOGGER.info("Finale test: kneels {}, after {} ticks, bite closed {}, open {}, left of a quarter {}, stands up {}", open, took, Math.round(closed * 10), Math.round(bite * 10), Math.round(100 * beast.getHealth() / beast.getMaxHealth()), !foe().isOpen());
+                foe().dazzle((ServerLevel) p.level());
+                p.setGameMode(GameType.SPECTATOR);
+                com.snowikss.fadedworld.game.Scheduler.later(10, () -> {
+                    foe().setYRot(20);
+                    foe().setYBodyRot(20);
+                    foe().setYHeadRot(20);
+                    p.connection.teleport(foe().getX() - 1.5, foe().getY() + 0.8, foe().getZ() + 8, 191, -7);
+                });
+                foe().setNoAi(true);        // it stays down for the picture
+            })));
+        });
+    }
+
+    private static void warm(ServerPlayer p, int bowl, Runnable then) {
+        BlockPos b = com.snowikss.fadedworld.game.Finale.bowlSpot(bowl);
+        int[] t = {0};
+        until(() -> {
+            if (t[0]++ % 8 == 0) p.connection.teleport(b.getX() + 0.5, b.getY(), b.getZ() + 2.0, 0, 0);
+            return t[0] > 48;
+        }, 60, then);
+    }
+
+    /** The last blow, the gifts, and the way home. */
+    private static void finaleEnd(ServerLevel l, ServerPlayer p, BlockPos c) {
+        foe().setNoAi(false);
+        p.setGameMode(GameType.SURVIVAL);
+        p.getInventory().clearContent();
+        p.connection.teleport(foe().getX(), foe().getY(), foe().getZ() + 5, 180, 0);
+        var dead = foe();
+        beast = dead;
+        for (int i = 0; i < 4 && !dead.fading(); i++) {
+            dead.dazzle((ServerLevel) p.level());
+            bite(p, 1000);
+        }
+        boolean fell = dead.fading();
+        until(dead::isRemoved, 160, () -> com.snowikss.fadedworld.game.Scheduler.later(40, () -> {
+            int trophies = p.getInventory().countItem(ModItems.TROPHY_SUN.get());
+            for (ItemEntity e : p.level().getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(30))) if (e.getItem().is(ModItems.TROPHY_SUN.get())) trophies++;
+            com.snowikss.fadedworld.game.Finale.admin(p, "home");
+            FadedWorld.LOGGER.info("Finale test: fell {}, gone {}, trophies {}, home {}", fell, dead.isRemoved(), trophies, p.level() == l);
+            com.snowikss.fadedworld.game.Finale.admin(p, "reset");
+            // a wall for the trophy
+            BlockPos g = c.above(60);
+            for (BlockPos q : BlockPos.betweenClosed(g.offset(-4, -2, 0), g.offset(4, 4, 0))) l.setBlock(q, ModBlocks.SHADED_STONE.get().defaultBlockState(), 2);
+            l.setBlock(g.offset(0, 1, 1), ModBlocks.TROPHY_SUN.get().defaultBlockState().setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, net.minecraft.core.Direction.SOUTH), 2);
+            for (int x : new int[]{-2, 2}) l.setBlock(g.offset(x, 1, 1), net.minecraft.world.level.block.Blocks.WALL_TORCH.defaultBlockState().setValue(net.minecraft.world.level.block.WallTorchBlock.FACING, net.minecraft.core.Direction.SOUTH), 2);
+            p.getInventory().clearContent();
+            p.removeAllEffects();
+            p.setHealth(p.getMaxHealth());
+            p.setGameMode(GameType.SPECTATOR);
+            p.connection.teleport(g.getX() - 0.6, g.getY() + 0.1, g.getZ() + 3.2, 198, 2);
+            beast = null;
+        }));
     }
 
     /** The bowl calls her down, she burns herself and lies open. */

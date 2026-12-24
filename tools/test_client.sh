@@ -36,6 +36,8 @@ grep -oE "Beast test: .*" client.out
 grep -qE "Beast test: moth down true, after [0-9]+ ticks, bite closed [1-9][0-9], open 1[0-9][0-9], player" client.out && grep -q "Beast test: moth gone true, wing true, trophy true" client.out || { echo "=== the moth misbehaves"; FAIL=1; }
 grep -q "Beast test: glaive true, wings left 1, blade true, tongues left 0" client.out || { echo "=== the Forge does not take the parts of the beasts"; FAIL=1; }
 grep -qE "Beast test: ringer down true, after [0-9]+ ticks, bite open 1[0-9][0-9]," client.out && grep -qE "Beast test: toll behind a column 0, in the open [1-9]" client.out || { echo "=== the ringer misbehaves"; FAIL=1; }
+grep -oE "Finale test: .*" client.out
+grep -q "Finale test: inside true, there true" client.out && grep -qE "Finale test: kneels true, after [0-9]+ ticks, bite closed [2-5][0-9], open 1[0-9][0-9], left of a quarter 75, stands up true" client.out && grep -qE "Finale test: fell true, gone true, trophies [1-9], home true" client.out || { echo "=== the end of the Epoch misbehaves"; FAIL=1; }
 grep -oE "Cinema test: .*" client.out
 grep -q "Cinema test: watching true, safe true, hurt false" client.out && grep -q "Cinema test: camera back true, watching false" client.out || { echo "=== a scene does not protect the player or keeps the camera"; FAIL=1; }
 for f in run/shots/*.png; do
