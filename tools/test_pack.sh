@@ -55,7 +55,12 @@ mkfifo console
 exec 3>console
 cd ..
 wait_for() { for _ in $(seq 1 "$3"); do grep -q "$1" "$2" 2>/dev/null && return 0; sleep 1; done; return 1; }
-send() { echo "$1" >&3; sleep "${2:-1}"; }
+# A server that went down by itself must say why, or every later check only tells that nothing happened.
+send() {
+  if ! echo "$1" >&3 2>/dev/null && [ -z "${GONE:-}" ]; then
+    GONE=1; FAIL=1; echo "=== the server went down before: $1"; tail -40 server/server.out; tail -n +1 server/crash-reports/* server/hs_err* 2>/dev/null | head -90
+  fi
+  sleep "${2:-1}"; }
 wait_for 'Done (' server/server.out 420 || { echo "Server did not start"; tail -100 server/server.out; exit 1; }
 
 # ---- play
