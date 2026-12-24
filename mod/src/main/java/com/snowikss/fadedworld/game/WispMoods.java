@@ -1,5 +1,6 @@
 package com.snowikss.fadedworld.game;
 
+import com.snowikss.fadedworld.client.model.WispFace;
 import com.snowikss.fadedworld.entity.EmberWisp;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -15,6 +16,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.Tags;
 
@@ -34,6 +36,9 @@ public final class WispMoods {
     /** Digging: so long by the block, then so long at its own business. */
     private static final int VISIT = 70, AWAY = 110;
 
+    /** Ticks of a Keeper standing still: then it is bored, then it falls asleep. */
+    private static final int BORING = 700, SLEEPY = 1500;
+
     private enum Idle { SHOULDER, INSPECT, WATCH, LOOP, STARE }
 
     /** What is on its mind. Lives as long as the light itself. */
@@ -50,10 +55,20 @@ public final class WispMoods {
         int idleUntil;
         Vec3 spot, spotLook;
         LivingEntity friend;
+        /** Whom its Keeper looks at or talks to, and until when it keeps aside for them. */
+        LivingEntity company;
+        int companyUntil = -1;
         double angle = Double.NaN;
         /** Where its Keeper was a tick ago and how fast they go, blocks a tick. */
         Vec3 step;
         double stride;
+        /** Ticks its Keeper has not stirred. */
+        public int still;
+        private float yaw;
+        /** A passing feeling and until when it lasts. */
+        private int moment, momentUntil = -1;
+        /** Being stroked: how it answers, until when, how often lately. */
+        private int petKind = -1, petUntil = -1, petFrom, pets;
         /** 0..1, how strongly it feels a lair right now. */
         public float scent;
     }
@@ -79,7 +94,10 @@ public final class WispMoods {
         EmberWisp w = Companions.wispOf(p);
         if (w == null || !at.equals(w.mind.work)) return;
         w.mind.hop = ore ? 24 : 10;
-        if (ore) w.chirp(1.6F);
+        if (ore) {
+            w.chirp(1.6F);
+            moment(w, WispFace.PROUD, 40);
+        }
     }
 
     /** The Keeper was hurt by somebody, or hurts somebody. */
@@ -96,12 +114,114 @@ public final class WispMoods {
         }
     }
 
+    /** Shows a feeling for a while, over whatever else is on its mind. */
+    static void moment(EmberWisp w, int feeling, int ticks) {
+        w.mind.moment = feeling;
+        w.mind.momentUntil = w.tickCount + ticks;
+    }
+
+    /** A hand held out to it: it comes up to the face and answers, each time in another way. Too much of it, and it sulks. */
+    static void pet(EmberWisp w, ServerPlayer p) {
+        Mind m = w.mind;
+        int t = w.tickCount;
+        if (t < m.petFrom + 8) return;      // one click may come twice
+        m.pets = t - m.petFrom < 70 ? m.pets + 1 : 1;
+        m.petFrom = t;
+        m.petUntil = t + 44;
+        m.still = 0;
+        ServerLevel l = p.serverLevel();
+        double x = w.getX(), y = w.getY() + 0.3, z = w.getZ();
+        String text;
+        if (m.pets > 5) {
+            m.petKind = 4;
+            moment(w, WispFace.BORED, 60);
+            w.chirp(0.6F);
+            l.sendParticles(ParticleTypes.SMOKE, x, y, z, 10, 0.08, 0.08, 0.08, 0.02);
+            text = "Огонёк отвернулся. Хватит уже.";
+        } else {
+            m.petKind = (m.petKind + 1) % 4;
+            switch (m.petKind) {
+                case 0 -> {
+                    moment(w, WispFace.JOY, 44);
+                    w.chirp(1.6F);
+                    l.sendParticles(ParticleTypes.HEART, x, y + 0.15, z, 3, 0.2, 0.1, 0.2, 0);
+                    text = "Огонёк жмётся к ладони.";
+                }
+                case 1 -> {
+                    moment(w, WispFace.JOY, 44);
+                    w.chirp(1.9F);
+                    l.sendParticles(ParticleTypes.FLAME, x, y, z, 12, 0.1, 0.1, 0.1, 0.03);
+                    text = "Огонёк крутится от радости.";
+                }
+                case 2 -> {
+                    moment(w, WispFace.FRIGHT, 24);
+                    w.chirp(1.2F);
+                    l.sendParticles(ParticleTypes.LAVA, x, y, z, 5, 0.05, 0.05, 0.05, 0);
+                    l.sendParticles(ParticleTypes.SMOKE, x, y, z, 8, 0.08, 0.08, 0.08, 0.03);
+                    text = "Огонёк чихнул искрами.";
+                }
+                default -> {
+                    moment(w, WispFace.PROUD, 44);
+                    w.chirp(1.4F);
+                    l.sendParticles(ParticleTypes.END_ROD, x, y, z, 10, 0.12, 0.12, 0.12, 0.03);
+                    text = "Огонёк раздулся от важности.";
+                }
+            }
+        }
+        p.displayClientMessage(Component.literal(text).withStyle(m.petKind == 4 ? ChatFormatting.GRAY : ChatFormatting.GOLD), true);
+    }
+
+    /** Before the Keeper's eyes, a little under the crosshair, so that the answer is seen. */
+    private static Vec3 petted(EmberWisp w, ServerPlayer p) {
+        Mind m = w.mind;
+        int t = w.tickCount - m.petFrom;
+        Vec3 look = p.getViewVector(1), side = new Vec3(-look.z, 0, look.x).normalize();
+        Vec3 at = p.getEyePosition().add(look.scale(m.petKind == 0 ? 1.15 : 1.45)).add(0, -0.32, 0);
+        w.lookAt(m.petKind == 4 ? w.position().add(look.scale(4)) : null);
+        return switch (m.petKind) {
+            case 0 -> at.add(side.scale(Math.sin(t * 0.45) * 0.10));
+            case 1 -> at.add(side.scale(Math.cos(t * 0.5) * 0.35)).add(0, Math.sin(t * 0.5) * 0.18, 0);
+            case 2 -> at.add(look.scale(t < 8 ? 0.35 : 0));
+            case 4 -> at.add(side.scale(0.5));
+            default -> at.add(0, 0.06, 0);
+        };
+    }
+
+    /** Its Keeper was hurt. */
+    public static void hurt(ServerPlayer p) {
+        EmberWisp w = Companions.wispOf(p);
+        if (w == null) return;
+        w.mind.still = 0;
+        moment(w, WispFace.FRIGHT, 16);
+    }
+
+    /** What its face shows now. */
+    static int feeling(EmberWisp w, ServerPlayer p, boolean errand) {
+        Mind m = w.mind;
+        int t = w.tickCount;
+        if (t < m.momentUntil) return m.moment;
+        if (errand) return !w.carried().isEmpty() || w.pointTicks > 0 && w.pointOre ? WispFace.PROUD : WispFace.CURIOUS;
+        if (w.mood() == EmberWisp.FIGHT) return p.getHealth() < p.getMaxHealth() * 0.3F ? WispFace.FRIGHT : WispFace.ANGER;
+        if (t <= m.workUntil) return m.hop > 0 ? WispFace.JOY : WispFace.CURIOUS;
+        if (w.loopTicks > 0) return WispFace.JOY;
+        if (m.scent > 0.2F && m.lair != null) return m.lair.distanceTo(p.position()) < 14 ? WispFace.FRIGHT : WispFace.DREAD;
+        if (w.lookTicks > 10) return WispFace.JOY;
+        if (m.still > SLEEPY) return WispFace.SLEEP;
+        if (m.still > BORING) return WispFace.BORED;
+        return switch (m.idle) {
+            case INSPECT, WATCH -> WispFace.CURIOUS;
+            case LOOP, STARE -> WispFace.JOY;
+            default -> WispFace.CALM;
+        };
+    }
+
     /** A blow meant for something behind it: it slips aside and does not stand in the way for a while. */
     public static void dodge(EmberWisp w) {
         w.mind.dodgeUntil = w.tickCount + 60;
         w.mind.side = -w.mind.side;
         w.mind.idle = Idle.SHOULDER;
         w.mind.idleUntil = w.tickCount + 60;
+        moment(w, WispFace.FRIGHT, 14);
     }
 
     // ------------------------------------------------------------------ every tick
@@ -112,6 +232,13 @@ public final class WispMoods {
         int t = w.tickCount;
         m.stride += ((m.step == null ? 0 : Math.min(1, m.step.distanceTo(p.position()))) - m.stride) * 0.3;
         m.step = p.position();
+        boolean stirred = m.stride > 0.02 || Math.abs(Mth.wrapDegrees(p.getYRot() - m.yaw)) > 1 || p.swinging || t <= m.foeUntil || m.scent > 0.2F;
+        m.yaw = p.getYRot();
+        if (stirred && m.still > SLEEPY) {      // woken up
+            moment(w, WispFace.FRIGHT, 14);
+            w.chirp(1.7F);
+        }
+        m.still = stirred ? 0 : m.still + 1;
         if (t % 20 == 3) smell(w, p, l);
         if (t % 10 == 5 && t > m.foeUntil - 15) notice(w, p, l);
         if (m.hop > 0) m.hop--;
@@ -141,10 +268,16 @@ public final class WispMoods {
             if (m.wood) return chopping(w, p, l);
             int turn = (t - m.workFrom) % (VISIT + AWAY);
             if (turn < VISIT || m.hop > 12) return digging(w, p, l, turn);
-            w.lookAt(null);
+            w.lookAt(turn % 60 < 42 ? Vec3.atCenterOf(m.work) : null);
             return shoulder(w, p, 1.35, -0.05);
         }
         w.setMood(t < m.dodgeUntil ? EmberWisp.WORK : EmberWisp.CALM);
+        if (t < m.petUntil && t >= m.dodgeUntil) return petted(w, p);
+        if (t % 3 == 0) meet(w, p, l);
+        if (t < m.companyUntil && m.company.isAlive()) {
+            if (w.loopTicks > 0) w.loopTicks--;
+            return aside(w, p, l);
+        }
         if (w.loopTicks > 0) {
             w.loopTicks--;
             w.lookAt(null);
@@ -161,7 +294,61 @@ public final class WispMoods {
     /** How fast it goes there: calm when near, never left behind. */
     static double pace(EmberWisp w, Vec3 target) {
         double d = w.position().distanceTo(target);
-        return w.mood() == EmberWisp.FIGHT ? 0.3 : Mth.clamp(0.09 + 0.035 * d, 0.1, 0.3);
+        return w.mood() == EmberWisp.FIGHT || w.tickCount < w.mind.petUntil ? 0.3 : Mth.clamp(0.09 + 0.035 * d, 0.1, 0.3);
+    }
+
+    // ------------------------------------------------------------------ company
+
+    /** Notices whom the Keeper looks at. The light itself does not hide them. */
+    private static void meet(EmberWisp w, ServerPlayer p, ServerLevel l) {
+        Mind m = w.mind;
+        Vec3 eye = p.getEyePosition(), far = eye.add(p.getViewVector(1).scale(7));
+        LivingEntity near = null;
+        for (LivingEntity o : l.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(7), o -> o != w && o != p && o.isAlive() && !o.isInvisible() && !o.isSpectator())) {
+            if (o.getBoundingBox().inflate(0.3).clip(eye, far).isPresent() && p.hasLineOfSight(o) && (near == null || o.distanceToSqr(p) < near.distanceToSqr(p))) near = o;
+        }
+        if (near == null) return;
+        if (w.tickCount >= m.companyUntil) {
+            // To the side where it already is.
+            Vec3 way = flat(near.position().subtract(p.position()), p), me = w.position().subtract(p.position());
+            m.side = way.x * me.z - way.z * me.x < 0 ? -1 : 1;
+        }
+        m.company = near;
+        m.companyUntil = w.tickCount + 40;
+        next(m, Idle.SHOULDER, w.tickCount + 60);
+    }
+
+    /** At the edge of the Keeper's sight, turned to the one they talk to. */
+    private static Vec3 aside(EmberWisp w, ServerPlayer p, ServerLevel l) {
+        Mind m = w.mind;
+        int t = w.tickCount;
+        w.lookAt(t % 90 < 70 ? m.company.getEyePosition() : null);
+        Vec3 way = flat(m.company.position().subtract(p.position()), p);
+        double ahead = Math.atan2(way.z, way.x), low = -0.05 + Math.sin(t * 0.11) * 0.06;
+        for (int i = 0; i < 2; i++) {
+            int s = i == 0 ? m.side : -m.side;
+            Vec3 q = ring(p, ahead + s * 0.87, 1.35, low);
+            if (free(l, q)) {
+                m.side = s;
+                m.angle = ahead + s * 0.87;
+                return q;
+            }
+        }
+        return ring(p, ahead + m.side * 1.4, 0.7, low);
+    }
+
+    /** Never inside another creature: moves the wished place out to its side. */
+    static Vec3 apart(EmberWisp w, ServerPlayer p, ServerLevel l, Vec3 q) {
+        for (LivingEntity o : l.getEntitiesOfClass(LivingEntity.class, new AABB(q, q).inflate(1.5), o -> o != w && o != p && o.isAlive() && !o.isSpectator())) {
+            AABB b = o.getBoundingBox();
+            double r = o.getBbWidth() / 2 + 0.5;
+            if (q.y > b.maxY + 0.1 || q.y < b.minY - 0.6) continue;
+            Vec3 off = new Vec3(q.x - o.getX(), 0, q.z - o.getZ());
+            if (off.lengthSqr() >= r * r) continue;
+            off = off.lengthSqr() < 0.0025 ? flat(p.position().subtract(o.position()), p).yRot(1.4F) : off.normalize();
+            q = new Vec3(o.getX() + off.x * r, q.y, o.getZ() + off.z * r);
+        }
+        return q;
     }
 
     // ------------------------------------------------------------------ work
@@ -200,8 +387,8 @@ public final class WispMoods {
         double y = Math.max(eye.y - 0.2, Math.min(log.y, eye.y + 1.5)) + Math.sin(t * 0.09) * 0.12 + hop(m);
         for (int i = 0; i < 2; i++) {
             int s = i == 0 ? m.side : -m.side;
-            for (double wide = 2.6; wide > 1.3; wide -= 0.6) {
-                Vec3 q = log.add(side.scale(s * wide)).subtract(fwd.scale(0.6));
+            for (double wide = 2.2; wide > 1.1; wide -= 0.5) {
+                Vec3 q = log.add(side.scale(s * wide)).add(fwd.scale(0.3)); // far enough aside, yet in sight
                 q = new Vec3(q.x, y, q.z);
                 if (free(l, q) && clear(p, q, log)) {
                     m.side = s;
@@ -258,7 +445,7 @@ public final class WispMoods {
         }
         if (turn == 40) m.side = -m.side;
         double shake = Math.sin(w.tickCount * 1.7) * 0.04;
-        return eye.add(side.scale(m.side * (0.95 + shake))).add(fwd.scale(0.7)).add(0, -0.3 + Math.sin(w.tickCount * 0.35) * 0.08, 0);
+        return eye.add(side.scale(m.side * (1.15 + shake))).add(fwd.scale(1.0)).add(0, -0.3 + Math.sin(w.tickCount * 0.35) * 0.08, 0);
     }
 
     // ------------------------------------------------------------------ a lair
@@ -329,6 +516,14 @@ public final class WispMoods {
         Mind m = w.mind;
         int t = w.tickCount;
         boolean running = m.stride > 0.17;
+        if (m.still > SLEEPY) {
+            // sinks low beside its Keeper and breathes out a little smoke
+            w.lookAt(null);
+            if (t % 50 == 0) l.sendParticles(ParticleTypes.SMOKE, w.getX(), w.getY() + 0.45, w.getZ(), 1, 0.02, 0.02, 0.02, 0.002);
+            if (Double.isNaN(m.angle)) m.angle = 0;
+            return ring(p, m.angle, 1.05, -0.85 + Math.sin(t * 0.07) * 0.03);
+        }
+        if (m.still > BORING) next(m, Idle.SHOULDER, t + 20);
         if (running && m.idle != Idle.SHOULDER || p.isShiftKeyDown() && m.idle != Idle.SHOULDER) next(m, Idle.SHOULDER, t + 60);
         else if (t >= m.idleUntil) think(w, p, l);
         switch (m.idle) {
@@ -345,7 +540,7 @@ public final class WispMoods {
                 }
                 if (t % 3 == 0) w.lookAt(m.friend.getEyePosition());
                 Vec3 from = flat(p.position().subtract(m.friend.position()), p);
-                double a = Math.atan2(from.z, from.x) + Math.sin(t * 0.03) * 0.9, r = 0.7 + m.friend.getBbWidth() / 2;
+                double a = Math.atan2(from.z, from.x) + m.side * (1.45 + Math.sin(t * 0.03) * 0.35), r = 0.75 + m.friend.getBbWidth() / 2; // beside them, not before their face
                 return m.friend.getEyePosition().add(Math.cos(a) * r, 0.15 + Math.sin(t * 0.12) * 0.1, Math.sin(a) * r);
             }
             case LOOP -> {

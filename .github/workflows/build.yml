@@ -120,7 +120,7 @@ jobs:
 
   # The friends' game began in run 51325860987: its world has to open in this build.
   old_world:
-    if: github.ref_name == 'claude/test-build-2312'
+    if: github.ref_name == 'claude/test-build-2312' || contains(github.event.head_commit.message, '[old world]')
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -148,7 +148,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: fadedworld-mod
-          run-id: 51372027855
+          run-id: 51456943867
           github-token: ${{ github.token }}
           path: old
 

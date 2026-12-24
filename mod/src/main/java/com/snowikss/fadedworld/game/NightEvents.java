@@ -1,5 +1,6 @@
 package com.snowikss.fadedworld.game;
 
+import com.snowikss.fadedworld.FadedWorld;
 import com.snowikss.fadedworld.registry.ModParticles;
 import com.snowikss.fadedworld.network.FxPacket;
 import com.snowikss.fadedworld.registry.ModSounds;
@@ -22,6 +23,7 @@ import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobSpawnType;
@@ -48,6 +50,7 @@ public final class NightEvents {
     private static ServerBossEvent bar;
     private static boolean suppress;
     private static boolean solo;
+    private static final List<Kind> DECK = new ArrayList<>();
 
     // Root
     private static BlockPos heart;
@@ -72,6 +75,12 @@ public final class NightEvents {
     /** Somebody small hits the Root: it loses about a quarter of its speed, however many they are. */
     static void annoyRoot() {
         annoyed = 40;
+    }
+
+    /** From dusk, a little before anyone can lie down, until the first light. */
+    private static boolean lateHours(ServerLevel level) {
+        long t = level.getDayTime() % 24000;
+        return t >= 12300 && t < 23000;
     }
 
     public static boolean isActive() {
@@ -104,6 +113,7 @@ public final class NightEvents {
         RIFTS.clear();
         RIFT_PROGRESS.clear();
         heart = null;
+        DECK.clear();
     }
 
     /** The heart of the Root while it lives, for sound. */
@@ -115,11 +125,10 @@ public final class NightEvents {
         suppress = true;
         for (long l : state.eventBlocks.toLongArray()) {
             BlockPos p = BlockPos.of(l);
-            if (level.isLoaded(p)) {
-                BlockState s = level.getBlockState(p);
-                if (s.is(ModBlocks.DARK_ROOT.get()) || s.is(ModBlocks.ROOT_HEART.get()) || s.is(ModBlocks.RIFT.get())) {
-                    level.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
-                }
+            // The chunk is loaded if need be: the list is emptied below, a block that is skipped would stay in the world for good.
+            BlockState s = level.getBlockState(p);
+            if (s.is(ModBlocks.DARK_ROOT.get()) || s.is(ModBlocks.ROOT_HEART.get()) || s.is(ModBlocks.RIFT.get())) {
+                level.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
             }
         }
         suppress = false;
@@ -173,7 +182,7 @@ public final class NightEvents {
     public static void everySecond(MinecraftServer server, WorldState state) {
         ServerLevel level = server.overworld();
         if (state.corePos == null) return;
-        boolean night = isNight(level);
+        boolean night = lateHours(level);
         if (!night && state.nightShrink > 0) {
             state.targetRadius = state.nightShrink;
             state.nightShrink = 0;
@@ -187,18 +196,11 @@ public final class NightEvents {
         }
         if (!night || state.phase != Phase.GATHERING || state.stage < 1 || !Config.NIGHT_EVENTS.get()) return;
         long day = level.getDayTime() / 24000;
-        if (state.lastNightDay == day) return;
+        if (state.lastNightDay == day || Tale.holdsNight(state)) return;
         state.lastNightDay = day;
         state.setDirty();
         solo = CoreManager.activePlayers(server, state).size() <= 1;
-        List<Kind> bag = new ArrayList<>();
-        for (int i = 0; i < 3; i++) bag.add(Kind.NONE);
-        for (int i = 0; i < 3; i++) bag.add(Kind.ROOT);
-        for (int i = 0; i < 2; i++) bag.add(Kind.SPLIT);
-        if (state.stage >= 2) for (int i = 0; i < 2; i++) bag.add(Kind.SIEGE);
-        if (Citadels.anyTaken(state)) for (int i = 0; i < 2; i++) bag.add(Kind.COUNTER);
-        Kind k = bag.get(RANDOM.nextInt(bag.size()));
-        switch (k) {
+        switch (draw(state)) {
             case ROOT -> startRoot(server, state, level);
             case SIEGE -> startSiege(server, state);
             case SPLIT -> startSplit(server, state, level);
@@ -207,6 +209,21 @@ public final class NightEvents {
             }
             default -> { }
         }
+    }
+
+    /** A shuffled deck instead of dice: every kind comes round, and there is a quiet night after each of them. */
+    private static Kind draw(WorldState state) {
+        if (DECK.isEmpty()) {
+            List<Kind> all = new ArrayList<>(List.of(Kind.SPLIT, Kind.ROOT));
+            if (state.stage >= 2) all.add(Kind.SIEGE);
+            if (Citadels.anyTaken(state)) all.add(Kind.COUNTER);
+            java.util.Collections.shuffle(all, RANDOM);
+            for (Kind k : all) {
+                DECK.add(k);
+                DECK.add(Kind.NONE);
+            }
+        }
+        return DECK.remove(0);
     }
 
     private static void secondOfEvent(MinecraftServer server, WorldState state, ServerLevel level, boolean night) {
@@ -226,8 +243,8 @@ public final class NightEvents {
                 }
                 if (bar != null) {
                     int left = PATH.size() - 1 - Math.max(0, PLACED.size() - 1);
-                    bar.setName(Component.literal(buffer >= 0 ? "Корень у Ядра! Уничтожьте сердце: " + CoreManager.time(buffer / 20)
-                            : "Корень Тьмы: " + left + " бл. до Ядра" + (pause > 0 ? " · сдержан" : "")));
+                    bar.setName(Component.literal(buffer >= 0 ? "Корень у самого Ядра! · скорее уничтожь его сердце · " + CoreManager.time(buffer / 20)
+                            : "Корень ползёт к Ядру · " + (pause > 0 ? "отброшен, " : "руби его или уничтожь сердце, ") + "до Ядра " + left + " бл."));
                     bar.setProgress(Math.max(0, Math.min(1, 1 - left / (float) Math.max(1, PATH.size()))));
                 }
             }
@@ -344,7 +361,7 @@ public final class NightEvents {
         if (Config.DISCORD_IGNITION.get()) Discord.send("🌑 Ночь: Корень Тьмы ползёт к Ядру.");
     }
 
-    private static String dir(BlockPos from, BlockPos to) {
+    static String dir(BlockPos from, BlockPos to) {
         String[] d = {"севера", "северо-востока", "востока", "юго-востока", "юга", "юго-запада", "запада", "северо-запада"};
         double deg = Math.toDegrees(Math.atan2(to.getX() - from.getX(), -(to.getZ() - from.getZ())));
         return d[Math.floorMod((int) Math.round(deg / 45.0), 8)];
@@ -368,7 +385,7 @@ public final class NightEvents {
         level.playSound(null, pos, ModSounds.ROOT_CUT.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
     }
 
-    private static void removeEventBlock(ServerLevel level, WorldState state, BlockPos p) {
+    static void removeEventBlock(ServerLevel level, WorldState state, BlockPos p) {
         BlockState s = level.getBlockState(p);
         if (s.is(ModBlocks.DARK_ROOT.get()) || s.is(ModBlocks.RIFT.get()) || s.is(ModBlocks.ROOT_HEART.get())) {
             boolean old = suppress;
@@ -511,7 +528,7 @@ public final class NightEvents {
             }
         }
         if (bar != null) {
-            bar.setName(Component.literal("Осада Ядра: волна " + wave + "/" + waves + " · теней: " + MOBS.size()));
+            bar.setName(Component.literal("Тени идут на Ядро · не подпускай их к нему · волна " + wave + " из " + waves + ", теней: " + MOBS.size()));
             bar.setProgress(Math.min(1F, wave / (float) waves));
         }
     }
@@ -555,11 +572,18 @@ public final class NightEvents {
             int x = (int) Math.floor(state.corePos.getX() + 0.5 + Math.cos(ang) * d);
             int z = (int) Math.floor(state.corePos.getZ() + 0.5 + Math.sin(ang) * d);
             int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+            // the ground tears, not the top of a tree: step off the trunk
+            for (int k = 0; k < 24 && level.getBlockState(new BlockPos(x, y - 1, z)).is(BlockTags.LOGS); k++) {
+                x += k % 2 == 0 ? 1 : 0;
+                z += k % 2 == 0 ? 0 : 1;
+                y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+            }
             BlockPos p = new BlockPos(x, y, z);
             level.setBlock(p, ModBlocks.RIFT.get().defaultBlockState(), 3);
             state.eventBlocks.add(p.asLong());
             RIFTS.add(p);
             RIFT_PROGRESS.add(0);
+            FadedWorld.LOGGER.info("Split at {} {} {}", x, y, z);
         }
         splitLeft = (solo ? 40 : 20) * 60;
         splitAge = 0;
@@ -573,7 +597,7 @@ public final class NightEvents {
         for (BlockPos r : RIFTS) where.append(where.isEmpty() ? "" : " и ").append(dir(state.corePos, r));
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             p.sendSystemMessage(Component.literal("Раскол: " + (solo ? "трещина" : "две трещины") + " у края света (с " + where + "). "
-                    + "Постойте рядом с каждой 30 секунд, пока не закроется. Время: " + (solo ? 40 : 20) + " мин. ").withStyle(ChatFormatting.AQUA)
+                    + "Ищите столб фиолетового света и идите на гул. Постойте рядом " + (solo ? "" : "с каждой ") + "30 секунд, пока не закроется. Время: " + (solo ? 40 : 20) + " мин. ").withStyle(ChatFormatting.AQUA)
                     .append(Component.literal("[Отказаться]").setStyle(Style.EMPTY.withColor(ChatFormatting.GRAY)
                             .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/core decline")))));
         }
@@ -602,6 +626,7 @@ public final class NightEvents {
         splitAge++;
         splitLeft--;
         boolean allSealed = true;
+        int closing = 0;
         for (int i = 0; i < RIFTS.size(); i++) {
             BlockPos r = RIFTS.get(i);
             int prog = RIFT_PROGRESS.get(i);
@@ -609,18 +634,21 @@ public final class NightEvents {
             allSealed = false;
             boolean someone = false;
             for (ServerPlayer p : level.players()) {
-                if (!p.isSpectator() && p.distanceToSqr(Vec3.atCenterOf(r)) < 3.5 * 3.5) {
+                if (p.isSpectator()) continue;
+                if (beside(p, r)) {
                     someone = true;
-                    break;
-                }
+                    p.displayClientMessage(Component.literal("Трещина закрывается: " + Math.min(30, prog + 1) + "/30").withStyle(ChatFormatting.AQUA), true);
+                } else pull(level, p, r);
             }
             if (someone) {
                 prog++;
                 RIFT_PROGRESS.set(i, prog);
+                if (prog < 30) closing = Math.max(closing, prog);
+                EventBlocks.Rift.seal(level, r, prog, 30);
                 level.sendParticles(ModParticles.LIGHT_MOTE.get(), r.getX() + 0.5, r.getY() + 1, r.getZ() + 0.5, 3, 0.3, 0.3, 0.3, 0.02);
                 if (prog % 8 == 0) {
                     double a = Math.atan2(r.getZ() - state.corePos.getZ(), r.getX() - state.corePos.getX());
-                    FightBar.add("split" + i, "Разлом", spawnAt(level, state, ModEntities.WHISPERER.get(), a + (RANDOM.nextDouble() - 0.5) * 0.3, state.radius + 2), r);
+                    FightBar.add("split" + i, "Трещина", spawnAt(level, state, ModEntities.WHISPERER.get(), a + (RANDOM.nextDouble() - 0.5) * 0.3, state.radius + 2), r);
                 }
                 if (prog >= 30) {
                     removeEventBlock(level, state, r);
@@ -631,6 +659,7 @@ public final class NightEvents {
             }
         }
         if (allSealed) {
+            FadedWorld.LOGGER.info("Split sealed");
             won(server);
             say(server, "core", "Вы были далеко друг от друга. И всё равно успели.");
             for (ServerPlayer p : server.getPlayerList().getPlayers()) {
@@ -652,10 +681,36 @@ public final class NightEvents {
             return;
         }
         if (bar != null) {
-            int sealed = 0;
-            for (int pr : RIFT_PROGRESS) if (pr >= 30) sealed++;
-            bar.setName(Component.literal("Раскол: закрыто " + sealed + "/" + RIFTS.size() + " · " + CoreManager.time(splitLeft)));
+            StringBuilder where = new StringBuilder();
+            int open = 0;
+            for (int i = 0; i < RIFTS.size(); i++) {
+                if (RIFT_PROGRESS.get(i) >= 30) continue;
+                where.append(open++ == 0 ? "" : " и ").append(side(state.corePos, RIFTS.get(i)));
+            }
+            bar.setName(Component.literal(closing > 0 ? "Трещина закрывается · стой рядом: " + closing + " из 30 · " + CoreManager.time(splitLeft)
+                    : (open > 1 ? "Трещины к " : "Трещина к ") + where + " от Ядра · " + (open > 1 ? "закрой их: встань у каждой · " : "закрой её: встань рядом · ") + CoreManager.time(splitLeft)));
             bar.setProgress(Math.max(0F, splitLeft / (float) ((solo ? 40 : 20) * 60)));
+        }
+    }
+
+    private static String side(BlockPos from, BlockPos to) {
+        String[] d = {"северу", "северо-востоку", "востоку", "юго-востоку", "югу", "юго-западу", "западу", "северо-западу"};
+        double deg = Math.toDegrees(Math.atan2(to.getX() - from.getX(), -(to.getZ() - from.getZ())));
+        return d[Math.floorMod((int) Math.round(deg / 45.0), 8)];
+    }
+
+    /** On a slope a player a few blocks lower still stands beside it. */
+    private static boolean beside(ServerPlayer p, BlockPos r) {
+        double x = p.getX() - r.getX() - 0.5, z = p.getZ() - r.getZ() - 0.5;
+        return x * x + z * z < 3.5 * 3.5 && Math.abs(p.getY() - r.getY()) < 5;
+    }
+
+    /** The tear draws in dust from everywhere: whoever looks where it flies knows the way. */
+    private static void pull(ServerLevel level, ServerPlayer p, BlockPos r) {
+        Vec3 way = Vec3.atCenterOf(r).subtract(p.position()).multiply(1, 0, 1).normalize();
+        for (int i = 0; i < 4; i++) {
+            level.sendParticles(p, ModParticles.DARK_WISP.get(), false, p.getX() + way.x * 2 + (RANDOM.nextDouble() - 0.5) * 7, p.getY() + 0.3 + RANDOM.nextDouble() * 2,
+                    p.getZ() + way.z * 2 + (RANDOM.nextDouble() - 0.5) * 7, 0, way.x, 0.03, way.z, 0.16);
         }
     }
 

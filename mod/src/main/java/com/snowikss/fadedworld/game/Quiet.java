@@ -33,6 +33,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
@@ -319,6 +320,7 @@ public final class Quiet {
         if (s.keySite != null && s.keySite.atY(0).distSqr(at.atY(0)) < 26 * 26) return no("key");
         for (int i = 0; i < Citadels.count(); i++) if (Citadels.position(level, s, i).distSqr(at.atY(0)) < 34 * 34) return no("citadel");
         for (Ruins.Site r : Ruins.sites()) if (Ruins.position(level, s, r).distSqr(at.atY(0)) < 20 * 20) return no("ruin");
+        if (Holds.near(level, at, RADIUS + 6)) return no("hold");
         int lo = 999, hi = -999;
         for (int x = -RADIUS; x <= RADIUS; x += 2) for (int z = -RADIUS; z <= RADIUS; z += 2) {
             if (x * x + z * z > RADIUS * RADIUS) continue;
@@ -443,6 +445,7 @@ public final class Quiet {
             if (ours(level.getBlockState(b))) level.setBlock(b, Blocks.AIR.defaultBlockState(), 2 | 16);
         }
         dropFruits(level, s);
+        Scars.heal(level, o, RADIUS, List.of());      // it takes its dark ground along
         for (Stillkin k : ALIVE) k.fade();
         ALIVE.clear();
         ItemEntity e = new ItemEntity(level, o.getX() + 0.5, o.getY() + 0.3, o.getZ() + 0.5, new ItemStack(ModItems.QUIET_SPROUT.get()));
@@ -1224,6 +1227,19 @@ public final class Quiet {
         leave(level, s);
         int rest = 0;
         for (long b : all) if (ours(level.getBlockState(BlockPos.of(b)))) rest++;
+        int stain = dark(level, o);
+        // the same ground as older versions left it, and a few lone spots that are not a floor
+        for (int x = -5; x <= 5; x++) for (int z = -5; z <= 5; z++) {
+            if (x * x + z * z > 25) continue;
+            level.setBlock(o.offset(x, -2, z), Blocks.DIRT.defaultBlockState(), 2);
+            if (x % 4 == 0 && z % 4 == 0) level.setBlock(o.offset(x, -1, z), ModBlocks.GLOOM_GRASS.get().defaultBlockState(), 2);
+        }
+        int few = dark(level, o);
+        Scars.sweep(level, new ChunkPos(o), List.of());
+        boolean lone = few > 0 && dark(level, o) == few;
+        for (int x = -5; x <= 5; x++) for (int z = -5; z <= 5; z++) if (x * x + z * z <= 25) level.setBlock(o.offset(x, -1, z), ModBlocks.GLOOM_GRASS.get().defaultBlockState(), 2);
+        Scars.sweep(level, new ChunkPos(o), List.of());
+        out.append(", ground ").append(stain).append(" ").append(lone).append(" ").append(dark(level, o));
         boolean words = true;
         for (int l = 0; l <= MAX_LEVEL; l++) {
             for (String g : QuietCards.GIFTS) words &= QuietCards.gift(g, l).length() > 1;
@@ -1242,6 +1258,12 @@ public final class Quiet {
         clear();
         s.setDirty();
         return out.toString();
+    }
+
+    private static int dark(ServerLevel level, BlockPos o) {
+        int n = 0;
+        for (BlockPos b : BlockPos.betweenClosed(o.offset(-5, -6, -5), o.offset(5, 2, 5))) if (level.getBlockState(b).getBlock() instanceof DarknessBlock) n++;
+        return n;
     }
 
     private Quiet() {}

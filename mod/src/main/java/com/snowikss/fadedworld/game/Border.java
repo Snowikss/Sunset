@@ -155,7 +155,8 @@ public final class Border {
 
     /** Places beyond the Wall that are open to anyone right now (a Root's path, a taken Citadel...). */
     private static boolean passAt(WorldState state, Vec3 at) {
-        return NightEvents.allowsPassage(state, at) || Citadels.inOutpost(state, at) || Quiet.allows(state, at) || LightFolk.allows(at);
+        return NightEvents.allowsPassage(state, at) || Citadels.inOutpost(state, at) || Quiet.allows(state, at) || LightFolk.allows(at)
+                || Holds.open(net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer().overworld(), state, at);
     }
 
     /** Ticks since a player who was rightfully outside lost the lantern's protection. */
@@ -254,6 +255,11 @@ public final class Border {
         p.hurtMarked = true;
         p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 60, 0, false, false));
         p.displayClientMessage(Component.literal("Тьма отбрасывает тебя назад.").withStyle(ChatFormatting.DARK_GRAY), true);
+    }
+
+    /** The same for a player; in the memory of the Core one is as close to it as can be. */
+    public static double distToCenter(WorldState state, net.minecraft.world.entity.Entity e) {
+        return Memory.isMemory(e.level()) ? 0 : distToCenter(state, e.position());
     }
 
     public static double distToCenter(WorldState state, Vec3 pos) {

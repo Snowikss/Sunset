@@ -186,7 +186,7 @@ public final class Cinema {
         bulk = radius(mc.level);
         side(mc);
         clear = -1;
-        floor = Float.NaN;
+        floor = c.far ? Float.NaN : 0;
         view = mc.options.getCameraType();
         mc.options.setCameraType(CameraType.FIRST_PERSON);
         place(mc);
@@ -389,7 +389,8 @@ public final class Cinema {
         Vec3 dir = left < 0.1 ? Vec3.ZERO : toCore.scale(1 / left);
         for (int i = 0; i <= 5; i++) {
             Vec3 q = pos.add(dir.scale(Math.min(i * 2.5, Math.max(0, left - 6))));
-            need = Math.max(need, mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(q.x), Mth.floor(q.z)) + 2.5);
+            double top = mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(q.x), Mth.floor(q.z)) + 2.5;
+            if (top < pos.y + 24) need = Math.max(need, top);       // higher is not a hill but something that hangs in the air
         }
         float lift = (float) Math.max(0, need - pos.y);
         floor = Float.isNaN(floor) ? lift : floor + Mth.clamp(lift - floor, -0.14F, 0.4F);

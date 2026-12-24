@@ -69,12 +69,15 @@ public final class ClientEvents {
         @SubscribeEvent
         public static void overlays(RegisterGuiOverlaysEvent e) {
             e.registerBelowAll("screen_fx", (gui, g, pt, w, h) -> com.snowikss.fadedworld.client.fx.ScreenFx.draw(g, pt, w, h));
+            // Under the crosshair and the player's own panels.
+            e.registerAbove(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.PORTAL.id(), "speech", new Speech());
             e.registerAboveAll("darkness_vignette", (gui, g, pt, w, h) -> drawVignette(g, w, h));
             e.registerAboveAll("quiet_cards", new QuietHud());
             e.registerAboveAll("subtitles", new SubtitleOverlay());
             e.registerAboveAll("faded_hud", new HudOverlay());
             e.registerAboveAll("faded_task", new TaskHud());
             e.registerAboveAll("faded_fight", new FightOverlay());
+            e.registerAboveAll("beast_card", BeastCard::draw);
             e.registerAboveAll("ore_guide", OreGuide::overlay);
         }
 
@@ -90,6 +93,7 @@ public final class ClientEvents {
 
         @SubscribeEvent
         public static void layers(EntityRenderersEvent.RegisterLayerDefinitions e) {
+            com.snowikss.fadedworld.client.model.ShardArmorRenderer.layers(e);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.WarmlingModel.LAYER, com.snowikss.fadedworld.client.model.WarmlingModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.AshBirdModel.LAYER, com.snowikss.fadedworld.client.model.AshBirdModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.StillkinModel.LAYER, com.snowikss.fadedworld.client.model.StillkinModel::createBodyLayer);
@@ -100,12 +104,21 @@ public final class ClientEvents {
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.GluttonModel.LAYER, com.snowikss.fadedworld.client.model.GluttonModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.FoldedModel.LAYER, com.snowikss.fadedworld.client.model.FoldedModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.GuideModel.LAYER, com.snowikss.fadedworld.client.model.GuideModel::createBodyLayer);
+            e.registerLayerDefinition(com.snowikss.fadedworld.client.model.SlumbererModel.LAYER, com.snowikss.fadedworld.client.model.SlumbererModel::createBodyLayer);
+            e.registerLayerDefinition(com.snowikss.fadedworld.client.model.MothModel.LAYER, com.snowikss.fadedworld.client.model.MothModel::createBodyLayer);
+            e.registerLayerDefinition(com.snowikss.fadedworld.client.model.RingerModel.LAYER, com.snowikss.fadedworld.client.model.RingerModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.CandlerModel.LAYER, com.snowikss.fadedworld.client.model.CandlerModel::createBodyLayer);
+        }
+
+        @SubscribeEvent
+        public static void wornGlow(EntityRenderersEvent.AddLayers e) {
+            com.snowikss.fadedworld.client.model.ShardArmorRenderer.addGlow(e);
         }
 
         @SubscribeEvent
         public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
             e.registerBlockEntityRenderer(ModBlockEntities.CORE.get(), CoreRenderer::new);
+            e.registerBlockEntityRenderer(ModBlockEntities.RIFT.get(), com.snowikss.fadedworld.client.model.RiftRenderer::new);
             e.registerBlockEntityRenderer(ModBlockEntities.MACHINE.get(), MachineRenderer::new);
             e.registerEntityRenderer(ModEntities.WARMLING.get(), com.snowikss.fadedworld.client.model.WarmlingRenderer::new);
             e.registerEntityRenderer(ModEntities.ASH_BIRD.get(), com.snowikss.fadedworld.client.model.WarmlingRenderer.Bird::new);
@@ -115,6 +128,9 @@ public final class ClientEvents {
             e.registerEntityRenderer(ModEntities.GLUTTON.get(), DarkMobRenderers.Glutton::new);
             e.registerEntityRenderer(ModEntities.FOLDED.get(), DarkMobRenderers.Folded::new);
             e.registerEntityRenderer(ModEntities.GUIDE.get(), DarkMobRenderers.Guide::new);
+            e.registerEntityRenderer(ModEntities.SLUMBERER.get(), DarkMobRenderers.Slumberer::new);
+            e.registerEntityRenderer(ModEntities.MOTHER_MOTH.get(), DarkMobRenderers.Moth::new);
+            e.registerEntityRenderer(ModEntities.DEAF_RINGER.get(), DarkMobRenderers.Ringer::new);
             e.registerEntityRenderer(ModEntities.CANDLER.get(), DarkMobRenderers.Candler::new);
             e.registerEntityRenderer(ModEntities.EMBER_WISP.get(), DarkMobRenderers.Wisp::new);
             e.registerEntityRenderer(ModEntities.EMBER_BOLT.get(), DarkMobRenderers.Bolt::new);
@@ -200,7 +216,7 @@ public final class ClientEvents {
                     return;
                 }
             }
-            FightOverlay.noteBossBar(e.getY() + e.getIncrement());
+            EventBars.note(e);
         }
 
         @SubscribeEvent
@@ -208,12 +224,13 @@ public final class ClientEvents {
             if (e.phase != TickEvent.Phase.END) return;
             ClientState.tick();
             QuietView.tick();
+            BeastCard.tick();
             Minecraft mc = Minecraft.getInstance();
             if (mc.level == null || mc.player == null || !ClientState.hasCore || mc.isPaused()) return;
             com.snowikss.fadedworld.client.fx.PartnerThread.tick(mc);
             double dxs = mc.player.getX() - ClientState.core.getX() - 0.5, dzs = mc.player.getZ() - ClientState.core.getZ() - 0.5;
             double toSafe = Math.sqrt(dxs * dxs + dzs * dzs) - ClientState.safe;
-            if (Math.abs(toSafe) < 8 && mc.level.random.nextInt(2) == 0) {
+            if (Math.abs(toSafe) < 8 && mc.level.dimension() == net.minecraft.world.level.Level.OVERWORLD && mc.level.random.nextInt(2) == 0) {
                 // Warm glow on the border of the safe zone.
                 var r = mc.level.random;
                 double a = Math.atan2(dzs, dxs) + (r.nextDouble() - 0.5) * 0.9;

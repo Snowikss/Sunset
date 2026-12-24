@@ -24,12 +24,40 @@ import org.joml.Matrix4f;
 public final class WorldRenderer {
 
     public static void render(RenderLevelStageEvent e) {
+        if (e.getProjectionMatrix().m23() == 0) return; // the map of shadows of a shader pack, not what the player sees
+        // Before the land, so that nothing half-transparent can come earlier: the words over somebody's head are drawn together with the mobs.
+        // And once more over the same place, because a shader pack may paint what comes right after the sky in its own colours.
+        if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY || e.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES) curtainFirst(e, Minecraft.getInstance());
         if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) return;
         Minecraft mc = Minecraft.getInstance();
         drawWorld(e, mc);
         GlowTypes.drawLights(mc.renderBuffers().bufferSource());
-        Choices.render(e);
+        Speech.locate(e);
         OreGuide.render(e); // after the Wall, or the Wall would paint over it
+    }
+
+    /** As far as the world is drawn: a Wall that ends earlier would show the land behind it. */
+    private static float reach(Minecraft mc) {
+        return mc.options.getEffectiveRenderDistance() * 16 + 24;
+    }
+
+    /**
+     * The solid curtain is drawn before the land, mobs, water and particles. Whatever half-transparent comes before it
+     * keeps it out of its own outline: a puff of smoke near the eyes or the back of a caption was a hole in the Wall.
+     */
+    private static void curtainFirst(RenderLevelStageEvent e, Minecraft mc) {
+        if (mc.level == null || mc.player == null || !ClientState.hasCore) return;
+        if (mc.level.dimension() != net.minecraft.world.level.Level.OVERWORLD) return;
+        Vec3 cp = e.getCamera().getPosition();
+        float reach = reach(mc);
+        if (Math.abs(edgeOf(cp)) >= reach || com.snowikss.fadedworld.client.fx.Cinema.far()) return;
+        PoseStack ps = e.getPoseStack();
+        MultiBufferSource.BufferSource buf = mc.renderBuffers().bufferSource();
+        ps.pushPose();
+        ps.translate(-cp.x, -cp.y, -cp.z);
+        drawWall(ps.last().pose(), buf.getBuffer(RenderType.debugQuads()), cp, (mc.level.getGameTime() % 100000) + e.getPartialTick(), reach, true);
+        buf.endBatch(RenderType.debugQuads());
+        ps.popPose();
     }
 
     private static void drawWorld(RenderLevelStageEvent e, Minecraft mc) {
@@ -44,14 +72,12 @@ public final class WorldRenderer {
         com.snowikss.fadedworld.client.fx.SkyFx.skyBehindWorld(ps, mc, time, e.getPartialTick());
         ps.pushPose();
         ps.translate(-cp.x, -cp.y, -cp.z);
-        // As far as the world is drawn: a Wall that ends earlier would show the land behind it.
-        float reach = mc.options.getEffectiveRenderDistance() * 16 + 24;
+        float reach = reach(mc);
         if (Math.abs(edgeOf(cp)) < reach && !com.snowikss.fadedworld.client.fx.Cinema.far()) {
-            drawWall(ps.last().pose(), buf.getBuffer(RenderType.debugQuads()), cp, time, reach, true);
-            buf.endBatch(RenderType.debugQuads());
             VertexConsumer gloom = buf.getBuffer(GlowTypes.GLOOM);
             drawWall(ps.last().pose(), gloom, cp, time, reach, false);
             drawTongues(ps.last().pose(), gloom, cp, time, reach, false);
+            com.snowikss.fadedworld.client.fx.WallLife.draw(ps.last().pose(), gloom, mc, cam, time, e.getPartialTick());
             buf.endBatch(GlowTypes.GLOOM);
             // The lower half of the tongues hides the clouds, which the game draws later. Too faint to see, it only marks the depth.
             drawTongues(ps.last().pose(), buf.getBuffer(RenderType.debugQuads()), cp, time, reach, true);
@@ -247,7 +273,7 @@ public final class WorldRenderer {
     /** Distance from the player to the wall (positive = inside the light). */
     public static double edgeDistance() {
         Player p = Minecraft.getInstance().player;
-        if (p == null || !ClientState.hasCore) return 999;
+        if (p == null || !ClientState.hasCore || p.level().dimension() != net.minecraft.world.level.Level.OVERWORLD) return 999;
         double dx = p.getX() - ClientState.core.getX() - 0.5, dz = p.getZ() - ClientState.core.getZ() - 0.5;
         return ClientState.shownRadius - Math.sqrt(dx * dx + dz * dz);
     }

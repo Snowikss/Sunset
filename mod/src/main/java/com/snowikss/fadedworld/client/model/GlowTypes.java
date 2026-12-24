@@ -53,6 +53,41 @@ public final class GlowTypes extends RenderType {
                     .setCullState(NO_CULL)
                     .createCompositeState(false));
 
+    private static final java.util.Map<net.minecraft.resources.ResourceLocation, RenderType> WORN = new java.util.HashMap<>();
+
+    /** The glowing pixels of worn armour. Armour is drawn a hair nearer than it is, so its glow has to be too. */
+    static RenderType worn(net.minecraft.resources.ResourceLocation texture) {
+        return WORN.computeIfAbsent(texture, t -> create("fadedworld_worn_glow", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, false, true,
+                CompositeState.builder()
+                        .setShaderState(RENDERTYPE_EYES_SHADER)
+                        .setTextureState(new TextureStateShard(t, false, false))
+                        .setTransparencyState(ADDITIVE_TRANSPARENCY)
+                        .setWriteMaskState(COLOR_WRITE)
+                        .setCullState(NO_CULL)
+                        .setLayeringState(VIEW_OFFSET_Z_LAYERING)
+                        .createCompositeState(false)));
+    }
+
+    private static final net.minecraft.resources.ResourceLocation ASHES = FadedWorld.id("textures/entity/ashes.png");
+    /** A body that turns to light: first the holes are cut by the alpha of the vertices, then the skin is laid over what is left. */
+    static final RenderType HOLES = create("fadedworld_holes", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 4096, false, false,
+            CompositeState.builder()
+                    .setShaderState(RENDERTYPE_ENTITY_ALPHA_SHADER)
+                    .setTextureState(new TextureStateShard(ASHES, false, false))
+                    .createCompositeState(false));
+    private static final java.util.Map<net.minecraft.resources.ResourceLocation, RenderType> SKINS = new java.util.HashMap<>();
+
+    static RenderType skin(net.minecraft.resources.ResourceLocation texture) {
+        return SKINS.computeIfAbsent(texture, t -> create("fadedworld_skin", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 4096, false, false,
+                CompositeState.builder()
+                        .setShaderState(RENDERTYPE_ENTITY_DECAL_SHADER)
+                        .setTextureState(new TextureStateShard(t, false, false))
+                        .setDepthTestState(EQUAL_DEPTH_TEST)
+                        .setLightmapState(LIGHTMAP)
+                        .setOverlayState(OVERLAY)
+                        .createCompositeState(false)));
+    }
+
     private record Light(float[] v, int rgb, float a0, float a1, float a2, float a3) {}
 
     private static final List<Light> WAITING = new ArrayList<>();
