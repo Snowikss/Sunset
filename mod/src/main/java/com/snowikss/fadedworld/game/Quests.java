@@ -166,8 +166,8 @@ public final class Quests {
     private static void candle(List<Quest> out, ServerPlayer p) {
         ItemStack c = StrangeCandleItem.find(p);
         CandlerEntity m = LightFolk.candler();
-        String where = m == null ? "Сейчас его нет, но он вернётся за свечой к краю света." : "";
-        Vec3 at = m == null ? null : round(m.position());
+        String where = m == null ? "Сейчас его нет, но он вернётся за свечой на то же место." : "";
+        Vec3 at = round(LightFolk.seat(p.server.overworld()));
         if (!c.isEmpty()) {
             int left = StrangeCandleItem.left(c);
             String text = left <= 0 ? "Свеча догорела. Отнеси ему, что осталось."
