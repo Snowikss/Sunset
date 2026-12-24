@@ -50,9 +50,9 @@ public class StrangeCandleItem extends Item {
         s.getOrCreateTag().putInt("Left", Math.max(0, left));
     }
 
-    /** For the model: 0 tall flame, 0.25 low flame, 0.5 out, 1 burnt down. */
+    /** For the model (tools/models/candle.py): tall from 0, half burnt from 0.5, each with a high flame, a low one (+0.125) and none (+0.25); 1 is burnt down. */
     public static float look(ItemStack s) {
-        return left(s) <= 0 ? 1 : flame(s) <= 0 ? 0.5F : flame(s) < 45 ? 0.25F : 0;
+        return left(s) <= 0 ? 1 : (left(s) > SECONDS / 2 ? 0 : 0.5F) + (flame(s) <= 0 ? 0.25F : flame(s) < 45 ? 0.125F : 0);
     }
 
     public static ItemStack find(Player p) {
