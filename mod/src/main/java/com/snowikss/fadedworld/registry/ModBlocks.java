@@ -101,7 +101,7 @@ public final class ModBlocks {
             BlockBehaviour.Properties.of().mapColor(MapColor.GOLD).strength(-1.0F, 3600000.0F).noLootTable().noOcclusion().sound(SoundType.LANTERN).lightLevel(s -> s.getValue(com.snowikss.fadedworld.game.HoldFireBlock.LIT) ? 15 : 0)));
 
     public static final RegistryObject<com.snowikss.fadedworld.game.EventBlocks.Rift> RIFT = BLOCKS.register("rift", () -> new com.snowikss.fadedworld.game.EventBlocks.Rift(
-            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(-1.0F, 3600000.0F).noLootTable().noOcclusion().lightLevel(s -> 4)));
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(-1.0F, 3600000.0F).noLootTable().noOcclusion().noCollission().lightLevel(s -> 9)));
 
     public static final RegistryObject<com.snowikss.fadedworld.game.EventBlocks.CitadelHeart> CITADEL_HEART = BLOCKS.register("citadel_heart", () -> new com.snowikss.fadedworld.game.EventBlocks.CitadelHeart(
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(-1.0F, 3600000.0F).noLootTable().lightLevel(s -> 5)));

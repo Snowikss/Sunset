@@ -674,6 +674,22 @@ def ringer_death():
     return finish(_wet(mono(m.buf), 2.0, .28, 3200), .85)
 
 
+def beast_gone(i):
+    """What held the beast together lets go: a breath in, a soft blow of light, and for long after it the glass and the dust come down."""
+    seed(3860 + i)
+    m = Mix(6.5)
+    d = 1.1
+    pull = varfilter_noise(d, points(d, [(0, 260), (d, 2600)]), 1.4) * points(d, [(0, 0), (.95, 1), (d, 0)])
+    m.add(pull / np.max(np.abs(pull)), 0, .4)
+    m.add(np.tanh(drum(74, 26, 2.2, 1, .2) * 2.2), 1.08, .9)
+    air = lp(noise(2.4), 1500) * np.exp(-tl(2.4) * 2.4)
+    m.add(air / np.max(np.abs(air)), 1.08, .5)
+    for n in (('E4', 'B4', 'G4'), ('G3', 'D4', 'Bb3'))[i]: m.add(choir(n, 2.6, .5, 'oa', .1, 2.0, 3, .006, .06), 1.1, .3)
+    for k in range(26): m.add(bell((('E6', 'G6', 'B6', 'E7'), ('G5', 'D6', 'Bb6', 'G6'))[i][k % 4], 1.6, .3, 2.76), 1.15 + 3.6 * rng.random() ** 1.5, rng.uniform(.05, .2))
+    m.add(crackle(4.5, 26, 1800, 8000, 900) * np.exp(-tl(4.5) * .7), 1.2, .25)
+    return finish(_wet(mono(m.buf), 2.4, .34, 5200), .85)
+
+
 def root_creep(i):
     seed(400 + i)
     d = 1.6
@@ -723,6 +739,19 @@ def split_crack():
     m.add(drum(70, 22, 3, 1, .4), .5, .9)
     m.add(sine(points(3, [(0, 900), (3, 220)]), 3) * env(3, .4, 2.2), .5, .06, .4)
     return finish(reverb(m.buf, 3.0, .32, 3600)[:n_of(6)] * env(6, .002, 2)[:, None], .9)
+
+
+def rift_loop():
+    """The hum of an open tear: a low beating chord, air that is being drawn in, thin glassy overtones. Seamless."""
+    seed(417)
+    dur = 12.0
+    t = tl(dur)
+    x = np.zeros(len(t))
+    for f, g in ((55, .9), (55.5, .7), (82.4, .5), (116.5, .35), (233.1, .16), (466.2, .07)):
+        x += g * np.sin(2 * np.pi * f * t + 1.1 * np.sin(2 * np.pi * t / 6 + f)) * (1 + .3 * np.sin(2 * np.pi * t / 3 + f))
+    suck = bp(noise(dur), 300, 1500) * (.5 + .5 * np.sin(2 * np.pi * t / 4)) ** 2
+    glass = sum(np.sin(2 * np.pi * f * t) * (.5 + .5 * np.sin(2 * np.pi * t / p)) ** 4 for f, p in ((1244.5, 4), (1318.5, 6), (1864.7, 3)))
+    return finish(crossfade_loop(x * .38 + suck * .22 + glass * .02, 2.0), .7)
 
 
 def rift_close():
@@ -1183,6 +1212,7 @@ EFFECTS = {
     'event.start': ('hostile', 'event', takes(dark_stinger, 2), {}),
     'event.siege': ('hostile', 'horn', [siege_horn], {}),
     'event.split': ('hostile', 'crack', [split_crack], {}),
+    'event.rift_loop': ('hostile', 'rift', [rift_loop], {'range': 72, 'quality': 4}),
     'event.rift_close': ('block', 'rift_close', [rift_close], {'range': 32}),
     'event.won': ('neutral', None, [event_won], {}),
     'event.lost': ('neutral', None, [event_lost], {}),
@@ -1224,6 +1254,8 @@ EFFECTS = {
     'entity.moth.gust': ('hostile', 'moth_gust', [moth_gust], {'range': 32}),
     'entity.moth.hurt': ('hostile', 'moth_hurt', takes(moth_hurt, 3), {}),
     'entity.moth.death': ('hostile', 'moth_death', [moth_death], {'range': 40}),
+    'entity.moth.gone': ('hostile', 'beast_gone', [lambda: beast_gone(0)], {'range': 48}),
+    'entity.ringer.gone': ('hostile', 'beast_gone', [lambda: beast_gone(1)], {'range': 48}),
     'entity.ringer.toll': ('hostile', 'ringer_toll', takes(ringer_toll, 2), {'range': 48}),
     'entity.ringer.step': ('hostile', None, takes(ringer_step, 3), {'range': 24}),
     'entity.ringer.tell': ('hostile', 'ringer_tell', takes(ringer_tell, 2), {'range': 32}),

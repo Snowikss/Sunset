@@ -214,6 +214,7 @@ public final class Companions {
             w.setMood(EmberWisp.CALM);
             w.lookAt(!w.job.isEmpty() ? Vec3.atCenterOf(w.job.peek()) : w.pointTicks > 0 && w.pointAt != null && w.pointOre ? Vec3.atCenterOf(w.pointAt) : null);
         }
+        if (w.job.isEmpty()) target = WispMoods.apart(w, p, level, target);
         w.setFeel(WispMoods.feeling(w, p, errand));
         w.glideTo(target, errand ? 0.25 : WispMoods.pace(w, target));
         // It notices being looked at.

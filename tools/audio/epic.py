@@ -396,4 +396,119 @@ def fortress():
     return s.render(-15.5, True, 2.8)
 
 
-EPIC = {'ascension': (ascension, False), 'storm': (storm, True), 'fortress': (fortress, True)}
+def mother_moth():
+    """The fight with the great moth: a cradle song that has gone wild. A fast waltz, wings in the strings. Loops."""
+    s = Score(174, 72, beats=3)
+    seed(34)
+    prog = [('E2', ('E3', 'B3', 'G4')), ('E2', ('E3', 'B3', 'G4')), ('C2', ('C3', 'G3', 'E4')), ('C2', ('C3', 'G3', 'E4')),
+            ('A1', ('A2', 'E3', 'C4')), ('A1', ('A2', 'E3', 'C4')), ('B1', ('B2', 'F#3', 'D#4')), ('B1', ('B2', 'F#3', 'D#4'))]
+    # the four notes she hums when she dies, always ending on the wrong one
+    song = [('E4', 3), ('G4', 3), ('D4', 3), ('D#4', 3), ('E4', 2), ('C5', 1), ('B4', 3), ('F#4', 2), ('A4', 1), ('D#4', 3)]
+    high = [('E5', 2), ('G5', 1), ('B5', 3), ('A5', 2), ('G5', 1), ('E5', 3), ('C6', 2), ('B5', 1), ('A5', 2), ('E5', 1), ('F#5', 2), ('A5', 1), ('D#5', 3)]
+    for b in range(72):
+        root, ch = prog[b % 8]
+        r, c = midi(root), [midi(n) for n in ch]
+        still = 40 <= b < 48                    # she hangs in the air, only the wings
+        full, last = 16 <= b < 40 or b >= 48, b >= 56
+        for i in range(6):                      # wings: quick pairs, up on the way out, down on the way in
+            n = (c + [c[0] + 12, c[2], c[1]])[i]
+            acc = i in (0, 3)
+            s.music.add(spicc(round(n + 12, 2), .10, .9 if acc else .5), s.at(b, i * .5), (.40 if acc else .26) * (.6 if still else 1), .4 * (-1) ** i)
+            if full:
+                s.music.add(spicc(round(n + 24, 2), .07, .7), s.at(b, i * .5 + .25), .20, -.4 * (-1) ** i)
+        if b >= 8 and not still:
+            s.dry.add(bass(round(r + 12, 2), .26, 1300 if last else 700), s.at(b), .42)
+            for beat in (1, 2):
+                s.dry.add(bass(round(r + 12 + 7 * (beat == 2), 2), .14, 1100 if last else 600), s.at(b, beat), .26)
+                for n in c[1:]:
+                    s.music.add(spicc(round(n, 2), .12, .8), s.at(b, beat), .30)
+        if b >= 4 and (not still or b % 2 == 0):
+            s.hit(0, b, 0, .85 if full else .55)
+        if full:
+            s.hit(1, b, 1, .34)
+            s.hit(1, b, 2, .42)
+            if b % 2:
+                s.hit(2, b, 2.5, .4)
+            s.drums.add(snare(b % 3), s.at(b, 2 if b % 4 < 3 else 1), .34)
+            for i in range(3):
+                s.dry.add(hat(i == 2 and b % 4 == 3), s.at(b, i), .2, .3)
+            if b % 2 == 0:
+                for n in c:
+                    s.music.add(brass(round(n - 12, 2), round(s.bar * 1.8, 3), 1.1 if last else .8, .05), s.at(b), .24)
+        if b % 2 == 0 and (b < 16 or still or last):
+            for n in c[1:]:
+                s.music.add(choir(n + 12, round(s.bar * 1.9, 3), .6, 'uo', a=.4, r=.6, vib=.01, voices=3), s.at(b), .30)
+    s.tune(song, 4, lambda n, d: choir(n, d, .7, 'u', a=.12, r=.5, voices=3, vib=.01, breath=.1), .55)
+    s.tune(song, 16, lambda n, d: strings(n, d, .9, a=.04, r=.25, cutoff=4200), .62, 12)
+    s.tune(song, 24, lambda n, d: strings(n, d, .9, a=.04, r=.25, cutoff=4600), .55, 12)
+    s.tune(song, 24, lambda n, d: brass(n, d, 1.2), .50)
+    s.tune(high, 32, lambda n, d: strings(n, d, .9, a=.03, r=.2, cutoff=5200), .60)
+    s.tune(song[:4], 41, lambda n, d: choir(n, d, .8, 'u', a=.2, r=.8, voices=2, vib=.012, breath=.12), .70)
+    for start in (48, 60):
+        s.tune(song, start, lambda n, d: brass(n, d, 1.5), .60)
+        s.tune(song, start, lambda n, d: choir(n, d, .9, 'a', a=.05, r=.3), .42, 12)
+    s.tune(high, 56, lambda n, d: strings(n, d, .9, a=.03, r=.2, cutoff=5600), .50)
+    s.dry.add(riser(4 * s.bar), s.at(12), .22)
+    s.dry.add(riser(5 * s.bar), s.at(43), .30)
+    snare_roll(s, 46, 1.4)
+    for b in (0, 16, 32, 48, 56):
+        s.drums.add(boom(), s.at(b), .6)
+        s.dry.add(crash(), s.at(b), .5)
+    return s.render(-15.5, True, 2.0)
+
+
+def deaf_ringer():
+    """The fight with the Ringer: a procession that does not stop. Iron steps, chains, the cracked bell on every second bar. Loops."""
+    from effects import _bigbell, _links
+    s = Score(100, 36)
+    seed(35)
+    prog = [('G1', ('G2', 'D3', 'Bb3')), ('G1', ('G2', 'D3', 'Bb3')), ('Ab1', ('Ab2', 'Eb3', 'C4')), ('G1', ('G2', 'D3', 'Bb3')),
+            ('Eb2', ('Eb2', 'Bb2', 'G3')), ('C2', ('C3', 'G3', 'Eb4')), ('Ab1', ('Ab2', 'Eb3', 'C4')), ('D2', ('D3', 'A3', 'F#4'))]
+    theme = [('G3', 3), ('Ab3', 1), ('G3', 2), ('D3', 2), ('C4', 3), ('Bb3', 1), ('G3', 4),
+             ('Bb3', 2), ('G3', 2), ('Eb4', 3), ('D4', 1), ('C4', 2), ('Ab3', 2), ('F#3', 3), ('A3', 1)]
+    toll = _bigbell(4.6, 98, .8)
+    for b in range(36):
+        root, ch = prog[b % 8]
+        r, c = midi(root), [midi(n) for n in ch]
+        still = 20 <= b < 24                    # only the bell, the chains and somebody's breath
+        full, last = 8 <= b < 20 or b >= 24, b >= 28
+        if b % 2 == 0:
+            s.drums.add(toll, s.at(b), .55 if still else .42)
+        if not still:
+            for beat, k, g in ((0, 0, 1), (1, 1, .45), (2, 0, .85), (3, 1, .5), (3.5, 0, .5)):
+                s.hit(k, b, beat, g * (.8 if full else .6))
+            for i in range(8):
+                acc = i in (0, 3, 6)
+                s.dry.add(bass(round(r + 12, 2), .2, 1200 if last else 520), s.at(b, i * .5), .40 if acc else .22)
+                if b >= 4:
+                    s.music.add(spicc(round(r + (25 if i == 7 else 24), 2), .14, .9 if acc else .5), s.at(b, i * .5), .46 if acc else .26)
+            links = _links(.5, 6, .2)
+            for beat in (1, 3):
+                s.dry.add(links, s.at(b, beat), .5, .3 * (beat - 2))
+        if full:
+            s.drums.add(snare(b % 3), s.at(b, 1), .42)
+            s.drums.add(snare((b + 1) % 3), s.at(b, 3), .52)
+            for beat in (0, 1.5, 3) if last else (0, 3):
+                for n in c:
+                    s.music.add(chant(round(n + 12, 2), .34, 'o'), s.at(b, beat), .28)
+            if last:
+                for i in range(16):
+                    s.music.add(spicc(round(c[i % 3] + 24, 2), .09, .8), s.at(b, i * .25), .24, .4 * (-1) ** i)
+        if b % 4 == 0 and not still:
+            s.music.add(braam(root, 2.4), s.at(b), .5)
+        for n in c[1:]:
+            s.music.add(choir(n, round(s.bar * .95, 3), .7, 'ou', a=.5, r=.8, vib=.008), s.at(b), .5 if still else .28)
+    for start in (4, 12, 28):
+        s.tune(theme, start, lambda n, d: brass(n, d, 1.5), .62)
+        if start > 4:
+            s.tune(theme, start, lambda n, d: choir(n, d, .9, 'o', a=.06, r=.4), .46)
+            s.tune(theme, start, lambda n, d: strings(n, d, .9, a=.04, r=.25, cutoff=4200), .50, 12)
+    s.dry.add(riser(2 * s.bar), s.at(22), .30)
+    snare_roll(s, 23, 1)
+    for b in (0, 8, 16, 24, 28):
+        s.drums.add(boom(), s.at(b), .8)
+        s.dry.add(crash(), s.at(b), .5)
+    return s.render(-15.5, True, 2.8)
+
+
+EPIC = {'ascension': (ascension, False), 'storm': (storm, True), 'fortress': (fortress, True), 'mother_moth': (mother_moth, True), 'deaf_ringer': (deaf_ringer, True)}

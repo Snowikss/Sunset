@@ -35,7 +35,7 @@ public class RaysScreen extends Screen {
     public static String rayClass = "";
     public static final Set<String> NODES = new HashSet<>();
 
-    private static final int NODE = 18;
+    private static final int NODE = 20;
     private int cx, cy;
     private float ring, ringX, ringY;
     private int age;
@@ -258,6 +258,40 @@ public class RaysScreen extends Screen {
         RenderSystem.defaultBlendFunc();
     }
 
+    /** The painted pictures, tools/gui/rays_icons.py: 18 round awake, 18 asleep, the same in diamonds, then the frames. */
+    private static final ResourceLocation ART = new ResourceLocation(FadedWorld.MODID, "textures/gui/rays_art.png");
+    private static final ResourceLocation ART_SMALL = new ResourceLocation(FadedWorld.MODID, "textures/gui/rays_art_small.png");
+    private static final int PICTURES = 18, FRAME = 72, CROWN = 73, HALF_L = 74, HALF_R = 75;
+
+    /** One picture or frame centred on (x, y); small sizes on the player's display take the small copy, so it stays clean. */
+    private static void art(GuiGraphics g, int cell, int x, int y, int size, int argb) {
+        boolean small = size * Minecraft.getInstance().getWindow().getGuiScale() <= 64;
+        int c = small ? 48 : 128;
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        g.setColor(((argb >> 16) & 255) / 255F, ((argb >> 8) & 255) / 255F, (argb & 255) / 255F, (argb >>> 24) / 255F);
+        g.blit(small ? ART_SMALL : ART, x - size / 2, y - size / 2, size, size, cell % 16 * c, cell / 16 * c, c, c, c * 16, c * 5);
+        g.setColor(1, 1, 1, 1);
+    }
+
+    /**
+     * A node as a framed picture. wake: 0 = asleep, 1 = awake, between = stirring. shade darkens the sleeping picture.
+     * The frame takes the colour of its path; a node between two paths takes both.
+     */
+    private static void medal(GuiGraphics g, Rays.Node n, int x, int y, int size, float wake, float shade, int left, int right) {
+        int pic = iconOf(n) + (n.hybrid() ? PICTURES * 2 : 0);
+        int in = n.keystone() ? Math.round(size * 0.84F) : size;
+        int tone = blend(0xFFFFFFFF, 0xFF000000, shade);
+        if (wake < 1) art(g, pic + PICTURES, x, y, in, tone);
+        if (wake > 0) art(g, pic, x, y, in, alpha(tone, wake));
+        if (n.hybrid()) {
+            art(g, HALF_L, x, y, size, left);
+            art(g, HALF_R, x, y, size, right);
+        } else {
+            art(g, n.keystone() ? CROWN : FRAME, x, y, size, left);
+        }
+    }
+
     static int alpha(int c, float a) {
         return ((int) (Mth.clamp(a, 0, 1) * 255) << 24) | (c & 0xFFFFFF);
     }
@@ -377,32 +411,20 @@ public class RaysScreen extends Screen {
             boolean locked = Rays.lockedFor(rayClass, n);
             boolean hov = n == hovered, sel = n == selected;
             int c = nodeColor(n);
-            int r = half() + (n.keystone() ? 3 : 0) + (hov ? 1 : 0);
-            int d = r * 2;
+            int d = half() * 2 + (n.keystone() ? 8 : n.hybrid() ? 4 : n.notable() ? 2 : 0) + (hov ? 2 : 0);
 
-            if (got) sprite(g, GLOW, x, y, d * 2, alpha(c, 0.55F), true);
-            else if (afford) sprite(g, GLOW, x, y, d * 2, alpha(c, 0.25F + 0.3F * pulse), true);
-            if (sel) sprite(g, RING, x, y, d + 6, alpha(0xFFFFFF, 0.6F + 0.3F * pulse), false);
+            if (got) sprite(g, GLOW, x, y, d * 2, alpha(c, 0.6F), true);
+            else if (afford) sprite(g, GLOW, x, y, d * 2, alpha(c, 0.25F + 0.35F * pulse), true);
+            if (sel) sprite(g, RING, x, y, d + 7, alpha(0xFFFFFF, 0.6F + 0.3F * pulse), false);
 
-            int edge = got ? c : afford ? blend(c, 0xFFFFFFFF, 0.2F + 0.35F * pulse) : avail ? c
-                    : locked ? 0xFF2A2630 : blend(c, 0xFF262230, hov ? 0.4F : 0.68F);
-            int ic = got ? 0xFFFFF6E6 : afford || avail ? c : locked ? 0xFF3A3640 : blend(c, 0xFF262230, hov ? 0.3F : 0.6F);
-            if (n.hybrid()) {
-                int ca = color(n.branch()), cb = color(n.second());
-                if (!got) {
-                    float k = locked ? 0.85F : afford || avail ? 0F : 0.62F;
-                    ca = blend(ca, 0xFF262230, k);
-                    cb = blend(cb, 0xFF262230, k);
-                }
-                sprite(g, DIAMOND, x, y, d + 2, got ? blend(0xFF1C1622, c, 0.4F) : 0xFF16111C, false);
-                sprite(g, EDGE_L, x, y, d + 2, ca, false);
-                sprite(g, EDGE_R, x, y, d + 2, cb, false);
-                sprite(g, iconOf(n), x, y, (int) (r * 1.3F), ic, false);
-            } else {
-                sprite(g, DISC, x, y, d, got ? blend(0xFF1C1622, c, 0.38F) : locked ? 0xFF100D14 : 0xFF1C1622, false);
-                sprite(g, n.keystone() ? RING2 : RING, x, y, d, edge, false);
-                sprite(g, iconOf(n), x, y, (int) (r * 1.55F), ic, false);
+            // Open: awake in a bright frame. Can be opened now: stirs in time with its glow. Closed: asleep in dull iron.
+            int[] edge = {n.hybrid() ? color(n.branch()) : c, n.hybrid() ? color(n.second()) : c};
+            for (int i = 0; i < 2; i++) {
+                edge[i] = got ? blend(edge[i], 0xFFFFFFFF, 0.25F) : afford ? blend(edge[i], 0xFFFFFFFF, 0.3F * pulse) : avail ? blend(edge[i], 0xFF262230, 0.2F)
+                        : locked ? blend(edge[i], 0xFF3E3A46, 0.85F) : blend(edge[i], 0xFF4A4654, hov ? 0.4F : 0.7F);
             }
+            float wake = got ? 1 : afford ? 0.35F + 0.4F * pulse : hov || sel ? 0.3F : 0;
+            medal(g, n, x, y, d, wake, got || afford || hov ? 0 : locked ? 0.32F : avail ? 0.05F : 0.2F, edge[0], edge[1]);
         }
     }
 
@@ -433,21 +455,18 @@ public class RaysScreen extends Screen {
 
     private void drawCard(GuiGraphics g, float t, Rays.Node hovered, int x0, int w) {
         int y0 = 20, y1 = height - 8, x1 = x0 + w;
-        g.fill(x0, y0, x1, y1, 0xF0110C16);
-        g.fill(x0, y0, x1, y0 + 1, 0xFF7A5A30);
-        g.fill(x0, y1 - 1, x1, y1, 0xFF7A5A30);
-        g.fill(x0, y0, x0 + 1, y1, 0xFF7A5A30);
-        g.fill(x1 - 1, y0, x1, y1, 0xFF7A5A30);
+        WispArt.panel(g, x0, y0, w, y1 - y0);
         btnX0 = btnX1 = 0;
         Rays.Node n = selected != null ? selected : hovered;
-        int pad = 7, tw = w - pad * 2, y = y0 + 8;
+        int pad = 11, tw = w - pad * 2, y = y0 + 11;
+        int big = height >= 220 ? 56 : 40;
         if (n == null) {
             Rays.Branch mine = Rays.Branch.of(rayClass);
             int c = mine == null ? 0xFFE8B04A : color(mine);
-            sprite(g, GLOW, x0 + w / 2, y + 16, 44, alpha(c, 0.35F), true);
-            sprite(g, RING2, x0 + w / 2, y + 16, 30, c, false);
-            sprite(g, mine == null ? STAR : iconOf(keystoneOf(mine)), x0 + w / 2, y + 16, 22, c, false);
-            y += 38;
+            sprite(g, GLOW, x0 + w / 2, y + big / 2, big * 3 / 2, alpha(c, 0.4F), true);
+            if (mine == null) sprite(g, STAR, x0 + w / 2, y + big / 2, big * 3 / 4, c, false);
+            else medal(g, keystoneOf(mine), x0 + w / 2, y + big / 2, big, 1, 0, blend(c, 0xFFFFFFFF, 0.25F), 0);
+            y += big + 5;
             y = text(g, mine == null ? "Путь не выбран" : mine.title, x0 + pad, y, tw, c | 0xFF000000, true);
             y += 4;
             String hint = mine == null ? "Выбери путь кнопками снизу. Наведи на узел, чтобы прочитать о нём."
@@ -460,18 +479,11 @@ public class RaysScreen extends Screen {
         boolean avail = Rays.available(rayClass, NODES, n);
         boolean afford = avail && rays >= n.cost();
         float pulse = 0.5F + 0.5F * Mth.sin(t * 0.12F);
-        int mx = x0 + w / 2, my = y + 17;
-        sprite(g, GLOW, mx, my, 56, alpha(c, got ? 0.5F : 0.3F), true);
-        if (n.hybrid()) {
-            sprite(g, DIAMOND, mx, my, 34, 0xFF1C1622, false);
-            sprite(g, EDGE_L, mx, my, 34, color(n.branch()), false);
-            sprite(g, EDGE_R, mx, my, 34, color(n.second()), false);
-        } else {
-            sprite(g, DISC, mx, my, 32, got ? blend(0xFF1C1622, c, 0.4F) : 0xFF1C1622, false);
-            sprite(g, n.keystone() ? RING2 : RING, mx, my, 32, c, false);
-        }
-        sprite(g, iconOf(n), mx, my, 26, got ? 0xFFFFF6E6 : c, false);
-        y += 40;
+        int mx = x0 + w / 2, my = y + big / 2;
+        sprite(g, GLOW, mx, my, big * 3 / 2, alpha(c, got ? 0.55F : 0.3F), true);
+        int ca = n.hybrid() ? color(n.branch()) : c, cb = n.hybrid() ? color(n.second()) : c;
+        medal(g, n, mx, my, big, got ? 1 : 0.55F, 0, got ? blend(ca, 0xFFFFFFFF, 0.25F) : ca, got ? blend(cb, 0xFFFFFFFF, 0.25F) : cb);
+        y += big + 5;
         y = text(g, n.title(), x0 + pad, y, tw, blend(c, 0xFFFFFFFF, 0.35F), true);
         String sub = n.hybrid() ? n.branch().title + " + " + n.second().title : n.branch().title + " · круг " + n.ring();
         y = text(g, sub, x0 + pad, y + 1, tw, 0xFF9C8A6E, false);
@@ -487,7 +499,7 @@ public class RaysScreen extends Screen {
         else if (!avail) { state = n.hybrid() ? "Нужны оба соседних узла прошлого круга" : "Сначала открой узел ближе к Ядру"; sc = 0xFF8A8090; }
         else if (rays < n.cost()) { state = "Не хватает Лучей"; sc = 0xFFD06050; }
         else { state = ""; sc = 0; }
-        int by1 = y1 - 7, by0 = by1 - 16;
+        int by1 = y1 - 11, by0 = by1 - 16;
         if (!state.isEmpty()) {
             List<FormattedCharSequence> ls = font.split(Component.literal(state), tw);
             int sy = (got ? by1 - 8 : by0 - 4) - ls.size() * 10 + 2;
