@@ -56,6 +56,7 @@ public class WispTreeScreen extends Screen {
         ClientState.wispFree = p.free();
         ClientState.wispUses = p.uses();
         ClientState.wispWear = p.wear();
+        ClientState.wispOres = p.ores();
         if (p.open() == 1 && !(mc.screen instanceof WispTreeScreen)) mc.setScreen(new WispTreeScreen());
         if (p.open() == 2) mc.setScreen(new WispMenuScreen());
     }

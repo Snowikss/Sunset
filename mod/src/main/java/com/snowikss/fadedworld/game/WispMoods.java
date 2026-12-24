@@ -54,6 +54,8 @@ public final class WispMoods {
         Idle idle = Idle.SHOULDER;
         int idleUntil;
         Vec3 spot, spotLook;
+        /** Ores it has already told of, so that it does not repeat itself. */
+        final java.util.ArrayDeque<BlockPos> told = new java.util.ArrayDeque<>();
         LivingEntity friend;
         /** Whom its Keeper looks at or talks to, and until when it keeps aside for them. */
         LivingEntity company;

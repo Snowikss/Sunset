@@ -12,6 +12,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 
+import net.minecraftforge.common.Tags;
+
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -56,7 +58,7 @@ public final class WispTree {
     private static final double[] SPARK_AT = {0, 3, 8, 15, 25, 35, 45, 55, 65, 75, 85, 95, 105, 115};
 
     public static final List<Skill> SKILLS = List.of(
-            new Skill("ore", Path.SENSE, 1, "Нюх на руду", "Находит руду рядом и показывает тебе дорогу: руда светится сквозь камень.", "находит руду", 4),
+            new Skill("ore", Path.SENSE, 1, "Нюх на руду", "Чует руду рядом и показывает к ней дорогу. Сам подаёт голос изредка, по просьбе ищет сразу. Какие руды искать, выбираешь ты в меню на R.", "находит руду", 4),
             new Skill("pull", Path.SENSE, 2, "Тёплая тяга", "Подтягивает к тебе вещи, что лежат рядом. Брошенное игроками не трогает. Присядь, чтобы не тянул.", "подтягивает вещи", 40),
             new Skill("zeal", Path.SENSE, 3, "Азарт", "Добыл руду, и огонёк ненадолго ускоряет твои руки.", "ты добываешь руду", 15),
             new Skill("vein", Path.SENSE, 4, "Щедрая жила", "Иногда руда отдаёт на одну добычу больше. С шёлковым касанием не работает.", "жила щедрится", 4),
@@ -65,7 +67,7 @@ public final class WispTree {
             new Skill("sheaf", Path.FERVOR, 3, "Сноп искр", "Бросок задевает и соседних теней.", "искры задевают теней", 5),
             new Skill("shield", Path.FERVOR, 4, "Тёплый щит", "Когда тень ранит тебя до половины здоровья, огонёк прикрывает тебя щитом.", "прикрывает тебя", 2),
             new Skill("ward", Path.WARD, 1, "Оберег", "За Стеной твоё снаряжение искажается медленнее.", "ты бываешь за Стеной", 12),
-            new Skill("home", Path.WARD, 2, "Дорога домой", "Вдали от Ядра присядь на пару секунд: огонёк покажет, в какой стороне дом.", "показывает дорогу", 3),
+            new Skill("home", Path.WARD, 2, "Дорога домой", "Вдали от Ядра попроси (клавиша B или меню на R), и огонёк покажет, в какой стороне дом.", "показывает дорогу", 3),
             new Skill("wick", Path.WARD, 3, "Бережный огонь", "За Стеной Фонарь Тьмы горит дольше.", "бережёт фонарь", 25),
             new Skill("warmth", Path.WARD, 4, "Тёплый бок", "В затишье понемногу лечит тебя.", "греет тебя", 12),
             // These two stand aside from the paths, so they come last.
@@ -73,6 +75,26 @@ public final class WispTree {
             new Skill("balls", Path.FERVOR, 4, "Огненные шарики", "В драке пуляет во врага шариками огня. Бьёт слабо, зато сам, и ничего не поджигает.", "попадает шариками", 12));
 
     // ------------------------------------------------------------------ shared with the screen
+
+    /** Kinds of ore a Keeper can choose from. Whatever is none of these goes with the last one. */
+    public static final List<String> ORES = List.of("coal", "copper", "iron", "gold", "redstone", "lapis", "diamond", "emerald", "shard");
+    public static final List<String> ORES_FIRST = List.of("iron", "gold", "diamond", "emerald", "shard");
+    /** Seconds between two finds it tells of by itself, and between two searches on request. */
+    public static final int ORE_REST = 180, FIND_REST = 30, HOME_REST = 6;
+
+    public static String oreKind(net.minecraft.world.level.block.state.BlockState s) {
+        return s.is(Tags.Blocks.ORES_COAL) ? "coal" : s.is(Tags.Blocks.ORES_COPPER) ? "copper" : s.is(Tags.Blocks.ORES_IRON) ? "iron" : s.is(Tags.Blocks.ORES_GOLD) ? "gold"
+                : s.is(Tags.Blocks.ORES_REDSTONE) ? "redstone" : s.is(Tags.Blocks.ORES_LAPIS) ? "lapis" : s.is(Tags.Blocks.ORES_DIAMOND) ? "diamond"
+                : s.is(Tags.Blocks.ORES_EMERALD) ? "emerald" : "shard";
+    }
+
+    public static void toggleOre(ServerPlayer p, String kind) {
+        PlayerRecord r = WorldState.get(p.server).player(p.getUUID());
+        if (!r.hasWisp || !ORES.contains(kind)) return;
+        if (!r.wispOres.remove(kind)) r.wispOres.add(kind);
+        WorldState.get(p.server).setDirty();
+        sync(p, r, 0);
+    }
 
     public static Skill skill(String id) {
         for (Skill s : SKILLS) if (s.id.equals(id)) return s;
@@ -239,7 +261,7 @@ public final class WispTree {
         Map<String, Float> uses = new HashMap<>();
         r.wispUse.forEach((k, v) -> uses.put(k, v.floatValue()));
         Net.to(p, new WispPacket(r.hasWisp ? Companions.wispLevel(r) : 0, Companions.wispProgress(r), sparks(r),
-                new ArrayList<>(r.wispNodes), new ArrayList<>(r.wispFree), uses, r.wispWear, open));
+                new ArrayList<>(r.wispNodes), new ArrayList<>(r.wispFree), uses, r.wispWear, new ArrayList<>(r.wispOres), open));
     }
 
     /** Server console check: plays a made-up Keeper through the whole tree and a save. */
