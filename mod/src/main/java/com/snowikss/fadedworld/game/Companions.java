@@ -214,6 +214,7 @@ public final class Companions {
             w.setMood(EmberWisp.CALM);
             w.lookAt(!w.job.isEmpty() ? Vec3.atCenterOf(w.job.peek()) : w.pointTicks > 0 && w.pointAt != null && w.pointOre ? Vec3.atCenterOf(w.pointAt) : null);
         }
+        if (w.job.isEmpty()) target = WispMoods.apart(w, p, level, target);
         w.setFeel(WispMoods.feeling(w, p, errand));
         w.glideTo(target, errand ? 0.25 : WispMoods.pace(w, target));
         // It notices being looked at.
@@ -377,14 +378,11 @@ public final class Companions {
             p.displayClientMessage(Component.literal("Огонёк отворачивается. Слишком ярко.").withStyle(ChatFormatting.GRAY), true);
             return true;
         }
-        if (s.isEmpty()) {
-            WispTree.open(p);
-            w.loopTicks = 20;
-            w.chirp(1.0F + wispLevel(r) * 0.1F);
-            l.sendParticles(ParticleTypes.END_ROD, w.getX(), w.getY() + 0.2, w.getZ(), 4, 0.1, 0.1, 0.1, 0.02);
+        if (!s.isEdible()) {
+            WispMoods.pet(w, p);
             return true;
         }
-        // Anything else: a puff of smoke and a clear no.
+        // Food of people: a puff of smoke and a clear no.
         w.chirp(0.55F);
         WispMoods.moment(w, WispFace.BORED, 40);
         l.sendParticles(ParticleTypes.SMOKE, w.getX(), w.getY() + 0.2, w.getZ(), 8, 0.08, 0.08, 0.08, 0.02);

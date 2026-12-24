@@ -54,6 +54,10 @@ public final class Gestures {
         ACTIVE.put(player, new Gesture(kind));
     }
 
+    public static boolean busy(int player) {
+        return ACTIVE.containsKey(player);
+    }
+
     public static void reset() {
         ACTIVE.clear();
     }

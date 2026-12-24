@@ -519,6 +519,10 @@ public final class Shots {
             com.snowikss.fadedworld.client.RaysScreen.NODES.addAll(List.of("l1", "lm20", "l2", "lm31", "k1", "km20", "k2"));
             mc.setScreen(new com.snowikss.fadedworld.client.RaysScreen().select("lm30"));
         })));
+        SHOTS.add(new Shot("rays_near", 20, (l, p, c) -> Minecraft.getInstance().execute(() -> {
+            // The same tree zoomed in, as a player sees it with the wheel.
+            if (Minecraft.getInstance().screen instanceof com.snowikss.fadedworld.client.RaysScreen r) for (int i = 0; i < 5; i++) r.mouseScrolled(r.width * 0.36, r.height * 0.5, 1);
+        })));
         SHOTS.add(new Shot("ore_guide", 30, (l, p, c) -> oreScene(l, p, c, 180)));
         SHOTS.add(new Shot("ore_arrow", 20, (l, p, c) -> oreScene(l, p, c, 70)));
         SHOTS.add(new Shot("wisp_gift", 30, (l, p, c) -> {
@@ -579,8 +583,34 @@ public final class Shots {
             Companions.order(p, "crop");
         }));
         SHOTS.add(new Shot("wisp_harvest_home", 200, (l, p, c) -> { }));
-        SHOTS.add(new Shot("wisp_tree", 30, (l, p, c) -> {
+        // A plain right click: it comes up and answers, no screen opens.
+        SHOTS.add(new Shot("wisp_pet", 26, (l, p, c) -> {
             harvestReport(l, p, c);
+            moodScene(l, p, c);
+            for (EmberWisp w : l.getEntitiesOfClass(EmberWisp.class, new net.minecraft.world.phys.AABB(c).inflate(16))) {
+                w.tickCount = 200;
+                Companions.feedWisp(p, w, ItemStack.EMPTY);
+            }
+        }));
+        // A talk with a neighbour: the light starts right before their face and has to go aside.
+        SHOTS.add(new Shot("wisp_company", 50, (l, p, c) -> {
+            moodReport(p, "pet");
+            FadedWorld.LOGGER.info("Pet test: screen {}", Minecraft.getInstance().screen == null ? "none" : "opened");
+            moodScene(l, p, c);
+            Mob friend = ModEntities.STILLKIN.get().create(l);
+            if (friend == null) throw new IllegalStateException("no neighbour");
+            friend.setNoAi(true);
+            friend.moveTo(c.getX() + 2.7, c.getY(), c.getZ() + 7.5, 90, 0);
+            friend.setYBodyRot(90);
+            friend.setYHeadRot(90);
+            l.addFreshEntity(friend);
+            for (EmberWisp w : l.getEntitiesOfClass(EmberWisp.class, new net.minecraft.world.phys.AABB(c).inflate(16))) {
+                w.tickCount = 400;
+                w.moveTo(c.getX() + 2.2, friend.getEyeY(), c.getZ() + 7.5);
+            }
+        }));
+        SHOTS.add(new Shot("wisp_tree", 30, (l, p, c) -> {
+            moodReport(p, "company");
             Minecraft.getInstance().execute(() -> {
             com.snowikss.fadedworld.client.WispTreeScreen.onState(new com.snowikss.fadedworld.network.WispPacket(4, 55, 2,
                     List.of("ore", "pull", "dash", "ward", "home"), List.of("ore", "dash"),
@@ -660,6 +690,18 @@ public final class Shots {
             hold = () -> world(c, 19, false);
             Minecraft.getInstance().execute(() -> ScreenFx.onFx(new FxPacket(FxPacket.Kind.WALL_STIR, c.offset(0, 0, 19), 8)));
         }));
+        // The living surface of the Wall from near, by day.
+        for (int k = 0; k < 4; k++) {
+            int n = k;
+            SHOTS.add(new Shot("wall_near" + n, n == 0 ? 90 : 60, (l, p, c) -> {
+                l.setDayTime(5000);
+                l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(40)).forEach(Mob::discard);
+                double back = n < 2 ? 7 : n == 2 ? 1.5 : 6;
+                p.connection.teleport(c.getX() + 0.5, c.getY() + 0.1, c.getZ() + 0.5 + 19 - back, n == 3 ? 30 : 0, n == 3 ? -20 : -4);
+                hold = () -> world(c, 19, false);
+                if (n == 1) Minecraft.getInstance().execute(() -> com.snowikss.fadedworld.client.fx.WallLife.show(Math.PI / 2 - 0.16, 100));
+            }));
+        }
         SHOTS.add(new Shot("fx_aurora", 140, (l, p, c) -> {
             p.connection.teleport(c.getX() + 0.5, c.getY() + 0.5, c.getZ() + 9.0, 225, -26);
             hold = () -> world(c, 90, false);
