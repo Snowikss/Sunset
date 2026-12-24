@@ -69,12 +69,15 @@ public final class ClientEvents {
         @SubscribeEvent
         public static void overlays(RegisterGuiOverlaysEvent e) {
             e.registerBelowAll("screen_fx", (gui, g, pt, w, h) -> com.snowikss.fadedworld.client.fx.ScreenFx.draw(g, pt, w, h));
+            // Under the crosshair and the player's own panels.
+            e.registerAbove(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.PORTAL.id(), "speech", new Speech());
             e.registerAboveAll("darkness_vignette", (gui, g, pt, w, h) -> drawVignette(g, w, h));
             e.registerAboveAll("quiet_cards", new QuietHud());
             e.registerAboveAll("subtitles", new SubtitleOverlay());
             e.registerAboveAll("faded_hud", new HudOverlay());
             e.registerAboveAll("faded_task", new TaskHud());
             e.registerAboveAll("faded_fight", new FightOverlay());
+            e.registerAboveAll("beast_card", BeastCard::draw);
             e.registerAboveAll("ore_guide", OreGuide::overlay);
         }
 
@@ -228,7 +231,7 @@ public final class ClientEvents {
                     return;
                 }
             }
-            EventBars.draw(e);
+            EventBars.note(e);
         }
 
         @SubscribeEvent
@@ -236,6 +239,7 @@ public final class ClientEvents {
             if (e.phase != TickEvent.Phase.END) return;
             ClientState.tick();
             QuietView.tick();
+            BeastCard.tick();
             Minecraft mc = Minecraft.getInstance();
             if (mc.level == null || mc.player == null || !ClientState.hasCore || mc.isPaused()) return;
             com.snowikss.fadedworld.client.fx.PartnerThread.tick(mc);
