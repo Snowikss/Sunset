@@ -119,6 +119,59 @@ public final class Shots {
                 .setValue(com.snowikss.fadedworld.game.GuestFurnitureBlock.CLOTH, com.snowikss.fadedworld.game.GuestFurnitureBlock.Cloth.values()[cloth]), 2);
     }
 
+    /** Words of the small ones: from arm's length, from afar, three at once, a question with a plate under the crosshair. */
+    private static void speech(ServerLevel l, ServerPlayer p, BlockPos c, int view) {
+        BlockPos g = c.above(75);
+        l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(80)).forEach(Mob::discard);
+        for (BlockPos q : BlockPos.betweenClosed(g.offset(-7, -1, -9), g.offset(7, 5, 9)))
+            l.setBlock(q, (q.getY() < g.getY() ? net.minecraft.world.level.block.Blocks.SNOW_BLOCK : net.minecraft.world.level.block.Blocks.AIR).defaultBlockState(), 2);
+        String[] words = {"Темно... Нет, не бойся. Это хорошая темнота. В ней были дырочки, и оттуда светило.", "У костра вечер приходит раньше, чем темнеет.", "Этот пахнет вторником."};
+        for (int i = 0; i < (view == 2 ? 3 : 1); i++) {
+            var w = ModEntities.WARMLING.get().create(l);
+            w.setNoAi(true);
+            w.setKind(i);
+            w.setSpeech(view == 3 ? "Тук-тук. Можно?" : words[i], 100000);
+            if (view == 3) w.setChoice(com.snowikss.fadedworld.entity.Warmling.MAY_WE_IN);
+            if (i == 1) w.setIcon(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CARROT));
+            w.moveTo(g.getX() + 0.5 + (i == 0 ? 0 : i * 2 - 3) * 0.9, g.getY(), g.getZ() + 0.5 - i * 0.4, 0, 0);
+            w.setYBodyRot(0);
+            w.setYHeadRot(0);
+            l.addFreshEntity(w);
+        }
+        p.setGameMode(GameType.CREATIVE);
+        double[][] from = {{0, 1.7, 28}, {0, 9, 4}, {0, 4, 14}, {0.25, 2.5, 5}};
+        p.connection.teleport(g.getX() + 0.5 + from[view][0], g.getY(), g.getZ() + 0.5 + from[view][1], 180, (float) from[view][2]);
+        Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = false);
+    }
+
+    /** The Core and its neighbours talk in their language. */
+    private static void coreTalk(ServerLevel l, ServerPlayer p, BlockPos c) {
+        l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(120)).forEach(Mob::discard);
+        for (BlockPos q : BlockPos.betweenClosed(c.offset(-8, -1, -8), c.offset(8, 9, 10)))
+            if (!q.equals(c)) l.setBlock(q, (q.getY() < c.getY() ? net.minecraft.world.level.block.Blocks.GRASS_BLOCK : net.minecraft.world.level.block.Blocks.AIR).defaultBlockState(), 2);
+        l.setBlock(c, ModBlocks.CORE.get().defaultBlockState().setValue(CoreBlock.GLOW, 2), 3);
+        for (int i = 0; i < 4; i++) {
+            var w = ModEntities.WARMLING.get().create(l);
+            w.setNoAi(true);
+            w.setKind(i);
+            w.setMood(com.snowikss.fadedworld.entity.Warmling.SIT, 100000);
+            if (i == 1) w.setSpeech("Ту ми эм?", 100000);
+            double a = Math.PI * (0.05 + i * 0.3), x = Math.cos(a) * 3.4, z = Math.sin(a) * 3.4;
+            float yaw = (float) Math.toDegrees(Math.atan2(-z, -x)) - 90;
+            w.moveTo(c.getX() + 0.5 + x, c.getY(), c.getZ() + 0.5 + z, yaw, 0);
+            w.setYBodyRot(yaw);
+            w.setYHeadRot(yaw);
+            l.addFreshEntity(w);
+        }
+        p.setGameMode(GameType.CREATIVE);
+        p.connection.teleport(c.getX() + 0.5, c.getY(), c.getZ() + 9.0, 180, 2);
+        Minecraft mc = Minecraft.getInstance();
+        mc.execute(() -> {
+            mc.options.hideGui = false;
+            com.snowikss.fadedworld.client.ClientState.onSubtitle(new com.snowikss.fadedworld.network.SubtitlePacket(com.snowikss.fadedworld.game.CoreTalk.VOICE, "Ми ту-ту эм.", 390, ""));
+        });
+    }
+
     private static net.minecraft.client.player.RemotePlayer actor;
 
     private static void scold(ServerLevel l, ServerPlayer p, BlockPos c, boolean first, int gesture) {
@@ -340,6 +393,19 @@ public final class Shots {
             p.setGameMode(GameType.SPECTATOR);
             l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(30)).forEach(Mob::discard);
             Minecraft.getInstance().execute(() -> com.snowikss.fadedworld.client.FightOverlay.demo("Осада Цитадели", 0, 12, false, 1));
+        }));
+        SHOTS.add(new Shot("mine_words", 90, (l, p, c) -> {
+            BlockPos m = c.below(40);
+            for (BlockPos q : BlockPos.betweenClosed(m.offset(-2, -1, -9), m.offset(2, 3, 2))) {
+                boolean in = Math.abs(q.getX() - m.getX()) < 2 && q.getY() >= m.getY() && q.getY() < m.getY() + 3 && q.getZ() < m.getZ() + 2;
+                l.setBlock(q, (in ? net.minecraft.world.level.block.Blocks.AIR : net.minecraft.world.level.block.Blocks.STONE).defaultBlockState(), 2);
+            }
+            l.setBlock(m.offset(1, 0, -4), net.minecraft.world.level.block.Blocks.TORCH.defaultBlockState(), 2);
+            p.setGameMode(GameType.CREATIVE);
+            p.connection.teleport(m.getX() + 0.5, m.getY(), m.getZ() + 0.5, 180, 4);
+            com.snowikss.fadedworld.game.Scheduler.later(25, () -> com.snowikss.fadedworld.game.Depths.again(p));
+            com.snowikss.fadedworld.game.Scheduler.later(70, () -> Minecraft.getInstance().execute(() ->
+                    FadedWorld.LOGGER.info("Depths test: stone overhead {}", com.snowikss.fadedworld.client.fx.Soundscape.under())));
         }));
         SHOTS.add(new Shot("ui_brewing", 30, (l, p, c) -> station(l, p, c.offset(6, 0, 7), net.minecraft.world.level.block.Blocks.BREWING_STAND)));
         SHOTS.add(new Shot("ui_hopper", 30, (l, p, c) -> station(l, p, c.offset(8, 0, 7), net.minecraft.world.level.block.Blocks.HOPPER)));
@@ -733,6 +799,11 @@ public final class Shots {
             p.connection.teleport(g.getX() + 0.5, g.getY() + 1.6, g.getZ() + 10.6, 180, 14);
         }));
         SHOTS.add(new Shot("guests", 100, (l, p, c) -> room(l, p, c, true)));
+        SHOTS.add(new Shot("core_talk", 60, Shots::coreTalk));
+        for (int k = 0; k < 4; k++) {
+            int view = k;
+            SHOTS.add(new Shot("speech_" + new String[]{"near", "far", "crowd", "ask"}[k], 60, (l, p, c) -> speech(l, p, c, view)));
+        }
         SHOTS.add(new Shot("furniture", 100, (l, p, c) -> {
             p.setGameMode(GameType.SPECTATOR);
             room(l, p, c, false);

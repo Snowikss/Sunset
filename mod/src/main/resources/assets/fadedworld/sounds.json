@@ -177,6 +177,116 @@
       }
     ]
   },
+  "ambient.mine": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "fadedworld:ambient/mine",
+        "stream": true
+      }
+    ]
+  },
+  "ambient.mine_deep": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "fadedworld:ambient/mine_deep",
+        "stream": true
+      }
+    ]
+  },
+  "ambient.mine_drip": {
+    "category": "ambient",
+    "subtitle": "subtitles.fadedworld.mine_drip",
+    "sounds": [
+      {
+        "name": "fadedworld:ambient/mine_drip1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "fadedworld:ambient/mine_drip2",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "fadedworld:ambient/mine_drip3",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "fadedworld:ambient/mine_drip4",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "fadedworld:ambient/mine_drip5",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "ambient.mine_stone": {
+    "category": "ambient",
+    "subtitle": "subtitles.fadedworld.mine_stone",
+    "sounds": [
+      {
+        "name": "fadedworld:ambient/mine_stone1",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "fadedworld:ambient/mine_stone2",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "fadedworld:ambient/mine_stone3",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "fadedworld:ambient/mine_stone4",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "fadedworld:ambient/mine_stone5",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "ambient.mine_far": {
+    "category": "ambient",
+    "subtitle": "subtitles.fadedworld.mine_far",
+    "sounds": [
+      {
+        "name": "fadedworld:ambient/mine_far1",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "fadedworld:ambient/mine_far2",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "fadedworld:ambient/mine_far3",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "fadedworld:ambient/mine_far4",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "fadedworld:ambient/mine_far5",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "ambient.mine_answer": {
+    "category": "ambient",
+    "subtitle": "subtitles.fadedworld.mine_answer",
+    "sounds": [
+      {
+        "name": "fadedworld:ambient/mine_answer1",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "fadedworld:ambient/mine_answer2",
+        "attenuation_distance": 40
+      }
+    ]
+  },
   "wall.pulse": {
     "category": "ambient",
     "sounds": [
@@ -1210,6 +1320,15 @@
       },
       {
         "name": "fadedworld:voice/darkness3"
+      }
+    ]
+  },
+  "music.hollow": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "fadedworld:music/hollow",
+        "stream": true
       }
     ]
   },
