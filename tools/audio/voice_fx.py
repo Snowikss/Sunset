@@ -84,7 +84,7 @@ def mind(path):
     lead = n_of(.7)
     n = lead + max(len(a), len(b)) + n_of(.8)
     a, b = fit(n, np.concatenate([np.zeros(lead), level(a, .7)]), np.concatenate([np.zeros(lead), level(b, .7)]))
-    dull = lp(a, 1500) + .22 * bp(a, 1500, 3400)
+    dull = lp(a, 1900) * .8 + .9 * bp(a, 450, 1700) + .3 * bp(a, 1700, 3400)      # dark, but every word can be told
     twin = lp(b, 700) * .35
     swell = mono(reverb((dull + twin)[::-1], .9, 1.0, 1300))[::-1][-n:]          # each word is felt a moment before it is heard
     t = np.arange(n) / SR

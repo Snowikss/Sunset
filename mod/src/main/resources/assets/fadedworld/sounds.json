@@ -1656,6 +1656,15 @@
       }
     ]
   },
+  "voice.line.2729440d98": {
+    "category": "voice",
+    "sounds": [
+      {
+        "name": "fadedworld:voice/line/2729440d98",
+        "stream": true
+      }
+    ]
+  },
   "voice.line.2ef0dc07ba": {
     "category": "voice",
     "sounds": [
@@ -1670,6 +1679,15 @@
     "sounds": [
       {
         "name": "fadedworld:voice/line/3143a70eb6",
+        "stream": true
+      }
+    ]
+  },
+  "voice.line.33889caf8f": {
+    "category": "voice",
+    "sounds": [
+      {
+        "name": "fadedworld:voice/line/33889caf8f",
         "stream": true
       }
     ]
@@ -2048,6 +2066,15 @@
     "sounds": [
       {
         "name": "fadedworld:voice/line/7c8d829fe3",
+        "stream": true
+      }
+    ]
+  },
+  "voice.line.8193cf5bb8": {
+    "category": "voice",
+    "sounds": [
+      {
+        "name": "fadedworld:voice/line/8193cf5bb8",
         "stream": true
       }
     ]
@@ -2688,6 +2715,56 @@
       {
         "name": "fadedworld:voice/line/fe3682deb0",
         "stream": true
+      }
+    ]
+  },
+  "entity.folk.happy0": {
+    "category": "neutral",
+    "subtitle": "subtitles.fadedworld.folk_happy",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/folk/happy0_1",
+        "attenuation_distance": 14
+      },
+      {
+        "name": "fadedworld:entity/folk/happy0_2",
+        "attenuation_distance": 14
+      }
+    ]
+  },
+  "entity.folk.talk0": {
+    "category": "neutral",
+    "subtitle": "subtitles.fadedworld.folk",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/folk/talk0_1",
+        "attenuation_distance": 14
+      },
+      {
+        "name": "fadedworld:entity/folk/talk0_2",
+        "attenuation_distance": 14
+      },
+      {
+        "name": "fadedworld:entity/folk/talk0_3",
+        "attenuation_distance": 14
+      },
+      {
+        "name": "fadedworld:entity/folk/talk0_4",
+        "attenuation_distance": 14
+      }
+    ]
+  },
+  "entity.folk.upset0": {
+    "category": "neutral",
+    "subtitle": "subtitles.fadedworld.folk_upset",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/folk/upset0_1",
+        "attenuation_distance": 14
+      },
+      {
+        "name": "fadedworld:entity/folk/upset0_2",
+        "attenuation_distance": 14
       }
     ]
   }
