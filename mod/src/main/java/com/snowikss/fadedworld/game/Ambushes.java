@@ -180,9 +180,8 @@ public final class Ambushes {
         level.sendParticles(ModParticles.DARK_WISP.get(), c.x, c.y + 0.5, c.z, 40, 1.2, 0.8, 1.2, 0.05);
         level.sendParticles(ParticleTypes.LARGE_SMOKE, c.x, c.y, c.z, 40, 0.6, 0.6, 0.6, 0.05);
         boolean solo = CoreManager.activePlayers(level.getServer(), state).size() <= 1;
-        if (RANDOM.nextBoolean()) spawn(level, state, a.pos, ModEntities.WEEPER.get());
-        else spawn(level, state, a.pos, ModEntities.WHISPERER.get());
-        if (!solo && RANDOM.nextBoolean()) spawn(level, state, a.pos, ModEntities.WHISPERER.get());
+        for (EntityType<? extends DarkMonster> type : Horde.band(state, solo ? 1 : 2, false)) spawn(level, state, a.pos, type);
+        if (RANDOM.nextInt(3) == 0) spawn(level, state, a.pos, ModEntities.SKULKER.get());
     }
 
     private static <T extends DarkMonster> void spawn(ServerLevel level, WorldState state, BlockPos at, EntityType<T> type) {

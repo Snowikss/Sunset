@@ -40,6 +40,37 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .build("folded"));
 
+    public static final RegistryObject<EntityType<com.snowikss.fadedworld.entity.DustlingEntity>> DUSTLING = ENTITIES.register("dustling",
+            () -> EntityType.Builder.of(com.snowikss.fadedworld.entity.DustlingEntity::new, MobCategory.MONSTER)
+                    .sized(0.8F, 2.7F)
+                    .clientTrackingRange(10)
+                    .build("dustling"));
+
+    public static final RegistryObject<EntityType<com.snowikss.fadedworld.entity.SkulkerEntity>> SKULKER = ENTITIES.register("skulker",
+            () -> EntityType.Builder.of(com.snowikss.fadedworld.entity.SkulkerEntity::new, MobCategory.MONSTER)
+                    .sized(0.95F, 1.15F)
+                    .clientTrackingRange(10)
+                    .build("skulker"));
+
+    public static final RegistryObject<EntityType<com.snowikss.fadedworld.entity.SooterEntity>> SOOTER = ENTITIES.register("sooter",
+            () -> EntityType.Builder.of(com.snowikss.fadedworld.entity.SooterEntity::new, MobCategory.MONSTER)
+                    .sized(0.75F, 2.4F)
+                    .clientTrackingRange(10)
+                    .build("sooter"));
+
+    public static final RegistryObject<EntityType<com.snowikss.fadedworld.entity.KnockerEntity>> KNOCKER = ENTITIES.register("knocker",
+            () -> EntityType.Builder.of(com.snowikss.fadedworld.entity.KnockerEntity::new, MobCategory.MONSTER)
+                    .sized(0.6F, 1.9F)
+                    .clientTrackingRange(10)
+                    .build("knocker"));
+
+    public static final RegistryObject<EntityType<com.snowikss.fadedworld.entity.SootClot>> SOOT_CLOT = ENTITIES.register("soot_clot",
+            () -> EntityType.Builder.<com.snowikss.fadedworld.entity.SootClot>of(com.snowikss.fadedworld.entity.SootClot::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F)
+                    .clientTrackingRange(6)
+                    .updateInterval(2)
+                    .build("soot_clot"));
+
     public static final RegistryObject<EntityType<com.snowikss.fadedworld.entity.EmberWisp>> EMBER_WISP = ENTITIES.register("ember_wisp",
             () -> EntityType.Builder.of(com.snowikss.fadedworld.entity.EmberWisp::new, MobCategory.MISC)
                     .sized(0.3F, 0.3F)
@@ -114,6 +145,10 @@ public final class ModEntities {
         event.put(WEEPER.get(), WeeperEntity.createAttributes().build());
         event.put(GLUTTON.get(), com.snowikss.fadedworld.entity.GluttonEntity.createAttributes().build());
         event.put(FOLDED.get(), com.snowikss.fadedworld.entity.FoldedEntity.createAttributes().build());
+        event.put(DUSTLING.get(), com.snowikss.fadedworld.entity.DustlingEntity.createAttributes().build());
+        event.put(SKULKER.get(), com.snowikss.fadedworld.entity.SkulkerEntity.createAttributes().build());
+        event.put(SOOTER.get(), com.snowikss.fadedworld.entity.SooterEntity.createAttributes().build());
+        event.put(KNOCKER.get(), com.snowikss.fadedworld.entity.KnockerEntity.createAttributes().build());
         event.put(GUIDE.get(), com.snowikss.fadedworld.entity.GuideEntity.createAttributes().build());
         event.put(CANDLER.get(), com.snowikss.fadedworld.entity.CandlerEntity.createAttributes().build());
         event.put(MOTHER_MOTH.get(), com.snowikss.fadedworld.entity.BeastEntity.createAttributes().build());

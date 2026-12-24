@@ -528,6 +528,146 @@ def _wings(d, rate, depth, lo=140, hi=1500):
     return (air / np.std(air) * .2 + dry / np.std(dry) * .2 * .22) * depth
 
 
+def skulker_breath(i):
+    """Quick shallow panting through two mouths at once."""
+    seed(3700 + i)
+    m = Mix(1.7)
+    at = 0
+    for k in range(5 + i):
+        d = rng.uniform(.13, .2)
+        x = _breath(d, 'ea' if k % 2 else 'eo', .8)
+        m.add(x / np.std(x) * .22 * env(d, .03, .08), at, .9 if k % 2 else .55)
+        at += d + rng.uniform(.05, .12)
+    m.add(crack(1.3), at, .5)
+    return finish(_wet(mono(m.buf), .4, .1, 3600), .42)
+
+
+def skulker_bite(i):
+    """Teeth that meet, a jerk of the head."""
+    seed(3710 + i)
+    m = Mix(.5)
+    for at, k, g in ((0, .8, .8), (.018, 1.2, 1), (.14 + .03 * i, .6, .4)): m.add(crack(k), at, g)
+    d = .3
+    tear = bp(noise(d), 260, 1900) * points(d, [(0, 0), (.05, 1), (d, 0)]) * (.4 + .6 * np.clip(np.sin(2 * np.pi * 31 * tl(d)), 0, 1))
+    m.add(tear / np.max(np.abs(tear)) * .4, .04)
+    return finish(_wet(mono(m.buf), .4, .1, 3800), .6)
+
+
+def skulker_hurt(i):
+    seed(3720 + i)
+    d = .42
+    f = points(d, [(0, 520 - 60 * i), (.1, 610 - 60 * i), (d, 260)]) * (1 + wander(d, 40, .05))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    x = (np.sin(ph) + .5 * np.sin(2.02 * ph)) * lp(np.abs(noise(d)), 60) * points(d, [(0, 0), (.03, 1), (d, 0)])
+    air = _breath(d, 'ea', .8)
+    x = x / np.max(np.abs(x)) * .5 + air / np.std(air) * .14 * env(d, .02, .3)
+    return finish(_wet(lp(x, 2600), .5, .14, 3000), .5)
+
+
+def skulker_death():
+    seed(3730)
+    m = Mix(1.9)
+    m.add(skulker_hurt(1), 0, .8)
+    at = .4
+    for k in range(9):
+        m.add(crack(rng.uniform(.7, 1.1)), at, .6 - .05 * k)
+        at += .04 + .016 * k
+    x = _breath(.9, 'eu', .8)
+    m.add(x / np.std(x) * .16 * env(.9, .1, .7), .7)
+    return finish(_wet(mono(m.buf), .8, .18, 3000), .55)
+
+
+def sooter_rattle(i):
+    """A lid on a pot, and a draught under it."""
+    seed(3740 + i)
+    m = Mix(1.8)
+    at = 0
+    for k in range(7 + 2 * i):
+        d = .12
+        t = tl(d)
+        tick = (np.sin(2 * np.pi * rng.uniform(830, 960) * t) + .6 * np.sin(2 * np.pi * 2310 * t)) * np.exp(-t * 60) + bp(noise(d), 1200, 4000) * np.exp(-t * 200) * .4
+        m.add(tick * .5, at, rng.uniform(.3, .9))
+        at += rng.uniform(.05, .22)
+    fire = bp(noise(1.8), 90, 420) * env(1.8, .4, .7)
+    m.add(fire / np.max(np.abs(fire)) * .5 + crackle(1.8, 9) * .3, 0)
+    return finish(_wet(mono(m.buf), .5, .14, 3800), .45)
+
+
+def sooter_spit(i):
+    """The draught catches, and a wet lump of soot leaves the pot."""
+    seed(3750 + i)
+    d = .9
+    whoosh = varfilter_noise(d, points(d, [(0, 200), (.28, 1500), (d, 180)]), 1.4) * points(d, [(0, 0), (.26, 1), (.36, .5), (d, 0)])
+    m = Mix(1.1)
+    m.add(whoosh / np.max(np.abs(whoosh)) * .6, 0)
+    m.add(drum(150, 52, .4, 1, .2), .26, .8)
+    return finish(_wet(mono(m.buf), .6, .16, 2800), .65)
+
+
+def sooter_splat():
+    seed(3760)
+    d = .8
+    x = drum(110, 44, d, 1, .2) * .7
+    s = varfilter_noise(d, points(d, [(0, 1500), (d, 260)]), 1.6) * np.exp(-tl(d) * 7)
+    return finish(_wet(x + s / np.max(np.abs(s)) * .6, .5, .14, 2400), .6)
+
+
+def sooter_hurt(i):
+    """Struck pottery."""
+    seed(3770 + i)
+    d = .5
+    t = tl(d)
+    x = sum(g * np.sin(2 * np.pi * f * (1 + .05 * i) * t) * np.exp(-t * k) for f, g, k in ((410, 1, 22), (873, .6, 30), (1490, .4, 42), (2650, .2, 60)))
+    x += bp(noise(d), 700, 3500) * np.exp(-t * 90) * .5
+    return finish(_wet(x, .5, .14, 3800), .55)
+
+
+def sooter_death():
+    """The pot falls and breaks, the fire goes out."""
+    seed(3780)
+    m = Mix(2.4)
+    m.add(sooter_hurt(0), .1, 1)
+    at = .32
+    for k in range(16):
+        d = .16
+        t = tl(d)
+        f = rng.uniform(900, 3200)
+        m.add((np.sin(2 * np.pi * f * t) + .5 * np.sin(2 * np.pi * f * 2.4 * t)) * np.exp(-t * 48), at, rng.uniform(.15, .6), rng.uniform(-.4, .4))
+        at += rng.uniform(.01, .07) * (1 + k * .08)
+    hiss = hp(noise(1.6), 1800) * points(1.6, [(0, 0), (.1, 1), (1.6, 0)])
+    m.add(hiss / np.max(np.abs(hiss)) * .25, .6)
+    return finish(_wet(mono(m.buf), .9, .2, 4200), .6)
+
+
+def knocker_knock(i):
+    """Iron on stone, somewhere inside the rock. Three times, unhurried."""
+    seed(3790 + i)
+    m = Mix(3.2)
+    at = 0
+    for k in range(3):
+        d = .5
+        t = tl(d)
+        x = drum(170, 88, d, 1, .15) * .8 + (np.sin(2 * np.pi * 1730 * t) + .6 * np.sin(2 * np.pi * 2870 * t)) * np.exp(-t * 55) * .22 + bp(noise(d), 300, 1500) * np.exp(-t * 60) * .3
+        m.add(x, at, (.8, .9, 1)[k])
+        at += (.62, .62, .62)[k] + .09 * i + (.22 * i if k == 1 else 0)
+    return finish(_wet(lp(mono(m.buf), 1900), 2.6, .5, 1500), .6)
+
+
+def knocker_face():
+    """The lamp lights right in front of you. In, sharply; then a long, toneless breath out over the teeth."""
+    seed(3800)
+    m = Mix(2.6)
+    t = tl(.12)
+    m.add(bp(noise(.12), 1800, 6000) * np.exp(-t * 80), 0, .3)
+    gasp = varfilter_noise(.5, points(.5, [(0, 500), (.5, 2300)]), 2) * points(.5, [(0, 0), (.42, 1), (.5, 0)])
+    m.add(gasp / np.max(np.abs(gasp)) * .7, .02)
+    out = _breath(1.7, 'oua', .62)
+    m.add(out / np.std(out) * .26 * points(1.7, [(0, 0), (.08, 1), (1.7, 0)]) * (.7 + .3 * np.sin(2 * np.pi * 17 * tl(1.7))), .56)
+    sub = sine(points(2.2, [(0, 64), (2.2, 34)]), 2.2) * env(2.2, .02, 1.8)
+    m.add(sub * .6, .5)
+    return finish(_wet(mono(m.buf), .5, .1, 4200), .75)
+
+
 def moth_flutter(i):
     seed(3700 + i)
     d = 1.9
@@ -1217,6 +1357,17 @@ EFFECTS = {
     'entity.candler.drip': ('neutral', 'candler', takes(candler_drip, 3), {}),
     'entity.candler.hum': ('neutral', 'candler_hum', takes(candler_hum, 2), {}),
     'entity.candler.out': ('neutral', 'candle_out', [candle_out], {}),
+    'entity.skulker.breath': ('hostile', 'skulker', takes(skulker_breath, 2), {}),
+    'entity.skulker.bite': ('hostile', 'skulker_bite', takes(skulker_bite, 2), {}),
+    'entity.skulker.hurt': ('hostile', 'skulker_hurt', takes(skulker_hurt, 2), {}),
+    'entity.skulker.death': ('hostile', 'skulker_death', [skulker_death], {}),
+    'entity.sooter.rattle': ('hostile', 'sooter', takes(sooter_rattle, 2), {}),
+    'entity.sooter.spit': ('hostile', 'sooter_spit', takes(sooter_spit, 2), {'range': 24}),
+    'entity.sooter.splat': ('hostile', None, [sooter_splat], {}),
+    'entity.sooter.hurt': ('hostile', 'sooter_hurt', takes(sooter_hurt, 2), {}),
+    'entity.sooter.death': ('hostile', 'sooter_death', [sooter_death], {}),
+    'entity.knocker.knock': ('hostile', 'knocker', takes(knocker_knock, 2), {'range': 32}),
+    'entity.knocker.face': ('hostile', 'knocker_face', [knocker_face], {}),
     'entity.moth.flutter': ('hostile', 'moth', takes(moth_flutter, 3), {'range': 28}),
     'entity.moth.tell': ('hostile', 'moth_tell', takes(moth_tell, 2), {'range': 32}),
     'entity.moth.dive': ('hostile', 'moth', [moth_dive], {'range': 32}),

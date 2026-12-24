@@ -333,7 +333,15 @@ public final class CoreCommand {
                                 .then(Commands.literal("whisperer").executes(c -> spawn(c, ModEntities.WHISPERER.get())))
                                 .then(Commands.literal("weeper").executes(c -> spawn(c, ModEntities.WEEPER.get())))
                                 .then(Commands.literal("glutton").executes(c -> spawn(c, ModEntities.GLUTTON.get())))
-                                .then(Commands.literal("folded").executes(c -> spawn(c, ModEntities.FOLDED.get()))))
+                                .then(Commands.literal("folded").executes(c -> spawn(c, ModEntities.FOLDED.get())))
+                                .then(Commands.literal("dustling").executes(c -> spawn(c, ModEntities.DUSTLING.get())))
+                                .then(Commands.literal("skulker").executes(c -> spawn(c, ModEntities.SKULKER.get())))
+                                .then(Commands.literal("sooter").executes(c -> spawn(c, ModEntities.SOOTER.get())))
+                                .then(Commands.literal("knocker").executes(c -> {
+                                    ServerPlayer p = c.getSource().getPlayerOrException();
+                                    return ok(c, "Стукарь: " + (com.snowikss.fadedworld.game.Horde.knock(p.serverLevel(), p) != null));
+                                })))
+                        .then(Commands.literal("horde").executes(c -> ok(c, com.snowikss.fadedworld.game.Horde.selfTest(c.getSource().getServer()))))
                         .then(Commands.literal("ruins").executes(c -> {
                             MinecraftServer server = c.getSource().getServer();
                             WorldState s = WorldState.get(server);

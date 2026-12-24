@@ -709,7 +709,7 @@ public final class Holds {
     private static DarkMonster send(ServerLevel level, WorldState s, Run r, double angle, BlockPos errand, boolean heavy) {
         double dist = r.kind.radius + 5;
         int x = Mth.floor(r.o.getX() + 0.5 + Math.cos(angle) * dist), z = Mth.floor(r.o.getZ() + 0.5 + Math.sin(angle) * dist);
-        EntityType<? extends DarkMonster> type = heavy ? ModEntities.GLUTTON.get() : ModEntities.WEEPER.get();
+        EntityType<? extends DarkMonster> type = heavy ? ModEntities.GLUTTON.get() : Horde.other(s, r.mobs);
         DarkMonster m = NightEvents.spawnAtPos(level, s, type, x, z);
         if (m == null) return null;
         m.setErrand(errand);
