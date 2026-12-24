@@ -293,7 +293,7 @@ public class MothEntity extends BeastEntity {
         // down for a moment, then something lifts her one last time
         setDeltaMovement(0, t < 22 ? -0.14 : Math.min(0.055, (t - 22) * 0.004), 0);
         level.sendParticles(ParticleTypes.WHITE_ASH, getX(), getY() + 0.8, getZ(), 14, 1.6, 0.4, 1.6, 0.02);
-        if (t > 15) level.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 0.8, getZ(), 1 + t / 30, 1.3, 0.3, 1.3, 0.02);
+        if (t > 15) level.sendParticles(ModParticles.LIGHT_MOTE.get(), getX(), getY() + 0.8, getZ(), 2 + t / 30, 1.3, 0.3, 1.3, 0.02);
     }
 
     /** Hundreds of small wings fly up, the pale dust comes down for a long time. */

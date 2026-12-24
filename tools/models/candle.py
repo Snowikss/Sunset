@@ -84,7 +84,7 @@ def models():
     T = 'fadedworld:block/'
     show = dict(DISPLAY)
     for hand in ('righthand', 'lefthand'):
-        show['firstperson_' + hand] = {'rotation': [0, 14, 0], 'translation': [-.2, 3.6, .2], 'scale': [.56, .56, .56]}
+        show['firstperson_' + hand] = {'rotation': [0, 14, 0], 'translation': [-.2, 4.2, 0], 'scale': [.46, .46, .46]}
         show['thirdperson_' + hand] = {'rotation': [72, 0, 0], 'translation': [0, 1.2, -3.2], 'scale': [.62, .62, .62]}
     for _, name in LOOKS:
         s = name.split('_')[-1]
