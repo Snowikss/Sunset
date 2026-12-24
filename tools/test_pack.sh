@@ -104,6 +104,14 @@ wall() { send "core info" 1; local r; r=$(grep -oE "свет: [0-9]+" server/ser
   send "execute as Keeper at @s positioned ^2.4 ^1 ^3.5 run setblock ~ ~ ~ minecraft:purple_stained_glass" 2
   shot "${1}_words"
   send "execute as Keeper at @s positioned ^2.4 ^1 ^3.5 run setblock ~ ~ ~ minecraft:air"; send "kill @e[tag=seen]"; }
+# The moon in the east, above the Wall: full, a thin one, a half, and high up at midnight.
+moon() { send "gamemode spectator Keeper"; send "effect clear Keeper"; send "weather clear"; send "gamerule doMobSpawning false"
+  send "execute in minecraft:overworld run tp Keeper $((X + 1)) $((Y + 40)) $((Z + 6)) -90 -52"
+  send "time set 16000" 12; shot "$1_moon_full"
+  send "time set 88000" 7; send "core admin night end" 1; shot "$1_moon_thin"
+  send "time set 160000" 7; send "core admin night end" 1; shot "$1_moon_half"
+  send "execute as Keeper at @s run tp @s ~ ~ ~ -90 -80"
+  send "time set 18000" 7; send "core admin night end" 1; shot "$1_moon_high"; send "gamerule doMobSpawning true"; }
 FAIL=0
 if [ -n "${OLD_JAR:-}" ]; then . "$ROOT/tools/test_old_world.sh"; exit "$FAIL"; fi
 if join; then
@@ -278,6 +286,7 @@ if join; then
   shot shaders_sun
   send "time set 14500" 15
   shot shaders_above_night
+  moon shaders
   memory 'both, after 5 minutes of play'
   leave
   sed -i 's/^enableShaders=.*/enableShaders=false/' game/config/oculus.properties
@@ -294,6 +303,8 @@ if join; then
     send "execute in minecraft:overworld run tp Keeper $((X + 1)) $((Y + 26)) $((Z + 6)) -90 -38"
     send "time set 2600" 10
     shot plain_sun
+    moon plain
+    send "gamemode spectator Keeper"
     stand 1 46 14 1
     send "time set 6000" 20
     shot plain_outside
