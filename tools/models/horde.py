@@ -216,8 +216,31 @@ def sack(px):
     return (rgb,)
 
 
+def burnt_arm(px):
+    """Skin baked grey-brown, light enough to be told from the rags, with strips of cloth wound round it."""
+    n = noise(px.p, .6, 941) * .6 + noise(px.p * (1.4, .5, 1.4), 1.2, 942) * .4
+    rgb = ramp(n, (62, 46, 40), (104, 80, 68), (142, 114, 96)) + speck(px, 943, 12)
+    wrap = np.sin(px.local[:, 1] * 2.1 + px.local[:, 0] * .8) > .45
+    rgb[wrap] = (ramp(n, (52, 44, 42), (92, 80, 74), (124, 110, 100)) + speck(px, 944, 10))[wrap]
+    return (rgb,)
+
+
+def ember_hand(px):
+    """It has reached into its own fire too often: coal-black hands, the cracks between the knuckles still burn."""
+    rgb = ramp(noise(px.p, .7, 945), (30, 22, 20), (58, 44, 38), (92, 72, 62)) + speck(px, 946, 10)
+    glow = np.zeros((len(px.p), 3))
+    k = np.abs(noise(px.p, .55, 947) - .5) < .02
+    glow[k] = (226, 92, 24); rgb[k] = (226, 92, 24)
+    return rgb, None, glow
+
+
+def ember_tip(px):
+    glow = np.zeros((len(px.p), 3)) + (240, 116, 34)
+    return np.zeros((len(px.p), 3)) + (240, 116, 34), None, glow
+
+
 def sooter():
-    m = Model('sooter', (128, 48))
+    m = Model('sooter', (128, 64))
     r = m.root
     b = r.part('body', (0, 6, 0))
     b.box(-4, -9, -2.5, 8, 9, 5.5, sack).box(-3, -11, -2, 6, 2.5, 4.5, sack).box(-3.5, 0, -2, 7, 4, 4.5, sack)
@@ -236,15 +259,16 @@ def sooter():
     h.box(-2.25, -8.75, -2.25, 4.5, .75, 4.5, coals)
     h.part('lid', (0, -10, 3), (0, 0, 0)).box(-3.5, -1, -6.5, 7, 1, 7, clay).box(-.75, -2, -3.75, 1.5, 1, 1.5, clay)
     for s, name in ((-1, 'r'), (1, 'l')):
-        a = b.part(f'arm_{name}', (4 * s, -8, 0), (-10, 0, -10 * s))
-        a.box(-1, -1, -1, 2, 10, 2, dry).box(-1.5, -1.5, -1.5, 3, 5, 3, sack)
-        f = a.part(f'fore_{name}', (0, 8.6, 0), (-52, 0, 16 * s))
-        f.box(-.75, 0, -.75, 1.5, 9, 1.5, dry)
-        g = f.part(f'hand_{name}', (0, 9, 0), (12, 0, 0))
-        g.box(-1.5, 0, -.5, 3, 2.5, 1, pale)
-        for i in range(4):
-            k = g.part(f'finger_{name}{i}', (-1.25 + i * .84, 2.4, 0), (-18, 0, 8 - i * 5)).box(-.25, 0, -.25, .5, 2.5, .5, pale)
-            k.part(f'finger_{name}{i}b', (0, 2.5, 0), (-24, 0, 0)).box(-.25, 0, -.25, .5, 2.5, .5, pale)
+        a = b.part(f'arm_{name}', (4.5 * s, -8, 0), (-6, 0, -13 * s))
+        a.box(-1.25, -1, -1.25, 2.5, 10, 2.5, burnt_arm).box(-1.75, -1.75, -1.75, 3.5, 6, 3.5, sack)
+        f = a.part(f'fore_{name}', (0, 8.5, 0), (-26, 0, 9 * s))
+        f.box(-1.25, 0, -1.25, 2.5, 8, 2.5, burnt_arm).box(-1.5, 5.5, -1.5, 3, 1.5, 3, sack)
+        g = f.part(f'hand_{name}', (0, 8, 0), (10, 70 * s, 0))      # palms to the body
+        g.box(-1.75, 0, -.75, 3.5, 3, 1.5, ember_hand)
+        g.part(f'thumb_{name}', (-1.5 * s, .75, -.25), (-20, 0, 38 * s)).box(-.5, 0, -.5, 1, 2.5, 1, ember_hand)
+        for i in range(3):
+            k = g.part(f'finger_{name}{i}', (-1.2 + i * 1.2, 2.9, 0), (-14, 0, 7 - i * 7)).box(-.5, 0, -.5, 1, 2.5, 1, ember_hand)
+            k.part(f'finger_{name}{i}b', (0, 2.4, 0), (-26, 0, 0)).box(-.5, 0, -.5, 1, 1.75, 1, ember_hand).box(-.35, 1.75, -.35, .7, .75, .7, ember_tip)
         l = r.part(f'leg_{name}', (2 * s, 9, 0))
         l.box(-1, 0, -1, 2, 15, 2, dry).box(-1.25, 14, -3.5, 2.5, 1, 4.5, pale)
     m.build()

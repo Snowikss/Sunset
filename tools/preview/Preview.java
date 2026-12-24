@@ -626,7 +626,7 @@ public class Preview {
                 SooterEntity e = new SooterEntity(); e.aim = a; e.choke = b;
                 sooter.prepareMobModel(e, 0, 0, 0);
                 sooter.setupAnim(e, age * .5F, walk, age, 0, 0);
-                entity(sooter.root(), kind, 128, 48, x, y, z, yaw, 1, false);
+                entity(sooter.root(), kind, 128, 64, x, y, z, yaw, 1, false);
             }
             default -> {
                 KnockerEntity e = new KnockerEntity(); e.lean = a; e.knock = b; e.lit = c == 0;
