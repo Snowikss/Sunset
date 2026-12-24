@@ -764,6 +764,10 @@ public final class Shots {
         SHOTS.add(new Shot("shard_hand", 50, (l, p, c) -> shardGear(l, p, c, 0, 0)));
         SHOTS.add(new Shot("shard_hand_dark", 50, (l, p, c) -> shardGear(l, p, c, 1, 0)));
         SHOTS.add(new Shot("shard_bag", 50, (l, p, c) -> shardGear(l, p, c, 1, 3)));
+        SHOTS.add(new Shot("warp_low", 50, (l, p, c) -> warped(l, p, c, ModItems.DAWN_GLAIVE.get(), 2, 11, 854, 480)));
+        SHOTS.add(new Shot("warp_tool", 50, (l, p, c) -> warped(l, p, c, net.minecraft.world.item.Items.IRON_PICKAXE, 46, 63, 1280, 720)));
+        SHOTS.add(new Shot("warp_small", 50, (l, p, c) -> warped(l, p, c, net.minecraft.world.item.Items.IRON_SWORD, 94, 100, 640, 480)));
+        SHOTS.add(new Shot("warp_none", 20, (l, p, c) -> warped(l, p, c, net.minecraft.world.item.Items.IRON_SWORD, 0, 0, 854, 480)));
         SHOTS.add(new Shot("buildings", 90, Shots::buildings));
         SHOTS.add(new Shot("ores", 90, (l, p, c) -> ores(l, p, c, false)));
         SHOTS.add(new Shot("gear", 40, (l, p, c) -> ores(l, p, c, true)));
@@ -857,6 +861,18 @@ public final class Shots {
     }
 
     /** view: 0 from the eyes, 1 from the front, 2 from behind, 3 the bag open. */
+    /** Signs of distortion beside the hotbar: a thing in hand and a chestplate, in a window of the given size. */
+    private static void warped(ServerLevel l, ServerPlayer p, BlockPos c, Item tool, float held, float worn, int w, int h) {
+        shardGear(l, p, c, 0, 0);
+        ItemStack hand = new ItemStack(tool), chest = new ItemStack(net.minecraft.world.item.Items.IRON_CHESTPLATE);
+        com.snowikss.fadedworld.game.Distortion.set(hand, held);
+        com.snowikss.fadedworld.game.Distortion.set(chest, worn);
+        p.getInventory().clearContent();
+        p.getInventory().setItem(0, hand);
+        p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, chest);
+        Minecraft.getInstance().execute(() -> Minecraft.getInstance().getWindow().setWindowed(w, h));
+    }
+
     private static void shardGear(ServerLevel l, ServerPlayer p, BlockPos c, int side, int view) {
         BlockPos g = c.above(60);
         BlockPos.betweenClosed(g.offset(-8, 0, -8), g.offset(8, 6, 8)).forEach(q -> l.removeBlock(q, false));
