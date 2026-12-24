@@ -593,6 +593,14 @@ public class Preview {
         return end();
     }
 
+    static BufferedImage extinctShot(int w, int h, double yaw, double[] from, double[] at, double fov) throws Exception {
+        begin(w, h, from, at, fov, 0x08070C);
+        ambient = bright; lamp = new double[]{1.8, 4.2, 4.6, .9};
+        ground("gloom_grass_top", 0, 0, 7);
+        entity(com.snowikss.fadedworld.client.model.mesh.ExtinctMesh.create().bakeRoot(), "extinct", 256, 160, 0, 0, 0, yaw, 1.7, false);
+        return end();
+    }
+
     static BufferedImage beasts() throws Exception {
         begin(1500, 1000, new double[]{0, 1.5, 9.4}, new double[]{0, 2.05, 0}, 44, 0x08070C);
         ambient = bright; lamp = new double[]{.4, 2.6, 4.2, .7};
@@ -882,6 +890,8 @@ public class Preview {
                     candler(2.0, 1.2, -24, 100, 0, 7, 0);
                     yield end();
                 }
+                case "extinct" -> { bright = 1.0F; double[] e = {0, 3, 13}, t = {0, 3.4, 0}; yield row(extinctShot(700, 900, 0, e, t, 44), extinctShot(700, 900, 38, e, t, 44), extinctShot(700, 900, 155, e, t, 44)); }
+                case "extinct_teaser" -> { bright = .75F; yield extinctShot(1200, 1300, 20, new double[]{.8, 1.3, 11}, new double[]{0, 3.7, 0}, 47); }
                 case "beasts" -> { bright = .62F; yield beasts(); }
                 case "trophies" -> row(buildShot("trophy_moth", 205), buildShot("trophy_bell", 205), buildShot("lure_bowl", 28), buildShot("lure_bowl_lit", 28));
                 case "strike" -> { bright = 1.1F; yield row(ringerShot(0, 100, 0, 1, 0, 0, 0), ringerShot(0, 101, 0, 1, 1, 0, 0), ringerShot(40, 100, 0, 1, 0, 0, 0)); }
