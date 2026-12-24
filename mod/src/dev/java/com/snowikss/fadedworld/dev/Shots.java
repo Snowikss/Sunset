@@ -247,8 +247,8 @@ public final class Shots {
         SHOTS.add(new Shot("beast_toll", 420, Shots::ringerToll));
         SHOTS.add(new Shot("beast_ringer_end", 68, Shots::beastEnd));
         SHOTS.add(new Shot("whisperer", 60, (l, p, c) -> com.snowikss.fadedworld.game.Scheduler.later(20, () -> {
-            FadedWorld.LOGGER.info("Beast test: ringer gone {}", beast.isRemoved());
-            l.getEntitiesOfClass(ItemEntity.class, new net.minecraft.world.phys.AABB(hall).inflate(16)).forEach(ItemEntity::discard);
+            FadedWorld.LOGGER.info("Beast test: ringer gone {}", Shots.beast.isRemoved());
+            l.getEntitiesOfClass(ItemEntity.class, new net.minecraft.world.phys.AABB(Shots.hall).inflate(16)).forEach(ItemEntity::discard);
             p.getInventory().clearContent();
             p.setGameMode(GameType.SPECTATOR);
             mob(l, p, c, ModEntities.WHISPERER.get());
