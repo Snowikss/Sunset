@@ -195,6 +195,7 @@ public final class CoreKeys {
         }
         stack.shrink(1);
         state.keysInserted++;
+        Quests.done(server, "key", "Ключ Ядра");
         state.keySite = null;
         state.keySiteBuilt = false;
         state.keyGuardSpawned = false;
@@ -231,7 +232,7 @@ public final class CoreKeys {
         int idx = Math.floorMod((int) Math.round(deg / 45.0), 8);
         int dist = (int) Math.round(Math.sqrt(dx * dx + dz * dz));
         p.sendSystemMessage(Component.literal("Ключ Ядра: на " + DIRS[idx] + ", ~" + dist + " бл. от Ядра, столб света во Тьме. "
-                + "Без Фонаря Тьмы туда не пройти. Или выкуйте Ключ в Кузне.").withStyle(ChatFormatting.LIGHT_PURPLE));
+                + "Без Фонаря Тьмы туда не пройти. Или выкуйте Ключ в Кузне.").withStyle(ChatFormatting.LIGHT_PURPLE).append(Quests.way("key")));
     }
 
     private CoreKeys() {}

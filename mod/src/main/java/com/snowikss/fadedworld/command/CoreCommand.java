@@ -51,6 +51,10 @@ public final class CoreCommand {
                     CoreManager.assignTask(p, s, true);
                     return 1;
                 }))
+                .then(Commands.literal("pin").then(Commands.argument("id", StringArgumentType.word()).executes(c -> {
+                    com.snowikss.fadedworld.game.Quests.pin(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "id"), false);
+                    return 1;
+                })))
                 .then(Commands.literal("trade").executes(c -> {
                     com.snowikss.fadedworld.game.Trades.open(c.getSource().getPlayerOrException());
                     return 1;
@@ -197,6 +201,7 @@ public final class CoreCommand {
                                 .then(Commands.literal("test").executes(c -> ok(c, com.snowikss.fadedworld.game.Lairs.selfTest(c.getSource().getServer()))))
                                 .then(Commands.argument("kind", StringArgumentType.word()).executes(c -> ok(c, com.snowikss.fadedworld.game.Lairs.force(c.getSource().getServer(), StringArgumentType.getString(c, "kind"))))))
                         .then(Commands.literal("shades").executes(c -> ok(c, com.snowikss.fadedworld.game.Shades.selfTest(c.getSource().getServer()))))
+                        .then(Commands.literal("quests").executes(c -> ok(c, com.snowikss.fadedworld.game.Quests.selfTest(c.getSource().getServer()))))
                         .then(Commands.literal("lights").executes(c -> ok(c, com.snowikss.fadedworld.game.LightFolk.selfTest(c.getSource().getServer())))
                                 .then(Commands.literal("guide").executes(c -> ok(c, com.snowikss.fadedworld.game.LightFolk.call(c.getSource().getPlayerOrException(), true))))
                                 .then(Commands.literal("candler").executes(c -> ok(c, com.snowikss.fadedworld.game.LightFolk.call(c.getSource().getPlayerOrException(), false)))))

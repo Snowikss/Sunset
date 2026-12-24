@@ -8,7 +8,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class Net {
-    private static final String VERSION = "17";
+    private static final String VERSION = "18";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             FadedWorld.id("main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -86,6 +86,12 @@ public final class Net {
         CHANNEL.messageBuilder(CinemaPacket.Skip.class, id++, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(CinemaPacket.Skip::encode).decoder(CinemaPacket.Skip::decode)
                 .consumerMainThread(CinemaPacket.Skip::handle).add();
+        CHANNEL.messageBuilder(QuestsPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(QuestsPacket::encode).decoder(QuestsPacket::decode)
+                .consumerMainThread(QuestsPacket::handle).add();
+        CHANNEL.messageBuilder(QuestsPacket.Pin.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(QuestsPacket.Pin::encode).decoder(QuestsPacket.Pin::decode)
+                .consumerMainThread(QuestsPacket.Pin::handle).add();
     }
 
     public static void to(ServerPlayer player, Object msg) {

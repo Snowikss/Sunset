@@ -43,6 +43,15 @@ public final class LightFolk {
     private static GuideEntity guide;
     private static CandlerEntity candler;
 
+    /** The one who is here now, or null. */
+    static CandlerEntity candler() {
+        return candler == null || candler.isRemoved() ? null : candler;
+    }
+
+    static GuideEntity guide() {
+        return guide == null || guide.isRemoved() ? null : guide;
+    }
+
     static void clear() {
         guide = null;
         candler = null;
@@ -263,6 +272,7 @@ public final class LightFolk {
         state.lights.putInt("kept", kept);
         state.setDirty();
         c.setCandles(3 + (kept - 1) % 7 + 1);
+        Quests.done(p.server, "candle", "Свечник");
         gift(p, "candler", c.position().add(0, 1.2, 0));
         ray(p, "чужая свеча догорела");
         if (kept % 7 == 0) ray(p, "на его спине больше нет места");
