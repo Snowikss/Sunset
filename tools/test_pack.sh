@@ -250,8 +250,8 @@ if join; then
   wall shaders_wall
   send "time set 18000"
   send "gamemode spectator Keeper"
-  send "execute in minecraft:overworld positioned $X 0 $((Z + 40)) positioned over motion_blocking_no_leaves run tp Keeper ~ ~1 ~ 180 -4" 12; shot shaders_wall_night_light
   R=$(grep -oE "свет: [0-9]+" server/server.out | tail -1 | grep -oE "[0-9]+")
+  send "execute in minecraft:overworld positioned $X 0 $((Z + R + 13)) positioned over motion_blocking_no_leaves run tp Keeper ~ ~1 ~ 180 -4" 12; shot shaders_wall_night_light
   send "execute in minecraft:overworld positioned $X 0 $((Z + R - 6)) positioned over motion_blocking_no_leaves run tp Keeper ~ ~0.1 ~ 20 -4" 6; shot shaders_wall_night
   send "gamemode spectator Keeper"
   stand 1 46 14 1
