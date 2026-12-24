@@ -138,6 +138,11 @@ public abstract class BeastEntity extends DarkMonster {
     /** The middle of the body above the feet. */
     public abstract double heart();
 
+    /** How much larger than its model it is drawn. */
+    public float drawn() {
+        return 1;
+    }
+
     @Override
     public void tick() {
         super.tick();

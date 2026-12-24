@@ -13,7 +13,6 @@ import net.minecraft.util.Mth;
 /** SPOILERS. The one at the end of the Epoch: heavy, slow, with a sun in its ribs that breathes in and never out. */
 public class ExtinctModel extends HierarchicalModel<ExtinctEntity> {
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(FadedWorld.id("extinct"), "main");
-    public static final float SCALE = 1.7F;
     private final ModelPart root, body, chest, sun, halo, neck, head;
     private final ModelPart[] leg = new ModelPart[2], shin = new ModelPart[2], foot = new ModelPart[2];
     private final ModelPart[] arm = new ModelPart[2], fore = new ModelPart[2], hand = new ModelPart[2], cuff = new ModelPart[2];

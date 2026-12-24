@@ -23,6 +23,7 @@ import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobSpawnType;
@@ -571,6 +572,12 @@ public final class NightEvents {
             int x = (int) Math.floor(state.corePos.getX() + 0.5 + Math.cos(ang) * d);
             int z = (int) Math.floor(state.corePos.getZ() + 0.5 + Math.sin(ang) * d);
             int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+            // the ground tears, not the top of a tree: step off the trunk
+            for (int k = 0; k < 24 && level.getBlockState(new BlockPos(x, y - 1, z)).is(BlockTags.LOGS); k++) {
+                x += k % 2 == 0 ? 1 : 0;
+                z += k % 2 == 0 ? 0 : 1;
+                y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+            }
             BlockPos p = new BlockPos(x, y, z);
             level.setBlock(p, ModBlocks.RIFT.get().defaultBlockState(), 3);
             state.eventBlocks.add(p.asLong());
@@ -628,7 +635,7 @@ public final class NightEvents {
             boolean someone = false;
             for (ServerPlayer p : level.players()) {
                 if (p.isSpectator()) continue;
-                if (p.distanceToSqr(Vec3.atCenterOf(r)) < 3.5 * 3.5) {
+                if (beside(p, r)) {
                     someone = true;
                     p.displayClientMessage(Component.literal("Трещина закрывается: " + Math.min(30, prog + 1) + "/30").withStyle(ChatFormatting.AQUA), true);
                 } else pull(level, p, r);
@@ -690,6 +697,12 @@ public final class NightEvents {
         String[] d = {"северу", "северо-востоку", "востоку", "юго-востоку", "югу", "юго-западу", "западу", "северо-западу"};
         double deg = Math.toDegrees(Math.atan2(to.getX() - from.getX(), -(to.getZ() - from.getZ())));
         return d[Math.floorMod((int) Math.round(deg / 45.0), 8)];
+    }
+
+    /** On a slope a player a few blocks lower still stands beside it. */
+    private static boolean beside(ServerPlayer p, BlockPos r) {
+        double x = p.getX() - r.getX() - 0.5, z = p.getZ() - r.getZ() - 0.5;
+        return x * x + z * z < 3.5 * 3.5 && Math.abs(p.getY() - r.getY()) < 5;
     }
 
     /** The tear draws in dust from everywhere: whoever looks where it flies knows the way. */

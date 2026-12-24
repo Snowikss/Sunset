@@ -149,6 +149,11 @@ public class ExtinctEntity extends BeastEntity {
     }
 
     @Override
+    public float drawn() {
+        return 1.7F;
+    }
+
+    @Override
     protected String guarded() {
         return "Удары вязнут в шлаке";
     }

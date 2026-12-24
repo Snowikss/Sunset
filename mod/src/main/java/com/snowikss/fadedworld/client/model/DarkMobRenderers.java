@@ -252,7 +252,7 @@ public final class DarkMobRenderers {
 
         @Override
         protected void scale(ExtinctEntity e, PoseStack ps, float partial) {
-            ps.scale(ExtinctModel.SCALE, ExtinctModel.SCALE, ExtinctModel.SCALE);
+            ps.scale(e.drawn(), e.drawn(), e.drawn());
         }
 
         @Override
