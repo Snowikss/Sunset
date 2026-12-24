@@ -449,6 +449,7 @@ public final class Citadels {
         state.addJournal("Цитадель Тьмы №" + (siegeIndex + 1) + " отбита.");
         state.setDirty();
         for (ServerPlayer p : server.getPlayerList().getPlayers()) Voices.sayTo(p, "narrator", "Ещё одна крепость пала. Свет поселился там, где его не ждали.", 120);
+        if (first && state.phase == com.snowikss.fadedworld.data.Phase.GATHERING) CoreManager.afterChange(server, state);
         if (first && Path.complete(state)) Scheduler.later(200, () -> Path.milestone(server, state));
         if (Config.DISCORD_IGNITION.get()) Discord.send("🏰 Цитадель Тьмы отбита! Теперь это аванпост света.");
         stopSiege();

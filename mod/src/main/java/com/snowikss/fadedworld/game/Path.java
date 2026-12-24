@@ -35,7 +35,19 @@ public final class Path {
     }
 
     private static boolean citadelsKnown(WorldState s) {
-        return s.stage >= Math.min(CITADELS_FROM, ignitions());
+        int needed = Config.CITADEL_STAGE.get();
+        return s.stage >= Math.min(needed < 0 ? CITADELS_FROM : Math.min(CITADELS_FROM, needed), ignitions());
+    }
+
+    /** The next ignition is paid for with a deed in the Darkness, so it takes fewer sparks. */
+    static boolean deedStage(WorldState s) {
+        return Config.KEY_STAGES.get().contains(s.stage) || Config.CITADELS.get() && s.stage == Config.CITADEL_STAGE.get();
+    }
+
+    /** The Core waits for the first retaken Citadel. */
+    static boolean citadelNeeded(WorldState s) {
+        int from = Config.CITADEL_STAGE.get();
+        return Config.CITADELS.get() && from >= 0 && s.phase == Phase.GATHERING && s.stage >= from && Citadels.everTaken(s) == 0;
     }
 
     /** Everything this Epoch asks for is done. */
@@ -88,6 +100,7 @@ public final class Path {
         else if (s.stagePoints < cost - 0.001) text = "Искры: " + CoreManager.fmt(s.stagePoints) + " из " + CoreManager.fmt(cost) + ". Их дают задание Ядра и уголь, железо, камень, дерево.";
         else if (r.hasTask() && !r.taskComplete()) text = "Искр хватает. Осталось твоё задание Ядра.";
         else if (CoreKeys.keyNeeded(s)) text = "Искр хватает. Не хватает Ключа Ядра.";
+        else if (citadelNeeded(s)) text = "Искр хватает. Теперь дело: отбейте у Тьмы одну Цитадель.";
         else text = "Искр хватает. Осталось задание напарника, его можно покрыть.";
         now.add(card("goal_fire", Quests.GOAL, ModItems.SMOLDERING_EMBER.get(), title, text, gives, ready ? s.corePos : null, 0));
     }
@@ -146,7 +159,8 @@ public final class Path {
             }
         }
         left.sort(java.util.Comparator.comparingDouble(q -> q.at().distanceToSqr(s.corePos.getX(), q.at().y, s.corePos.getZ())));
-        now.addAll(left);
+        if (citadelNeeded(s)) now.addAll(0, left);     // the ignition waits for one of them
+        else now.addAll(left);
         if (!citadelsKnown(s) && Citadels.everTaken(s) < Citadels.count()) {
             ahead.add(card("goal_citadels", Quests.GOAL_AHEAD, it, "Цитадели Тьмы",
                     "Их три, далеко за Стеной. Ядро укажет дорогу после разжигания номер " + Math.min(CITADELS_FROM, ignitions()) + ".", FAR, null, 0));
@@ -200,7 +214,17 @@ public final class Path {
         int places = 0;
         for (int i = 0; i < Citadels.count(); i++) if (Citadels.whereIs(server.overworld(), s, i) != null) places++;
         boolean lines = Lines.INSTANCE.has("goal.first") && Lines.INSTANCE.has("goal.citadels") && Lines.INSTANCE.has("goal.left");
-        return "Path: ignitions " + ignitions() + ", citadels " + places + ", lines " + lines + ", complete " + complete(s);
+        int stage = s.stage;
+        Phase phase = s.phase;
+        s.phase = Phase.GATHERING;
+        s.stage = 3;
+        boolean needed = citadelNeeded(s) && deedStage(s);
+        double cost = CoreManager.stageCost(server, s) / (Config.BASE_COST.get() * Math.pow(Config.COST_GROWTH.get(), 3) * 0.6);
+        s.stage = 1;
+        boolean free = !citadelNeeded(s) && !deedStage(s);
+        s.stage = stage;
+        s.phase = phase;
+        return "Path: deed " + needed + " " + free + ", cost " + CoreManager.fmt(cost) + ", ignitions " + ignitions() + ", citadels " + places + ", lines " + lines + ", complete " + complete(s);
     }
 
     private Path() {}

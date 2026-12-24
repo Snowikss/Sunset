@@ -726,7 +726,7 @@ public final class CoreManager {
     public static double stageCost(MinecraftServer server, WorldState state) {
         int a = Math.max(1, activePlayers(server, state).size());
         double mult = a <= 1 ? 0.6 : Math.max(0.6, 1.0 + 0.4 * (a - 2));
-        return Config.BASE_COST.get() * Math.pow(Config.COST_GROWTH.get(), state.stage) * mult;
+        return Config.BASE_COST.get() * Math.pow(Config.COST_GROWTH.get(), state.stage) * mult * (Path.deedStage(state) ? Config.DEED_COST.get() : 1.0);
     }
 
     public static double personalCap(MinecraftServer server, WorldState state) {
@@ -1089,7 +1089,7 @@ public final class CoreManager {
 
     private static boolean readyAnnounced;
 
-    private static void afterChange(MinecraftServer server, WorldState state) {
+    static void afterChange(MinecraftServer server, WorldState state) {
         ServerLevel level = server.overworld();
         level.sendParticles(ParticleTypes.FLAME, state.corePos.getX() + 0.5, state.corePos.getY() + 0.8, state.corePos.getZ() + 0.5, 8, 0.2, 0.2, 0.2, 0.02);
         level.sendParticles(ModParticles.LIGHT_MOTE.get(), state.corePos.getX() + 0.5, state.corePos.getY() + 0.9, state.corePos.getZ() + 0.5, 16, 0.35, 0.3, 0.35, 0.04);
@@ -1110,7 +1110,7 @@ public final class CoreManager {
     public static boolean ignitionReady(MinecraftServer server, WorldState state) {
         if (state.phase != Phase.GATHERING) return false;
         if (state.stagePoints < stageCost(server, state) - 0.001) return false;
-        if (CoreKeys.keyNeeded(state)) return false;
+        if (CoreKeys.keyNeeded(state) || Path.citadelNeeded(state)) return false;
         for (PlayerRecord r : activePlayers(server, state)) {
             if (r.hasTask() && !r.taskComplete()) return false;
         }
@@ -1159,6 +1159,9 @@ public final class CoreManager {
                 + " · печати " + sealCount(server, state) + "/" + sealsRequired(server, state)
                 + " · свет " + Math.round(state.radius) + " бл.").withStyle(ChatFormatting.GRAY));
         CoreKeys.sendHint(p, state);
+        if (Path.citadelNeeded(state)) {
+            p.sendSystemMessage(Component.literal("Ядру нужно дело: отбейте у Тьмы одну Цитадель.").withStyle(ChatFormatting.LIGHT_PURPLE).append(Quests.way("goal_citadel0")));
+        }
         for (PlayerRecord o : activePlayers(server, state)) {
             if (!o.hasTask()) continue;
             TaskPool.Entry e = TaskPool.byKey(o.taskKey);
@@ -1480,6 +1483,7 @@ public final class CoreManager {
             case GATHERING -> {
                 out.add("§6Искры: " + fmt(state.stagePoints) + "/" + fmt(stageCost(server, state)));
                 if (CoreKeys.keyNeeded(state)) out.add("§dНужен Ключ Ядра");
+                if (Path.citadelNeeded(state)) out.add("§dНужна отбитая Цитадель");
                 if (ignitionReady(server, state)) out.add("§eПечати: " + sealCount(server, state) + "/" + sealsRequired(server, state));
             }
             case IGNITING -> out.add("§eРазжигание: " + time((state.ignitionTotalTicks - state.ignitionTicks) / 20));

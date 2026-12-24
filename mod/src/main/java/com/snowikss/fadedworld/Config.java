@@ -18,6 +18,8 @@ public final class Config {
     public static final ForgeConfigSpec.DoubleValue COST_GROWTH;
     public static final ForgeConfigSpec.DoubleValue SAFE_ZONE_FRACTION;
     public static final ForgeConfigSpec.ConfigValue<List<? extends Integer>> KEY_STAGES;
+    public static final ForgeConfigSpec.IntValue CITADEL_STAGE;
+    public static final ForgeConfigSpec.DoubleValue DEED_COST;
     public static final ForgeConfigSpec.DoubleValue KEY_SAFE_BONUS;
     public static final ForgeConfigSpec.IntValue KEY_SITE_BEYOND;
     public static final ForgeConfigSpec.ConfigValue<String> DISCORD_WEBHOOK;
@@ -105,6 +107,10 @@ public final class Config {
         b.push("keys");
         KEY_STAGES = b.comment("Before these ignitions (counted from 0) the Core needs a Core Key. Found in Darkness or forged by hand.")
                 .defineList("keyStages", List.of(2, 5, 8), o -> o instanceof Integer i && i >= 0);
+        CITADEL_STAGE = b.comment("Before this ignition (counted from 0) one Citadel must have been retaken. -1 turns it off.")
+                .defineInRange("citadelStage", 3, -1, 100);
+        DEED_COST = b.comment("An ignition that asks for a deed in the Darkness (a Key or a Citadel) costs this share of its sparks.")
+                .defineInRange("deedCostShare", 0.5, 0.05, 1.0);
         KEY_SAFE_BONUS = b.comment("Each inserted Key widens the safe zone by this share of the light radius (capped at 0.9).")
                 .defineInRange("safeZoneBonusPerKey", 0.1, 0.0, 1.0);
         KEY_SITE_BEYOND = b.comment("How far beyond the edge of the light the Key site lies (blocks, halved when playing alone).")
