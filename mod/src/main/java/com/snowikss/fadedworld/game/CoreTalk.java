@@ -237,7 +237,7 @@ public final class CoreTalk {
         return "Core talk: called " + CIRCLE.size();
     }
 
-    static String testReport() {
+    public static String testReport() {
         List<String> missing = new ArrayList<>();
         for (String k : List.of("first", "more", "all", "song", "names", "hit")) if (!Lines.INSTANCE.has("core.folk." + k)) missing.add(k);
         if (!Lines.INSTANCE.has("folk.core.word")) missing.add("word");
