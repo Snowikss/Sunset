@@ -193,7 +193,7 @@ public final class NightEvents {
             secondOfEvent(server, state, level, night);
             return;
         }
-        if (!night || state.phase != Phase.GATHERING || state.stage < 1 || !Config.NIGHT_EVENTS.get()) return;
+        if (!night || !state.phase.calm() || state.stage < 1 || !Config.NIGHT_EVENTS.get()) return;
         long day = level.getDayTime() / 24000;
         if (state.lastNightDay == day || Tale.holdsNight(state)) return;
         state.lastNightDay = day;

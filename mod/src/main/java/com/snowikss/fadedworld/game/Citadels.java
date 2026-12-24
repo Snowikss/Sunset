@@ -101,6 +101,30 @@ public final class Citadels {
         return data(s, i).getBoolean("taken");
     }
 
+    /** Taken at least once: a later loss to a counterattack does not undo what the Keepers did. */
+    static boolean everTaken(WorldState s, int i) {
+        return data(s, i).getBoolean("sphere") || taken(s, i);
+    }
+
+    static int everTaken(WorldState s) {
+        int n = 0;
+        for (int i = 0; i < DIST.length; i++) if (everTaken(s, i)) n++;
+        return n;
+    }
+
+    /** The heart, or the place where the Citadel will stand when somebody comes near. */
+    static BlockPos whereIs(ServerLevel level, WorldState s, int i) {
+        return data(s, i).contains("pos") ? BlockPos.of(data(s, i).getLong("pos")) : position(level, s, i).atY(s.corePos.getY());
+    }
+
+    /** While a siege runs its Beacon holds the Wall open around the heart: the fight outlasts a lantern. */
+    static boolean beaconLight(WorldState s, Vec3 p) {
+        if (siegeIndex < 0) return false;
+        BlockPos h = BlockPos.of(data(s, siegeIndex).getLong("pos"));
+        double dx = p.x - h.getX() - 0.5, dz = p.z - h.getZ() - 0.5;
+        return dx * dx + dz * dz < 24 * 24;
+    }
+
     public static int count() {
         return DIST.length;
     }
@@ -406,6 +430,7 @@ public final class Citadels {
         level.sendParticles(ModParticles.LIGHT_MOTE.get(), heart.getX() + 0.5, heart.getY() + 1, heart.getZ() + 0.5, 200, 2, 4, 2, 0.1);
         boolean first = !d.getBoolean("sphere");
         d.putBoolean("sphere", true);
+        Quests.done(server, "goal_citadel" + siegeIndex, "Цитадель Тьмы");
         List<ServerPlayer> here = new ArrayList<>();
         for (ServerPlayer p : level.players()) if (!p.isSpectator() && p.distanceToSqr(Vec3.atCenterOf(heart)) < 64 * 64) here.add(p);
         // Everyone who was there gets a full reward, not one heap for the quickest.
@@ -424,6 +449,7 @@ public final class Citadels {
         state.addJournal("Цитадель Тьмы №" + (siegeIndex + 1) + " отбита.");
         state.setDirty();
         for (ServerPlayer p : server.getPlayerList().getPlayers()) Voices.sayTo(p, "narrator", "Ещё одна крепость пала. Свет поселился там, где его не ждали.", 120);
+        if (first && Path.complete(state)) Scheduler.later(200, () -> Path.milestone(server, state));
         if (Config.DISCORD_IGNITION.get()) Discord.send("🏰 Цитадель Тьмы отбита! Теперь это аванпост света.");
         stopSiege();
     }

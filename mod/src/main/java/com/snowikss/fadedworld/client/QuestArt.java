@@ -46,7 +46,7 @@ final class QuestArt {
 
     /** A round picture d wide with its middle at x, y. */
     static void portrait(GuiGraphics g, Quests.Quest q, int x, int y, int d, boolean pinned, float time) {
-        int c = pinned ? MARK : q.look() == Quests.UNASKED ? 0xFF5A5060 : q.look() == Quests.RIDDLE ? 0xFFB48CE0 : q.look() == Quests.PLACE ? 0xFF7FB4C8 : 0xFFD9A85B;
+        int c = pinned ? MARK : q.look() == Quests.UNASKED || q.look() == Quests.GOAL_AHEAD ? 0xFF5A5060 : q.look() == Quests.GOAL_DONE ? 0xFF7C9A5C : q.look() == Quests.RIDDLE ? 0xFFB48CE0 : q.look() == Quests.PLACE ? 0xFF7FB4C8 : 0xFFD9A85B;
         if (pinned) RaysScreen.sprite(g, RaysScreen.GLOW, x, y, d * 2, RaysScreen.alpha(MARK, 0.35F + 0.1F * Mth.sin(time * 0.1F)), true);
         RaysScreen.sprite(g, RaysScreen.DISC, x, y, d, RaysScreen.blend(0xFF1C1622, c, 0.18F), false);
         RaysScreen.sprite(g, RaysScreen.RING, x, y, d, c, false);

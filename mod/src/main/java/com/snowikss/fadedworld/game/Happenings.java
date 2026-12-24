@@ -123,7 +123,7 @@ public final class Happenings {
             return;
         }
         double minutes = Config.HAPPENING_MINUTES.get();
-        if (minutes <= 0 || state.phase != Phase.GATHERING || NightEvents.isActive() || Tale.underway(state) || --wait > 0) return;
+        if (minutes <= 0 || !state.phase.calm() || NightEvents.isActive() || Tale.underway(state) || --wait > 0) return;
         if (DECK.isEmpty()) {
             DECK.addAll(List.of(Kind.CRACK, Kind.CRACK, Kind.STAR, Kind.STRAY, Kind.BREATH, Kind.WIND));
             Collections.shuffle(DECK, RANDOM);

@@ -38,8 +38,8 @@ import java.util.UUID;
 public final class Quests {
     /** Faces from 0 are the kinds of settlers. */
     public static final int PICTURE = -1, VILLAGE = 100, CANDLER = 101, GUIDE = 102;
-    /** How a card looks: an ordinary request, a riddle, somebody who has not been asked yet, a place. */
-    public static final int REQUEST = 0, RIDDLE = 1, UNASKED = 2, PLACE = 3;
+    /** How a card looks: an ordinary request, a riddle, somebody who has not been asked yet, a place; a step of the Epoch now, ahead or behind (Path). */
+    public static final int REQUEST = 0, RIDDLE = 1, UNASKED = 2, PLACE = 3, GOAL = 4, GOAL_AHEAD = 5, GOAL_DONE = 6;
 
     public record Need(Item item, String name, int have, int need) {}
 
@@ -57,6 +57,7 @@ public final class Quests {
     // ------------------------------------------------------------------ every second
 
     public static void everySecond(MinecraftServer server, WorldState state) {
+        Path.everySecond(server, state);
         for (ServerPlayer p : server.getPlayerList().getPlayers()) send(p, state, server.getTickCount() % 200 < 20);
     }
 
@@ -64,7 +65,7 @@ public final class Quests {
         PlayerRecord r = state.player(p.getUUID());
         List<Quest> all = list(p, state);
         String note = NOTES.remove(p.getUUID());
-        if (!r.questPin.isEmpty() && all.stream().noneMatch(q -> q.id.equals(r.questPin))) {
+        if (!r.questPin.isEmpty() && all.stream().noneMatch(q -> q.id.equals(r.questPin) && q.look < GOAL_AHEAD)) {
             if (note == null) note = gone(p, r.questPin);
             r.questPin = "";
             state.setDirty();
@@ -96,7 +97,7 @@ public final class Quests {
     public static void pin(ServerPlayer p, String id, boolean toggle) {
         WorldState state = WorldState.get(p.server);
         PlayerRecord r = state.player(p.getUUID());
-        if (!id.isEmpty() && list(p, state).stream().noneMatch(q -> q.id.equals(id))) {
+        if (!id.isEmpty() && list(p, state).stream().noneMatch(q -> q.id.equals(id) && q.look < GOAL_AHEAD)) {
             p.displayClientMessage(Component.literal("Это уже позади.").withStyle(ChatFormatting.GRAY), true);
             return;
         }
@@ -120,6 +121,7 @@ public final class Quests {
         List<Quest> out = new ArrayList<>();
         if (s.corePos == null || s.phase.ordinal() < Phase.GATHERING.ordinal()) return out;
         ServerLevel level = p.server.overworld();
+        Path.quests(out, p, s, level);
         candle(out, p);
         if (Config.CORE_LIFE.get()) {
             wish(out, p);
@@ -129,7 +131,7 @@ public final class Quests {
         guests(out, p);
         // those who have not said anything yet come last
         out.sort(java.util.Comparator.comparingInt(q -> q.look == UNASKED ? 1 : 0));
-        places(out, p, s, level);
+        places(out, s, level);
         return out;
     }
 
@@ -189,12 +191,7 @@ public final class Quests {
         }
     }
 
-    private static void places(List<Quest> out, ServerPlayer p, WorldState s, ServerLevel level) {
-        if (CoreKeys.keyNeeded(s)) {
-            boolean has = p.getInventory().countItem(ModItems.CORE_KEY.get()) > 0;
-            if (has) place(out, "key", ModItems.CORE_KEY.get(), "Ключ Ядра", "Ключ у тебя. Отнеси его Ядру.", s.corePos, 0);
-            else if (s.keySite != null) place(out, "key", ModItems.CORE_KEY.get(), "Ключ Ядра", "Столб света во Тьме. Без Фонаря Тьмы туда не пройти. Или выкуй Ключ в Кузне.", s.keySite, 0);
-        }
+    private static void places(List<Quest> out, WorldState s, ServerLevel level) {
         Vec3 star = Happenings.at(Happenings.Kind.STAR), crack = Happenings.at(Happenings.Kind.CRACK), steps = Happenings.at(Happenings.Kind.STEPS);
         if (star != null) place(out, "star", ModItems.STAR_GLASS.get(), "Упавшая искра", "Над ней видно свет. Она остывает.", BlockPos.containing(star), Happenings.secondsLeft());
         if (crack != null) place(out, "crack", ModItems.DUSK_DUST.get(), "Трещина", "Постой рядом, пока не закроется. Вдвоём быстрее.", BlockPos.containing(crack), Happenings.secondsLeft());
@@ -227,7 +224,7 @@ public final class Quests {
         }
         List<Quest> places = new ArrayList<>();
         Holds.quests(places, server.overworld());
-        return "Quests: riddles " + riddles + ", found " + found + ", " + Village.questTest(s) + ", places " + places.size();
+        return "Quests: riddles " + riddles + ", found " + found + ", " + Village.questTest(s) + ", places " + places.size() + "; " + Path.selfTest(server);
     }
 
     private Quests() {}

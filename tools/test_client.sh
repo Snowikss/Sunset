@@ -19,6 +19,8 @@ grep -qE "Glutton test: hurt true, warned (1[5-9]|2[0-9]|3[0-9]) ticks before, h
 grep -qE "Folded test: moved while watched 0\.0[0-9], stood up true" client.out && grep -q "Folded test: gone true, player unhurt true" client.out || { echo "=== the Folded one misbehaves"; FAIL=1; }
 grep -oE "Guide test: .*" client.out
 grep -qE "Guide test: outside [1-9][0-9]*, ticks [0-9]+, hurt false, pulled true, hurt then false, candle left 1[0-9][0-9]" client.out || { echo "=== the light of the Guide does not protect"; FAIL=1; }
+grep -oE "Path test: .*" client.out
+grep -qE "Path test: goal:4 goal_fire:4 .*goal_citadel0:4" client.out || { echo "=== the path of the Epoch is not on the list"; FAIL=1; }
 grep -oE "Quest test: .*" client.out
 grep -q "Quest test: pinned candle, listed true, packet true" client.out || { echo "=== the quests do not reach the screen"; FAIL=1; }
 grep -oE "Wisp mood test: .*" client.out

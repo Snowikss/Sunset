@@ -406,6 +406,24 @@ public final class Shots {
                 Minecraft.getInstance().getWindow().setWindowed(854, 480);
             });
         }));
+        // The goal of the Epoch: the real cards as they are after the third ignition.
+        SHOTS.add(new Shot("path_screen", 40, (l, p, c) -> {
+            var s = com.snowikss.fadedworld.data.WorldState.get(p.server);
+            var phase = s.phase;
+            int stage = s.stage, keys = s.keysInserted;
+            s.phase = com.snowikss.fadedworld.data.Phase.GATHERING;
+            s.stage = 3;
+            s.keysInserted = 1;
+            var cards = com.snowikss.fadedworld.game.Quests.list(p, s);
+            s.phase = phase;
+            s.stage = stage;
+            s.keysInserted = keys;
+            FadedWorld.LOGGER.info("Path test: {}", String.join(" ", cards.stream().filter(q -> q.look() >= com.snowikss.fadedworld.game.Quests.GOAL).map(q -> q.id() + ":" + q.look()).toList()));
+            hold = () -> com.snowikss.fadedworld.client.QuestHud.onPacket(new com.snowikss.fadedworld.network.QuestsPacket("", "", cards));
+            hold.run();
+            Minecraft.getInstance().execute(() -> Minecraft.getInstance().setScreen(new com.snowikss.fadedworld.client.QuestScreen()));
+        }));
+        SHOTS.add(new Shot("path_hud", 40, (l, p, c) -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().setScreen(null))));
         // Quests: the real list with a real pin first, then a full one for the pictures.
         SHOTS.add(new Shot("quest_pin", 90, (l, p, c) -> {
             p.closeContainer();

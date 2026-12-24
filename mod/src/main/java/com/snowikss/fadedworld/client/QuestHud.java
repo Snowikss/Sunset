@@ -64,6 +64,12 @@ public final class QuestHud implements IGuiOverlay {
         return null;
     }
 
+    /** What the Epoch asks for next, shown while nothing is pinned. */
+    private static Quests.Quest next() {
+        for (Quests.Quest q : state.quests()) if (q.look() == Quests.GOAL && !q.id().equals("goal")) return q;
+        return null;
+    }
+
     /** Everything asked of the players is in the overworld. */
     static boolean here() {
         var level = Minecraft.getInstance().level;
@@ -100,7 +106,7 @@ public final class QuestHud implements IGuiOverlay {
         long now = System.currentTimeMillis();
         Quests.Quest q = pinned();
         boolean word = now - noteAt < 5000 && !note.isEmpty(), compass = here() && (ClientConfig.COMPASS.get() || q != null);
-        if (!compass && !word) return;
+        if (!compass && !word && next() == null) return;
         int x = 6, y = Math.max(Math.max(HudOverlay.bottom, TaskHud.bottom) + 3, 6);
         if (FightOverlay.bottom > y && w / 2 - 130 < x + W) y = FightOverlay.bottom + 2;
         if (compass) {
@@ -114,6 +120,13 @@ public final class QuestHud implements IGuiOverlay {
             QuestArt.mark(g, x + 8, y + 6, 4, k);
             g.drawString(mc.font, mc.font.plainSubstrByWidth(note, W - 20), x + 17, y + 2, a | 0xB8D888, true);
             y += 13;
+        } else {
+            Quests.Quest n = next();
+            if (n != null) {
+                QuestArt.mark(g, x + 8, y + 6, 3, 0.7F);
+                g.drawString(mc.font, mc.font.plainSubstrByWidth("Дальше: " + n.title(), W - 20), x + 17, y + 2, UiTheme.ASH, true);
+                y += 13;
+            }
         }
         bottom = y;
     }

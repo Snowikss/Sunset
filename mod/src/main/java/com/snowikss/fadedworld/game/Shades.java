@@ -32,7 +32,7 @@ public final class Shades {
     }
 
     public static void everySecond(MinecraftServer server, WorldState state) {
-        if (!Config.WALL_SHADOWS.get() || state.phase != Phase.GATHERING || NightEvents.isActive()) return;
+        if (!Config.WALL_SHADOWS.get() || !state.phase.calm() || NightEvents.isActive()) return;
         ServerLevel level = server.overworld();
         List<ServerPlayer> near = new ArrayList<>();
         int inside = 0;

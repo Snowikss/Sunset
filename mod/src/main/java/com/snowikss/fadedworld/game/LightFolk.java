@@ -73,7 +73,7 @@ public final class LightFolk {
     static void everySecond(MinecraftServer server, WorldState state) {
         if (guide != null && guide.isRemoved()) guide = null;
         if (candler != null && candler.isRemoved()) candler = null;
-        if (state.phase != Phase.GATHERING || server.getPlayerList().getPlayers().isEmpty()) return;
+        if (!state.phase.calm() || server.getPlayerList().getPlayers().isEmpty()) return;
         ServerLevel level = server.overworld();
         long t = level.getDayTime() % 24000;
         int g = state.lights.contains("guide") ? state.lights.getInt("guide") : FIRST_GUIDE;

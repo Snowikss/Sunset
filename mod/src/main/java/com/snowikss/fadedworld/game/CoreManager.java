@@ -1412,7 +1412,7 @@ public final class CoreManager {
             }
         });
         if (last) {
-            Scheduler.later(460, () -> sayAll(server, "chapter.done", Map.of()));
+            Scheduler.later(460, () -> Path.milestone(server, state));
         } else {
             Scheduler.later(460, () -> assignAllTasks(server, state));
         }
@@ -1522,6 +1522,12 @@ public final class CoreManager {
                         + (hurriedShown > 0 && hurriedShown-- > 0 ? " · −" + time(hurried) : "")
                         + (slowed ? " · Тьма внутри круга!" : "")));
                 bossBar.setProgress((float) Mth.clamp(state.ignitionTicks / (double) state.ignitionTotalTicks, 0, 1));
+            }
+            case CHAPTER_DONE -> {
+                bossBar.setVisible(true);
+                bossBar.setColor(BossEvent.BossBarColor.YELLOW);
+                bossBar.setName(Component.literal("Ядро горит в полную силу"));
+                bossBar.setProgress(1F);
             }
             default -> bossBar.setVisible(false);
         }

@@ -934,7 +934,7 @@ public final class Quiet {
         if (s.adapted.isEmpty()) out.remove("forget");
         // nothing is offered that nobody would notice
         if (server.overworld().players().stream().noneMatch(Quiet::worn)) out.remove("mend");
-        if (s.phase != Phase.GATHERING || !Config.NIGHT_EVENTS.get() || s.lastNightDay == server.overworld().getDayTime() / 24000) out.remove("calm");
+        if (!s.phase.calm() || !Config.NIGHT_EVENTS.get() || s.lastNightDay == server.overworld().getDayTime() / 24000) out.remove("calm");
         if (q(s).getInt("rayStage") == s.stage) out.remove("ray");
         if (nearestCitadel(server.overworld(), s) == null) out.remove("way");
         return out;

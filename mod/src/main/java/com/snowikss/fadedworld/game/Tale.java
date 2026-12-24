@@ -93,7 +93,7 @@ public final class Tale {
     // ------------------------------------------------------------------ every second
 
     public static void everySecond(MinecraftServer server, WorldState s) {
-        if (s.corePos == null || server.getPlayerList().getPlayers().isEmpty() || s.phase != Phase.GATHERING) return;
+        if (s.corePos == null || server.getPlayerList().getPlayers().isEmpty() || !s.phase.calm()) return;
         ServerLevel level = server.overworld();
         CompoundTag c = camp(s);
         int part = c.getInt("part");

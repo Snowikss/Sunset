@@ -24,15 +24,16 @@ import java.util.List;
 /** Who asks for what, where they are now, and places the game has told about. A click pins one to the screen and the compass. */
 @OnlyIn(Dist.CLIENT)
 public class QuestScreen extends Screen {
-    private static final int W = 316, CARD_H = 45, GAP = 3;
-    private static final String[] TABS = {"Просьбы", "Места"};
+    private static final int W = 316, CARD_H = 45, GAP = 3, TAB_W = (W - 16) / 3;
+    private static final String[] TABS = {"Путь", "Просьбы", "Места"};
 
     private static int tab;
     private int scroll, age;
 
     public QuestScreen() {
-        super(Component.literal("Кто чего просит"));
-        if (shown().isEmpty()) tab = count(1 - tab) > 0 ? 1 - tab : 0;
+        super(Component.literal("Книга заданий"));
+        for (int t = 0; t < TABS.length && shown().isEmpty(); t++) tab = t;
+        if (shown().isEmpty()) tab = 0;
     }
 
     @Override
@@ -49,7 +50,7 @@ public class QuestScreen extends Screen {
 
     private static List<Quests.Quest> of(int t) {
         List<Quests.Quest> out = new ArrayList<>();
-        for (Quests.Quest q : QuestHud.state.quests()) if ((q.look() == Quests.PLACE ? 1 : 0) == t) out.add(q);
+        for (Quests.Quest q : QuestHud.state.quests()) if ((q.look() >= Quests.GOAL ? 0 : q.look() == Quests.PLACE ? 2 : 1) == t) out.add(q);
         return out;
     }
 
@@ -87,7 +88,7 @@ public class QuestScreen extends Screen {
 
     private int tabAt(double mx, double my) {
         if (my < top() + 10 || my >= top() + 30 || mx < left() + 8 || mx >= left() + W - 8) return -1;
-        return mx < width / 2.0 ? 0 : 1;
+        return Mth.clamp((int) ((mx - left() - 8) / TAB_W), 0, TABS.length - 1);
     }
 
     @Override
@@ -102,6 +103,7 @@ public class QuestScreen extends Screen {
             }
             if (i >= 0) {
                 Quests.Quest q = shown().get(i);
+                if (q.look() >= Quests.GOAL_AHEAD) return true;
                 Net.CHANNEL.sendToServer(new QuestsPacket.Pin(q.id()));
                 minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_BLOCK_CHIME, q.id().equals(QuestHud.state.pin()) ? 0.8F : 1.2F));
                 return true;
@@ -138,21 +140,21 @@ public class QuestScreen extends Screen {
         FadedContainerScreen.roundRect(g, px, y - 7, pw, 14, UiTheme.GOLD, 0xFF2A1C16);
         g.drawString(font, title, px + 9, y - 4, FadedContainerScreen.TITLE, false);
 
-        Item[] icons = {ModItems.EMBER_FRUIT.get(), ModItems.DARK_LANTERN.get()};
-        int tw = (W - 16) / 2;
-        for (int i = 0; i < 2; i++) {
+        Item[] icons = {ModItems.CORE.get(), ModItems.EMBER_FRUIT.get(), ModItems.DARK_LANTERN.get()};
+        int tw = TAB_W;
+        for (int i = 0; i < TABS.length; i++) {
             int tx = x + 8 + i * tw;
             boolean on = i == tab, over = tabAt(mx, my) == i;
             FadedContainerScreen.roundRect(g, tx, y + 10, tw - 2, 20, on ? UiTheme.GOLD : over ? UiTheme.GOLD_DIM : FadedContainerScreen.RIM, on ? 0xFF3C2818 : FadedContainerScreen.HOLE);
             g.renderItem(new ItemStack(icons[i]), tx + 4, y + 12);
-            g.drawString(font, TABS[i] + " · " + count(i), tx + 25, y + 16, on ? FadedContainerScreen.TITLE : UiTheme.ASH_DIM, false);
+            g.drawString(font, i == 0 ? TABS[i] : TABS[i] + " · " + count(i), tx + 25, y + 16, on ? FadedContainerScreen.TITLE : UiTheme.ASH_DIM, false);
         }
 
         List<Quests.Quest> all = shown();
         int over = at(mx, my);
         for (int i = scroll; i < Math.min(all.size(), scroll + rows()); i++) card(g, all.get(i), cardX(), cardY(i), i == over, pt);
         if (all.isEmpty()) {
-            String[] none = tab == 0 ? new String[]{"Пока никто ничего не просит.", "Загляни к человечкам у Ядра и поговори с ними."} : new String[]{"Пока никуда не зовут.", "О новых местах расскажут."};
+            String[] none = tab == 0 ? new String[]{"Ядро ещё не сказало, чего хочет.", "Переживи первую ночь."} : tab == 1 ? new String[]{"Пока никто ничего не просит.", "Загляни к человечкам у Ядра и поговори с ними."} : new String[]{"Пока никуда не зовут.", "О новых местах расскажут."};
             for (int i = 0; i < 2; i++) g.drawCenteredString(font, none[i], width / 2, y + 70 + i * 12, i == 0 ? UiTheme.ASH : UiTheme.ASH_DIM);
         }
         int more = all.size() - rows();
@@ -167,7 +169,7 @@ public class QuestScreen extends Screen {
     }
 
     private void card(GuiGraphics g, Quests.Quest q, int x, int y, boolean over, float pt) {
-        boolean pinned = q.id().equals(QuestHud.state.pin()), dim = q.look() == Quests.UNASKED;
+        boolean pinned = q.id().equals(QuestHud.state.pin()), dim = q.look() == Quests.UNASKED || q.look() >= Quests.GOAL_AHEAD, can = q.look() < Quests.GOAL_AHEAD;
         int w = W - 16;
         FadedContainerScreen.roundRect(g, x, y, w, CARD_H, pinned ? UiTheme.GOLD : over ? UiTheme.GOLD_DIM : 0xFF3A2C22, pinned ? 0xFF2C1F18 : over ? 0xFF241A1C : 0xFF1C151A);
         int tx = x + 46, side = 58, room = w - 46 - side;
@@ -185,9 +187,9 @@ public class QuestScreen extends Screen {
             g.drawString(font, d, mid - font.width(d) / 2, y + 21, UiTheme.ASH, false);
         }
         String low = q.seconds() > 0 ? QuestHud.clock(q.seconds()) : q.where().length() <= 12 ? q.where() : "";
-        g.drawString(font, low, Math.min(mid - font.width(low) / 2, x + w - 4 - font.width(low)), y + 32, q.seconds() > 0 ? 0xFFE0A060 : UiTheme.ASH_DIM, false);
+        g.drawString(font, low, Math.min(mid - font.width(low) / 2, x + w - 4 - font.width(low)), y + 32, q.seconds() > 0 ? 0xFFE0A060 : q.look() == Quests.GOAL_DONE ? 0xFFB8D888 : UiTheme.ASH_DIM, false);
         if (pinned) QuestArt.mark(g, x + w - 8, y + 8, 4, 1);
-        else if (over) QuestArt.mark(g, x + w - 8, y + 8, 4, 0.4F);
+        else if (over && can) QuestArt.mark(g, x + w - 8, y + 8, 4, 0.4F);
         QuestArt.portrait(g, q, x + 23, y + CARD_H / 2, 36, pinned, age + pt);
         if (over && q.where().length() > 12) setTooltipForNextRenderPass(font.split(Component.literal(q.where()), 180));
     }
