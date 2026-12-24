@@ -95,7 +95,7 @@ public class CandlerEntity extends LightDweller {
 
     /** Sits here and still has a candle for this one. */
     public boolean waitsFor(ServerPlayer p) {
-        return isAlive() && !leaves && !given.contains(p.getUUID());
+        return isAlive() && !leaves && LightFolk.give(p, false);
     }
 
     public void leave() {
