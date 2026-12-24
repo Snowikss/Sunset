@@ -1059,8 +1059,9 @@ public final class Shots {
             Minecraft.getInstance().options.hideGui = false;
             Minecraft.getInstance().gui.getChat().clearMessages(false);
             if (Minecraft.getInstance().player != null) Minecraft.getInstance().player.getInventory().selected = 2;
-            com.snowikss.fadedworld.client.OreGuide.show(ore, 400);
         });
+        // A little later: before the new stone has reached the client, it sees air there and lets the ore go.
+        com.snowikss.fadedworld.game.Scheduler.later(10, () -> Minecraft.getInstance().execute(() -> com.snowikss.fadedworld.client.OreGuide.show(ore, 400)));
     }
 
     private static void station(ServerLevel l, ServerPlayer p, BlockPos at, net.minecraft.world.level.block.Block block) {

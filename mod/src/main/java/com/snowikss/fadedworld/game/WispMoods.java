@@ -490,7 +490,7 @@ public final class WispMoods {
         }
         if (turn == 40) m.side = -m.side;
         double shake = Math.sin(w.tickCount * 1.7) * 0.04;
-        return eye.add(side.scale(m.side * (1.15 + shake))).add(fwd.scale(1.0)).add(0, -0.3 + Math.sin(w.tickCount * 0.35) * 0.08, 0);
+        return eye.add(side.scale(m.side * (1.35 + shake))).add(fwd.scale(1.0)).add(0, -0.3 + Math.sin(w.tickCount * 0.35) * 0.08, 0);
     }
 
     // ------------------------------------------------------------------ a lair

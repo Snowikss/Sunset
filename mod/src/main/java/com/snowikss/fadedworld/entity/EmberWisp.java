@@ -243,7 +243,7 @@ public class EmberWisp extends PathfinderMob {
         lowOld = low;
         low += (entityData.get(LOW) / 100F - low) * 0.12F;
         doze += ((feel() == WispFace.SLEEP ? 1 : 0) - doze) * 0.06F;
-        grown = grown == 0 ? wispLevel() : grown + (wispLevel() + (mood() == FIGHT ? 1.2F : 0) - grown) * (mood() == FIGHT ? 0.2F : 0.05F);
+        grown = grown == 0 ? wispLevel() : grown + (wispLevel() + (mood() == FIGHT ? 0.6F : 0) - grown) * (mood() == FIGHT ? 0.2F : 0.05F);
         if (grownOld == 0) grownOld = grown;
     }
 
