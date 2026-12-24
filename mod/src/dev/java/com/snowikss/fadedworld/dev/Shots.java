@@ -630,6 +630,18 @@ public final class Shots {
             hold = () -> world(c, 19, false);
             Minecraft.getInstance().execute(() -> ScreenFx.onFx(new FxPacket(FxPacket.Kind.WALL_STIR, c.offset(0, 0, 19), 8)));
         }));
+        // The living surface of the Wall from near, by day.
+        for (int k = 0; k < 4; k++) {
+            int n = k;
+            SHOTS.add(new Shot("wall_near" + n, n == 0 ? 90 : 60, (l, p, c) -> {
+                l.setDayTime(5000);
+                l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(40)).forEach(Mob::discard);
+                double back = n < 2 ? 7 : n == 2 ? 1.5 : 6;
+                p.connection.teleport(c.getX() + 0.5, c.getY() + 0.1, c.getZ() + 0.5 + 19 - back, n == 3 ? 30 : 0, n == 3 ? -20 : -4);
+                hold = () -> world(c, 19, false);
+                if (n == 1) Minecraft.getInstance().execute(() -> com.snowikss.fadedworld.client.fx.WallLife.show(Math.PI / 2 - 0.16, 100));
+            }));
+        }
         SHOTS.add(new Shot("fx_aurora", 140, (l, p, c) -> {
             p.connection.teleport(c.getX() + 0.5, c.getY() + 0.5, c.getZ() + 9.0, 225, -26);
             hold = () -> world(c, 90, false);

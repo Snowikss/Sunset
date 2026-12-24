@@ -82,6 +82,7 @@ public final class WorldRenderer {
             VertexConsumer gloom = buf.getBuffer(GlowTypes.GLOOM);
             drawWall(ps.last().pose(), gloom, cp, time, reach, false);
             drawTongues(ps.last().pose(), gloom, cp, time, reach, false);
+            com.snowikss.fadedworld.client.fx.WallLife.draw(ps.last().pose(), gloom, mc, cam, time, e.getPartialTick());
             buf.endBatch(GlowTypes.GLOOM);
             // The lower half of the tongues hides the clouds, which the game draws later. Too faint to see, it only marks the depth.
             drawTongues(ps.last().pose(), buf.getBuffer(RenderType.debugQuads()), cp, time, reach, true);
