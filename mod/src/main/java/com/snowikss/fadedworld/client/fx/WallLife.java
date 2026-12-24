@@ -1,0 +1,113 @@
+package com.snowikss.fadedworld.client.fx;
+
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.snowikss.fadedworld.ClientConfig;
+import com.snowikss.fadedworld.FadedWorld;
+import com.snowikss.fadedworld.client.ClientState;
+import com.snowikss.fadedworld.client.WorldRenderer;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import org.joml.Matrix4f;
+
+/** Draws {@link WallSkin} in the game and decides what else is seen in it. */
+@Mod.EventBusSubscriber(modid = FadedWorld.MODID, value = Dist.CLIENT)
+public final class WallLife {
+    /** The smoke is slow, so its shape is counted about thirty times a second, however many frames the game draws. */
+    private static final long KEEP_NANOS = 30_000_000L;
+    private static float[] mesh = new float[7 * 4 * 8192];
+    private static int size;
+    private static long made;
+    private static double madeX, madeZ;
+
+    private static double angle, feet;
+    private static float seen, seenO;
+    private static int left, watched, rest = 1200;
+
+    /** The pose is already moved to world coordinates. */
+    public static void draw(Matrix4f m, VertexConsumer vc, Minecraft mc, Camera camera, float time, float pt) {
+        if (!ClientConfig.WALL_DETAIL.get()) return;
+        Vec3 cp = camera.getPosition();
+        double cx = ClientState.core.getX() + 0.5, cz = ClientState.core.getZ() + 0.5;
+        if (WallSkin.presence(ClientState.shownRadius - Math.hypot(cp.x - cx, cp.z - cz)) <= 0) return;
+        long now = System.nanoTime();
+        if (now - made > KEEP_NANOS || Math.abs(cp.x - madeX) + Math.abs(cp.z - madeZ) > 1) {
+            made = now;
+            madeX = cp.x;
+            madeZ = cp.z;
+            size = 0;
+            // Shader packs brighten dark colours, see Shaders.dark. At night the smoke must not shine by itself.
+            float tone = (Shaders.on() ? 0.42F : 1) * (0.45F + 0.55F * mc.level.getSkyDarken(pt));
+            WallSkin.View view = new WallSkin.View(cx, cz, ClientState.shownRadius, cp.x, cp.y, cp.z, Math.toRadians(camera.getYRot() + 90), time, tone);
+            float shape = Mth.lerp(pt, seenO, seen);
+            for (int i = 0; i < WallSkin.sheets(); i++) {
+                if (i == WallSkin.sheets() - 1 && shape > 0.01F) WallSkin.figure(WallLife::keep, view, angle, feet, shape * 0.9F);
+                WallSkin.sheet(WallLife::keep, view, a -> WallStir.at(a, time), i);
+            }
+        }
+        for (int i = 0; i < size; i += 7) {
+            vc.vertex(m, mesh[i] + (float) cx, mesh[i + 1], mesh[i + 2] + (float) cz).color(mesh[i + 3], mesh[i + 4], mesh[i + 5], mesh[i + 6]).endVertex();
+        }
+    }
+
+    private static void keep(double x, double y, double z, float r, float g, float b, float a) {
+        if (size + 7 > mesh.length) mesh = java.util.Arrays.copyOf(mesh, mesh.length * 2);
+        mesh[size++] = (float) (x - ClientState.core.getX() - 0.5);
+        mesh[size++] = (float) y;
+        mesh[size++] = (float) (z - ClientState.core.getZ() - 0.5);
+        mesh[size++] = r;
+        mesh[size++] = g;
+        mesh[size++] = b;
+        mesh[size++] = a;
+    }
+
+    @SubscribeEvent
+    public static void tick(TickEvent.ClientTickEvent e) {
+        if (e.phase != TickEvent.Phase.END) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || mc.player == null || !ClientState.hasCore) {
+            seen = seenO = left = 0;
+            return;
+        }
+        if (mc.isPaused()) return;
+        seenO = seen;
+        seen = Mth.clamp(seen + (left > 0 ? 0.02F : -0.05F), 0, 1);
+        if (rest > 0) rest--;
+        LocalPlayer p = mc.player;
+        double edge = WorldRenderer.edgeDistance();
+        boolean here = mc.level.dimension() == Level.OVERWORLD && edge > 3 && edge < 15 && ClientState.shownRadius > 12 && !Cinema.playing();
+        if (left > 0) {
+            left--;
+            double cx = ClientState.core.getX() + 0.5, cz = ClientState.core.getZ() + 0.5, r = ClientState.shownRadius + 1.3;
+            Vec3 to = new Vec3(cx + Math.cos(angle) * r - p.getX(), feet + 2 - p.getEyeY(), cz + Math.sin(angle) * r - p.getZ());
+            if (seen > 0.5F && to.normalize().dot(p.getViewVector(1)) > 0.975) watched++;
+            if (!here || watched > 30 || to.length() < 4.5) left = 0;
+        } else if (here && rest == 0) {
+            rest = 1400 + mc.level.random.nextInt(2600);
+            double side = (3 + mc.level.random.nextDouble() * 4) * (mc.level.random.nextBoolean() ? 1 : -1);
+            show(Math.atan2(p.getZ() - ClientState.core.getZ() - 0.5, p.getX() - ClientState.core.getX() - 0.5) + side / ClientState.shownRadius, 220);
+        }
+    }
+
+    /** Only where the ground is about as high as the player's own, or it would hang in the air or stand below the earth. */
+    public static void show(double at, int ticks) {
+        Minecraft mc = Minecraft.getInstance();
+        double r = ClientState.shownRadius + 1.3;
+        int y = mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(ClientState.core.getX() + 0.5 + Math.cos(at) * r), Mth.floor(ClientState.core.getZ() + 0.5 + Math.sin(at) * r));
+        if (Math.abs(y - mc.player.getY()) > 4) return;
+        angle = at;
+        feet = y;
+        left = ticks;
+        watched = 0;
+    }
+
+    private WallLife() {}
+}

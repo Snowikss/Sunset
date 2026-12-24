@@ -168,6 +168,18 @@
     "server": "unsupported"
   },
   {
+    "project": "first-person-model",
+    "version": "2.8.0",
+    "license": "MIT",
+    "path": "mods/firstperson-forge-2.8.0-mc1.20.1.jar",
+    "url": "https://cdn.modrinth.com/data/H5XMjpHi/versions/JZeQnkgC/firstperson-forge-2.8.0-mc1.20.1.jar",
+    "size": 1725896,
+    "sha1": "6e42883f86871830bd09e1795b2b85bc31cfb162",
+    "sha512": "f4d8df22259427157cdee04301f760f9b073f5a9ae29966892fe278d34ea87aa64cdeac633766c26b81188215bcde27460758446224d37d7e60efdcba8c9a1eb",
+    "client": "required",
+    "server": "unsupported"
+  },
+  {
     "project": "entitytexturefeatures",
     "version": "7.2.11-forge-1.20.1",
     "license": "LGPL-3.0-only",
