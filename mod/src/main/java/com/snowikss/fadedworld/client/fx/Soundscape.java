@@ -198,6 +198,14 @@ public final class Soundscape {
         return fresh;
     }
 
+    /** A tear in the ground hums for as long as it is open: called every tick by its block. */
+    public static void rift(com.snowikss.fadedworld.game.RiftBlockEntity be) {
+        if (be.getLevel() == null || be.getLevel().getGameTime() % 10 != 0 && be.hum != null) return;
+        BlockPos at = be.getBlockPos().above(2);
+        DoubleSupplier level = () -> be.isRemoved() ? 0 : 0.9 * (1 - 0.5 * be.sealed(1));
+        be.hum = keep((Loop) be.hum, level.getAsDouble(), () -> new Loop(ModSounds.EVENT_RIFT_LOOP.get(), SoundSource.HOSTILE, at, level));
+    }
+
     // ------------------------------------------------------------------ tick
 
     @SubscribeEvent

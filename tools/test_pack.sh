@@ -196,6 +196,11 @@ if join; then
     send "gamemode creative Keeper"
     send "execute as Keeper run core admin memory show $k" 5
     shot "memory_$k"
+    if [ $k = sleeper ]; then      # asleep, stirring, listening: a whole round passes in these pictures
+      send "execute in fadedworld:memory if entity @e[type=fadedworld:slumberer] run say GIANT IS THERE"
+      send "execute as Keeper at @s run tp @s ~41 ~1 ~ -90 0"
+      for n in 1 2 3 4 5 6; do shot "giant_$n"; sleep 1.3; done
+    fi
     send "gamemode spectator Keeper"
     send "execute as Keeper at @s run tp @s ~-9 ~9 ~14 -128 24" 3
     shot "memory_${k}_far"
@@ -204,6 +209,8 @@ if join; then
   send "gamemode creative Keeper"
   send "core admin memory close" 8
   where minecraft:overworld "WORLD AGAIN"
+  send "execute in fadedworld:memory if entity @e[type=fadedworld:slumberer] run say GIANT IS LEFT BEHIND"
+  grep -q "GIANT IS THERE" server/server.out && ! grep -q "GIANT IS LEFT BEHIND" server/server.out || { echo "=== the giant of the field does not come or does not go"; FAIL=1; }
   # the night by the fire
   send "time set 14000"
   send "core admin tale fire" 2
@@ -215,6 +222,23 @@ if join; then
   send "core admin tale status" 2
   grep -q "Tale: part 7, .* shared 1" server/server.out || { echo "=== nobody came to the fire"; grep "Tale:" server/server.out; FAIL=1; }
   send "core admin tale end"
+  # the Split: near, from the Core, and half sealed
+  send "core admin night end" 1
+  send "time set 18000"
+  send "gamemode creative Keeper"
+  send "core admin night split" 5
+  RIFT=$(grep -oE "Split at [-0-9 ]+" server/server.out | tail -1 | grep -oE -- "-?[0-9]+" | xargs); read -r RX RY RZ <<< "$RIFT"; echo "rift $RIFT"
+  send "execute in minecraft:overworld run tp Keeper $((RX + 5)) $((RY + 1)) $((RZ + 5)) facing $RX $((RY + 2)) $RZ" 4
+  shot rift
+  send "gamemode spectator Keeper"
+  send "execute in minecraft:overworld positioned $X 0 $((Z + 4)) positioned over motion_blocking_no_leaves run tp Keeper ~ ~6 ~ facing $RX $((RY + 9)) $RZ" 3
+  shot rift_far
+  send "gamemode creative Keeper"
+  send "execute in minecraft:overworld run tp Keeper $((RX + 2)) $RY $((RZ + 2)) facing $RX $((RY + 2)) $RZ" 21
+  shot rift_sealing
+  sleep 13
+  grep -rqh "Трещина закрыта" game/logs/latest.log && grep -q "Split sealed" server/server.out || { echo "=== the tear did not close"; FAIL=1; }
+  send "core admin night end"
   # fuel shortens an ignition
   send "core admin points 100000"
   send "core admin ignite" 3

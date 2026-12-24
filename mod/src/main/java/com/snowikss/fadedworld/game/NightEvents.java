@@ -1,5 +1,6 @@
 package com.snowikss.fadedworld.game;
 
+import com.snowikss.fadedworld.FadedWorld;
 import com.snowikss.fadedworld.registry.ModParticles;
 import com.snowikss.fadedworld.network.FxPacket;
 import com.snowikss.fadedworld.registry.ModSounds;
@@ -241,8 +242,8 @@ public final class NightEvents {
                 }
                 if (bar != null) {
                     int left = PATH.size() - 1 - Math.max(0, PLACED.size() - 1);
-                    bar.setName(Component.literal(buffer >= 0 ? "Корень у Ядра! Уничтожьте сердце: " + CoreManager.time(buffer / 20)
-                            : "Корень Тьмы: " + left + " бл. до Ядра" + (pause > 0 ? " · сдержан" : "")));
+                    bar.setName(Component.literal(buffer >= 0 ? "Корень у самого Ядра! · скорее уничтожь его сердце · " + CoreManager.time(buffer / 20)
+                            : "Корень ползёт к Ядру · " + (pause > 0 ? "отброшен, " : "руби его или уничтожь сердце, ") + "до Ядра " + left + " бл."));
                     bar.setProgress(Math.max(0, Math.min(1, 1 - left / (float) Math.max(1, PATH.size()))));
                 }
             }
@@ -526,7 +527,7 @@ public final class NightEvents {
             }
         }
         if (bar != null) {
-            bar.setName(Component.literal("Осада Ядра: волна " + wave + "/" + waves + " · теней: " + MOBS.size()));
+            bar.setName(Component.literal("Тени идут на Ядро · не подпускай их к нему · волна " + wave + " из " + waves + ", теней: " + MOBS.size()));
             bar.setProgress(Math.min(1F, wave / (float) waves));
         }
     }
@@ -575,6 +576,7 @@ public final class NightEvents {
             state.eventBlocks.add(p.asLong());
             RIFTS.add(p);
             RIFT_PROGRESS.add(0);
+            FadedWorld.LOGGER.info("Split at {} {} {}", x, y, z);
         }
         splitLeft = (solo ? 40 : 20) * 60;
         splitAge = 0;
@@ -588,7 +590,7 @@ public final class NightEvents {
         for (BlockPos r : RIFTS) where.append(where.isEmpty() ? "" : " и ").append(dir(state.corePos, r));
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             p.sendSystemMessage(Component.literal("Раскол: " + (solo ? "трещина" : "две трещины") + " у края света (с " + where + "). "
-                    + "Постойте рядом с каждой 30 секунд, пока не закроется. Время: " + (solo ? 40 : 20) + " мин. ").withStyle(ChatFormatting.AQUA)
+                    + "Ищите столб фиолетового света и идите на гул. Постойте рядом " + (solo ? "" : "с каждой ") + "30 секунд, пока не закроется. Время: " + (solo ? 40 : 20) + " мин. ").withStyle(ChatFormatting.AQUA)
                     .append(Component.literal("[Отказаться]").setStyle(Style.EMPTY.withColor(ChatFormatting.GRAY)
                             .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/core decline")))));
         }
@@ -617,6 +619,7 @@ public final class NightEvents {
         splitAge++;
         splitLeft--;
         boolean allSealed = true;
+        int closing = 0;
         for (int i = 0; i < RIFTS.size(); i++) {
             BlockPos r = RIFTS.get(i);
             int prog = RIFT_PROGRESS.get(i);
@@ -624,18 +627,21 @@ public final class NightEvents {
             allSealed = false;
             boolean someone = false;
             for (ServerPlayer p : level.players()) {
-                if (!p.isSpectator() && p.distanceToSqr(Vec3.atCenterOf(r)) < 3.5 * 3.5) {
+                if (p.isSpectator()) continue;
+                if (p.distanceToSqr(Vec3.atCenterOf(r)) < 3.5 * 3.5) {
                     someone = true;
-                    break;
-                }
+                    p.displayClientMessage(Component.literal("Трещина закрывается: " + Math.min(30, prog + 1) + "/30").withStyle(ChatFormatting.AQUA), true);
+                } else pull(level, p, r);
             }
             if (someone) {
                 prog++;
                 RIFT_PROGRESS.set(i, prog);
+                if (prog < 30) closing = Math.max(closing, prog);
+                EventBlocks.Rift.seal(level, r, prog, 30);
                 level.sendParticles(ModParticles.LIGHT_MOTE.get(), r.getX() + 0.5, r.getY() + 1, r.getZ() + 0.5, 3, 0.3, 0.3, 0.3, 0.02);
                 if (prog % 8 == 0) {
                     double a = Math.atan2(r.getZ() - state.corePos.getZ(), r.getX() - state.corePos.getX());
-                    FightBar.add("split" + i, "Разлом", spawnAt(level, state, ModEntities.WHISPERER.get(), a + (RANDOM.nextDouble() - 0.5) * 0.3, state.radius + 2), r);
+                    FightBar.add("split" + i, "Трещина", spawnAt(level, state, ModEntities.WHISPERER.get(), a + (RANDOM.nextDouble() - 0.5) * 0.3, state.radius + 2), r);
                 }
                 if (prog >= 30) {
                     removeEventBlock(level, state, r);
@@ -646,6 +652,7 @@ public final class NightEvents {
             }
         }
         if (allSealed) {
+            FadedWorld.LOGGER.info("Split sealed");
             won(server);
             say(server, "core", "Вы были далеко друг от друга. И всё равно успели.");
             for (ServerPlayer p : server.getPlayerList().getPlayers()) {
@@ -667,10 +674,30 @@ public final class NightEvents {
             return;
         }
         if (bar != null) {
-            int sealed = 0;
-            for (int pr : RIFT_PROGRESS) if (pr >= 30) sealed++;
-            bar.setName(Component.literal("Раскол: закрыто " + sealed + "/" + RIFTS.size() + " · " + CoreManager.time(splitLeft)));
+            StringBuilder where = new StringBuilder();
+            int open = 0;
+            for (int i = 0; i < RIFTS.size(); i++) {
+                if (RIFT_PROGRESS.get(i) >= 30) continue;
+                where.append(open++ == 0 ? "" : " и ").append(side(state.corePos, RIFTS.get(i)));
+            }
+            bar.setName(Component.literal(closing > 0 ? "Трещина закрывается · стой рядом: " + closing + " из 30 · " + CoreManager.time(splitLeft)
+                    : (open > 1 ? "Трещины к " : "Трещина к ") + where + " от Ядра · " + (open > 1 ? "закрой их: встань у каждой · " : "закрой её: встань рядом · ") + CoreManager.time(splitLeft)));
             bar.setProgress(Math.max(0F, splitLeft / (float) ((solo ? 40 : 20) * 60)));
+        }
+    }
+
+    private static String side(BlockPos from, BlockPos to) {
+        String[] d = {"северу", "северо-востоку", "востоку", "юго-востоку", "югу", "юго-западу", "западу", "северо-западу"};
+        double deg = Math.toDegrees(Math.atan2(to.getX() - from.getX(), -(to.getZ() - from.getZ())));
+        return d[Math.floorMod((int) Math.round(deg / 45.0), 8)];
+    }
+
+    /** The tear draws in dust from everywhere: whoever looks where it flies knows the way. */
+    private static void pull(ServerLevel level, ServerPlayer p, BlockPos r) {
+        Vec3 way = Vec3.atCenterOf(r).subtract(p.position()).multiply(1, 0, 1).normalize();
+        for (int i = 0; i < 4; i++) {
+            level.sendParticles(p, ModParticles.DARK_WISP.get(), false, p.getX() + way.x * 2 + (RANDOM.nextDouble() - 0.5) * 7, p.getY() + 0.3 + RANDOM.nextDouble() * 2,
+                    p.getZ() + way.z * 2 + (RANDOM.nextDouble() - 0.5) * 7, 0, way.x, 0.03, way.z, 0.16);
         }
     }
 
