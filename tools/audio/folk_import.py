@@ -14,7 +14,7 @@ from synth import *
 OUT = gen_audio.ASSETS / 'sounds/entity/folk'
 # How high each of them speaks in the end, Hz; the voice is moved there from wherever the model put it.
 HEIGHT = [235, 390, 300, 350, 420, 270, 330, 440]
-MOST = 7.0          # semitones; more than this and it is a cartoon mouse
+MOST = 9.0          # semitones; more than this and it is a cartoon mouse
 
 
 def takes(logs):

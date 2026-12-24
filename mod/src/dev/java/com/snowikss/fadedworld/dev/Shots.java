@@ -426,9 +426,12 @@ public final class Shots {
         SHOTS.add(new Shot("mine_words", 90, (l, p, c) -> {
             BlockPos m = c.below(40);
             for (BlockPos q : BlockPos.betweenClosed(m.offset(-2, -1, -9), m.offset(2, 3, 2))) {
-                boolean in = Math.abs(q.getX() - m.getX()) < 2 && q.getY() >= m.getY() && q.getY() < m.getY() + 3 && q.getZ() < m.getZ() + 2;
+                boolean in = Math.abs(q.getX() - m.getX()) < 2 && q.getY() >= m.getY() && q.getY() < m.getY() + 3 && q.getZ() < m.getZ() + 2 && q.getZ() > m.getZ() - 9;
                 l.setBlock(q, (in ? net.minecraft.world.level.block.Blocks.AIR : net.minecraft.world.level.block.Blocks.STONE).defaultBlockState(), 2);
             }
+            // This world has no hills: a stone far overhead, here and on four sides, stands for the ground.
+            for (int[] o : new int[][]{{0, 0}, {16, 0}, {-16, 0}, {0, 16}, {0, -16}}) for (int x = -1; x < 2; x++) for (int z = -1; z < 2; z++)
+                l.setBlock(m.offset(o[0] + x, 30, o[1] + z), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
             l.setBlock(m.offset(1, 0, -4), net.minecraft.world.level.block.Blocks.TORCH.defaultBlockState(), 2);
             p.setGameMode(GameType.CREATIVE);
             p.connection.teleport(m.getX() + 0.5, m.getY(), m.getZ() + 0.5, 180, 4);
