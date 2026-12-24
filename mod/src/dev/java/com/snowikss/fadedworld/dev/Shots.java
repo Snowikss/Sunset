@@ -539,8 +539,18 @@ public final class Shots {
             Companions.order(p, "crop");
         }));
         SHOTS.add(new Shot("wisp_harvest_home", 200, (l, p, c) -> { }));
-        SHOTS.add(new Shot("wisp_tree", 30, (l, p, c) -> {
+        // A plain right click: it comes up and answers, no screen opens.
+        SHOTS.add(new Shot("wisp_pet", 26, (l, p, c) -> {
             harvestReport(l, p, c);
+            moodScene(l, p, c);
+            for (EmberWisp w : l.getEntitiesOfClass(EmberWisp.class, new net.minecraft.world.phys.AABB(c).inflate(16))) {
+                w.tickCount = 200;
+                Companions.feedWisp(p, w, ItemStack.EMPTY);
+            }
+        }));
+        SHOTS.add(new Shot("wisp_tree", 30, (l, p, c) -> {
+            moodReport(p, "pet");
+            FadedWorld.LOGGER.info("Pet test: screen {}", Minecraft.getInstance().screen == null ? "none" : "opened");
             Minecraft.getInstance().execute(() -> {
             com.snowikss.fadedworld.client.WispTreeScreen.onState(new com.snowikss.fadedworld.network.WispPacket(4, 55, 2,
                     List.of("ore", "pull", "dash", "ward", "home"), List.of("ore", "dash"),

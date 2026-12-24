@@ -22,10 +22,18 @@ import org.joml.Matrix4f;
 /** Draws the Wall of Darkness, the label above the Core and the thread of light between partners. */
 @OnlyIn(Dist.CLIENT)
 public final class WorldRenderer {
+    private static boolean curtainDrawn;
 
     public static void render(RenderLevelStageEvent e) {
-        if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES) curtainFirst(e, Minecraft.getInstance());
+        if (e.getProjectionMatrix().m23() == 0) return; // the map of shadows of a shader pack, not what the player sees
+        // The words over somebody's head are drawn together with the mobs, so the curtain has to stand before them.
+        // The stage of the mobs is only for a renderer that skips the one of the blocks.
+        if (!curtainDrawn && (e.getStage() == RenderLevelStageEvent.Stage.AFTER_CUTOUT_BLOCKS || e.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES)) {
+            curtainDrawn = true;
+            curtainFirst(e, Minecraft.getInstance());
+        }
         if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) return;
+        curtainDrawn = false;
         Minecraft mc = Minecraft.getInstance();
         drawWorld(e, mc);
         GlowTypes.drawLights(mc.renderBuffers().bufferSource());
@@ -39,8 +47,8 @@ public final class WorldRenderer {
     }
 
     /**
-     * The solid curtain is drawn before water and particles. With shaders particles come before our usual stage, and each of them
-     * would keep the curtain out of its own outline: a puff of smoke near the eyes was a hole in the Wall.
+     * The solid curtain is drawn right after the land, before mobs, water and particles. Whatever half-transparent comes before it
+     * keeps it out of its own outline: a puff of smoke near the eyes or the back of a caption was a hole in the Wall.
      */
     private static void curtainFirst(RenderLevelStageEvent e, Minecraft mc) {
         if (mc.level == null || mc.player == null || !ClientState.hasCore) return;

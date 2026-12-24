@@ -36,6 +36,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -289,6 +290,35 @@ public final class CoreManager {
         }
     }
 
+    /**
+     * Once per player, when the Core has spoken (or on the first entry after that): it shares what it kept,
+     * a little food of this world, wood and saplings, so the first steps in the small circle are not a struggle.
+     */
+    public static void starterGift(ServerPlayer p, WorldState state) {
+        if (p.hasDisconnected() || state.corePos == null) return;
+        PlayerRecord r = state.player(p.getUUID());
+        if (r.gotStarter) return;
+        r.gotStarter = true;
+        state.setDirty();
+        ItemStack[] gift = {
+                new ItemStack(ModItems.ASH_LOAF.get(), 6),
+                new ItemStack(ModItems.SMOKED_MEAT.get(), 4),
+                new ItemStack(Items.OAK_LOG, 16),
+                new ItemStack(Items.OAK_SAPLING, 3),
+                new ItemStack(Items.STICK, 12),
+                new ItemStack(Items.STONE_PICKAXE),
+                new ItemStack(Items.TORCH, 8)
+        };
+        for (ItemStack s : gift) {
+            if (!p.getInventory().add(s)) p.drop(s, false);
+        }
+        ServerLevel level = p.serverLevel();
+        level.playSound(null, p.blockPosition(), ModSounds.CORE_HUM.get(), SoundSource.PLAYERS, 0.8F, 1.3F);
+        level.sendParticles(ParticleTypes.SMALL_FLAME, p.getX(), p.getY() + 1, p.getZ(), 16, 0.3, 0.5, 0.3, 0.01);
+        p.sendSystemMessage(Component.literal("Ядро делится тем, что сберегло: немного хлеба, мяса, дерева и запасную кирку. Остальное придётся добыть самим.")
+                .withStyle(ChatFormatting.GOLD));
+    }
+
     /** The circle opens: the Wall steps back to the first radius (once per world). */
     public static void reveal(MinecraftServer server, WorldState state) {
         if (!state.prelude) return;
@@ -412,6 +442,7 @@ public final class CoreManager {
         if (tickCounter % 4 == 0) Border.enforce(server, state);
         else Border.guard(server, state);
         if (tickCounter % 20 == 0) everySecond(server, state, level);
+        if (tickCounter % 600 == 0) replaceImpossibleTasks(server, state);
     }
 
     private static void everySecond(MinecraftServer server, WorldState state, ServerLevel level) {
@@ -579,6 +610,7 @@ public final class CoreManager {
         state.phaseTicks = 0;
         state.setDirty();
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            Scheduler.later(60, () -> starterGift(p, state));
             sendQuestions(p);
         }
     }
@@ -729,10 +761,11 @@ public final class CoreManager {
             totalDelta += d;
         }
         List<TaskPool.Entry> candidates = new ArrayList<>();
-        boolean noTrees = StarterGrove.logsInCircle(p.serverLevel(), state) == 0;
+        int logsHere = StarterGrove.logsInCircle(p.serverLevel(), state);
+        boolean noTrees = logsHere < 8;
         for (TaskPool.Entry e : pool) {
             if (e.key().equals(r.lastTaskKey) || e.key().equals(r.taskKey)) continue;
-            // No trees in the light: nothing that needs wood (or apples) can be asked.
+            // (Almost) no trees in the light: nothing that needs wood (or apples) can be asked.
             if (noTrees && (e.category().equals("wood") || e.key().equals("minecraft:apple"))) continue;
             candidates.add(e);
         }
@@ -768,6 +801,13 @@ public final class CoreManager {
         }
 
         int amount = Math.max(1, (int) Math.round(share / chosen.value() * (0.8 + RANDOM.nextDouble() * 0.4)));
+        amount = Math.min(amount, taskLimit(state, chosen));
+        if (chosen.category().equals("wood")) {
+            // never ask for more wood than half of what grows in the light
+            int most = (int) Math.floor(logsHere * 0.5 / logsPer(chosen));
+            amount = Math.max(1, Math.min(amount, most));
+        }
+        amount = roundCount(amount);
         int previous = r.taskAmount;
         double prevPoints = r.hasTask() ? previous * valueOf(r.taskKey) : share;
         double newPoints = amount * chosen.value();
@@ -786,6 +826,61 @@ public final class CoreManager {
         Lines.Line line = Lines.INSTANCE.pick("task." + size + "." + tone);
         Voices.say(server, line, List.of(p), vars);
         sendTaskInfo(p, state);
+    }
+
+    /**
+     * The most of one thing a task may ask for: early on a few minutes of work, even alone; the rest of the cost
+     * comes from free gifts. Earth and the like dig holes in the small circle where players live, so even less of them.
+     */
+    static int taskLimit(WorldState state, TaskPool.Entry e) {
+        double maxPoints = state.stage == 0 ? 24 : state.stage == 1 ? 40 : state.stage == 2 ? 64 : 1.0E9;
+        int maxCount = state.stage == 0 ? 32 : state.stage == 1 ? 48 : state.stage == 2 ? 64 : Integer.MAX_VALUE;
+        if (e.category().equals("earth")) maxCount = Math.min(maxCount, 16 + 16 * state.stage);
+        return Math.max(1, Math.min(maxCount, (int) Math.floor(maxPoints / e.value())));
+    }
+
+    /** Round numbers read better: 23 -> 20, 47 -> 45, 85 -> 80. */
+    static int roundCount(int n) {
+        if (n >= 50) return n / 10 * 10;
+        if (n >= 20) return n / 5 * 5;
+        return Math.max(1, n);
+    }
+
+    /** Logs it takes to make one of these (a log is worth 4 points; planks 1, sticks 0.5...). */
+    private static double logsPer(TaskPool.Entry e) {
+        return Math.max(0.05, e.value() / 4.0);
+    }
+
+    /**
+     * Twice a minute: a wood task that the circle can no longer feed (trees cut down, a tiny circle) is swapped
+     * for something else, free, without spending the player's reroll.
+     */
+    private static void replaceImpossibleTasks(MinecraftServer server, WorldState state) {
+        if (state.phase != Phase.GATHERING) return;
+        int logs = -1;
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            PlayerRecord r = state.player(p.getUUID());
+            if (!r.hasTask() || r.taskComplete()) continue;
+            TaskPool.Entry e = TaskPool.byKey(r.taskKey);
+            if (e == null) continue;
+            // a task given before the limits (or before an update) shrinks to them
+            int limit = roundCount(taskLimit(state, e));
+            if (r.taskAmount > limit && r.taskAmount > r.taskDelivered + 1) {
+                r.taskAmount = Math.max(limit, r.taskDelivered + 1);
+                state.setDirty();
+                p.sendSystemMessage(Component.literal("Ядро просит меньше: " + e.name() + " теперь " + r.taskAmount + ".").withStyle(ChatFormatting.GOLD));
+                sendTaskInfo(p, state);
+            }
+            if (!(e.category().equals("wood") || e.key().equals("minecraft:apple"))) continue;
+            if (logs < 0) logs = StarterGrove.logsInCircle(p.serverLevel(), state);
+            int carried = 0;
+            for (ItemStack s : p.getInventory().items) if (e.matches(s)) carried += s.getCount();
+            int left = r.taskAmount - r.taskDelivered - carried;
+            if (left <= 0) continue;
+            if (logs >= 8 && left * logsPer(e) <= logs * 0.8) continue;
+            p.sendSystemMessage(Component.literal("Ядро видит, что в свете почти не осталось деревьев, и просит другое.").withStyle(ChatFormatting.GOLD));
+            assignTask(p, state, false);
+        }
     }
 
     private static double valueOf(String key) {
@@ -1467,6 +1562,13 @@ public final class CoreManager {
             return;
         }
         int delay = 100;
+        if (state.phase.ordinal() > Phase.SCENE.ordinal() && !r.gotStarter) {
+            UUID gid = p.getUUID();
+            Scheduler.later(200, () -> {
+                ServerPlayer pp = p.server.getPlayerList().getPlayer(gid);
+                if (pp != null) starterGift(pp, state);
+            });
+        }
         if (state.phase.ordinal() > Phase.SCENE.ordinal() && !r.heardIntro) {
             r.heardIntro = true;
             List<Lines.Line> recap = Lines.INSTANCE.sequence("scene.recap");

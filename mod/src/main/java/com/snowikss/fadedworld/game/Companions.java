@@ -377,14 +377,11 @@ public final class Companions {
             p.displayClientMessage(Component.literal("Огонёк отворачивается. Слишком ярко.").withStyle(ChatFormatting.GRAY), true);
             return true;
         }
-        if (s.isEmpty()) {
-            WispTree.open(p);
-            w.loopTicks = 20;
-            w.chirp(1.0F + wispLevel(r) * 0.1F);
-            l.sendParticles(ParticleTypes.END_ROD, w.getX(), w.getY() + 0.2, w.getZ(), 4, 0.1, 0.1, 0.1, 0.02);
+        if (!s.isEdible()) {
+            WispMoods.pet(w, p);
             return true;
         }
-        // Anything else: a puff of smoke and a clear no.
+        // Food of people: a puff of smoke and a clear no.
         w.chirp(0.55F);
         WispMoods.moment(w, WispFace.BORED, 40);
         l.sendParticles(ParticleTypes.SMOKE, w.getX(), w.getY() + 0.2, w.getZ(), 8, 0.08, 0.08, 0.08, 0.02);

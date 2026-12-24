@@ -2,31 +2,57 @@ package com.snowikss.fadedworld.client;
 
 import com.snowikss.fadedworld.network.Net;
 import com.snowikss.fadedworld.network.WispActionPacket;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 
-/** What to ask of the small light: signs in a row. Click one or press its number. Key R, or crouch + right click on the light. */
+/** What to ask of the small light: pictures in a row on a plate of their own. Click one or press its number. Key R, or crouch + right click on the light. */
 public class WispMenuScreen extends Screen {
-    private record Order(String id, String title, int icon, int color, String needs, String hint) {}
+    private record Order(String id, String title, String hint, String needs, String locked) {}
 
+    private static final String FETCH = "Нужно умение «Гостинец»";
     private static final Order[] ORDERS = {
-            new Order("find", "Найди руду", RaysScreen.LOOK, 0xFFE8B04A, "ore", "Нужно умение «Нюх на руду»"),
-            new Order("wood", "Принеси дерево", RaysScreen.LEAF, 0xFF72D46A, "fetch", "Нужно умение «Гостинец»"),
-            new Order("mine", "Принеси руду", RaysScreen.PICK, 0xFFE8704A, "fetch", "Нужно умение «Гостинец»"),
-            new Order("crop", "Собери урожай", RaysScreen.FOOD, 0xFFD8C44A, "fetch", "Нужно умение «Гостинец»"),
-            new Order("follow", "За мной", RaysScreen.PAW, 0xFF5FC8D8, "", "")};
-    private static final int R = 19;
+            new Order("find", "Найди руду", "Покажет дорогу к ближайшей руде", "ore", "Нужно умение «Нюх на руду»"),
+            new Order("wood", "Принеси дерево", "Срубит дикое дерево и посадит новое", "fetch", FETCH),
+            new Order("mine", "Принеси руду", "Добудет руду рядом и принесёт тебе", "fetch", FETCH),
+            new Order("crop", "Собери урожай", "Снимет только спелое и посеет снова", "fetch", FETCH),
+            new Order("follow", "За мной", "Бросит все дела и вернётся к тебе", "", "")};
+    private static final int H = 152;
     private int age;
 
     public WispMenuScreen() {
         super(Component.literal("Огонёк"));
     }
 
+    private int plateW() {
+        return Math.min(width - 8, 400);
+    }
+
+    private int top() {
+        return (height - H) / 2;
+    }
+
+    private int step() {
+        return (plateW() - 20) / ORDERS.length;
+    }
+
+    private int pic() {
+        return Math.min(54, step() - 6);
+    }
+
+    private int x(int i) {
+        return width / 2 + Math.round((i - (ORDERS.length - 1) / 2F) * step());
+    }
+
+    private int row() {
+        return top() + 58;
+    }
+
     @Override
     protected void init() {
-        addRenderableWidget(new UiTheme.FadedButton(width / 2 - 40, height / 2 + 54, 80, 14, Component.literal("Древо (U)"),
+        addRenderableWidget(new UiTheme.FadedButton(width / 2 - 50, top() + H - 24, 100, 14, Component.literal("Древо умений (U)"),
                 b -> Net.CHANNEL.sendToServer(new WispActionPacket("open", ""))));
     }
 
@@ -35,44 +61,40 @@ public class WispMenuScreen extends Screen {
         age++;
     }
 
-    private int step() {
-        return Math.min(92, (width - 20) / ORDERS.length);
-    }
-
-    private int x(int i) {
-        return width / 2 + Math.round((i - (ORDERS.length - 1) / 2F) * step());
-    }
-
     private static boolean open(Order o) {
         return o.needs.isEmpty() || ClientState.wispNodes.contains(o.needs);
     }
 
     private int at(double mx, double my) {
-        for (int i = 0; i < ORDERS.length; i++) if (Math.hypot(mx - x(i), my - height / 2.0) <= R + 2) return i;
+        for (int i = 0; i < ORDERS.length; i++) if (Math.abs(mx - x(i)) <= step() / 2.0 && my > row() - pic() / 2.0 - 2 && my < row() + pic() / 2.0 + 24) return i;
         return -1;
     }
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
-        g.fillGradient(0, height / 2 - 80, width, height / 2, 0x00100C14, 0xC0100C14);
-        g.fillGradient(0, height / 2, width, height / 2 + 80, 0xC0100C14, 0x00100C14);
-        float pulse = 0.5F + 0.5F * Mth.sin((age + pt) * 0.12F);
-        int cy = height / 2, hover = at(mx, my);
-        g.drawCenteredString(font, "О чём попросить Огонька?", width / 2, cy - 46, 0xFFF0C060);
+        g.fill(0, 0, width, height, 0x70080610);
+        WispArt.panel(g, (width - plateW()) / 2, top(), plateW(), H);
+        float pulse = 0.5F + 0.5F * Mth.sin((age + pt) * 0.15F);
+        int hover = at(mx, my), y = row();
+        g.drawCenteredString(font, Component.literal("О чём попросить Огонька?").withStyle(ChatFormatting.BOLD), width / 2, top() + 13, 0xFFF0C060);
         for (int i = 0; i < ORDERS.length; i++) {
             Order o = ORDERS[i];
-            boolean ok = open(o);
-            int d = (R + (i == hover ? 2 : 0)) * 2, c = ok ? o.color : 0xFF4A4452;
-            if (ok) RaysScreen.sprite(g, RaysScreen.GLOW, x(i), cy, d * 2, RaysScreen.alpha(c, i == hover ? 0.6F : 0.2F + 0.15F * pulse), true);
-            RaysScreen.sprite(g, RaysScreen.DISC, x(i), cy, d, ok ? RaysScreen.blend(0xFF1C1622, c, i == hover ? 0.4F : 0.2F) : 0xFF16121C, false);
-            RaysScreen.sprite(g, RaysScreen.RING, x(i), cy, d, c, false);
-            RaysScreen.sprite(g, o.icon, x(i), cy, (int) (d * 0.7F), ok ? 0xFFFFF6E6 : c, false);
-            // Two lines where five signs stand close.
+            boolean ok = open(o), on = i == hover;
+            int d = pic() + (on ? 4 : 0);
+            WispArt.picture(g, o.id, x(i), y, d, ok);
+            if (on && ok) WispArt.frame(g, x(i), y, d, 0.6F + 0.4F * pulse);
+            // Two lines where the names would touch.
             String[] lines = font.width(o.title) > step() - 6 ? o.title.split(" ", 2) : new String[]{o.title};
-            for (int j = 0; j < lines.length; j++) g.drawCenteredString(font, lines[j], x(i), cy + R + 6 + j * 10, ok ? 0xFFE6DECC : 0xFF7A7280);
-            g.drawCenteredString(font, "" + (i + 1), x(i), cy - R - 12, ok ? 0xFF9C8A6E : 0xFF4A4452);
+            for (int j = 0; j < lines.length; j++) g.drawCenteredString(font, lines[j], x(i), y + pic() / 2 + 4 + j * 10, on ? 0xFFFFE6B4 : ok ? 0xFFE6DECC : 0xFF8C8494);
+            int bx = x(i) - pic() / 2 + 5, by = y - pic() / 2 + 5;
+            g.fill(bx - 5, by - 5, bx + 6, by + 6, 0xFF7A5428);
+            g.fill(bx - 4, by - 4, bx + 5, by + 5, 0xFF1A121E);
+            g.drawString(font, "" + (i + 1), bx - 2, by - 3, ok ? 0xFFFFE0A0 : 0xFF8C8494, false);
         }
-        if (hover >= 0 && !open(ORDERS[hover])) g.drawCenteredString(font, ORDERS[hover].hint, width / 2, cy - 60, 0xFFE0A060);
+        if (hover >= 0) {
+            Order o = ORDERS[hover];
+            g.drawCenteredString(font, open(o) ? o.hint : o.locked, width / 2, top() + H - 40, open(o) ? 0xFFCFC4B0 : 0xFFF0A060);
+        }
         super.render(g, mx, my, pt);
     }
 
@@ -85,7 +107,7 @@ public class WispMenuScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
-        return button == 0 && order(at(mx, my)) || super.mouseClicked(mx, my, button);
+        return super.mouseClicked(mx, my, button) || button == 0 && order(at(mx, my));
     }
 
     @Override
