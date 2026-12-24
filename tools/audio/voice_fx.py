@@ -97,7 +97,7 @@ def mind(path):
     return np.stack([left, right], 1)
 
 
-VOICES = {'narrator': narrator, 'core': core, 'darkness': darkness, 'mind': mind}
+VOICES = {'narrator': narrator, 'core': core, 'darkness': darkness, 'mind': mind, 'core_folk': core}
 
 if __name__ == '__main__':
     voice, src, dst = sys.argv[1:4]

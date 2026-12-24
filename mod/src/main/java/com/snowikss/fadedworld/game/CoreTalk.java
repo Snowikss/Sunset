@@ -164,10 +164,11 @@ public final class CoreTalk {
     private static void answer(ServerLevel level, WorldState s, Lines.Line l) {
         saidCore++;
         Vec3 at = Vec3.atBottomCenterOf(s.corePos).add(0, 1.2 + Math.min(s.stage, 4) * 0.8, 0);
-        SubtitlePacket words = new SubtitlePacket(VOICE, l.text(), l.ticks(), "");
+        VoiceIndex.Recording rec = VoiceIndex.find(VOICE, l.text());
+        SubtitlePacket words = new SubtitlePacket(VOICE, l.text(), l.ticks(), rec == null ? "" : rec.id());
         for (ServerPlayer p : level.players()) if (p.position().distanceToSqr(at) < HEARD * HEARD) Net.to(p, words);
         if (l.text().startsWith("...")) return;      // it only keeps silent
-        SettlerSounds.coreTalk(level, at);
+        SettlerSounds.coreTalk(level, at, rec != null);
         // A little of its warmth drifts to each of the listeners.
         for (Warmling w : CIRCLE) {
             Vec3 way = w.getEyePosition().subtract(at);
