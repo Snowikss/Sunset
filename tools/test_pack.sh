@@ -238,6 +238,8 @@ if join; then
   shot shaders_outside
   send "gamemode creative Keeper"
   wall shaders_wall
+  send "time set 18000" 12
+  shot shaders_wall_night
   send "gamemode spectator Keeper"
   stand 1 46 14 1
   send "time set 18000" 15
