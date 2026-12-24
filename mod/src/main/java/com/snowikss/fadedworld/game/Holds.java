@@ -62,6 +62,8 @@ import java.util.Random;
 @Mod.EventBusSubscriber(modid = FadedWorld.MODID)
 public final class Holds {
     private static final Random RANDOM = new Random();
+    /** After so many searches without a dry place the next one may stand in a lake or in the sea, on ground of its own. */
+    static final int SEA = 24;
     /** Lamps around the tower, from its middle. */
     static final int[][] PLINTHS = {{0, 8}, {-7, -4}, {7, -4}};
     /** Openings of the house, the lower block of two: x, y, z and the way out. The door is the first. */
@@ -194,20 +196,62 @@ public final class Holds {
         return b.getY();
     }
 
+    /** What kept the new places away since the last one was found, for the log. */
+    static final Map<String, Integer> WHY = new java.util.TreeMap<>();
+
+    private static int no(String why) {
+        WHY.merge(why, 1, Integer::sum);
+        return Integer.MIN_VALUE;
+    }
+
+    private static String name(ServerLevel level, BlockPos p) {
+        return net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(level.getBlockState(p).getBlock()).getPath();
+    }
+
+    private static final net.minecraft.server.level.TicketType<net.minecraft.world.level.ChunkPos> SCOUT =
+            net.minecraft.server.level.TicketType.create("fadedworld_scout", java.util.Comparator.comparingLong(net.minecraft.world.level.ChunkPos::toLong), 600);
+    /** Spots out of sight that are being loaded: for whom, where, and how many searches ago. */
+    private static final Map<String, BlockPos> AIMS = new java.util.HashMap<>();
+    private static final Map<String, Integer> AGE = new java.util.HashMap<>();
+
+    static BlockPos scouted(String what) {
+        return AIMS.get(what);
+    }
+
+    /** Has the land at a spot out of sight loaded in the background, to be looked at by a later search. */
+    static void scout(ServerLevel level, String what, BlockPos at, int radius) {
+        if (AIMS.containsKey(what) && AGE.merge(what, 1, Integer::sum) < 6) return;
+        AIMS.put(what, at);
+        AGE.put(what, 0);
+        net.minecraft.world.level.ChunkPos c = new net.minecraft.world.level.ChunkPos(at);
+        level.getChunkSource().addRegionTicket(SCOUT, c, (radius >> 4) + 2, c);
+    }
+
+    static void looked(String what) {
+        AIMS.remove(what);
+    }
+
+    /** Another search came to nothing. */
+    static void nothing(Data d, String what) {
+        d.tries++;
+        d.setDirty();
+        if (d.tries % 4 == 0) FadedWorld.LOGGER.info("{}: no room after {} tries: {}", what, d.tries, WHY);
+    }
+
     /** The height of the floor for this place, or MIN_VALUE when it does not fit here. */
     static int suits(ServerLevel level, WorldState s, BlockPos at, int radius, int slope) {
         return suits(level, s, at, radius, slope, false);
     }
 
-    /** With water true a lake or a sea will do: only for an admin who wants the place at once. */
+    /** With water true a lake or a sea will do. */
     static int suits(ServerLevel level, WorldState s, BlockPos at, int radius, int slope, boolean water) {
         int r = radius + 3;
-        if (s.keySite != null && s.keySite.atY(0).distSqr(at.atY(0)) < (r + 10) * (r + 10)) return Integer.MIN_VALUE;
-        for (int i = 0; i < Citadels.count(); i++) if (Citadels.position(level, s, i).distSqr(at.atY(0)) < (r + 14) * (r + 14)) return Integer.MIN_VALUE;
-        for (Ruins.Site u : Ruins.sites()) if (Ruins.position(level, s, u).distSqr(at.atY(0)) < (r + 8) * (r + 8)) return Integer.MIN_VALUE;
+        if (s.keySite != null && s.keySite.atY(0).distSqr(at.atY(0)) < (r + 10) * (r + 10)) return no("key");
+        for (int i = 0; i < Citadels.count(); i++) if (Citadels.position(level, s, i).distSqr(at.atY(0)) < (r + 14) * (r + 14)) return no("citadel");
+        for (Ruins.Site u : Ruins.sites()) if (Ruins.position(level, s, u).distSqr(at.atY(0)) < (r + 8) * (r + 8)) return no("ruin");
         BlockPos quiet = Quiet.center(s);
-        if (quiet != null && quiet.atY(0).distSqr(at.atY(0)) < (r + Quiet.RADIUS + 6) * (r + Quiet.RADIUS + 6)) return Integer.MIN_VALUE;
-        if (near(level, at, r + 14)) return Integer.MIN_VALUE;
+        if (quiet != null && quiet.atY(0).distSqr(at.atY(0)) < (r + Quiet.RADIUS + 6) * (r + Quiet.RADIUS + 6)) return no("grove");
+        if (near(level, at, r + 14)) return no("neighbour");
         List<Integer> heights = new ArrayList<>();
         int wet = 0;
         for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) {
@@ -215,21 +259,22 @@ public final class Holds {
             int gx = at.getX() + x, gz = at.getZ() + z;
             BlockPos b = new BlockPos(gx, surface(level, gx, gz), gz);
             if (!level.getFluidState(b).isEmpty()) wet++;
-            else if (!Settlers.isWild(level, b)) return Integer.MIN_VALUE;
-            else if ((x + z) % 3 == 0 && Settlers.looksBuilt(level, b) && level.getBlockState(b.above()).isFaceSturdy(level, b.above(), Direction.UP)) return Integer.MIN_VALUE;
+            else if (!Settlers.isWild(level, b)) return no(name(level, b));
+            else if ((x + z) % 3 == 0 && Settlers.looksBuilt(level, b) && level.getBlockState(b.above()).isFaceSturdy(level, b.above(), Direction.UP)) return no("hollow");
             for (int y = b.getY() + 1, top = level.getHeight(Heightmap.Types.MOTION_BLOCKING, gx, gz); y < top; y++) {
                 BlockPos up = new BlockPos(gx, y, gz);
                 BlockState u = level.getBlockState(up);
-                if (!u.isAir() && !Settlers.isWild(level, up) || u.hasProperty(LeavesBlock.PERSISTENT) && u.getValue(LeavesBlock.PERSISTENT)) return Integer.MIN_VALUE;
+                if (!u.isAir() && !Settlers.isWild(level, up) || u.hasProperty(LeavesBlock.PERSISTENT) && u.getValue(LeavesBlock.PERSISTENT)) return no(name(level, up));
             }
             heights.add(b.getY());
         }
         heights.sort(null);
         int low = heights.get(0), high = heights.get(heights.size() - 1), mid = heights.get(heights.size() / 2);
-        if (!water && wet > heights.size() / 8 || high - mid > slope || mid - low > slope || high > 255) return Integer.MIN_VALUE;
+        if (!water && wet > heights.size() / 8) return no("water");
+        if (high - mid > slope || mid - low > slope || high > 255) return no("slope");
         // chests, furnaces and beds under the ground are somebody's cellar
         for (int cx = at.getX() - r >> 4; cx <= at.getX() + r >> 4; cx++) for (int cz = at.getZ() - r >> 4; cz <= at.getZ() + r >> 4; cz++) {
-            for (BlockPos be : level.getChunk(cx, cz).getBlockEntitiesPos()) if (be.getY() > low - 14 && be.atY(0).distSqr(at.atY(0)) < (r + 3) * (r + 3)) return Integer.MIN_VALUE;
+            for (BlockPos be : level.getChunk(cx, cz).getBlockEntitiesPos()) if (be.getY() > low - 14 && be.atY(0).distSqr(at.atY(0)) < (r + 3) * (r + 3)) return no("cellar");
         }
         return mid + 1;
     }
@@ -237,17 +282,26 @@ public final class Holds {
     private static boolean settle(MinecraftServer server, WorldState s, Kind kind, boolean force) {
         ServerLevel level = server.overworld();
         Data d = data(level);
-        double out = light(s) + kind.radius + 12 + Math.min(force ? 400 : 60, d.tries * (force ? 7 : 3));
+        String what = "Hold " + kind;
+        double out = light(s) + kind.radius + 12, more = Math.min(force ? 400 : 60, d.tries * (force ? 7 : 3));
+        BlockPos seen = force ? null : scouted(what), last = null;
+        boolean looked = false;
         double a = RANDOM.nextDouble() * Math.PI * 2;
         int looks = force ? 4 : 16;
-        boolean any = force && d.tries > 5;
+        boolean any = force && d.tries > 5, sea = any || d.tries > SEA;
         for (int i = 0; i < looks; i++, a += Math.PI * 2 / looks) {
-            double r = out + RANDOM.nextInt(8);
-            BlockPos at = new BlockPos(Mth.floor(s.corePos.getX() + 0.5 + Math.cos(a) * r), 0, Mth.floor(s.corePos.getZ() + 0.5 + Math.sin(a) * r));
-            if (!loaded(level, at, kind.radius + 8, force)) continue;
-            int y = suits(level, s, at, kind.radius, any ? 24 : 4 + Math.min(5, d.tries / 3), any);
+            double r = out + (force ? more : RANDOM.nextDouble() * more) + RANDOM.nextInt(8);
+            BlockPos at = i == 0 && seen != null ? seen : new BlockPos(Mth.floor(s.corePos.getX() + 0.5 + Math.cos(a) * r), 0, Mth.floor(s.corePos.getZ() + 0.5 + Math.sin(a) * r));
+            if (!loaded(level, at, kind.radius + 8, force)) {
+                last = at;
+                continue;
+            }
+            looked = true;
+            if (at == seen) looked(what);
+            int y = suits(level, s, at, kind.radius, any ? 24 : 4 + Math.min(5, d.tries / 2), sea);
             if (y == Integer.MIN_VALUE) continue;
             d.tries = 0;
+            WHY.clear();
             BlockPos o = at.atY(y);
             clearing(level, o, kind.radius, 6, 22);
             HoldBuilds.build(level, o, kind, level.getSeed() ^ o.asLong());
@@ -258,8 +312,8 @@ public final class Holds {
             FadedWorld.LOGGER.info("Hold {} stands at {}", kind, o);
             return true;
         }
-        d.tries++;
-        d.setDirty();
+        if (looked) nothing(d, what);
+        if (!force && last != null) scout(level, what, last, kind.radius + 8);
         return false;
     }
 
@@ -346,6 +400,9 @@ public final class Holds {
     public static void clear() {
         run = null;
         seconds = 0;
+        AIMS.clear();
+        AGE.clear();
+        WHY.clear();
         Lairs.clear();
     }
 
@@ -389,6 +446,7 @@ public final class Holds {
         if (seconds % 5 == 0 && s.stage >= 1 && run == null && day != d.lastDay && time < 11000) {
             for (Kind k : Kind.values()) {
                 if (d.site(k) != null) continue;
+                int before = d.tries;
                 if (settle(server, s, k, false)) {
                     d.lastDay = day;
                     d.setDirty();
@@ -399,7 +457,7 @@ public final class Holds {
                     }
                     break;
                 }
-                if (d.tries % 3 != 0) break;        // no room for this one now: the next may be luckier
+                if (d.tries == before || d.tries % 3 != 0) break;        // no room for this one now: the next may be luckier
             }
             if (day != d.lastDay) Lairs.settle(server, s, d);
         }
@@ -701,7 +759,7 @@ public final class Holds {
     }
 
     private static void bar(Run r, String text, double part) {
-        r.bar.setName(Component.literal(r.kind.title + ": " + text));
+        r.bar.setName(Component.literal(r.kind.title + " · " + text));
         r.bar.setProgress((float) Mth.clamp(part, 0, 1));
     }
 
@@ -766,7 +824,7 @@ public final class Holds {
         int wait = 30;
         if (calm && r.tolls >= 7 || r.tolls >= 3 && r.quiet > wait) win(level, s, r, r.tolls >= 7 ? 3 : r.tolls >= 5 ? 2 : 1);
         else if (r.quiet > 60) fail(level, r, "Колокол затих. Трёх ударов не было, и ничего не случилось.");
-        else bar(r, "удар " + r.tolls + " из 7" + (r.rest > 0 ? " · дрожит" : r.tolls >= 3 && calm ? " · бить дальше или замолчать? " + Math.max(0, wait - r.quiet) : " · можно бить"), r.tolls / 7.0);
+        else bar(r, "бей в колокол: удар " + r.tolls + " из 7" + (r.rest > 0 ? " · дрожит" : r.tolls >= 3 && calm ? " · бить дальше или замолчать? " + Math.max(0, wait - r.quiet) : " · можно бить"), r.tolls / 7.0);
     }
 
     private static boolean shut(ServerLevel level, BlockPos p) {
@@ -822,7 +880,7 @@ public final class Holds {
         else if (gone >= 1) win(level, s, r, 0);
         else {
             r.bar.setColor(r.life > 50 ? BossEvent.BossBarColor.YELLOW : BossEvent.BossBarColor.RED);
-            bar(r, "лампада " + r.life + "% · до утра в доме " + CoreManager.time((int) (hold - r.fed)), r.life / 100.0);
+            bar(r, "не дай лампаде погаснуть: " + r.life + "% · до утра в доме " + CoreManager.time((int) (hold - r.fed)), r.life / 100.0);
         }
     }
 
@@ -863,7 +921,7 @@ public final class Holds {
         }
         if (r.dark > 25) fail(level, r, "Лампады погасли. Маяк снова спит, но огонь можно разжечь заново.");
         else if (r.fed >= need) win(level, s, r, 0);
-        else bar(r, burning.isEmpty() ? "всё погасло! " + (25 - r.dark) : "горит " + burning.size() + " из 3", r.fed / need);
+        else bar(r, burning.isEmpty() ? "всё погасло! " + (25 - r.dark) : "зажигай лампады: горит " + burning.size() + " из 3", r.fed / need);
     }
 
     private static Vec3 flamePos(Run r) {
@@ -901,7 +959,7 @@ public final class Holds {
         for (DarkMonster m : r.mobs) if (r.work.containsKey(m)) walk(level, r, m, to);
         if (part >= 1) win(level, s, r, 0);
         else if (r.seconds > 1500) fail(level, r, "Огонь устал ждать и вернулся в середину круга.");
-        else bar(r, r.held ? "тень держит огонь!" : "лампад " + r.lit + " из 8", part);
+        else bar(r, r.held ? "тень держит огонь, отгони её!" : "веди огонь по кругу: лампад " + r.lit + " из 8", part);
     }
 
     // ------------------------------------------------------------------ the end of it

@@ -139,6 +139,13 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .build("deaf_ringer"));
 
+    public static final RegistryObject<EntityType<com.snowikss.fadedworld.entity.SlumbererEntity>> SLUMBERER = ENTITIES.register("slumberer",
+            () -> EntityType.Builder.of(com.snowikss.fadedworld.entity.SlumbererEntity::new, MobCategory.MISC)
+                    .sized(6.4F, 3.6F)
+                    .fireImmune()
+                    .clientTrackingRange(10)
+                    .build("slumberer"));
+
     @SubscribeEvent
     public static void attributes(EntityAttributeCreationEvent event) {
         event.put(WHISPERER.get(), WhispererEntity.createAttributes().build());
@@ -153,6 +160,7 @@ public final class ModEntities {
         event.put(CANDLER.get(), com.snowikss.fadedworld.entity.CandlerEntity.createAttributes().build());
         event.put(MOTHER_MOTH.get(), com.snowikss.fadedworld.entity.BeastEntity.createAttributes().build());
         event.put(DEAF_RINGER.get(), com.snowikss.fadedworld.entity.BeastEntity.createAttributes().build());
+        event.put(SLUMBERER.get(), com.snowikss.fadedworld.entity.SlumbererEntity.createAttributes().build());
         event.put(WARMLING.get(), com.snowikss.fadedworld.entity.Warmling.createAttributes().build());
         event.put(STILLKIN.get(), com.snowikss.fadedworld.entity.Stillkin.createAttributes().build());
         event.put(ASH_BIRD.get(), com.snowikss.fadedworld.entity.AshBird.createAttributes().build());

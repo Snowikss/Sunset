@@ -362,7 +362,7 @@ public final class Citadels {
                 }
             }
             if (bar != null) {
-                bar.setName(Component.literal("Осада Цитадели: волна " + wave + "/" + waves + " · теней: " + MOBS.size()));
+                bar.setName(Component.literal("Осада Цитадели · перебей теней · волна " + wave + " из " + waves + ", осталось: " + MOBS.size()));
                 bar.setProgress(Math.min(1F, (wave - (MOBS.isEmpty() ? 0 : 0.5F)) / (waves + 1F)));
             }
         } else {
@@ -371,7 +371,7 @@ public final class Citadels {
                 return;
             }
             if (bar != null) {
-                bar.setName(Component.literal("Страж Цитадели"));
+                bar.setName(Component.literal("Страж Цитадели · победи его"));
                 bar.setProgress(guardian.getHealth() / guardian.getMaxHealth());
             }
         }

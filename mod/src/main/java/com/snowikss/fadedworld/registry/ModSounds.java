@@ -31,6 +31,7 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> EVENT_START = reg("event.start");
     public static final RegistryObject<SoundEvent> EVENT_SIEGE = reg("event.siege");
     public static final RegistryObject<SoundEvent> EVENT_SPLIT = reg("event.split");
+    public static final RegistryObject<SoundEvent> EVENT_RIFT_LOOP = reg("event.rift_loop");
     public static final RegistryObject<SoundEvent> EVENT_RIFT_CLOSE = reg("event.rift_close");
     public static final RegistryObject<SoundEvent> EVENT_WON = reg("event.won");
     public static final RegistryObject<SoundEvent> EVENT_LOST = reg("event.lost");

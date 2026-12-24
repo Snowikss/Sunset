@@ -105,6 +105,7 @@ public final class ClientEvents {
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.SooterModel.LAYER, com.snowikss.fadedworld.client.model.SooterModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.KnockerModel.LAYER, com.snowikss.fadedworld.client.model.KnockerModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.GuideModel.LAYER, com.snowikss.fadedworld.client.model.GuideModel::createBodyLayer);
+            e.registerLayerDefinition(com.snowikss.fadedworld.client.model.SlumbererModel.LAYER, com.snowikss.fadedworld.client.model.SlumbererModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.MothModel.LAYER, com.snowikss.fadedworld.client.model.MothModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.RingerModel.LAYER, com.snowikss.fadedworld.client.model.RingerModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.CandlerModel.LAYER, com.snowikss.fadedworld.client.model.CandlerModel::createBodyLayer);
@@ -118,6 +119,7 @@ public final class ClientEvents {
         @SubscribeEvent
         public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
             e.registerBlockEntityRenderer(ModBlockEntities.CORE.get(), CoreRenderer::new);
+            e.registerBlockEntityRenderer(ModBlockEntities.RIFT.get(), com.snowikss.fadedworld.client.model.RiftRenderer::new);
             e.registerBlockEntityRenderer(ModBlockEntities.MACHINE.get(), MachineRenderer::new);
             e.registerEntityRenderer(ModEntities.WARMLING.get(), com.snowikss.fadedworld.client.model.WarmlingRenderer::new);
             e.registerEntityRenderer(ModEntities.ASH_BIRD.get(), com.snowikss.fadedworld.client.model.WarmlingRenderer.Bird::new);
@@ -132,6 +134,7 @@ public final class ClientEvents {
             e.registerEntityRenderer(ModEntities.KNOCKER.get(), DarkMobRenderers.Knocker::new);
             e.registerEntityRenderer(ModEntities.SOOT_CLOT.get(), c -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(c, 1.2F, true));
             e.registerEntityRenderer(ModEntities.GUIDE.get(), DarkMobRenderers.Guide::new);
+            e.registerEntityRenderer(ModEntities.SLUMBERER.get(), DarkMobRenderers.Slumberer::new);
             e.registerEntityRenderer(ModEntities.MOTHER_MOTH.get(), DarkMobRenderers.Moth::new);
             e.registerEntityRenderer(ModEntities.DEAF_RINGER.get(), DarkMobRenderers.Ringer::new);
             e.registerEntityRenderer(ModEntities.CANDLER.get(), DarkMobRenderers.Candler::new);
@@ -219,7 +222,7 @@ public final class ClientEvents {
                     return;
                 }
             }
-            FightOverlay.noteBossBar(e.getY() + e.getIncrement());
+            EventBars.note(e);
         }
 
         @SubscribeEvent

@@ -32,6 +32,7 @@ import org.joml.Vector3f;
 @Mod.EventBusSubscriber(modid = FadedWorld.MODID, value = Dist.CLIENT)
 public final class SkyFx {
     private static final net.minecraft.resources.ResourceLocation SUN = new net.minecraft.resources.ResourceLocation("textures/environment/sun.png");
+    private static final net.minecraft.resources.ResourceLocation MOON = new net.minecraft.resources.ResourceLocation("textures/environment/moon_phases.png");
     private static float dome;
 
     @SubscribeEvent
@@ -144,10 +145,7 @@ public final class SkyFx {
         if (Float.isNaN(tilt) || power < 0.02F) return;
         ps.pushPose();
         ps.scale(scale, scale, scale);
-        ps.mulPose(Axis.YP.rotationDegrees(-90));
-        ps.mulPose(Axis.ZP.rotationDegrees(tilt));
-        ps.mulPose(Axis.XP.rotationDegrees(mc.level.getTimeOfDay(pt) * 360));
-        Matrix4f m = ps.last().pose();
+        Matrix4f m = turnSky(ps, mc, pt, tilt);
         begin();
         // The size of the disc in textures/environment/sun.png, at 58 blocks instead of the 100 of the game's own sky.
         float y = 58, r = 10.6F, wide = 17.4F;
@@ -190,6 +188,120 @@ public final class SkyFx {
         ps.popPose();
     }
 
+    /** Turns the pose the way the game turns its sky: the sun is up along y, the moon down. */
+    private static Matrix4f turnSky(PoseStack ps, Minecraft mc, float pt, float tilt) {
+        ps.mulPose(Axis.YP.rotationDegrees(-90));
+        ps.mulPose(Axis.ZP.rotationDegrees(tilt));
+        ps.mulPose(Axis.XP.rotationDegrees(mc.level.getTimeOfDay(pt) * 360));
+        return ps.last().pose();
+    }
+
+    /** One phase takes a square of this many pixels in moon_phases.png, the disc has this radius in it: see tools/gen_moon.py. */
+    private static final int MOON_TILE = 64, MOON_DISC = 26;
+    private static final int[][] moons = new int[8][];
+
+    /** The pixels of one phase, row by row, as red, green and blue in one number; -1 outside the disc. */
+    private static int[] readMoon(Minecraft mc, int phase) {
+        int[] out = new int[MOON_TILE * MOON_TILE];
+        java.util.Arrays.fill(out, -1);
+        try (var in = mc.getResourceManager().open(MOON); var image = com.mojang.blaze3d.platform.NativeImage.read(in)) {
+            // A resource pack may bring a moon of another size: then every pixel is taken from the matching place.
+            float su = image.getWidth() / (MOON_TILE * 4F), sv = image.getHeight() / (MOON_TILE * 2F);
+            for (int v = 0; v < MOON_TILE; v++) {
+                for (int u = 0; u < MOON_TILE; u++) {
+                    float dx = u + 0.5F - MOON_TILE / 2F, dy = v + 0.5F - MOON_TILE / 2F;
+                    if (dx * dx + dy * dy > MOON_DISC * MOON_DISC) continue;
+                    int c = image.getPixelRGBA((int) ((phase % 4 * MOON_TILE + u + 0.5F) * su), (int) ((phase / 4 * MOON_TILE + v + 0.5F) * sv));
+                    out[v * MOON_TILE + u] = (c & 255) << 16 | c & 0xFF00 | c >> 16 & 255;
+                }
+            }
+        } catch (java.io.IOException e) {
+            FadedWorld.LOGGER.warn("No picture of the moon", e);
+        }
+        return out;
+    }
+
+    /** The moon is whole: silver, with its dark side faintly seen, a soft halo, a ring of frost and a few sparks that go round it. */
+    private static void moon(PoseStack ps, Minecraft mc, float time, float pt, float scale) {
+        boolean shaders = Shaders.on();
+        float tilt = shaders ? Shaders.sunPath() : 0;
+        if (Float.isNaN(tilt)) return;
+        float height = -Mth.cos(mc.level.getTimeOfDay(pt) * Mth.TWO_PI) * Mth.cos(tilt * Mth.DEG_TO_RAD);
+        float power = (1 - mc.level.getRainLevel(pt)) * (1 - dome) * ease((height + 0.16F) / 0.16F) * (1 - 0.6F * day(mc, pt));
+        if (power < 0.02F) return;
+        int phase = mc.level.getMoonPhase();
+        if (moons[phase] == null) moons[phase] = readMoon(mc, phase);
+        float full = (1 + Mth.cos(phase * Mth.PI / 4)) / 2;
+        // Low over the land it is large and copper, high up it is clean silver.
+        float low = 1 - ease(height / 0.45F);
+        float red = 1, green = 1 - 0.20F * low, blue = 1 - 0.42F * low;
+        // The night of the shader pack turns silver into cream.
+        if (shaders) red *= Mth.lerp(low, 0.80F, 1);
+        if (shaders) green *= Mth.lerp(low, 0.90F, 1);
+        ps.pushPose();
+        ps.scale(scale, scale, scale);
+        Matrix4f m = turnSky(ps, mc, pt, tilt);
+        float y = -58, px = 58 * 0.4F / MOON_TILE * (1.03F + 0.14F * low), r = MOON_DISC * px;
+        begin();
+        RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+        BufferBuilder b = Tesselator.getInstance().getBuilder();
+        b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        float breath = 0.94F + 0.06F * Mth.sin(time * 0.021F);
+        float glow = (0.10F + 0.32F * full) * breath * power * (shaders ? 0.45F : 1);
+        moonRing(b, m, y, r * 0.96F, r * 1.22F, 0.62F * red, 0.74F * green, blue, glow, glow * 0.42F);
+        moonRing(b, m, y, r * 1.22F, r * 1.75F, 0.52F * red, 0.66F * green, blue, glow * 0.42F, glow * 0.14F);
+        moonRing(b, m, y, r * 1.75F, r * 2.7F, 0.42F * red, 0.56F * green, blue, glow * 0.14F, 0);
+        // The ring: a pale blue inside, a breath of warmth outside, as frost in the air makes it.
+        float frost = (0.03F + 0.12F * full) * power * (1 - low) * (shaders ? 0.45F : 1);
+        moonRing(b, m, y, r * 2.12F, r * 2.24F, 0.95F, 0.80F, 0.62F, 0, frost);
+        moonRing(b, m, y, r * 2.24F, r * 2.42F, 0.60F, 0.76F, 1, frost, 0);
+        for (int i = 0; i < 14; i++) {
+            float a = hash(i * 31 + 5) * Mth.TWO_PI + time * (0.00025F + 0.0004F * hash(i * 17 + 3)), d = r * (1.25F + 1.15F * hash(i * 13 + 9));
+            float shine = Math.max(0, Mth.sin(time * (0.018F + 0.02F * hash(i * 7 + 1)) + i * 2.4F));
+            float al = shine * shine * power * 0.75F * (shaders ? 0.6F : 1), size = px * (0.5F + 0.5F * hash(i * 11 + 2));
+            if (al < 0.02F) continue;
+            float x = Mth.cos(a) * d, z = Mth.sin(a) * d;
+            b.vertex(m, x - size, y, z).color(0.86F, 0.92F, 1F, al).endVertex();
+            b.vertex(m, x, y, z - size).color(0.86F, 0.92F, 1F, al).endVertex();
+            b.vertex(m, x + size, y, z).color(0.86F, 0.92F, 1F, al).endVertex();
+            b.vertex(m, x, y, z + size).color(0.86F, 0.92F, 1F, al).endVertex();
+        }
+        BufferUploader.drawWithShader(b.end());
+        // Drawn pixel by pixel as plain colour, like the sun. It is solid: no star shines through its dark side.
+        RenderSystem.defaultBlendFunc();
+        b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        int[] picture = moons[phase];
+        for (int i = 0; i < picture.length; i++) {
+            if (picture[i] < 0) continue;
+            float cr = moonTone((picture[i] >> 16 & 255) / 255F, shaders) * red, cg = moonTone((picture[i] >> 8 & 255) / 255F, shaders) * green;
+            float cb = moonTone((picture[i] & 255) / 255F, shaders) * blue;
+            // The game shows the picture mirrored along x.
+            float x = (MOON_TILE / 2F - i % MOON_TILE) * px, z = (i / MOON_TILE - MOON_TILE / 2F) * px;
+            b.vertex(m, x, y, z).color(cr, cg, cb, power).endVertex();
+            b.vertex(m, x - px, y, z).color(cr, cg, cb, power).endVertex();
+            b.vertex(m, x - px, y, z + px).color(cr, cg, cb, power).endVertex();
+            b.vertex(m, x, y, z + px).color(cr, cg, cb, power).endVertex();
+        }
+        BufferUploader.drawWithShader(b.end());
+        end();
+        ps.popPose();
+    }
+
+    /** Shader packs lift dark colours and burn out light ones: the seas and the craters would drown in white. */
+    private static float moonTone(float c, boolean shaders) {
+        return shaders ? 0.62F * c * Mth.sqrt(c) : c;
+    }
+
+    private static void moonRing(BufferBuilder b, Matrix4f m, float y, float in, float out, float red, float green, float blue, float ai, float ao) {
+        for (int i = 0; i < 48; i++) {
+            float a0 = i * Mth.TWO_PI / 48, a1 = (i + 1) * Mth.TWO_PI / 48;
+            b.vertex(m, Mth.cos(a0) * in, y, Mth.sin(a0) * in).color(red, green, blue, ai).endVertex();
+            b.vertex(m, Mth.cos(a1) * in, y, Mth.sin(a1) * in).color(red, green, blue, ai).endVertex();
+            b.vertex(m, Mth.cos(a1) * out, y, Mth.sin(a1) * out).color(red, green, blue, ao).endVertex();
+            b.vertex(m, Mth.cos(a0) * out, y, Mth.sin(a0) * out).color(red, green, blue, ao).endVertex();
+        }
+    }
+
     private static void sky(PoseStack ps, Minecraft mc, float time, float pt, float scale) {
         double edge = WorldRenderer.edgeDistance();
         dome += ((float) Mth.clamp((3 - edge) / 14, 0, 1) - dome) * 0.02F;
@@ -201,6 +313,7 @@ public final class SkyFx {
             smoke(m, time, day);
         }
         burntSun(ps, mc, pt, scale);
+        moon(ps, mc, time, pt, scale);
         begin();
         if (dome > 0.01F) darkDome(m, time);
         float aurora = night * (1 - dome) * Math.min(1, ClientState.stage * 0.3F);

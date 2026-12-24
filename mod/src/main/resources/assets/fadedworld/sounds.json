@@ -242,6 +242,16 @@
       }
     ]
   },
+  "event.rift_loop": {
+    "category": "hostile",
+    "subtitle": "subtitles.fadedworld.rift",
+    "sounds": [
+      {
+        "name": "fadedworld:event/rift_loop",
+        "attenuation_distance": 72
+      }
+    ]
+  },
   "event.rift_close": {
     "category": "block",
     "subtitle": "subtitles.fadedworld.rift_close",

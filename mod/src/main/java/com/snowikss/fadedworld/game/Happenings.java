@@ -287,7 +287,7 @@ public final class Happenings {
 
     private static boolean startCrack(MinecraftServer server, WorldState state, ServerLevel level, BlockPos p) {
         if (p == null) return false;
-        level.setBlock(p, ModBlocks.RIFT.get().defaultBlockState(), 3);
+        level.setBlock(p, ModBlocks.RIFT.get().defaultBlockState().setValue(EventBlocks.Rift.SMALL, true), 3);
         state.eventBlocks.add(p.asLong());
         state.setDirty();
         spot = p;
@@ -296,7 +296,7 @@ public final class Happenings {
         level.playSound(null, p, ModSounds.AMBUSH_BURST.get(), SoundSource.HOSTILE, 3.0F, 0.8F);
         say(server, "narrator", "Земля снова не выдержала. Трещина небольшая. Пока.");
         tell(server, "Небольшая трещина открылась с " + NightEvents.dir(state.corePos, p) + ", в " + (int) Math.sqrt(state.corePos.distSqr(p))
-                + " бл. от Ядра. Постойте рядом " + CRACK_HOLD + " секунд, вдвоём быстрее.", ChatFormatting.AQUA);
+                + " бл. от Ядра: над ней тонкий фиолетовый столб света. Постойте рядом " + CRACK_HOLD + " секунд, вдвоём быстрее.", ChatFormatting.AQUA);
         return true;
     }
 
@@ -308,6 +308,7 @@ public final class Happenings {
         if (!here.isEmpty() || testing) {
             int before = held;
             held += Math.max(1, Math.min(2, here.size()));
+            EventBlocks.Rift.seal(level, spot, held, CRACK_HOLD);
             level.sendParticles(ModParticles.LIGHT_MOTE.get(), c.x, c.y + 0.6, c.z, 3, 0.3, 0.3, 0.3, 0.02);
             for (ServerPlayer p : here) hint(p, "Трещина закрывается: " + Math.min(held, CRACK_HOLD) + "/" + CRACK_HOLD, ChatFormatting.AQUA);
             // Something hears it halfway, but only once the Keepers have some strength.

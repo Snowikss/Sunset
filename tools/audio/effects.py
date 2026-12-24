@@ -865,6 +865,19 @@ def split_crack():
     return finish(reverb(m.buf, 3.0, .32, 3600)[:n_of(6)] * env(6, .002, 2)[:, None], .9)
 
 
+def rift_loop():
+    """The hum of an open tear: a low beating chord, air that is being drawn in, thin glassy overtones. Seamless."""
+    seed(417)
+    dur = 12.0
+    t = tl(dur)
+    x = np.zeros(len(t))
+    for f, g in ((55, .9), (55.5, .7), (82.4, .5), (116.5, .35), (233.1, .16), (466.2, .07)):
+        x += g * np.sin(2 * np.pi * f * t + 1.1 * np.sin(2 * np.pi * t / 6 + f)) * (1 + .3 * np.sin(2 * np.pi * t / 3 + f))
+    suck = bp(noise(dur), 300, 1500) * (.5 + .5 * np.sin(2 * np.pi * t / 4)) ** 2
+    glass = sum(np.sin(2 * np.pi * f * t) * (.5 + .5 * np.sin(2 * np.pi * t / p)) ** 4 for f, p in ((1244.5, 4), (1318.5, 6), (1864.7, 3)))
+    return finish(crossfade_loop(x * .38 + suck * .22 + glass * .02, 2.0), .7)
+
+
 def rift_close():
     m = Mix(3.2)
     r = varfilter_noise(1.0, np.linspace(200, 3500, n_of(1.0)), 2) * points(1, [(0, 0), (.95, 1), (1, 0)])
@@ -1323,6 +1336,7 @@ EFFECTS = {
     'event.start': ('hostile', 'event', takes(dark_stinger, 2), {}),
     'event.siege': ('hostile', 'horn', [siege_horn], {}),
     'event.split': ('hostile', 'crack', [split_crack], {}),
+    'event.rift_loop': ('hostile', 'rift', [rift_loop], {'range': 72, 'quality': 4}),
     'event.rift_close': ('block', 'rift_close', [rift_close], {'range': 32}),
     'event.won': ('neutral', None, [event_won], {}),
     'event.lost': ('neutral', None, [event_lost], {}),
