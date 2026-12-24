@@ -1606,7 +1606,7 @@ public final class Shots {
         List<com.snowikss.fadedworld.game.Quests.Quest> all = List.of(
                 new com.snowikss.fadedworld.game.Quests.Quest("k0", 1, 0, none, "Узелок", "«Узлы кончаются. Мне бы нитку...»", List.of(), "", at.add(5, 0, -3), 0),
                 new com.snowikss.fadedworld.game.Quests.Quest("candle", 0, 101, none, "Свечник", "Огонёк погас. Он может зажечь его снова.", List.of(),
-                        "Сейчас его нет. Он приходит в сумерках к краю света.", null, 0),
+                        "Сейчас его нет, но он вернётся за свечой к краю света.", null, 0),
                 new com.snowikss.fadedworld.game.Quests.Quest("village", 0, 100, none, "Мечтают: Колодец", "Отдай любому из них, что найдётся.",
                         List.of(new com.snowikss.fadedworld.game.Quests.Need(net.minecraft.world.item.Items.COBBLESTONE, "камень", 12, 8),
                                 new com.snowikss.fadedworld.game.Quests.Need(net.minecraft.world.item.Items.OAK_PLANKS, "доски", 2, 5),
