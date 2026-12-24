@@ -34,6 +34,8 @@ grep -q "Beast test: glaive true, wings left 1, blade true, tongues left 0" clie
 grep -qE "Beast test: ringer down true, after [0-9]+ ticks, bite open 1[0-9][0-9]," client.out && grep -qE "Beast test: toll behind a column 0, in the open [1-9]" client.out || { echo "=== the ringer misbehaves"; FAIL=1; }
 grep -oE "Cinema test: .*" client.out
 grep -q "Cinema test: watching true, safe true, hurt false" client.out && grep -q "Cinema test: camera back true, watching false" client.out || { echo "=== a scene does not protect the player or keeps the camera"; FAIL=1; }
+grep -oE "Game test: .*" client.out
+grep -q "Game test: forge keys 1, embers [02]" client.out && grep -qE "Game test: still light [78], dark left 0" client.out && grep -q "Game test: lens light left 3, distortion 0" client.out || { echo "=== a game at a block gives the wrong thing"; FAIL=1; }
 for f in run/shots/*.png; do
   [ -f "$f" ] && convert "$f" -quality 82 shot.jpg && echo "SHOT $(basename "$f" .png) $(base64 -w0 shot.jpg)"
 done

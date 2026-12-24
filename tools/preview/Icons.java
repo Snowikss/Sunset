@@ -390,6 +390,41 @@ public class Icons {
                 for (int i = 0; i < 10; i++) { double[] a = o[i], b = o[i + 1]; for (int s = -1; s <= 1; s += 2) facet(v(s * a[0], a[1], -.1), v(s * b[0], b[1], -.1), v(0, b[1] - .12, .10), v(0, a[1] - .12, .10), i % 2 == 0 ? 0x5FB85A : 0x4DA04C, .06, .4); }
                 rod(new double[][]{v(0, .84, .12), v(0, 0, .15), v(0, -.98, .10), v(.10, -1.24, .05)}, .02, .055, 6, 0xC8E8A0, .4); place(); spark(-.60, .56, .9, .14, 0xEFFFD8);
             }
+            // ---- games at the Forge, the Still and the Workshop (tools/gui/game_art.py)
+            case "g_anvil" -> {
+                glow(0, -.05, -1.2, 1.5, FIRE, .45);
+                for (int i = 0; i < 9; i++) rock(-1.15 + i * .29, -1.0 - (i % 2) * .08, .1 + (i % 3) * .16, .20 + (i % 3) * .03, i % 2 == 0 ? ASH_D : 0x5A3A34, 20 + i);
+                for (int i = 0; i < 4; i++) glow(-.8 + i * .52, -.92, .8, .3, FIRE, .6);
+                place(move(0, -.16, 0), turn(0, 16), turn(1, -24));
+                box(-.46, -.74, -.30, .46, -.58, .30, IRON_D); box(-.24, -.58, -.18, .24, -.22, .18, IRON_D); box(-.56, -.22, -.27, .56, .10, .27, 0x6A6F7E);
+                rod(new double[][]{v(-.54, -.04, 0), v(-.82, -.01, 0), v(-1.08, .05, 0)}, .21, .03, 10, 0x6A6F7E, .8);
+                box(-.60, .10, -.29, .60, .15, .29, IRON);
+                box(-.36, .15, -.10, .36, .28, .10, 0xFFB648);
+                at = Preview.mul(at, move(0, .22, 0)); glow(0, 0, .2, .85, FIRE, .75); glow(0, 0, .25, .42, 0xFFE9A8, .8); place();
+                for (double[] q : new double[][]{{-.62, .52, .06}, {.58, .62, .08}, {.30, .84, .05}, {-.28, .78, .07}, {.86, .30, .05}}) spark(q[0], q[1], .9, q[2] * 1.6, 0xFFF3C8);
+            }
+            case "g_flask" -> {
+                rim = 0x9A6BD8;
+                glow(0, .05, -1.2, 1.5, 0x6A48A8, .4);
+                for (int e = -1; e <= 1; e += 2) { rod(new double[][]{v(e * .98, -1.05, -.3), v(e * .92, -.3, -.3), v(e * .70, .30, -.3)}, .06, .045, 8, BRASS, .9); ball(e * .70, .32, -.3, .08, 8, GOLD, 0, 1); }
+                for (int i = 0; i < 5; i++) fire(-.36 + i * .18, -1.02 + (i % 2) * .03, .2, .12, v(0, .30, 0), 14 + i * 9);
+                double[][] o = new double[33][]; for (int i = 0; i < 33; i++) { double a = i * Math.PI / 16; o[i] = v(Math.cos(a) * .72, Math.sin(a) * .72 - .04, .0); }
+                ball(0, -.04, -.35, .69, 22, 0x2C2440, .25, .5);
+                rod(o, .035, .035, 6, 0xCFE6F2, 1);
+                rod(new double[][]{v(-.14, .66, 0), v(-.13, 1.02, 0)}, .035, .035, 6, 0xCFE6F2, 1); rod(new double[][]{v(.14, .66, 0), v(.13, 1.02, 0)}, .035, .035, 6, 0xCFE6F2, 1);
+                rod(new double[][]{v(-.20, 1.03, 0), v(.20, 1.03, 0)}, .05, .05, 6, BRASS, .9);
+                glow(-.36, .34, .6, .22, 0xFFFFFF, .55); glow(-.44, .16, .6, .12, 0xFFFFFF, .5);
+                rim = 0xFFB060;
+            }
+            case "g_c0", "g_c1", "g_c2", "g_c3" -> {
+                int i = name.charAt(3) - '0', c = new int[]{0xFFC24A, 0x4FD0DC, 0xE85A48, 0xA878F0}[i];
+                glow(0, 0, -.8, 1.45, c, .6); rock(0, -.98, 0, .5, ASH_D, 40 + i);
+                if (i == 0) crystal(0, -.78, .1, .40, 1.72, 0, 20, c, .25);
+                if (i == 1) { crystal(-.30, -.74, .1, .28, 1.40, 14, 0, c, .25); crystal(.32, -.74, .1, .28, 1.40, -14, 0, 0x8CEBEE, .25); }
+                if (i == 2) { crystal(0, -.76, 0, .26, 1.60, 0, 0, c, .25); crystal(-.30, -.72, .15, .22, 1.02, 34, 0, 0xFF8A62, .25); crystal(.30, -.72, .15, .22, 1.02, -34, 0, 0xFF8A62, .25); }
+                if (i == 3) { place(move(0, .06, .1), turn(1, 18)); lathe(new double[][]{{0, -.82}, {.56, -.08}, {.48, .22}, {0, .82}}, 6, c, .22, .9); place(); }
+                spark(-.36, .62, 1, .17, 0xFFFFFF);
+            }
             default -> throw new IllegalArgumentException(name);
         }
     }
@@ -429,7 +464,8 @@ public class Icons {
         String[][] all = {{"ore", "E8B04A"}, {"pull", "E8B04A"}, {"zeal", "E8B04A"}, {"vein", "E8B04A"}, {"fetch", "E8B04A"}, {"dash", "E8704A"}, {"mark", "E8704A"}, {"sheaf", "E8704A"}, {"shield", "E8704A"},
                 {"balls", "E8704A"}, {"ward", "5FC8D8"}, {"home", "5FC8D8"}, {"wick", "5FC8D8"}, {"warmth", "5FC8D8"}, {"find", "E8B04A"}, {"wood", "72D46A"}, {"mine", "E8704A"}, {"crop", "D8C44A"}, {"follow", "5FC8D8"}, {"tree", "C08AE8"},
                 {"r_spark", "FFD9A0"}, {"r_flame", "FFD9A0"}, {"r_sun", "FFD9A0"}, {"r_pick", "FFD9A0"}, {"wick", "5FC8D8"}, {"r_hand", "FFD9A0"}, {"r_heart", "FFD9A0"}, {"mark", "E8704A"}, {"r_sword", "C8A8FF"}, {"r_feather", "C8A8FF"},
-                {"r_shield", "E8704A"}, {"r_moon", "C8A8FF"}, {"r_food", "FFD9A0"}, {"r_home", "5FC8D8"}, {"r_crystal", "9CEBF4"}, {"r_bond", "FFD9A0"}, {"r_paw", "B8F0A0"}, {"r_leaf", "C8F0A0"}};
+                {"r_shield", "E8704A"}, {"r_moon", "C8A8FF"}, {"r_food", "FFD9A0"}, {"r_home", "5FC8D8"}, {"r_crystal", "9CEBF4"}, {"r_bond", "FFD9A0"}, {"r_paw", "B8F0A0"}, {"r_leaf", "C8F0A0"},
+                {"g_anvil", "FFB060"}, {"g_flask", "9A6BD8"}, {"g_c0", "FFC24A"}, {"g_c1", "4FD0DC"}, {"g_c2", "E85A48"}, {"g_c3", "A878F0"}};
         for (String[] s : all) {
             rim = Integer.parseInt(s[1], 16);
             Preview.begin(512, 512, camera, new double[]{0, 0, 0}, 23.6, mix(rim, 0x0C0912, .86));
