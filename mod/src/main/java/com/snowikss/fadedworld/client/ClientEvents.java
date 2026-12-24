@@ -34,6 +34,8 @@ public final class ClientEvents {
             "key.fadedworld.book", com.mojang.blaze3d.platform.InputConstants.KEY_J, "key.categories.fadedworld");
     public static final net.minecraft.client.KeyMapping TASK_KEY = new net.minecraft.client.KeyMapping(
             "key.fadedworld.task", com.mojang.blaze3d.platform.InputConstants.KEY_Y, "key.categories.fadedworld");
+    public static final net.minecraft.client.KeyMapping QUESTS_KEY = new net.minecraft.client.KeyMapping(
+            "key.fadedworld.quests", com.mojang.blaze3d.platform.InputConstants.KEY_I, "key.categories.fadedworld");
     public static final net.minecraft.client.KeyMapping WISP_KEY = new net.minecraft.client.KeyMapping(
             "key.fadedworld.wisp", com.mojang.blaze3d.platform.InputConstants.KEY_U, "key.categories.fadedworld");
     public static final net.minecraft.client.KeyMapping WISP_MENU_KEY = new net.minecraft.client.KeyMapping(
@@ -62,6 +64,7 @@ public final class ClientEvents {
             e.register(BOOK_KEY);
             e.register(HUD_KEY);
             e.register(TASK_KEY);
+            e.register(QUESTS_KEY);
             e.register(WISP_KEY);
             e.register(WISP_MENU_KEY);
         }
@@ -74,6 +77,7 @@ public final class ClientEvents {
             e.registerAboveAll("subtitles", new SubtitleOverlay());
             e.registerAboveAll("faded_hud", new HudOverlay());
             e.registerAboveAll("faded_task", new TaskHud());
+            e.registerAboveAll("faded_quests", new QuestHud());
             e.registerAboveAll("faded_fight", new FightOverlay());
             e.registerAboveAll("ore_guide", OreGuide::overlay);
         }
@@ -140,6 +144,12 @@ public final class ClientEvents {
             while (TASK_KEY.consumeClick()) TaskHud.hidden = !TaskHud.hidden;
             while (HUD_KEY.consumeClick()) {
                 HudOverlay.hidden = !HudOverlay.hidden;
+            }
+            QuestHud.tick();
+            while (QUESTS_KEY.consumeClick()) {
+                if (Minecraft.getInstance().player != null && Minecraft.getInstance().screen == null) {
+                    Minecraft.getInstance().setScreen(new QuestScreen());
+                }
             }
             while (BOOK_KEY.consumeClick()) {
                 if (Minecraft.getInstance().player != null && Minecraft.getInstance().screen == null) {
@@ -304,6 +314,7 @@ public final class ClientEvents {
         public static void logout(ClientPlayerNetworkEvent.LoggingOut e) {
             ClientState.reset();
             TaskHud.reset();
+            QuestHud.reset();
             QuietView.reset();
         }
     }

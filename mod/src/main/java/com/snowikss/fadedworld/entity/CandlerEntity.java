@@ -98,6 +98,11 @@ public class CandlerEntity extends LightDweller {
         entityData.set(OFFER, on);
     }
 
+    /** Sits here and still has a candle for this one. */
+    public boolean waitsFor(ServerPlayer p) {
+        return isAlive() && !leaves && !given.contains(p.getUUID());
+    }
+
     public void leave() {
         leaves = true;
         entityData.set(OFFER, false);

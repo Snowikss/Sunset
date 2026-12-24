@@ -165,6 +165,7 @@ public final class GameEvents {
 
     @SubscribeEvent
     public static void logout(PlayerEvent.PlayerLoggedOutEvent e) {
+        Quests.forget(e.getEntity().getUUID());
         if (e.getEntity() instanceof ServerPlayer bp) Border.forget(bp);
         if (e.getEntity() instanceof ServerPlayer sp) {
             CoreManager.onLogout(sp);

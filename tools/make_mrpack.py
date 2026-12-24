@@ -18,8 +18,9 @@ OPTIONS = {
     'maxFps': '120',
     'gamma': '1.0',
     'tutorialStep': 'none',
-    # Keys that would clash with ours: K is the Rays screen, H is the HUD.
+    # Keys that would clash with ours: K is the Rays screen, H is the HUD, R asks the small light.
     'key_iris.keybind.toggleShaders': 'key.keyboard.f8',
+    'key_iris.keybind.reload': 'key.keyboard.unknown',
     'key_key.hide_icons': 'key.keyboard.unknown',
 }
 # The light shader's own nights are almost black. Scheme 99 is its default palette with colours we may change: ours has blue, readable nights.

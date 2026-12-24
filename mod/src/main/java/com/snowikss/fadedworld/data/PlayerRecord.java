@@ -64,6 +64,9 @@ public class PlayerRecord {
     public float echoHp = 20;
     public long echoReturnAt;
 
+    /** The quest shown on the screen and on the compass, empty for none. */
+    public String questPin = "";
+
     /** Barter at the Core: the day of the last exchange and how often each offer was used that day. */
     public long tradeDay = -1;
     public final Map<String, Integer> trades = new HashMap<>();
@@ -139,6 +142,7 @@ public class PlayerRecord {
         trades.forEach(tr::putInt);
         t.put("trades", tr);
         t.putLong("tradeDay", tradeDay);
+        t.putString("questPin", questPin);
         return t;
     }
 
@@ -171,6 +175,7 @@ public class PlayerRecord {
         CompoundTag tr = t.getCompound("trades");
         for (String k : tr.getAllKeys()) r.trades.put(k, tr.getInt(k));
         r.tradeDay = t.contains("tradeDay") ? t.getLong("tradeDay") : -1;
+        r.questPin = t.getString("questPin");
         CompoundTag c = t.getCompound("companions");
         r.hasWisp = c.getBoolean("wisp");
         r.hasEcho = c.getBoolean("echo");

@@ -77,6 +77,15 @@ public final class Tale {
         return p == EVENING || p == VIGIL || p == TALK || p == FIGHT;
     }
 
+    static void quest(List<Quests.Quest> out, WorldState s) {
+        String text = switch (part(s)) {
+            case FIRE -> "Костёр потух, а угли из него кто-то разбросал. Без них его не разжечь.";
+            case EVENING, VIGIL, TALK -> "Костёр снова горит. Если посидеть у него ночью, может, вернётся хозяин.";
+            default -> null;
+        };
+        if (text != null) Quests.place(out, "camp", net.minecraft.world.item.Items.CAMPFIRE, "Чужой лагерь", text, BlockPos.of(camp(s).getLong("fire")), 0);
+    }
+
     static boolean underway(WorldState s) {
         return part(s) != REST;
     }

@@ -30,6 +30,7 @@ public final class WorldRenderer {
         drawWorld(e, mc);
         GlowTypes.drawLights(mc.renderBuffers().bufferSource());
         Choices.render(e);
+        QuestHud.renderMark(e);
         OreGuide.render(e); // after the Wall, or the Wall would paint over it
     }
 

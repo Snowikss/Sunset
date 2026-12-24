@@ -395,7 +395,7 @@ public final class Holds {
                     BlockPos o = d.pos(k);
                     for (ServerPlayer p : server.getPlayerList().getPlayers()) {
                         Voices.sayTo(p, "narrator", hint(k), 120);
-                        p.sendSystemMessage(where(s, o, "Во Тьме что-то показалось: "));
+                        p.sendSystemMessage(where(s, o, "Во Тьме что-то показалось: ").append(Quests.way("hold" + k.ordinal())));
                     }
                     break;
                 }
@@ -449,7 +449,20 @@ public final class Holds {
         };
     }
 
-    static Component where(WorldState s, BlockPos o, String before) {
+    /** Places the game has told about: until they are won, or until somebody has been inside. Only the words that were said then. */
+    static void quests(List<Quests.Quest> out, ServerLevel level) {
+        Data d = data(level);
+        for (Kind k : Kind.values()) {
+            BlockPos o = d.pos(k);
+            if (o != null && !d.site(k).getBoolean("won")) Quests.place(out, "hold" + k.ordinal(), ModItems.DARK_LANTERN.get(), "Что-то во Тьме", "«" + hint(k) + "» Ищи искру в небе.", o, 0);
+        }
+        for (Lairs.Kind k : Lairs.Kind.values()) {
+            BlockPos o = Lairs.pos(d, k);
+            if (o != null && !d.lairs.getCompound(k.name()).getBoolean("seen")) Quests.place(out, "lair" + k.ordinal(), ModItems.DARK_LANTERN.get(), "Что-то большое во Тьме", "«" + k.hint + "» Ищи искру в небе.", o, 0);
+        }
+    }
+
+    static net.minecraft.network.chat.MutableComponent where(WorldState s, BlockPos o, String before) {
         double dx = o.getX() - s.corePos.getX(), dz = o.getZ() - s.corePos.getZ();
         int i = Math.floorMod((int) Math.round(Math.toDegrees(Math.atan2(dx, -dz)) / 45.0), 8);
         return Component.literal(before + "на " + DIRS[i] + ", ~" + (int) Math.hypot(dx, dz) + " бл. от Ядра. Ищите искру в небе. Сама Тьма внутрь не заходит, фонарь там не тратится.").withStyle(ChatFormatting.LIGHT_PURPLE);

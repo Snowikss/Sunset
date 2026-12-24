@@ -406,6 +406,46 @@ public final class Shots {
                 Minecraft.getInstance().getWindow().setWindowed(854, 480);
             });
         }));
+        // Quests: the real list with a real pin first, then a full one for the pictures.
+        SHOTS.add(new Shot("quest_pin", 90, (l, p, c) -> {
+            p.closeContainer();
+            p.setGameMode(GameType.SPECTATOR);
+            l.setDayTime(3000);
+            p.connection.teleport(c.getX() + 0.5, c.getY() + 3, c.getZ() + 16.0, 165, 8);
+            var s = com.snowikss.fadedworld.data.WorldState.get(p.server);
+            s.phase = com.snowikss.fadedworld.data.Phase.GATHERING;
+            p.getInventory().add(new ItemStack(ModItems.STRANGE_CANDLE.get()));
+            com.snowikss.fadedworld.game.Quests.pin(p, "candle", false);
+            com.snowikss.fadedworld.game.Scheduler.later(30, () -> {
+                var seen = com.snowikss.fadedworld.client.QuestHud.state;
+                var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+                var full = quests(c, "k0");
+                com.snowikss.fadedworld.network.QuestsPacket.encode(full, buf);
+                boolean same = com.snowikss.fadedworld.network.QuestsPacket.decode(buf).equals(full);
+                FadedWorld.LOGGER.info("Quest test: pinned {}, listed {}, packet {}", seen.pin(), seen.quests().stream().anyMatch(q -> q.id().equals("candle")), same);
+                hold = () -> com.snowikss.fadedworld.client.QuestHud.onPacket(full);
+            });
+        }));
+        SHOTS.add(new Shot("quest_screen", 40, (l, p, c) -> Minecraft.getInstance().execute(() ->
+                Minecraft.getInstance().setScreen(new com.snowikss.fadedworld.client.QuestScreen()))));
+        SHOTS.add(new Shot("quest_needs", 40, (l, p, c) -> {
+            hold = () -> com.snowikss.fadedworld.client.QuestHud.onPacket(quests(c, "village"));
+            Minecraft.getInstance().execute(() -> {
+                Minecraft.getInstance().setScreen(null);
+                Minecraft.getInstance().getWindow().setWindowed(1280, 720);
+            });
+        }));
+        SHOTS.add(new Shot("quest_screen_big", 40, (l, p, c) -> Minecraft.getInstance().execute(() ->
+                Minecraft.getInstance().setScreen(new com.snowikss.fadedworld.client.QuestScreen()))));
+        SHOTS.add(new Shot("quest_end", 20, (l, p, c) -> {
+            hold = () -> { };
+            p.getInventory().clearContent();
+            com.snowikss.fadedworld.game.Quests.pin(p, "", false);
+            Minecraft.getInstance().execute(() -> {
+                Minecraft.getInstance().setScreen(null);
+                Minecraft.getInstance().getWindow().setWindowed(854, 480);
+            });
+        }));
         SHOTS.add(new Shot("sky_sun", 40, (l, p, c) -> {
             p.closeContainer();
             var ws = com.snowikss.fadedworld.data.WorldState.get(p.server);
@@ -1558,6 +1598,24 @@ public final class Shots {
             p.setHealth(p.getMaxHealth());
             p.connection.teleport(c.getX() + 0.5, c.getY() + 0.5, c.getZ() + 9.0, 180, 4);
         });
+    }
+
+    private static com.snowikss.fadedworld.network.QuestsPacket quests(BlockPos c, String pin) {
+        var none = net.minecraft.world.item.Items.AIR;
+        var at = Vec3.atCenterOf(c);
+        List<com.snowikss.fadedworld.game.Quests.Quest> all = List.of(
+                new com.snowikss.fadedworld.game.Quests.Quest("k0", 1, 0, none, "Узелок", "«Узлы кончаются. Мне бы нитку...»", List.of(), "", at.add(5, 0, -3), 0),
+                new com.snowikss.fadedworld.game.Quests.Quest("candle", 0, 101, none, "Свечник", "Огонёк погас. Он может зажечь его снова.", List.of(),
+                        "Сейчас его нет. Он приходит в сумерках к краю света.", null, 0),
+                new com.snowikss.fadedworld.game.Quests.Quest("village", 0, 100, none, "Мечтают: Колодец", "Отдай любому из них, что найдётся.",
+                        List.of(new com.snowikss.fadedworld.game.Quests.Need(net.minecraft.world.item.Items.COBBLESTONE, "камень", 12, 8),
+                                new com.snowikss.fadedworld.game.Quests.Need(net.minecraft.world.item.Items.OAK_PLANKS, "доски", 2, 5),
+                                new com.snowikss.fadedworld.game.Quests.Need(net.minecraft.world.item.Items.TORCH, "факелы", 0, 1)), "", at.add(-9, 0, 2), 0),
+                new com.snowikss.fadedworld.game.Quests.Quest("wish", 0, 2, none, "Корочка", "Хочет одну вещь прямо сейчас. Отдай её в руки.",
+                        List.of(new com.snowikss.fadedworld.game.Quests.Need(net.minecraft.world.item.Items.APPLE, "Яблоко", 0, 1)), "", at.add(2, 0, 7), 95),
+                new com.snowikss.fadedworld.game.Quests.Quest("k4", 2, 4, none, "Прыг", "Кажется, чего-то хочет. Подойди и расспроси.", List.of(), "Сейчас дома", at.add(-4, 0, -9), 0),
+                new com.snowikss.fadedworld.game.Quests.Quest("key", 3, -1, ModItems.CORE_KEY.get(), "Ключ Ядра", "Столб света во Тьме.", List.of(), "", at.add(40, 0, -44), 0));
+        return new com.snowikss.fadedworld.network.QuestsPacket(pin, "", all);
     }
 
     private static Mob mob(ServerLevel l, ServerPlayer p, BlockPos c, EntityType<? extends Mob> type) {
