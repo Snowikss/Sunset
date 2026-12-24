@@ -151,6 +151,8 @@ public class Preview {
 
     static void face(List<Face> out, double[][] m, double[][] p, double u1, double v1, double u2, double v2, double nx, double ny, double nz) {
         if (u1 == u2 || v1 == v2) return;
+        double eu = Math.signum(u2 - u1) * 1e-3, ev = Math.signum(v2 - v1) * 1e-3;     // the last row must not show the neighbour in the texture
+        u1 += eu; u2 -= eu; v1 += ev; v2 -= ev;
         double[][] q = new double[4][];
         for (int i = 0; i < 4; i++) q[i] = apply(m, p[i][0], p[i][1], p[i][2]);
         double[] o = apply(m, 0, 0, 0);
@@ -577,6 +579,23 @@ public class Preview {
         entity(wonder[kind].root(), WonderEntity.NAME[kind], 128, kind == 1 ? 64 : 96, x, 0, z, yaw, 1, false);
     }
 
+    static UmbraModel umbra = new UmbraModel(UmbraModel.createBodyLayer().bakeRoot());
+
+    static void umbra(double x, double z, double yaw, float age, int act, float look, float down) throws Exception {
+        UmbraEntity e = new UmbraEntity(); e.act = act;
+        umbra.prepareMobModel(e, 0, 0, 0);
+        umbra.setupAnim(e, 0, 0, age, look, down);
+        entity(umbra.root(), "umbra", 192, 128, x, 0, z, yaw, 1, true);
+    }
+
+    static BufferedImage umbraShot(double yaw, int act, double height, double dist, int w, int h) throws Exception {
+        begin(w, h, new double[]{0, height, dist}, new double[]{0, dist < 3 ? height : 1.3, 0}, 40, 0x10101A);
+        ambient = bright; lamp = new double[]{1.8, 2.8, 2.8, .4};
+        ground("gloom_grass_top", 0, 0, 4);
+        umbra(0, 0, yaw, 130, act, 0, 0);
+        return end();
+    }
+
     /** kind -1 is the Surveyor. */
     static BufferedImage outsideShot(int kind, double yaw, int pose, float open, float walk, int w, int h) throws Exception {
         begin(w, h, new double[]{0, 1.9, kind < 0 ? 5.6 : kind == 2 ? 5.4 : 4.9}, new double[]{0, kind < 0 ? 1.6 : kind == 1 ? 1.2 : .9, 0}, 45, 0x0D0C13);
@@ -901,6 +920,19 @@ public class Preview {
                 case "slumberer_side" -> row(slumberShot(0, 35, 0, 0, new double[]{-11, 5, 11}, new double[]{0, 2, 0}, 42, 760, 640), slumberShot(0, 35, 1, 1, new double[]{11, 5, 11}, new double[]{0, 2, 0}, 42, 760, 640), slumberShot(0, 35, 0, 0, new double[]{-3, 6, -17}, new double[]{0, 2, 0}, 42, 760, 640));
                 case "guide" -> { bright = 1.1F; yield row(lightShot(true, 90, 100, 0, 6, 0, 640, 800), lightShot(true, 35, 157, 1, 4, 0, 640, 800), lightShot(true, 0, 100, 0, 0, 0, 480, 800), lightShot(true, 60, 105, 0, 3, 1, 640, 800)); }
                 case "surveyor" -> { bright = 1.1F; yield row(outsideShot(-1, 20, 0, 0, 0, 560, 760), outsideShot(-1, 60, 0, 0, 1, 560, 760), outsideShot(-1, 75, 1, 0, 0, 560, 760), outsideShot(-1, 40, 2, 0, 0, 560, 760), outsideShot(-1, 10, 3, 0, 0, 560, 760), outsideShot(-1, 160, 0, 0, 0, 560, 760)); }
+                case "umbra" -> { bright = 1.1F; yield row(umbraShot(0, 0, 1.4, 4.6, 560, 860), umbraShot(35, 0, 1.4, 4.6, 560, 860), umbraShot(150, 0, 1.4, 4.6, 560, 860), umbraShot(-25, 1, 1.4, 4.6, 560, 860)); }
+                case "umbra_teaser" -> {
+                    begin(1000, 1200, new double[]{.1, 1.5, 3.9}, new double[]{0, 1.25, 0}, 40, 0x0B0B12);
+                    ambient = .92F; lamp = new double[]{1.5, 2.6, 2.4, .5};
+                    ground("gloom_grass_top", 0, 0, 7);
+                    umbra(0, 0, 24, 157, 0, -14, 2);
+                    BufferedImage whole = end();
+                    begin(1000, 1200, new double[]{.3, 1.95, 2.1}, new double[]{0, 1.72, 0}, 40, 0x0B0B12);
+                    ambient = .95F; lamp = new double[]{1.5, 2.6, 2.4, .5};
+                    umbra(0, 0, -20, 130, 1, 22, 0);
+                    yield row(whole, end());
+                }
+                case "umbra_face" -> { bright = 1.1F; yield row(umbraShot(0, 0, 1.85, 1.9, 700, 700), umbraShot(35, 2, 1.85, 1.9, 700, 700)); }
                 case "outside" -> {
                     begin(1500, 860, new double[]{.2, 1.6, 7.6}, new double[]{.1, 1.45, 0}, 44, 0x07060B);
                     ambient = .62F; lamp = new double[]{-.6, 2.2, 2.6, .7};
