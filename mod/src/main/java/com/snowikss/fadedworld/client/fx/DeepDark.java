@@ -20,6 +20,7 @@ import com.snowikss.fadedworld.entity.EmberBolt;
 import com.snowikss.fadedworld.entity.EmberWisp;
 import com.snowikss.fadedworld.entity.LightDweller;
 import com.snowikss.fadedworld.entity.Stillkin;
+import com.snowikss.fadedworld.game.DarkSight;
 import com.snowikss.fadedworld.game.LightLanternItem;
 import com.snowikss.fadedworld.registry.ModItems;
 import net.minecraft.client.Minecraft;
@@ -55,7 +56,9 @@ import org.lwjgl.opengl.GL30;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * There is no sun beyond the Wall. Two things make it so. While the player is out there the client draws the world as at midnight,
@@ -77,6 +80,8 @@ public final class DeepDark {
     private static DynamicTexture lights;
     private static boolean broken;
 
+    /** What a player carries does not go out at once: the bubble opens fast and the dark closes it slowly. */
+    private static final Map<Integer, Lamp> held = new HashMap<>();
     private static final List<Lamp> lamps = new ArrayList<>();
     private static float power, powerO, sight, sightO, blink, blinkO;
     private static int boxX, boxY, boxZ, blinking;
@@ -98,6 +103,7 @@ public final class DeepDark {
             midnight = boxReady = false;
             blinking = 0;
             lamps.clear();
+            held.clear();
             return;
         }
         if (mc.isPaused()) return;
@@ -111,6 +117,7 @@ public final class DeepDark {
         blink = Mth.clamp(blink + (blinking > 0 ? 0.2F : -0.1F), 0, 1);
         if (power <= 0) {
             lamps.clear();
+            held.clear();
             boxReady = false;
             sight = sightO = 0;
             return;
@@ -145,12 +152,28 @@ public final class DeepDark {
         Vec3 eye = mc.player.getEyePosition();
         for (Entity en : mc.level.entitiesForRendering()) {
             if (en.distanceToSqr(eye) > 56 * 56 || en.isRemoved()) continue;
-            Lamp l = lamp(mc, en);
+            Lamp l = en instanceof Player p ? ease(p, lamp(mc, en)) : lamp(mc, en);
             if (l != null) lamps.add(l);
         }
         // The nearest matter most, but a large light is seen from farther away than a pair of eyes.
         lamps.sort(Comparator.comparingDouble(l -> Math.sqrt(l.of.distanceToSqr(eye)) - l.reach * 2));
         if (lamps.size() > LAMPS) lamps.subList(LAMPS, lamps.size()).clear();
+    }
+
+    private static Lamp ease(Player p, Lamp now) {
+        Lamp was = held.get(p.getId());
+        float bubble = DarkSight.bubble(p);
+        if (now != null && bubble != 1) now = new Lamp(p, now.up, now.reach * bubble, now.r, now.g, now.b, now.strength);
+        float want = now == null ? 0 : now.reach, from = was == null ? 0 : was.reach;
+        float reach = want > from ? Math.min(want, from + 1.6F) : Math.max(want, from - 0.3F);
+        if (reach < 0.5F) {
+            held.remove(p.getId());
+            return null;
+        }
+        Lamp look = now == null ? was : now;
+        Lamp l = new Lamp(p, look.up, reach, look.r, look.g, look.b, look.strength);
+        held.put(p.getId(), l);
+        return l;
     }
 
     private static Lamp lamp(Minecraft mc, Entity en) {
@@ -275,6 +298,7 @@ public final class DeepDark {
         shader.safeGetUniform("Wall").set((float) (ClientState.core.getX() + 0.5 - cam.x), (float) (ClientState.core.getZ() + 0.5 - cam.z), (float) WorldRenderer.curtain());
         shader.safeGetUniform("Power").set(k);
         shader.safeGetUniform("Sight").set(Mth.lerp(pt, sightO, sight));
+        shader.safeGetUniform("Reach").set(DarkSight.reach(mc.player) * Mth.lerp(Mth.lerp(pt, sightO, sight), 0.8F, 1.1F));
         shader.safeGetUniform("Quiet").set(QuietView.inside);
         shader.safeGetUniform("Blink").set(Mth.lerp(pt, blinkO, blink));
         shader.safeGetUniform("Far").set(mc.options.getEffectiveRenderDistance() * 16F);

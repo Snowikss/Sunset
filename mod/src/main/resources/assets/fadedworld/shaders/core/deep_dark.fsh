@@ -11,6 +11,7 @@ uniform vec3 Eye;            // the camera inside the box of Lights
 uniform vec3 Wall;           // the Core seen from the camera (x, z) and how far from it the Wall stands
 uniform float Power;
 uniform float Sight;         // 0: eyes blinded by light, 1: used to the dark
+uniform float Reach;         // how many blocks an eye without a light sees through the murk
 uniform float Quiet;
 uniform float Blink;
 uniform float Far;
@@ -47,6 +48,36 @@ float hash(vec2 p) {
     return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
 }
 
+float curve(float level) {
+    return clamp(level / (4.0 - 3.0 * level) * 1.35, 0.0, 1.0);
+}
+
+/** Slow smoke: three crossing waves, -1..1. */
+float smoke(vec3 w) {
+    float t = Time * 0.012;
+    vec3 q = w * 0.55 + vec3(t, -t * 0.6, t * 0.8);
+    q += 0.8 * sin(q.yzx * 1.3 + t);
+    return (sin(q.x) * sin(q.y * 1.4 + 1.0) + sin(q.z * 1.2) * sin(q.x * 1.7 - 2.0) + 0.5 * sin(q.y * 2.6 + q.z * 2.1)) / 2.5;
+}
+
+/** The light in the air at a place, and its colour. */
+float airLight(vec3 p, float swirl, out vec3 color) {
+    float torch = curve(clamp(blockLight(p) + swirl * 0.06, 0.0, 1.0));
+    float light = torch;
+    color = vec3(1.0, 0.62, 0.30) * torch;
+    for (int i = 0; i < LampCount; i++) {
+        float a = 1.0 - length(LampAt[i].xyz - p) / LampAt[i].w + swirl * 0.13;
+        if (a <= 0.0) continue;
+        a = smoothstep(0.0, 0.45, a) * LampColor[i].w;
+        light = 1.0 - (1.0 - light) * (1.0 - a);
+        color += LampColor[i].rgb * a * 0.6;
+    }
+    float beyond = length(p.xz - Wall.xy) - Wall.z;
+    float shine = beyond < 0.0 ? 1.0 : exp(-beyond / 7.0);
+    color += vec3(1.0, 0.72, 0.38) * shine * 0.5;
+    return 1.0 - (1.0 - light) * (1.0 - shine);
+}
+
 void main() {
     vec3 c = texture(Scene, uv).rgb;
     vec2 px = 1.0 / vec2(textureSize(Depth, 0));
@@ -66,7 +97,7 @@ void main() {
     vec3 w = p + Eye;
     float lick = sin(w.x * 0.9 + Time * 0.031) * sin(w.z * 1.1 - Time * 0.023) + 0.6 * sin((w.x - w.z) * 1.9 + w.y * 1.3 + Time * 0.047);
     float torch = clamp(blockLight(p + n * 0.5) + lick * 0.018, 0.0, 1.0);
-    torch = clamp(torch / (4.0 - 3.0 * torch) * 1.35, 0.0, 1.0);
+    torch = curve(torch);
     float light = torch;
     vec3 tint = vec3(1.0, 0.88, 0.70) * torch;
     for (int i = 0; i < LampCount; i++) {
@@ -92,7 +123,32 @@ void main() {
     vec3 lit = c * mix(vec3(1.0), tint, 0.4) * (1.0 + 1.3 * light * (1.0 - lum) * step(1.0, beyond));
     vec3 o = mix(dark, lit, light);
     // What shines by itself shines in the dark too.
-    o = mix(o, max(o, c), smoothstep(0.55, 0.85, max(c.r, max(c.g, c.b))) * (1.0 - Blink));
+    float own = smoothstep(0.55, 0.85, max(c.r, max(c.g, c.b))) * (1.0 - Blink);
+    o = mix(o, max(o, c), own);
+
+    // The murk itself: thick air between the eye and the land. Light eats it away, so every light is a bubble in it.
+    float way = min(dist, 40.0), clear = 1.0, before = 0.0;
+    vec3 dir = p / max(dist, 0.001), murk = vec3(0.0);
+    float grain = hash(gl_FragCoord.xy);
+    for (int i = 0; i < 14; i++) {
+        float f = (float(i) + 1.0) / 14.0, end = way * f * sqrt(f), at = mix(before, end, grain);
+        vec3 a = dir * at, color;
+        float swirl = smoke(a + Eye);
+        float lit = airLight(a, swirl, color);
+        float deep = clamp((length(a.xz - Wall.xy) - Wall.z) / 140.0, 0.0, 1.0);
+        float thick = 1.6 / Reach * (1.0 + 0.7 * deep) * (1.0 + 0.45 * swirl) * smoothstep(1.0, 4.0, at)
+            * exp(-max(a.y - 5.0, 0.0) / 12.0) * (1.0 - 0.8 * Quiet);
+        float stop = 1.0 - exp(-thick * (1.0 - lit) * (end - before));
+        murk += clear * stop * (vec3(0.017, 0.018, 0.024) * (1.0 + 0.5 * swirl) + color * 0.05);
+        clear *= 1.0 - stop;
+        before = end;
+    }
+    // Not a black screen: the nearest hills and trees are guessed, a fire and the Wall of light are seen from farther away.
+    float guess = 0.20 * (1.0 - smoothstep(Reach * 1.5, Reach * 5.0, dist));
+    guess = max(guess, own * 0.6 * exp(-dist / 45.0));
+    if (beyond < 1.0) guess = max(guess, 0.45 * exp(-dist / 50.0));
+    clear = max(clear, guess);
+    o = o * clear + murk;
     o *= 1.0 - 0.85 * Blink * smoothstep(-2.0, 1.0, beyond);
     o += (hash(gl_FragCoord.xy + fract(Time) * 61.0) - 0.5) / 255.0;
     fragColor = vec4(mix(c, o, Power), 1.0);

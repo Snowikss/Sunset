@@ -34,7 +34,8 @@ jobs:
       - name: Assemble the server pack and the client pack
         run: bash serverpack/make_pack.sh && python3 tools/make_mrpack.py
 
-      - name: Start a dedicated server and play the chapter through console commands
+      - if: ${{ !contains(github.event.head_commit.message, '[dark]') }}
+        name: Start a dedicated server and play the chapter through console commands
         run: bash tools/test_server.sh
 
       - name: Upload the mod
@@ -70,6 +71,7 @@ jobs:
           if-no-files-found: ignore
 
   client:
+    if: ${{ !contains(github.event.head_commit.message, '[dark]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -118,6 +120,9 @@ jobs:
           pip install -q portablemc==4.4.1
 
       - name: Play the whole pack on a real server
+        env:
+          SCENE: ${{ contains(github.event.head_commit.message, '[dark]') && 'dark' || '' }}
+          SIZE: ${{ contains(github.event.head_commit.message, '[dark]') && '1280x720' || '' }}
         run: bash tools/test_pack.sh
 
   # The friends' game began in run 51325860987: its world has to open in this build.

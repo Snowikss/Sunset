@@ -67,12 +67,12 @@ wait_for 'Done (' server/server.out 420 || { echo "Server did not start"; tail -
 # The client joins the way a guest does through a tunnel program: the game and the voice chat are passed on by a relay.
 python3 "$ROOT/tools/relay.py" 25565 24454 > relay.out 2>&1 &
 export LIBGL_ALWAYS_SOFTWARE=1 DISPLAY=:77
-Xvfb :77 -screen 0 854x480x24 > /dev/null 2>&1 &
+Xvfb :77 -screen 0 ${SIZE:-854x480}x24 > /dev/null 2>&1 &
 shot() { import -window root shot.png && convert shot.png -quality 80 shot.jpg && echo "SHOT pack_$1 $(base64 -w0 shot.jpg)"; }
 join() {
   : > game/client.out
   portablemc --main-dir mc --work-dir game start forge:1.20.1-47.4.0 --jvm "$JAVA_HOME/bin/java" "--jvm-args=-Xmx4G -Dfadedworld.demoSky=true" \
-    -u Keeper --resolution 854x480 -s 127.0.0.2 -p 25565 > game/client.out 2>&1 &
+    -u Keeper --resolution ${SIZE:-854x480} -s 127.0.0.2 -p 25565 > game/client.out 2>&1 &
   local before; before=$(grep -c "Keeper joined the game" server/server.out)
   for _ in $(seq 1 600); do
     [ "$(grep -c "Keeper joined the game" server/server.out)" -gt "$before" ] && return 0
@@ -156,6 +156,17 @@ if join; then
   stand 1 12 0.1 25
   free day
   shot shaders_day
+  # SCENE=name: only the pictures of one part, see test_<name>.sh
+  if [ -n "${SCENE:-}" ]; then
+    . "$ROOT/tools/test_$SCENE.sh"
+    if [ -z "${PLAIN:-}" ]; then
+      leave; sed -i 's/^enableShaders=.*/enableShaders=false/' game/config/oculus.properties; PLAIN=1
+      shot() { import -window root shot.png && convert shot.png -quality 90 shot.jpg && echo "SHOT pack_plain_$1 $(base64 -w0 shot.jpg)"; }
+      join && sleep 30 && . "$ROOT/tools/test_$SCENE.sh"
+    fi
+    grep -E "Exception|Caused by|ERROR" game/client.out | grep -iE "fadedworld|snowikss|shader" | head -20
+    exit "$FAIL"
+  fi
   . "$ROOT/tools/test_own_body.sh"
   stand 1 12 0.1 2
   send "time set 18000" 15

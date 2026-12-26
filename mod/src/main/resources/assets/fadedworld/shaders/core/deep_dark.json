@@ -10,6 +10,7 @@
     {"name": "Wall", "type": "float", "count": 3, "values": [0, 0, 1000]},
     {"name": "Power", "type": "float", "count": 1, "values": [0]},
     {"name": "Sight", "type": "float", "count": 1, "values": [0]},
+    {"name": "Reach", "type": "float", "count": 1, "values": [6]},
     {"name": "Quiet", "type": "float", "count": 1, "values": [0]},
     {"name": "Blink", "type": "float", "count": 1, "values": [0]},
     {"name": "Far", "type": "float", "count": 1, "values": [160]},
