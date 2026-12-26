@@ -113,10 +113,6 @@ public final class Quests {
         return Component.literal(" [показать путь]").withStyle(s -> s.withColor(ChatFormatting.AQUA).withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/core pin " + id)));
     }
 
-    static void heard(ServerPlayer p) {
-        p.displayClientMessage(Component.literal("Новая просьба. Все просьбы: ").append(Component.keybind("key.fadedworld.quests")).withStyle(ChatFormatting.GOLD), true);
-    }
-
     // ------------------------------------------------------------------ the list
 
     public static List<Quest> list(ServerPlayer p, WorldState s) {

@@ -194,6 +194,9 @@ public class QuestScreen extends Screen {
         g.drawString(font, low, Math.min(mid - font.width(low) / 2, x + w - 4 - font.width(low)), y + 32, q.seconds() > 0 ? 0xFFE0A060 : q.look() == Quests.GOAL_DONE ? 0xFFB8D888 : UiTheme.ASH_DIM, false);
         if (pinned) QuestArt.mark(g, x + w - 8, y + 8, 4, 1);
         else if (over && can) QuestArt.mark(g, x + w - 8, y + 8, 4, 0.4F);
+        // new here: a dot until the pointer has been on it
+        if (over) QuestBanner.unread.remove(q.id());
+        else if (QuestBanner.unread.contains(q.id())) g.drawString(font, "новое", tx + Math.min(font.width(q.title()), room) + 5, y + 4, 0xFFE0A060, false);
         QuestArt.portrait(g, q, x + 23, y + CARD_H / 2, 36, pinned, age + pt);
         if (over && !fits && !where.isEmpty()) setTooltipForNextRenderPass(font.split(Component.literal(q.where()), 180));
     }

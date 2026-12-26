@@ -27,8 +27,11 @@ final class WarpHud {
     /** The word stands over the signs for a while after they come up. */
     private static final long WORD = 5000;
     private static long since, seen;
+    /** Where the signs and the word over them end in this frame, 0 = not shown. */
+    static int top, right;
 
     static void render(GuiGraphics g, Minecraft mc, int w, int h) {
+        top = right = 0;
         Player p = mc.player;
         ItemStack hand = p.getMainHandItem();
         float held = Distortion.get(hand), armor = 0;
@@ -45,6 +48,9 @@ final class WarpHud {
         boolean two = held >= 1 && armor >= 1, stacked = two && x + 2 * STEP > w;
         if (held >= 1) sign(g, mc, blade(hand) ? BLADE : TOOL, x, y, held, now);
         if (armor >= 1) sign(g, mc, ARMOR, two && !stacked ? x + STEP : x, stacked ? y - SIZE - 1 : y, armor, now);
+
+        top = y - (stacked ? SIZE + 1 : 0) - 10;
+        right = x + (two && !stacked ? 2 : 1) * STEP;
 
         float left = (WORD - (now - since)) / 1000F;
         int a = (int) (255 * Math.min(1, left));

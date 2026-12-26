@@ -182,7 +182,7 @@ public final class QuietHud implements IGuiOverlay {
 
     /** Under the concern panel: an eye that opens, and what woke it. */
     private static void state(GuiGraphics g, Font font, long now) {
-        int x = 6, y = Math.max(72, Math.max(TaskHud.bottom, QuestHud.bottom) + 4);
+        int x = 6, y = Math.max(72, TaskHud.bottom + 4);
         if (state.bar() >= 0) {
             shownNoise += (state.bar() - shownNoise) * 0.08F;
             float n = Mth.clamp(shownNoise, 0, 1);

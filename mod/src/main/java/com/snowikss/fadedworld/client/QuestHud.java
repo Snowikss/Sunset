@@ -9,6 +9,7 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
@@ -25,25 +26,21 @@ import org.joml.Vector3f;
 
 import java.util.List;
 
-/** Under the Core's task: a compass and the pinned quest with its distance. The pinned place also has a small light over it. */
+/** The compass beside the hotbar and the pinned quest in the lower right corner. Only the pinned place has a small light over it. */
 @OnlyIn(Dist.CLIENT)
 public final class QuestHud implements IGuiOverlay {
-    private static final int W = 168, STRIP = 15;
+    private static final int W = 168;
     private static final String[] SIDES = {"Ю", "ЮЗ", "З", "СЗ", "С", "СВ", "В", "ЮВ"};
 
     public static QuestsPacket state = QuestsPacket.NONE;
-    /** Lower edge in the last frame, 0 = not shown. */
-    public static int bottom;
-    private static String note = "";
-    private static long noteAt, pinnedAt;
+    private static long pinnedAt;
+    /** Lower edge of the corner: it makes room softly. */
+    private static float low;
     /** Where the pinned one is shown: it slides after one that walks. */
     private static Vec3 shown;
 
     public static void onPacket(QuestsPacket p) {
-        if (!p.note().isEmpty()) {
-            note = p.note();
-            noteAt = System.currentTimeMillis();
-        }
+        QuestBanner.onPacket(p, pinned());
         if (!p.pin().equals(state.pin())) {
             pinnedAt = System.currentTimeMillis();
             shown = null;
@@ -53,10 +50,10 @@ public final class QuestHud implements IGuiOverlay {
 
     public static void reset() {
         state = QuestsPacket.NONE;
-        note = "";
         shown = null;
-        bottom = 0;
+        low = 0;
         QuestArt.reset();
+        QuestBanner.reset();
     }
 
     public static Quests.Quest pinned() {
@@ -100,66 +97,76 @@ public final class QuestHud implements IGuiOverlay {
 
     @Override
     public void render(ForgeGui gui, GuiGraphics g, float pt, int w, int h) {
-        bottom = 0;
         Minecraft mc = Minecraft.getInstance();
-        if (HudOverlay.hidden || mc.player == null || mc.options.hideGui || !ClientState.hasCore || QuietHud.crowded(w)) return;
-        long now = System.currentTimeMillis();
+        if (HudOverlay.hidden || mc.player == null || mc.options.hideGui || !ClientState.hasCore) return;
+        QuestBanner.render(g, mc, w);
+        if (QuietHud.crowded(w)) return;
         Quests.Quest q = pinned();
-        boolean word = now - noteAt < 5000 && !note.isEmpty(), compass = here() && (ClientConfig.COMPASS.get() || q != null);
-        if (!compass && !word && next() == null) return;
-        int x = 6, y = Math.max(Math.max(HudOverlay.bottom, TaskHud.bottom) + 3, 6);
-        if (FightOverlay.bottom > y && w / 2 - 130 < x + W) y = FightOverlay.bottom + 2;
-        if (compass) {
-            strip(g, mc, x, y, pt);
-            y += STRIP + 2;
+        // the line where one types in the chat lies over the compass
+        if (here() && (ClientConfig.COMPASS.get() || q != null) && !(mc.screen instanceof ChatScreen)) compass(g, mc, w, h, pt);
+        corner(g, mc, q, w, h, pt);
+    }
+
+    /** Left of the hotbar, at the height of the experience bar. The slot of the second hand stays free. */
+    private static void compass(GuiGraphics g, Minecraft mc, int w, int h, float pt) {
+        int end = w / 2 - 91 - 33;
+        if (end - 8 < 50 && mc.player.getOffhandItem().isEmpty()) end += 28;
+        int wide = Math.min(130, end - 8) / 4 * 4;
+        if (wide >= 48) strip(g, mc, end - wide, h - 15, wide, pt);
+    }
+
+    /** Bottom right: the pinned one slides in from the edge; while nothing is pinned, a short line says what comes next. */
+    private static void corner(GuiGraphics g, Minecraft mc, Quests.Quest q, int w, int h, float pt) {
+        long now = System.currentTimeMillis();
+        int cw = w >= 540 ? W : 150, x = w - cw - 6, floor = h - 6;
+        // On a small screen the hotbar reaches the corner, with food and air over it.
+        if (x < w / 2 + 95) floor = h - 54;
+        if (WarpHud.top > 0 && x < WarpHud.right + 3) floor = Math.min(floor, WarpHud.top - 4);
+        if (SubtitleOverlay.top > 0 && x < SubtitleOverlay.right + 3) floor = Math.min(floor, SubtitleOverlay.top - 4);
+        low = low == 0 || Math.abs(low - floor) > h / 2F ? floor : low + (floor - low) * 0.15F;
+        int bottom = Math.round(low);
+        if (q != null) {
+            float left = 1 - Mth.clamp((now - pinnedAt) / 350F, 0, 1);
+            card(g, mc.font, q, x + Math.round((cw + 10) * left * left * left), bottom, cw, now);
+            return;
         }
-        if (q != null) y = card(g, mc.font, q, x, y, now, pt);
-        else if (word) {
-            float k = Mth.clamp((5000 - (now - noteAt)) / 600F, 0.05F, 1);
-            int a = (int) (255 * k) << 24;
-            QuestArt.mark(g, x + 8, y + 6, 4, k);
-            g.drawString(mc.font, mc.font.plainSubstrByWidth(note, W - 20), x + 17, y + 2, a | 0xB8D888, true);
-            y += 13;
-        } else {
-            Quests.Quest n = next();
-            if (n != null) {
-                QuestArt.mark(g, x + 8, y + 6, 3, 0.7F);
-                g.drawString(mc.font, mc.font.plainSubstrByWidth("Дальше: " + n.title().replaceAll(" \\(.*\\)$", ""), W - 20), x + 17, y + 2, UiTheme.ASH, true);
-                y += 13;
-            }
-        }
-        bottom = y;
+        Quests.Quest n = next();
+        if (n == null) return;
+        String s = mc.font.plainSubstrByWidth("Дальше: " + QuestBanner.plain(n.title()), cw - 14);
+        int tx = w - 8 - mc.font.width(s);
+        QuestArt.mark(g, tx - 9, bottom - 7, 3, 0.7F);
+        g.drawString(mc.font, s, tx, bottom - 11, UiTheme.ASH, true);
     }
 
     /** The sides of the world on a dark ribbon that melts away at both ends. */
-    private static void strip(GuiGraphics g, Minecraft mc, int x, int y, float pt) {
+    private static void strip(GuiGraphics g, Minecraft mc, int x, int y, int w, float pt) {
         Font font = mc.font;
-        float yaw = mc.player.getViewYRot(pt), half = W / 2F, per = half / 85F;
-        int cx = x + W / 2;
+        float yaw = mc.player.getViewYRot(pt), half = w / 2F, per = 0.75F;
+        int cx = x + w / 2;
         g.drawManaged(() -> {
-            for (int i = 0; i < W; i += 4) {
+            for (int i = 0; i < w; i += 4) {
                 float k = edge((i + 2 - half) / half);
-                g.fill(x + i, y, x + i + 4, y + 13, (int) (190 * k) << 24 | 0x161219);
-                g.fill(x + i, y + 13, x + i + 4, y + 14, (int) (200 * k) << 24 | 0xB08848);
+                g.fill(x + i, y + 1, x + i + 4, y + 14, (int) (190 * k) << 24 | 0x161219);
+                g.fill(x + i, y, x + i + 4, y + 1, (int) (200 * k) << 24 | 0xB08848);
             }
             for (int a = 0; a < 360; a += 15) {
                 float d = Mth.wrapDegrees(a - yaw);
                 float k = edge(d * per / half);
-                if (a % 45 != 0 && k > 0.05F) g.fill(Math.round(cx + d * per), y + 9, Math.round(cx + d * per) + 1, y + 13, (int) (150 * k) << 24 | 0xC8B890);
+                if (a % 45 != 0 && k > 0.05F) g.fill(Math.round(cx + d * per), y + 1, Math.round(cx + d * per) + 1, y + 5, (int) (150 * k) << 24 | 0xC8B890);
             }
         });
         for (int i = 0; i < 8; i++) {
             float d = Mth.wrapDegrees(i * 45 - yaw), k = edge(d * per / half);
             if (k < 0.1F) continue;
             int c = i == 4 ? 0xFFC870 : i % 2 == 0 ? 0xE8DFCC : 0x9A9080;
-            g.drawString(font, SIDES[i], Math.round(cx + d * per - font.width(SIDES[i]) / 2F), y + 3, (int) (255 * k) << 24 | c, false);
+            g.drawString(font, SIDES[i], Math.round(cx + d * per - font.width(SIDES[i]) / 2F), y + 4, (int) (255 * k) << 24 | c, false);
         }
         // the notch in the middle: this is where you look
-        for (int i = 0; i < 3; i++) g.fill(cx - 2 + i, y + i, cx + 3 - i, y + i + 1, 0xFFD9A85B);
+        for (int i = 0; i < 3; i++) g.fill(cx - i, y + 11 + i, cx + 1 + i, y + 12 + i, 0xFFD9A85B);
         if (shown == null) return;
         float d = turn(shown, pt), px = Mth.clamp(d * per, -half + 6, half - 6);
-        QuestArt.mark(g, Math.round(cx + px), y + 13, 4, 1);
-        if (Math.abs(d * per) > half - 6) QuestArt.arrow(g, d < 0 ? x - 1 : x + W + 1, y + 13, d < 0 ? -90 : 90, QuestArt.MARK);
+        QuestArt.mark(g, Math.round(cx + px), y, 4, 1);
+        if (Math.abs(d * per) > half - 6) QuestArt.arrow(g, d < 0 ? x - 1 : x + w + 1, y, d < 0 ? -90 : 90, QuestArt.MARK);
     }
 
     private static float edge(float f) {
@@ -167,32 +174,33 @@ public final class QuestHud implements IGuiOverlay {
         return k * k * (3 - 2 * k);
     }
 
-    private static int card(GuiGraphics g, Font font, Quests.Quest q, int x, int y, long now, float pt) {
+    /** Stands on the line "bottom": it grows upwards. */
+    private static void card(GuiGraphics g, Font font, Quests.Quest q, int x, int bottom, int w, long now) {
         boolean near = here() && shown != null;
-        List<FormattedCharSequence> text = q.needs().isEmpty() ? font.split(Component.literal(q.text()), W - 38) : List.of();
+        List<FormattedCharSequence> text = q.needs().isEmpty() ? font.split(Component.literal(q.text()), w - 38) : List.of();
         int lines = Math.min(3, text.size()), h = q.needs().isEmpty() ? Math.max(28, 17 + lines * 9) : 32;
         boolean away = !near && !q.where().isEmpty() && here();
-        List<FormattedCharSequence> where = away ? font.split(Component.literal(q.where()), W - 38) : List.of();
+        List<FormattedCharSequence> where = away ? font.split(Component.literal(q.where()), w - 38) : List.of();
         h += Math.min(2, where.size()) * 9;
-        UiTheme.panel(g, x, y, W, h);
+        int y = bottom - h;
+        UiTheme.panel(g, x, y, w, h);
         float fresh = 1 - (now - pinnedAt) / 1200F;
-        if (fresh > 0) g.fill(x + 1, y + 1, x + W - 1, y + h - 1, (int) (90 * fresh) << 24 | 0xFFC870);
+        if (fresh > 0) g.fill(x + 1, y + 1, x + w - 1, y + h - 1, (int) (90 * fresh) << 24 | 0xFFC870);
         String right = near ? distance(shown) : q.seconds() > 0 ? clock(q.seconds()) : "";
         int tx = x + 32, ty = y + 5, rw = right.isEmpty() ? 0 : font.width(right) + 4;
-        g.drawString(font, font.plainSubstrByWidth(q.title(), W - 38 - rw), tx, ty, 0xFFFFD27A, false);
-        g.drawString(font, right, x + W - 6 - font.width(right), ty, UiTheme.ASH_DIM, false);
+        g.drawString(font, font.plainSubstrByWidth(q.title(), w - 38 - rw), tx, ty, 0xFFFFD27A, false);
+        g.drawString(font, right, x + w - 6 - font.width(right), ty, UiTheme.ASH_DIM, false);
         if (near && Math.abs(shown.y - Minecraft.getInstance().player.getY()) > 6) {
-            QuestArt.arrow(g, x + W - 9, ty + 14, shown.y > Minecraft.getInstance().player.getY() ? 0 : 180, 0xFF9A9080);
+            QuestArt.arrow(g, x + w - 9, ty + 14, shown.y > Minecraft.getInstance().player.getY() ? 0 : 180, 0xFF9A9080);
         }
         ty += 10;
         for (int i = 0; i < lines; i++, ty += 9) g.drawString(font, text.get(i), tx, ty, q.look() == Quests.RIDDLE ? 0xFFCDB6E6 : UiTheme.ASH, false);
         if (!q.needs().isEmpty()) {
-            needs(g, font, q, tx, ty, W - 38);
+            needs(g, font, q, tx, ty, w - 38);
             ty += 16;
         }
         for (int i = 0; i < Math.min(2, where.size()); i++, ty += 9) g.drawString(font, where.get(i), tx, ty, UiTheme.ASH_DIM, false);
         QuestArt.portrait(g, q, x + 16, y + h / 2, 24, true, now / 50F);
-        return y + h;
     }
 
     /** What to bring: a picture and "in the bag / needed" for each. */
