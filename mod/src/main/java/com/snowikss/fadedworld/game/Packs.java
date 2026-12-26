@@ -215,7 +215,7 @@ public final class Packs {
         tell(p);
     }
 
-    /** Server test: things go in and stay, cleaning reaches them, nothing nests, the gear of both sides does not distort. */
+    /** Server test: things go in and stay, the bag warps and the pack does not, cleaning reaches them, nothing nests, the gear of both sides does not distort. */
     public static String selfTest(MinecraftServer server) {
         ServerPlayer p = FakePlayerFactory.getMinecraft(server.overworld());
         ItemStack before = worn(p), pack = new ItemStack(ModItems.PACK.get());
@@ -235,12 +235,23 @@ public final class Packs {
         Menu m = new Menu(1, p.getInventory(), again);
         boolean nests = m.getSlot(0).mayPlace(new ItemStack(ModItems.PACK.get())), takes = m.getSlot(0).mayPlace(new ItemStack(Items.DIAMOND_SWORD));
         int filled = filled(worn(p));
+        var bag = p.getInventory();
+        bag.clearContent();
+        bag.selected = 0;
+        bag.setItem(0, new ItemStack(Items.IRON_SWORD));
+        bag.setItem(20, new ItemStack(Items.IRON_PICKAXE));
+        bag.setItem(21, new ItemStack(Items.RAW_IRON, 5));
+        bag.setItem(22, new ItemStack(ModItems.DAWN_GLAIVE.get()));
+        Distortion.warp(p, 10);
+        String warps = Math.round(Distortion.get(bag.getItem(0))) + " " + Math.round(Distortion.get(bag.getItem(20))) + " " + bag.getItem(21).hasTag() + " "
+                + Math.round(Distortion.get(bag.getItem(22))) + " " + Math.round(worst(p));
+        bag.clearContent();
         store(p, before);
         ItemStack glaive = new ItemStack(ModItems.DAWN_GLAIVE.get()), mail = new ItemStack(ModItems.armor(ShardArmorItem.Side.DAWN, net.minecraft.world.item.ArmorItem.Type.CHESTPLATE)),
                 blade = new ItemStack(ModItems.DARK_BLADE.get()), iron = new ItemStack(Items.IRON_SWORD);
         for (ItemStack s : new ItemStack[]{glaive, mail, blade, iron}) Distortion.set(s, 80);
         boolean proof = Distortion.get(glaive) == 0 && Distortion.get(mail) == 0 && Distortion.get(blade) == 0 && Distortion.get(iron) == 80;
-        return "Pack: worst " + Math.round(worst) + ", then " + left + ", same " + same + ", filled " + filled + ", nests " + nests + ", takes " + takes + ", shard gear clean " + proof;
+        return "Pack: worst " + Math.round(worst) + ", then " + left + ", same " + same + ", filled " + filled + ", nests " + nests + ", takes " + takes + ", shard gear clean " + proof + ", bag warps " + warps;
     }
 
     private Packs() {}

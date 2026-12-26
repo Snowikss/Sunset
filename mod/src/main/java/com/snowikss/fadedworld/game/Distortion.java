@@ -11,7 +11,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Gear distortion: tools, weapons and armor slowly warp while their owner is beyond the light.
+ * Gear distortion: tools, weapons and armor slowly warp while their owner is beyond the light; what lies in the bag
+ * and on the belt warps at half the pace, what lies in the scout's pack does not (Packs).
  * Distorted tools dig slower, weapons hit weaker, armor lets more damage through. Nothing breaks or vanishes:
  * standing by the Core cleans gear over time, the Cleansing Workshop does it at once for Light shards.
  */
@@ -25,6 +26,7 @@ public final class Distortion {
     private static final java.util.Map<java.util.UUID, Float> OWED = new java.util.HashMap<>();
     private static final java.util.Map<java.util.UUID, Long> LAST_DIG = new java.util.HashMap<>();
     private static final int DIG_QUIET = 10 * 20;
+    private static final float IN_BAG = 0.5F;
 
     /** Called when the player starts or keeps hitting a block. */
     public static void onDig(Player p) {
@@ -74,14 +76,7 @@ public final class Distortion {
                 add *= Callings.twist(p);
                 int ward = Companions.wispSkill(r, "ward");
                 if (ward > 0) add *= 1 - WispTree.wardPercent(ward) / 100F;
-                if (digging(p)) OWED.merge(p.getUUID(), add, Float::sum);
-                else {
-                    Float owed = OWED.remove(p.getUUID());
-                    grow(p, p.getMainHandItem(), add + (owed == null ? 0F : owed));
-                }
-                for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
-                    grow(p, p.getItemBySlot(slot), add);
-                }
+                warp(p, add);
             } else if (d < 8 && counter % 2 == 0) {
                 cleanAll(p, Rays.has(r, "k4") ? 3F : 1F);
             }
@@ -90,6 +85,20 @@ public final class Distortion {
                 if (owed != null) grow(p, p.getMainHandItem(), owed);
             }
         }
+    }
+
+    /** One step of the Darkness over everything the player carries outside the pack. */
+    static void warp(ServerPlayer p, float add) {
+        ItemStack held = p.getMainHandItem();
+        if (digging(p)) OWED.merge(p.getUUID(), add, Float::sum);
+        else {
+            Float owed = OWED.remove(p.getUUID());
+            grow(p, held, add + (owed == null ? 0F : owed));
+        }
+        for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.OFFHAND, EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+            grow(p, p.getItemBySlot(slot), add);
+        }
+        for (ItemStack s : p.getInventory().items) if (s != held) grow(p, s, add * IN_BAG);
     }
 
     private static void grow(ServerPlayer p, ItemStack s, float add) {
