@@ -49,7 +49,7 @@ float hash(vec2 p) {
 }
 
 float curve(float level) {
-    return clamp(level / (4.0 - 3.0 * level) * 1.35, 0.0, 1.0);
+    return clamp(level / (4.0 - 3.0 * level) * 1.7, 0.0, 1.0);
 }
 
 /** Slow smoke: three crossing waves, -1..1. */
@@ -116,8 +116,8 @@ void main() {
     if (beyond < 1.0) light = 1.0, tint = vec3(1.0);
 
     // Without light nothing is brighter than the cap, however white it is; what was dark already hardly changes.
-    float cap = mix(mix(0.06, 0.13, Sight), 0.30, Quiet);
-    vec3 dark = mix(c, lum * vec3(0.84, 0.92, 1.12), 0.55) * cap / (cap + lum);
+    float cap = mix(mix(0.08, 0.24, Sight), 0.30, Quiet);
+    vec3 dark = mix(c, lum * vec3(0.84, 0.92, 1.12), 0.55) * cap / (cap + lum) * mix(1.0, 1.45, Sight);
     // The air is a little lighter than the land: hills and trees stand out against it.
     dark = mix(dark, c * mix(0.62, 0.95, Sight), max(sky, smoothstep(0.0, 1.0, dist / Far) * 0.35));
     vec3 lit = c * mix(vec3(1.0), tint, 0.4) * (1.0 + 1.3 * light * (1.0 - lum) * step(1.0, beyond));
@@ -141,15 +141,17 @@ void main() {
         float thick = 1.6 / Reach * (1.0 + 0.7 * deep) * (1.0 + 0.45 * swirl) * smoothstep(1.0, 4.0, at)
             * exp(-max(a.y - 5.0, 0.0) / 12.0) * (1.0 - 0.8 * Quiet);
         float stop = 1.0 - exp(-thick * (1.0 - lit) * (end - before));
-        murk += clear * stop * (vec3(0.021, 0.022, 0.029) * (1.0 + 0.5 * swirl) + color * 0.05);
+        murk += clear * stop * (vec3(0.038, 0.039, 0.052) * (1.0 + 0.8 * swirl) + color * 0.08);
         clear *= 1.0 - stop;
         before = end;
     }
     // Not a black screen: the nearest hills and trees are guessed, a fire and the Wall of light are seen from farther away.
     float guess = 0.20 * (1.0 - smoothstep(Reach * 1.5, Reach * 5.0, dist));
     guess = max(guess, own * 0.6 * exp(-dist / 45.0));
-    if (beyond < 1.0) guess = max(guess, 0.45 * exp(-dist / 50.0));
+    if (beyond < 1.0) guess = max(guess, 0.6 * exp(-dist / 60.0));
     clear = max(clear, guess);
+    // What stands in the murk not too far away shows as a darker shape in it.
+    murk *= 1.0 - 0.5 * smoothstep(Reach * 0.8, Reach * 1.4, dist) * (1.0 - smoothstep(Reach * 2.0, Reach * 4.5, dist)) * step(1.0, beyond);
     o = o * clear + murk;
     o *= 1.0 - 0.85 * Blink * smoothstep(-2.0, 1.0, beyond);
     o += (hash(gl_FragCoord.xy + fract(Time) * 61.0) - 0.5) / 255.0;

@@ -16,9 +16,10 @@ send "core info" 1; R=$(grep -oE "свет: [0-9]+" server/server.out | tail -1 
 send "time set 6000"
 xdotool key F1
 n=0
-for spot in "18 20 ${Y1:-200}" "18 110 300" "18 200 20" "18 290 110"; do
+for spot in "18 20 ${Y1:-200}" "18 110 300" "18 200 140" "18 290 110"; do
   n=$((n + 1)); read -r far angle yaw <<< "$spot"
   hand air 1; beyond "$far" "$angle" "$yaw"
+  send "execute at Keeper run kill @e[type=!player,distance=..40]" 1
   dark 0; send "time set 6000" 3; shot "dark_${n}_before"
   dark 100 8; shot "dark_${n}_none"
   if [ $n = 1 ]; then dark -1; shot dark_far; dark 100; fi
