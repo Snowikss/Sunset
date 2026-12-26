@@ -182,6 +182,9 @@ public final class DeepDark {
         return l;
     }
 
+    /** Light of the small light by its colour, see WispHue. Paler than its fire, so that things keep their own colours. */
+    private static final float[][] LIGHTS = {{1, 0.84F, 0.58F}, {1, 0.90F, 0.66F}, {0.86F, 0.74F, 1}, {0.68F, 0.88F, 1}, {0.80F, 1, 0.70F}};
+
     private static Lamp lamp(Minecraft mc, Entity en) {
         double mid = en.getBbHeight() * 0.6;
         if (en instanceof Player p) {
@@ -209,7 +212,13 @@ public final class DeepDark {
         if (en.isOnFire()) return new Lamp(en, mid, 8, 1, 0.72F, 0.42F, 0.9F);
         // She gives no warmth: a cold paleness that goes with her.
         if (en instanceof com.snowikss.fadedworld.entity.UmbraEntity u) return new Lamp(en, mid, 5 * (1 - u.gone(1)) + 0.5F, 0.70F, 0.78F, 1, 0.7F);
-        if (en instanceof LightDweller || en instanceof EmberWisp || en instanceof EmberBolt) return new Lamp(en, mid, 10, 1, 0.84F, 0.58F, 1);
+        // The small light: every class has its own colour, and the violet one pushes the dark far away.
+        if (en instanceof EmberWisp w) {
+            if (w.isGrey()) return new Lamp(en, mid, 2.5F, 0.7F, 0.7F, 0.75F, 0.5F);
+            float[] c = LIGHTS[Math.max(0, Math.min(LIGHTS.length - 1, w.hue()))];
+            return new Lamp(en, mid, 10 + w.glow(), c[0], c[1], c[2], 1);
+        }
+        if (en instanceof LightDweller || en instanceof EmberBolt) return new Lamp(en, mid, 10, 1, 0.84F, 0.58F, 1);
         if (en instanceof BeastEntity) return new Lamp(en, en.getEyeHeight(), 6, 0.80F, 0.82F, 1, 0.55F);
         // A shadow shows from afar: a breath of cold light around the head, nothing more.
         if (en instanceof Monster) return new Lamp(en, en.getEyeHeight(), 2.2F, 0.78F, 0.84F, 1, 0.55F);

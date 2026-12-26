@@ -73,6 +73,8 @@ public class PlayerRecord {
     public final Map<String, Double> wispUse = new HashMap<>();
     /** What the small light wears, 0 for nothing. */
     public int wispWear;
+    /** The class whose tree the small light stands in, see WispTree.replant. */
+    public String wispTree = "";
     /** Times it was stroked, and how tired it is, 0..100. */
     public int wispPets;
     public double wispTired;
@@ -157,6 +159,7 @@ public class PlayerRecord {
         wispUse.forEach(use::putDouble);
         c.put("wispUse", use);
         c.putInt("wispWear", wispWear);
+        c.putString("wispTree", wispTree);
         c.putInt("wispPets", wispPets);
         c.putDouble("wispTired", wispTired);
         c.putString("wispOres", String.join(",", wispOres));
@@ -228,6 +231,7 @@ public class PlayerRecord {
         CompoundTag use = c.getCompound("wispUse");
         for (String k : use.getAllKeys()) r.wispUse.put(k, use.getDouble(k));
         r.wispWear = c.getInt("wispWear");
+        r.wispTree = c.getString("wispTree");
         r.wispPets = c.getInt("wispPets");
         r.wispTired = c.getDouble("wispTired");
         if (c.contains("wispOres")) {

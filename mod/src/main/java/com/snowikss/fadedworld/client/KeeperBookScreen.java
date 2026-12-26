@@ -469,7 +469,7 @@ public class KeeperBookScreen extends Screen {
             ty += 11;
         }
         StringBuilder known = new StringBuilder();
-        for (WispTree.Skill s : WispTree.SKILLS) {
+        for (WispTree.Skill s : WispTree.tree(ClientState.wispKind).skills()) {
             if (!ClientState.wispNodes.contains(s.id())) continue;
             if (known.length() > 0) known.append(", ");
             known.append(s.title()).append(' ').append(WispTree.roman(WispTree.rank(s, ClientState.wispUses.getOrDefault(s.id(), 0F))));

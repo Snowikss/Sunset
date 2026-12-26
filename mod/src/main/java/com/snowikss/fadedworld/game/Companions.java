@@ -3,6 +3,7 @@ package com.snowikss.fadedworld.game;
 import com.snowikss.fadedworld.registry.ModParticles;
 import com.snowikss.fadedworld.registry.ModSounds;
 import com.snowikss.fadedworld.client.model.WispFace;
+import com.snowikss.fadedworld.client.model.WispHue;
 import com.snowikss.fadedworld.data.PlayerRecord;
 import com.snowikss.fadedworld.data.WorldState;
 import com.snowikss.fadedworld.entity.DarkMonster;
@@ -10,6 +11,7 @@ import com.snowikss.fadedworld.entity.EmberWisp;
 import com.snowikss.fadedworld.entity.ShadowEcho;
 import com.snowikss.fadedworld.network.Net;
 import com.snowikss.fadedworld.network.OrePointPacket;
+import com.snowikss.fadedworld.network.WispGuardPacket;
 import com.snowikss.fadedworld.registry.ModBlocks;
 import com.snowikss.fadedworld.registry.ModEntities;
 import com.snowikss.fadedworld.registry.ModItems;
@@ -75,6 +77,7 @@ public final class Companions {
         SPARKS.clear();
         HURT.clear();
         RESTS.clear();
+        WispGifts.clear();
         PULLED.clear();
         GIFTED_AT.clear();
         ECHOES.clear();
@@ -106,7 +109,8 @@ public final class Companions {
 
     /** Rank of a skill of the small light, 0 when it is not open or the light is not around. */
     public static int wispSkill(PlayerRecord r, String id) {
-        return r != null && r.hasWisp && WISPS.containsKey(r.id) ? WispTree.rank(r, id) : 0;
+        EmberWisp w = r != null && r.hasWisp ? WISPS.get(r.id) : null;
+        return w == null || w.isGrey() || w.mind.away ? 0 : WispTree.rank(r, id);
     }
 
     private static void giveXp(ServerPlayer p, PlayerRecord r, double xp, EmberWisp w) {
@@ -162,11 +166,18 @@ public final class Companions {
         w.moveTo(at.x, at.y, at.z, 0, 0);
         w.setWispLevel(wispLevel(r));
         w.setPale(r.wispSpoke2);
-        w.setLearned(EmberWisp.learned(r.wispNodes));
+        dress(w, r);
         w.setWear(r.wispWear);
         p.serverLevel().addFreshEntity(w);
         WISPS.put(p.getUUID(), w);
         return w;
+    }
+
+    /** What its class and its skills make of its looks. */
+    private static void dress(EmberWisp w, PlayerRecord r) {
+        w.setHue(WispTree.hue(r.rayClass));
+        w.setLearned(EmberWisp.learned(r.rayClass, r.wispNodes));
+        w.setGlow(w.hue() == WispHue.SHADOW ? 6 + WispTree.glowBlocks(WispTree.rank(r, "glow")) : w.hue() == WispHue.LIGHT ? 5 : 0);
     }
 
     public static void tickWisp(EmberWisp w) {
@@ -181,6 +192,29 @@ public final class Companions {
         if (w.lookCooldown > 0) w.lookCooldown--;
         if (w.abilityCooldown > 0) w.abilityCooldown--;
         int t = w.tickCount;
+        if (KeeperWatch.watching(p)) {      // looking through the Core: it stays by the body
+            w.setDeltaMovement(Vec3.ZERO);
+            return;
+        }
+        w.setGrey(WispGifts.grey(p));
+        if (WispGifts.stays(p, r)) {
+            Vec3 gate = WispGifts.gate(p);
+            if (gate == null) {     // its Keeper is too far away for it to wait in sight
+                spill(w);
+                w.discard();
+                WISPS.remove(w.owner);
+                return;
+            }
+            WispMoods.wait(w, p, gate);
+            return;
+        }
+        w.mind.away = false;
+        if (w.isGrey()) {
+            WispMoods.burnt(w, p);
+            return;
+        }
+        // It was left at the Wall with its hands full.
+        if (w.job.isEmpty() && w.fetchTicks == 0 && !w.loot.isEmpty()) w.fetchTicks = 100;
         Vec3 target;
         boolean errand = true;
         if (!w.job.isEmpty()) {
@@ -193,7 +227,7 @@ public final class Companions {
             Vec3 way = Vec3.atCenterOf(w.pointAt).subtract(p.getEyePosition());
             double dist = way.length();
             target = p.getEyePosition().add(way.scale(pointDistance(dist) / Math.max(dist, 0.01))).add(0, -0.75 + Math.sin(t * 0.3) * 0.04, 0); // below the line of sight, not to hide the ore
-            if (level.getBlockState(w.pointAt).isAir() || dist > 24) {
+            if (level.getBlockState(w.pointAt).isAir() || dist > 40) {
                 w.pointTicks = 0;
                 w.loopTicks = 20;
                 Net.to(p, new OrePointPacket(w.pointAt, 0));
@@ -257,11 +291,12 @@ public final class Companions {
         int sparks = 0;
         if (r.hasWisp) {
             if (r.wispMine >= (Rays.has(r, "bl2") ? 5 : 10)) learn(p, r, w, "ore", "mine", r.wispMine / 4.0);
-            if (r.wispFight >= 10) learn(p, r, w, "dash", "fight", r.wispFight / 4.0);
-            if (r.wispExplore >= 10) learn(p, r, w, "ward", "explore", r.wispExplore);
+            WispTree.Tree tree = WispTree.tree(r);
+            if (r.wispFight >= 10) learn(p, r, w, tree.root(WispTree.Path.FERVOR).id(), "fight", r.wispFight / 4.0);
+            if (r.wispExplore >= 10) learn(p, r, w, tree.root(WispTree.Path.WARD).id(), "explore", r.wispExplore);
             sparks = WispTree.sparks(r);
         }
-        String key = (r.hasWisp ? wispLevel(r) : 0) + "|" + wispProgress(r) + "|" + sparks + "|" + r.wispNodes + "|" + r.wispFree + "|" + r.wispUse;
+        String key = (r.hasWisp ? wispLevel(r) : 0) + "|" + wispProgress(r) + "|" + sparks + "|" + r.wispNodes + "|" + r.wispFree + "|" + r.wispUse + "|" + r.rayClass;
         if (key.equals(SENT.put(p.getUUID(), key))) return;
         Integer before = SPARKS.put(p.getUUID(), sparks);
         if (sparks > (before == null ? 0 : before)) WispTree.announceSparks(p, sparks);
@@ -338,6 +373,10 @@ public final class Companions {
             return true;
         }
         PlayerRecord r = rec(p);
+        if (w.isGrey()) {
+            p.displayClientMessage(Component.literal("Огонёк серый и холодный. Дай ему отлежаться.").withStyle(ChatFormatting.GRAY), true);
+            return true;
+        }
         if (s.getItem() instanceof WispWearItem thing) {
             if (r.wispWear == thing.kind) {
                 w.chirp(0.9F);
@@ -441,7 +480,11 @@ public final class Companions {
                 w.chirp(1.8F);
             }
         }
-        if (beyond && seconds % 10 == 0) WispTree.used(p, r, "ward", 1);
+        if (beyond && seconds % 10 == 0) {
+            WispTree.used(p, r, "ward", 1);
+            WispTree.used(p, r, "glow", 1);
+        }
+        WispGifts.everySecond(p, r, w, beyond);
         if (r.wispTired > 0 && w.job.isEmpty()) r.wispTired = Math.max(0, r.wispTired - WispTree.recovery(wispLevel(r)));
 
         // Never near the Core: things are thrown there on purpose, to be fused.
@@ -478,9 +521,9 @@ public final class Companions {
 
         int warmth = WispTree.rank(r, "warmth");
         if (warmth > 0 && p.getHealth() < p.getMaxHealth() && !Rescue.isFallen(p.getUUID())
-                && seconds - HURT.getOrDefault(p.getUUID(), -100) >= 8 && ready(p, "warmth", WispTree.warmthSeconds(warmth))) {
+                && sinceHurt(p) >= 5 && ready(p, "warmth", WispTree.warmthSeconds(warmth))) {
             rest(p, "warmth");
-            p.heal(1.0F);
+            p.heal(2.0F);
             l.sendParticles(ParticleTypes.HEART, w.getX(), w.getY() + 0.3, w.getZ(), 1, 0.05, 0.05, 0.05, 0);
             WispTree.used(p, r, "warmth", 1);
         }
@@ -548,6 +591,10 @@ public final class Companions {
         EmberWisp w = WISPS.get(p.getUUID());
         if (w == null || w.isRemoved() || Rescue.isFallen(p.getUUID()) || p.isSpectator()) return;
         ServerLevel l = p.serverLevel();
+        if (w.isGrey() || w.mind.away) {
+            p.displayClientMessage(Component.literal(w.isGrey() ? "Огонёк серый и пока ничего не может, ещё " + WispGifts.greyLeft(p) + " с." : "Огонёк остался у Стены и ждёт тебя дома.").withStyle(ChatFormatting.GRAY), true);
+            return;
+        }
         if (what.equals("follow")) {
             w.job.clear();
             if (w.pointTicks > 0 && w.pointOre) Net.to(p, new OrePointPacket(w.pointAt, 0));
@@ -591,8 +638,14 @@ public final class Companions {
         boolean wood = what.equals("wood"), crop = what.equals("crop");
         if (fetch == 0 || !wood && !crop && !what.equals("mine")) return;
         int level = wispLevel(r);
-        double cost = WispTree.errandCost(level, fetch) * (w.mind.fear > 0.3 ? 1.3 : 1);     // fear is tiring
-        if (r.wispTired + cost > 100) {
+        // The green one never tires of the garden and the wood, it only catches its breath.
+        boolean garden = w.hue() == WispHue.BINDER && (wood || crop);
+        if (garden && !ready(p, "garden", WispTree.GARDEN_REST)) {
+            answer(p, w, "Огонёк переводит дух, ещё " + left(p, "garden", WispTree.GARDEN_REST) + " с.", false);
+            return;
+        }
+        double cost = garden ? 0 : WispTree.errandCost(level, fetch) * (w.mind.fear > 0.3 ? 1.3 : 1);     // fear is tiring
+        if (!garden && r.wispTired + cost > 100) {
             int wait = (int) Math.ceil((r.wispTired + cost - 100) / WispTree.recovery(level));
             answer(p, w, "Огонёк выдохся, ещё " + wait + " с. Уголёк вернёт ему силы быстрее.", false);
             return;
@@ -605,10 +658,11 @@ public final class Companions {
             return;
         }
         r.wispTired += cost;
+        if (garden) rest(p, "garden");
         w.jobWood = wood;
         w.jobCrop = crop;
         w.jobFoot = null;
-        int limit = wood ? WispTree.woodLimit(fetch) : blocks.size();
+        int trees = WispTree.rank(r, "trees"), limit = wood ? WispTree.woodLimit(fetch) + (trees > 0 ? WispTree.treesMore(trees) : 0) : blocks.size();
         // The whole tree fits: it will plant a new one in its place.
         if (wood && blocks.size() <= limit) w.jobFoot = blocks.get(blocks.size() - 1);
         w.job.addAll(blocks.subList(0, Math.min(limit, blocks.size())));
@@ -651,7 +705,7 @@ public final class Companions {
         WispTree.used(p, r, "home", 1);
     }
 
-    private static void answer(ServerPlayer p, EmberWisp w, String text, boolean yes) {
+    static void answer(ServerPlayer p, EmberWisp w, String text, boolean yes) {
         w.chirp(yes ? 1.6F : 0.7F);
         WispMoods.moment(w, yes ? WispFace.JOY : WispFace.BORED, 30);
         p.displayClientMessage(Component.literal(text).withStyle(yes ? ChatFormatting.GOLD : ChatFormatting.GRAY), true);
@@ -671,7 +725,14 @@ public final class Companions {
         w.job.poll();
         BlockState s = level.getBlockState(at);
         if (w.jobCrop) {
-            for (ItemStack d : WildBlocks.reap(level, at, w)) gather(w, d);
+            List<ItemStack> crops = WildBlocks.reap(level, at, w);
+            for (ItemStack d : crops) gather(w, d);
+            int rich = WispTree.rank(r, "rich");
+            if (rich > 0 && !crops.isEmpty() && RANDOM.nextInt(100) < WispTree.richPercent(rich)) {
+                for (ItemStack d : crops) gather(w, d);
+                level.sendParticles(ParticleTypes.HAPPY_VILLAGER, at.getX() + 0.5, at.getY() + 0.6, at.getZ() + 0.5, 6, 0.3, 0.2, 0.3, 0);
+                WispTree.used(p, r, "rich", 1);
+            }
         } else if (w.jobWood ? s.is(BlockTags.LOGS) : WildBlocks.ore(level, at)) {
             List<ItemStack> drops = w.jobWood ? List.of(new ItemStack(s.getBlock().asItem()))
                     : Block.getDrops(s, level, at, null, w, new ItemStack(Items.IRON_PICKAXE));
@@ -719,6 +780,13 @@ public final class Companions {
         w.chirp(1.8F);
         p.displayClientMessage(text.withStyle(ChatFormatting.GOLD), true);
         WispTree.used(p, r, "fetch", 1);
+        if (w.jobWood) WispTree.used(p, r, "trees", 1);
+        int feast = w.jobCrop ? WispTree.rank(r, "feast") : 0;
+        if (feast > 0 && p.getFoodData().needsFood()) {
+            p.getFoodData().eat(WispTree.feastFood(feast), 0.5F);
+            p.serverLevel().sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, w.getX(), w.getY() + 0.3, w.getZ(), 2, 0.05, 0.05, 0.05, 0.01);
+            WispTree.used(p, r, "feast", 1);
+        }
     }
 
     /** Leaving in the middle of an errand: what was gathered is left on the spot, not lost. */
@@ -752,12 +820,27 @@ public final class Companions {
         return null;
     }
 
-    private static boolean ready(ServerPlayer p, String skill, int restSeconds) {
+    /** Seconds since its Keeper was last hurt. */
+    static int sinceHurt(ServerPlayer p) {
+        return seconds - HURT.getOrDefault(p.getUUID(), -100);
+    }
+
+    static int seconds() {
+        return seconds;
+    }
+
+    /** Seconds until the skill is rested, 0 when it is. */
+    static int left(ServerPlayer p, String skill, int restSeconds) {
+        Integer last = RESTS.get(p.getUUID() + skill);
+        return last == null ? 0 : Math.max(0, restSeconds - (seconds - last));
+    }
+
+    static boolean ready(ServerPlayer p, String skill, int restSeconds) {
         Integer last = RESTS.get(p.getUUID() + skill);
         return last == null || seconds - last >= restSeconds;
     }
 
-    private static void rest(ServerPlayer p, String skill) {
+    static void rest(ServerPlayer p, String skill) {
         RESTS.put(p.getUUID() + skill, seconds);
     }
 
@@ -774,7 +857,7 @@ public final class Companions {
         HURT.put(p.getUUID(), seconds);
     }
 
-    private static void told(EmberWisp w, BlockPos at) {
+    static void told(EmberWisp w, BlockPos at) {
         w.mind.told.addLast(at);
         if (w.mind.told.size() > 60) w.mind.told.removeFirst();
     }
@@ -899,33 +982,31 @@ public final class Companions {
             WorldState.get(p.server).setDirty();
         }
         EmberWisp w = WISPS.get(p.getUUID());
-        int dash = w == null ? 0 : WispTree.rank(r, "dash");
+        int dash = wispSkill(r, "dash");
         boolean quick = Rays.has(r, "b5");
         if (dash > 0 && ready(p, "dash", quick ? Math.min(8, WispTree.dashCooldown(dash)) : WispTree.dashCooldown(dash))) {
             rest(p, "dash");
             w.setPos(attacker.getX(), attacker.getY() + attacker.getBbHeight() * 0.6, attacker.getZ());
-            float dmg = 1 + wispLevel(r) + dash;
+            float dmg = WispTree.dashDamage(dash);
             singe(p, w, attacker, dmg);
             w.chirp(0.7F);
             WispTree.used(p, r, "dash", 1);
-            int sheaf = WispTree.rank(r, "sheaf");
-            if (sheaf > 0) {
-                int left = WispTree.sheafTargets(sheaf);
-                for (DarkMonster m : p.serverLevel().getEntitiesOfClass(DarkMonster.class, attacker.getBoundingBox().inflate(5))) {
-                    if (m == attacker || !m.isAlive()) continue;
-                    if (left-- <= 0) break;
-                    singe(p, w, m, dmg * 0.6F);
-                    WispTree.used(p, r, "sheaf", 1);
-                }
-            }
+            scatter(p, r, w, attacker, dmg);
         }
-        int shield = w == null ? 0 : WispTree.rank(r, "shield");
+        int mail = wispSkill(r, "mail");
+        if (mail > 0) {
+            mult *= 1 - WispTree.mailPercent(mail) / 100F;
+            WispGifts.show(p, WispGuardPacket.MAIL, 30);
+            WispTree.used(p, r, "mail", 1);
+        }
+        int shield = wispSkill(r, "shield");
         if (shield > 0 && p.getHealth() - amount * mult < p.getMaxHealth() * 0.5F
                 && ready(p, "shield", quick ? WispTree.shieldCooldown(shield) / 2 : WispTree.shieldCooldown(shield))) {
             rest(p, "shield");
-            p.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 200, 0, false, false));
+            p.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 300, WispTree.shieldHearts(shield) / 2 - 1, false, false));
             p.serverLevel().sendParticles(ParticleTypes.FLAME, p.getX(), p.getY() + 1, p.getZ(), 24, 0.5, 0.7, 0.5, 0.01);
             w.chirp(1.0F);
+            WispGifts.show(p, WispGuardPacket.SHIELD, 100);
             WispTree.used(p, r, "shield", 1);
         }
         return mult;
@@ -935,14 +1016,15 @@ public final class Companions {
         PlayerRecord r = rec(p);
         r.wispFight++;
         if (blade) r.bladeKills++;
+        WispTree.used(p, r, "saver", 1);
         WorldState.get(p.server).setDirty();
     }
 
-    /** A ball of fire at the foe of its Keeper, when it can throw them, has rested and sees the foe. */
+    /** A spit of fire at the foe of its Keeper, when it can, has rested and sees the foe. Up close it would rather ram. */
     static void throwBolt(EmberWisp w, ServerPlayer p, LivingEntity foe) {
         PlayerRecord r = rec(p);
-        int rank = WispTree.rank(r, "balls");
-        if (rank == 0 || !(foe instanceof net.minecraft.world.entity.monster.Enemy) || !ready(p, "balls", WispTree.ballSeconds(rank)) || !w.hasLineOfSight(foe)) return;
+        int rank = wispSkill(r, "balls");
+        if (rank == 0 || !(foe instanceof net.minecraft.world.entity.monster.Enemy) || !ready(p, "balls", WispTree.ballSeconds(rank)) || !w.hasLineOfSight(foe) || canRam(w, p, foe)) return;
         rest(p, "balls");
         com.snowikss.fadedworld.entity.EmberBolt b = ModEntities.EMBER_BOLT.get().create(p.serverLevel());
         if (b == null) return;
@@ -957,20 +1039,82 @@ public final class Companions {
             foe.hurt(foe.damageSources().magic(), damage);
             return;
         }
-        ServerPlayer p = w == null || w.getServer() == null || w.owner == null ? null : w.getServer().getPlayerList().getPlayer(w.owner);
-        if (p == null) return;
+        ServerPlayer p = w.getServer() == null || w.owner == null ? null : w.getServer().getPlayerList().getPlayer(w.owner);
+        if (p != null && blow(p, w, foe, damage, false)) WispTree.used(p, rec(p), "balls", 1);
+    }
+
+    /** From how near to its Keeper a foe is rammed. */
+    private static final double RAM = 5.5;
+
+    static boolean canRam(EmberWisp w, ServerPlayer p, LivingEntity foe) {
+        int rank = wispSkill(rec(p), "ram");
+        return rank > 0 && foe instanceof net.minecraft.world.entity.monster.Enemy && foe.distanceToSqr(p) < RAM * RAM && w.hasLineOfSight(foe)
+                && ready(p, "ram", (int) Math.ceil(WispTree.ramSeconds(rank)));
+    }
+
+    /** It has flown into the foe at a run. */
+    static void rammed(EmberWisp w, ServerPlayer p, LivingEntity foe) {
+        PlayerRecord r = rec(p);
+        rest(p, "ram");
+        ServerLevel l = p.serverLevel();
+        Vec3 at = foe.position().add(0, foe.getBbHeight() * 0.6, 0);
+        l.sendParticles(EmberWisp.spark(w.hue()), at.x, at.y, at.z, 26, 0.25, 0.3, 0.25, 0.08);
+        l.sendParticles(ParticleTypes.LAVA, at.x, at.y, at.z, 5, 0.1, 0.1, 0.1, 0);
+        l.playSound(null, w.blockPosition(), SoundEvents.FIRECHARGE_USE, SoundSource.NEUTRAL, 0.5F, 1.5F);
+        float dmg = WispTree.ramDamage(WispTree.rank(r, "ram"));
+        if (!blow(p, w, foe, dmg, true)) return;
+        WispTree.used(p, r, "ram", 1);
+        Vec3 away = foe.position().subtract(p.position()).multiply(1, 0, 1).normalize();
+        foe.knockback(0.45, -away.x, -away.z);
+        scatter(p, r, w, foe, dmg);
+    }
+
+    /** Sparks of a blow fly on to others beside. */
+    private static void scatter(ServerPlayer p, PlayerRecord r, EmberWisp w, LivingEntity hit, float dmg) {
+        int sheaf = wispSkill(r, "sheaf");
+        if (sheaf == 0) return;
+        int left = WispTree.sheafTargets(sheaf);
+        for (DarkMonster m : p.serverLevel().getEntitiesOfClass(DarkMonster.class, hit.getBoundingBox().inflate(5))) {
+            if (m == hit || !m.isAlive()) continue;
+            if (left-- <= 0) break;
+            singe(p, w, m, dmg * 0.6F);
+            WispTree.used(p, r, "sheaf", 1);
+        }
+    }
+
+    /**
+     * Any blow of the small light. It grows with the steps of the light and with «Белый жар»; the violet one hits harder than the rest.
+     *
+     * @param fire whether it also sets the foe on fire
+     */
+    private static boolean blow(ServerPlayer p, EmberWisp w, LivingEntity foe, float damage, boolean fire) {
+        PlayerRecord r = rec(p);
+        int heat = wispSkill(r, "heat"), finish = wispSkill(r, "finish"), burn = wispSkill(r, "burn");
+        damage *= 1 + 0.08F * (wispLevel(r) - 1);
+        if (heat > 0) damage *= 1 + WispTree.heatPercent(heat) / 100F;
+        if (w.hue() == WispHue.SHADOW) damage *= 1.25F;
+        boolean hurt = finish > 0 && foe.getHealth() < foe.getMaxHealth() * 0.4F;
+        if (hurt) damage *= 1 + WispTree.finishPercent(finish) / 100F;
+        if (fire && foe.fireImmune()) damage += WispTree.burnSeconds(burn) * 0.5F;
         // It must neither be swallowed by the Keeper's last blow nor swallow the next one.
         int shielded = foe.invulnerableTime;
         foe.invulnerableTime = 0;
         boolean hit = foe.hurt(p.damageSources().indirectMagic(w, p), damage);
         foe.invulnerableTime = shielded;
-        if (hit) WispTree.used(p, rec(p), "balls", 1);
+        if (!hit) return false;
+        if (heat > 0) WispTree.used(p, r, "heat", 1);
+        if (hurt) WispTree.used(p, r, "finish", 1);
+        if (fire) {
+            foe.setSecondsOnFire(WispTree.burnSeconds(burn));
+            if (burn > 0) WispTree.used(p, r, "burn", 1);
+        }
+        return true;
     }
 
     private static void singe(ServerPlayer p, EmberWisp w, DarkMonster m, float dmg) {
-        m.hurt(p.damageSources().indirectMagic(w, p), dmg);
+        blow(p, w, m, dmg, true);
         m.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 1));
-        p.serverLevel().sendParticles(ParticleTypes.FLAME, m.getX(), m.getY() + 1, m.getZ(), 20, 0.3, 0.6, 0.3, 0.05);
+        p.serverLevel().sendParticles(EmberWisp.spark(w.hue()), m.getX(), m.getY() + 1, m.getZ(), 20, 0.3, 0.6, 0.3, 0.05);
     }
 
     public static void onBreak(ServerPlayer p, BlockState s, BlockPos at) {
@@ -1024,16 +1168,25 @@ public final class Companions {
 
             // The light.
             if (r.hasWisp) {
+                boolean had = !r.wispNodes.isEmpty() || r.wispXp > 0;
+                if (WispTree.replant(r)) {
+                    state.setDirty();
+                    if (had) p.sendSystemMessage(Component.literal("Огонёк переменился вслед за тобой, и древо у него теперь другое. Всё, что он нажил, при нём: свободных искр "
+                            + WispTree.sparks(r) + "." + (WispTree.tree(r).key() == null ? "" : " Его главный навык: «" + WispTree.tree(r).key().title() + "», подробнее в древе (U).")).withStyle(ChatFormatting.GOLD));
+                    sparksKnown(p, WispTree.sparks(r));
+                }
                 EmberWisp w = WISPS.get(p.getUUID());
-                if (w == null || w.isRemoved() || w.level() != p.level()) w = spawnWisp(p, r, p.getEyePosition().add(0, 0.5, 0));
-                if (w != null) {
+                if ((w == null || w.isRemoved() || w.level() != p.level()) && !(WispGifts.stays(p, r) && WispGifts.gate(p) == null)) w = spawnWisp(p, r, p.getEyePosition().add(0, 0.5, 0));
+                if (w != null && !w.isRemoved()) {
                     w.setWispLevel(wispLevel(r));
-                    w.setLearned(EmberWisp.learned(r.wispNodes));
+                    dress(w, r);
                     if (beyond) {
                         int t = EXPLORE_TICKS.merge(p.getUUID(), 1, Integer::sum);
                         if (t % 10 == 0) r.wispExplore++;
                     }
-                    wispAbilities(p, r, w, beyond);
+                    WispGifts.wane(p, r, w);
+                    if (w.mind.away || w.isGrey()) r.wispTired = Math.max(0, r.wispTired - WispTree.recovery(wispLevel(r)));
+                    else wispAbilities(p, r, w, beyond);
                 }
             }
             wispNews(p, r, WISPS.get(p.getUUID()));

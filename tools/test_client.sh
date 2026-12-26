@@ -35,6 +35,7 @@ grep -oE "Harvest test: .*" client.out
 grep -qE "Wisp mood test: company, .* off crosshair (3[5-9]|[4-9][0-9])," client.out || { echo "=== the small light hides the one its Keeper talks to"; FAIL=1; }
 grep -q "Harvest test: planted again 5, young left 1, wheat brought 5" client.out || { echo "=== the small light does not bring the harvest"; FAIL=1; }
 grep -qE "Bolt test: hits [1-9]" client.out || { echo "=== the small light does not hit with its balls"; grep "Bolt test" client.out; FAIL=1; }
+grep -qE "Ram test: hits [1-9]" client.out || { echo "=== the small light does not ram the foe before its Keeper"; grep "Ram test" client.out; FAIL=1; }
 grep -oE "Beast test: .*" client.out
 grep -q "Guide test: .*candler back true" client.out || { echo "=== the Candler does not come back to whoever has his candle"; FAIL=1; }
 grep -q "Beast test: music MOTH" client.out && grep -q "Beast test: ringer gone true" client.out || { echo "=== no music in the fight or the beast does not go"; FAIL=1; }

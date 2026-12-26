@@ -845,14 +845,51 @@ public final class Shots {
             Minecraft.getInstance().execute(() -> {
             com.snowikss.fadedworld.client.WispTreeScreen.onState(new com.snowikss.fadedworld.network.WispPacket(4, 55, 2,
                     List.of("ore", "pull", "dash", "ward", "home"), List.of("ore", "dash"),
-                    java.util.Map.of("ore", 20F, "pull", 60F, "dash", 11F, "ward", 5F, "home", 4F), 2, List.of("iron", "gold", "diamond", "shard"), 64, 0));
+                    java.util.Map.of("ore", 20F, "pull", 60F, "dash", 11F, "ward", 5F, "home", 4F), 2, List.of("iron", "gold", "diamond", "shard"), 64, "", 0));
             Minecraft.getInstance().setScreen(new com.snowikss.fadedworld.client.WispTreeScreen().select("pull"));
             });
         }));
+        // The trees of the classes. On each the key skill of the class is on the card, then a skill only this class has.
+        for (String[] k : new String[][]{{"light", "k_light", "shield"}, {"shadow", "k_shadow", "glow"}, {"keeper", "k_keeper", "aura"}, {"binder", "k_binder", "grow"}}) {
+            SHOTS.add(new Shot("wisp_tree_" + k[0], 30, (l, p, c) -> Minecraft.getInstance().execute(() -> {
+                com.snowikss.fadedworld.client.WispTreeScreen.onState(new com.snowikss.fadedworld.network.WispPacket(4, 55, 2,
+                        List.of("ore", "fetch", k[2]), List.of("ore"), java.util.Map.of("ore", 20F, "fetch", 60F, k[2], 11F), 0, List.of("iron", "gold"), 64, k[0], 0));
+                Minecraft.getInstance().setScreen(new com.snowikss.fadedworld.client.WispTreeScreen().select(k[1]));
+            })));
+        }
         SHOTS.add(new Shot("wisp_menu", 30, (l, p, c) -> Minecraft.getInstance().execute(() -> {
             com.snowikss.fadedworld.client.ClientState.wispNodes = List.of("ore", "fetch", "home");
+            com.snowikss.fadedworld.client.ClientState.wispKind = "keeper";
             Minecraft.getInstance().setScreen(new com.snowikss.fadedworld.client.WispMenuScreen());
         })));
+        // Up close it draws back and rams the foe; the hearts of its Keeper are in the flame of the violet one.
+        SHOTS.add(new Shot("wisp_ram", 50, (l, p, c) -> {
+            Minecraft.getInstance().execute(() -> {
+                Minecraft.getInstance().setScreen(null);
+                com.snowikss.fadedworld.client.ClientState.wispKind = "";
+                com.snowikss.fadedworld.client.WispGuard.show(com.snowikss.fadedworld.network.WispGuardPacket.SHIELD, 2, 200);
+            });
+            moodScene(l, p, c);
+            Mob z = EntityType.ZOMBIE.create(l);
+            if (z == null) return;
+            z.setNoAi(true);
+            z.setInvulnerable(false);
+            z.moveTo(c.getX() + 4.0, c.getY(), c.getZ() + 7.5, 90, 0);
+            z.setYHeadRot(90);
+            l.addFreshEntity(z);
+            z.setTarget(p);
+            var r = com.snowikss.fadedworld.data.WorldState.get(l.getServer()).player(p.getUUID());
+            r.hasWisp = true;
+            r.wispXp = 30;
+            r.wispNodes.add("ram");
+        }));
+        SHOTS.add(new Shot("wisp_ram_after", 40, (l, p, c) -> {
+            var r = com.snowikss.fadedworld.data.WorldState.get(l.getServer()).player(p.getUUID());
+            FadedWorld.LOGGER.info("Ram test: hits {}", r.wispUse.getOrDefault("ram", 0.0).intValue());
+            r.wispNodes.remove("ram");
+            r.hasWisp = false;
+            moodScene(l, p, c);
+        }));
         SHOTS.add(new Shot("ui_pause", 30, (l, p, c) -> Minecraft.getInstance().execute(() ->
                 Minecraft.getInstance().setScreen(new net.minecraft.client.gui.screens.PauseScreen(true)))));
         SHOTS.add(new Shot("fx_ignition", 80, (l, p, c) -> {
@@ -2475,7 +2512,7 @@ public final class Shots {
         if (m instanceof EmberWisp w) {
             w.owner = p.getUUID();
             w.setWispLevel(4);
-            w.setLearned(EmberWisp.learned(List.of("ore", "pull", "dash", "ward", "home")));
+            w.setLearned(EmberWisp.learned("", List.of("ore", "pull", "dash", "ward", "home")));
             w.pointAt = c.offset(0, 1, 6);      // hovers in front of the camera
             w.pointTicks = 100000;
             try {

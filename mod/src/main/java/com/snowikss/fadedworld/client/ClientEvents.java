@@ -43,6 +43,9 @@ public final class ClientEvents {
     public static final net.minecraft.client.KeyMapping WISP_HOME_KEY = new net.minecraft.client.KeyMapping(
             "key.fadedworld.wisp_home", com.mojang.blaze3d.platform.InputConstants.KEY_B, "key.categories.fadedworld");
 
+    public static final net.minecraft.client.KeyMapping WISP_SKILL_KEY = new net.minecraft.client.KeyMapping(
+            "key.fadedworld.wisp_skill", com.mojang.blaze3d.platform.InputConstants.KEY_Z, "key.categories.fadedworld");
+
     @Mod.EventBusSubscriber(modid = FadedWorld.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static final class ModBus {
         /** What the lantern models look at: burning, running low, out. */
@@ -64,6 +67,7 @@ public final class ClientEvents {
         public static void keys(net.minecraftforge.client.event.RegisterKeyMappingsEvent e) {
             e.register(RAYS_KEY);
             e.register(BOOK_KEY);
+            e.register(WISP_SKILL_KEY);
             e.register(HUD_KEY);
             e.register(TASK_KEY);
             e.register(QUESTS_KEY);
@@ -77,6 +81,8 @@ public final class ClientEvents {
             e.registerBelowAll("screen_fx", (gui, g, pt, w, h) -> com.snowikss.fadedworld.client.fx.ScreenFx.draw(g, pt, w, h));
             // Under the crosshair and the player's own panels.
             e.registerAbove(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.PORTAL.id(), "speech", new Speech());
+            e.registerAbove(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.PLAYER_HEALTH.id(), "wisp_guard", WispGuard::hearts);
+            e.registerAboveAll("wisp_key", WispGuard::rest);
             e.registerAboveAll("darkness_vignette", (gui, g, pt, w, h) -> drawVignette(g, w, h));
             e.registerAboveAll("quiet_cards", new QuietHud());
             e.registerAboveAll("subtitles", new SubtitleOverlay());
@@ -198,6 +204,12 @@ public final class ClientEvents {
             while (WISP_HOME_KEY.consumeClick()) {
                 if (Minecraft.getInstance().player != null && Minecraft.getInstance().screen == null) {
                     com.snowikss.fadedworld.network.Net.CHANNEL.sendToServer(new com.snowikss.fadedworld.network.WispActionPacket("order", "home"));
+                }
+            }
+            WispGuard.tick();
+            while (WISP_SKILL_KEY.consumeClick()) {
+                if (Minecraft.getInstance().player != null && Minecraft.getInstance().screen == null) {
+                    com.snowikss.fadedworld.network.Net.CHANNEL.sendToServer(new com.snowikss.fadedworld.network.WispActionPacket("key", ""));
                 }
             }
             while (WISP_KEY.consumeClick()) {

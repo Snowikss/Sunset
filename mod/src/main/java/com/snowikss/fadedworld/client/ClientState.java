@@ -39,6 +39,8 @@ public final class ClientState {
 
     public static boolean hasCore;
     /** The small light: level (0 = none yet), progress to the next level in %, what it has learned. */
+    /** The class whose tree the small light stands in, "" for none. */
+    public static String wispKind = "";
     public static int wispLevel, wispProgress, wispSparks, wispWear, wispStrength;
     public static List<String> wispNodes = List.of(), wispFree = List.of(), wispOres = List.of();
     public static java.util.Map<String, Float> wispUses = java.util.Map.of();
@@ -99,6 +101,8 @@ public final class ClientState {
         wispLevel = wispProgress = wispSparks = wispWear = 0;
         wispNodes = wispFree = wispOres = List.of();
         wispUses = java.util.Map.of();
+        wispKind = "";
+        WispGuard.reset();
         label = List.of();
     }
 

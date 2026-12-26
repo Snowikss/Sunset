@@ -446,7 +446,8 @@ public final class DarkMobRenderers {
             float low = e.lowOld + (e.low - e.lowOld) * partial;
             float body = Math.max(1, grown - 1.4F * low);
             Vec3 cam = entityRenderDispatcher.camera.getPosition().subtract(at);
-            boolean pale = e.isPale();
+            int hue = e.hue();
+            boolean classy = hue >= WispHue.SHADOW, pale = e.isPale(), grey = e.isGrey();
             ps.pushPose();
             float own = time + e.getId() * 37 % 1000, tall = feels.tall(own), wide = (float) Math.sqrt(1 / tall);
             // the way it carries itself: hops, trembles, stretches or sinks
@@ -456,11 +457,13 @@ public final class DarkMobRenderers {
             float cold = e.chillOld + (e.chill - e.chillOld) * partial, hot = e.angerOld + (e.anger - e.angerOld) * partial;
             // Near a lair the fire loses its warmth; a light that is cold already turns violet. In a fight it reddens.
             java.util.function.IntUnaryOperator tint = c -> {
-                int base = pale ? pale(c) : c;
-                if (cold > 0.02F) base = CoreShape.mix(base, pale ? violet(c) : pale(c), cold * 0.85F);
+                if (grey) return WispHue.ash(c);
+                // A class keeps its colour at the last step too: then the fire is only whiter.
+                int base = classy ? pale ? CoreShape.mix(WispHue.at(hue, c), 0xFFFFFF, 0.22F) : WispHue.at(hue, c) : pale ? pale(c) : WispHue.at(hue, c);
+                if (cold > 0.02F) base = CoreShape.mix(base, pale || classy ? violet(c) : pale(c), cold * 0.85F);
                 if (doze > 0.02F) base = CoreShape.mix(base, 0x401810, doze * 0.3F);
-                if (low > 0.02F) base = CoreShape.mix(base, 0x7A2A14, low * 0.5F);
-                return hot > 0.02F ? CoreShape.mix(base, red(c), hot * 0.55F) : base;
+                if (low > 0.02F) base = CoreShape.mix(base, classy ? WispHue.at(hue, 0x7A2A14) : 0x7A2A14, low * 0.5F);
+                return hot > 0.02F ? CoreShape.mix(base, red(c), hot * (classy ? 0.25F : 0.55F)) : base;
             };
             GlowTypes.Painter painter = new GlowTypes.Painter(ps, buffers, LightTexture.FULL_BRIGHT, tint);
             // tilted is the flame alone, to the side of the face
@@ -523,7 +526,7 @@ public final class DarkMobRenderers {
             Vec3 cam = entityRenderDispatcher.camera.getPosition().subtract(e.getPosition(partial));
             Vec3 back = new Vec3(e.xo - e.getX(), e.yo - e.getY(), e.zo - e.getZ());
             back = back.lengthSqr() < 1.0E-4 ? new Vec3(0, 0.2, 0) : back.normalize().scale(0.35);
-            GlowTypes.Painter painter = new GlowTypes.Painter(ps, buffers, LightTexture.FULL_BRIGHT, c -> c);
+            GlowTypes.Painter painter = new GlowTypes.Painter(ps, buffers, LightTexture.FULL_BRIGHT, c -> WispHue.at(e.hue(), c));
             WispShape.bolt(painter, 0.09F, e.tickCount + partial, Wisp.vec(back), Wisp.vec(cam));
             painter.flush();
             super.render(e, yaw, partial, ps, buffers, light);

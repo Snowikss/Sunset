@@ -264,6 +264,7 @@ public final class GameEvents {
                 if (LightItems.holdingDarkBlade(p)) mult *= Rays.has(p, "s3") ? 2.2F : 1.75F;
             }
             e.setAmount(e.getAmount() * mult);
+            if (p instanceof ServerPlayer sp && e.getSource().getDirectEntity() == p) e.setAmount(WispGifts.strike(sp, e.getEntity(), e.getAmount()));
         }
         if (e.getEntity() instanceof ServerPlayer victim) {
             float mult = Distortion.armorFactor(victim) * Callings.suffers(victim, e.getSource().getEntity());
@@ -274,7 +275,10 @@ public final class GameEvents {
             }
             Companions.noteHurt(victim);
             WispMoods.hurt(victim);
-            if (e.getSource().getEntity() instanceof net.minecraft.world.entity.LivingEntity foe) WispMoods.fight(victim, foe);
+            if (e.getSource().getEntity() instanceof net.minecraft.world.entity.LivingEntity foe) {
+                WispMoods.fight(victim, foe);
+                WispGifts.struck(victim, foe);
+            }
             if (e.getSource().getEntity() instanceof DarkMonster && Rays.has(victim, "sk2")) {
                 for (ServerPlayer o : victim.serverLevel().players()) {
                     if (o != victim && o.distanceToSqr(victim) < 64) {
@@ -388,7 +392,7 @@ public final class GameEvents {
 
     @SubscribeEvent
     public static void fallenSafe(LivingAttackEvent e) {
-        if (e.getEntity() instanceof ServerPlayer p && Rescue.ignoresDamage(p, e.getSource())) e.setCanceled(true);
+        if (e.getEntity() instanceof ServerPlayer p && (Rescue.ignoresDamage(p, e.getSource()) || WispGifts.guarded(p, e.getSource()))) e.setCanceled(true);
     }
 
     /** Ender pearls and chorus fruit do not carry anyone through the Wall. */
@@ -420,7 +424,7 @@ public final class GameEvents {
             if (LightItems.holdingDarkBlade(killer)) DarknessMind.add(WorldState.get(killer.server), "blade", 6);
         }
         if (e.getEntity() instanceof ServerPlayer sp) {
-            if (Finale.onDeath(sp) || Rescue.onDeath(sp, e.getSource())) e.setCanceled(true);
+            if (WispGifts.saves(sp, e.getSource()) || Finale.onDeath(sp) || Rescue.onDeath(sp, e.getSource())) e.setCanceled(true);
             else Callings.died(sp);
         } else if (e.getSource().getEntity() instanceof ServerPlayer killer && LightItems.holdingDarkBlade(killer)
                 && e.getEntity() instanceof DarkMonster && Rays.has(killer, "ls3") && killer.getRandom().nextFloat() < 0.25F) {

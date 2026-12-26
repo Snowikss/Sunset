@@ -21,58 +21,158 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The small light's own skill tree: three paths of four skills and two side skills, «Гостинец» and «Огненные шарики». Growing gives sparks, a spark opens a skill, and an open
- * skill then grows by itself (ranks I..V) from being used. The first skill of a path opens for free once the light has
- * seen its Keeper do that work. Any choice can be taken back without loss: the spark returns, the rank is remembered.
- * The definitions are shared with the screen.
+ * The small light's own skill tree. Every class has a tree of its own: four paths and, between them, a side skill or two; those without a class
+ * have a common one. Growing gives sparks, a spark opens a skill, and an open skill then grows by itself (ranks I..VII) from being used.
+ * The first skill of a path opens for free once the light has seen its Keeper do that work. Any choice can be taken back without loss: the spark
+ * returns, the rank is remembered. It is remembered through a change of class too, even for skills the new tree does not have.
+ * On top of the tree each class has a key skill the light is born with. The definitions are shared with the screen.
  */
 public final class WispTree {
+    /** Places in every tree; what a place is called depends on the tree. The body shows the first three, see EmberWisp.learned. */
     public enum Path {
-        SENSE("Чутьё", 0xFFE8B04A, -128),
-        FERVOR("Пыл", 0xFFE8704A, -90),
-        WARD("Оберег", 0xFF5FC8D8, -52);
+        SENSE(0xFFE8B04A, -141),
+        FERVOR(0xFFE8704A, -73),
+        WARD(0xFF5FC8D8, -39),
+        BLAZE(0xFFFF9A3C, -107);
 
-        public final String title;
         public final int color;
         /** Direction on the screen, degrees (y goes down). */
         public final double angle;
 
-        Path(String title, int color, double angle) {
-            this.title = title;
+        Path(int color, double angle) {
             this.color = color;
             this.angle = angle;
         }
     }
 
-    /** base: uses needed for rank II; the next ranks take 3, 6 and 10 times that. */
-    public record Skill(String id, Path path, int tier, String title, String desc, String grows, int base) {
-        public Skill parent() {
-            return id.equals("fetch") ? skill("ore") : id.equals("balls") ? skill("sheaf") : tier == 1 ? null : SKILLS.get(SKILLS.indexOf(this) - 1);
+    /**
+     * base: uses needed for rank II; the next ranks take 3, 6, 10, 18 and 30 times that.
+     * from: the skill before it, null for the first of a path. side: stands beside its path, not on it.
+     */
+    public record Skill(String id, Path path, int tier, String from, boolean side, String title, String desc, String grows, int base) {}
+
+    /** titles: names of the paths in the order of {@link Path}. key: the skill it is born with, null when there is none. */
+    public record Tree(String kind, List<String> titles, Skill key, List<Skill> skills) {
+        public Skill skill(String id) {
+            for (Skill s : skills) if (s.id.equals(id)) return s;
+            return null;
+        }
+
+        /** The first skill of a path. */
+        public Skill root(Path p) {
+            for (Skill s : skills) if (s.path == p && s.tier == 1) return s;
+            return null;
+        }
+
+        public String title(Path p) {
+            return titles.get(p.ordinal());
+        }
+
+        public int color(Path p) {
+            return switch (kind) {
+                case "shadow" -> p == Path.WARD ? 0xFFA878F0 : p.color;
+                case "binder" -> p == Path.BLAZE ? 0xFF6CCF5A : p == Path.FERVOR ? 0xFFA6BE4A : p.color;
+                case "light" -> p == Path.FERVOR ? 0xFFFFD25C : p.color;
+                default -> p.color;
+            };
         }
     }
 
-    public static final int MAX_RANK = 5;
-    private static final int[] RANK_AT = {0, 1, 3, 6, 10};
-    private static final String[] ROMAN = {"", "I", "II", "III", "IV", "V"};
-    /** Growth of the light at which each spark comes; the first one is there from the start. Enough for the whole tree. */
-    private static final double[] SPARK_AT = {0, 3, 8, 15, 25, 35, 45, 55, 65, 75, 85, 95, 105, 115};
+    public static final int MAX_RANK = 7;
+    private static final int[] RANK_AT = {0, 1, 3, 6, 10, 18, 30};
+    private static final String[] ROMAN = {"", "I", "II", "III", "IV", "V", "VI", "VII"};
+    /** Growth of the light at which each spark comes; the first one is there from the start. Enough for a whole tree. */
+    private static final double[] SPARK_AT = {0, 3, 8, 15, 25, 35, 45, 55, 65, 75, 85, 95, 105, 115, 125, 135, 145, 155};
 
-    public static final List<Skill> SKILLS = List.of(
-            new Skill("ore", Path.SENSE, 1, "Нюх на руду", "Чует руду рядом и показывает к ней дорогу. Сам подаёт голос изредка, по просьбе ищет сразу. Какие руды искать, выбираешь ты в меню на R.", "находит руду", 4),
-            new Skill("pull", Path.SENSE, 2, "Тёплая тяга", "Подтягивает к тебе вещи, что лежат рядом. Брошенное игроками не трогает. Присядь, чтобы не тянул.", "подтягивает вещи", 40),
-            new Skill("zeal", Path.SENSE, 3, "Азарт", "Добыл руду, и огонёк ненадолго ускоряет твои руки.", "ты добываешь руду", 15),
-            new Skill("vein", Path.SENSE, 4, "Щедрая жила", "Иногда руда отдаёт на одну добычу больше. С шёлковым касанием не работает.", "жила щедрится", 4),
-            new Skill("dash", Path.FERVOR, 1, "Бросок", "Когда тень бьёт тебя, огонёк бросается на неё и обжигает.", "бросается на тень", 5),
-            new Skill("mark", Path.FERVOR, 2, "Зоркость", "Замечает теней рядом и ненадолго подсвечивает их.", "замечает теней", 6),
-            new Skill("sheaf", Path.FERVOR, 3, "Сноп искр", "Бросок задевает и соседних теней.", "искры задевают теней", 5),
-            new Skill("shield", Path.FERVOR, 4, "Тёплый щит", "Когда тень ранит тебя до половины здоровья, огонёк прикрывает тебя щитом.", "прикрывает тебя", 2),
-            new Skill("ward", Path.WARD, 1, "Оберег", "За Стеной твоё снаряжение искажается медленнее.", "ты бываешь за Стеной", 12),
-            new Skill("home", Path.WARD, 2, "Дорога домой", "Вдали от Ядра попроси (клавиша B или меню на R), и огонёк покажет, в какой стороне дом.", "показывает дорогу", 3),
-            new Skill("wick", Path.WARD, 3, "Бережный огонь", "За Стеной Фонарь Тьмы горит дольше.", "бережёт фонарь", 25),
-            new Skill("warmth", Path.WARD, 4, "Тёплый бок", "В затишье понемногу лечит тебя.", "греет тебя", 12),
-            // These two stand aside from the paths, so they come last.
-            new Skill("fetch", Path.SENSE, 2, "Гостинец", "Сам носит мелкие подарки. А по просьбе (клавиша R) срубит дикое дерево, добудет руду или соберёт урожай. Постройки не трогает.", "приносит добычу", 3),
-            new Skill("balls", Path.FERVOR, 4, "Огненные шарики", "В драке пуляет во врага шариками огня. Бьёт слабо, зато сам, и ничего не поджигает.", "попадает шариками", 12));
+    /** Everything a small light can learn, whichever tree it stands in: the words and how fast it grows. */
+    private record Def(String id, String title, String desc, String grows, int base) {}
+
+    private static final List<Def> DEFS = List.of(
+            new Def("ore", "Нюх на руду", "Чует руду рядом и показывает к ней дорогу. Сам подаёт голос изредка, по просьбе ищет сразу. Какие руды искать, выбираешь ты в меню на R.", "находит руду", 4),
+            new Def("pull", "Тёплая тяга", "Подтягивает к тебе вещи, что лежат рядом. Брошенное игроками не трогает. Присядь, чтобы не тянул.", "подтягивает вещи", 40),
+            new Def("zeal", "Азарт", "Добыл руду, и огонёк ненадолго ускоряет твои руки.", "ты добываешь руду", 15),
+            new Def("vein", "Щедрая жила", "Иногда руда отдаёт на одну добычу больше. С шёлковым касанием не работает.", "жила щедрится", 4),
+            new Def("fetch", "Гостинец", "Сам носит мелкие подарки. А по просьбе срубит дикое дерево, добудет руду или соберёт урожай. Постройки не трогает.", "приносит добычу", 3),
+            new Def("balls", "Огненный плевок", "Издали плюётся во врага огнём. Ничего вокруг не поджигает.", "попадает плевком", 12),
+            new Def("ram", "С разбегу", "Враг подошёл близко, и огонёк с разгона влетает прямо в него и поджигает.", "влетает во врагов", 8),
+            new Def("heat", "Белый жар", "Любой его удар по врагу становится сильнее.", "бьёт врагов", 25),
+            new Def("burn", "Долгий ожог", "Кого он поджёг, тот горит дольше.", "поджигает врагов", 10),
+            new Def("dash", "Бросок", "Когда тень бьёт тебя, огонёк тут же бросается на неё и обжигает.", "бросается на тень", 5),
+            new Def("mark", "Зоркость", "Замечает теней рядом и ненадолго подсвечивает их.", "замечает теней", 6),
+            new Def("sheaf", "Сноп искр", "Бросок и таран задевают и соседних врагов.", "искры задевают врагов", 5),
+            new Def("finish", "Добивание", "Раненого врага огонёк бьёт заметно больнее.", "бьёт раненых", 8),
+            new Def("shield", "Тёплый щит", "Тень ранила тебя до половины здоровья, и огонёк прикрывает тебя: сверху ложатся золотые сердца.", "прикрывает тебя", 2),
+            new Def("mail", "Тёплая броня", "Часть каждого удара тени огонёк берёт на себя. Сердца в этот миг обводит пламя.", "принимает удары", 12),
+            new Def("saver", "Последняя искра", "Быстрее собирается с силами, чтобы снова спасти тебя от смертельного удара.", "ты дерёшься с тенями", 12),
+            new Def("dome", "Купол", "Нерушимый свет держится дольше и накрывает друзей рядом.", "накрывает тебя светом", 2),
+            new Def("ward", "Оберег", "За Стеной твоё снаряжение искажается медленнее.", "ты бываешь за Стеной", 12),
+            new Def("home", "Дорога домой", "Вдали от Ядра попроси (клавиша B или меню на R), и огонёк покажет, в какой стороне дом.", "показывает дорогу", 3),
+            new Def("wick", "Бережный огонь", "За Стеной Фонарь Тьмы горит дольше.", "бережёт фонарь", 25),
+            new Def("warmth", "Тёплый бок", "В затишье лечит тебя.", "греет тебя", 12),
+            new Def("glow", "Дальний свет", "Во Тьме светит дальше, и темнота отступает от тебя на лишние шаги.", "ты бываешь за Стеной", 12),
+            new Def("stash", "Чужие тайники", "За Стеной чует сундуки неподалёку и показывает к ним дорогу.", "находит тайник", 2),
+            new Def("aura", "Круг тепла", "Быстрее снимает искажение и озабоченность со всех, кто стоит в свете Ядра.", "греет вас у Ядра", 40),
+            new Def("bless", "Белый удар", "Сила для последнего удара держится дольше, а огонёк раньше готов её повторить.", "отдаёт тебе силу", 1),
+            new Def("grow", "Подпёк", "Рядом с тобой посевы растут быстрее.", "греет грядки", 60),
+            new Def("rich", "Щедрая грядка", "Собирая урожай, иногда приносит вдвое больше.", "грядка щедрится", 6),
+            new Def("trees", "Лесоруб", "За один раз приносит больше брёвен.", "приносит дерево", 3),
+            new Def("feast", "Сытный дымок", "Принёс урожай и заодно накормил тебя.", "кормит тебя", 3),
+            new Def("thorn", "Колючая кора", "Шипы держатся на тебе дольше и возвращаются быстрее.", "одевает тебя в шипы", 4),
+            new Def("prick", "Острые шипы", "Шипы колют больнее.", "шипы колют врагов", 10),
+            new Def("petal", "Лепесток", "Держишь в руке цветок или другую зелень, и огонёк лечит ещё быстрее.", "лечит через цветок", 20),
+            new Def("k_shadow", "Ночник", "Он сам просится в темноту и не боится её. За Стеной раздвигает мрак вокруг тебя, без просьб и без отдыха.", "", 1),
+            new Def("k_light", "Нерушимый свет", "Клавиша Z: несколько секунд тебя не берёт никакой удар. А раз в пару минут сам спасает от смертельного.", "", 1),
+            new Def("k_keeper", "Отданный огонь", "Клавиша Z в свете Ядра: лечит тебя целиком, и следующий удар твоей руки станет для врага последним. Потом огонёк минуту серый и ничего не может. За Стену он не ходит, зато сам снимает со всех вокруг искажение и озабоченность.", "", 1),
+            new Def("k_binder", "Живой огонь", "Рубит и собирает урожай без усталости. Лечит, пока держишь в руке цветок, даже во Тьме. Ударят тебя, и ты оденешься в шипы. Сам не дерётся.", "", 1));
+
+    private static final List<String> SENSE = List.of("ore", "pull", "zeal", "vein", "+fetch<ore");
+
+    private static final List<Tree> TREES = List.of(
+            tree("", List.of("Чутьё", "Пыл", "Оберег", "Пламя"), SENSE, List.of("dash", "mark", "sheaf", "shield"), List.of("ward", "home", "wick", "warmth"), List.of("balls", "ram", "heat", "burn")),
+            tree("light", List.of("Чутьё", "Заслон", "Оберег", "Пламя"), SENSE, List.of("shield", "mail", "saver", "dome", "+dash<shield"), List.of("ward", "home", "wick", "warmth"), List.of("balls", "ram", "heat", "burn")),
+            tree("shadow", List.of("Чутьё", "Охота", "Тропа", "Пламя"), SENSE, List.of("dash", "mark", "sheaf", "finish"), List.of("glow", "home", "stash", "warmth", "+wick<glow"), List.of("balls", "ram", "heat", "burn")),
+            tree("keeper", List.of("Чутьё", "Дозор", "Очаг", "Пламя"), SENSE, List.of("dash", "mark", "sheaf", "shield"), List.of("aura", "mail", "warmth", "bless"), List.of("balls", "ram", "heat", "burn")),
+            tree("binder", List.of("Чутьё", "Шипы", "Оберег", "Сад"), SENSE, List.of("thorn", "prick", "mail", "shield"), List.of("ward", "home", "petal", "warmth", "+wick<ward"), List.of("grow", "rich", "trees", "feast")));
+
+    /** Lists of ids by path, each following the one before; «+id<from» is a side skill. */
+    private static Tree tree(String kind, List<String> titles, List<String> sense, List<String> fervor, List<String> ward, List<String> blaze) {
+        List<Skill> all = new ArrayList<>();
+        List<List<String>> paths = List.of(sense, fervor, ward, blaze);
+        for (Path p : Path.values()) {
+            String from = null;
+            int tier = 1;
+            for (String id : paths.get(p.ordinal())) {
+                int mark = id.indexOf('<');
+                if (mark > 0) all.add(make(id.substring(1, mark), p, 2, id.substring(mark + 1), true));
+                else {
+                    all.add(make(id, p, tier++, from, false));
+                    from = id;
+                }
+            }
+        }
+        return new Tree(kind, titles, kind.isEmpty() ? null : make("k_" + kind, Path.WARD, 0, null, true), List.copyOf(all));
+    }
+
+    private static Skill make(String id, Path p, int tier, String from, boolean side) {
+        for (Def d : DEFS) if (d.id.equals(id)) return new Skill(id, p, tier, from, side, d.title, d.desc, d.grows, d.base);
+        throw new IllegalArgumentException(id);
+    }
+
+    /** The tree of a class, the common one for no class or an unknown one. */
+    public static Tree tree(String kind) {
+        for (Tree t : TREES) if (t.kind.equals(kind)) return t;
+        return TREES.get(0);
+    }
+
+    public static Tree tree(PlayerRecord r) {
+        return tree(r.rayClass);
+    }
+
+    /** 0 for no class, else the place of the class among {@link Rays.Branch} plus one: the colour of the light. */
+    public static int hue(String kind) {
+        Rays.Branch b = Rays.Branch.of(kind);
+        return b == null ? 0 : b.ordinal() + 1;
+    }
 
     // ------------------------------------------------------------------ shared with the screen
 
@@ -96,8 +196,13 @@ public final class WispTree {
         sync(p, r, 0);
     }
 
+    /** The skill in whichever tree has it: its words and its growth are the same everywhere. */
     public static Skill skill(String id) {
-        for (Skill s : SKILLS) if (s.id.equals(id)) return s;
+        for (Tree t : TREES) {
+            if (t.key != null && t.key.id.equals(id)) return t.key;
+            Skill s = t.skill(id);
+            if (s != null) return s;
+        }
         return null;
     }
 
@@ -127,15 +232,37 @@ public final class WispTree {
             case "fetch" -> "Брёвен " + woodLimit(rank) + ", руды " + mineLimit(rank) + ", грядок " + cropLimit(rank);
             case "zeal" -> "Ускорение на " + zealSeconds(rank) + " с";
             case "vein" -> "Шанс " + veinPercent(rank) + "%";
-            case "dash" -> "Урон +" + (rank - 1) + ", отдых " + dashCooldown(rank) + " с";
+            case "balls" -> "Урон " + num(ballDamage(rank)) + ", раз в " + ballSeconds(rank) + " с";
+            case "ram" -> "Урон " + num(ramDamage(rank)) + ", раз в " + num(ramSeconds(rank)) + " с";
+            case "heat" -> "Урон огонька +" + heatPercent(rank) + "%";
+            case "burn" -> "Ожог длится " + burnSeconds(rank) + " с";
+            case "dash" -> "Урон " + num(dashDamage(rank)) + ", отдых " + dashCooldown(rank) + " с";
             case "mark" -> "Видит на " + markRadius(rank) + " бл.";
             case "sheaf" -> "Задевает ещё до " + sheafTargets(rank);
-            case "balls" -> "Урон " + String.format(java.util.Locale.ROOT, "%.1f", ballDamage(rank)).replace('.', ',') + ", раз в " + ballSeconds(rank) + " с";
-            case "shield" -> "Отдых " + shieldCooldown(rank) + " с";
+            case "finish" -> "Раненым урон +" + finishPercent(rank) + "%";
+            case "shield" -> "Золотых сердец " + shieldHearts(rank) + ", отдых " + shieldCooldown(rank) + " с";
+            case "mail" -> "Берёт на себя " + mailPercent(rank) + "%";
+            case "saver" -> "Спасает раз в " + saverSeconds(rank) + " с";
+            case "dome" -> "Держится " + num(domeTicks(rank) / 20F) + " с, друзьям на " + domeRadius(rank) + " бл.";
             case "ward" -> "Искажение −" + wardPercent(rank) + "%";
             case "home" -> "След на " + homeLength(rank) + " бл.";
             case "wick" -> "Экономит " + wickPercent(rank) + "%";
-            case "warmth" -> "Полсердца раз в " + warmthSeconds(rank) + " с";
+            case "warmth" -> "Сердце раз в " + warmthSeconds(rank) + " с";
+            case "glow" -> "Светит дальше на " + glowBlocks(rank) + " бл.";
+            case "stash" -> "Чует на " + stashRadius(rank) + " бл., отдых " + stashSeconds(rank) + " с";
+            case "aura" -> "Быстрее на " + auraPercent(rank) + "%";
+            case "bless" -> "Сила держится " + blessSeconds(rank) + " с, отдых " + blessRest(rank) + " с";
+            case "grow" -> "Греет на " + growRadius(rank) + " бл.";
+            case "rich" -> "Шанс " + richPercent(rank) + "%";
+            case "trees" -> "Брёвен ещё +" + treesMore(rank);
+            case "feast" -> "Сытость +" + feastFood(rank);
+            case "thorn" -> "Держатся " + thornSeconds(rank) + " с, отдых " + thornRest(rank) + " с";
+            case "prick" -> "Урон " + num(prickDamage(rank));
+            case "petal" -> "Полсердца раз в " + petalSeconds(rank) + " с";
+            case "k_shadow" -> "Работает всегда";
+            case "k_light" -> "Отдых " + KEY_LIGHT_REST + " с";
+            case "k_keeper" -> "Отдых " + blessRest(0) + " с, из них минуту он серый";
+            case "k_binder" -> "Отдых между делами " + GARDEN_REST + " с";
             default -> "";
         };
     }
@@ -152,27 +279,68 @@ public final class WispTree {
     public static double recovery(int level) { return 0.5 + 0.1 * level; }
     public static int zealSeconds(int rank) { return 3 + rank * 2; }
     public static int veinPercent(int rank) { return 4 + rank * 4; }
+    public static int cropLimit(int rank) { return 12 + rank * 4; }
+
+    private static String num(float v) {
+        return v == Math.round(v) ? String.valueOf(Math.round(v)) : String.format(java.util.Locale.ROOT, "%.1f", v).replace('.', ',');
+    }
+
+    // Blows of the light. All of them also grow with its own steps and with «Белый жар», see Companions.blow.
+    public static float ballDamage(int rank) { return 2.5F + rank * 0.75F; }
+    public static int ballSeconds(int rank) { return rank >= 5 ? 3 : rank >= 2 ? 4 : 5; }
+    public static float ramDamage(int rank) { return 4 + rank; }
+    public static float ramSeconds(int rank) { return 8 - rank * 0.5F; }
+    public static float dashDamage(int rank) { return 3 + rank; }
     public static int dashCooldown(int rank) { return 16 - rank; }
+    public static int heatPercent(int rank) { return rank * 8; }
+    /** 0: without the skill. */
+    public static int burnSeconds(int rank) { return 3 + rank; }
+    public static int finishPercent(int rank) { return 25 + rank * 15; }
     public static int markRadius(int rank) { return 8 + rank * 2; }
     public static int sheafTargets(int rank) { return 1 + rank / 2; }
-    public static float ballDamage(int rank) { return 1 + rank * 0.5F; }
-    public static int ballSeconds(int rank) { return rank >= 4 ? 3 : rank >= 2 ? 4 : 5; }
-    public static int cropLimit(int rank) { return 12 + rank * 4; }
-    public static int shieldCooldown(int rank) { return 100 - rank * 10; }
+
+    public static int shieldHearts(int rank) { return rank >= 6 ? 6 : rank >= 3 ? 4 : 2; }
+    public static int shieldCooldown(int rank) { return 90 - rank * 8; }
+    public static int mailPercent(int rank) { return 6 + rank * 3; }
+    public static int saverSeconds(int rank) { return 120 - rank * 8; }
+    public static int domeTicks(int rank) { return 60 + rank * 10; }
+    public static int domeRadius(int rank) { return rank == 0 ? 0 : 2 + rank; }
+    public static final int KEY_LIGHT_REST = 90;
+
     public static int wardPercent(int rank) { return 26 + rank * 4; }
     public static int homeLength(int rank) { return 4 + rank * 2; }
     public static int wickPercent(int rank) { return 10 + rank * 5; }
     public static int warmthSeconds(int rank) { return 11 - rank; }
+    public static int glowBlocks(int rank) { return rank * 2; }
+    public static int stashRadius(int rank) { return 10 + rank * 3; }
+    public static int stashSeconds(int rank) { return 120 - rank * 10; }
+
+    public static int auraPercent(int rank) { return rank * 30; }
+    public static int blessSeconds(int rank) { return 10 + rank * 3; }
+    public static int blessRest(int rank) { return 240 - rank * 20; }
+    /** So long the light is grey and good for nothing afterwards. */
+    public static final int GREY = 60;
+
+    public static int growRadius(int rank) { return 3 + rank; }
+    public static int richPercent(int rank) { return 10 + rank * 8; }
+    public static int treesMore(int rank) { return rank * 4; }
+    public static int feastFood(int rank) { return 2 + rank / 2; }
+    public static int thornSeconds(int rank) { return 8 + rank * 2; }
+    public static int thornRest(int rank) { return 40 - rank * 2; }
+    public static float prickDamage(int rank) { return 2 + rank; }
+    public static int petalSeconds(int rank) { return rank >= 6 ? 1 : rank >= 3 ? 2 : rank >= 1 ? 3 : 4; }
+    /** Seconds between two errands in the garden or for wood of a light that does not tire of them. */
+    public static final int GARDEN_REST = 15;
 
     /** Whether the skill can be opened next (ignoring sparks). */
     public static boolean available(Collection<String> open, Skill s) {
-        return !open.contains(s.id) && (s.tier == 1 || open.contains(s.parent().id));
+        return !open.contains(s.id) && (s.tier == 1 || open.contains(s.from));
     }
 
     /** Whether the skill can be taken back: it was bought, and nothing further on its path hangs on it. */
-    public static boolean forgettable(Collection<String> open, Collection<String> free, Skill s) {
+    public static boolean forgettable(Tree tree, Collection<String> open, Collection<String> free, Skill s) {
         if (!open.contains(s.id) || free.contains(s.id)) return false;
-        for (Skill o : SKILLS) if (o.parent() == s && open.contains(o.id)) return false;
+        for (Skill o : tree.skills) if (s.id.equals(o.from) && open.contains(o.id)) return false;
         return true;
     }
 
@@ -182,7 +350,25 @@ public final class WispTree {
         if (!r.hasWisp) return 0;
         int n = 0;
         for (double at : SPARK_AT) if (r.wispXp >= at) n++;
-        return Math.max(0, n - (r.wispNodes.size() - r.wispFree.size()));
+        for (String id : r.wispNodes) if (!r.wispFree.contains(id)) n--;
+        return Math.max(0, n);
+    }
+
+    /**
+     * Moves the light into the tree of its Keeper's class. Skills this tree does not have, or that lost the way to them, fold up: their sparks
+     * are free again by themselves. Ranks stay in the memory, and what was learned by watching opens again as soon as a tree has it.
+     *
+     * @return whether the tree is another one now
+     */
+    static boolean replant(PlayerRecord r) {
+        if (r.wispTree.equals(r.rayClass)) return false;
+        r.wispTree = r.rayClass;
+        Tree t = tree(r);
+        r.wispNodes.removeIf(id -> t.skill(id) == null);
+        for (Skill s : t.skills) if (r.wispFree.contains(s.id)) r.wispNodes.add(s.id);
+        // From the first ones on, so that a whole branch goes when its beginning is gone.
+        for (Skill s : t.skills) if (s.from != null && !r.wispFree.contains(s.id) && !r.wispNodes.contains(s.from)) r.wispNodes.remove(s.id);
+        return true;
     }
 
     /** Rank of an open skill, 0 when it is not open. */
@@ -216,7 +402,7 @@ public final class WispTree {
     public static void unlock(ServerPlayer p, String id) {
         WorldState state = WorldState.get(p.server);
         PlayerRecord r = state.player(p.getUUID());
-        Skill s = skill(id);
+        Skill s = tree(r).skill(id);
         if (s == null || !r.hasWisp || !available(r.wispNodes, s) || sparks(r) < 1) return;
         r.wispNodes.add(id);
         state.setDirty();
@@ -228,8 +414,8 @@ public final class WispTree {
     public static void forget(ServerPlayer p, String id) {
         WorldState state = WorldState.get(p.server);
         PlayerRecord r = state.player(p.getUUID());
-        Skill s = skill(id);
-        if (s == null || !forgettable(r.wispNodes, r.wispFree, s)) return;
+        Skill s = tree(r).skill(id);
+        if (s == null || !forgettable(tree(r), r.wispNodes, r.wispFree, s)) return;
         r.wispNodes.remove(id);
         state.setDirty();
         Companions.sparksKnown(p, sparks(r));
@@ -264,7 +450,7 @@ public final class WispTree {
         Map<String, Float> uses = new HashMap<>();
         r.wispUse.forEach((k, v) -> uses.put(k, v.floatValue()));
         Net.to(p, new WispPacket(r.hasWisp ? Companions.wispLevel(r) : 0, Companions.wispProgress(r), sparks(r),
-                new ArrayList<>(r.wispNodes), new ArrayList<>(r.wispFree), uses, r.wispWear, new ArrayList<>(r.wispOres), (int) Math.round(100 - r.wispTired), open));
+                new ArrayList<>(r.wispNodes), new ArrayList<>(r.wispFree), uses, r.wispWear, new ArrayList<>(r.wispOres), (int) Math.round(100 - r.wispTired), r.rayClass, open));
     }
 
     /** Server console check: plays a made-up Keeper through the whole tree and a save. */
@@ -278,20 +464,44 @@ public final class WispTree {
         if (sparks(r) != 1) return "Wisp tree test: FAILED, spark not returned";
         r.wispXp = 1000;
         int opened = 1;
-        for (Skill s : SKILLS) {
+        Tree common = tree("");
+        for (Skill s : common.skills) {
             if (r.wispNodes.contains(s.id)) continue;
             if (!available(r.wispNodes, s) || sparks(r) < 1) return "Wisp tree test: FAILED at " + s.id;
             r.wispNodes.add(s.id);
             opened++;
         }
-        if (forgettable(r.wispNodes, r.wispFree, skill("mark")) || !forgettable(r.wispNodes, r.wispFree, skill("shield"))) {
+        if (forgettable(common, r.wispNodes, r.wispFree, common.skill("mark")) || !forgettable(common, r.wispNodes, r.wispFree, common.skill("shield"))) {
             return "Wisp tree test: FAILED, taking back";
         }
         r.wispUse.put("dash", 5.0 * 6);
         r.wispWear = WispWearItem.CROWN;
         PlayerRecord b = PlayerRecord.load(r.save());
         boolean same = b.wispNodes.equals(r.wispNodes) && b.wispFree.equals(r.wispFree) && b.wispUse.equals(r.wispUse) && b.wispWear == r.wispWear;
-        return "Wisp tree test: opened " + opened + ", dash rank " + rank(b, "dash") + ", saved " + same;
+        return "Wisp tree test: opened " + opened + ", dash rank " + rank(b, "dash") + ", saved " + same + ". " + classTest(b);
+    }
+
+    /** The same light goes through all the classes and back: nothing it has grown may be lost on the way. */
+    private static String classTest(PlayerRecord r) {
+        StringBuilder out = new StringBuilder("Wisp classes:");
+        for (Rays.Branch b : Rays.Branch.values()) {
+            r.rayClass = b.id;
+            if (!replant(r) || replant(r)) return "Wisp classes: FAILED, not replanted for " + b.id;
+            Tree t = tree(r);
+            for (String id : r.wispNodes) {
+                Skill s = t.skill(id);
+                if (s == null || s.from != null && !r.wispNodes.contains(s.from)) return "Wisp classes: FAILED, " + id + " hangs in the air of " + b.id;
+            }
+            int left = SPARK_AT.length + 1;
+            while (r.wispNodes.size() < t.skills.size() && left-- > 0) {
+                for (Skill s : t.skills) if (available(r.wispNodes, s) && sparks(r) > 0) r.wispNodes.add(s.id);
+            }
+            out.append(' ').append(b.id).append(' ').append(r.wispNodes.size()).append('/').append(t.skills.size());
+        }
+        r.rayClass = "";
+        replant(r);
+        PlayerRecord again = PlayerRecord.load(r.save());
+        return out + ", kept " + (rank(again, "ore") > 0 && rank(skill("dash"), again.wispUse.getOrDefault("dash", 0.0)) == 4 && again.wispTree.isEmpty());
     }
 
     private WispTree() {}

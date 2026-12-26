@@ -4,6 +4,9 @@ import com.snowikss.fadedworld.game.Companions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -15,6 +18,8 @@ import net.minecraft.world.phys.Vec3;
 public class EmberBolt extends Entity {
     private static final int LIFE = 40;
     private static final double SPEED = 0.55;
+
+    private static final EntityDataAccessor<Integer> HUE = SynchedEntityData.defineId(EmberBolt.class, EntityDataSerializers.INT);
 
     private EmberWisp from;
     private LivingEntity foe;
@@ -28,6 +33,7 @@ public class EmberBolt extends Entity {
 
     public void aim(EmberWisp from, LivingEntity foe, float damage) {
         this.from = from;
+        entityData.set(HUE, from == null ? 0 : from.hue());
         this.foe = foe;
         this.damage = damage;
         // A little up and aside at first, so that it flies in a bow.
@@ -48,7 +54,7 @@ public class EmberBolt extends Entity {
             }
             Vec3 way = goal().subtract(position());
             if (way.length() < 0.5 + foe.getBbWidth() / 2) {
-                l.sendParticles(ParticleTypes.FLAME, getX(), getY(), getZ(), 8, 0.1, 0.1, 0.1, 0.04);
+                l.sendParticles(hue() < 2 ? ParticleTypes.FLAME : EmberWisp.spark(hue()), getX(), getY(), getZ(), 8, 0.1, 0.1, 0.1, 0.04);
                 Companions.boltHit(from, foe, damage);
                 discard();
                 return;
@@ -62,7 +68,7 @@ public class EmberBolt extends Entity {
             }
             setPos(next);
         } else if (random.nextInt(2) == 0) {
-            level().addParticle(ParticleTypes.SMALL_FLAME, getX(), getY(), getZ(), 0, 0.005, 0);
+            level().addParticle(EmberWisp.spark(hue()), getX(), getY(), getZ(), 0, 0.005, 0);
         }
     }
 
@@ -73,6 +79,12 @@ public class EmberBolt extends Entity {
 
     @Override
     protected void defineSynchedData() {
+        entityData.define(HUE, 0);
+    }
+
+    /** Colour of the light that threw it. */
+    public int hue() {
+        return entityData.get(HUE);
     }
 
     @Override

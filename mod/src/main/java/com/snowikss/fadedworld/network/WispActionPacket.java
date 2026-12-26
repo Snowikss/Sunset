@@ -7,7 +7,7 @@ import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 
-/** Client -> server: open the small light's tree or menu, give it an order, open a skill or take it back. */
+/** Client -> server: open the small light's tree or menu, give it an order, use its key skill, open a skill or take it back. */
 public record WispActionPacket(String action, String arg) {
     public static void encode(WispActionPacket p, FriendlyByteBuf buf) {
         buf.writeUtf(p.action, 16);
@@ -25,6 +25,7 @@ public record WispActionPacket(String action, String arg) {
             case "open" -> WispTree.open(sp);
             case "menu" -> WispTree.openMenu(sp);
             case "order" -> com.snowikss.fadedworld.game.Companions.order(sp, p.arg);
+            case "key" -> com.snowikss.fadedworld.game.WispGifts.key(sp);
             case "unlock" -> WispTree.unlock(sp, p.arg);
             case "forget" -> WispTree.forget(sp, p.arg);
             case "ores" -> WispTree.toggleOre(sp, p.arg);

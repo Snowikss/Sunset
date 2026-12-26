@@ -98,6 +98,14 @@ public class WispMenuScreen extends Screen {
     protected void init() {
         addRenderableWidget(new UiTheme.FadedButton(width / 2 - 50, top() + H - 24, 100, 14, Component.literal("Древо умений (U)"),
                 b -> Net.CHANNEL.sendToServer(new WispActionPacket("open", ""))));
+        // Only two of the key skills are asked for, the others work by themselves.
+        WispTree.Skill key = WispTree.tree(ClientState.wispKind).key();
+        if (key != null && (key.id().equals("k_light") || key.id().equals("k_keeper"))) {
+            addRenderableWidget(new UiTheme.FadedButton(width / 2 + 56, top() + H - 24, 128, 14, Component.literal(key.title() + " (" + ClientEvents.WISP_SKILL_KEY.getTranslatedKeyMessage().getString() + ")"), b -> {
+                Net.CHANNEL.sendToServer(new WispActionPacket("key", ""));
+                onClose();
+            }));
+        }
     }
 
     @Override

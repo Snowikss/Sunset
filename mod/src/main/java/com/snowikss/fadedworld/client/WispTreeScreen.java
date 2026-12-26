@@ -2,6 +2,7 @@ package com.snowikss.fadedworld.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.snowikss.fadedworld.FadedWorld;
+import com.snowikss.fadedworld.client.model.WispHue;
 import com.snowikss.fadedworld.game.WispTree;
 import com.snowikss.fadedworld.network.Net;
 import com.snowikss.fadedworld.network.WispActionPacket;
@@ -24,8 +25,8 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * The small light's tree, in the look of the «Созвездие» screen: the light itself at the bottom, three tongues of flame
- * rising from it. Around an open skill runs a ring that fills as the skill grows by itself; dots under it are its ranks.
+ * The small light's tree, in the look of the «Созвездие» screen: the light itself at the bottom, four paths
+ * rising from it, others for every class. Its key skill, the one it is born with, lies beside it. Around an open skill runs a ring that fills as the skill grows by itself; dots under it are its ranks.
  */
 public class WispTreeScreen extends Screen {
     private static final ResourceLocation SKY = new ResourceLocation(FadedWorld.MODID, "textures/gui/wisp_sky.png");
@@ -58,13 +59,14 @@ public class WispTreeScreen extends Screen {
         ClientState.wispWear = p.wear();
         ClientState.wispOres = p.ores();
         ClientState.wispStrength = p.strength();
+        ClientState.wispKind = p.kind();
         if (p.open() == 1 && !(mc.screen instanceof WispTreeScreen)) mc.setScreen(new WispTreeScreen());
         if (p.open() == 2) mc.setScreen(new WispMenuScreen());
     }
 
     /** Show this skill on the card. */
     public WispTreeScreen select(String id) {
-        selected = WispTree.skill(id);
+        selected = id.startsWith("k_") ? tree().key() : tree().skill(id);
         return this;
     }
 
@@ -80,12 +82,12 @@ public class WispTreeScreen extends Screen {
     protected void init() {
         ox = treeW() / 2;
         oy = height - 48;
-        // The outer skills stand at about ±47 degrees from the vertical.
-        reach = Math.min(Math.min(oy - 44, 230), (treeW() / 2F - 22) / 0.74F);
-        half = Mth.clamp((int) (reach * 0.11F) - 3, 13, 21);
+        // The outer paths stand at about ±51 degrees from the vertical.
+        reach = Math.min(Math.min(oy - 40, 250), (treeW() / 2F - 24) / 0.79F);
+        half = Mth.clamp((int) (reach * 0.105F) - 2, 11, 21);
         addRenderableWidget(new UiTheme.FadedButton(8, 20, 62, 14, Component.literal("Лучи (K)"),
                 b -> Net.CHANNEL.sendToServer(new com.snowikss.fadedworld.network.RaysActionPacket("open", ""))));
-        undress = addRenderableWidget(new UiTheme.FadedButton(ox + 48, height - 26, 40, 14, Component.literal("Снять"),
+        undress = addRenderableWidget(new UiTheme.FadedButton(ox + 48, height - 20, 40, 14, Component.literal("Снять"),
                 b -> Net.CHANNEL.sendToServer(new WispActionPacket("undress", ""))));
         undress.visible = ClientState.wispWear != 0;
     }
@@ -98,32 +100,39 @@ public class WispTreeScreen extends Screen {
         bursts.values().removeIf(v -> v > 24);
     }
 
-    private double angle(WispTree.Skill s) {
-        if (s.id().equals("fetch")) return Math.toRadians(-110);
-        if (s.id().equals("balls")) return Math.toRadians(-68);
-        int side = Integer.signum((int) (s.path().angle + 90));
-        return Math.toRadians(s.path().angle + side * 3 * (s.tier() - 1));
+    private static WispTree.Tree tree() {
+        return WispTree.tree(ClientState.wispKind);
     }
 
-    private float dist(int tier) {
-        return reach * (0.34F + 0.22F * (tier - 1));
+    private static int color(WispTree.Skill s) {
+        return isKey(s) ? 0xFF000000 | WispHue.main(WispTree.hue(ClientState.wispKind)) : tree().color(s.path());
     }
 
-    /** «Огненные шарики» stand aside of the Fervor. «Гостинец» hangs between two paths, a little further out than the second ring, so that nothing touches. */
+    private static boolean isKey(WispTree.Skill s) {
+        return s == tree().key();
+    }
+
+    /** A side skill stands halfway to the next path, on the inner side. */
+    private static double angle(WispTree.Skill s) {
+        return Math.toRadians(s.path().angle + (!s.side() ? 0 : s.path() == WispTree.Path.WARD ? -17 : 17));
+    }
+
     private float dist(WispTree.Skill s) {
-        return s.id().equals("fetch") ? reach * 0.70F : s.id().equals("balls") ? reach * 0.90F : dist(s.tier());
+        return reach * (s.side() ? 0.68F : 0.34F + 0.22F * (s.tier() - 1));
     }
 
     private int nodeX(WispTree.Skill s) {
-        return ox + (int) Math.round(Math.cos(angle(s)) * dist(s));
+        return isKey(s) ? ox - 62 : ox + (int) Math.round(Math.cos(angle(s)) * dist(s));
     }
 
     private int nodeY(WispTree.Skill s) {
-        return oy + (int) Math.round(Math.sin(angle(s)) * dist(s));
+        return isKey(s) ? height - 25 : oy + (int) Math.round(Math.sin(angle(s)) * dist(s));
     }
 
     private WispTree.Skill skillAt(double mx, double my) {
-        for (WispTree.Skill s : WispTree.SKILLS) if (Math.hypot(mx - nodeX(s), my - nodeY(s)) <= half + 1) return s;
+        WispTree.Skill key = tree().key();
+        if (key != null && Math.hypot(mx - nodeX(key), my - nodeY(key)) <= half + 1) return key;
+        for (WispTree.Skill s : tree().skills()) if (Math.hypot(mx - nodeX(s), my - nodeY(s)) <= half + 1) return s;
         return null;
     }
 
@@ -158,9 +167,9 @@ public class WispTreeScreen extends Screen {
             drawBursts(g, pt);
         });
 
-        for (WispTree.Path p : WispTree.Path.values()) {
-            WispTree.Skill tip = WispTree.SKILLS.get(p.ordinal() * 4 + 3);
-            g.drawCenteredString(font, Component.literal(p.title).withStyle(ChatFormatting.BOLD), nodeX(tip), nodeY(tip) - half - 13, p.color);
+        for (WispTree.Skill tip : tree().skills()) {
+            if (tip.side() || tip.tier() != 4) continue;
+            g.drawCenteredString(font, Component.literal(tree().title(tip.path())).withStyle(ChatFormatting.BOLD), nodeX(tip), nodeY(tip) - half - 13, color(tip));
         }
 
         g.drawString(font, Component.literal("Древо Огонька").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), 8, 7, 0xFFFFFF);
@@ -190,12 +199,12 @@ public class WispTreeScreen extends Screen {
 
     private void drawLinks(GuiGraphics g, float t, WispTree.Skill hovered) {
         Set<String> way = new HashSet<>();
-        for (WispTree.Skill s = selected != null ? selected : hovered; s != null; s = s.parent()) way.add(s.id());
-        for (WispTree.Skill s : WispTree.SKILLS) {
-            WispTree.Skill from = s.parent();
+        for (WispTree.Skill s = selected != null ? selected : hovered; s != null; s = s.from() == null ? null : tree().skill(s.from())) way.add(s.id());
+        for (WispTree.Skill s : tree().skills()) {
+            WispTree.Skill from = s.from() == null ? null : tree().skill(s.from());
             int x0 = from == null ? ox : nodeX(from), y0 = from == null ? oy : nodeY(from), x1 = nodeX(s), y1 = nodeY(s);
             boolean lit = open(s), on = way.contains(s.id());
-            int c = s.path().color;
+            int c = color(s);
             RaysScreen.line(g, x0, y0, x1, y1, lit ? RaysScreen.alpha(c, 0.85F) : on ? RaysScreen.alpha(RaysScreen.blend(c, 0xFFFFFFFF, 0.4F), 0.7F)
                     : RaysScreen.alpha(c, 0.28F), lit || on ? 2 : 1);
             if (lit) {
@@ -208,16 +217,23 @@ public class WispTreeScreen extends Screen {
 
     /** The light itself, the same as in the world: bigger with every step, and what it has learned shows on it. */
     private void drawLight(GuiGraphics g, float t) {
-        int lvl = Math.max(1, ClientState.wispLevel);
-        RaysScreen.sprite(g, RaysScreen.GLOW, ox, oy, (int) (56 + lvl * 8 + 8 * Mth.sin(t * 0.12F)), 0xFFFF9438, true);
-        com.snowikss.fadedworld.client.model.WispPortrait.draw(g, ox, oy - 1 - lvl * 1.3F + Mth.sin(t * 0.09F) * 1.5F, 5.5F + lvl * 0.5F, lvl,
-                com.snowikss.fadedworld.entity.EmberWisp.learned(ClientState.wispNodes), ClientState.wispWear, t);
+        int lvl = Math.max(1, ClientState.wispLevel), hue = WispTree.hue(ClientState.wispKind);
+        RaysScreen.sprite(g, RaysScreen.GLOW, ox, oy, (int) (56 + lvl * 8 + 8 * Mth.sin(t * 0.12F)), 0xFF000000 | WispHue.main(hue), true);
+        com.snowikss.fadedworld.client.model.WispPortrait.draw(g, ox, oy - 1 - lvl * 1.3F + Mth.sin(t * 0.09F) * 1.5F, 5.5F + lvl * 0.5F, hue, lvl,
+                com.snowikss.fadedworld.entity.EmberWisp.learned(ClientState.wispKind, ClientState.wispNodes), ClientState.wispWear, t);
     }
 
     private void drawSkills(GuiGraphics g, float t, WispTree.Skill hovered) {
         float pulse = 0.5F + 0.5F * Mth.sin(t * 0.12F);
-        for (WispTree.Skill s : WispTree.SKILLS) {
-            int x = nodeX(s), y = nodeY(s), c = s.path().color;
+        WispTree.Skill key = tree().key();
+        if (key != null) {
+            int d = (half + (key == hovered ? 1 : 0)) * 2;
+            RaysScreen.sprite(g, RaysScreen.GLOW, nodeX(key), nodeY(key), d * 2, RaysScreen.alpha(color(key), 0.6F), true);
+            WispArt.picture(g, key.id(), nodeX(key), nodeY(key), d, true);
+            if (key == hovered || key == selected) WispArt.frame(g, nodeX(key), nodeY(key), d, 0.7F);
+        }
+        for (WispTree.Skill s : tree().skills()) {
+            int x = nodeX(s), y = nodeY(s), c = color(s);
             boolean got = open(s), can = WispTree.available(ClientState.wispNodes, s), ready = can && ClientState.wispSparks > 0;
             int d = (half + (s == hovered ? 1 : 0)) * 2;
             if (got) RaysScreen.sprite(g, RaysScreen.GLOW, x, y, d * 2, RaysScreen.alpha(c, 0.55F), true);
@@ -230,10 +246,10 @@ public class WispTreeScreen extends Screen {
 
     /** How far each open skill has grown: a ring that fills towards the next rank, and a dot for every rank. */
     private void drawRings(GuiGraphics g) {
-        for (WispTree.Skill s : WispTree.SKILLS) {
+        for (WispTree.Skill s : tree().skills()) {
             if (!open(s)) continue;
             int x = nodeX(s), y = nodeY(s), rank = WispTree.rank(s, uses(s));
-            int bright = RaysScreen.blend(s.path().color, 0xFFFFFFFF, 0.35F);
+            int bright = RaysScreen.blend(color(s), 0xFFFFFFFF, 0.35F);
             int steps = 60, full = Math.round(steps * WispTree.rankProgress(s, uses(s)));
             for (int i = 0; i < full; i++) {
                 double a = -Math.PI / 2 + i * Math.PI * 2 / steps;
@@ -241,7 +257,7 @@ public class WispTreeScreen extends Screen {
                 g.fill(px - 1, py - 1, px + 1, py + 1, bright);
             }
             for (int i = 0; i < WispTree.MAX_RANK; i++) {
-                int px = x - 9 + i * 4;
+                int px = x - 13 + i * 4;
                 g.fill(px - 1, y + half, px + 3, y + half + 4, 0xFF0C0910);
                 g.fill(px, y + half + 1, px + 2, y + half + 3, i < rank ? 0xFFFFE6A8 : 0xFF4A4250);
             }
@@ -253,7 +269,7 @@ public class WispTreeScreen extends Screen {
             WispTree.Skill s = WispTree.skill(id);
             if (s == null) return;
             float a = v + pt, fade = 1 - a / 25F;
-            RaysScreen.ringCircleSolid(g, nodeX(s), nodeY(s), half + a * 2, RaysScreen.alpha(s.path().color, fade));
+            RaysScreen.ringCircleSolid(g, nodeX(s), nodeY(s), half + a * 2, RaysScreen.alpha(color(s), fade));
             for (int i = 0; i < 10; i++) {
                 double ang = i * Math.PI / 5;
                 int sx = nodeX(s) + (int) (Math.cos(ang) * a * 3), sy = nodeY(s) + (int) (Math.sin(ang) * a * 3);
@@ -277,16 +293,20 @@ public class WispTreeScreen extends Screen {
             text(g, "Ошибиться нельзя: искру можно забрать, а навык он запомнит.", x, y, tw, 0xFFBDB2A0, false);
             return;
         }
+        if (isKey(s)) {
+            keyCard(g, s, x, y, tw, y1);
+            return;
+        }
         boolean got = open(s);
         int rank = WispTree.rank(s, uses(s));
         // The picture takes what the words leave, so the last line never hides under the button.
         int rows = lines(s.title(), tw, true) + 1 + lines(s.desc(), tw, false) + lines(WispTree.effect(s.id(), rank), tw, false);
         if (rank < WispTree.MAX_RANK) rows += lines(WispTree.roman(rank + 1) + ": " + WispTree.effect(s.id(), rank + 1), tw, false) + lines("Крепнет, когда " + s.grows() + ".", tw, false) + 1;
-        int c = s.path().color, big = Mth.clamp(y1 - 11 - 16 - 4 - y - rows * 10 - 13, 28, 64), my = y + big / 2 - 2;
+        int c = color(s), big = Mth.clamp(y1 - 11 - 16 - 4 - y - rows * 10 - 13, 28, 64), my = y + big / 2 - 2;
         RaysScreen.sprite(g, RaysScreen.GLOW, x + tw / 2, my, big * 3 / 2, RaysScreen.alpha(c, got ? 0.5F : 0.25F), true);
         WispArt.picture(g, s.id(), x + tw / 2, my, big, got);
         int ty = text(g, s.title(), x, y + big + 2, tw, RaysScreen.blend(c, 0xFFFFFFFF, 0.35F), true);
-        ty = text(g, got ? "Ступень " + WispTree.roman(rank) : s.path().title, x, ty, tw, 0xFF9C8A6E, false);
+        ty = text(g, got ? "Ступень " + WispTree.roman(rank) : isKey(s) ? "Ключевой навык" : tree().title(s.path()), x, ty, tw, 0xFF9C8A6E, false);
         y = ty + 3;
         y = text(g, s.desc(), x, y, tw, 0xFFE6DECC, false) + 4;
         y = text(g, WispTree.effect(s.id(), rank), x, y, tw, 0xFFF0C060, false);
@@ -302,7 +322,7 @@ public class WispTreeScreen extends Screen {
 
         boolean can = WispTree.available(ClientState.wispNodes, s), ready = can && ClientState.wispSparks > 0;
         int by1 = y1 - 11, by0 = by1 - 16;
-        if (ready || WispTree.forgettable(ClientState.wispNodes, ClientState.wispFree, s)) {
+        if (ready || WispTree.forgettable(tree(), ClientState.wispNodes, ClientState.wispFree, s)) {
             btnAction = ready ? "unlock" : "forget";
             btnX0 = x; btnX1 = x1 - pad; btnY0 = by0; btnY1 = by1;
             float pulse = 0.5F + 0.5F * Mth.sin(t * 0.12F);
@@ -314,6 +334,18 @@ public class WispTreeScreen extends Screen {
         String state = got ? ClientState.wispFree.contains(s.id()) ? "Научился сам" : "Открыто" : can ? "Нужна искра: корми его" : "Сначала предыдущее умение";
         List<FormattedCharSequence> lines = font.split(Component.literal(state), tw);
         text(g, state, x, by1 - lines.size() * 10 + 1, tw, got ? 0xFF7AD46A : 0xFFB09880, false);
+    }
+
+    private void keyCard(GuiGraphics g, WispTree.Skill s, int x, int y, int tw, int y1) {
+        int rows = lines(s.title(), tw, true) + lines(s.desc(), tw, false) + lines(WispTree.effect(s.id(), 1), tw, false) + 1;
+        int big = Mth.clamp(y1 - 11 - 14 - y - rows * 10 - 13, 28, 64), my = y + big / 2 - 2, c = color(s);
+        RaysScreen.sprite(g, RaysScreen.GLOW, x + tw / 2, my, big * 3 / 2, RaysScreen.alpha(c, 0.5F), true);
+        WispArt.picture(g, s.id(), x + tw / 2, my, big, true);
+        y = text(g, s.title(), x, y + big + 2, tw, RaysScreen.blend(c, 0xFFFFFFFF, 0.35F), true);
+        y = text(g, "Ключевой навык", x, y, tw, 0xFF9C8A6E, false) + 3;
+        y = text(g, s.desc(), x, y, tw, 0xFFE6DECC, false) + 4;
+        text(g, WispTree.effect(s.id(), 1), x, y, tw, 0xFFF0C060, false);
+        text(g, "Есть с рождения", x, y1 - 11 - 9, tw, 0xFF7AD46A, false);
     }
 
     private int lines(String s, int w, boolean bold) {
@@ -349,7 +381,7 @@ public class WispTreeScreen extends Screen {
             WispTree.Skill s = mx < treeW() ? skillAt(mx, my) : null;
             if (s != null) {
                 // A second click on the chosen skill opens it; taking back is only on the button.
-                if (s == selected && WispTree.available(ClientState.wispNodes, s) && ClientState.wispSparks > 0) act(s, "unlock");
+                if (s == selected && !isKey(s) && WispTree.available(ClientState.wispNodes, s) && ClientState.wispSparks > 0) act(s, "unlock");
                 else {
                     selected = s;
                     click(1.3F);

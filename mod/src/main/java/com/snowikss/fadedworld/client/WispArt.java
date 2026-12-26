@@ -13,7 +13,9 @@ final class WispArt {
     private static final ResourceLocation PANEL = new ResourceLocation(FadedWorld.MODID, "textures/gui/wisp_panel.png");
     /** The same order as in the script. */
     private static final List<String> ORDER = List.of("ore", "pull", "zeal", "vein", "fetch", "dash", "mark", "sheaf", "shield", "balls", "ward", "home", "wick", "warmth",
-            "find", "wood", "mine", "crop", "follow", "tree");
+            "find", "wood", "mine", "crop", "follow", "tree",
+            "ram", "heat", "burn", "finish", "mail", "saver", "dome", "glow", "stash", "aura", "bless", "grow", "rich", "trees", "feast", "thorn", "prick", "petal",
+            "k_light", "k_shadow", "k_keeper", "k_binder");
 
     /** A framed picture around (x, y): bright in brass when it is awake, dull in iron when not. */
     static void picture(GuiGraphics g, String id, int x, int y, int size, boolean awake) {
@@ -29,7 +31,7 @@ final class WispArt {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         g.setColor(1, 1, 1, alpha);
-        g.blit(ATLAS, x - size / 2, y - size / 2, size, size, cell % 8 * 128, cell / 8 * 128, 128, 128, 1024, 768);
+        g.blit(ATLAS, x - size / 2, y - size / 2, size, size, cell % 8 * 128, cell / 8 * 128, 128, 128, 1024, 1408);
         g.setColor(1, 1, 1, 1);
     }
 

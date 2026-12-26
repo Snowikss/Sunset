@@ -9,8 +9,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 
-/** Server -> client: the player's small light and its skill tree. level 0 = it has not appeared yet; open: 0 = only news, 1 = show the tree, 2 = show the menu of orders. */
-public record WispPacket(int level, int progress, int sparks, List<String> nodes, List<String> free, Map<String, Float> uses, int wear, List<String> ores, int strength, int open) {
+/** Server -> client: the player's small light and its skill tree. level 0 = it has not appeared yet; kind: the class whose tree it stands in; open: 0 = only news, 1 = show the tree, 2 = show the menu of orders. */
+public record WispPacket(int level, int progress, int sparks, List<String> nodes, List<String> free, Map<String, Float> uses, int wear, List<String> ores, int strength, String kind, int open) {
     public static void encode(WispPacket p, FriendlyByteBuf buf) {
         buf.writeVarInt(p.level);
         buf.writeVarInt(p.progress);
@@ -21,12 +21,13 @@ public record WispPacket(int level, int progress, int sparks, List<String> nodes
         buf.writeVarInt(p.wear);
         buf.writeCollection(p.ores, (b, s) -> b.writeUtf(s, 32));
         buf.writeVarInt(p.strength);
+        buf.writeUtf(p.kind, 16);
         buf.writeVarInt(p.open);
     }
 
     public static WispPacket decode(FriendlyByteBuf buf) {
         return new WispPacket(buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readList(b -> b.readUtf(32)), buf.readList(b -> b.readUtf(32)),
-                buf.readMap(b -> b.readUtf(32), b -> b.readFloat()), buf.readVarInt(), buf.readList(b -> b.readUtf(32)), buf.readVarInt(), buf.readVarInt());
+                buf.readMap(b -> b.readUtf(32), b -> b.readFloat()), buf.readVarInt(), buf.readList(b -> b.readUtf(32)), buf.readVarInt(), buf.readUtf(16), buf.readVarInt());
     }
 
     public static void handle(WispPacket p, Supplier<NetworkEvent.Context> ctx) {

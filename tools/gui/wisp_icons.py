@@ -1,6 +1,6 @@
-"""Pictures of the small light's screens: textures/gui/wisp_atlas.png (1024x768, cells of 128) and wisp_panel.png.
+"""Pictures of the small light's screens: textures/gui/wisp_atlas.png (1024x1408, cells of 128) and wisp_panel.png.
 
-Cells 0-19: the pictures in brass frames (open). Cells 20-39: the same, asleep, in iron. Cell 40: a bright empty frame.
+First the pictures in brass frames (open), then the same, asleep, in iron, then a bright empty frame.
 The pictures are small models drawn by tools/preview/Icons.java. The order must match client/WispArt.ORDER.
 
 Run: python3 tools/gui/wisp_icons.py [folder with drawn pictures]
@@ -14,7 +14,9 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 ORDER = ["ore", "pull", "zeal", "vein", "fetch", "dash", "mark", "sheaf", "shield", "balls", "ward", "home", "wick", "warmth",
-         "find", "wood", "mine", "crop", "follow", "tree"]
+         "find", "wood", "mine", "crop", "follow", "tree",
+         "ram", "heat", "burn", "finish", "mail", "saver", "dome", "glow", "stash", "aura", "bless", "grow", "rich", "trees", "feast", "thorn", "prick", "petal",
+         "k_light", "k_shadow", "k_keeper", "k_binder"]
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "..", "mod", "src", "main", "resources", "assets", "fadedworld", "textures", "gui")
 CELL, BIG = 128, 512
@@ -81,12 +83,12 @@ def main():
         subprocess.run(["bash", os.path.join(HERE, "..", "preview", "icons.sh"), src], check=True)
     load = lambda n: Image.open(os.path.join(src, n + ".png"))
     brass, iron, gold = (load("frame%d" % i).convert("RGBA") for i in range(3))
-    atlas = Image.new("RGBA", (1024, 768), (0, 0, 0, 0))
+    atlas = Image.new("RGBA", (1024, 1408), (0, 0, 0, 0))
     put = lambda im, i: atlas.paste(im.resize((CELL, CELL), Image.LANCZOS), (i % 8 * CELL, i // 8 * CELL))
     for i, n in enumerate(ORDER):
         put(medal(load(n), brass, False), i)
-        put(medal(load(n), iron, True), 20 + i)
-    put(gold, 40)
+        put(medal(load(n), iron, True), len(ORDER) + i)
+    put(gold, 2 * len(ORDER))
     os.makedirs(OUT, exist_ok=True)
     atlas.save(os.path.join(OUT, "wisp_atlas.png"))
     panel().save(os.path.join(OUT, "wisp_panel.png"))

@@ -14,25 +14,31 @@ import java.util.List;
 public final class WispPortrait {
     private record Quad(float[] v, int rgb, float[] a) {}
 
-    private record Pen(List<Quad> body, List<Quad> light, boolean pale) implements CoreShape.Sink {
+    private record Pen(List<Quad> body, List<Quad> light, boolean pale, int hue) implements CoreShape.Sink {
+        private int tint(int rgb) {
+            if (hue < 0) return rgb;        // clothes
+            if (hue >= WispHue.SHADOW) return pale ? CoreShape.mix(WispHue.at(hue, rgb), 0xFFFFFF, 0.22F) : WispHue.at(hue, rgb);
+            return pale ? DarkMobRenderers.Wisp.pale(rgb) : WispHue.at(hue, rgb);
+        }
+
         @Override
         public void solid(float[] v, float nx, float ny, float nz, int rgb, float glow) {
-            body.add(new Quad(v, pale ? DarkMobRenderers.Wisp.pale(rgb) : rgb, new float[]{1, 1, 1, 1}));
+            body.add(new Quad(v, tint(rgb), new float[]{1, 1, 1, 1}));
         }
 
         @Override
         public void light(float[] v, int rgb, float a0, float a1, float a2, float a3) {
-            light.add(new Quad(v, pale ? DarkMobRenderers.Wisp.pale(rgb) : rgb, new float[]{a0, a1, a2, a3}));
+            light.add(new Quad(v, tint(rgb), new float[]{a0, a1, a2, a3}));
         }
     }
 
     /** @param r radius of its body in pixels; x, y is the middle of the head, the body hangs four times that far below */
-    public static void draw(GuiGraphics g, float x, float y, float r, int level, int learned, int wear, float time) {
+    public static void draw(GuiGraphics g, float x, float y, float r, int hue, int level, int learned, int wear, float time) {
         List<Quad> body = new ArrayList<>(), light = new ArrayList<>();
         boolean pale = level >= 6;
         float[] face = look(time), still = new float[3];
-        WispShape.draw(new Pen(body, light, pale), level, learned, pale, wear, time, face, still, new float[]{0, 0, 1});
-        WispWear.draw(new Pen(body, light, false), wear, level, time, face, still);
+        WispShape.draw(new Pen(body, light, pale, hue), level, learned, pale, wear, time, face, still, new float[]{0, 0, 1});
+        WispWear.draw(new Pen(body, light, false, -1), wear, level, time, face, still);
 
         g.flush();
         PoseStack ps = g.pose();
