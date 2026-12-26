@@ -27,6 +27,7 @@ WANT = [  # project, loader, folder, client, server
     ('creativecore', 'forge', 'mods', 'required', 'unsupported'),
     ('ambientsounds', 'forge', 'mods', 'required', 'unsupported'),
     ('not-enough-animations', 'forge', 'mods', 'required', 'unsupported'),
+    ('first-person-model', 'forge', 'mods', 'required', 'unsupported'),
     ('entitytexturefeatures', 'forge', 'mods', 'required', 'unsupported'),
     ('entity-model-features', 'forge', 'mods', 'required', 'unsupported'),
     ('fresh-animations', 'minecraft', 'resourcepacks', 'required', 'unsupported'),

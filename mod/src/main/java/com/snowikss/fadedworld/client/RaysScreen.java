@@ -34,8 +34,12 @@ public class RaysScreen extends Screen {
     public static int rays;
     public static String rayClass = "";
     public static final Set<String> NODES = new HashSet<>();
+    /** Other paths opened by a Star of crossroads, Stars waiting for a path, the first path ever chosen and what is shown of its look. */
+    public static final Set<String> OPENED = new HashSet<>();
+    public static int spare, garb;
+    public static String first = "";
 
-    private static final int NODE = 18;
+    private static final int NODE = 20;
     private int cx, cy;
     private float ring, ringX, ringY;
     private int age;
@@ -52,6 +56,11 @@ public class RaysScreen extends Screen {
         rayClass = p.rayClass();
         NODES.clear();
         NODES.addAll(p.nodes());
+        OPENED.clear();
+        OPENED.addAll(p.opened());
+        spare = p.spare();
+        first = p.first();
+        garb = p.garb();
         Minecraft mc = Minecraft.getInstance();
         if (p.open() && !(mc.screen instanceof RaysScreen)) {
             mc.setScreen(new RaysScreen());
@@ -156,15 +165,23 @@ public class RaysScreen extends Screen {
             addRenderableWidget(new UiTheme.FadedButton(8, 20, 72, 14, Component.literal("Огонёк (U)"),
                     b -> Net.CHANNEL.sendToServer(new com.snowikss.fadedworld.network.WispActionPacket("open", ""))));
         }
-        if (rayClass.isEmpty()) {
+        if (!first.isEmpty()) {
+            String[] look = {"нет", "одежда", "аура", "всё"};
+            addRenderableWidget(new UiTheme.FadedButton(8, ClientState.wispLevel > 0 ? 36 : 20, 88, 14, Component.literal("Облик: " + look[garb & 3]),
+                    b -> Net.CHANNEL.sendToServer(new RaysActionPacket("garb", ""))));
+        }
+        if (rayClass.isEmpty() || spare > 0) {
+            boolean choose = rayClass.isEmpty();
             int treeW = width - cardW() - (cardW() > 0 ? 10 : 0);
             int bw = Math.min(110, (treeW - 20) / 4 - 4), gap = 4, total = bw * 4 + gap * 3;
             int x = (treeW - total) / 2;
             for (Rays.Branch b : Rays.Branch.values()) {
-                Button btn = Button.builder(Component.literal(b.title).withStyle(b.color), x2 -> Net.CHANNEL.sendToServer(new RaysActionPacket("class", b.id)))
+                boolean taken = !choose && (b.id.equals(rayClass) || OPENED.contains(b.id));
+                Button btn = Button.builder(Component.literal(b.title).withStyle(b.color), x2 -> Net.CHANNEL.sendToServer(new RaysActionPacket(choose ? "class" : "path", b.id)))
                         .bounds(x, height - 28, bw, 20)
                         .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(Rays.branchHint(b))))
                         .build();
+                btn.active = !taken;
                 addRenderableWidget(btn);
                 x += bw + gap;
             }
@@ -258,6 +275,40 @@ public class RaysScreen extends Screen {
         RenderSystem.defaultBlendFunc();
     }
 
+    /** The painted pictures, tools/gui/rays_icons.py: 18 round awake, 18 asleep, the same in diamonds, then the frames. */
+    private static final ResourceLocation ART = new ResourceLocation(FadedWorld.MODID, "textures/gui/rays_art.png");
+    private static final ResourceLocation ART_SMALL = new ResourceLocation(FadedWorld.MODID, "textures/gui/rays_art_small.png");
+    private static final int PICTURES = 18, FRAME = 72, CROWN = 73, HALF_L = 74, HALF_R = 75;
+
+    /** One picture or frame centred on (x, y); small sizes on the player's display take the small copy, so it stays clean. */
+    private static void art(GuiGraphics g, int cell, int x, int y, int size, int argb) {
+        boolean small = size * Minecraft.getInstance().getWindow().getGuiScale() <= 64;
+        int c = small ? 48 : 128;
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        g.setColor(((argb >> 16) & 255) / 255F, ((argb >> 8) & 255) / 255F, (argb & 255) / 255F, (argb >>> 24) / 255F);
+        g.blit(small ? ART_SMALL : ART, x - size / 2, y - size / 2, size, size, cell % 16 * c, cell / 16 * c, c, c, c * 16, c * 5);
+        g.setColor(1, 1, 1, 1);
+    }
+
+    /**
+     * A node as a framed picture. wake: 0 = asleep, 1 = awake, between = stirring. shade darkens the sleeping picture.
+     * The frame takes the colour of its path; a node between two paths takes both.
+     */
+    private static void medal(GuiGraphics g, Rays.Node n, int x, int y, int size, float wake, float shade, int left, int right) {
+        int pic = iconOf(n) + (n.hybrid() ? PICTURES * 2 : 0);
+        int in = n.keystone() ? Math.round(size * 0.84F) : size;
+        int tone = blend(0xFFFFFFFF, 0xFF000000, shade);
+        if (wake < 1) art(g, pic + PICTURES, x, y, in, tone);
+        if (wake > 0) art(g, pic, x, y, in, alpha(tone, wake));
+        if (n.hybrid()) {
+            art(g, HALF_L, x, y, size, left);
+            art(g, HALF_R, x, y, size, right);
+        } else {
+            art(g, n.keystone() ? CROWN : FRAME, x, y, size, left);
+        }
+    }
+
     static int alpha(int c, float a) {
         return ((int) (Mth.clamp(a, 0, 1) * 255) << 24) | (c & 0xFFFFFF);
     }
@@ -312,13 +363,26 @@ public class RaysScreen extends Screen {
         super.render(g, mouseX, mouseY, pt);
 
         if (rayClass.isEmpty()) {
-            g.drawCenteredString(font, "Выбери путь: его ветка откроется целиком, остальные до третьего круга.", mid, height - 42, 0xCCCCCC);
+            hint(g, "Выбери путь: его ветка откроется целиком, остальные до третьего круга." + (first.isEmpty() ? " Самый первый выбор останется виден на тебе." : ""), mid, treeR - 12);
+        } else if (spare > 0) {
+            hint(g, "Звезда распутья: выбери, какой ещё путь откроется целиком.", mid, treeR - 12);
         } else {
             g.drawCenteredString(font, "колесо: масштаб · перетаскивание: сдвиг", mid, height - 12, 0x6A6070);
         }
         if (flashAge < 30 && !flash.isEmpty()) g.drawCenteredString(font, flash, mid, 22, 0xFFE0A0);
 
         if (cw == 0 && hovered != null) g.renderTooltip(font, tooltip(hovered), mouseX, mouseY);
+    }
+
+    /** Words over the row of buttons, on as many lines as they need. */
+    private void hint(GuiGraphics g, String text, int mid, int w) {
+        List<FormattedCharSequence> lines = font.split(Component.literal(text), w);
+        int y = height - 32 - lines.size() * 10;
+        g.fill(mid - w / 2 - 2, y - 3, mid + w / 2 + 2, height - 31, 0xB007050C);
+        for (FormattedCharSequence l : lines) {
+            g.drawCenteredString(font, l, mid, y, 0xE0D4B8);
+            y += 10;
+        }
     }
 
     private String lastHover = "";
@@ -372,37 +436,25 @@ public class RaysScreen extends Screen {
         for (Rays.Node n : Rays.NODES) {
             int x = nodeX(n), y = nodeY(n);
             boolean got = NODES.contains(n.id());
-            boolean avail = Rays.available(rayClass, NODES, n);
+            boolean avail = Rays.available(rayClass, OPENED, NODES, n);
             boolean afford = avail && rays >= n.cost();
-            boolean locked = Rays.lockedFor(rayClass, n);
+            boolean locked = Rays.lockedFor(rayClass, OPENED, n);
             boolean hov = n == hovered, sel = n == selected;
             int c = nodeColor(n);
-            int r = half() + (n.keystone() ? 3 : 0) + (hov ? 1 : 0);
-            int d = r * 2;
+            int d = half() * 2 + (n.keystone() ? 8 : n.hybrid() ? 4 : n.notable() ? 2 : 0) + (hov ? 2 : 0);
 
-            if (got) sprite(g, GLOW, x, y, d * 2, alpha(c, 0.55F), true);
-            else if (afford) sprite(g, GLOW, x, y, d * 2, alpha(c, 0.25F + 0.3F * pulse), true);
-            if (sel) sprite(g, RING, x, y, d + 6, alpha(0xFFFFFF, 0.6F + 0.3F * pulse), false);
+            if (got) sprite(g, GLOW, x, y, d * 2, alpha(c, 0.6F), true);
+            else if (afford) sprite(g, GLOW, x, y, d * 2, alpha(c, 0.25F + 0.35F * pulse), true);
+            if (sel) sprite(g, RING, x, y, d + 7, alpha(0xFFFFFF, 0.6F + 0.3F * pulse), false);
 
-            int edge = got ? c : afford ? blend(c, 0xFFFFFFFF, 0.2F + 0.35F * pulse) : avail ? c
-                    : locked ? 0xFF2A2630 : blend(c, 0xFF262230, hov ? 0.4F : 0.68F);
-            int ic = got ? 0xFFFFF6E6 : afford || avail ? c : locked ? 0xFF3A3640 : blend(c, 0xFF262230, hov ? 0.3F : 0.6F);
-            if (n.hybrid()) {
-                int ca = color(n.branch()), cb = color(n.second());
-                if (!got) {
-                    float k = locked ? 0.85F : afford || avail ? 0F : 0.62F;
-                    ca = blend(ca, 0xFF262230, k);
-                    cb = blend(cb, 0xFF262230, k);
-                }
-                sprite(g, DIAMOND, x, y, d + 2, got ? blend(0xFF1C1622, c, 0.4F) : 0xFF16111C, false);
-                sprite(g, EDGE_L, x, y, d + 2, ca, false);
-                sprite(g, EDGE_R, x, y, d + 2, cb, false);
-                sprite(g, iconOf(n), x, y, (int) (r * 1.3F), ic, false);
-            } else {
-                sprite(g, DISC, x, y, d, got ? blend(0xFF1C1622, c, 0.38F) : locked ? 0xFF100D14 : 0xFF1C1622, false);
-                sprite(g, n.keystone() ? RING2 : RING, x, y, d, edge, false);
-                sprite(g, iconOf(n), x, y, (int) (r * 1.55F), ic, false);
+            // Open: awake in a bright frame. Can be opened now: stirs in time with its glow. Closed: asleep in dull iron.
+            int[] edge = {n.hybrid() ? color(n.branch()) : c, n.hybrid() ? color(n.second()) : c};
+            for (int i = 0; i < 2; i++) {
+                edge[i] = got ? blend(edge[i], 0xFFFFFFFF, 0.25F) : afford ? blend(edge[i], 0xFFFFFFFF, 0.3F * pulse) : avail ? blend(edge[i], 0xFF262230, 0.2F)
+                        : locked ? blend(edge[i], 0xFF3E3A46, 0.85F) : blend(edge[i], 0xFF4A4654, hov ? 0.4F : 0.7F);
             }
+            float wake = got ? 1 : afford ? 0.35F + 0.4F * pulse : hov || sel ? 0.3F : 0;
+            medal(g, n, x, y, d, wake, got || afford || hov ? 0 : locked ? 0.32F : avail ? 0.05F : 0.2F, edge[0], edge[1]);
         }
     }
 
@@ -433,22 +485,20 @@ public class RaysScreen extends Screen {
 
     private void drawCard(GuiGraphics g, float t, Rays.Node hovered, int x0, int w) {
         int y0 = 20, y1 = height - 8, x1 = x0 + w;
-        g.fill(x0, y0, x1, y1, 0xF0110C16);
-        g.fill(x0, y0, x1, y0 + 1, 0xFF7A5A30);
-        g.fill(x0, y1 - 1, x1, y1, 0xFF7A5A30);
-        g.fill(x0, y0, x0 + 1, y1, 0xFF7A5A30);
-        g.fill(x1 - 1, y0, x1, y1, 0xFF7A5A30);
+        WispArt.panel(g, x0, y0, w, y1 - y0);
         btnX0 = btnX1 = 0;
         Rays.Node n = selected != null ? selected : hovered;
-        int pad = 7, tw = w - pad * 2, y = y0 + 8;
+        int pad = 11, tw = w - pad * 2, y = y0 + 11;
+        int big = height >= 220 ? 56 : 40;
         if (n == null) {
             Rays.Branch mine = Rays.Branch.of(rayClass);
             int c = mine == null ? 0xFFE8B04A : color(mine);
-            sprite(g, GLOW, x0 + w / 2, y + 16, 44, alpha(c, 0.35F), true);
-            sprite(g, RING2, x0 + w / 2, y + 16, 30, c, false);
-            sprite(g, mine == null ? STAR : iconOf(keystoneOf(mine)), x0 + w / 2, y + 16, 22, c, false);
-            y += 38;
+            sprite(g, GLOW, x0 + w / 2, y + big / 2, big * 3 / 2, alpha(c, 0.4F), true);
+            if (mine == null) sprite(g, STAR, x0 + w / 2, y + big / 2, big * 3 / 4, c, false);
+            else medal(g, keystoneOf(mine), x0 + w / 2, y + big / 2, big, 1, 0, blend(c, 0xFFFFFFFF, 0.25F), 0);
+            y += big + 5;
             y = text(g, mine == null ? "Путь не выбран" : mine.title, x0 + pad, y, tw, c | 0xFF000000, true);
+            for (Rays.Branch b : Rays.Branch.values()) if (mine != null && OPENED.contains(b.id)) y = text(g, "+ " + b.title, x0 + pad, y, tw, color(b), false);
             y += 4;
             String hint = mine == null ? "Выбери путь кнопками снизу. Наведи на узел, чтобы прочитать о нём."
                     : "Наведи на знак или нажми на него, чтобы рассмотреть. Открытых узлов: " + NODES.size() + ".";
@@ -457,21 +507,14 @@ public class RaysScreen extends Screen {
         }
         int c = nodeColor(n);
         boolean got = NODES.contains(n.id());
-        boolean avail = Rays.available(rayClass, NODES, n);
+        boolean avail = Rays.available(rayClass, OPENED, NODES, n);
         boolean afford = avail && rays >= n.cost();
         float pulse = 0.5F + 0.5F * Mth.sin(t * 0.12F);
-        int mx = x0 + w / 2, my = y + 17;
-        sprite(g, GLOW, mx, my, 56, alpha(c, got ? 0.5F : 0.3F), true);
-        if (n.hybrid()) {
-            sprite(g, DIAMOND, mx, my, 34, 0xFF1C1622, false);
-            sprite(g, EDGE_L, mx, my, 34, color(n.branch()), false);
-            sprite(g, EDGE_R, mx, my, 34, color(n.second()), false);
-        } else {
-            sprite(g, DISC, mx, my, 32, got ? blend(0xFF1C1622, c, 0.4F) : 0xFF1C1622, false);
-            sprite(g, n.keystone() ? RING2 : RING, mx, my, 32, c, false);
-        }
-        sprite(g, iconOf(n), mx, my, 26, got ? 0xFFFFF6E6 : c, false);
-        y += 40;
+        int mx = x0 + w / 2, my = y + big / 2;
+        sprite(g, GLOW, mx, my, big * 3 / 2, alpha(c, got ? 0.55F : 0.3F), true);
+        int ca = n.hybrid() ? color(n.branch()) : c, cb = n.hybrid() ? color(n.second()) : c;
+        medal(g, n, mx, my, big, got ? 1 : 0.55F, 0, got ? blend(ca, 0xFFFFFFFF, 0.25F) : ca, got ? blend(cb, 0xFFFFFFFF, 0.25F) : cb);
+        y += big + 5;
         y = text(g, n.title(), x0 + pad, y, tw, blend(c, 0xFFFFFFFF, 0.35F), true);
         String sub = n.hybrid() ? n.branch().title + " + " + n.second().title : n.branch().title + " · круг " + n.ring();
         y = text(g, sub, x0 + pad, y + 1, tw, 0xFF9C8A6E, false);
@@ -483,11 +526,11 @@ public class RaysScreen extends Screen {
         int sc;
         if (got) { state = "Открыто"; sc = 0xFF7AD46A; }
         else if (rayClass.isEmpty()) { state = "Сначала выбери путь"; sc = 0xFFE0C060; }
-        else if (Rays.lockedFor(rayClass, n)) { state = "Только для своего пути"; sc = 0xFFB04040; }
+        else if (Rays.lockedFor(rayClass, OPENED, n)) { state = "Дальше третьего круга чужой путь открывает Звезда распутья"; sc = 0xFFB04040; }
         else if (!avail) { state = n.hybrid() ? "Нужны оба соседних узла прошлого круга" : "Сначала открой узел ближе к Ядру"; sc = 0xFF8A8090; }
         else if (rays < n.cost()) { state = "Не хватает Лучей"; sc = 0xFFD06050; }
         else { state = ""; sc = 0; }
-        int by1 = y1 - 7, by0 = by1 - 16;
+        int by1 = y1 - 11, by0 = by1 - 16;
         if (!state.isEmpty()) {
             List<FormattedCharSequence> ls = font.split(Component.literal(state), tw);
             int sy = (got ? by1 - 8 : by0 - 4) - ls.size() * 10 + 2;
@@ -535,12 +578,12 @@ public class RaysScreen extends Screen {
         out.add(Component.literal((n.hybrid() ? "гибрид" : n.branch().title) + " · круг " + n.ring() + " · цена " + n.cost() + " " + Rays.word(n.cost()))
                 .withStyle(ChatFormatting.DARK_GRAY).getVisualOrderText());
         boolean got = NODES.contains(n.id());
-        boolean avail = Rays.available(rayClass, NODES, n);
+        boolean avail = Rays.available(rayClass, OPENED, NODES, n);
         String state;
         ChatFormatting col;
         if (got) { state = "Открыто"; col = ChatFormatting.GREEN; }
         else if (rayClass.isEmpty()) { state = "Сначала выбери путь"; col = ChatFormatting.YELLOW; }
-        else if (Rays.lockedFor(rayClass, n)) { state = "Только для этого пути"; col = ChatFormatting.DARK_RED; }
+        else if (Rays.lockedFor(rayClass, OPENED, n)) { state = "Нужна Звезда распутья"; col = ChatFormatting.DARK_RED; }
         else if (!avail) { state = n.hybrid() ? "Нужны оба соседних узла прошлого круга" : "Сначала открой предыдущий круг"; col = ChatFormatting.GRAY; }
         else if (rays < n.cost()) { state = "Не хватает Лучей"; col = ChatFormatting.RED; }
         else { state = "Нажми, чтобы открыть"; col = ChatFormatting.AQUA; }
@@ -549,7 +592,7 @@ public class RaysScreen extends Screen {
     }
 
     private void tryUnlock(Rays.Node n) {
-        if (Rays.available(rayClass, NODES, n) && rays >= n.cost()) {
+        if (Rays.available(rayClass, OPENED, NODES, n) && rays >= n.cost()) {
             Net.CHANNEL.sendToServer(new RaysActionPacket("unlock", n.id()));
             bursts.put(n.id(), 0);
             flash("Открыто: " + n.title());

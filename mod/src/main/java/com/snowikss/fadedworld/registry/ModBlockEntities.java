@@ -18,5 +18,8 @@ public final class ModBlockEntities {
             () -> BlockEntityType.Builder.of(MachineBlockEntity::new, ModBlocks.LIGHT_DRILL.get(), ModBlocks.SHADOW_MILL.get(), ModBlocks.DUSK_CRUCIBLE.get(),
                     ModBlocks.STAR_COLLECTOR.get(), ModBlocks.ECHO_RESONATOR.get()).build(null));
 
+    public static final RegistryObject<BlockEntityType<com.snowikss.fadedworld.game.RiftBlockEntity>> RIFT = TYPES.register("rift",
+            () -> BlockEntityType.Builder.of(com.snowikss.fadedworld.game.RiftBlockEntity::new, ModBlocks.RIFT.get()).build(null));
+
     private ModBlockEntities() {}
 }

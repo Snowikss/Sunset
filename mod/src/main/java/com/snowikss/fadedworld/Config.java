@@ -48,7 +48,11 @@ public final class Config {
     public static final ForgeConfigSpec.BooleanValue AMBUSHES;
     public static final ForgeConfigSpec.BooleanValue DARKNESS_LEARNS;
     public static final ForgeConfigSpec.BooleanValue NIGHT_EVENTS;
+    public static final ForgeConfigSpec.DoubleValue HAPPENING_MINUTES;
+    public static final ForgeConfigSpec.DoubleValue TALE_MINUTES;
+    public static final ForgeConfigSpec.BooleanValue IGNITION_MEMORY;
     public static final ForgeConfigSpec.BooleanValue CITADELS;
+    public static final ForgeConfigSpec.BooleanValue HOLDS;
     public static final ForgeConfigSpec.BooleanValue FALSE_LIGHTS;
     public static final ForgeConfigSpec.BooleanValue QUIET;
     public static final ForgeConfigSpec.BooleanValue BLIGHT;
@@ -62,10 +66,16 @@ public final class Config {
     public static final ForgeConfigSpec.IntValue IGNITION_KILL_SECONDS;
     public static final ForgeConfigSpec.DoubleValue IGNITION_KILL_CAP;
     public static final ForgeConfigSpec.IntValue IGNITION_CHARGE_SECONDS;
+    public static final ForgeConfigSpec.DoubleValue IGNITION_FUEL_CAP;
     public static final ForgeConfigSpec.BooleanValue WALL_SHADOWS;
     public static final ForgeConfigSpec.IntValue WALL_SHADOWS_CAP;
     public static final ForgeConfigSpec.IntValue WALL_SHADOWS_NIGHT;
     public static final ForgeConfigSpec.IntValue WALL_SHADOWS_DAY;
+
+    public static final ForgeConfigSpec.BooleanValue WILD_SHADOWS;
+    public static final ForgeConfigSpec.IntValue WILD_SHADOWS_NIGHT;
+    public static final ForgeConfigSpec.IntValue WILD_SHADOWS_DAY;
+    public static final ForgeConfigSpec.IntValue MINE_GUEST;
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
@@ -198,7 +208,13 @@ public final class Config {
         AMBUSHES = b.comment("Ambushes in caves and ruins beyond the safe zone (always with a warning).").define("ambushes", true);
         DARKNESS_LEARNS = b.comment("The Darkness adapts to repeated habits (and forgets when they change).").define("darknessLearns", true);
         NIGHT_EVENTS = b.comment("Night events (at most one per night, only while someone is online).").define("nightEvents", true);
+        HAPPENING_MINUTES = b.comment("Small events by day and night: about one per this many minutes while someone is online. 0 turns them off.")
+                .defineInRange("smallEventMinutes", 30.0, 0.0, 600.0);
+        TALE_MINUTES = b.comment("A long story in several parts begins about this many minutes of play after the previous one. 0 turns it off.")
+                .defineInRange("longStoryMinutes", 70.0, 0.0, 6000.0);
+        IGNITION_MEMORY = b.comment("There is something to do while the Core is being rekindled. Never needed for the ignition itself.").define("ignitionStory", true);
         CITADELS = b.comment("Darkness Citadels in the world beyond the Wall.").define("citadels", true);
+        HOLDS = b.comment("Places beyond the Wall that can be held against the shadows for a reward.").define("holds", true);
         FALSE_LIGHTS = b.comment("Lures in the Darkness at night.").define("falseLights", true);
         QUIET = b.comment("There is more beyond the Wall than enemies.").define("quietPlace", true);
         BLIGHT = b.comment("The land beyond the Wall is sick and heals when the light grows over it.").define("sickLand", true);
@@ -209,22 +225,30 @@ public final class Config {
         FEAR_COOLDOWN_SECONDS = b.comment("Calm time after an encounter.")
                 .defineInRange("cooldownSeconds", 420, 0, 100000);
         WAVE_INTERVAL_SECONDS = b.comment("During an ignition, a shadow wave comes this often (while someone is online).")
-                .defineInRange("waveIntervalSeconds", 120, 10, 100000);
+                .defineInRange("waveEverySeconds", 95, 10, 100000);
         WAVE_PLAYER_SCALE = b.comment("Wave interval multiplier by active players (1, 2, 3+...; last repeats). Below 1 = waves come a bit more often.")
                 .defineList("wavePlayerScale", List.of(1.0, 0.85, 0.75), o -> o instanceof Double d && d > 0.1 && d <= 10);
         IGNITION_KILL_SECONDS = b.comment("Each shadow killed near the Core during an ignition cuts this many seconds off the timer.")
                 .defineInRange("ignitionKillSeconds", 3, 0, 600);
         IGNITION_KILL_CAP = b.comment("Kills can cut at most this share of the ignition time.")
                 .defineInRange("ignitionKillCap", 0.33, 0.0, 0.9);
+        IGNITION_FUEL_CAP = b.comment("Coal, embers and Light shards given to the Core during an ignition shorten it by at most this share. 0 turns it off.")
+                .defineInRange("ignitionFuelCap", 0.25, 0.0, 0.9);
         IGNITION_CHARGE_SECONDS = b.comment("When the timer ends, the closing scene goes on this long before the flash.")
                 .defineInRange("ignitionSceneSeconds", 12, 0, 60);
         WALL_SHADOWS = b.comment("Shadows step out of the Wall by themselves, without an event. They keep out of the safe zone.").define("wallShadows", true);
         WALL_SHADOWS_CAP = b.comment("None come while this many shadows of any kind are already near the player.")
-                .defineInRange("wallShadowsCap", 2, 1, 16);
-        WALL_SHADOWS_NIGHT = b.comment("Average seconds between them at night. Alone it takes half as long again.")
-                .defineInRange("wallShadowsNightSeconds", 120, 10, 100000);
+                .defineInRange("wallShadowsMost", 3, 1, 16);
+        WALL_SHADOWS_NIGHT = b.comment("Average seconds between them at night. Alone it takes a quarter longer.")
+                .defineInRange("wallShadowsNightEvery", 85, 10, 100000);
         WALL_SHADOWS_DAY = b.comment("The same by day (then only those that watch and never attack).")
-                .defineInRange("wallShadowsDaySeconds", 480, 10, 100000);
+                .defineInRange("wallShadowsDayEvery", 360, 10, 100000);
+        WILD_SHADOWS = b.comment("Shadows find those who walk beyond the Wall, day and night.").define("wildShadows", true);
+        WILD_SHADOWS_NIGHT = b.comment("Average seconds between them out there at night. Alone it takes a quarter longer.")
+                .defineInRange("wildShadowsNightEvery", 65, 10, 100000);
+        WILD_SHADOWS_DAY = b.comment("The same by day.").defineInRange("wildShadowsDayEvery", 120, 10, 100000);
+        MINE_GUEST = b.comment("Minutes spent deep underground between two meetings that frighten but never hurt. 0 turns them off.")
+                .defineInRange("mineGuestMinutes", 9, 0, 1000);
         b.pop();
 
         b.push("life");

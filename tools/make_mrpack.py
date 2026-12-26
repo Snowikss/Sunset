@@ -31,6 +31,10 @@ SHADER_OPTIONS = {
 }
 
 
+# Both hands are always seen, held things stay as the game draws them, the body shows when the player looks down.
+OWN_BODY = {'configVersion': 2, 'enabledByDefault': True, 'vanillaHandsMode': 'ALL_DOUBLE', 'dynamicMode': True}
+
+
 def overrides(lock):
     """Settings a new player starts with; the launcher copies them once, later changes are the player's own."""
     shader = next(Path(f['path']).name for f in lock if LIGHT_SHADER in f['path'])
@@ -39,6 +43,7 @@ def overrides(lock):
     return {
         'options.txt': ''.join(f'{k}:{v}\n' for k, v in options.items()),
         'config/oculus.properties': f'enableShaders=true\nshaderPack={shader}\ndisableUpdateMessage=true\n',
+        'config/firstperson.json': json.dumps(OWN_BODY, indent=2) + '\n',
         f'shaderpacks/{shader}.txt': ''.join(f'{k}={v}\n' for k, v in SHADER_OPTIONS.items()),
     }
 

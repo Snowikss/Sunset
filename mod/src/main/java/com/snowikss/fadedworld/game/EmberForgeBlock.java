@@ -47,6 +47,7 @@ public class EmberForgeBlock extends Block {
             upgrade(sp, sl, pos, in);
             return InteractionResult.CONSUME;
         }
+        if (hand == InteractionHand.MAIN_HAND && ShardForge.use(sp, sl, pos, in)) return InteractionResult.CONSUME;
         int[] load = state.forgeLoads.computeIfAbsent(pos.asLong(), k -> new int[4]);
         int slot = in.is(ModItems.DARK_SHARD.get()) ? 0 : in.is(ModItems.SMOLDERING_EMBER.get()) ? 1 : in.is(ModItems.LIGHT_SHARD.get()) ? 2 : -1;
         if (slot >= 0) {
@@ -118,13 +119,13 @@ public class EmberForgeBlock extends Block {
         p.displayClientMessage(Component.literal("Реликвия стала сильнее: уровень " + (lvl + 1) + ".").withStyle(ChatFormatting.GOLD), true);
     }
 
-    private static int count(Player p, Item item) {
+    static int count(Player p, Item item) {
         int n = 0;
         for (ItemStack s : p.getInventory().items) if (s.is(item)) n += s.getCount();
         return n;
     }
 
-    private static void take(Player p, Item item, int n) {
+    static void take(Player p, Item item, int n) {
         for (ItemStack s : p.getInventory().items) {
             if (n <= 0) return;
             if (!s.is(item)) continue;

@@ -8,7 +8,6 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
-import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tier;
 import net.minecraft.world.item.crafting.Ingredient;
 import com.snowikss.fadedworld.game.WispWearItem;
@@ -17,6 +16,7 @@ import com.snowikss.fadedworld.game.LightLanternItem;
 import com.snowikss.fadedworld.game.BuildingItem;
 import com.snowikss.fadedworld.game.RelicItem;
 import com.snowikss.fadedworld.game.Relics;
+import com.snowikss.fadedworld.game.ShardArmorItem;
 import net.minecraftforge.common.ForgeSpawnEggItem;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -36,7 +36,7 @@ public final class ModItems {
             () -> new BlockItem(ModBlocks.GLOOM_GRASS.get(), new Item.Properties()));
 
     public static final RegistryObject<Item> SMOLDERING_EMBER = ITEMS.register("smoldering_ember",
-            () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON)));
+            () -> new com.snowikss.fadedworld.game.MaterialItem(com.snowikss.fadedworld.game.MaterialItem.Kind.EMBER, new Item.Properties().rarity(Rarity.UNCOMMON)));
 
     public static final RegistryObject<Item> DARK_ORE = ITEMS.register("dark_ore",
             () -> new BlockItem(ModBlocks.DARK_ORE.get(), new Item.Properties()));
@@ -88,20 +88,22 @@ public final class ModItems {
             () -> new Item(new Item.Properties().rarity(Rarity.RARE).stacksTo(4)));
     public static final RegistryObject<Item> SPHERE = ITEMS.register("sphere",
             () -> new com.snowikss.fadedworld.game.EventBlocks.Sphere(new Item.Properties().rarity(Rarity.EPIC).stacksTo(1).fireResistant()));
+    public static final RegistryObject<Item> CROSSROADS_STAR = ITEMS.register("crossroads_star",
+            () -> new com.snowikss.fadedworld.game.CrossroadsStarItem(new Item.Properties().rarity(Rarity.EPIC).stacksTo(4).fireResistant()));
     public static final RegistryObject<Item> DUSK_DUST = ITEMS.register("dusk_dust",
-            () -> new Item(new Item.Properties()));
+            () -> new com.snowikss.fadedworld.game.MaterialItem(com.snowikss.fadedworld.game.MaterialItem.Kind.DUST, new Item.Properties()));
     public static final RegistryObject<Item> LUMEN_RESIN = ITEMS.register("lumen_resin",
-            () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON)));
+            () -> new com.snowikss.fadedworld.game.MaterialItem(com.snowikss.fadedworld.game.MaterialItem.Kind.RESIN, new Item.Properties().rarity(Rarity.UNCOMMON)));
     public static final RegistryObject<Item> ASH_THREAD = ITEMS.register("ash_thread",
-            () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON)));
+            () -> new com.snowikss.fadedworld.game.MaterialItem(com.snowikss.fadedworld.game.MaterialItem.Kind.THREAD, new Item.Properties().rarity(Rarity.UNCOMMON)));
     public static final RegistryObject<Item> STAR_GLASS = ITEMS.register("star_glass",
-            () -> new Item(new Item.Properties().rarity(Rarity.RARE)));
+            () -> new com.snowikss.fadedworld.game.MaterialItem(com.snowikss.fadedworld.game.MaterialItem.Kind.GLASS, new Item.Properties().rarity(Rarity.RARE)));
     public static final RegistryObject<Item> ECHO_CRYSTAL = ITEMS.register("echo_crystal",
-            () -> new Item(new Item.Properties().rarity(Rarity.EPIC)));
+            () -> new com.snowikss.fadedworld.game.MaterialItem(com.snowikss.fadedworld.game.MaterialItem.Kind.ECHO, new Item.Properties().rarity(Rarity.EPIC)));
     public static final RegistryObject<Item> CORE_LENS = ITEMS.register("core_lens",
-            () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON).stacksTo(16)));
+            () -> new com.snowikss.fadedworld.game.MaterialItem(com.snowikss.fadedworld.game.MaterialItem.Kind.LENS, new Item.Properties().rarity(Rarity.UNCOMMON).stacksTo(16)));
     public static final RegistryObject<Item> DAWN_PRISM = ITEMS.register("dawn_prism",
-            () -> new Item(new Item.Properties().rarity(Rarity.EPIC).stacksTo(4)));
+            () -> new com.snowikss.fadedworld.game.MaterialItem(com.snowikss.fadedworld.game.MaterialItem.Kind.PRISM, new Item.Properties().rarity(Rarity.EPIC).stacksTo(4)));
     public static final RegistryObject<Item> LIGHT_DRILL = ITEMS.register("light_drill",
             () -> new com.snowikss.fadedworld.game.MachineBlock.MachineItem(ModBlocks.LIGHT_DRILL.get(), 2, new Item.Properties()));
     public static final RegistryObject<Item> SHADOW_MILL = ITEMS.register("shadow_mill",
@@ -136,12 +138,19 @@ public final class ModItems {
             () -> new WispWearItem(WispWearItem.CROWN, "Кому-то он был мал. А тут в самый раз.", new Item.Properties().rarity(Rarity.RARE)));
     public static final RegistryObject<Item> WISP_SNUFFER = ITEMS.register("wisp_snuffer",
             () -> new WispWearItem(WispWearItem.SNUFFER, "Им гасили свечи. Этого не погасишь.", new Item.Properties().rarity(Rarity.UNCOMMON)));
+    public static final RegistryObject<Item> EMBER_MITT = ITEMS.register("ember_mitt", () -> new Item(new Item.Properties().stacksTo(1).fireResistant()) {
+        @Override
+        public void appendHoverText(net.minecraft.world.item.ItemStack s, @javax.annotation.Nullable net.minecraft.world.level.Level l, java.util.List<net.minecraft.network.chat.Component> tip, net.minecraft.world.item.TooltipFlag f) {
+            tip.add(net.minecraft.network.chat.Component.literal("Толстая, прокопчённая. Огонь через неё только греет.").withStyle(net.minecraft.ChatFormatting.GRAY));
+            tip.add(net.minecraft.network.chat.Component.literal("Возьми в руку и погладь Огонька").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+        }
+    });
     public static final RegistryObject<Item> RELIC_ASH_FEATHER = ITEMS.register("relic_ash_feather",
             () -> new RelicItem(Relics.Kind.ASH_FEATHER, new Item.Properties().rarity(Rarity.RARE).stacksTo(1)));
     public static final RegistryObject<Item> DARK_SHARD = ITEMS.register("dark_shard",
-            () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON)));
+            () -> new com.snowikss.fadedworld.game.MaterialItem(com.snowikss.fadedworld.game.MaterialItem.Kind.DARK, new Item.Properties().rarity(Rarity.UNCOMMON)));
     public static final RegistryObject<Item> LIGHT_SHARD = ITEMS.register("light_shard",
-            () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON)));
+            () -> new com.snowikss.fadedworld.game.MaterialItem(com.snowikss.fadedworld.game.MaterialItem.Kind.LIGHT, new Item.Properties().rarity(Rarity.UNCOMMON)));
     public static final RegistryObject<Item> LIGHT_LANTERN = ITEMS.register("light_lantern",
             () -> new LightLanternItem(new Item.Properties().rarity(Rarity.RARE)));
     public static final RegistryObject<Item> DARK_LANTERN = ITEMS.register("dark_lantern",
@@ -156,7 +165,32 @@ public final class ModItems {
         public Ingredient getRepairIngredient() { return Ingredient.of(DARK_SHARD.get()); }
     };
     public static final RegistryObject<Item> DARK_BLADE = ITEMS.register("dark_blade",
-            () -> new SwordItem(DARK_TIER, 3, -2.4F, new Item.Properties().rarity(Rarity.RARE)));
+            () -> new com.snowikss.fadedworld.game.DarkBladeItem(DARK_TIER, false, new Item.Properties().rarity(Rarity.RARE)));
+    /** As good as diamond and a little more: what matters is how these weapons are used. */
+    private static Tier shardTier(int uses, java.util.function.Supplier<Item> repair) {
+        return new net.minecraftforge.common.ForgeTier(3, uses, 8.0F, 3.0F, 14, net.minecraft.tags.BlockTags.NEEDS_DIAMOND_TOOL, () -> Ingredient.of(repair.get()));
+    }
+    public static final RegistryObject<Item> BELL_BLADE = ITEMS.register("bell_blade",
+            () -> new com.snowikss.fadedworld.game.DarkBladeItem(shardTier(1100, () -> DARK_SHARD.get()), true, new Item.Properties().rarity(Rarity.EPIC)));
+    public static final RegistryObject<Item> DAWN_GLAIVE = ITEMS.register("dawn_glaive",
+            () -> new com.snowikss.fadedworld.game.DawnGlaiveItem(shardTier(1400, () -> LIGHT_SHARD.get()), false, new Item.Properties().rarity(Rarity.RARE)));
+    public static final RegistryObject<Item> MOTH_GLAIVE = ITEMS.register("moth_glaive",
+            () -> new com.snowikss.fadedworld.game.DawnGlaiveItem(shardTier(1800, () -> LIGHT_SHARD.get()), true, new Item.Properties().rarity(Rarity.EPIC)));
+    /** Helmet, chestplate, leggings, boots of each side. */
+    public static final java.util.Map<ShardArmorItem.Side, java.util.List<RegistryObject<Item>>> ARMOR = new java.util.EnumMap<>(ShardArmorItem.Side.class);
+    static {
+        for (var side : ShardArmorItem.Side.values()) {
+            java.util.List<RegistryObject<Item>> set = new java.util.ArrayList<>();
+            for (var type : net.minecraft.world.item.ArmorItem.Type.values()) {
+                set.add(ITEMS.register(side.id + "_" + type.getName(), () -> new ShardArmorItem(side, type, new Item.Properties().rarity(Rarity.RARE))));
+            }
+            ARMOR.put(side, set);
+        }
+    }
+
+    public static Item armor(ShardArmorItem.Side side, net.minecraft.world.item.ArmorItem.Type type) {
+        return ARMOR.get(side).get(type.ordinal()).get();
+    }
 
     public static final RegistryObject<Item> WHISPERER_SPAWN_EGG = ITEMS.register("whisperer_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.WHISPERER, 0x0b0b10, 0x4a3f63, new Item.Properties()));
@@ -168,10 +202,34 @@ public final class ModItems {
     public static final RegistryObject<Item> FOLDED_SPAWN_EGG = ITEMS.register("folded_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.FOLDED, 0x16131a, 0xc6beb2, new Item.Properties()));
 
+    public static final RegistryObject<Item> DUSTLING_SPAWN_EGG = ITEMS.register("dustling_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.DUSTLING, 0x8c8078, 0xc88a3c, new Item.Properties()));
+    public static final RegistryObject<Item> SKULKER_SPAWN_EGG = ITEMS.register("skulker_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.SKULKER, 0x1c161a, 0x8a1f22, new Item.Properties()));
+    public static final RegistryObject<Item> SOOTER_SPAWN_EGG = ITEMS.register("sooter_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.SOOTER, 0x5a3c2e, 0xff8a30, new Item.Properties()));
+    public static final RegistryObject<Item> KNOCKER_SPAWN_EGG = ITEMS.register("knocker_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.KNOCKER, 0x5c5b5e, 0xffe0a0, new Item.Properties()));
+
     public static final RegistryObject<Item> GUIDE_SPAWN_EGG = ITEMS.register("guide_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.GUIDE, 0xb6a992, 0x70241c, new Item.Properties()));
     public static final RegistryObject<Item> CANDLER_SPAWN_EGG = ITEMS.register("candler_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.CANDLER, 0xd4c29c, 0xffb45c, new Item.Properties()));
+    public static final RegistryObject<Item> MOTHER_MOTH_SPAWN_EGG = ITEMS.register("mother_moth_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.MOTHER_MOTH, 0xd4cbbc, 0x7a3422, new Item.Properties()));
+    public static final RegistryObject<Item> DEAF_RINGER_SPAWN_EGG = ITEMS.register("deaf_ringer_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.DEAF_RINGER, 0x2c2028, 0x7a6432, new Item.Properties()));
+    /** Unique parts of the rare beasts: the Forge makes special gear of them. */
+    public static final RegistryObject<Item> MOTH_WING = ITEMS.register("moth_wing",
+            () -> new Item(new Item.Properties().rarity(Rarity.EPIC).stacksTo(16).fireResistant()));
+    public static final RegistryObject<Item> BELL_TONGUE = ITEMS.register("bell_tongue",
+            () -> new Item(new Item.Properties().rarity(Rarity.EPIC).stacksTo(16).fireResistant()));
+    public static final RegistryObject<Item> LURE_BOWL = ITEMS.register("lure_bowl",
+            () -> new BlockItem(ModBlocks.LURE_BOWL.get(), new Item.Properties()));
+    public static final RegistryObject<Item> TROPHY_MOTH = ITEMS.register("trophy_moth",
+            () -> new BlockItem(ModBlocks.TROPHY_MOTH.get(), new Item.Properties().rarity(Rarity.EPIC)));
+    public static final RegistryObject<Item> TROPHY_BELL = ITEMS.register("trophy_bell",
+            () -> new BlockItem(ModBlocks.TROPHY_BELL.get(), new Item.Properties().rarity(Rarity.EPIC)));
     public static final RegistryObject<Item> STRANGE_CANDLE = ITEMS.register("strange_candle",
             () -> new com.snowikss.fadedworld.game.StrangeCandleItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
 
@@ -187,6 +245,10 @@ public final class ModItems {
                 out.accept(DARK_ORE.get());
                 out.accept(DARK_SHARD.get());
                 out.accept(DARK_BLADE.get());
+                out.accept(BELL_BLADE.get());
+                out.accept(DAWN_GLAIVE.get());
+                out.accept(MOTH_GLAIVE.get());
+                ARMOR.values().forEach(set -> set.forEach(a -> out.accept(a.get())));
                 out.accept(DARK_LANTERN.get());
                 out.accept(LIGHT_ORE.get());
                 out.accept(LIGHT_SHARD.get());
@@ -223,11 +285,13 @@ public final class ModItems {
                 out.accept(LIGHT_WARDEN.get());
                 out.accept(SIEGE_BEACON.get());
                 out.accept(SPHERE.get());
+                out.accept(CROSSROADS_STAR.get());
                 out.accept(CORE_KEY.get());
                 out.accept(RELIC_WARM_HEART.get());
                 out.accept(RELIC_DUSK_EYE.get());
                 out.accept(RELIC_DAWN_SHARD.get());
                 out.accept(RELIC_ASH_FEATHER.get());
+                out.accept(EMBER_MITT.get());
                 out.accept(WISP_SCARF.get());
                 out.accept(WISP_GOGGLES.get());
                 out.accept(WISP_CROWN.get());
@@ -236,8 +300,18 @@ public final class ModItems {
                 out.accept(WEEPER_SPAWN_EGG.get());
                 out.accept(GLUTTON_SPAWN_EGG.get());
                 out.accept(FOLDED_SPAWN_EGG.get());
+                out.accept(DUSTLING_SPAWN_EGG.get());
+                out.accept(SKULKER_SPAWN_EGG.get());
+                out.accept(SOOTER_SPAWN_EGG.get());
                 out.accept(GUIDE_SPAWN_EGG.get());
                 out.accept(CANDLER_SPAWN_EGG.get());
+                out.accept(MOTHER_MOTH_SPAWN_EGG.get());
+                out.accept(DEAF_RINGER_SPAWN_EGG.get());
+                out.accept(MOTH_WING.get());
+                out.accept(BELL_TONGUE.get());
+                out.accept(TROPHY_MOTH.get());
+                out.accept(TROPHY_BELL.get());
+                out.accept(LURE_BOWL.get());
             })
             .build());
 

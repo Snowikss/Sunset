@@ -36,6 +36,15 @@ public final class GlowTypes extends RenderType {
                     .setCullState(NO_CULL)
                     .createCompositeState(false));
 
+    /** Light that no fog dims: the bright side of the Wall fades by itself. */
+    public static final RenderType SHINE = create("fadedworld_shine", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 65536, false, false,
+            CompositeState.builder()
+                    .setShaderState(POSITION_COLOR_SHADER)
+                    .setTransparencyState(LIGHTNING_TRANSPARENCY)
+                    .setWriteMaskState(COLOR_WRITE)
+                    .setCullState(NO_CULL)
+                    .createCompositeState(false));
+
     /** The same light, but seen through walls and through fog. */
     public static final RenderType THROUGH = create("fadedworld_glow_through", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 4096, false, true,
             CompositeState.builder()
@@ -52,6 +61,41 @@ public final class GlowTypes extends RenderType {
                     .setShaderState(POSITION_COLOR_SHADER)
                     .setCullState(NO_CULL)
                     .createCompositeState(false));
+
+    private static final java.util.Map<net.minecraft.resources.ResourceLocation, RenderType> WORN = new java.util.HashMap<>();
+
+    /** The glowing pixels of worn armour. Armour is drawn a hair nearer than it is, so its glow has to be too. */
+    static RenderType worn(net.minecraft.resources.ResourceLocation texture) {
+        return WORN.computeIfAbsent(texture, t -> create("fadedworld_worn_glow", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, false, true,
+                CompositeState.builder()
+                        .setShaderState(RENDERTYPE_EYES_SHADER)
+                        .setTextureState(new TextureStateShard(t, false, false))
+                        .setTransparencyState(ADDITIVE_TRANSPARENCY)
+                        .setWriteMaskState(COLOR_WRITE)
+                        .setCullState(NO_CULL)
+                        .setLayeringState(VIEW_OFFSET_Z_LAYERING)
+                        .createCompositeState(false)));
+    }
+
+    private static final net.minecraft.resources.ResourceLocation ASHES = FadedWorld.id("textures/entity/ashes.png");
+    /** A body that turns to light: first the holes are cut by the alpha of the vertices, then the skin is laid over what is left. */
+    static final RenderType HOLES = create("fadedworld_holes", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 4096, false, false,
+            CompositeState.builder()
+                    .setShaderState(RENDERTYPE_ENTITY_ALPHA_SHADER)
+                    .setTextureState(new TextureStateShard(ASHES, false, false))
+                    .createCompositeState(false));
+    private static final java.util.Map<net.minecraft.resources.ResourceLocation, RenderType> SKINS = new java.util.HashMap<>();
+
+    static RenderType skin(net.minecraft.resources.ResourceLocation texture) {
+        return SKINS.computeIfAbsent(texture, t -> create("fadedworld_skin", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 4096, false, false,
+                CompositeState.builder()
+                        .setShaderState(RENDERTYPE_ENTITY_DECAL_SHADER)
+                        .setTextureState(new TextureStateShard(t, false, false))
+                        .setDepthTestState(EQUAL_DEPTH_TEST)
+                        .setLightmapState(LIGHTMAP)
+                        .setOverlayState(OVERLAY)
+                        .createCompositeState(false)));
+    }
 
     private record Light(float[] v, int rgb, float a0, float a1, float a2, float a3) {}
 
@@ -94,6 +138,18 @@ public final class GlowTypes extends RenderType {
         @Override
         public void light(float[] v, int rgb, float a0, float a1, float a2, float a3) {
             lights.add(new Light(v, tint.applyAsInt(rgb), a0, a1, a2, a3));
+        }
+
+        /** Draws the light at once: for bodies on a screen, where {@link #drawLights} never comes. */
+        public void now(MultiBufferSource buffers) {
+            VertexConsumer vc = buffers.getBuffer(GLOW);
+            for (Light q : lights) {
+                float[] a = {q.a0, q.a1, q.a2, q.a3};
+                for (int i = 0; i < 4; i++) {
+                    vc.vertex(pose.pose(), q.v[i * 3], q.v[i * 3 + 1], q.v[i * 3 + 2])
+                            .color(q.rgb >> 16 & 255, q.rgb >> 8 & 255, q.rgb & 255, (int) (Math.max(0, Math.min(1, a[i])) * 255)).endVertex();
+                }
+            }
         }
 
         /** Hands the light over to {@link #drawLights}. */

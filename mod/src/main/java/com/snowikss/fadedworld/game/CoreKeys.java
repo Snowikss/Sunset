@@ -9,7 +9,6 @@ import com.snowikss.fadedworld.data.Phase;
 import com.snowikss.fadedworld.data.WorldState;
 import com.snowikss.fadedworld.entity.DarkMonster;
 import com.snowikss.fadedworld.registry.ModBlocks;
-import com.snowikss.fadedworld.registry.ModEntities;
 import com.snowikss.fadedworld.registry.ModItems;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -78,8 +77,8 @@ public final class CoreKeys {
                     state.keyGuardSpawned = true;
                     state.setDirty();
                     boolean solo = CoreManager.activePlayers(server, state).size() <= 1;
-                    spawnGuard(level, state, s, ModEntities.WEEPER.get(), 0);
-                    if (!solo) spawnGuard(level, state, s, ModEntities.WHISPERER.get(), Math.PI);
+                    var guards = Horde.band(state, solo ? 2 : 3, false);
+                    for (int i = 0; i < guards.size(); i++) spawnGuard(level, state, s, guards.get(i), i * Math.PI * 2 / guards.size());
                     level.playSound(null, s, ModSounds.AMBUSH_BURST.get(), SoundSource.HOSTILE, 1.0F, 0.8F);
                     break;
                 }
@@ -95,6 +94,10 @@ public final class CoreKeys {
         double a = DarknessWorldgen.hash(level.getSeed(), state.anchor().getX() + state.keysInserted * 31, 11, state.anchor().getZ()) * Math.PI * 2;
         int x = (int) Math.floor(state.corePos.getX() + 0.5 + Math.cos(a) * dist);
         int z = (int) Math.floor(state.corePos.getZ() + 0.5 + Math.sin(a) * dist);
+        for (int i = 1; i < 14 && Holds.near(level, new BlockPos(x, 0, z), 8); i++) {
+            x = (int) Math.floor(state.corePos.getX() + 0.5 + Math.cos(a + i * 0.45) * dist);
+            z = (int) Math.floor(state.corePos.getZ() + 0.5 + Math.sin(a + i * 0.45) * dist);
+        }
         state.keySite = new BlockPos(x, state.corePos.getY(), z);
         state.keySiteBuilt = false;
         state.keyGuardSpawned = false;
@@ -156,14 +159,13 @@ public final class CoreKeys {
         l.setBlock(o.offset(0, -1, 0), Blocks.CRYING_OBSIDIAN.defaultBlockState(), 2);
         l.setBlock(o, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.SOUTH), 2);
         if (l.getBlockEntity(o) instanceof RandomizableContainerBlockEntity c) {
-            c.setLootTable(FadedWorld.id("chests/ruin_t3"), rnd.nextLong());
-            c.setItem(13, new ItemStack(ModItems.CORE_KEY.get()));
-            c.setItem(4, Relics.randomRelic(rnd));
+            c.setItem(13, new ItemStack(ModItems.CORE_KEY.get()));       // one Key for all; the loot is in the other chest
         }
         for (int i = 0; i < 5; i++) {
             BlockPos w = o.offset(rnd.nextInt(5) - 2, 0, rnd.nextInt(5) - 2);
             if (!w.equals(o)) l.setBlock(w, Blocks.COBWEB.defaultBlockState(), 2);
         }
+        LootChests.place(l, o.offset(2, 0, 0), Direction.WEST, FadedWorld.id("chests/key_site"), rnd.nextLong());
     }
 
     private static <T extends DarkMonster> void spawnGuard(ServerLevel level, WorldState state, BlockPos site, EntityType<T> type, double angle) {

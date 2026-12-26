@@ -82,15 +82,56 @@ public final class EventBlocks {
     }
 
     /** A rift of the Split: stand next to it to seal it. */
-    public static class Rift extends Block {
+    public static class Rift extends Block implements net.minecraft.world.level.block.EntityBlock {
+        public static final int STEPS = 6;
+        /** How much of the work of closing it is done. */
+        public static final net.minecraft.world.level.block.state.properties.IntegerProperty SEALED = net.minecraft.world.level.block.state.properties.IntegerProperty.create("sealed", 0, STEPS);
+        public static final net.minecraft.world.level.block.state.properties.BooleanProperty SMALL = net.minecraft.world.level.block.state.properties.BooleanProperty.create("small");
+
         public Rift(Properties p) {
             super(p);
+            registerDefaultState(stateDefinition.any().setValue(SEALED, 0).setValue(SMALL, false));
+        }
+
+        @Override
+        protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> b) {
+            b.add(SEALED, SMALL);
+        }
+
+        /** Shows the players how far they are. */
+        public static void seal(Level level, BlockPos pos, int done, int all) {
+            BlockState s = level.getBlockState(pos);
+            if (!(s.getBlock() instanceof Rift)) return;
+            int step = Math.max(0, Math.min(STEPS, done * STEPS / Math.max(1, all)));
+            if (s.getValue(SEALED) != step) level.setBlock(pos, s.setValue(SEALED, step), 3);
+        }
+
+        @Override
+        public net.minecraft.world.level.block.RenderShape getRenderShape(BlockState state) {
+            return net.minecraft.world.level.block.RenderShape.INVISIBLE;
+        }
+
+        @Override
+        public net.minecraft.world.level.block.entity.BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+            return new RiftBlockEntity(pos, state);
+        }
+
+        @Override
+        public <T extends net.minecraft.world.level.block.entity.BlockEntity> net.minecraft.world.level.block.entity.BlockEntityTicker<T> getTicker(Level level, BlockState state, net.minecraft.world.level.block.entity.BlockEntityType<T> type) {
+            return !level.isClientSide ? null : (l, p, s, be) -> {
+                if (!(be instanceof RiftBlockEntity r)) return;
+                r.clientTick();
+                com.snowikss.fadedworld.client.fx.Soundscape.rift(r);
+            };
         }
 
         @Override
         public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource r) {
-            for (int i = 0; i < 2; i++) {
-                level.addParticle(ParticleTypes.REVERSE_PORTAL, pos.getX() + r.nextDouble(), pos.getY() + 1, pos.getZ() + r.nextDouble(), 0, 0.15, 0);
+            for (int i = 0; i < 4; i++) {
+                double a = r.nextDouble() * Math.PI * 2, d = 1.2 + r.nextDouble() * 2.4;
+                // dust runs in from all sides
+                level.addParticle(ModParticles.DARK_WISP.get(), pos.getX() + 0.5 + Math.cos(a) * d, pos.getY() + 0.2 + r.nextDouble() * 2.5, pos.getZ() + 0.5 + Math.sin(a) * d,
+                        -Math.cos(a) * 0.05, 0.01, -Math.sin(a) * 0.05);
             }
         }
     }

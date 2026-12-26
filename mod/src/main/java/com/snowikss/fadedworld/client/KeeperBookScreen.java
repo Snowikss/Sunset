@@ -2,6 +2,8 @@ package com.snowikss.fadedworld.client;
 
 import com.snowikss.fadedworld.registry.ModSounds;
 import com.snowikss.fadedworld.game.CoreRecipes;
+import com.snowikss.fadedworld.game.LightItems;
+import com.snowikss.fadedworld.game.MaterialItem;
 import com.snowikss.fadedworld.game.WispTree;
 import com.snowikss.fadedworld.network.Net;
 import com.snowikss.fadedworld.network.WispActionPacket;
@@ -40,31 +42,34 @@ public class KeeperBookScreen extends Screen {
 
     static {
         e("Сейчас", () -> ModItems.CORE.get(), TASK);
-        e("Материалы", () -> ModItems.SMOLDERING_EMBER.get(), "Выпадает при чистке блоков Тьмы, из Ловушки и Корня. Ядро ценит угольки выше обычных ресурсов.");
-        e("Материалы", () -> ModItems.LIGHT_SHARD.get(), "Из руды Света. Основа почти всех светлых вещей.");
-        e("Материалы", () -> ModItems.DARK_SHARD.get(), "Из руды Тьмы и Плакальщиц. Нужен Кузне и тёмным вещам.");
-        e("Материалы", () -> ModItems.DUSK_DUST.get(), "Даёт Сумеречный тигель. Немного оставляют Световой бур и Теневая мельница, если стоят рядом.");
-        e("Материалы", () -> ModItems.LUMEN_RESIN.get(), "Даёт Световой бур (режим смолы). Ядро принимает её выше обычных ресурсов.");
-        e("Материалы", () -> ModItems.ASH_THREAD.get(), "Даёт Теневая мельница (режим нити). Иногда остаётся от Сердца Корня.");
-        e("Материалы", () -> ModItems.STAR_GLASS.get(), "Даёт Звёздный сборщик. Выпадает из отбитых Цитаделей.");
-        e("Материалы", () -> ModItems.ECHO_CRYSTAL.get(), "Даёт Эхо-резонатор. Редко остаётся от Сердца Корня.");
+        e("Материалы", () -> ModItems.SMOLDERING_EMBER.get(), "");
+        e("Материалы", () -> ModItems.LIGHT_SHARD.get(), "");
+        e("Материалы", () -> ModItems.DARK_SHARD.get(), "");
+        e("Материалы", () -> ModItems.DUSK_DUST.get(), "");
+        e("Материалы", () -> ModItems.LUMEN_RESIN.get(), "");
+        e("Материалы", () -> ModItems.ASH_THREAD.get(), "");
+        e("Материалы", () -> ModItems.STAR_GLASS.get(), "");
+        e("Материалы", () -> ModItems.ECHO_CRYSTAL.get(), "");
         e("Машины", () -> ModItems.LIGHT_DRILL.get(), "");
         e("Машины", () -> ModItems.SHADOW_MILL.get(), "");
         e("Машины", () -> ModItems.DUSK_CRUCIBLE.get(), "");
         e("Машины", () -> ModItems.STAR_COLLECTOR.get(), "");
         e("Машины", () -> ModItems.ECHO_RESONATOR.get(), "");
-        e("Машины", () -> ModItems.CORE_LENS.get(), "ПКМ по машине: +1 уровень (до 3-го).");
-        e("Машины", () -> ModItems.DAWN_PRISM.get(), "ПКМ по машине 3-го уровня: 4-й уровень.");
+        e("Машины", () -> ModItems.CORE_LENS.get(), "");
+        e("Машины", () -> ModItems.DAWN_PRISM.get(), "");
         e("Свет и Тьма", () -> ModItems.LIGHT_BLOCK.get(), "Тьма не растёт рядом.");
         e("Свет и Тьма", () -> ModItems.LIGHT_LANTERN.get(), "В руке выжигает Тьму. Shift+ПКМ: режим. Подзарядка и улучшение у Ядра.");
         e("Свет и Тьма", () -> ModItems.DARK_LANTERN.get(), "Тени замечают тебя только вблизи, пускает за Стену, пока горит. Зажми ПКМ: раствориться. Shift+ПКМ: вернуться туда, где стоял 6 секунд назад.");
-        e("Свет и Тьма", () -> ModItems.DARK_BLADE.get(), "Силён против теней, но копит озабоченность.");
+        e("Свет и Тьма", () -> ModItems.DARK_BLADE.get(), "Силён против теней, но копит озабоченность. ПКМ по врагу: шагнуть ему за спину.");
+        e("Свет и Тьма", () -> ModItems.DAWN_GLAIVE.get(), "Кузня: алмазный меч в руке, осколки Света во второй (6), 4 уголька. Удары разогревают глефу, ПКМ выпускает жар.");
+        e("Свет и Тьма", () -> ModItems.armor(com.snowikss.fadedworld.game.ShardArmorItem.Side.DAWN, net.minecraft.world.item.ArmorItem.Type.CHESTPLATE), "Броня Света. Кузня: алмазная броня в руке, осколки Света во второй (3-5), 2 уголька. Для тех, кто держит удар. Чары остаются.");
+        e("Свет и Тьма", () -> ModItems.armor(com.snowikss.fadedworld.game.ShardArmorItem.Side.DUSK, net.minecraft.world.item.ArmorItem.Type.CHESTPLATE), "Броня Тьмы. Кузня: алмазная броня в руке, осколки Тьмы во второй (3-5), 2 уголька. Для тех, кто бьёт в спину. Чары остаются.");
         e("Свет и Тьма", () -> ModItems.SHADOW_TRAP.get(), "Ставь у края света: затягивает тени рядом.");
         e("Свет и Тьма", () -> ModItems.LIGHT_WARDEN.get(), "Ставь на пути Корня Тьмы: держит его.");
         e("Свет и Тьма", () -> ModItems.SIEGE_BEACON.get(), "ПКМ по сердцу Цитадели: начать осаду.");
         e("Постройки", () -> ModItems.HEARTH.get(), "Лечит и снимает страх в 6 блоках.");
         e("Постройки", () -> ModItems.DISTILLER.get(), "Перегоняет осколки Света и Тьмы друг в друга.");
-        e("Постройки", () -> ModItems.EMBER_FORGE.get(), "Ковка Ключа Ядра (только руками) и улучшение реликвий.");
+        e("Постройки", () -> ModItems.EMBER_FORGE.get(), "Ковка Ключа Ядра (только руками), улучшение реликвий, перековка алмазной брони и меча в снаряжение Света или Тьмы.");
         e("Постройки", () -> ModItems.CLEANSING_WORKSHOP.get(), "Снимает искажение со снаряжения.");
         e("Постройки", () -> ModItems.GREENHOUSE.get(), "Ускоряет рост посевов вокруг.");
         e("Постройки", () -> ModItems.OBSERVATORY.get(), "Показывает, что творится во Тьме.");
@@ -82,6 +87,7 @@ public class KeeperBookScreen extends Screen {
         e("Спутник", () -> ModItems.WISP_CROWN.get(), "Обновка для Огонька. Такую не сделать: ищи там, где Тьма держит осаду.");
         e("Спутник", () -> ModItems.WISP_SNUFFER.get(), "Обновка для Огонька. Такую не сделать: ищи в сундуках развалин.");
         e("Особое", () -> ModItems.SPHERE.get(), "Из отбитой Цитадели. Сбрасывает древо Лучей и возвращает все Лучи.");
+        e("Особое", () -> ModItems.CROSSROADS_STAR.get(), "");
         e("Для гостей", () -> com.snowikss.fadedworld.registry.ModBlocks.GUEST.get("stool").get().asItem(), "Для самых маленьких гостей. Доска в руке меняет дерево мебели, краситель меняет ткань, и ничего не тратится.");
         e("Для гостей", () -> com.snowikss.fadedworld.registry.ModBlocks.GUEST.get("armchair").get().asItem(), "Большому сюда не сесть, а маленькому в самый раз.");
         e("Для гостей", () -> com.snowikss.fadedworld.registry.ModBlocks.GUEST.get("sofa").get().asItem(), "Мягкий и немного скрипучий.");
@@ -93,11 +99,80 @@ public class KeeperBookScreen extends Screen {
         e("Для гостей", () -> com.snowikss.fadedworld.registry.ModBlocks.GUEST.get("rocking_horse").get().asItem(), "Кто-то точно будет на ней качаться.");
     }
 
+    /** What is made of what by hand at the Forge or at a machine, where no recipe says so. */
+    private static final java.util.Map<Supplier<Item>, List<Supplier<Item>>> ALSO = java.util.Map.of(
+            () -> ModItems.SMOLDERING_EMBER.get(), List.of(() -> ModItems.CORE_KEY.get(), () -> ModItems.DAWN_GLAIVE.get(), KeeperBookScreen::dawn, KeeperBookScreen::dusk),
+            () -> ModItems.LIGHT_SHARD.get(), List.of(() -> ModItems.CORE_KEY.get(), () -> ModItems.DAWN_GLAIVE.get(), KeeperBookScreen::dawn),
+            () -> ModItems.DARK_SHARD.get(), List.of(() -> ModItems.CORE_KEY.get(), KeeperBookScreen::dusk));
+
+    private static Item dawn() {
+        return ModItems.armor(com.snowikss.fadedworld.game.ShardArmorItem.Side.DAWN, net.minecraft.world.item.ArmorItem.Type.CHESTPLATE);
+    }
+
+    private static Item dusk() {
+        return ModItems.armor(com.snowikss.fadedworld.game.ShardArmorItem.Side.DUSK, net.minecraft.world.item.ArmorItem.Type.CHESTPLATE);
+    }
+
     private int selected;
     private int scroll;
+    /** Pages this thing goes into, kept for the page that is open. */
+    private List<Integer> uses = List.of();
+    private int usesOf = -1;
+    private int usesX, usesY, usesInRow = 1;
 
     public KeeperBookScreen() {
         super(Component.literal("Книга Хранителя"));
+    }
+
+    /** Opened on the page of this thing. */
+    public KeeperBookScreen(Item item) {
+        this();
+        turnTo(Math.max(0, page(item)));
+    }
+
+    /** The page about this thing, or -1. */
+    public static int page(Item item) {
+        for (int i = 0; i < ENTRIES.size(); i++) {
+            Entry en = ENTRIES.get(i);
+            if (!en.text().equals(TASK) && !en.text().equals(WISP) && en.item().get() == item) return i;
+        }
+        return -1;
+    }
+
+    /** Opens a page and scrolls the list so that its line is seen. */
+    private void turnTo(int page) {
+        selected = page;
+        int row = page + 1;
+        for (int i = 1; i <= page; i++) if (!ENTRIES.get(i).group().equals(ENTRIES.get(i - 1).group())) row++;
+        if (height > 0 && row >= scroll && row - scroll < rows()) return;
+        scroll = Math.max(0, row - 4);
+    }
+
+    /** Every page of the book whose thing is made with this one. Things the book does not know are not given away. */
+    private static List<Integer> findUses(Item item) {
+        java.util.Set<Integer> out = new java.util.TreeSet<>();
+        var level = Minecraft.getInstance().level;
+        if (level != null) {
+            ItemStack one = new ItemStack(item);
+            for (CraftingRecipe r : level.getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING)) {
+                if (!r.getId().getNamespace().equals("fadedworld")) continue;
+                if (r.getIngredients().stream().anyMatch(i -> !i.isEmpty() && i.test(one))) out.add(page(r.getResultItem(level.registryAccess()).getItem()));
+            }
+        }
+        for (CoreRecipes.Recipe r : CoreRecipes.ALL) {
+            if (r.parts().stream().anyMatch(part -> part.item().get() == item)) out.add(page(r.result().get()));
+        }
+        ALSO.forEach((from, to) -> {
+            if (from.get() == item) to.forEach(t -> out.add(page(t.get())));
+        });
+        out.remove(-1);
+        return List.copyOf(out);
+    }
+
+    /** Opens the book on the page of a thing. */
+    public KeeperBookScreen open(Item item) {
+        turnTo(Math.max(0, page(item)));
+        return this;
     }
 
     @Override
@@ -120,6 +195,12 @@ public class KeeperBookScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
+        int use = useAt(mx, my);
+        if (use >= 0) {
+            Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(ModSounds.UI_PAGE.get(), 1.0F));
+            turnTo(use);
+            return true;
+        }
         int x = listX();
         if (mx >= x && mx < x + 140 && my >= top()) {
             int i = (int) ((my - top()) / 18) + scroll;
@@ -139,6 +220,15 @@ public class KeeperBookScreen extends Screen {
             }
         }
         return super.mouseClicked(mx, my, button);
+    }
+
+    /** The page behind the picture under the mouse in "what it goes into", or -1. */
+    private int useAt(double mx, double my) {
+        if (usesOf != selected) return -1;
+        for (int i = 0; i < uses.size(); i++) {
+            if (in((int) mx, (int) my, usesX + i % usesInRow * 20, usesY + i / usesInRow * 20)) return uses.get(i);
+        }
+        return -1;
     }
 
     @Override
@@ -208,12 +298,25 @@ public class KeeperBookScreen extends Screen {
         g.drawString(font, st.getHoverName(), px + 38, py + 4, 0xFFD27A);
         g.drawString(font, en.group(), px + 38, py + 18, 0x9C8FB8);
         int ty = py + 42;
-        String text = core != null ? core.where() : en.text();
-        for (FormattedCharSequence line : font.split(Component.literal(text), 240)) {
-            g.drawString(font, line, px, ty, 0xD8D0C0);
-            ty += 11;
+        if (en.item().get() instanceof MaterialItem m) {
+            ty = part(g, "Где взять", m.kind.from, px, ty);
+            if (!m.kind.hand.isEmpty()) ty = part(g, "В руке", m.kind.hand, px, ty);
+            if (!m.kind.use.isEmpty()) ty = part(g, "Ещё", m.kind.use, px, ty);
+            double sparks = LightItems.specialValue(st);
+            if (sparks > 0) ty = part(g, "Ядру", "ПКМ по Ядру отдаёт всю стопку. Искр за штуку: " + Math.round(sparks) + ", сверх личной меры.", px, ty);
+            ty -= 6;
+        } else {
+            for (FormattedCharSequence line : font.split(Component.literal(core != null ? core.where() : en.text()), 240)) {
+                g.drawString(font, line, px, ty, 0xD8D0C0);
+                ty += 11;
+            }
         }
         ty += 8;
+        if (usesOf != selected) {
+            uses = findUses(en.item().get());
+            usesOf = selected;
+        }
+        boolean beside = false;
         if (core != null) {
             g.drawString(font, "Сборка у Ядра: брось эти части рядом с Ядром.", px, ty, 0xFFD27A);
             ty += 14;
@@ -230,10 +333,11 @@ public class KeeperBookScreen extends Screen {
             slot(g, cx + 14, ty);
             g.renderItem(st, cx + 15, ty + 1);
             ty += 26;
-            g.drawString(font, "Нужно разжиганий: " + core.stage() + ". Сколько машин потянет Ядро: 3 + разжигания / 2.", px, ty, 0x888888);
+            g.drawString(font, "Нужно разжиганий: " + core.stage() + "." + (en.item().get() instanceof com.snowikss.fadedworld.game.MachineBlock.MachineItem ? " Сколько машин потянет Ядро: 3 + разжигания / 2." : ""), px, ty, 0x888888);
         } else {
             CraftingRecipe r = findCrafting(en.item().get());
             if (r != null) {
+                beside = true;
                 g.drawString(font, "Верстак:", px, ty, 0xFFD27A);
                 ty += 14;
                 int w = r instanceof ShapedRecipe sr ? sr.getWidth() : 3;
@@ -257,8 +361,44 @@ public class KeeperBookScreen extends Screen {
                 g.renderItemDecorations(font, res, px + 81, ty + 21);
             }
         }
+        if (core != null) ty += 14;
+        int over = drawUses(g, beside ? px + 112 : px, beside ? ty - 14 : ty, beside ? 6 : 12, mx, my);
+        if (over >= 0) {
+            Entry to = ENTRIES.get(over);
+            if (locked(to)) g.renderTooltip(font, Component.literal("Откроется позже. Разжиганий: " + CoreRecipes.byResult(to.item().get()).stage()), mx, my);
+            else hover = new ItemStack(to.item().get());
+        }
         if (!hover.isEmpty()) g.renderTooltip(font, hover, mx, my);
         super.render(g, mx, my, pt);
+    }
+
+    /** A named part of a page: the name in gold, the text after it. */
+    private int part(GuiGraphics g, String name, String text, int x, int y) {
+        Component c = Component.literal(name + ": ").withStyle(s -> s.withColor(0xFFD27A)).append(Component.literal(text).withStyle(s -> s.withColor(0xD8D0C0)));
+        for (FormattedCharSequence line : font.split(c, 240)) {
+            g.drawString(font, line, x, y, 0xD8D0C0);
+            y += 10;
+        }
+        return y + 3;
+    }
+
+    /** "What it goes into": a picture for every page, a click opens it. Returns the page under the mouse, or -1. */
+    private int drawUses(GuiGraphics g, int x, int y, int inRow, int mx, int my) {
+        if (uses.isEmpty()) return -1;
+        g.drawString(font, "Куда идёт:", x, y, 0xFFD27A);
+        usesX = x;
+        usesY = y + 12;
+        usesInRow = inRow;
+        for (int i = 0; i < uses.size(); i++) {
+            int sx = usesX + i % inRow * 20, sy = usesY + i / inRow * 20;
+            Entry to = ENTRIES.get(uses.get(i));
+            slot(g, sx, sy);
+            if (locked(to)) g.drawString(font, "?", sx + 7, sy + 5, 0x8A8290);
+            else g.renderItem(new ItemStack(to.item().get()), sx + 1, sy + 1);
+        }
+        int over = useAt(mx, my);
+        if (over >= 0) g.renderOutline((mx - usesX) / 20 * 20 + usesX, (my - usesY) / 20 * 20 + usesY, 18, 18, 0xFFFFD27A);
+        return over;
     }
 
     /** The Core's task of this player, so that nobody has to remember it. */

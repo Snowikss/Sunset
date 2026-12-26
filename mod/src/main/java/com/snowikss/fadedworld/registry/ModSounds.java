@@ -25,12 +25,19 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> AMBIENT_BIRD = reg("ambient.bird");
     public static final RegistryObject<SoundEvent> AMBIENT_CRICKETS = reg("ambient.crickets");
     public static final RegistryObject<SoundEvent> AMBIENT_WIND = reg("ambient.wind");
+    public static final RegistryObject<SoundEvent> AMBIENT_MINE = reg("ambient.mine");
+    public static final RegistryObject<SoundEvent> AMBIENT_MINE_DEEP = reg("ambient.mine_deep");
+    public static final RegistryObject<SoundEvent> AMBIENT_MINE_DRIP = reg("ambient.mine_drip");
+    public static final RegistryObject<SoundEvent> AMBIENT_MINE_STONE = reg("ambient.mine_stone");
+    public static final RegistryObject<SoundEvent> AMBIENT_MINE_FAR = reg("ambient.mine_far");
+    public static final RegistryObject<SoundEvent> AMBIENT_MINE_ANSWER = reg("ambient.mine_answer");
     public static final RegistryObject<SoundEvent> WALL_PULSE = reg("wall.pulse");
     public static final RegistryObject<SoundEvent> DARK_SPREAD = reg("dark.spread");
     public static final RegistryObject<SoundEvent> DARK_BURN = reg("dark.burn");
     public static final RegistryObject<SoundEvent> EVENT_START = reg("event.start");
     public static final RegistryObject<SoundEvent> EVENT_SIEGE = reg("event.siege");
     public static final RegistryObject<SoundEvent> EVENT_SPLIT = reg("event.split");
+    public static final RegistryObject<SoundEvent> EVENT_RIFT_LOOP = reg("event.rift_loop");
     public static final RegistryObject<SoundEvent> EVENT_RIFT_CLOSE = reg("event.rift_close");
     public static final RegistryObject<SoundEvent> EVENT_WON = reg("event.won");
     public static final RegistryObject<SoundEvent> EVENT_LOST = reg("event.lost");
@@ -57,6 +64,17 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> FOLDED_FOLD = reg("entity.folded.fold");
     public static final RegistryObject<SoundEvent> FOLDED_BREATH = reg("entity.folded.breath");
     public static final RegistryObject<SoundEvent> FOLDED_VANISH = reg("entity.folded.vanish");
+    public static final RegistryObject<SoundEvent> SKULKER_BREATH = reg("entity.skulker.breath");
+    public static final RegistryObject<SoundEvent> SKULKER_BITE = reg("entity.skulker.bite");
+    public static final RegistryObject<SoundEvent> SKULKER_HURT = reg("entity.skulker.hurt");
+    public static final RegistryObject<SoundEvent> SKULKER_DEATH = reg("entity.skulker.death");
+    public static final RegistryObject<SoundEvent> SOOTER_RATTLE = reg("entity.sooter.rattle");
+    public static final RegistryObject<SoundEvent> SOOTER_SPIT = reg("entity.sooter.spit");
+    public static final RegistryObject<SoundEvent> SOOTER_SPLAT = reg("entity.sooter.splat");
+    public static final RegistryObject<SoundEvent> SOOTER_HURT = reg("entity.sooter.hurt");
+    public static final RegistryObject<SoundEvent> SOOTER_DEATH = reg("entity.sooter.death");
+    public static final RegistryObject<SoundEvent> KNOCKER_KNOCK = reg("entity.knocker.knock");
+    public static final RegistryObject<SoundEvent> KNOCKER_FACE = reg("entity.knocker.face");
     public static final RegistryObject<SoundEvent> GUIDE_CHIME = reg("entity.guide.chime");
     public static final RegistryObject<SoundEvent> GUIDE_BREATH = reg("entity.guide.breath");
     public static final RegistryObject<SoundEvent> GUIDE_STEP = reg("entity.guide.step");
@@ -65,6 +83,21 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> CANDLER_DRIP = reg("entity.candler.drip");
     public static final RegistryObject<SoundEvent> CANDLER_HUM = reg("entity.candler.hum");
     public static final RegistryObject<SoundEvent> CANDLE_OUT = reg("entity.candler.out");
+    public static final RegistryObject<SoundEvent> MOTH_FLUTTER = reg("entity.moth.flutter");
+    public static final RegistryObject<SoundEvent> MOTH_TELL = reg("entity.moth.tell");
+    public static final RegistryObject<SoundEvent> MOTH_DIVE = reg("entity.moth.dive");
+    public static final RegistryObject<SoundEvent> MOTH_BURN = reg("entity.moth.burn");
+    public static final RegistryObject<SoundEvent> MOTH_GUST = reg("entity.moth.gust");
+    public static final RegistryObject<SoundEvent> MOTH_HURT = reg("entity.moth.hurt");
+    public static final RegistryObject<SoundEvent> MOTH_GONE = reg("entity.moth.gone");
+    public static final RegistryObject<SoundEvent> RINGER_GONE = reg("entity.ringer.gone");
+    public static final RegistryObject<SoundEvent> MOTH_DEATH = reg("entity.moth.death");
+    public static final RegistryObject<SoundEvent> RINGER_TOLL = reg("entity.ringer.toll");
+    public static final RegistryObject<SoundEvent> RINGER_STEP = reg("entity.ringer.step");
+    public static final RegistryObject<SoundEvent> RINGER_TELL = reg("entity.ringer.tell");
+    public static final RegistryObject<SoundEvent> RINGER_CRASH = reg("entity.ringer.crash");
+    public static final RegistryObject<SoundEvent> RINGER_HURT = reg("entity.ringer.hurt");
+    public static final RegistryObject<SoundEvent> RINGER_DEATH = reg("entity.ringer.death");
     public static final RegistryObject<SoundEvent> BUILD_HEARTH = reg("build.hearth");
     public static final RegistryObject<SoundEvent> BUILD_FORGE_STRIKE = reg("build.forge_strike");
     public static final RegistryObject<SoundEvent> BUILD_FORGE_DONE = reg("build.forge_done");
@@ -100,6 +133,9 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> VOICE_NARRATOR = reg("voice.narrator");
     public static final RegistryObject<SoundEvent> VOICE_CORE = reg("voice.core");
     public static final RegistryObject<SoundEvent> VOICE_DARKNESS = reg("voice.darkness");
+    /** The chatter of the Core's neighbours, one voice for each of the eight. */
+    public static final java.util.List<RegistryObject<SoundEvent>> FOLK_TALK = folk("talk"), FOLK_HAPPY = folk("happy"), FOLK_UPSET = folk("upset");
+    public static final RegistryObject<SoundEvent> MUSIC_HOLLOW = reg("music.hollow");
     public static final RegistryObject<SoundEvent> MUSIC_WARM_CIRCLE = reg("music.warm_circle");
     public static final RegistryObject<SoundEvent> MUSIC_EMBER_NIGHT = reg("music.ember_night");
     public static final RegistryObject<SoundEvent> MUSIC_BEYOND_WALL = reg("music.beyond_wall");
@@ -108,11 +144,17 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> MUSIC_SIEGE = reg("music.siege");
     public static final RegistryObject<SoundEvent> MUSIC_CREEPING = reg("music.creeping");
     public static final RegistryObject<SoundEvent> MUSIC_ASCENSION = reg("music.ascension");
+    public static final RegistryObject<SoundEvent> MUSIC_MOTH = reg("music.mother_moth");
+    public static final RegistryObject<SoundEvent> MUSIC_RINGER = reg("music.deaf_ringer");
     public static final RegistryObject<SoundEvent> MUSIC_STORM = reg("music.storm");
     public static final RegistryObject<SoundEvent> MUSIC_FORTRESS = reg("music.fortress");
 
     private static RegistryObject<SoundEvent> reg(String name) {
         return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(FadedWorld.id(name)));
+    }
+
+    private static java.util.List<RegistryObject<SoundEvent>> folk(String what) {
+        return java.util.stream.IntStream.range(0, 8).mapToObj(i -> reg("entity.folk." + what + i)).toList();
     }
 
     private ModSounds() {}

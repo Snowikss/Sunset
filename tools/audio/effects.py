@@ -519,6 +519,317 @@ def candle_out():
 
 # ---------------------------------------------------------------- night events, Citadels, ambushes
 
+def _wings(d, rate, depth, lo=140, hi=1500):
+    """Big soft wings: puffs of air at a changing rate (beats a second), dry scales over them."""
+    ph = 2 * np.pi * np.cumsum(rate if np.ndim(rate) else np.full(n_of(d), rate)) / SR
+    beat = np.clip(np.sin(ph), 0, 1) ** 1.6
+    air = bp(noise(d), lo, hi) * beat
+    dry = hp(noise(d), 3200) * np.clip(np.sin(ph - .5), 0, 1) ** 4
+    return (air / np.std(air) * .2 + dry / np.std(dry) * .2 * .22) * depth
+
+
+def skulker_breath(i):
+    """Quick shallow panting through two mouths at once."""
+    seed(3700 + i)
+    m = Mix(1.7)
+    at = 0
+    for k in range(5 + i):
+        d = rng.uniform(.13, .2)
+        x = _breath(d, 'ea' if k % 2 else 'eo', .8)
+        m.add(x / np.std(x) * .22 * env(d, .03, .08), at, .9 if k % 2 else .55)
+        at += d + rng.uniform(.05, .12)
+    m.add(crack(1.3), at, .5)
+    return finish(_wet(mono(m.buf), .4, .1, 3600), .42)
+
+
+def skulker_bite(i):
+    """Teeth that meet, a jerk of the head."""
+    seed(3710 + i)
+    m = Mix(.5)
+    for at, k, g in ((0, .8, .8), (.018, 1.2, 1), (.14 + .03 * i, .6, .4)): m.add(crack(k), at, g)
+    d = .3
+    tear = bp(noise(d), 260, 1900) * points(d, [(0, 0), (.05, 1), (d, 0)]) * (.4 + .6 * np.clip(np.sin(2 * np.pi * 31 * tl(d)), 0, 1))
+    m.add(tear / np.max(np.abs(tear)) * .4, .04)
+    return finish(_wet(mono(m.buf), .4, .1, 3800), .6)
+
+
+def skulker_hurt(i):
+    seed(3720 + i)
+    d = .42
+    f = points(d, [(0, 520 - 60 * i), (.1, 610 - 60 * i), (d, 260)]) * (1 + wander(d, 40, .05))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    x = (np.sin(ph) + .5 * np.sin(2.02 * ph)) * lp(np.abs(noise(d)), 60) * points(d, [(0, 0), (.03, 1), (d, 0)])
+    air = _breath(d, 'ea', .8)
+    x = x / np.max(np.abs(x)) * .5 + air / np.std(air) * .14 * env(d, .02, .3)
+    return finish(_wet(lp(x, 2600), .5, .14, 3000), .5)
+
+
+def skulker_death():
+    seed(3730)
+    m = Mix(1.9)
+    m.add(skulker_hurt(1), 0, .8)
+    at = .4
+    for k in range(9):
+        m.add(crack(rng.uniform(.7, 1.1)), at, .6 - .05 * k)
+        at += .04 + .016 * k
+    x = _breath(.9, 'eu', .8)
+    m.add(x / np.std(x) * .16 * env(.9, .1, .7), .7)
+    return finish(_wet(mono(m.buf), .8, .18, 3000), .55)
+
+
+def sooter_rattle(i):
+    """A lid on a pot, and a draught under it."""
+    seed(3740 + i)
+    m = Mix(1.8)
+    at = 0
+    for k in range(7 + 2 * i):
+        d = .12
+        t = tl(d)
+        tick = (np.sin(2 * np.pi * rng.uniform(830, 960) * t) + .6 * np.sin(2 * np.pi * 2310 * t)) * np.exp(-t * 60) + bp(noise(d), 1200, 4000) * np.exp(-t * 200) * .4
+        m.add(tick * .5, at, rng.uniform(.3, .9))
+        at += rng.uniform(.05, .22)
+    fire = bp(noise(1.8), 90, 420) * env(1.8, .4, .7)
+    m.add(fire / np.max(np.abs(fire)) * .5 + crackle(1.8, 9) * .3, 0)
+    return finish(_wet(mono(m.buf), .5, .14, 3800), .45)
+
+
+def sooter_spit(i):
+    """The draught catches, and a wet lump of soot leaves the pot."""
+    seed(3750 + i)
+    d = .9
+    whoosh = varfilter_noise(d, points(d, [(0, 200), (.28, 1500), (d, 180)]), 1.4) * points(d, [(0, 0), (.26, 1), (.36, .5), (d, 0)])
+    m = Mix(1.1)
+    m.add(whoosh / np.max(np.abs(whoosh)) * .6, 0)
+    m.add(drum(150, 52, .4, 1, .2), .26, .8)
+    return finish(_wet(mono(m.buf), .6, .16, 2800), .65)
+
+
+def sooter_splat():
+    seed(3760)
+    d = .8
+    x = drum(110, 44, d, 1, .2) * .7
+    s = varfilter_noise(d, points(d, [(0, 1500), (d, 260)]), 1.6) * np.exp(-tl(d) * 7)
+    return finish(_wet(x + s / np.max(np.abs(s)) * .6, .5, .14, 2400), .6)
+
+
+def sooter_hurt(i):
+    """Struck pottery."""
+    seed(3770 + i)
+    d = .5
+    t = tl(d)
+    x = sum(g * np.sin(2 * np.pi * f * (1 + .05 * i) * t) * np.exp(-t * k) for f, g, k in ((410, 1, 22), (873, .6, 30), (1490, .4, 42), (2650, .2, 60)))
+    x += bp(noise(d), 700, 3500) * np.exp(-t * 90) * .5
+    return finish(_wet(x, .5, .14, 3800), .55)
+
+
+def sooter_death():
+    """The pot falls and breaks, the fire goes out."""
+    seed(3780)
+    m = Mix(2.4)
+    m.add(sooter_hurt(0), .1, 1)
+    at = .32
+    for k in range(16):
+        d = .16
+        t = tl(d)
+        f = rng.uniform(900, 3200)
+        m.add((np.sin(2 * np.pi * f * t) + .5 * np.sin(2 * np.pi * f * 2.4 * t)) * np.exp(-t * 48), at, rng.uniform(.15, .6), rng.uniform(-.4, .4))
+        at += rng.uniform(.01, .07) * (1 + k * .08)
+    hiss = hp(noise(1.6), 1800) * points(1.6, [(0, 0), (.1, 1), (1.6, 0)])
+    m.add(hiss / np.max(np.abs(hiss)) * .25, .6)
+    return finish(_wet(mono(m.buf), .9, .2, 4200), .6)
+
+
+def knocker_knock(i):
+    """Iron on stone, somewhere inside the rock. Three times, unhurried."""
+    seed(3790 + i)
+    m = Mix(3.2)
+    at = 0
+    for k in range(3):
+        d = .5
+        t = tl(d)
+        x = drum(170, 88, d, 1, .15) * .8 + (np.sin(2 * np.pi * 1730 * t) + .6 * np.sin(2 * np.pi * 2870 * t)) * np.exp(-t * 55) * .22 + bp(noise(d), 300, 1500) * np.exp(-t * 60) * .3
+        m.add(x, at, (.8, .9, 1)[k])
+        at += (.62, .62, .62)[k] + .09 * i + (.22 * i if k == 1 else 0)
+    return finish(_wet(lp(mono(m.buf), 1900), 2.6, .5, 1500), .6)
+
+
+def knocker_face():
+    """The lamp lights right in front of you. In, sharply; then a long, toneless breath out over the teeth."""
+    seed(3800)
+    m = Mix(2.6)
+    t = tl(.12)
+    m.add(bp(noise(.12), 1800, 6000) * np.exp(-t * 80), 0, .3)
+    gasp = varfilter_noise(.5, points(.5, [(0, 500), (.5, 2300)]), 2) * points(.5, [(0, 0), (.42, 1), (.5, 0)])
+    m.add(gasp / np.max(np.abs(gasp)) * .7, .02)
+    out = _breath(1.7, 'oua', .62)
+    m.add(out / np.std(out) * .26 * points(1.7, [(0, 0), (.08, 1), (1.7, 0)]) * (.7 + .3 * np.sin(2 * np.pi * 17 * tl(1.7))), .56)
+    sub = sine(points(2.2, [(0, 64), (2.2, 34)]), 2.2) * env(2.2, .02, 1.8)
+    m.add(sub * .6, .5)
+    return finish(_wet(mono(m.buf), .5, .1, 4200), .75)
+
+
+def moth_flutter(i):
+    seed(3700 + i)
+    d = 1.9
+    x = _wings(d, 2.6 + .5 * i + wander(d, 2, .4), env(d, .15, .6))
+    return finish(_wet(x, 1.3, .24, 3000), .5)
+
+
+def moth_tell(i):
+    """The wings begin to tremble, somebody hums through closed lips."""
+    seed(3710 + i)
+    d = 1.5
+    m = Mix(d + .3)
+    m.add(_wings(d, points(d, [(0, 5), (1.2, 19), (d, 22)]), points(d, [(0, 0), (1.2, 1), (d, .1)]), 200, 2200), 0, .8)
+    m.add(choir(('E4', 'F4')[i], 1.5, .4, 'uu', .5, .4, 2, .01, .12), 0, .45)
+    return finish(_wet(mono(m.buf), 1.4, .28, 3400), .6)
+
+
+def moth_dive():
+    seed(3720)
+    d = 1.5
+    w = varfilter_noise(d, points(d, [(0, 300), (.55, 1300), (d, 220)]), 1.6) * points(d, [(0, 0), (.5, 1), (.8, .5), (d, 0)])
+    x = w / np.max(np.abs(w)) * .8 + _wings(d, 7, points(d, [(0, .2), (.5, .9), (d, 0)])) * .5
+    return finish(_wet(x, 1.2, .22, 3200), .7)
+
+
+def moth_burn():
+    """Fire takes the fur, she comes down, the wings beat the floor."""
+    seed(3730)
+    d = 3.0
+    hiss = hp(noise(d), 2200) * points(d, [(0, 0), (.04, 1), (.5, .35), (d, 0)])
+    m = Mix(d)
+    m.add(hiss / np.max(np.abs(hiss)), 0, .4)
+    m.add(crackle(d, 40, 600, 6000, 400) * np.exp(-tl(d) * 1.2), 0, .5)
+    m.add(np.tanh(drum(90, 34, 1.2, 1, .3) * 1.6), .38, .8)
+    m.add(_wings(2.2, points(2.2, [(0, 11), (2.2, 4)]), points(2.2, [(0, 1), (2.2, 0)])), .5, .9)
+    m.add(choir('D#4', 1.6, .4, 'ou', .15, 1.1, 2, .012, .15), .1, .35)
+    return finish(_wet(mono(m.buf), 1.4, .26, 4200), .8)
+
+
+def moth_gust():
+    seed(3740)
+    d = 3.8
+    w = varfilter_noise(d, 420 + 900 * points(d, [(0, 0), (.9, .8), (2.6, 1), (d, 0)]) * (1 + wander(d, 3, .25)), 1.3) * points(d, [(0, 0), (.8, 1), (2.8, .9), (d, 0)])
+    x = w / np.max(np.abs(w)) * .8 + _wings(d, 6.5, points(d, [(0, .3), (.8, 1), (2.8, 1), (d, 0)])) * .6
+    return finish(_wet(x, 1.6, .25, 3600), .75)
+
+
+def moth_hurt(i):
+    seed(3750 + i)
+    d = .55
+    x = _wings(d, 15 + 3 * i, np.exp(-tl(d) * 5), 300, 2600) + crackle(d, 60, 900, 5000, 500) * np.exp(-tl(d) * 9) * .4
+    x += lp(drum(150, 70, d, .7, .3), 700) * .5
+    return finish(_wet(x, .8, .16, 3800), .55)
+
+
+def moth_death():
+    """A long breath out, a lullaby that stops on the wrong note, the last beat of the wings."""
+    seed(3760)
+    m = Mix(6.4)
+    a = _breath(3.4, 'ouu', .8)
+    m.add(a / np.std(a) * .2 * points(3.4, [(0, 0), (.4, 1), (3.4, 0)]), 0, .8)
+    for k, (note, at) in enumerate((('E4', .4), ('G4', 1.3), ('D4', 2.2), ('D#4', 3.3))): m.add(choir(note, 1.7, .4, 'uu', .4, .9, 3, .008, .08), at, .42 - .05 * k)
+    for k in range(4): m.add(_wings(.9, 1.4, env(.9, .1, .5)), 1.2 + k * (1.0 + .18 * k), .8 - .17 * k)
+    return finish(_wet(mono(m.buf), 2.2, .34, 3000), .65)
+
+
+def _bigbell(d, f, k=1.0, split=1.012):
+    """A great bell with a crack in it: each partial twice, a little apart, and a buzz where the edges touch."""
+    t = tl(d)
+    x = np.zeros(len(t))
+    for r, g, q in ((.5, .8, .5), (1, 1, .75), (1.19, .8, 1.0), (1.51, .45, 1.5), (2, .6, 1.8), (2.53, .3, 2.6), (3.02, .25, 3.2), (4.1, .15, 5)):
+        x += g * (np.sin(2 * np.pi * f * r * t) + .7 * np.sin(2 * np.pi * f * r * split * t + 1)) * np.exp(-t * q * k)
+    buzz = hp(np.tanh(x * 3), 900) * np.exp(-t * 3.2 * k) * .22
+    return x * .4 + buzz + bp(noise(d), 500, 3600) * np.exp(-t * 60) * .7
+
+
+def ringer_toll(i):
+    seed(3800 + i)
+    d = 5.0
+    x = _bigbell(d, 98 - 5 * i)
+    h = np.tanh(drum(80, 30, 1.4, 1, .4) * 1.8)
+    x[:len(h)] += h * .6
+    return finish(_wet(x, 2.6, .3, 3800), .92)
+
+
+def _links(d, n, spread):
+    m = Mix(d)
+    for k in range(n): m.add(bell(('C6', 'D#6', 'F#5', 'A5')[int(rng.integers(4))], .22, .4, 2.76), rng.uniform(0, spread), rng.uniform(.1, .35))
+    return mono(m.buf)
+
+
+def ringer_step(i):
+    """An iron sole on stone, chains a moment later."""
+    seed(3810 + i)
+    d = .9
+    x = np.tanh(drum(92, 38, d, 1, .5) * 1.4) * .7 + bp(noise(d), 700, 2600) * np.exp(-tl(d) * 45) * .35
+    c = _links(d, 5, .35)[:n_of(d)]
+    x[:len(c)] += c * .5
+    return finish(_wet(x, .9, .18, 2600), .6)
+
+
+def ringer_tell(i):
+    """Chains are drawn tight, the bell begins to hum."""
+    seed(3820 + i)
+    d = 1.4
+    c = _links(d, 22, 1.0)[:n_of(d)]
+    t = tl(d)
+    hum = (np.sin(2 * np.pi * 98 * t) + .6 * np.sin(2 * np.pi * 117 * t) + .3 * np.sin(2 * np.pi * 196 * t)) * points(d, [(0, 0), (1.1, 1), (d, 0)])
+    hum *= .3
+    hum[:len(c)] += c * .7
+    return finish(_wet(hum, 1.1, .2, 3200), .6)
+
+
+def ringer_crash():
+    """Bronze against stone."""
+    seed(3830)
+    d = 3.4
+    x = _bigbell(d, 124, 2.4, 1.03) + lp(crackle(d, 90, 200, 2600, 220), 2400) * np.exp(-tl(d) * 2.6) * 1.1
+    h = np.tanh(drum(110, 28, 1.6, 1, .6) * 2.4)
+    x[:len(h)] += h
+    return finish(_wet(x, 1.6, .24, 3600), .92)
+
+
+def ringer_hurt(i):
+    seed(3840 + i)
+    d = 1.0
+    x = _bigbell(d, 150 + 14 * i, 7, 1.02)
+    return finish(_wet(x, .8, .16, 3400), .6)
+
+
+def ringer_death():
+    """The bell comes off, falls, rolls round its rim and lies still."""
+    seed(3850)
+    m = Mix(7.0)
+    m.add(_links(1.2, 16, .8), 0, .5)
+    m.add(_bigbell(4.4, 98, 1.2, 1.025), .9, .9)
+    m.add(np.tanh(drum(90, 26, 1.6, 1, .5) * 2), .9, .8)
+    at, gap = 2.0, .62
+    for k in range(9):
+        m.add(_bigbell(.7, 131 + 3 * k, 8, 1.02), at, .42 - .036 * k)
+        at += gap; gap *= .84
+    a = _breath(1.8, 'uo', .55)
+    m.add(a / np.std(a) * .16 * env(1.8, .4, 1.2), 4.9, .6)
+    return finish(_wet(mono(m.buf), 2.0, .28, 3200), .85)
+
+
+def beast_gone(i):
+    """What held the beast together lets go: a breath in, a soft blow of light, and for long after it the glass and the dust come down."""
+    seed(3860 + i)
+    m = Mix(6.5)
+    d = 1.1
+    pull = varfilter_noise(d, points(d, [(0, 260), (d, 2600)]), 1.4) * points(d, [(0, 0), (.95, 1), (d, 0)])
+    m.add(pull / np.max(np.abs(pull)), 0, .4)
+    m.add(np.tanh(drum(74, 26, 2.2, 1, .2) * 2.2), 1.08, .9)
+    air = lp(noise(2.4), 1500) * np.exp(-tl(2.4) * 2.4)
+    m.add(air / np.max(np.abs(air)), 1.08, .5)
+    for n in (('E4', 'B4', 'G4'), ('G3', 'D4', 'Bb3'))[i]: m.add(choir(n, 2.6, .5, 'oa', .1, 2.0, 3, .006, .06), 1.1, .3)
+    for k in range(26): m.add(bell((('E6', 'G6', 'B6', 'E7'), ('G5', 'D6', 'Bb6', 'G6'))[i][k % 4], 1.6, .3, 2.76), 1.15 + 3.6 * rng.random() ** 1.5, rng.uniform(.05, .2))
+    m.add(crackle(4.5, 26, 1800, 8000, 900) * np.exp(-tl(4.5) * .7), 1.2, .25)
+    return finish(_wet(mono(m.buf), 2.4, .34, 5200), .85)
+
+
 def root_creep(i):
     seed(400 + i)
     d = 1.6
@@ -568,6 +879,19 @@ def split_crack():
     m.add(drum(70, 22, 3, 1, .4), .5, .9)
     m.add(sine(points(3, [(0, 900), (3, 220)]), 3) * env(3, .4, 2.2), .5, .06, .4)
     return finish(reverb(m.buf, 3.0, .32, 3600)[:n_of(6)] * env(6, .002, 2)[:, None], .9)
+
+
+def rift_loop():
+    """The hum of an open tear: a low beating chord, air that is being drawn in, thin glassy overtones. Seamless."""
+    seed(417)
+    dur = 12.0
+    t = tl(dur)
+    x = np.zeros(len(t))
+    for f, g in ((55, .9), (55.5, .7), (82.4, .5), (116.5, .35), (233.1, .16), (466.2, .07)):
+        x += g * np.sin(2 * np.pi * f * t + 1.1 * np.sin(2 * np.pi * t / 6 + f)) * (1 + .3 * np.sin(2 * np.pi * t / 3 + f))
+    suck = bp(noise(dur), 300, 1500) * (.5 + .5 * np.sin(2 * np.pi * t / 4)) ** 2
+    glass = sum(np.sin(2 * np.pi * f * t) * (.5 + .5 * np.sin(2 * np.pi * t / p)) ** 4 for f, p in ((1244.5, 4), (1318.5, 6), (1864.7, 3)))
+    return finish(crossfade_loop(x * .38 + suck * .22 + glass * .02, 2.0), .7)
 
 
 def rift_close():
@@ -813,6 +1137,127 @@ def wind():
     return finish(crossfade_loop(out, 4.0), .5)
 
 
+# ---------------------------------------------------------------- mines
+
+def _cave(x, size=3.6, wet=.5, bright=2200):
+    """The same sound at the far end of a stone passage."""
+    return mono(reverb(x, size, wet, bright, .045))
+
+
+def mine_loop():
+    """The air of a mine: stone pressing from above, a draught in the passages. Nothing in it can be pointed at. Stereo, seamless."""
+    seed(700)
+    d = 40.0
+    t = tl(d)
+    out = np.zeros((len(t), 2))
+    for ch in (0, 1):
+        press = bp(noise(d), 45, 130) * (1 + wander(d, .15, .4))
+        draught = bp(noise(d), 170, 460) * np.clip(.25 + wander(d, .22, .5), .04, 1) * .9
+        whistle = bp(noise(d), 610, 700) * np.clip(wander(d, .18, .55), 0, 1) * .5
+        out[:, ch] = press * .8 + draught * 1.3 + whistle * 1.3
+    out += (np.sin(2 * np.pi * 55 * t) * .022 + np.sin(2 * np.pi * 110 * t) * .014 + np.sin(2 * np.pi * 165.4 * t) * .010)[:, None] * (1 + .5 * np.sin(2 * np.pi * t / 18))[:, None]
+    return finish(crossfade_loop(out, 4.0), .5)
+
+
+def mine_deep():
+    """Below the old stone: two low tones that do not quite agree, and something like very slow breath. Stereo, seamless."""
+    seed(701)
+    d = 45.0
+    t = tl(d)
+    breath = np.clip(np.sin(2 * np.pi * t / 9.0), 0, 1) ** 1.6
+    out = np.zeros((len(t), 2))
+    for ch in (0, 1):
+        out[:, ch] = bp(noise(d), 50, 110) * .7 + bp(noise(d), 160, 480) * breath * 1.1
+    for f, g, side in ((43.6, .035, 0), (44.1, .035, 1), (87.3, .035, 1), (92.5, .03, 0), (174.6, .022, 0), (185.2, .022, 1), (261.8, .008, 1)):
+        out[:, side] += g * np.sin(2 * np.pi * f * t + .8 * np.sin(2 * np.pi * t / 15))
+    return finish(crossfade_loop(out, 5.0), .5)
+
+
+def mine_drip(i):
+    """A drop falls into a puddle; once two, once a slow row."""
+    seed(710 + i)
+    d = 1.6
+    m = Mix(d)
+    for at, g in (((0, 1),), ((0, 1), (.31, .5)), ((0, .9),), ((0, .7), (.52, .6), (1.02, .45)), ((0, 1),))[i]:
+        f = rng.uniform(620, 1150)
+        k = .07
+        plop = sine(np.linspace(f, f * 1.9, n_of(k)), k) * np.exp(-tl(k) * 45)
+        m.add(plop, at, g)
+        m.add(hp(noise(.012), 2500) * np.exp(-tl(.012) * 300), at, .12 * g)
+    return finish(_cave(mono(m.buf), 2.6, .45, 4200), .6)
+
+
+def _grit(d, density, lo, hi):
+    return crackle(d, density, lo, hi, 260)
+
+
+def mine_stone(i):
+    """Stone settling: grit runs down a wall, a slab shifts, a pebble jumps from step to step."""
+    seed(720 + i)
+    d = 3.2
+    m = Mix(d)
+    if i in (0, 3):
+        m.add(_grit(d, 34, 700, 4200) * points(d, [(0, 0), (.15, 1), (1.1 + .4 * i / 3, .4), (d, 0)]), 0, .6)
+    elif i == 1:
+        for at, g in ((0, 1), (.13, .5)):
+            m.add(bp(drum(170, 90, .5, .9, 1.8), 90, 1000), at, g * .8)
+        m.add(_grit(1.8, 26, 500, 2600) * env(1.8, .02, 1.5), .1, .5)
+    elif i == 2:
+        at, gap = 0.0, .42
+        while gap > .035:
+            c = .05
+            m.add(bp(noise(c), 900, 2600) * np.exp(-tl(c) * 130) + .5 * sine(rng.uniform(1300, 1700), c) * np.exp(-tl(c) * 120), at, .4 + gap, rng.uniform(-.2, .2))
+            at += gap
+            gap *= .78
+    else:
+        x = varfilter_noise(1.6, points(1.6, [(0, 150), (.7, 230), (1.6, 120)]) * (1 + .35 * np.sign(np.sin(2 * np.pi * 17 * tl(1.6)))), 9) * env(1.6, .25, .8)
+        m.add(x / np.max(np.abs(x)), 0, .7)
+    return finish(_cave(mono(m.buf), 2.8, .4, 3000), .65)
+
+
+def _tap(vel=1.0, f=1.0):
+    """A pick against stone."""
+    d = .16
+    t = tl(d)
+    x = bp(rng.standard_normal(len(t)), 700, 2800) * np.exp(-t * 75)
+    x += .35 * sum(np.sin(2 * np.pi * k * f * t) * np.exp(-t * r) for k, r in ((1730, 60), (2890, 85), (430, 50)))
+    return x * vel
+
+
+def mine_far(i):
+    """Rare, far, never explained. No voices: dry small noises and the pause after them."""
+    seed(740 + i)
+    d = 5.0
+    m = Mix(d)
+    if i == 0:          # steps that stop
+        for k in range(5):
+            at = .62 * k + rng.uniform(0, .05)
+            m.add(bp(drum(150, 95, .2, .8, 2.2), 110, 900), at, .8 - .05 * k)
+            m.add(_grit(.22, 60, 600, 2200) * env(.22, .02, .18), at + .02, .9)
+    elif i == 1:        # one knock, a long pause, one knock
+        for at in (0, 2.7):
+            m.add(bp(drum(210, 130, .4, .9, 2.0), 120, 1100), at, 1)
+    elif i == 2:        # a load dragged over stone, in two pulls
+        for at, k in ((0, 1.3), (2.1, 1.0)):
+            m.add(bp(noise(k), 160, 720) * env(k, .2, .35) * (.6 + .4 * np.abs(wander(k, 24, 1))), at, .45)
+    elif i == 3:        # air let out slowly
+        m.add(bp(noise(3.4), 240, 800) * env(3.4, 1.3, 1.9, 1.6), 0, .5)
+    else:               # a beam takes the weight
+        x = varfilter_noise(2.4, points(2.4, [(0, 210), (1.1, 330), (2.4, 190)]) * (1 + .2 * np.sin(2 * np.pi * 21 * tl(2.4))), 24) * env(2.4, .3, 1.0)
+        m.add(x / np.max(np.abs(x)), 0, .7)
+        m.add(tick(1, 1500), 2.5, .8)
+    return finish(lp(_cave(mono(m.buf), 4.2, .7, 1500), 1900), .6)
+
+
+def mine_answer(i):
+    """Somebody else's pick, in the rhythm of a Keeper's own."""
+    seed(750 + i)
+    m = Mix(3.0)
+    for k in range((3, 4)[i]):
+        m.add(_tap(1 - .12 * k), .34 * k + rng.uniform(0, .015), 1)
+    return finish(lp(_cave(mono(m.buf), 3.8, .65, 2000), 2300), .6)
+
+
 # ---------------------------------------------------------------- items and players
 
 def beam():
@@ -1022,12 +1467,19 @@ EFFECTS = {
     'ambient.bird': ('ambient', 'bird', takes(bird, 4), {'range': 24}),
     'ambient.crickets': ('ambient', None, [crickets], {'stream': True, 'quality': 3}),
     'ambient.wind': ('ambient', None, [wind], {'stream': True, 'quality': 3}),
+    'ambient.mine': ('ambient', None, [mine_loop], {'stream': True, 'quality': 3}),
+    'ambient.mine_deep': ('ambient', None, [mine_deep], {'stream': True, 'quality': 3}),
+    'ambient.mine_drip': ('ambient', 'mine_drip', takes(mine_drip, 5), {'range': 20}),
+    'ambient.mine_stone': ('ambient', 'mine_stone', takes(mine_stone, 5), {'range': 28}),
+    'ambient.mine_far': ('ambient', 'mine_far', takes(mine_far, 5), {'range': 40}),
+    'ambient.mine_answer': ('ambient', 'mine_answer', takes(mine_answer, 2), {'range': 40}),
     'wall.pulse': ('ambient', None, [wall_pulse], {}),
     'dark.spread': ('block', 'spread', takes(dark_spread, 3), {}),
     'dark.burn': ('block', 'burn', takes(dark_burn, 2), {}),
     'event.start': ('hostile', 'event', takes(dark_stinger, 2), {}),
     'event.siege': ('hostile', 'horn', [siege_horn], {}),
     'event.split': ('hostile', 'crack', [split_crack], {}),
+    'event.rift_loop': ('hostile', 'rift', [rift_loop], {'range': 72, 'quality': 4}),
     'event.rift_close': ('block', 'rift_close', [rift_close], {'range': 32}),
     'event.won': ('neutral', None, [event_won], {}),
     'event.lost': ('neutral', None, [event_lost], {}),
@@ -1062,6 +1514,32 @@ EFFECTS = {
     'entity.candler.drip': ('neutral', 'candler', takes(candler_drip, 3), {}),
     'entity.candler.hum': ('neutral', 'candler_hum', takes(candler_hum, 2), {}),
     'entity.candler.out': ('neutral', 'candle_out', [candle_out], {}),
+    'entity.skulker.breath': ('hostile', 'skulker', takes(skulker_breath, 2), {}),
+    'entity.skulker.bite': ('hostile', 'skulker_bite', takes(skulker_bite, 2), {}),
+    'entity.skulker.hurt': ('hostile', 'skulker_hurt', takes(skulker_hurt, 2), {}),
+    'entity.skulker.death': ('hostile', 'skulker_death', [skulker_death], {}),
+    'entity.sooter.rattle': ('hostile', 'sooter', takes(sooter_rattle, 2), {}),
+    'entity.sooter.spit': ('hostile', 'sooter_spit', takes(sooter_spit, 2), {'range': 24}),
+    'entity.sooter.splat': ('hostile', None, [sooter_splat], {}),
+    'entity.sooter.hurt': ('hostile', 'sooter_hurt', takes(sooter_hurt, 2), {}),
+    'entity.sooter.death': ('hostile', 'sooter_death', [sooter_death], {}),
+    'entity.knocker.knock': ('hostile', 'knocker', takes(knocker_knock, 2), {'range': 32}),
+    'entity.knocker.face': ('hostile', 'knocker_face', [knocker_face], {}),
+    'entity.moth.flutter': ('hostile', 'moth', takes(moth_flutter, 3), {'range': 28}),
+    'entity.moth.tell': ('hostile', 'moth_tell', takes(moth_tell, 2), {'range': 32}),
+    'entity.moth.dive': ('hostile', 'moth', [moth_dive], {'range': 32}),
+    'entity.moth.burn': ('hostile', 'moth_burn', [moth_burn], {'range': 32}),
+    'entity.moth.gust': ('hostile', 'moth_gust', [moth_gust], {'range': 32}),
+    'entity.moth.hurt': ('hostile', 'moth_hurt', takes(moth_hurt, 3), {}),
+    'entity.moth.death': ('hostile', 'moth_death', [moth_death], {'range': 40}),
+    'entity.moth.gone': ('hostile', 'beast_gone', [lambda: beast_gone(0)], {'range': 48}),
+    'entity.ringer.gone': ('hostile', 'beast_gone', [lambda: beast_gone(1)], {'range': 48}),
+    'entity.ringer.toll': ('hostile', 'ringer_toll', takes(ringer_toll, 2), {'range': 48}),
+    'entity.ringer.step': ('hostile', None, takes(ringer_step, 3), {'range': 24}),
+    'entity.ringer.tell': ('hostile', 'ringer_tell', takes(ringer_tell, 2), {'range': 32}),
+    'entity.ringer.crash': ('hostile', 'ringer_crash', [ringer_crash], {'range': 40}),
+    'entity.ringer.hurt': ('hostile', 'ringer_hurt', takes(ringer_hurt, 2), {}),
+    'entity.ringer.death': ('hostile', 'ringer_death', [ringer_death], {'range': 40}),
     'build.hearth': ('block', None, takes(hearth, 3), {'range': 12}),
     'build.forge_strike': ('block', 'forge', takes(forge_strike, 3), {}),
     'build.forge_done': ('block', 'forge', [forge_done], {}),

@@ -1,0 +1,11 @@
+{
+  "type": "fadedworld:memory",
+  "generator": {
+    "type": "minecraft:flat",
+    "settings": {
+      "biome": "minecraft:cherry_grove", "lakes": false, "features": false,
+      "layers": [ { "block": "minecraft:air", "height": 1 } ],
+      "structure_overrides": []
+    }
+  }
+}
