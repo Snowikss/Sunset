@@ -1,12 +1,9 @@
 package com.snowikss.fadedworld.client;
 
-import com.snowikss.fadedworld.game.Distortion;
 import com.snowikss.fadedworld.network.HudPacket;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraftforge.client.gui.overlay.ForgeGui;
@@ -17,6 +14,8 @@ import net.minecraftforge.client.gui.overlay.IGuiOverlay;
 public class HudOverlay implements IGuiOverlay {
     public static HudPacket last;
     public static boolean hidden;
+    /** Lower edge of the panels in the left corner, 0 = none. */
+    public static int bottom;
     private static float shownProgress, shownConcern;
 
     public static void onPacket(HudPacket p) {
@@ -29,6 +28,7 @@ public class HudOverlay implements IGuiOverlay {
 
     @Override
     public void render(ForgeGui gui, GuiGraphics g, float pt, int w, int h) {
+        bottom = 0;
         Minecraft mc = Minecraft.getInstance();
         if (hidden || last == null || mc.player == null || mc.options.hideGui) return;
         Font font = mc.font;
@@ -38,6 +38,7 @@ public class HudOverlay implements IGuiOverlay {
         // Core panel, top left.
         if (last.visible()) {
             int x = 6, y = 6, pw = 168;
+            bottom = 36;
             UiTheme.panel(g, x, y, pw, 30);
             float pulse = 0.6F + 0.4F * (float) Math.sin(t / 400.0);
             int core = last.igniting() ? 0xFF5A2A : 0xFFB050;
@@ -52,28 +53,16 @@ public class HudOverlay implements IGuiOverlay {
         // Concern, under the Core panel.
         if (shownConcern > 0.5F) {
             int x = 6, y = last.visible() ? 40 : 6;
+            bottom = y + 16;
             UiTheme.panel(g, x, y, 168, 16);
             g.drawString(font, "Озабоченность", x + 5, y + 4, 0xFFB89CD8, false);
             int bx = x + 6 + font.width("Озабоченность") + 4;
             UiTheme.bar(g, bx, y + 5, 168 - (bx - x) - 6, 6, shownConcern / 100F, 0xFF8E5BC8);
         }
-        // Distortion of held tool and worst armour piece, above the hotbar.
-        ItemStack hand = mc.player.getMainHandItem();
-        float dHand = Distortion.get(hand);
-        float dArmor = 0;
-        for (EquipmentSlot s : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
-            dArmor = Math.max(dArmor, Distortion.get(mc.player.getItemBySlot(s)));
-        }
-        if (dHand >= 1 || dArmor >= 1) {
-            String s = (dHand >= 1 ? "Искажение " + Math.round(dHand) + "%" : "") + (dHand >= 1 && dArmor >= 1 ? " · " : "")
-                    + (dArmor >= 1 ? "броня " + Math.round(dArmor) + "%" : "");
-            int sw = font.width(s);
-            int x = w / 2 + 96, y = h - 20;
-            g.fill(x - 3, y - 3, x + sw + 3, y + 11, 0xA0100C14);
-            g.drawString(font, s, x, y, 0xFFC090F0, false);
-        }
+        WarpHud.render(g, mc, w, h);
         // Darkness stage, tiny, top right of the Core panel.
         if (last.visible() && last.darkStage() > 0) {
+            bottom = Math.max(bottom, 6 + 30 + (shownConcern > 0.5F ? 22 : 2) + 9);
             String ds = "Тьма " + "▮".repeat(last.darkStage()) + "▯".repeat(Math.max(0, 5 - last.darkStage()));
             g.drawString(font, ds, 6 + 168 - font.width(ds) - 4, 6 + 30 + (shownConcern > 0.5F ? 22 : 2), 0xFF7A6A8A, false);
         }

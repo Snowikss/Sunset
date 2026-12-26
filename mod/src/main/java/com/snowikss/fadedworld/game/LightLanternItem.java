@@ -52,10 +52,14 @@ public class LightLanternItem extends Item {
     }
 
     public static int maxCharge(ItemStack s) {
-        return switch (tier(s)) {
-            case 1 -> 100;
-            case 2 -> 160;
-            default -> 240;
+        return maxCharge(tier(s));
+    }
+
+    private static int maxCharge(int tier) {
+        return switch (tier) {
+            case 1 -> 300;
+            case 2 -> 480;
+            default -> 720;
         };
     }
 
@@ -74,6 +78,15 @@ public class LightLanternItem extends Item {
         if (have < c) return false;
         setCharge(s, have - c);
         return true;
+    }
+
+    /** 0 burns, 0.5 runs low, 1 is out. Only looks: a lantern that has never been used has no charge written and is full. */
+    public static float drained(ItemStack s) {
+        var tag = s.getTag();
+        if (tag == null || !tag.contains("Charge")) return 0;
+        int max = maxCharge(Mth.clamp(tag.getInt("Tier"), 1, 3));
+        int c = tag.getInt("Charge");
+        return c <= 0 ? 1 : c <= max * 0.3F ? 0.5F : 0;
     }
 
     public static int mode(ItemStack s) {
@@ -117,7 +130,7 @@ public class LightLanternItem extends Item {
         if (level.isClientSide) return InteractionResult.SUCCESS;
         BlockPos pos = ctx.getClickedPos().relative(ctx.getClickedFace());
         if (!level.getBlockState(pos).canBeReplaced()) return InteractionResult.FAIL;
-        if (!useCharge(s, 60)) {
+        if (!useCharge(s, 90)) {
             fail((ServerPlayer) player, s);
             return InteractionResult.FAIL;
         }
@@ -176,7 +189,18 @@ public class LightLanternItem extends Item {
     public void appendHoverText(ItemStack s, @Nullable Level level, List<Component> tip, TooltipFlag flag) {
         tip.add(Component.literal("Уровень " + tier(s) + " · свет " + charge(s) + "/" + maxCharge(s)).withStyle(ChatFormatting.GOLD));
         tip.add(Component.literal("Режим: " + MODES[mode(s)] + " (Shift+ПКМ — сменить)").withStyle(ChatFormatting.YELLOW));
-        tip.add(Component.literal("В руке выжигает Тьму вокруг на время").withStyle(ChatFormatting.GRAY));
+        tip.add(Component.literal("В руке выжигает Тьму: в безопасной зоне навсегда, дальше на время").withStyle(ChatFormatting.GRAY));
         tip.add(Component.literal("Подзарядка и улучшение — у Ядра").withStyle(ChatFormatting.GRAY));
+    }
+
+    /** Burning down changes its data every second: that must not restart digging or replay the raise animation. */
+    @Override
+    public boolean shouldCauseBlockBreakReset(ItemStack oldStack, ItemStack newStack) {
+        return !newStack.is(oldStack.getItem());
+    }
+
+    @Override
+    public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
+        return slotChanged || !newStack.is(oldStack.getItem());
     }
 }

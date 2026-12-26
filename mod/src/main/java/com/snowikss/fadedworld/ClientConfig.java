@@ -10,7 +10,9 @@ public final class ClientConfig {
     public static final ForgeConfigSpec.BooleanValue AMBIENT_SOUNDS;
     public static final ForgeConfigSpec.BooleanValue SKY;
     public static final ForgeConfigSpec.BooleanValue GLOW;
+    public static final ForgeConfigSpec.BooleanValue PARTNER_THREAD;
     public static final ForgeConfigSpec.BooleanValue WORLD_PARTICLES;
+    public static final ForgeConfigSpec.BooleanValue WALL_DETAIL;
     public static final ForgeConfigSpec.DoubleValue PARTICLE_AMOUNT;
     public static final ForgeConfigSpec.DoubleValue SCREEN_SHAKE;
     public static final ForgeConfigSpec.DoubleValue SCREEN_TINT;
@@ -22,9 +24,11 @@ public final class ClientConfig {
         AMBIENT_SOUNDS = b.comment("Wind, night grass, birds and the voice of the Darkness (volume: the Ambient slider).").define("ambientSounds", true);
         b.pop();
         b.push("visuals");
-        SKY = b.comment("Dark sky beyond the Wall, northern lights and falling stars above the light.").define("sky", true);
+        SKY = b.comment("Smoky sky by day, dark sky beyond the Wall, northern lights and falling stars above the light.").define("sky", true);
         GLOW = b.comment("Glow and rays of light around the Core.").define("glow", true);
+        PARTNER_THREAD = b.comment("Thread of light between partners: for a few seconds when you meet, and beyond the Wall when you drift apart.").define("partnerThread", true);
         WORLD_PARTICLES = b.comment("Fireflies, falling leaves, pollen and morning mist.").define("worldParticles", true);
+        WALL_DETAIL = b.comment("Moving smoke on the Wall of Darkness when you stand near it. Off: a plain dark curtain.").define("wallDetail", true);
         PARTICLE_AMOUNT = b.comment("Amount of the mod's ambient particles: 0.5 is half, 0 is none.").defineInRange("particleAmount", 1.0, 0.0, 2.0);
         SCREEN_SHAKE = b.comment("Camera shake strength. 0 turns it off.").defineInRange("screenShake", 1.0, 0.0, 2.0);
         SCREEN_TINT = b.comment("Strength of screen flashes, vignette and tint. 0 turns them off (photosensitivity).").defineInRange("screenTint", 1.0, 0.0, 1.0);

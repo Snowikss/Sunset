@@ -61,7 +61,7 @@ public final class WorldParticles {
     private static void ordinary(ClientLevel level, LocalPlayer p, RandomSource r, double amount) {
         long t = level.getDayTime() % 24000;
         boolean rain = level.isRaining();
-        boolean warm = level.getBiome(p.blockPosition()).value().getBaseTemperature() > 0.25F;
+        boolean warm = level.getBiome(p.blockPosition()).value().getBaseTemperature() > 0.15F;
         // Fireflies over the grass from dusk till dawn.
         if (warm && !rain && t > 12600 && t < 23000) {
             for (int i = count(r, 0.35 * amount); i > 0; i--) {
@@ -95,7 +95,7 @@ public final class WorldParticles {
         for (int i = count(r, 5 * amount); i > 0; i--) {
             BlockPos at = p.blockPosition().offset(r.nextInt(33) - 16, r.nextInt(16) - 2, r.nextInt(33) - 16);
             BlockState s = level.getBlockState(at);
-            if (!s.is(BlockTags.LEAVES) || !level.getBlockState(at.below()).isAir() || r.nextInt(level.isRaining() ? 2 : 5) != 0) continue;
+            if (!s.is(BlockTags.LEAVES) || com.snowikss.fadedworld.game.Blight.is(s) || !level.getBlockState(at.below()).isAir() || r.nextInt(level.isRaining() ? 2 : 5) != 0) continue;
             level.addParticle(ModParticles.LEAF.get(), at.getX() + r.nextDouble(), at.getY() - 0.1, at.getZ() + r.nextDouble(), 0.01, -0.02, 0.01);
         }
     }
@@ -138,7 +138,8 @@ public final class WorldParticles {
             int x = p.getBlockX() + r.nextInt(33) - 16, z = p.getBlockZ() + r.nextInt(33) - 16;
             int y = Mth.clamp(level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), p.getBlockY() - 8, p.getBlockY() + 8);
             BlockPos ground = new BlockPos(x, y - 1, z);
-            if (!(level.getBlockState(ground).getBlock() instanceof DarknessBlock)) continue;
+            BlockState under = level.getBlockState(ground);
+            if (!(under.getBlock() instanceof DarknessBlock) && !(com.snowikss.fadedworld.game.Blight.is(under) && r.nextInt(4) == 0)) continue;
             level.addParticle(ModParticles.DARK_WISP.get(), x + r.nextDouble(), y + 0.1, z + r.nextDouble(), 0, 0.012, 0);
         }
     }

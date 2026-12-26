@@ -3,7 +3,17 @@ package com.snowikss.fadedworld.client.ui;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractFurnaceScreen;
+import net.minecraft.client.gui.screens.inventory.AnvilScreen;
+import net.minecraft.client.gui.screens.inventory.BeaconScreen;
 import net.minecraft.client.gui.screens.inventory.BlastFurnaceScreen;
+import net.minecraft.client.gui.screens.inventory.EnchantmentScreen;
+import net.minecraft.client.gui.screens.inventory.StonecutterScreen;
+import net.minecraft.client.gui.screens.inventory.BrewingStandScreen;
+import net.minecraft.client.gui.screens.inventory.CartographyTableScreen;
+import net.minecraft.client.gui.screens.inventory.DispenserScreen;
+import net.minecraft.client.gui.screens.inventory.GrindstoneScreen;
+import net.minecraft.client.gui.screens.inventory.HopperScreen;
+import net.minecraft.client.gui.screens.inventory.SmithingScreen;
 import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CraftingScreen;
 import net.minecraft.client.gui.screens.inventory.FurnaceScreen;
@@ -37,6 +47,46 @@ public final class FadedScreens {
         }
         if (c == FurnaceScreen.class || c == BlastFurnaceScreen.class || c == SmokerScreen.class) {
             return furnace((AbstractFurnaceScreen<?>) s, inv);
+        }
+        if (c == HopperScreen.class) {
+            var cs = (HopperScreen) s;
+            return new FadedChestScreen<>(cs.getMenu(), inv, cs.getTitle());
+        }
+        if (c == DispenserScreen.class) {
+            var cs = (DispenserScreen) s;
+            return new FadedChestScreen<>(cs.getMenu(), inv, cs.getTitle());
+        }
+        if (c == BrewingStandScreen.class) {
+            var cs = (BrewingStandScreen) s;
+            return new FadedSimpleStations.Brewing(cs.getMenu(), inv, cs.getTitle());
+        }
+        if (c == GrindstoneScreen.class) {
+            var cs = (GrindstoneScreen) s;
+            return new FadedSimpleStations.Grindstone(cs.getMenu(), inv, cs.getTitle());
+        }
+        if (c == SmithingScreen.class) {
+            var cs = (SmithingScreen) s;
+            return new FadedSimpleStations.Smithing(cs.getMenu(), inv, cs.getTitle());
+        }
+        if (c == CartographyTableScreen.class) {
+            var cs = (CartographyTableScreen) s;
+            return new FadedSimpleStations.Cartography(cs.getMenu(), inv, cs.getTitle());
+        }
+        if (c == AnvilScreen.class) {
+            var cs = (AnvilScreen) s;
+            return new FadedMagicStations.Anvil(cs.getMenu(), inv, cs.getTitle());
+        }
+        if (c == EnchantmentScreen.class) {
+            var cs = (EnchantmentScreen) s;
+            return new FadedMagicStations.Enchanting(cs.getMenu(), inv, cs.getTitle());
+        }
+        if (c == StonecutterScreen.class) {
+            var cs = (StonecutterScreen) s;
+            return new FadedMagicStations.Stonecutter(cs.getMenu(), inv, cs.getTitle());
+        }
+        if (c == BeaconScreen.class) {
+            var cs = (BeaconScreen) s;
+            return new FadedMagicStations.Beacon(cs.getMenu(), inv, cs.getTitle());
         }
         return null;
     }

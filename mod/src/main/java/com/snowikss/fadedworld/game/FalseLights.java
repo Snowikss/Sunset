@@ -50,7 +50,7 @@ public final class FalseLights {
         boolean night = NightEvents.isNight(level);
         if (night) {
             for (ServerPlayer p : level.players()) {
-                if (p.isSpectator() || COOLDOWN.merge(p.getUUID(), -1, Integer::sum) > 0) continue;
+                if (p.isSpectator() || Quiet.calm(state, p) || COOLDOWN.merge(p.getUUID(), -1, Integer::sum) > 0) continue;
                 double d = Border.distToCenter(state, p.position());
                 if (d < state.radius - 20) continue;
                 if (RANDOM.nextInt(180) != 0) continue;

@@ -13,6 +13,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -61,7 +62,7 @@ public final class DarknessGrowth {
             Voices.say(server, Lines.INSTANCE.pick("darkness.stage" + Math.min(st, 3)), List.of(t), Map.of("name", t.getGameProfile().getName()));
         }
 
-        processReverts(level);
+        processReverts(level, state);
 
         int interval = Math.max(15, 70 - st * 10);
         if (seconds % interval != 0) return;
@@ -119,6 +120,7 @@ public final class DarknessGrowth {
     }
 
     public static Block darkFor(BlockState s) {
+        s = Blight.healed(s);
         if (s.is(Blocks.GRASS_BLOCK) || s.is(Blocks.PODZOL) || s.is(Blocks.MYCELIUM)) return ModBlocks.GLOOM_GRASS.get();
         if (s.is(Blocks.DIRT) || s.is(Blocks.COARSE_DIRT) || s.is(Blocks.ROOTED_DIRT)) return ModBlocks.ASH_SOIL.get();
         if (s.is(Blocks.STONE) || s.is(Blocks.ANDESITE) || s.is(Blocks.DIORITE) || s.is(Blocks.GRANITE)
@@ -126,13 +128,13 @@ public final class DarknessGrowth {
         return null;
     }
 
-    /** Light lantern in hand burns Darkness away only for a while. */
+    /** Light lantern in hand burns Darkness away only for a while; inside the safe zone it does not return. */
     public static void burnTemporarily(ServerLevel level, BlockPos pos, BlockState dark, BlockState clean, int seconds) {
         level.setBlock(pos, clean, 3);
         REVERTS.add(new Revert(pos.immutable(), dark, clean, DarknessGrowth.seconds + seconds));
     }
 
-    private static void processReverts(ServerLevel level) {
+    private static void processReverts(ServerLevel level, WorldState state) {
         for (Iterator<Revert> it = REVERTS.iterator(); it.hasNext(); ) {
             Revert r = it.next();
             if (r.due > seconds) continue;
@@ -140,6 +142,8 @@ public final class DarknessGrowth {
             if (!level.isLoaded(r.pos)) continue;
             if (level.getBlockState(r.pos) != r.clean) continue;
             if (isWarded(level, r.pos, 0)) continue;
+            // Darkness has no way into the safe zone, so what was burned there is gone for good.
+            if (state.corePos != null && Border.distToCenter(state, Vec3.atCenterOf(r.pos)) < CoreManager.safeRadius(state, state.radius)) continue;
             level.setBlock(r.pos, r.dark, 3);
             level.sendParticles(ModParticles.DARK_WISP.get(), r.pos.getX() + 0.5, r.pos.getY() + 1.1, r.pos.getZ() + 0.5, 3, 0.3, 0.1, 0.3, 0.01);
         }
@@ -148,6 +152,10 @@ public final class DarknessGrowth {
     /** A permanent cleanse also cancels pending returns at that spot. */
     public static void forgetRevert(BlockPos pos) {
         REVERTS.removeIf(r -> r.pos.equals(pos));
+    }
+
+    static void forgetReverts(BlockPos center, int radius) {
+        REVERTS.removeIf(r -> r.pos.distToCenterSqr(center.getX() + 0.5, r.pos.getY() + 0.5, center.getZ() + 0.5) <= radius * radius && Math.abs(r.pos.getY() - center.getY()) <= 8);
     }
 
     public static void clear() {

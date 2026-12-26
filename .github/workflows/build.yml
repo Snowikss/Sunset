@@ -83,7 +83,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Install a virtual screen
-        run: sudo apt-get update -q && sudo apt-get install -yq xvfb libgl1-mesa-dri libglx-mesa0 imagemagick
+        run: for i in 1 2 3; do sudo timeout 180 sh -c "dpkg --configure -a; apt-get update -q && apt-get install -yq xvfb libgl1-mesa-dri libglx-mesa0 imagemagick" && break; done
 
       - name: Start the game client and photograph the models
         run: chmod +x mod/gradlew && bash tools/test_client.sh
@@ -112,8 +112,50 @@ jobs:
 
       - name: Install a virtual screen and a launcher
         run: |
-          sudo apt-get update -q && sudo apt-get install -yq xvfb xdotool libgl1-mesa-dri libglx-mesa0 imagemagick
+          for i in 1 2 3; do sudo timeout 180 sh -c "dpkg --configure -a; apt-get update -q && apt-get install -yq xvfb xdotool libgl1-mesa-dri libglx-mesa0 imagemagick" && break; done
           pip install -q portablemc==4.4.1
 
       - name: Play the whole pack on a real server
         run: bash tools/test_pack.sh
+
+  # The friends' game began in run 51325860987: its world has to open in this build.
+  old_world:
+    if: github.ref_name == 'claude/test-build-2312' || contains(github.event.head_commit.message, '[old world]')
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: fadedworld-client
+          path: dist
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: fadedworld-serverpack
+          path: dist
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: fadedworld-mod
+          run-id: 51456943867
+          github-token: ${{ github.token }}
+          path: old
+
+      - name: Install a virtual screen and a launcher
+        run: |
+          for i in 1 2 3; do sudo timeout 180 sh -c "dpkg --configure -a; apt-get update -q && apt-get install -yq xvfb xdotool libgl1-mesa-dri libglx-mesa0 imagemagick" && break; done
+          pip install -q portablemc==4.4.1
+
+      - name: Begin a game in the old build and go on in the new one
+        run: OLD_JAR=$(ls "$PWD"/old/fadedworld-*.jar | grep -v sources | head -1) bash tools/test_pack.sh

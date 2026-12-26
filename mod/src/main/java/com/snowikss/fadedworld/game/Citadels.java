@@ -75,9 +75,9 @@ public final class Citadels {
     }
 
     public static BlockPos position(ServerLevel level, WorldState state, int i) {
-        double base = DarknessWorldgen.hash(level.getSeed(), state.corePos.getX(), 23, state.corePos.getZ()) * Math.PI * 2;
+        double base = DarknessWorldgen.hash(level.getSeed(), state.anchor().getX(), 23, state.anchor().getZ()) * Math.PI * 2;
         double a = base + i * Math.PI * 2 / 3 + 0.4;
-        return new BlockPos((int) Math.floor(state.corePos.getX() + Math.cos(a) * DIST[i]), 0, (int) Math.floor(state.corePos.getZ() + Math.sin(a) * DIST[i]));
+        return new BlockPos((int) Math.floor(state.anchor().getX() + Math.cos(a) * DIST[i]), 0, (int) Math.floor(state.anchor().getZ() + Math.sin(a) * DIST[i]));
     }
 
     /** Is this player inside a running siege of a Citadel (for music)? */
@@ -95,6 +95,10 @@ public final class Citadels {
     public static boolean anyTaken(WorldState s) {
         for (int i = 0; i < DIST.length; i++) if (data(s, i).getBoolean("taken")) return true;
         return false;
+    }
+
+    static boolean taken(WorldState s, int i) {
+        return data(s, i).getBoolean("taken");
     }
 
     public static int count() {
@@ -211,7 +215,99 @@ public final class Citadels {
         return true;
     }
 
+    // ------------------------------------------------------------------ garrison
+
+    /** Shadows that keep each untaken Citadel; they are there whenever a Keeper comes near. */
+    private static final java.util.Map<Integer, List<DarkMonster>> GARRISON = new java.util.HashMap<>();
+    private static final int NEAR = 44, GONE = 100, REFILL_TICKS = 10 * 60 * 20;
+
+    private static void garrisons(MinecraftServer server, WorldState state) {
+        ServerLevel level = server.overworld();
+        long now = level.getGameTime();
+        for (int i = 0; i < DIST.length; i++) {
+            CompoundTag d = data(state, i);
+            if (!d.contains("pos")) continue;
+            List<DarkMonster> g = GARRISON.computeIfAbsent(i, k -> new ArrayList<>());
+            g.removeIf(m -> !m.isAlive());
+            if (d.getBoolean("taken")) {
+                g.forEach(DarkMonster::discard);
+                g.clear();
+                continue;
+            }
+            BlockPos heart = BlockPos.of(d.getLong("pos"));
+            double nearest = Double.MAX_VALUE;
+            for (ServerPlayer p : level.players()) {
+                if (!p.isSpectator()) nearest = Math.min(nearest, Math.sqrt(p.distanceToSqr(Vec3.atCenterOf(heart))));
+            }
+            if (nearest > GONE) {
+                // Nobody around: the keep goes quiet. Untouched guards come back next time without a wait.
+                if (!g.isEmpty()) {
+                    boolean whole = g.stream().allMatch(m -> m.getHealth() >= m.getMaxHealth());
+                    g.forEach(DarkMonster::discard);
+                    g.clear();
+                    if (whole) d.putLong("garrisonAt", 0);
+                    state.setDirty();
+                }
+                continue;
+            }
+            if (siegeIndex != i && nearest <= NEAR) {
+                // The first of them is looked at for longer than the rest.
+                for (ServerPlayer p : level.players()) {
+                    if (p.isSpectator() || p.distanceToSqr(Vec3.atCenterOf(heart)) > NEAR * NEAR) continue;
+                    var seen = state.player(p.getUUID()).seenScenes;
+                    if (Cinema.safe(p) || !seen.add("citadel" + i)) continue;
+                    Cinema.once(state, List.of(p), "citadel", heart, 170, 100);
+                    state.setDirty();
+                }
+            }
+            if (nearest > NEAR || !g.isEmpty() || siegeIndex == i) continue;
+            long at = d.getLong("garrisonAt");
+            if (at != 0 && now - at < REFILL_TICKS) continue;
+            int made = garrison(level, state, i, heart);
+            if (made > 0) {
+                d.putLong("garrisonAt", now);
+                state.setDirty();
+            }
+        }
+    }
+
+    /** Puts the guards around a Citadel's heart: 2 for one Keeper, one more for each other (at most 5). */
+    private static int garrison(ServerLevel level, WorldState state, int i, BlockPos heart) {
+        int players = Math.max(1, CoreManager.activePlayers(level.getServer(), state).size());
+        int n = Math.min(5, 1 + players);
+        List<DarkMonster> g = GARRISON.computeIfAbsent(i, k -> new ArrayList<>());
+        for (int k = 0; k < n; k++) {
+            double a = k * Math.PI * 2 / n + RANDOM.nextDouble() * 0.5;
+            int x = (int) Math.floor(heart.getX() + 0.5 + Math.cos(a) * (5 + RANDOM.nextInt(4)));
+            int z = (int) Math.floor(heart.getZ() + 0.5 + Math.sin(a) * (5 + RANDOM.nextInt(4)));
+            DarkMonster m = k == n - 1 && n >= 3 ? NightEvents.spawnAtPos(level, state, ModEntities.WHISPERER.get(), x, z)
+                    : k == 0 && n >= 3 ? NightEvents.spawnAtPos(level, state, ModEntities.GLUTTON.get(), x, z)
+                    : NightEvents.spawnAtPos(level, state, ModEntities.WEEPER.get(), x, z);
+            if (m != null) g.add(m);
+        }
+        com.snowikss.fadedworld.FadedWorld.LOGGER.info("Citadel {} garrison: {} guards", i, g.size());
+        return g.size();
+    }
+
+    /** Server self test: guards for Citadel i as if a Keeper came near. */
+    public static String garrisonTest(MinecraftServer server, int i) {
+        WorldState state = WorldState.get(server);
+        CompoundTag d = data(state, i);
+        if (!d.contains("pos")) return "Citadel garrison: citadel " + i + " not built";
+        List<DarkMonster> g = GARRISON.computeIfAbsent(i, k -> new ArrayList<>());
+        g.forEach(DarkMonster::discard);
+        g.clear();
+        BlockPos heart = BlockPos.of(d.getLong("pos"));
+        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) server.overworld().getChunk((heart.getX() >> 4) + dx, (heart.getZ() >> 4) + dz);
+        int made = garrison(server.overworld(), state, i, heart);
+        int alive = (int) g.stream().filter(DarkMonster::isAlive).count();
+        g.forEach(DarkMonster::discard);
+        g.clear();
+        return "Citadel garrison: " + made + " placed, " + alive + " alive";
+    }
+
     public static void everySecond(MinecraftServer server, WorldState state) {
+        if (server.overworld().getGameTime() % 40 < 20) garrisons(server, state);
         if (siegeIndex < 0) return;
         ServerLevel level = server.overworld();
         CompoundTag d = data(state, siegeIndex);
@@ -267,7 +363,7 @@ public final class Citadels {
                 }
             }
             if (bar != null) {
-                bar.setName(Component.literal("Осада Цитадели: волна " + wave + "/" + waves + " · теней: " + MOBS.size()));
+                bar.setName(Component.literal("Осада Цитадели · перебей теней · волна " + wave + " из " + waves + ", осталось: " + MOBS.size()));
                 bar.setProgress(Math.min(1F, (wave - (MOBS.isEmpty() ? 0 : 0.5F)) / (waves + 1F)));
             }
         } else {
@@ -276,7 +372,7 @@ public final class Citadels {
                 return;
             }
             if (bar != null) {
-                bar.setName(Component.literal("Страж Цитадели"));
+                bar.setName(Component.literal("Страж Цитадели · победи его"));
                 bar.setProgress(guardian.getHealth() / guardian.getMaxHealth());
             }
         }
@@ -308,12 +404,18 @@ public final class Citadels {
         Ambience.all(server, ModSounds.EVENT_CITADEL_TAKEN.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
         Ambience.fx(level, FxPacket.Kind.LIGHT_WAVE, heart, 36, 128);
         level.sendParticles(ModParticles.LIGHT_MOTE.get(), heart.getX() + 0.5, heart.getY() + 1, heart.getZ() + 0.5, 200, 2, 4, 2, 0.1);
-        Block.popResource(level, heart.above(), new ItemStack(ModItems.LIGHT_SHARD.get(), 6));
-        Block.popResource(level, heart.above(), new ItemStack(ModItems.STAR_GLASS.get(), 1 + new Random().nextInt(2)));
-        Block.popResource(level, heart.above(), Relics.randomRelic(new Random()));
-        if (!d.getBoolean("sphere")) {
-            d.putBoolean("sphere", true);
-            Block.popResource(level, heart.above(), new ItemStack(ModItems.SPHERE.get()));
+        boolean first = !d.getBoolean("sphere");
+        d.putBoolean("sphere", true);
+        List<ServerPlayer> here = new ArrayList<>();
+        for (ServerPlayer p : level.players()) if (!p.isSpectator() && p.distanceToSqr(Vec3.atCenterOf(heart)) < 64 * 64) here.add(p);
+        // Everyone who was there gets a full reward, not one heap for the quickest.
+        for (int i = 0; i < Math.max(1, here.size()); i++) {
+            List<ItemStack> reward = new ArrayList<>(List.of(new ItemStack(ModItems.LIGHT_SHARD.get(), 6), new ItemStack(ModItems.STAR_GLASS.get(), 1 + RANDOM.nextInt(2)), Relics.randomRelic(RANDOM)));
+            if (first) reward.addAll(List.of(new ItemStack(ModItems.SPHERE.get()), new ItemStack(ModItems.WISP_CROWN.get())));
+            for (ItemStack it : reward) {
+                if (here.isEmpty()) Block.popResource(level, heart.above(), it);
+                else LootChests.give(here.get(i), it);
+            }
         }
         for (PlayerRecord r : CoreManager.activePlayers(server, state)) {
             ServerPlayer p = server.getPlayerList().getPlayer(r.id);
@@ -331,6 +433,7 @@ public final class Citadels {
             if (q.distSqr(c) > r * r) continue;
             BlockState s = level.getBlockState(q);
             if (s.getBlock() instanceof DarknessBlock db) level.setBlock(q, db.cleanState(), 2);
+            else if (Blight.is(s)) Blight.heal(level, q.immutable(), s);
         }
     }
 

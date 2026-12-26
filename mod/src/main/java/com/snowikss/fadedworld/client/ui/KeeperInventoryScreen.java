@@ -143,8 +143,8 @@ public class KeeperInventoryScreen extends FadedContainerScreen<InventoryMenu> {
 
     private void statRow(GuiGraphics g, int x, int y, int w, String label, float pct, int color) {
         String v = Math.round(pct) + "%";
-        g.drawString(font, font.plainSubstrByWidth(label, w - font.width(v) - 3), x, y, 0xFFB8A8C8, false);
-        g.drawString(font, v, x + w - font.width(v), y, 0xFF8A7E8E, false);
+        g.drawString(font, label, x, y, 0xFFB8A8C8, false);
+        if (font.width(label) + font.width(v) + 4 <= w) g.drawString(font, v, x + w - font.width(v), y, 0xFF8A7E8E, false);
         UiTheme.bar(g, x, y + 10, w, 5, pct / 100F, color);
     }
 

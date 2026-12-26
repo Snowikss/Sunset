@@ -2,6 +2,8 @@
   "replace": false,
   "values": [
     "fadedworld:ash_soil",
-    "fadedworld:gloom_grass"
+    "fadedworld:gloom_grass",
+    "fadedworld:sick_soil",
+    "fadedworld:sick_sand"
   ]
 }

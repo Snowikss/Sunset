@@ -22,7 +22,11 @@ public record FxPacket(Kind kind, BlockPos pos, float strength) {
         /** Shake only, weaker with distance. */
         RUMBLE,
         /** Something has noticed the player: all music and ambience stop at once for {@code strength} seconds. */
-        HUSH
+        HUSH,
+        /** The Wall moves at this place for {@code strength} seconds: somebody is about to step out of it. */
+        WALL_STIR,
+        /** The timer of an ignition is over: for {@code strength} ticks the Core gathers strength, then comes the LIGHT_WAVE. */
+        CHARGE
     }
 
     public static void encode(FxPacket p, FriendlyByteBuf buf) {

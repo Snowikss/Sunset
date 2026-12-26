@@ -20,7 +20,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public class LightBeaconBlock extends Block {
     public static final IntegerProperty TIER = IntegerProperty.create("tier", 1, 3);
     public static final int MAX_RADIUS = 10;
-    private static final VoxelShape SHAPE = Block.box(4, 0, 4, 12, 12, 12);
+    private static final VoxelShape SHAPE = Block.box(3.5, 0, 3.5, 12.5, 14, 12.5);
 
     public LightBeaconBlock(Properties p) {
         super(p);

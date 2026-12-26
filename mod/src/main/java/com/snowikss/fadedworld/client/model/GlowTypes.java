@@ -19,13 +19,83 @@ import java.util.function.IntUnaryOperator;
 public final class GlowTypes extends RenderType {
     private static final RenderType SOLID = RenderType.entityCutoutNoCull(FadedWorld.id("textures/entity/white.png"));
     /** Additive light that hides nothing behind it. */
-    private static final RenderType GLOW = create("fadedworld_glow", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 4096, false, true,
+    public static final RenderType GLOW = create("fadedworld_glow", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 4096, false, true,
             CompositeState.builder()
                     .setShaderState(RENDERTYPE_LIGHTNING_SHADER)
                     .setTransparencyState(LIGHTNING_TRANSPARENCY)
                     .setWriteMaskState(COLOR_WRITE)
                     .setCullState(NO_CULL)
                     .createCompositeState(false));
+
+    /** Layers of darkness one behind another. They write no depth: a near layer would cut holes in the ones behind it. */
+    public static final RenderType GLOOM = create("fadedworld_gloom", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 65536, false, false,
+            CompositeState.builder()
+                    .setShaderState(POSITION_COLOR_SHADER)
+                    .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                    .setWriteMaskState(COLOR_WRITE)
+                    .setCullState(NO_CULL)
+                    .createCompositeState(false));
+
+    /** Light that no fog dims: the bright side of the Wall fades by itself. */
+    public static final RenderType SHINE = create("fadedworld_shine", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 65536, false, false,
+            CompositeState.builder()
+                    .setShaderState(POSITION_COLOR_SHADER)
+                    .setTransparencyState(LIGHTNING_TRANSPARENCY)
+                    .setWriteMaskState(COLOR_WRITE)
+                    .setCullState(NO_CULL)
+                    .createCompositeState(false));
+
+    /** The same light, but seen through walls and through fog. */
+    public static final RenderType THROUGH = create("fadedworld_glow_through", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 4096, false, true,
+            CompositeState.builder()
+                    .setShaderState(POSITION_COLOR_SHADER)
+                    .setTransparencyState(LIGHTNING_TRANSPARENCY)
+                    .setDepthTestState(NO_DEPTH_TEST)
+                    .setWriteMaskState(COLOR_WRITE)
+                    .setCullState(NO_CULL)
+                    .createCompositeState(false));
+
+    /** Bodies drawn on a screen: plain colours, the near parts hide the far ones. */
+    static final RenderType ON_SCREEN = create("fadedworld_on_screen", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 65536, false, false,
+            CompositeState.builder()
+                    .setShaderState(POSITION_COLOR_SHADER)
+                    .setCullState(NO_CULL)
+                    .createCompositeState(false));
+
+    private static final java.util.Map<net.minecraft.resources.ResourceLocation, RenderType> WORN = new java.util.HashMap<>();
+
+    /** The glowing pixels of worn armour. Armour is drawn a hair nearer than it is, so its glow has to be too. */
+    static RenderType worn(net.minecraft.resources.ResourceLocation texture) {
+        return WORN.computeIfAbsent(texture, t -> create("fadedworld_worn_glow", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, false, true,
+                CompositeState.builder()
+                        .setShaderState(RENDERTYPE_EYES_SHADER)
+                        .setTextureState(new TextureStateShard(t, false, false))
+                        .setTransparencyState(ADDITIVE_TRANSPARENCY)
+                        .setWriteMaskState(COLOR_WRITE)
+                        .setCullState(NO_CULL)
+                        .setLayeringState(VIEW_OFFSET_Z_LAYERING)
+                        .createCompositeState(false)));
+    }
+
+    private static final net.minecraft.resources.ResourceLocation ASHES = FadedWorld.id("textures/entity/ashes.png");
+    /** A body that turns to light: first the holes are cut by the alpha of the vertices, then the skin is laid over what is left. */
+    static final RenderType HOLES = create("fadedworld_holes", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 4096, false, false,
+            CompositeState.builder()
+                    .setShaderState(RENDERTYPE_ENTITY_ALPHA_SHADER)
+                    .setTextureState(new TextureStateShard(ASHES, false, false))
+                    .createCompositeState(false));
+    private static final java.util.Map<net.minecraft.resources.ResourceLocation, RenderType> SKINS = new java.util.HashMap<>();
+
+    static RenderType skin(net.minecraft.resources.ResourceLocation texture) {
+        return SKINS.computeIfAbsent(texture, t -> create("fadedworld_skin", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 4096, false, false,
+                CompositeState.builder()
+                        .setShaderState(RENDERTYPE_ENTITY_DECAL_SHADER)
+                        .setTextureState(new TextureStateShard(t, false, false))
+                        .setDepthTestState(EQUAL_DEPTH_TEST)
+                        .setLightmapState(LIGHTMAP)
+                        .setOverlayState(OVERLAY)
+                        .createCompositeState(false)));
+    }
 
     private record Light(float[] v, int rgb, float a0, float a1, float a2, float a3) {}
 

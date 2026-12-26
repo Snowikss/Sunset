@@ -7,6 +7,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -14,7 +15,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.LadderBlock;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -49,10 +49,10 @@ public final class Ruins {
 
     public static BlockPos position(ServerLevel level, WorldState state, Site site) {
         double golden = Math.PI * (3 - Math.sqrt(5));
-        double base = DarknessWorldgen.hash(level.getSeed(), state.corePos.getX(), 7, state.corePos.getZ()) * Math.PI * 2;
+        double base = DarknessWorldgen.hash(level.getSeed(), state.anchor().getX(), 7, state.anchor().getZ()) * Math.PI * 2;
         double a = base + site.index * golden * 1.3;
-        int x = (int) Math.floor(state.corePos.getX() + Math.cos(a) * site.dist);
-        int z = (int) Math.floor(state.corePos.getZ() + Math.sin(a) * site.dist);
+        int x = (int) Math.floor(state.anchor().getX() + Math.cos(a) * site.dist);
+        int z = (int) Math.floor(state.anchor().getZ() + Math.sin(a) * site.dist);
         return new BlockPos(x, 0, z);
     }
 
@@ -77,6 +77,8 @@ public final class Ruins {
                 FadedWorld.LOGGER.error("Ruin {} failed", site.index, e);
             }
             state.builtRuins.add(site.index);
+            Holds.data(level).mended.add(site.index);
+            Holds.data(level).setDirty();
             state.setDirty();
         }
     }
@@ -102,15 +104,87 @@ public final class Ruins {
     }
 
     private static void chest(ServerLevel l, BlockPos p, Direction facing, Site site, Random rnd) {
-        set(l, p, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, facing));
-        BlockEntity be = l.getBlockEntity(p);
-        if (be instanceof RandomizableContainerBlockEntity c) {
-            c.setLootTable(FadedWorld.id("chests/ruin_t" + site.tier), rnd.nextLong());
-            if (!site.note.isEmpty()) {
-                ItemStack book = note(site.note);
-                if (book != null) c.setItem(13, book);
+        LootChests.place(l, p, facing, table(site), rnd.nextLong());
+        if (!site.note.isEmpty()) {
+            ItemStack book = note(site.note);
+            if (book != null) LootChests.lectern(l, p, book);
+        }
+    }
+
+    private static ResourceLocation table(Site site) {
+        return FadedWorld.id("chests/ruin_t" + site.tier);
+    }
+
+    /** The chest of a built ruin that is not Lootr's: laid by an older build, or null. */
+    private static BlockPos oldChest(ServerLevel l, BlockPos at) {
+        for (int cx = at.getX() - 4 >> 4; cx <= at.getX() + 4 >> 4; cx++) for (int cz = at.getZ() - 4 >> 4; cz <= at.getZ() + 4 >> 4; cz++) {
+            for (BlockPos b : l.getChunk(cx, cz).getBlockEntitiesPos()) {
+                if (Math.abs(b.getX() - at.getX()) <= 3 && Math.abs(b.getZ() - at.getZ()) <= 3 && l.getBlockState(b).is(Blocks.CHEST)
+                        && Math.abs(b.getY() - l.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, b.getX(), b.getZ())) < 9) return b.immutable();
             }
         }
+        return null;
+    }
+
+    /**
+     * Ruins of older builds: a chest with a note had its loot rolled at once, so the first Keeper took everything. An empty or untouched
+     * chest becomes a Lootr one in place; if something lies in it, it stays as it is and a new one appears beside it.
+     */
+    static void mend(ServerLevel l, WorldState state, Holds.Data d) {
+        for (Site site : sites()) {
+            if (d.mended.contains(site.index) || !state.builtRuins.contains(site.index)) continue;
+            BlockPos at = position(l, state, site);
+            boolean there = true;
+            for (int x = -4; x <= 4; x += 8) for (int z = -4; z <= 4; z += 8) there &= l.getChunkSource().hasChunk(at.getX() + x >> 4, at.getZ() + z >> 4);
+            if (!there) continue;
+            d.mended.add(site.index);
+            d.setDirty();
+            BlockPos old = oldChest(l, at);
+            if (old == null || !(l.getBlockEntity(old) instanceof RandomizableContainerBlockEntity c)) continue;
+            Direction face = l.getBlockState(old).getValue(ChestBlock.FACING);
+            // isEmpty() would roll the loot, so ask about the table first
+            if (LootChests.unrolled(c) || c.isEmpty()) {
+                LootChests.place(l, old, face, table(site), l.random.nextLong());
+                FadedWorld.LOGGER.info("Ruin {}: the chest at {} is now for everyone", site.index, old);
+                continue;
+            }
+            for (Direction side : Direction.Plane.HORIZONTAL) {
+                BlockPos b = old.relative(side);
+                if (!l.getBlockState(b).isAir() || !l.getBlockState(b.below()).isFaceSturdy(l, b.below(), Direction.UP)) continue;
+                LootChests.place(l, b, face, table(site), l.random.nextLong());
+                FadedWorld.LOGGER.info("Ruin {}: a chest for everyone at {}", site.index, b);
+                break;
+            }
+        }
+    }
+
+    /** For the server test: a chest somebody has emptied gives again, a used one stays and gets a neighbour. */
+    static String chestReport(ServerLevel l, WorldState state) {
+        Holds.Data probe = new Holds.Data();
+        Site site = sites().get(1);
+        BlockPos at = position(l, state, site);
+        for (int x = -8; x <= 8; x += 8) for (int z = -8; z <= 8; z += 8) l.getChunk(at.getX() + x >> 4, at.getZ() + z >> 4);
+        tryBuild(l, state);
+        BlockPos o = l.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.offset(1, 0, 1));
+        for (BlockPos b : BlockPos.betweenClosed(at.offset(-3, o.getY() - 6, -3), at.offset(3, o.getY() + 6, 3))) {
+            if (l.getBlockEntity(b) instanceof RandomizableContainerBlockEntity) l.setBlock(b, Blocks.AIR.defaultBlockState(), 2);
+        }
+        BlockPos spot = new BlockPos(at.getX(), o.getY(), at.getZ());
+        for (int x = -1; x <= 1; x++) {
+            l.setBlock(spot.offset(x, -1, 0), Blocks.STONE.defaultBlockState(), 2);
+            l.setBlock(spot.offset(x, 0, 0), Blocks.AIR.defaultBlockState(), 2);
+        }
+        l.setBlock(spot, Blocks.CHEST.defaultBlockState(), 2);
+        mend(l, state, probe);
+        boolean empty = l.getBlockEntity(spot) != null && LootChests.unrolled(l.getBlockEntity(spot));
+        l.setBlock(spot, Blocks.AIR.defaultBlockState(), 2);
+        l.setBlock(spot, Blocks.CHEST.defaultBlockState(), 2);
+        if (l.getBlockEntity(spot) instanceof RandomizableContainerBlockEntity c) c.setItem(3, new ItemStack(Items.APPLE));
+        probe.mended.clear();
+        mend(l, state, probe);
+        boolean kept = l.getBlockEntity(spot) instanceof RandomizableContainerBlockEntity c && c.getItem(3).is(Items.APPLE), beside = false;
+        for (Direction side : Direction.Plane.HORIZONTAL) beside |= l.getBlockEntity(spot.relative(side)) != null && LootChests.unrolled(l.getBlockEntity(spot.relative(side)));
+        return "old ruins refilled " + empty + ", used kept " + kept + ", beside " + beside;
     }
 
     private static ItemStack note(String key) {

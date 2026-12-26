@@ -38,6 +38,10 @@ public final class ClientState {
     public static int fadeTicks, fadeAge;
 
     public static boolean hasCore;
+    /** The small light: level (0 = none yet), progress to the next level in %, what it has learned. */
+    public static int wispLevel, wispProgress, wispSparks, wispWear;
+    public static List<String> wispNodes = List.of(), wispFree = List.of();
+    public static java.util.Map<String, Float> wispUses = java.util.Map.of();
     public static int stage;
     public static BlockPos core = BlockPos.ZERO;
     public static float radius = 18, shownRadius = 18, safe = 10;
@@ -79,13 +83,16 @@ public final class ClientState {
         } else {
             fade = fadeTarget;
         }
-        shownRadius += (radius - shownRadius) * 0.2F;
+        shownRadius += (radius * com.snowikss.fadedworld.client.fx.IgnitionFx.squeeze() - shownRadius) * 0.2F;
     }
 
     public static void reset() {
         SUBS.clear();
         fade = fadeFrom = fadeTarget = 0;
         hasCore = false;
+        wispLevel = wispProgress = wispSparks = wispWear = 0;
+        wispNodes = wispFree = List.of();
+        wispUses = java.util.Map.of();
         label = List.of();
     }
 

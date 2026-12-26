@@ -25,13 +25,23 @@
       "conditions": [
         {
           "condition": "minecraft:random_chance",
-          "chance": 0.3
+          "chance": 0.6
         }
       ],
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "fadedworld:dark_shard"
+          "name": "fadedworld:dark_shard",
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 2
+              }
+            }
+          ]
         }
       ]
     },

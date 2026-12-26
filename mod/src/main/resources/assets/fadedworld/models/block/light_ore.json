@@ -1,6 +1,8 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "fadedworld:block/ore_0",
   "textures": {
-    "all": "fadedworld:block/light_ore"
+    "rock": "minecraft:block/stone",
+    "end": "minecraft:block/stone",
+    "vein": "fadedworld:block/ore/light"
   }
 }

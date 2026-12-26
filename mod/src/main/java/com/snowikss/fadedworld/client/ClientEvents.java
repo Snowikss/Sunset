@@ -32,23 +32,53 @@ public final class ClientEvents {
             "key.fadedworld.hud", com.mojang.blaze3d.platform.InputConstants.KEY_H, "key.categories.fadedworld");
     public static final net.minecraft.client.KeyMapping BOOK_KEY = new net.minecraft.client.KeyMapping(
             "key.fadedworld.book", com.mojang.blaze3d.platform.InputConstants.KEY_J, "key.categories.fadedworld");
+    public static final net.minecraft.client.KeyMapping TASK_KEY = new net.minecraft.client.KeyMapping(
+            "key.fadedworld.task", com.mojang.blaze3d.platform.InputConstants.KEY_Y, "key.categories.fadedworld");
+    public static final net.minecraft.client.KeyMapping WISP_KEY = new net.minecraft.client.KeyMapping(
+            "key.fadedworld.wisp", com.mojang.blaze3d.platform.InputConstants.KEY_U, "key.categories.fadedworld");
+    public static final net.minecraft.client.KeyMapping WISP_MENU_KEY = new net.minecraft.client.KeyMapping(
+            "key.fadedworld.wisp_menu", com.mojang.blaze3d.platform.InputConstants.KEY_R, "key.categories.fadedworld");
 
     @Mod.EventBusSubscriber(modid = FadedWorld.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static final class ModBus {
+        /** What the lantern models look at: burning, running low, out. */
+        @SubscribeEvent
+        public static void lanterns(net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent e) {
+            var drained = new net.minecraft.resources.ResourceLocation(FadedWorld.MODID, "drained");
+            com.snowikss.fadedworld.client.fx.Prelude.hideWhile = com.snowikss.fadedworld.client.fx.Cinema::far;
+            e.enqueueWork(() -> {
+                net.minecraft.client.renderer.item.ItemProperties.register(com.snowikss.fadedworld.registry.ModItems.LIGHT_LANTERN.get(), drained,
+                        (s, level, who, seed) -> com.snowikss.fadedworld.game.LightLanternItem.drained(s));
+                net.minecraft.client.renderer.item.ItemProperties.register(com.snowikss.fadedworld.registry.ModItems.DARK_LANTERN.get(), drained,
+                        (s, level, who, seed) -> com.snowikss.fadedworld.game.DarkLanternItem.drained(s));
+                net.minecraft.client.renderer.item.ItemProperties.register(com.snowikss.fadedworld.registry.ModItems.STRANGE_CANDLE.get(), drained,
+                        (s, level, who, seed) -> com.snowikss.fadedworld.game.StrangeCandleItem.look(s));
+            });
+        }
+
         @SubscribeEvent
         public static void keys(net.minecraftforge.client.event.RegisterKeyMappingsEvent e) {
             e.register(RAYS_KEY);
             e.register(BOOK_KEY);
             e.register(HUD_KEY);
+            e.register(TASK_KEY);
+            e.register(WISP_KEY);
+            e.register(WISP_MENU_KEY);
         }
 
         @SubscribeEvent
         public static void overlays(RegisterGuiOverlaysEvent e) {
             e.registerBelowAll("screen_fx", (gui, g, pt, w, h) -> com.snowikss.fadedworld.client.fx.ScreenFx.draw(g, pt, w, h));
+            // Under the crosshair and the player's own panels.
+            e.registerAbove(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.PORTAL.id(), "speech", new Speech());
             e.registerAboveAll("darkness_vignette", (gui, g, pt, w, h) -> drawVignette(g, w, h));
+            e.registerAboveAll("quiet_cards", new QuietHud());
             e.registerAboveAll("subtitles", new SubtitleOverlay());
             e.registerAboveAll("faded_hud", new HudOverlay());
+            e.registerAboveAll("faded_task", new TaskHud());
             e.registerAboveAll("faded_fight", new FightOverlay());
+            e.registerAboveAll("beast_card", BeastCard::draw);
+            e.registerAboveAll("ore_guide", OreGuide::overlay);
         }
 
         @SubscribeEvent
@@ -58,27 +88,52 @@ public final class ClientEvents {
             e.registerSpriteSet(ModParticles.FIREFLY.get(), s -> new FadeParticles.Provider(s, FadeParticles.Style.FIREFLY));
             e.registerSpriteSet(ModParticles.LEAF.get(), s -> new FadeParticles.Provider(s, FadeParticles.Style.LEAF));
             e.registerSpriteSet(ModParticles.MIST.get(), s -> new FadeParticles.Provider(s, FadeParticles.Style.MIST));
+            e.registerSpriteSet(net.minecraft.core.particles.ParticleTypes.END_ROD, com.snowikss.fadedworld.client.fx.SignalLight.Provider::new);
         }
 
         @SubscribeEvent
         public static void layers(EntityRenderersEvent.RegisterLayerDefinitions e) {
+            com.snowikss.fadedworld.client.model.ShardArmorRenderer.layers(e);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.WarmlingModel.LAYER, com.snowikss.fadedworld.client.model.WarmlingModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.AshBirdModel.LAYER, com.snowikss.fadedworld.client.model.AshBirdModel::createBodyLayer);
+            e.registerLayerDefinition(com.snowikss.fadedworld.client.model.StillkinModel.LAYER, com.snowikss.fadedworld.client.model.StillkinModel::createBodyLayer);
             e.registerLayerDefinition(WhispererModel.LAYER, WhispererModel::createBodyLayer);
             for (MachineModel.Kind k : MachineModel.Kind.values()) e.registerLayerDefinition(k.layer, k.mesh);
             e.registerLayerDefinition(EchoModel.LAYER, EchoModel::createBodyLayer);
             e.registerLayerDefinition(WeeperModel.LAYER, WeeperModel::createBodyLayer);
+            e.registerLayerDefinition(com.snowikss.fadedworld.client.model.GluttonModel.LAYER, com.snowikss.fadedworld.client.model.GluttonModel::createBodyLayer);
+            e.registerLayerDefinition(com.snowikss.fadedworld.client.model.FoldedModel.LAYER, com.snowikss.fadedworld.client.model.FoldedModel::createBodyLayer);
+            e.registerLayerDefinition(com.snowikss.fadedworld.client.model.GuideModel.LAYER, com.snowikss.fadedworld.client.model.GuideModel::createBodyLayer);
+            e.registerLayerDefinition(com.snowikss.fadedworld.client.model.SlumbererModel.LAYER, com.snowikss.fadedworld.client.model.SlumbererModel::createBodyLayer);
+            e.registerLayerDefinition(com.snowikss.fadedworld.client.model.MothModel.LAYER, com.snowikss.fadedworld.client.model.MothModel::createBodyLayer);
+            e.registerLayerDefinition(com.snowikss.fadedworld.client.model.RingerModel.LAYER, com.snowikss.fadedworld.client.model.RingerModel::createBodyLayer);
+            e.registerLayerDefinition(com.snowikss.fadedworld.client.model.CandlerModel.LAYER, com.snowikss.fadedworld.client.model.CandlerModel::createBodyLayer);
+        }
+
+        @SubscribeEvent
+        public static void wornGlow(EntityRenderersEvent.AddLayers e) {
+            com.snowikss.fadedworld.client.model.ShardArmorRenderer.addGlow(e);
         }
 
         @SubscribeEvent
         public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
             e.registerBlockEntityRenderer(ModBlockEntities.CORE.get(), CoreRenderer::new);
+            e.registerBlockEntityRenderer(ModBlockEntities.RIFT.get(), com.snowikss.fadedworld.client.model.RiftRenderer::new);
             e.registerBlockEntityRenderer(ModBlockEntities.MACHINE.get(), MachineRenderer::new);
             e.registerEntityRenderer(ModEntities.WARMLING.get(), com.snowikss.fadedworld.client.model.WarmlingRenderer::new);
             e.registerEntityRenderer(ModEntities.ASH_BIRD.get(), com.snowikss.fadedworld.client.model.WarmlingRenderer.Bird::new);
+            e.registerEntityRenderer(ModEntities.STILLKIN.get(), com.snowikss.fadedworld.client.model.StillkinRenderer::new);
             e.registerEntityRenderer(ModEntities.WHISPERER.get(), DarkMobRenderers.Whisperer::new);
             e.registerEntityRenderer(ModEntities.WEEPER.get(), DarkMobRenderers.Weeper::new);
+            e.registerEntityRenderer(ModEntities.GLUTTON.get(), DarkMobRenderers.Glutton::new);
+            e.registerEntityRenderer(ModEntities.FOLDED.get(), DarkMobRenderers.Folded::new);
+            e.registerEntityRenderer(ModEntities.GUIDE.get(), DarkMobRenderers.Guide::new);
+            e.registerEntityRenderer(ModEntities.SLUMBERER.get(), DarkMobRenderers.Slumberer::new);
+            e.registerEntityRenderer(ModEntities.MOTHER_MOTH.get(), DarkMobRenderers.Moth::new);
+            e.registerEntityRenderer(ModEntities.DEAF_RINGER.get(), DarkMobRenderers.Ringer::new);
+            e.registerEntityRenderer(ModEntities.CANDLER.get(), DarkMobRenderers.Candler::new);
             e.registerEntityRenderer(ModEntities.EMBER_WISP.get(), DarkMobRenderers.Wisp::new);
+            e.registerEntityRenderer(ModEntities.EMBER_BOLT.get(), DarkMobRenderers.Bolt::new);
             e.registerEntityRenderer(ModEntities.SHADOW_ECHO.get(), DarkMobRenderers.Echo::new);
         }
     }
@@ -88,12 +143,23 @@ public final class ClientEvents {
         @SubscribeEvent
         public static void raysKey(TickEvent.ClientTickEvent e) {
             if (e.phase != TickEvent.Phase.END) return;
+            while (TASK_KEY.consumeClick()) TaskHud.hidden = !TaskHud.hidden;
             while (HUD_KEY.consumeClick()) {
                 HudOverlay.hidden = !HudOverlay.hidden;
             }
             while (BOOK_KEY.consumeClick()) {
                 if (Minecraft.getInstance().player != null && Minecraft.getInstance().screen == null) {
                     Minecraft.getInstance().setScreen(new KeeperBookScreen());
+                }
+            }
+            while (WISP_MENU_KEY.consumeClick()) {
+                if (Minecraft.getInstance().player != null && Minecraft.getInstance().screen == null) {
+                    com.snowikss.fadedworld.network.Net.CHANNEL.sendToServer(new com.snowikss.fadedworld.network.WispActionPacket("menu", ""));
+                }
+            }
+            while (WISP_KEY.consumeClick()) {
+                if (Minecraft.getInstance().player != null && Minecraft.getInstance().screen == null) {
+                    com.snowikss.fadedworld.network.Net.CHANNEL.sendToServer(new com.snowikss.fadedworld.network.WispActionPacket("open", ""));
                 }
             }
             while (RAYS_KEY.consumeClick()) {
@@ -150,18 +216,21 @@ public final class ClientEvents {
                     return;
                 }
             }
-            FightOverlay.noteBossBar(e.getY() + e.getIncrement());
+            EventBars.note(e);
         }
 
         @SubscribeEvent
         public static void tick(TickEvent.ClientTickEvent e) {
             if (e.phase != TickEvent.Phase.END) return;
             ClientState.tick();
+            QuietView.tick();
+            BeastCard.tick();
             Minecraft mc = Minecraft.getInstance();
             if (mc.level == null || mc.player == null || !ClientState.hasCore || mc.isPaused()) return;
+            com.snowikss.fadedworld.client.fx.PartnerThread.tick(mc);
             double dxs = mc.player.getX() - ClientState.core.getX() - 0.5, dzs = mc.player.getZ() - ClientState.core.getZ() - 0.5;
             double toSafe = Math.sqrt(dxs * dxs + dzs * dzs) - ClientState.safe;
-            if (Math.abs(toSafe) < 8 && mc.level.random.nextInt(2) == 0) {
+            if (Math.abs(toSafe) < 8 && mc.level.dimension() == net.minecraft.world.level.Level.OVERWORLD && mc.level.random.nextInt(2) == 0) {
                 // Warm glow on the border of the safe zone.
                 var r = mc.level.random;
                 double a = Math.atan2(dzs, dxs) + (r.nextDouble() - 0.5) * 0.9;
@@ -192,9 +261,15 @@ public final class ClientEvents {
         @SubscribeEvent
         public static void fog(ViewportEvent.RenderFog e) {
             if (!ClientState.hasCore) return;
+            if (com.snowikss.fadedworld.client.fx.Cinema.far()) {
+                e.setNearPlaneDistance(6);
+                e.setFarPlaneDistance(Math.min(e.getFarPlaneDistance(), 78));
+                e.setCanceled(true);
+                return;
+            }
             double edge = WorldRenderer.edgeDistance();
             if (edge < 8) {
-                float far = (float) Math.max(22, 40 + edge * 6);
+                float far = QuietView.fog((float) Math.max(22, 40 + edge * 6));
                 if (far < e.getFarPlaneDistance()) {
                     e.setFarPlaneDistance(far);
                     e.setNearPlaneDistance(Math.min(e.getNearPlaneDistance(), far * 0.1F));
@@ -212,10 +287,18 @@ public final class ClientEvents {
                 e.setRed(e.getRed() * k + 0.080F * dark * (1 - k));
                 e.setGreen(e.getGreen() * k + 0.052F * dark * (1 - k));
                 e.setBlue(e.getBlue() * k + 0.145F * dark * (1 - k));
+                QuietView.color(e);
             } else {
                 // Inside the light mornings and evenings are warmer than they should be.
                 Minecraft mc = Minecraft.getInstance();
                 if (mc.level == null || mc.level.dimension() != net.minecraft.world.level.Level.OVERWORLD) return;
+                if (com.snowikss.fadedworld.ClientConfig.SKY.get() && e.getCamera().getFluidInCamera() == net.minecraft.world.level.material.FogType.NONE) {
+                    float k = com.snowikss.fadedworld.client.fx.SkyFx.day(mc, (float) e.getPartialTick()) * 0.9F;
+                    float[] smoke = com.snowikss.fadedworld.client.fx.SkyFx.SMOKE;
+                    e.setRed(net.minecraft.util.Mth.lerp(k, e.getRed(), smoke[0]));
+                    e.setGreen(net.minecraft.util.Mth.lerp(k, e.getGreen(), smoke[1]));
+                    e.setBlue(net.minecraft.util.Mth.lerp(k, e.getBlue(), smoke[2]));
+                }
                 float day = mc.level.getTimeOfDay((float) e.getPartialTick());
                 float gold = Math.max(0, 1 - Math.abs(Math.min(Math.abs(day - 0.25F), Math.abs(day - 0.75F))) * 14) * (1 - mc.level.getRainLevel((float) e.getPartialTick()));
                 e.setRed(Math.min(1, e.getRed() + 0.10F * gold));
@@ -227,14 +310,22 @@ public final class ClientEvents {
         @SubscribeEvent
         public static void logout(ClientPlayerNetworkEvent.LoggingOut e) {
             ClientState.reset();
+            TaskHud.reset();
+            QuietView.reset();
         }
     }
 
     static void drawVignette(GuiGraphics g, int w, int h) {
         if (!WorldRenderer.holdingDarkLantern()) return;
-        int band = Math.max(w, h) / 6;
+        g.drawManaged(() -> closeIn(g, w, h, DarkLanternView.depth(Minecraft.getInstance().getFrameTime())));
+    }
+
+    /** Dark edges; while the holder is dissolved they close in and only the middle is left. */
+    private static void closeIn(GuiGraphics g, int w, int h, float deep) {
+        int band = (int) (Math.max(w, h) / 6 * (1 + deep * 0.9F));
+        if (deep > 0) g.fill(0, 0, w, h, (int) (70 * deep) << 24 | 0x0A0414);
         for (int i = 0; i < band; i += 2) {
-            int a = (int) (150 * (1 - i / (float) band));
+            int a = (int) ((150 + 40 * deep) * (1 - i / (float) band));
             int c = a << 24;
             g.fill(0, i, w, i + 2, c);
             g.fill(0, h - i - 2, w, h - i, c);

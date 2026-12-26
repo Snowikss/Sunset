@@ -69,7 +69,7 @@ public final class Ambushes {
             if (p.isSpectator() || p.isCreative() || Rescue.isFallen(p.getUUID())) continue;
             int cd = COOLDOWN.merge(p.getUUID(), -1, Integer::sum);
             if (cd > 0) continue;
-            if (Border.distToCenter(state, p.position()) < CoreManager.safeRadius(state, state.radius)) continue;
+            if (Quiet.calm(state, p) || Border.distToCenter(state, p.position()) < CoreManager.safeRadius(state, state.radius)) continue;
             boolean underground = !level.canSeeSky(p.blockPosition()) && p.getY() < level.getSeaLevel() - 4;
             boolean inRuin = nearRuin(level, state, p);
             if (!underground && !inRuin) continue;
@@ -158,7 +158,7 @@ public final class Ambushes {
             level.sendParticles(ModParticles.LIGHT_MOTE.get(), c.x, c.y + 0.5, c.z, 30, 0.5, 0.5, 0.5, 0.05);
             level.playSound(null, a.pos, ModSounds.DARK_BURN.get(), SoundSource.BLOCKS, 1.0F, 0.8F);
             Block.popResource(level, a.pos.above(), new ItemStack(ModItems.SMOLDERING_EMBER.get(), 1 + RANDOM.nextInt(2)));
-            if (RANDOM.nextInt(3) == 0) Block.popResource(level, a.pos.above(), new ItemStack(ModItems.DARK_SHARD.get()));
+            Block.popResource(level, a.pos.above(), new ItemStack(ModItems.DARK_SHARD.get(), 1 + RANDOM.nextInt(2)));
             p.displayClientMessage(Component.literal("Ты выжег засаду прежде, чем она проснулась.").withStyle(ChatFormatting.GOLD), true);
             return true;
         }

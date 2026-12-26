@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "fadedworld:block/trophy_moth"
+    },
+    "facing=east": {
+      "model": "fadedworld:block/trophy_moth",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "fadedworld:block/trophy_moth",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "fadedworld:block/trophy_moth",
+      "y": 270
+    }
+  }
+}

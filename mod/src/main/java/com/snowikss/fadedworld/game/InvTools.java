@@ -69,7 +69,8 @@ public final class InvTools {
     }
 
     private static boolean isBox(AbstractContainerMenu menu, int id) {
-        return menu.containerId == id && (menu instanceof ChestMenu || menu instanceof ShulkerBoxMenu);
+        return menu.containerId == id && (menu instanceof ChestMenu || menu instanceof ShulkerBoxMenu
+                || menu instanceof net.minecraft.world.inventory.HopperMenu || menu instanceof net.minecraft.world.inventory.DispenserMenu);
     }
 
     private static List<Slot> boxSlots(ServerPlayer sp, AbstractContainerMenu menu) {

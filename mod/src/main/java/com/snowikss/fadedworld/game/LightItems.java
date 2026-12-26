@@ -40,7 +40,7 @@ public final class LightItems {
     }
 
     public static boolean holdingDarkBlade(Player p) {
-        return p.getMainHandItem().is(ModItems.DARK_BLADE.get());
+        return p.getMainHandItem().getItem() instanceof DarkBladeItem;
     }
 
     /** Points for special resources that the Core takes outside the cap. 0 = not special. */
@@ -80,13 +80,28 @@ public final class LightItems {
     /** Dark lantern lets you stand beyond the Wall while it has charge; it burns while you are outside. */
     private static boolean skipLanternWear(ServerPlayer p) {
         int l = Rays.stat(p, "lantern");
-        return l > 0 && p.getRandom().nextFloat() < l / (100F + l);
+        if (l > 0 && p.getRandom().nextFloat() < l / (100F + l)) return true;
+        return Companions.sparesLantern(p);
+    }
+
+    /**
+     * A Dark lantern with fuel left, in either hand or anywhere on the hotbar (hands first). It lets you through the
+     * Wall from any of these places; hiding from shadows still needs it in hand.
+     */
+    public static ItemStack burningDarkLantern(ServerPlayer p) {
+        java.util.List<ItemStack> look = new java.util.ArrayList<>();
+        look.add(p.getMainHandItem());
+        look.add(p.getOffhandItem());
+        for (int i = 0; i < 9; i++) look.add(p.getInventory().items.get(i));
+        for (ItemStack s : look) {
+            if (s.is(ModItems.DARK_LANTERN.get()) && s.getDamageValue() < s.getMaxDamage() - 1) return s;
+        }
+        return ItemStack.EMPTY;
     }
 
     public static boolean darkLanternPass(ServerPlayer p, boolean outside) {
-        ItemStack s = p.getMainHandItem().is(ModItems.DARK_LANTERN.get()) ? p.getMainHandItem()
-                : p.getOffhandItem().is(ModItems.DARK_LANTERN.get()) ? p.getOffhandItem() : ItemStack.EMPTY;
-        if (s.isEmpty() || s.getDamageValue() >= s.getMaxDamage() - 1) return false;
+        ItemStack s = burningDarkLantern(p);
+        if (s.isEmpty()) return false;
         if (outside && p.tickCount % 20 < 4 && !skipLanternWear(p)) {
             s.setDamageValue(s.getDamageValue() + 1);
             if (s.getDamageValue() >= s.getMaxDamage() - 1) {
@@ -105,7 +120,7 @@ public final class LightItems {
             if (s.isEmpty() || LightLanternItem.charge(s) <= 0) continue;
             int tier = LightLanternItem.tier(s);
             int burned = burnAround(level, p.blockPosition(), 2 + tier, 3 + tier * 2, 120);
-            if (burned > 0) LightLanternItem.useCharge(s, Math.max(1, burned / 2));
+            if (burned > 0) LightLanternItem.useCharge(s, Math.max(1, burned / 4));
             for (WhispererEntity w : level.getEntitiesOfClass(WhispererEntity.class, new AABB(p.blockPosition()).inflate(4 + tier * 2))) {
                 if (DarknessMind.knows(state, "light") && p.getRandom().nextBoolean()) continue;
                 w.vanish();
@@ -119,11 +134,35 @@ public final class LightItems {
             if (n >= limit) break;
             BlockState s = level.getBlockState(pos);
             if (s.getBlock() instanceof DarknessBlock db && pos.distSqr(center) <= r * r) {
-                DarknessGrowth.burnTemporarily(level, pos.immutable(), s, db.cleanState(), seconds);
+                // The fire runs outward from the lantern instead of taking everything at once.
+                BlockPos at = pos.immutable();
+                boolean loud = n % 3 == 0;
+                Scheduler.later(1 + (int) (Math.sqrt(at.distSqr(center)) * 2.5), () -> {
+                    if (level.getBlockState(at) != s) return;
+                    DarknessGrowth.burnTemporarily(level, at, s, db.cleanState(), seconds);
+                    burnFx(level, at, s, loud);
+                });
                 n++;
             }
         }
         return n;
+    }
+
+    /** The dark skin of the ground tears off in flakes, embers run over it, and what lived in it leaves as smoke. */
+    private static void burnFx(ServerLevel level, BlockPos pos, BlockState dark, boolean loud) {
+        var r = level.random;
+        double x = pos.getX() + 0.5, y = pos.getY() + 1.05, z = pos.getZ() + 0.5;
+        if (loud) level.playSound(null, pos, ModSounds.DARK_BURN.get(), SoundSource.BLOCKS, 0.45F, 0.85F + r.nextFloat() * 0.4F);
+        if (level.getBlockState(pos.above()).isSolidRender(level, pos.above())) return;      // nobody sees it under the ground
+        level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK, dark), x, y, z, 7, 0.3, 0.05, 0.3, 0.12);
+        level.sendParticles(net.minecraft.core.particles.ParticleTypes.SMALL_FLAME, x, y, z, 6, 0.32, 0.03, 0.32, 0.012);
+        for (int i = 0; i < 3; i++) {
+            level.sendParticles(ModParticles.LIGHT_MOTE.get(), x + r.nextDouble() - 0.5, y, z + r.nextDouble() - 0.5, 0, (r.nextDouble() - 0.5) * 0.03, 0.05 + r.nextDouble() * 0.05, (r.nextDouble() - 0.5) * 0.03, 1);
+        }
+        for (int i = 0; i < 2; i++) {
+            level.sendParticles(ModParticles.DARK_WISP.get(), x + (r.nextDouble() - 0.5) * 0.6, y, z + (r.nextDouble() - 0.5) * 0.6, 0, 0, 0.05 + r.nextDouble() * 0.04, 0, 1);
+        }
+        if (r.nextInt(4) == 0) level.sendParticles(net.minecraft.core.particles.ParticleTypes.LAVA, x, y, z, 1, 0, 0, 0, 0);
     }
 
     /** Permanent cleanse of an area (Light beacon). */
@@ -135,6 +174,8 @@ public final class LightItems {
             if (s.getBlock() instanceof DarknessBlock db && pos.distSqr(center) <= r * r) {
                 db.cleanse(level, pos.immutable(), s, embers);
                 n++;
+            } else if (Blight.is(s) && pos.distSqr(center) <= r * r) {
+                Blight.heal(level, pos.immutable(), s);
             }
         }
         return n;

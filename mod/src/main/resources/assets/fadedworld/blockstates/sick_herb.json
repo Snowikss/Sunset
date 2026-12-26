@@ -1,0 +1,109 @@
+{
+ "variants": {
+  "was=nothing": {
+   "model": "fadedworld:block/sick_growth"
+  },
+  "was=bush": [
+   {
+    "model": "fadedworld:block/sick_bush"
+   },
+   {
+    "model": "fadedworld:block/sick_bush",
+    "y": 90
+   },
+   {
+    "model": "fadedworld:block/sick_bush",
+    "y": 180
+   },
+   {
+    "model": "fadedworld:block/sick_bush",
+    "y": 270
+   }
+  ],
+  "was=pebbles": [
+   {
+    "model": "fadedworld:block/sick_pebbles"
+   },
+   {
+    "model": "fadedworld:block/sick_pebbles",
+    "y": 90
+   },
+   {
+    "model": "fadedworld:block/sick_pebbles",
+    "y": 180
+   },
+   {
+    "model": "fadedworld:block/sick_pebbles",
+    "y": 270
+   }
+  ],
+  "was=tuft": [
+   {
+    "model": "fadedworld:block/sick_grass_0"
+   },
+   {
+    "model": "fadedworld:block/sick_grass_1"
+   }
+  ],
+  "was=grass": [
+   {
+    "model": "fadedworld:block/sick_grass_0"
+   },
+   {
+    "model": "fadedworld:block/sick_grass_1"
+   }
+  ],
+  "was=fern": [
+   {
+    "model": "fadedworld:block/sick_grass_0"
+   },
+   {
+    "model": "fadedworld:block/sick_grass_1"
+   }
+  ],
+  "was=dead_bush": [
+   {
+    "model": "fadedworld:block/sick_grass_0"
+   },
+   {
+    "model": "fadedworld:block/sick_grass_1"
+   }
+  ],
+  "was=dandelion": {
+   "model": "fadedworld:block/sick_flower"
+  },
+  "was=poppy": {
+   "model": "fadedworld:block/sick_flower"
+  },
+  "was=blue_orchid": {
+   "model": "fadedworld:block/sick_flower"
+  },
+  "was=allium": {
+   "model": "fadedworld:block/sick_flower"
+  },
+  "was=azure_bluet": {
+   "model": "fadedworld:block/sick_flower"
+  },
+  "was=red_tulip": {
+   "model": "fadedworld:block/sick_flower"
+  },
+  "was=orange_tulip": {
+   "model": "fadedworld:block/sick_flower"
+  },
+  "was=white_tulip": {
+   "model": "fadedworld:block/sick_flower"
+  },
+  "was=pink_tulip": {
+   "model": "fadedworld:block/sick_flower"
+  },
+  "was=oxeye_daisy": {
+   "model": "fadedworld:block/sick_flower"
+  },
+  "was=cornflower": {
+   "model": "fadedworld:block/sick_flower"
+  },
+  "was=lily": {
+   "model": "fadedworld:block/sick_flower"
+  }
+ }
+}

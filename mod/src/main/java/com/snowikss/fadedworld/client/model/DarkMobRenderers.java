@@ -2,8 +2,15 @@ package com.snowikss.fadedworld.client.model;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.snowikss.fadedworld.FadedWorld;
+import com.snowikss.fadedworld.entity.CandlerEntity;
 import com.snowikss.fadedworld.entity.EmberWisp;
+import com.snowikss.fadedworld.entity.FoldedEntity;
+import com.snowikss.fadedworld.entity.GluttonEntity;
+import com.snowikss.fadedworld.entity.GuideEntity;
+import com.snowikss.fadedworld.entity.MothEntity;
+import com.snowikss.fadedworld.entity.RingerEntity;
 import com.snowikss.fadedworld.entity.ShadowEcho;
+import com.snowikss.fadedworld.entity.SlumbererEntity;
 import com.snowikss.fadedworld.entity.WeeperEntity;
 import com.snowikss.fadedworld.entity.WhispererEntity;
 import net.minecraft.client.renderer.LightTexture;
@@ -15,7 +22,6 @@ import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.EyesLayer;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 public final class DarkMobRenderers {
@@ -66,6 +72,163 @@ public final class DarkMobRenderers {
         }
     }
 
+    public static final class Glutton extends MobRenderer<GluttonEntity, GluttonModel> {
+        private static final ResourceLocation TEX = FadedWorld.id("textures/entity/glutton.png");
+        private static final RenderType EYES = RenderType.eyes(FadedWorld.id("textures/entity/glutton_eyes.png"));
+
+        public Glutton(EntityRendererProvider.Context ctx) {
+            super(ctx, new GluttonModel(ctx.bakeLayer(GluttonModel.LAYER)), 1.1F);
+            addLayer(new EyesLayer<>(this) {
+                @Override
+                public RenderType renderType() {
+                    return EYES;
+                }
+            });
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(GluttonEntity e) {
+            return TEX;
+        }
+    }
+
+    public static final class Folded extends MobRenderer<FoldedEntity, FoldedModel> {
+        private static final ResourceLocation TEX = FadedWorld.id("textures/entity/folded.png");
+        private static final RenderType EYES = RenderType.eyes(FadedWorld.id("textures/entity/folded_eyes.png"));
+
+        public Folded(EntityRendererProvider.Context ctx) {
+            super(ctx, new FoldedModel(ctx.bakeLayer(FoldedModel.LAYER)), 0.4F);
+            addLayer(new EyesLayer<>(this) {
+                @Override
+                public RenderType renderType() {
+                    return EYES;
+                }
+            });
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(FoldedEntity e) {
+            return TEX;
+        }
+    }
+
+    public static final class Guide extends MobRenderer<GuideEntity, GuideModel> {
+        private static final ResourceLocation TEX = FadedWorld.id("textures/entity/guide.png");
+        private static final RenderType EYES = RenderType.eyes(FadedWorld.id("textures/entity/guide_eyes.png"));
+
+        public Guide(EntityRendererProvider.Context ctx) {
+            super(ctx, new GuideModel(ctx.bakeLayer(GuideModel.LAYER)), 0.8F);
+            addLayer(new EyesLayer<>(this) {
+                @Override
+                public RenderType renderType() {
+                    return EYES;
+                }
+            });
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(GuideEntity e) {
+            return TEX;
+        }
+    }
+
+    public static final class Candler extends MobRenderer<CandlerEntity, CandlerModel> {
+        private static final ResourceLocation TEX = FadedWorld.id("textures/entity/candler.png");
+        private static final RenderType EYES = RenderType.eyes(FadedWorld.id("textures/entity/candler_eyes.png"));
+
+        public Candler(EntityRendererProvider.Context ctx) {
+            super(ctx, new CandlerModel(ctx.bakeLayer(CandlerModel.LAYER)), 0.6F);
+            addLayer(new EyesLayer<>(this) {
+                @Override
+                public RenderType renderType() {
+                    return EYES;
+                }
+            });
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(CandlerEntity e) {
+            return TEX;
+        }
+    }
+
+    public static final class Slumberer extends MobRenderer<SlumbererEntity, SlumbererModel> {
+        private static final ResourceLocation TEX = FadedWorld.id("textures/entity/slumberer.png");
+        private static final RenderType EYES = RenderType.eyes(FadedWorld.id("textures/entity/slumberer_eyes.png"));
+
+        public Slumberer(EntityRendererProvider.Context ctx) {
+            super(ctx, new SlumbererModel(ctx.bakeLayer(SlumbererModel.LAYER)), 0);
+            addLayer(new EyesLayer<>(this) {
+                @Override
+                public RenderType renderType() {
+                    return EYES;
+                }
+            });
+        }
+
+        @Override
+        protected void scale(SlumbererEntity e, PoseStack ps, float partial) {
+            ps.scale(SlumbererEntity.SIZE, SlumbererEntity.SIZE, SlumbererEntity.SIZE);
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(SlumbererEntity e) {
+            return TEX;
+        }
+    }
+
+    public static final class Moth extends MobRenderer<MothEntity, MothModel> {
+        private static final ResourceLocation TEX = FadedWorld.id("textures/entity/moth.png");
+        private static final RenderType EYES = RenderType.eyes(FadedWorld.id("textures/entity/moth_eyes.png"));
+
+        public Moth(EntityRendererProvider.Context ctx) {
+            super(ctx, new MothModel(ctx.bakeLayer(MothModel.LAYER)), 1.4F);
+            addLayer(new EyesLayer<>(this) {
+                @Override
+                public RenderType renderType() {
+                    return EYES;
+                }
+            });
+            addLayer(new BeastFallRenderer<>(this));
+        }
+
+        @Override
+        protected RenderType getRenderType(MothEntity e, boolean seen, boolean pale, boolean glows) {
+            return e.falls() ? null : super.getRenderType(e, seen, pale, glows);      // then BeastFallRenderer draws the body
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(MothEntity e) {
+            return TEX;
+        }
+    }
+
+    public static final class Ringer extends MobRenderer<RingerEntity, RingerModel> {
+        private static final ResourceLocation TEX = FadedWorld.id("textures/entity/ringer.png");
+        private static final RenderType EYES = RenderType.eyes(FadedWorld.id("textures/entity/ringer_eyes.png"));
+
+        public Ringer(EntityRendererProvider.Context ctx) {
+            super(ctx, new RingerModel(ctx.bakeLayer(RingerModel.LAYER)), 0.9F);
+            addLayer(new EyesLayer<>(this) {
+                @Override
+                public RenderType renderType() {
+                    return EYES;
+                }
+            });
+            addLayer(new BeastFallRenderer<>(this));
+        }
+
+        @Override
+        protected RenderType getRenderType(RingerEntity e, boolean seen, boolean pale, boolean glows) {
+            return e.falls() ? null : super.getRenderType(e, seen, pale, glows);      // then BeastFallRenderer draws the body
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(RingerEntity e) {
+            return TEX;
+        }
+    }
+
     /** The small light. It looks at whoever is near. */
     public static final class Wisp extends EntityRenderer<EmberWisp> {
         public Wisp(EntityRendererProvider.Context ctx) {
@@ -76,18 +239,45 @@ public final class DarkMobRenderers {
         public void render(EmberWisp e, float yaw, float partial, PoseStack ps, MultiBufferSource buffers, int light) {
             float time = e.level().getGameTime() % 720000 + partial;
             Vec3 at = e.getPosition(partial).add(0, 0.15, 0);
-            Vec3 move = new Vec3(e.getX() - e.xOld, e.getY() - e.yOld, e.getZ() - e.zOld);
-            Player near = e.level().getNearestPlayer(e, 10);
-            Vec3 face = near != null ? near.getEyePosition(partial).subtract(at) : e.getViewVector(partial);
-            face = face.lengthSqr() < 1.0E-4 ? new Vec3(0, 0, 1) : face.normalize();
+            Vec3 face = e.faceOld.lerp(e.face, partial).normalize(), look = e.gazeOld.lerp(e.gaze, partial).normalize();
+            WispFace feels = e.feelsOld.to(e.feels, partial);
+            float grown = Math.max(1, e.grownOld + (e.grown - e.grownOld) * partial);
             Vec3 cam = entityRenderDispatcher.camera.getPosition().subtract(at);
             boolean pale = e.isPale();
             ps.pushPose();
-            ps.translate(0, 0.15, 0);
-            GlowTypes.Painter painter = new GlowTypes.Painter(ps, buffers, LightTexture.FULL_BRIGHT, pale ? Wisp::pale : c -> c);
-            WispShape.draw(painter, e.wispLevel(), pale, time, vec(face), vec(move), vec(cam));
+            float own = time + e.getId() * 37 % 1000, tall = feels.tall(own), wide = (float) Math.sqrt(1 / tall);
+            // the way it carries itself: hops, trembles, stretches or sinks
+            ps.translate(-face.z * feels.shake(own), 0.15 + feels.hop(own), face.x * feels.shake(own));
+            ps.scale(wide, tall, wide);
+            float doze = e.dozeOld + (e.doze - e.dozeOld) * partial;
+            float cold = e.chillOld + (e.chill - e.chillOld) * partial, hot = e.angerOld + (e.anger - e.angerOld) * partial;
+            // Near a lair the fire loses its warmth; a light that is cold already turns violet. In a fight it reddens.
+            java.util.function.IntUnaryOperator tint = c -> {
+                int base = pale ? pale(c) : c;
+                if (cold > 0.02F) base = CoreShape.mix(base, pale ? violet(c) : pale(c), cold * 0.85F);
+                if (doze > 0.02F) base = CoreShape.mix(base, 0x401810, doze * 0.3F);
+                return hot > 0.02F ? CoreShape.mix(base, red(c), hot * 0.55F) : base;
+            };
+            GlowTypes.Painter painter = new GlowTypes.Painter(ps, buffers, LightTexture.FULL_BRIGHT, tint);
+            // tilted is the flame alone, to the side of the face
+            float bow = feels.tilt(own) * WispShape.height(grown, own) * 1.1F;
+            float[] sway = vec(e.swayOld.lerp(e.sway, partial).add(new Vec3(-face.z, 0, face.x).normalize().scale(bow)));
+            WispShape.draw(painter, grown, e.learned(), pale, e.wear(), own, vec(face), vec(look), feels, sway, vec(cam));
             painter.flush();
+            if (e.wear() != 0) {
+                GlowTypes.Painter cloth = new GlowTypes.Painter(ps, buffers, LightTexture.FULL_BRIGHT, c -> c);
+                WispWear.draw(cloth, e.wear(), grown, own, vec(face), sway);
+                cloth.flush();
+            }
             ps.popPose();
+            if (!e.carried().isEmpty()) {
+                ps.pushPose();
+                ps.translate(0, -0.42 + 0.03 * Math.sin(time * 0.15), 0);
+                ps.mulPose(com.mojang.math.Axis.YP.rotation(time * 0.06F));
+                net.minecraft.client.Minecraft.getInstance().getItemRenderer().renderStatic(e.carried(), net.minecraft.world.item.ItemDisplayContext.GROUND,
+                        LightTexture.FULL_BRIGHT, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, ps, buffers, e.level(), e.getId());
+                ps.popPose();
+            }
             super.render(e, yaw, partial, ps, buffers, light);
         }
 
@@ -95,13 +285,44 @@ public final class DarkMobRenderers {
             return new float[]{(float) v.x, (float) v.y, (float) v.z};
         }
 
+        private static int violet(int c) {
+            return (c >> 16 & 255) * 3 / 4 << 16 | (c >> 8 & 255) / 3 << 8 | c >> 16 & 255;
+        }
+
+        private static int red(int c) {
+            return (c >> 16 & 255) << 16 | (c >> 8 & 255) * 2 / 5 << 8 | (c & 255) / 3;
+        }
+
         /** The same fire, but cold and white. */
-        private static int pale(int c) {
+        static int pale(int c) {
             return (c >> 8 & 255) << 16 | ((c >> 16 & 255) * 2 + (c >> 8 & 255)) / 3 << 8 | c >> 16 & 255;
         }
 
         @Override
         public ResourceLocation getTextureLocation(EmberWisp e) {
+            return FadedWorld.id("textures/entity/white.png");
+        }
+    }
+
+    /** What the small light throws: a drop of the same fire with its tail behind it. */
+    public static final class Bolt extends EntityRenderer<com.snowikss.fadedworld.entity.EmberBolt> {
+        public Bolt(EntityRendererProvider.Context ctx) {
+            super(ctx);
+        }
+
+        @Override
+        public void render(com.snowikss.fadedworld.entity.EmberBolt e, float yaw, float partial, PoseStack ps, MultiBufferSource buffers, int light) {
+            Vec3 cam = entityRenderDispatcher.camera.getPosition().subtract(e.getPosition(partial));
+            Vec3 back = new Vec3(e.xo - e.getX(), e.yo - e.getY(), e.zo - e.getZ());
+            back = back.lengthSqr() < 1.0E-4 ? new Vec3(0, 0.2, 0) : back.normalize().scale(0.35);
+            GlowTypes.Painter painter = new GlowTypes.Painter(ps, buffers, LightTexture.FULL_BRIGHT, c -> c);
+            WispShape.bolt(painter, 0.09F, e.tickCount + partial, Wisp.vec(back), Wisp.vec(cam));
+            painter.flush();
+            super.render(e, yaw, partial, ps, buffers, light);
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(com.snowikss.fadedworld.entity.EmberBolt e) {
             return FadedWorld.id("textures/entity/white.png");
         }
     }

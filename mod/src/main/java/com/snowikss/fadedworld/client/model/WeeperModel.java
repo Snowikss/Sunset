@@ -19,7 +19,7 @@ public class WeeperModel extends HierarchicalModel<WeeperEntity> {
     private final ModelPart[] spikes = new ModelPart[4];
     private final Limbs right, left;
     private final Strips hair, skirt;
-    private float hide;
+    private float hide, lunge;
 
     public WeeperModel(ModelPart root) {
         this.root = root;
@@ -49,6 +49,7 @@ public class WeeperModel extends HierarchicalModel<WeeperEntity> {
     @Override
     public void prepareMobModel(WeeperEntity e, float limbSwing, float limbAmount, float partial) {
         hide = e.hideAmount(partial);
+        lunge = e.lungeAmount(partial);
     }
 
     @Override
@@ -60,7 +61,8 @@ public class WeeperModel extends HierarchicalModel<WeeperEntity> {
         for (ModelPart s : spikes) s.visible = guardian;
 
         float t = age + e.getId() * 23;
-        float run = Math.min(1, limbAmount * 1.6F) * (1 - hide), calm = 1 - Math.max(run, hide);
+        // Following it only leans forward; the open mouth and the reaching arms belong to the rush.
+        float run = Math.max(lunge, 0.3F * Math.min(1, limbAmount * 1.6F)) * (1 - hide), calm = 1 - Math.max(run, hide);
         float strike = attackTime > 0 ? Mth.sin(attackTime * Mth.PI) : 0;
 
         // Sobbing: the shoulders shake in short fits.
@@ -69,12 +71,12 @@ public class WeeperModel extends HierarchicalModel<WeeperEntity> {
         upper.xRot += Mth.sin(t * 0.05F) * 0.03F + sob * 0.03F + run * 0.22F;
         chest.xRot += sob * 0.035F + run * 0.1F;
 
-        // The head snaps to a new angle every few ticks.
-        float twitch = jerk((int) (t / 7)) * (1 - hide);
+        // Now and then the head turns to a new angle: quickly, but without skipping frames.
+        float twitch = twitch(t / 16) * (1 - hide);
         neck.yRot += yaw * Mth.DEG_TO_RAD * 0.3F * (1 - hide);
         head.yRot += yaw * Mth.DEG_TO_RAD * 0.4F * (1 - hide);
         head.xRot += pitch * Mth.DEG_TO_RAD * 0.5F * (1 - hide) - run * 0.30F + hide * 0.42F + calm * 0.10F;
-        head.zRot += twitch * (0.16F + 0.42F * run) + calm * 0.12F;
+        head.zRot += twitch * (0.16F + 0.2F * run) + calm * 0.12F;
         jaw.xRot += run * 0.62F + strike * 0.5F + calm * fit * 0.12F;
 
         for (Limbs l : new Limbs[]{right, left}) {
@@ -105,6 +107,12 @@ public class WeeperModel extends HierarchicalModel<WeeperEntity> {
             float b = 1 + 0.18F * (float) Math.pow(Math.max(0, Mth.sin(t * 0.16F)), 4);
             heart.xScale = heart.yScale = heart.zScale = b;
         }
+    }
+
+    private static float twitch(float at) {
+        int n = Mth.floor(at);
+        float k = Math.min(1, (at - n) * 3);
+        return Mth.lerp(k * k * (3 - 2 * k), jerk(n - 1), jerk(n));
     }
 
     private static float jerk(int step) {

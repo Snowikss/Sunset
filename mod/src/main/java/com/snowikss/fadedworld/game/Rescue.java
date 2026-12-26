@@ -59,6 +59,17 @@ public final class Rescue {
         // Alone there may still be somebody who comes, now and then.
         boolean friends = !partner && Friends.willRescue(p);
         if (!partner && !friends) return false;
+        fall(p, friends);
+        return true;
+    }
+
+    /** Puts a player into the fallen state (also used by /core admin fall for testing). */
+    public static void fall(ServerPlayer p) {
+        fall(p, false);
+    }
+
+    private static void fall(ServerPlayer p, boolean friends) {
+        MinecraftServer server = p.server;
         FALLEN.put(p.getUUID(), new Fallen());
         DarknessMind.add(WorldState.get(p.server), "fall", 40);
         p.setHealth(1.0F);
@@ -79,7 +90,53 @@ public final class Rescue {
             o.sendSystemMessage(Component.literal(p.getGameProfile().getName() + " упал(а) в " + Math.round(o.distanceTo(p))
                     + " бл. (" + at.getX() + " " + at.getY() + " " + at.getZ() + "). Присядь рядом, чтобы поднять. Есть минута.").withStyle(ChatFormatting.GOLD));
         }
-        return true;
+        sync(server);
+    }
+
+    /** Ends the fall at once, without a partner. */
+    public static void release(ServerPlayer p) {
+        FALLEN.remove(p.getUUID());
+        clearFallEffects(p);
+        p.setHealth(p.getMaxHealth());
+        sync(p.server);
+    }
+
+    /** Tells every client who lies fallen (they draw the body on the ground), how long is left and the rescue progress. */
+    public static void sync(MinecraftServer server) {
+        java.util.List<com.snowikss.fadedworld.network.FallenPacket.Entry> list = new java.util.ArrayList<>();
+        FALLEN.forEach((id, f) -> list.add(new com.snowikss.fadedworld.network.FallenPacket.Entry(id, f.ticksLeft, f.progress * 100 / RESCUE_TICKS)));
+        com.snowikss.fadedworld.network.Net.toAll(new com.snowikss.fadedworld.network.FallenPacket(list));
+        sentEmpty = list.isEmpty();
+    }
+
+    private static boolean sentEmpty = true;
+
+    /**
+     * A fallen body does not swim, climb or ride: off any mount, it floats face up at the surface of water or lava
+     * (no drowning, no burning), slides down ladders and lies still otherwise. A partner can lift it right there.
+     */
+    private static void hold(ServerPlayer p) {
+        if (p.isPassenger()) p.stopRiding();
+        p.setAirSupply(p.getMaxAirSupply());
+        p.clearFire();
+        net.minecraft.world.phys.Vec3 v = p.getDeltaMovement();
+        double vy;
+        if (p.isInWater() || p.isInLava()) {
+            boolean under = p.isEyeInFluid(net.minecraft.tags.FluidTags.WATER) || p.isEyeInFluid(net.minecraft.tags.FluidTags.LAVA);
+            vy = under ? 0.08 : 0.0;
+        } else if (p.onClimbable()) {
+            vy = Math.max(-0.15, Math.min(v.y, 0));
+        } else {
+            vy = Math.min(v.y, 0);
+        }
+        p.setDeltaMovement(0, vy, 0);
+        p.hurtMarked = true;
+    }
+
+    /** Water, fire, lava, falling and walls do not hurt a fallen body: only the timer ends the fall. */
+    public static boolean ignoresDamage(ServerPlayer p, DamageSource s) {
+        return isFallen(p.getUUID()) && (s.is(DamageTypeTags.IS_FIRE) || s.is(DamageTypeTags.IS_DROWNING) || s.is(DamageTypeTags.IS_FALL)
+                || s.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL));
     }
 
     public static void tick(MinecraftServer server) {
@@ -93,6 +150,7 @@ public final class Rescue {
             }
             f.ticksLeft--;
             p.setHealth(Math.max(1.0F, p.getHealth()));
+            hold(p);
             ServerLevel level = p.serverLevel();
             if (f.ticksLeft % 10 == 0) {
                 for (ServerPlayer o : level.players()) {
@@ -124,15 +182,13 @@ public final class Rescue {
                 lifted(p);
                 continue;
             }
-            if (f.ticksLeft % 20 == 0) {
-                p.displayClientMessage(Component.literal("Тьма тянет тебя: " + f.ticksLeft / 20 + " с").withStyle(ChatFormatting.DARK_PURPLE), true);
-            }
             if (f.ticksLeft <= 0) {
                 it.remove();
                 Friends.endRescue(p.getUUID());
                 wakeAtCore(p);
             }
         }
+        if (server.getTickCount() % 5 == 0 && (!FALLEN.isEmpty() || !sentEmpty)) sync(server);
         if (server.getTickCount() % 20 == 0 && !DECAY.isEmpty()) {
             WorldState state = WorldState.get(server);
             for (Iterator<Map.Entry<UUID, Integer>> it = DECAY.entrySet().iterator(); it.hasNext(); ) {
