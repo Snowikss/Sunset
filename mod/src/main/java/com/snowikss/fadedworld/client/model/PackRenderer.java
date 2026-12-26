@@ -20,6 +20,7 @@ import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ElytraItem;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -44,6 +45,13 @@ public final class PackRenderer {
     /** Cells taken in the pack on this back, -1 without a pack. */
     public static int worn(UUID who) {
         return WORN.getOrDefault(who, -1);
+    }
+
+    /** How far the pack stands out from this back, in pixels of the model; 0 when nothing hangs there. */
+    public static double depth(Player who) {
+        ItemStack chest = who.getItemBySlot(EquipmentSlot.CHEST);
+        if (worn(who.getUUID()) < 0 || chest.getItem() instanceof ElytraItem) return 0;
+        return chest.getItem() instanceof ShardArmorItem ? 8.2 : chest.getItem() instanceof ArmorItem ? 7.7 : 6.9;
     }
 
     public static void layers(EntityRenderersEvent.RegisterLayerDefinitions e) {
