@@ -195,6 +195,7 @@ public final class CoreCommand {
                         .then(Commands.literal("fight").then(Commands.argument("n", IntegerArgumentType.integer(1, 30)).executes(c ->
                                 ok(c, com.snowikss.fadedworld.game.FightBar.testWave(c.getSource().getServer(), IntegerArgumentType.getInteger(c, "n"))))))
                         .then(Commands.literal("holds")
+                                .then(Commands.literal("search").executes(c -> ok(c, com.snowikss.fadedworld.game.Holds.search(c.getSource().getServer()))))
                                 .then(Commands.literal("test").executes(c -> ok(c, com.snowikss.fadedworld.game.Holds.selfTest(c.getSource().getServer()))))
                                 .then(Commands.argument("kind", StringArgumentType.word()).executes(c -> ok(c, com.snowikss.fadedworld.game.Holds.force(c.getSource().getServer(), StringArgumentType.getString(c, "kind"))))))
                         .then(Commands.literal("lairs")
