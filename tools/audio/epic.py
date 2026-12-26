@@ -199,7 +199,7 @@ def drums_full(s, b, power=1.0, hats=True, roll=False):
     for beat, kind, g in ((0, 0, 1), (.75, 1, .5), (1.5, 0, .75), (2, 1, .7), (2.75, 2, .5), (3, 0, .8), (3.5, 1, .6)):
         s.hit(kind, b, beat, g * .62 * power)
     for beat in (1, 3):
-        s.drums.add(snare(b % 3), s.at(b, beat), .55 * power, .1)
+        s.drums.add(snare(int(b) % 3), s.at(b, beat), .55 * power, .1)
     if hats:
         for i in range(8):
             s.dry.add(hat(i == 7), s.at(b, i * .5), (.30 if i % 2 else .18) * power, .35)
