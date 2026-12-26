@@ -86,6 +86,9 @@ public final class Net {
         CHANNEL.messageBuilder(CinemaPacket.Skip.class, id++, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(CinemaPacket.Skip::encode).decoder(CinemaPacket.Skip::decode)
                 .consumerMainThread(CinemaPacket.Skip::handle).add();
+        CHANNEL.messageBuilder(GarbPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(GarbPacket::encode).decoder(GarbPacket::decode)
+                .consumerMainThread(GarbPacket::handle).add();
         CHANNEL.messageBuilder(QuestsPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(QuestsPacket::encode).decoder(QuestsPacket::decode)
                 .consumerMainThread(QuestsPacket::handle).add();

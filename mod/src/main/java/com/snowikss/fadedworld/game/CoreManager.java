@@ -474,6 +474,7 @@ public final class CoreManager {
             if (Config.DARKNESS_LEARNS.get()) DarknessMind.everySecond(server, state);
             if (Config.AMBUSHES.get()) Ambushes.everySecond(server, state);
             FearDirector.everySecond(server, state);
+            Depths.everySecond(server, state);
             Shades.everySecond(server, state);
             DarknessGrowth.everySecond(server, state);
             NightEvents.everySecond(server, state);
@@ -487,6 +488,7 @@ public final class CoreManager {
             CoreRecipes.everySecond(server, state);
             Settlers.everySecond(server, state);
             Quiet.everySecond(server, state);
+            Scars.everySecond(server, state);
             LightFolk.everySecond(server, state);
             Quests.everySecond(server, state);
             Beasts.everySecond(server, state);

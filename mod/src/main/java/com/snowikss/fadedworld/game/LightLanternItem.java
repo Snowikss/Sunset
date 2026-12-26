@@ -141,7 +141,7 @@ public class LightLanternItem extends Item {
     }
 
     private static InteractionResultHolder<ItemStack> fail(ServerPlayer p, ItemStack s) {
-        p.displayClientMessage(Component.literal("Фонарю не хватает света. Подзаряди его у Ядра.").withStyle(ChatFormatting.GRAY), true);
+        p.displayClientMessage(Component.literal("Фонарю не хватает света. Подзаряди его у Ядра или Светлой смолой.").withStyle(ChatFormatting.GRAY), true);
         return InteractionResultHolder.fail(s);
     }
 
@@ -189,8 +189,8 @@ public class LightLanternItem extends Item {
     public void appendHoverText(ItemStack s, @Nullable Level level, List<Component> tip, TooltipFlag flag) {
         tip.add(Component.literal("Уровень " + tier(s) + " · свет " + charge(s) + "/" + maxCharge(s)).withStyle(ChatFormatting.GOLD));
         tip.add(Component.literal("Режим: " + MODES[mode(s)] + " (Shift+ПКМ — сменить)").withStyle(ChatFormatting.YELLOW));
-        tip.add(Component.literal("В руке выжигает Тьму вокруг на время").withStyle(ChatFormatting.GRAY));
-        tip.add(Component.literal("Подзарядка и улучшение — у Ядра").withStyle(ChatFormatting.GRAY));
+        tip.add(Component.literal("В руке выжигает Тьму: в безопасной зоне навсегда, дальше на время").withStyle(ChatFormatting.GRAY));
+        tip.add(Component.literal("Подзарядка: у Ядра или Светлой смолой. Улучшение: у Ядра").withStyle(ChatFormatting.GRAY));
     }
 
     /** Burning down changes its data every second: that must not restart digging or replay the raise animation. */

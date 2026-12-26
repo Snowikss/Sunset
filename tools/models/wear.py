@@ -6,7 +6,9 @@ import numpy as np
 from PIL import Image
 from lanterns import save_icon, shrink
 
-for name in ('wisp_scarf', 'wisp_crown', 'wisp_goggles', 'wisp_snuffer'):
+for name in ('wisp_scarf', 'wisp_crown', 'wisp_goggles', 'wisp_snuffer', 'ember_mitt'):
+    if not os.path.exists(os.path.join(sys.argv[1], name + '.png')):
+        continue                              # the mitt is drawn by tools/preview/icons.sh, the rest by run.sh
     i = Image.open(os.path.join(sys.argv[1], name + '.png')).convert('RGBA')
     i = i.crop(i.getbbox())
     k = 30 * 16 / max(i.size)                 # a pixel is left for the outline on each side

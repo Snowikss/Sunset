@@ -36,6 +36,15 @@ public final class GlowTypes extends RenderType {
                     .setCullState(NO_CULL)
                     .createCompositeState(false));
 
+    /** Light that no fog dims: the bright side of the Wall fades by itself. */
+    public static final RenderType SHINE = create("fadedworld_shine", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 65536, false, false,
+            CompositeState.builder()
+                    .setShaderState(POSITION_COLOR_SHADER)
+                    .setTransparencyState(LIGHTNING_TRANSPARENCY)
+                    .setWriteMaskState(COLOR_WRITE)
+                    .setCullState(NO_CULL)
+                    .createCompositeState(false));
+
     /** The same light, but seen through walls and through fog. */
     public static final RenderType THROUGH = create("fadedworld_glow_through", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 4096, false, true,
             CompositeState.builder()
@@ -129,6 +138,18 @@ public final class GlowTypes extends RenderType {
         @Override
         public void light(float[] v, int rgb, float a0, float a1, float a2, float a3) {
             lights.add(new Light(v, tint.applyAsInt(rgb), a0, a1, a2, a3));
+        }
+
+        /** Draws the light at once: for bodies on a screen, where {@link #drawLights} never comes. */
+        public void now(MultiBufferSource buffers) {
+            VertexConsumer vc = buffers.getBuffer(GLOW);
+            for (Light q : lights) {
+                float[] a = {q.a0, q.a1, q.a2, q.a3};
+                for (int i = 0; i < 4; i++) {
+                    vc.vertex(pose.pose(), q.v[i * 3], q.v[i * 3 + 1], q.v[i * 3 + 2])
+                            .color(q.rgb >> 16 & 255, q.rgb >> 8 & 255, q.rgb & 255, (int) (Math.max(0, Math.min(1, a[i])) * 255)).endVertex();
+                }
+            }
         }
 
         /** Hands the light over to {@link #drawLights}. */

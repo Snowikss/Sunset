@@ -1,0 +1,20 @@
+name: Folk voices
+
+on:
+  workflow_dispatch:
+  push:
+    paths: [ 'tools/audio/folk_voices.py' ]
+
+jobs:
+  speak:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [ 0, 1, 2, 3, 4, 5, 6, 7 ]
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get install -y -q ffmpeg sox >/dev/null
+      - run: pip install -q qwen-tts==0.1.1 torch torchaudio --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
+      - run: python3 tools/audio/folk_voices.py ${{ matrix.kind }}

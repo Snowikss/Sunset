@@ -265,8 +265,30 @@ public class Preview {
         eye = new double[3]; fwd = new double[]{0, 0, -1}; right = new double[]{1, 0, 0}; upv = new double[]{0, 1, 0};
         java.util.Arrays.fill(depth, 1e9F);
         lamp = new double[]{.3, .2, 0, .3};
-        block(model, mul(move(.56, -.52, -.72), display(model, "firstperson_righthand")));
+        double[][] hand = move(.56, -.52, -.72), held = mul(hand, display(model, "firstperson_righthand"));
+        block(model, held);
+        // the arm of client/HoldingArm: the same grips and the same ways of the arm
+        boolean lantern = model.contains("lantern"), glaive = model.contains("glaive");
+        double[] grip = lantern ? new double[]{0, 15.4 / 16, 0} : glaive ? GLAIVE : BLADE;
+        arm(apply(held, grip[0], grip[1], grip[2]), lantern ? HANG : HOLD);
         return end();
+    }
+
+    static final double[] GLAIVE = p3("glaive", 0, .2, 0), BLADE = p3("blade", 0, -.15, 0), HANG = p3("hang", .75, -.42, .5), HOLD = p3("hold", .42, -.72, .55);
+
+    static double[] p3(String key, double x, double y, double z) {
+        String v = System.getProperty(key);
+        return v == null ? new double[]{x, y, z} : java.util.Arrays.stream(v.split(",")).mapToDouble(Double::parseDouble).toArray();
+    }
+
+    /** A plain arm whose fist is closed around a point; it goes the given way from the fist to the elbow. */
+    static void arm(double[] fist, double[] way) {
+        double[] y = norm(new double[]{-way[0], -way[1], -way[2]}), x = norm(new double[]{y[1], -y[0], 0}), z = {x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]};
+        double[][] m = new double[3][4];
+        for (int i = 0; i < 3; i++) { m[i][0] = x[i]; m[i][1] = y[i]; m[i][2] = z[i]; m[i][3] = fist[i]; }
+        double k = Double.parseDouble(System.getProperty("armScale", ".68"));
+        for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) m[i][j] *= k;
+        solid(m, -2, -2, -2, 2, 2, 2, 0xC99C7C); solid(m, -2, -10, -2, 2, -2, 2, 0x4E586A);
     }
 
     /** A plain figure that carries it, the arm raised a little as in the game. */
@@ -412,6 +434,40 @@ public class Preview {
         return end();
     }
 
+    /** The clothes and the glow of a path. under: null for a plain figure, or the letters of the worn armour, "L" or "D" first. */
+    static void garb(int path, String under, double x, double z, double yaw, double swing, float amount, float age, boolean aura) throws Exception {
+        boolean light = under == null || under.charAt(0) == 'L';
+        knight(light, under == null ? "" : under.substring(1), null, x, z, yaw, swing);
+        ModelPart r = PathGarb.MESHES.get(path).get().bakeRoot();
+        PathGarb.move(r, path, under == null ? PathGarb.BARE : PathGarb.THICK, 1.2F, amount, age, false);
+        if (path == 0) r.getChild("left_arm").xRot = (float) swing;
+        entity(r, PathGarb.TEXTURES[path], 64, 64, x, 0, z, yaw, .9375, false);
+        if (!aura) return;
+        double a = Math.toRadians(180 - yaw), c = Math.cos(a), s = Math.sin(a);
+        // the camera's right and top, turned into the space of the body
+        float[] rt = {(float) (c * right[0] - s * right[2]), (float) right[1], (float) (s * right[0] + c * right[2])}, up = {(float) (c * upv[0] - s * upv[2]), (float) upv[1], (float) (s * upv[0] + c * upv[2])};
+        CoreShape.Sink to = sink(new double[]{x, 0, z}, .9375);
+        List<Runnable> late = new ArrayList<>();
+        PathAura.draw(new CoreShape.Sink() {
+            float[] turn(float[] v) {
+                float[] o = new float[12];
+                for (int i = 0; i < 12; i += 3) { o[i] = (float) (c * v[i] + s * v[i + 2]); o[i + 1] = v[i + 1]; o[i + 2] = (float) (-s * v[i] + c * v[i + 2]); }
+                return o;
+            }
+            public void solid(float[] v, float nx, float ny, float nz, int rgb, float glow) { to.solid(turn(v), (float) (c * nx + s * nz), ny, (float) (-s * nx + c * nz), rgb, glow); }
+            public void light(float[] v, int rgb, float a0, float a1, float a2, float a3) { late.add(() -> to.light(turn(v), rgb, a0, a1, a2, a3)); }
+        }, path, age, rt, up, 1);
+        late.forEach(Runnable::run);
+    }
+
+    static BufferedImage garbShot(int path, String under, double yaw, float amount, float age, int w, int h) throws Exception {
+        begin(w, h, new double[]{0, 1.35, 4.2}, new double[]{0, .98, 0}, 32, 0x14121C);
+        ambient = .95F; lamp = new double[]{1.4, 2.0, 2.2, .5};
+        ground("gloom_grass_top", 0, 0, 4);
+        garb(path, under, 0, 0, yaw, amount * .6, amount, age, true);
+        return end();
+    }
+
     static BufferedImage pieceShot(boolean light, char slot) throws Exception {
         double y = slot == 'h' ? (light ? 1.80 : 1.72) : slot == 'c' ? 1.10 : slot == 'l' ? .52 : .19, fov = slot == 'h' ? (light ? 7.8 : 7.4) : slot == 'c' ? 9.6 : slot == 'l' ? 7.6 : 6.2;
         double side = slot == 'f' ? 2.6 : slot == 'h' ? 3 : 1.4;
@@ -438,6 +494,51 @@ public class Preview {
         ambient = 1.0F; lamp = new double[]{1, 1, 2, .3};
         block(model, mul(turn(1, yaw), move(0, -mid / 16, 0)));
         return end();
+    }
+
+    /** The Star of crossroads: four glass rays in the colours of the paths, held by a brass ring round a live ember. */
+    static void star(CoreShape.Sink o, boolean light) {
+        int[] glass = {0xF2B23C, 0x9A55E0, 0x45C4DA, 0x74D062};      // the paths of the tree clockwise from the top left
+        double[] turn = {135, 45, -45, -135};
+        for (int i = 0; i < 4; i++) {
+            spike(o, turn[i], .20, .98, .185, .16, glass[i], .45F);
+            spike(o, turn[i] + 45, .20, .52, .10, .10, 0xB98238, 0);
+        }
+        int n = 28;
+        for (int i = 0; i < n; i++) {
+            double a = i * 2 * Math.PI / n, b = (i + 1) * 2 * Math.PI / n;
+            float[][] p = new float[8][];
+            for (int k = 0; k < 8; k++) { double t = k % 2 == 0 ? a : b, r = k % 4 < 2 ? .27 : .40, z = k < 4 ? .19 : -.19; p[k] = new float[]{(float) (Math.cos(t) * r), (float) (Math.sin(t) * r), (float) z}; }
+            int c = i % 7 == 0 ? 0xF0C878 : 0xB98238;
+            q(o, p[0], p[1], p[3], p[2], 0, 0, 1, c, 0); q(o, p[2], p[3], p[7], p[6], (float) Math.cos(a), (float) Math.sin(a), 0, 0x8A5A28, 0); q(o, p[0], p[1], p[5], p[4], (float) -Math.cos(a), (float) -Math.sin(a), 0, 0x5E3A1C, 0);
+        }
+        int m = 10;
+        for (int j = 0; j < m; j++) for (int i = 0; i < n; i++) {
+            float[][] p = new float[4][];
+            for (int k = 0; k < 4; k++) { double t = (i + (k == 1 || k == 2 ? 1 : 0)) * 2 * Math.PI / n, u = (j + (k > 1 ? 1 : 0)) * Math.PI / 2 / m; p[k] = new float[]{(float) (Math.cos(t) * Math.cos(u) * .27), (float) (Math.sin(t) * Math.cos(u) * .27), (float) (Math.sin(u) * .24 + .03)}; }
+            q(o, p[0], p[1], p[2], p[3], 0, 1, 0, CoreShape.mix(0xE8641E, 0xFFF6CE, (j + .5F) / m), 1);
+        }
+        if (light) for (int i = 0; i < 24; i++) {
+            double a = i * Math.PI / 12, b = (i + 1) * Math.PI / 12;
+            o.light(new float[]{0, 0, .3F, (float) Math.cos(a) * .8F, (float) Math.sin(a) * .8F, .3F, (float) Math.cos(b) * .8F, (float) Math.sin(b) * .8F, .3F, 0, 0, .3F}, 0xFFB050, .4F, 0, 0, .4F);
+        }
+    }
+
+    static void q(CoreShape.Sink o, float[] a, float[] b, float[] c, float[] d, float nx, float ny, float nz, int rgb, float glow) {
+        o.solid(new float[]{a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2], d[0], d[1], d[2]}, nx, ny, nz, rgb, glow);
+    }
+
+    /** A cut ray: widest near the ring, four facets of different brightness. */
+    static void spike(CoreShape.Sink o, double deg, double from, double to, double wide, double thick, int rgb, float glow) {
+        double a = Math.toRadians(deg), c = Math.cos(a), s = Math.sin(a), mid = from + (to - from) * .42;
+        java.util.function.BiFunction<Double, Double, float[]> at = (r, w) -> new float[]{(float) (c * r - s * w), (float) (s * r + c * w), 0};
+        float[] in = at.apply(from, 0.0), tip = at.apply(to, 0.0), l = at.apply(mid, wide), r = at.apply(mid, -wide), ridge = at.apply(mid, 0.0);
+        ridge[2] = (float) thick;
+        // the facet that looks up is the bright one
+        float up = (float) c;
+        int hi = CoreShape.mix(rgb, 0xFFFFFF, .42F), lo = CoreShape.mix(rgb, 0x100818, .38F), one = up >= 0 ? hi : lo, two = up >= 0 ? lo : hi;
+        q(o, l, tip, ridge, ridge, 0, 1, 0, one, glow); q(o, in, l, ridge, ridge, 0, 1, 0, CoreShape.mix(one, rgb, .5F), glow);
+        q(o, r, tip, ridge, ridge, 0, 1, 0, two, glow); q(o, in, r, ridge, ridge, 0, 1, 0, CoreShape.mix(two, rgb, .5F), glow);
     }
 
     static double[] arr(JsonObject o, String k) { JsonArray a = o.getAsJsonArray(k); double[] d = new double[a.size()]; for (int i = 0; i < d.length; i++) d[i] = a.get(i).getAsDouble(); return d; }
@@ -839,6 +940,14 @@ public class Preview {
                 for (String n : CANDLES) ImageIO.write(iconShot("strange_candle_" + n, 28), "png", new File(out, "strange_candle_" + n + ".png"));
                 continue;
             }
+            if (s.equals("star_icon") || s.equals("star_big")) {
+                boolean big = s.equals("star_big");
+                begin(512, 512, new double[]{.5, .75, 4}, new double[3], big ? 34 : 29, big ? 0x14121C : 0);
+                ambient = 1.05F; lamp = new double[]{-1.2, 1.5, 2.2, .35};
+                star(sink(new double[3], 1), big);
+                ImageIO.write(big ? end() : cut(end()), "png", new File(out, s + ".png"));
+                continue;
+            }
             if (s.equals("lantern_icons")) {
                 for (String n : new String[]{"light", "dark"}) for (String t : new String[]{"full", "low", "out"})
                     ImageIO.write(iconShot(n + "_lantern_" + t, n.equals("light") ? 22 : 45), "png", new File(out, n + "_lantern_" + t + ".png"));
@@ -913,10 +1022,27 @@ public class Preview {
                 case "nest" -> row(nestShot(1.3, -3), nestShot(-1.6, 3));
                 case "lanterns" -> row(standShot("light_lantern_full", 25, 900, 1000), standShot("dark_lantern_full", 40, 900, 1000));
                 case "lantern_states" -> row(standShot("light_lantern_full", 40, 300, 380), standShot("light_lantern_low", 40, 300, 380), standShot("light_lantern_out", 40, 300, 380), standShot("dark_lantern_full", 40, 300, 380), standShot("dark_lantern_low", 40, 300, 380), standShot("dark_lantern_out", 40, 300, 380));
+                case "arm_hand" -> row(handShot("light_lantern_full", 640, 360), handShot("dark_lantern_full", 640, 360), handShot("dawn_glaive", 640, 360), handShot("dark_blade", 640, 360));
                 case "lantern_hand" -> row(handShot("light_lantern_full", 854, 480), handShot("dark_lantern_full", 854, 480));
                 case "lantern_carry" -> row(carryShot("light_lantern_full", 25, 420, 560), carryShot("light_lantern_full", 90, 420, 560), carryShot("dark_lantern_full", 25, 420, 560), carryShot("dark_lantern_full", -60, 420, 560));
                 case "shard_armor" -> row(knightShot(true, "hclf", null, 0, .25, 480, 640), knightShot(true, "hclf", null, 35, .25, 480, 640), knightShot(true, "hclf", null, 160, .25, 480, 640),
                         knightShot(false, "hclf", null, 0, .25, 480, 640), knightShot(false, "hclf", null, -35, .25, 480, 640), knightShot(false, "hclf", null, 160, .25, 480, 640));
+                case "garb_light", "garb_shadow", "garb_keeper", "garb_binder" -> {
+                    int k = List.of(PathGarb.TEXTURES).indexOf(s);
+                    yield row(garbShot(k, null, 0, 0, 200, 480, 640), garbShot(k, null, 35, .5F, 230, 480, 640), garbShot(k, null, 155, .5F, 260, 480, 640), garbShot(k, null, 180, 0, 300, 480, 640), garbShot(k, "Lclf", 20, .3F, 320, 480, 640), garbShot(k, "Lclf", 160, .3F, 320, 480, 640), garbShot(k, "Dclf", 160, .3F, 340, 480, 640));
+                }
+                case "garb_all" -> {
+                    BufferedImage[] r = new BufferedImage[4];
+                    for (int k = 0; k < 4; k++) {
+                        begin(760, 760, new double[]{0, 1.35, 5.0}, new double[]{0, .98, 0}, 31, 0x14121C);
+                        ambient = .95F; lamp = new double[]{1.4, 2.0, 2.2, .5};
+                        ground("gloom_grass_top", 0, 0, 4);
+                        garb(k, null, .62, .2, k == 0 ? 26 : 14, .22, .25F, 200 + k * 31, true);
+                        garb(k, null, -.66, -.1, 158, .22, .4F, 330 + k * 31, true);
+                        r[k] = end();
+                    }
+                    yield row(r);
+                }
                 case "shard_weapons" -> row(weaponShot("dawn_glaive", 0, 8, 19, 380, 900), weaponShot("dawn_glaive", 40, 8, 19, 300, 900), weaponShot("moth_glaive", 0, 8, 19, 400, 900),
                         weaponShot("dark_blade", 0, 10, 15, 380, 900), weaponShot("dark_blade", 40, 10, 15, 300, 900), weaponShot("bell_blade", 0, 9, 15, 380, 900));
                 case "shard_teaser" -> {

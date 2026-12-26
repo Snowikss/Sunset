@@ -1,12 +1,9 @@
 package com.snowikss.fadedworld.client;
 
-import com.snowikss.fadedworld.game.Distortion;
 import com.snowikss.fadedworld.network.HudPacket;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraftforge.client.gui.overlay.ForgeGui;
@@ -62,21 +59,7 @@ public class HudOverlay implements IGuiOverlay {
             int bx = x + 6 + font.width("Озабоченность") + 4;
             UiTheme.bar(g, bx, y + 5, 168 - (bx - x) - 6, 6, shownConcern / 100F, 0xFF8E5BC8);
         }
-        // Distortion of held tool and worst armour piece, above the hotbar.
-        ItemStack hand = mc.player.getMainHandItem();
-        float dHand = Distortion.get(hand);
-        float dArmor = 0;
-        for (EquipmentSlot s : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
-            dArmor = Math.max(dArmor, Distortion.get(mc.player.getItemBySlot(s)));
-        }
-        if (dHand >= 1 || dArmor >= 1) {
-            String s = (dHand >= 1 ? "Искажение " + Math.round(dHand) + "%" : "") + (dHand >= 1 && dArmor >= 1 ? " · " : "")
-                    + (dArmor >= 1 ? "броня " + Math.round(dArmor) + "%" : "");
-            int sw = font.width(s);
-            int x = w / 2 + 96, y = h - 20;
-            g.fill(x - 3, y - 3, x + sw + 3, y + 11, 0xA0100C14);
-            g.drawString(font, s, x, y, 0xFFC090F0, false);
-        }
+        WarpHud.render(g, mc, w, h);
         // Darkness stage, tiny, top right of the Core panel.
         if (last.visible() && last.darkStage() > 0) {
             bottom = Math.max(bottom, 6 + 30 + (shownConcern > 0.5F ? 22 : 2) + 9);

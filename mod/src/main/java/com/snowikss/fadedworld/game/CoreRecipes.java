@@ -48,6 +48,9 @@ public final class CoreRecipes {
             new Recipe("dusk_crucible", () -> ModItems.DUSK_CRUCIBLE.get(), 3, List.of(
                     p(() -> Items.CAULDRON, 1), p(() -> ModItems.LIGHT_SHARD.get(), 2), p(() -> ModItems.DARK_SHARD.get(), 2), p(() -> ModItems.SMOLDERING_EMBER.get(), 4)),
                     "Ставь на границе безопасной зоны. Сумеречная пыль, быстрее всего на закате и рассвете."),
+            new Recipe("crossroads_star", () -> ModItems.CROSSROADS_STAR.get(), 3, List.of(
+                    p(() -> Items.COMPASS, 1), p(() -> ModItems.LIGHT_SHARD.get(), 4), p(() -> ModItems.DARK_SHARD.get(), 4), p(() -> ModItems.DUSK_DUST.get(), 6)),
+                    "ПКМ: выбери ещё одну ветку Лучей, и она откроется целиком. Твой путь и открытые узлы останутся. Лучи на узлы нужны как обычно."),
             new Recipe("star_collector", () -> ModItems.STAR_COLLECTOR.get(), 5, List.of(
                     p(() -> Items.SPYGLASS, 1), p(() -> ModItems.LUMEN_RESIN.get(), 6), p(() -> Items.AMETHYST_SHARD, 4), p(() -> Items.GOLD_BLOCK, 1)),
                     "Работает только ночью и под открытым небом. Звёздное стекло."),
@@ -83,7 +86,7 @@ public final class CoreRecipes {
             Ambience.fx(level, FxPacket.Kind.LIGHT_RING, c, 6, 48);
             for (ServerPlayer p : level.players()) {
                 if (p.distanceToSqr(c.getX(), c.getY(), c.getZ()) < 32 * 32) {
-                    Voices.sayTo(p, "core", "Я сплавил их. Поставь его там, где ему место.", 80);
+                    Voices.sayTo(p, "core", r.result().get() instanceof CrossroadsStarItem ? "Держи. Теперь дорог больше одной." : "Я сплавил их. Поставь его там, где ему место.", 80);
                 }
             }
             FadedWorld.LOGGER.info("Core assembled {}", r.id());

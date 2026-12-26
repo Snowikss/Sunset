@@ -40,6 +40,8 @@ public final class ClientEvents {
             "key.fadedworld.wisp", com.mojang.blaze3d.platform.InputConstants.KEY_U, "key.categories.fadedworld");
     public static final net.minecraft.client.KeyMapping WISP_MENU_KEY = new net.minecraft.client.KeyMapping(
             "key.fadedworld.wisp_menu", com.mojang.blaze3d.platform.InputConstants.KEY_R, "key.categories.fadedworld");
+    public static final net.minecraft.client.KeyMapping WISP_HOME_KEY = new net.minecraft.client.KeyMapping(
+            "key.fadedworld.wisp_home", com.mojang.blaze3d.platform.InputConstants.KEY_B, "key.categories.fadedworld");
 
     @Mod.EventBusSubscriber(modid = FadedWorld.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static final class ModBus {
@@ -67,11 +69,14 @@ public final class ClientEvents {
             e.register(QUESTS_KEY);
             e.register(WISP_KEY);
             e.register(WISP_MENU_KEY);
+            e.register(WISP_HOME_KEY);
         }
 
         @SubscribeEvent
         public static void overlays(RegisterGuiOverlaysEvent e) {
             e.registerBelowAll("screen_fx", (gui, g, pt, w, h) -> com.snowikss.fadedworld.client.fx.ScreenFx.draw(g, pt, w, h));
+            // Under the crosshair and the player's own panels.
+            e.registerAbove(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.PORTAL.id(), "speech", new Speech());
             e.registerAboveAll("darkness_vignette", (gui, g, pt, w, h) -> drawVignette(g, w, h));
             e.registerAboveAll("quiet_cards", new QuietHud());
             e.registerAboveAll("subtitles", new SubtitleOverlay());
@@ -99,6 +104,7 @@ public final class ClientEvents {
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.WarmlingModel.LAYER, com.snowikss.fadedworld.client.model.WarmlingModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.AshBirdModel.LAYER, com.snowikss.fadedworld.client.model.AshBirdModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.StillkinModel.LAYER, com.snowikss.fadedworld.client.model.StillkinModel::createBodyLayer);
+            com.snowikss.fadedworld.client.model.PathGarbRenderer.layers(e);
             e.registerLayerDefinition(WhispererModel.LAYER, WhispererModel::createBodyLayer);
             for (MachineModel.Kind k : MachineModel.Kind.values()) e.registerLayerDefinition(k.layer, k.mesh);
             e.registerLayerDefinition(EchoModel.LAYER, EchoModel::createBodyLayer);
@@ -115,6 +121,7 @@ public final class ClientEvents {
         @SubscribeEvent
         public static void wornGlow(EntityRenderersEvent.AddLayers e) {
             com.snowikss.fadedworld.client.model.ShardArmorRenderer.addGlow(e);
+            com.snowikss.fadedworld.client.model.PathGarbRenderer.add(e);
         }
 
         @SubscribeEvent
@@ -165,6 +172,11 @@ public final class ClientEvents {
                     com.snowikss.fadedworld.network.Net.CHANNEL.sendToServer(new com.snowikss.fadedworld.network.WispActionPacket("menu", ""));
                 }
             }
+            while (WISP_HOME_KEY.consumeClick()) {
+                if (Minecraft.getInstance().player != null && Minecraft.getInstance().screen == null) {
+                    com.snowikss.fadedworld.network.Net.CHANNEL.sendToServer(new com.snowikss.fadedworld.network.WispActionPacket("order", "home"));
+                }
+            }
             while (WISP_KEY.consumeClick()) {
                 if (Minecraft.getInstance().player != null && Minecraft.getInstance().screen == null) {
                     com.snowikss.fadedworld.network.Net.CHANNEL.sendToServer(new com.snowikss.fadedworld.network.WispActionPacket("open", ""));
@@ -175,6 +187,21 @@ public final class ClientEvents {
                     com.snowikss.fadedworld.network.Net.CHANNEL.sendToServer(new com.snowikss.fadedworld.network.RaysActionPacket("open", ""));
                 }
             }
+        }
+
+        /** The book key over a thing in any inventory opens the page about it. */
+        @SubscribeEvent
+        public static void bookOverSlot(net.minecraftforge.client.event.ScreenEvent.KeyPressed.Pre e) {
+            if (!(e.getScreen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> s)) return;
+            if (!BOOK_KEY.matches(e.getKeyCode(), e.getScanCode()) || s.getFocused() instanceof net.minecraft.client.gui.components.EditBox box && box.isFocused()) return;
+            var slot = s.getSlotUnderMouse();
+            var player = Minecraft.getInstance().player;
+            if (slot == null || !slot.hasItem() || player == null || !s.getMenu().getCarried().isEmpty()) return;
+            var item = slot.getItem().getItem();
+            if (KeeperBookScreen.page(item) < 0) return;
+            player.closeContainer();
+            Minecraft.getInstance().setScreen(new KeeperBookScreen(item));
+            e.setCanceled(true);
         }
 
         /** Our main menu instead of the vanilla one. */
@@ -259,6 +286,11 @@ public final class ClientEvents {
                             ClientState.core.getZ() + 0.5 + Math.sin(a) * rr, 0, 0.02, 0);
                 }
             }
+        }
+
+        @SubscribeEvent
+        public static void beforeMob(net.minecraftforge.client.event.RenderLivingEvent.Pre<?, ?> e) {
+            WorldRenderer.beforeMob(e.getPartialTick());
         }
 
         @SubscribeEvent
