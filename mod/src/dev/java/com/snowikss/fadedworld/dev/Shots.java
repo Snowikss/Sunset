@@ -621,8 +621,19 @@ public final class Shots {
         }));
         SHOTS.add(new Shot("quest_screen_big", 40, (l, p, c) -> Minecraft.getInstance().execute(() ->
                 Minecraft.getInstance().setScreen(new com.snowikss.fadedworld.client.QuestScreen()))));
+        // One more request than before: its banner flies in from above, over a real hotbar and a pinned card.
+        SHOTS.add(new Shot("quest_new", 50, (l, p, c) -> {
+            var full = quests(c, "k0");
+            var more = new java.util.ArrayList<>(full.quests());
+            more.add(new com.snowikss.fadedworld.game.Quests.Quest("k7", 1, 7, net.minecraft.world.item.Items.AIR, "Зорька", "«Там, внизу, темно и тихо...»", List.of(), "", null, 0));
+            var next = new com.snowikss.fadedworld.network.QuestsPacket("k0", "", more);
+            hold = () -> com.snowikss.fadedworld.client.QuestHud.onPacket(next);
+            p.setGameMode(GameType.CREATIVE);
+            Minecraft.getInstance().execute(() -> Minecraft.getInstance().setScreen(null));
+        }));
         SHOTS.add(new Shot("quest_end", 20, (l, p, c) -> {
             hold = () -> { };
+            p.setGameMode(GameType.SPECTATOR);
             p.getInventory().clearContent();
             com.snowikss.fadedworld.game.Quests.pin(p, "", false);
             Minecraft.getInstance().execute(() -> {

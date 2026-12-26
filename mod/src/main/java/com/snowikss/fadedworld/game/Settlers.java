@@ -934,7 +934,6 @@ public final class Settlers {
             data(state, kind).putInt("told", depth + 1);
             state.setDirty();
             speak(w, Voices.fill(riddle, Map.of("name", p.getGameProfile().getName())), Lines.INSTANCE.sequence("folk." + kind + ".hint").get(depth).ticks());
-            Quests.heard(p);
             return;
         }
         int roll = RANDOM.nextInt(4);

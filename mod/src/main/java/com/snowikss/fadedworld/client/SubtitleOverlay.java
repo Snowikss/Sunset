@@ -23,9 +23,12 @@ import java.util.Random;
 public final class SubtitleOverlay implements IGuiOverlay {
     private static final String GLITCH = "ѫѧѬѭЖЩЮЯҖҗӜ#%&";
     private final Random random = new Random();
+    /** The Narrator's words in this frame, 0 = silent: what stands in the lower right corner makes room for them. */
+    static int top, right;
 
     @Override
     public void render(ForgeGui gui, GuiGraphics g, float partial, int w, int h) {
+        top = right = 0;
         if (ClientState.fade > 0.001F) {
             int a = (int) (Mth.clamp(ClientState.fade, 0, 1) * 255);
             g.fill(0, 0, w, h, a << 24);
@@ -69,6 +72,8 @@ public final class SubtitleOverlay implements IGuiOverlay {
         int a = (int) (alpha * 255);
         int boxW = 0;
         for (FormattedCharSequence l : lines) boxW = Math.max(boxW, font.width(l));
+        top = y - 4;
+        right = w / 2 + boxW / 2 + 6;
         g.fill(w / 2 - boxW / 2 - 6, y - 4, w / 2 + boxW / 2 + 6, y + lines.size() * 11 + 2, ((int) (alpha * 110)) << 24);
         for (FormattedCharSequence l : lines) {
             g.drawString(font, l, w / 2 - font.width(l) / 2, y, (Math.max(a, 5) << 24) | 0xEDEDED, false);
