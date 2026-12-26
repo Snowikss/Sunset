@@ -48,14 +48,14 @@ public final class PathGarbRenderer {
     /** Cloth on the back: not over a cape, wings or a pack. */
     private static final String[][] CLOTH = {{"cloak"}, {"sway_a", "sway_b", "hood"}, {}, {"cloak"}};
     /** What stands behind the back: not with wings, and farther off when there is a pack on the back. */
-    private static final String[][] BEHIND = {{"fan"}, {"wing_r", "wing_l"}, {"wheel"}, {"branch_r", "branch_l"}};
+    private static final String[][] BEHIND = {{}, {}, {"wheel"}, {"branch_r", "branch_l"}};
     /** What rises to the eyes: its own wearer does not see it in first person. */
     private static final String[][] TALL = {
-            {"body/fan", "right_arm/pauldron_r/bowl_r", "left_arm/pauldron_l/bowl_l"},
-            {"body/wing_r", "body/wing_l", "right_arm/pauldron_r/claw_r0", "right_arm/pauldron_r/claw_r1", "right_arm/pauldron_r/claw_r2",
+            {"right_arm/pauldron_r/bowl_r", "left_arm/pauldron_l/bowl_l"},
+            {"right_arm/pauldron_r/claw_r0", "right_arm/pauldron_r/claw_r1", "right_arm/pauldron_r/claw_r2",
                     "left_arm/pauldron_l/claw_l0", "left_arm/pauldron_l/claw_l1", "left_arm/pauldron_l/claw_l2"},
-            {"body/wheel", "body/collar_back", "body/collar_r", "body/collar_l", "body/hover_r", "body/hover_l"},
-            {"body/branch_r", "body/branch_l", "left_arm/pauldron_l/blossom_top"}};
+            {"body/wheel", "body/collar_back", "body/collar_r", "body/collar_l"},
+            {"body/branch_r", "body/branch_l"}};
     /** How far a thing worn on the back reaches behind the middle of the body, in pixels; 0 = nothing. Set by whoever draws such a thing. */
     public static ToDoubleFunction<Player> pack = p -> 0;
     private static boolean inWorld;

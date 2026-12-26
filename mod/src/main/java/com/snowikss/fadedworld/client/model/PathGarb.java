@@ -28,14 +28,10 @@ public final class PathGarb {
         CAPE,
         /** Turns round its own axis: a = speed. */
         SPIN,
-        /** Hangs in the air: a = height in pixels, b = speed. */
-        HOVER,
         /** Swells like breath: a = how much, b = speed. */
         PULSE,
         /** A tongue of fire. */
         FLAME,
-        /** A blade of a wing: opens with speed, a = which way and how far. */
-        WING,
         /** A panel of the skirt, goes with its own leg: a = -1 front, 0 side, 1 back; b = 0 right, 1 left. */
         SKIRT
     }
@@ -62,7 +58,6 @@ public final class PathGarb {
         l.add(new Live("body/cloak/cloak_end", Kind.SWAY, 0.3F, 1.1F));
         l.add(new Live("body/sun/sun_rays", Kind.SPIN, 0.02F, 0));
         l.add(new Live("body/sun/sun_heart", Kind.PULSE, 0.08F, 0.10F));
-        for (int i = 0; i < 9; i++) l.add(new Live("body/fan/blade_root" + i + "/blade" + i, Kind.HOVER, 0.45F, 0.07F));
         for (String n : new String[]{"r", "l"}) {
             String arm = n.equals("r") ? "right_arm" : "left_arm";
             for (int i = 0; i < 3; i++) l.add(new Live(arm + "/pauldron_" + n + "/bowl_" + n + "/flame_" + n + i, Kind.FLAME, 0, 0));
@@ -77,10 +72,6 @@ public final class PathGarb {
             l.add(new Live("body/sway_" + n + "/sway2_" + n, Kind.SWAY, 0.5F, 1.4F));
             l.add(new Live("body/sway_" + n + "/sway2_" + n + "/tail_" + n, Kind.SWAY, 0.4F, 1.8F));
         }
-        for (int i = 0; i < 5; i++) {
-            l.add(new Live("body/wing_r/glass_r" + i, Kind.WING, -0.6F - i * 0.35F, 0));
-            l.add(new Live("body/wing_l/glass_l" + i, Kind.WING, 0.6F + i * 0.35F, 0));
-        }
         return l.toArray(new Live[0]);
     }
 
@@ -90,8 +81,6 @@ public final class PathGarb {
         l.add(new Live("body/wheel/ring_small", Kind.SPIN, -0.019F, 0));
         l.add(new Live("body/heart/heart_ring", Kind.SPIN, 0.035F, 0));
         l.add(new Live("body/heart/heart_stone", Kind.PULSE, 0.07F, 0.09F));
-        l.add(new Live("body/hover_r", Kind.HOVER, 0.7F, 0.06F));
-        l.add(new Live("body/hover_l", Kind.HOVER, 0.7F, 0.06F));
         l.add(new Live("body/sway_key0", Kind.SWAY, -0.8F, 1.2F));
         l.add(new Live("body/sway_key1", Kind.SWAY, -0.8F, 1.5F));
         return l.toArray(new Live[0]);
@@ -109,7 +98,7 @@ public final class PathGarb {
             String at = "body/branch_" + n;
             l.add(new Live(at, Kind.SWAY, 0.15F, 0.6F));
             l.add(new Live(at + "/sway_fruit_" + n + "0", Kind.SWAY, 0.3F, 1.6F));
-            for (int i = 1; i < 4; i++) {
+            for (int i = 1; i < 3; i++) {
                 at += "/branch_" + n + i;
                 l.add(new Live(at, Kind.SWAY, 0.05F, 0.5F));
                 if (i == 2) l.add(new Live(at + "/sway_fruit_" + n + "2", Kind.SWAY, 0.3F, 1.6F));
@@ -155,19 +144,11 @@ public final class PathGarb {
                     p.zRot += sin(age * 0.05F + i * 1.7F) * 0.018F;
                 }
                 case SPIN -> p.zRot += age * e.a % ((float) Math.PI * 2);
-                case HOVER -> {
-                    p.y += sin(age * e.b + i * 0.9F) * e.a;
-                    p.yRot += e.a > 0.5F ? sin(age * 0.021F + i) * 0.5F : 0;
-                }
                 case PULSE -> p.xScale = p.yScale = p.zScale = 1 + e.a * sin(age * e.b + i);
                 case FLAME -> {
                     p.yScale = 1 + 0.22F * sin(age * 0.37F + i * 2.1F) + 0.12F * sin(age * 0.83F + i);
                     p.xScale = p.zScale = 1 - 0.10F * sin(age * 0.37F + i * 2.1F);
                     p.zRot += 0.10F * sin(age * 0.23F + i * 1.4F);
-                }
-                case WING -> {
-                    p.zRot += e.a * (0.06F * sin(age * 0.055F + Math.abs(e.a) * 2) + 0.10F * amount);
-                    p.xRot += 0.05F * sin(age * 0.055F + i) + 0.18F * amount;
                 }
             }
             i++;

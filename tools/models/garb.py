@@ -101,28 +101,6 @@ def gemstone(low, mid, high, power=.8):
     return f
 
 
-def blade(low, high, edge, glow_edge, root=.0, tip=1.0, both=False):
-    """A long flat blade that narrows to a point upward; its edges are lit."""
-    def f(px):
-        rgb = ramp(px.fv * .7 + noise(px.p, .7, 91) * .3, high, low)
-        a, glow = FULL(px), Z3(len(px.p))
-        if min(px.w, px.h) < .7 or px.face in ('up', 'down'):
-            a[:] = 0
-            return rgb, a, glow
-        half = np.clip(px.fv * 1.9 + .06, 0, 1) * tip
-        if both: half = np.minimum(half, np.clip((1 - px.fv) * 3.2 + .10, 0, 1))
-        k = np.abs(px.fu - .5) * 2
-        gone = k > half + .01
-        rim = ((half - k) * px.w / 2 < .52) & ~gone
-        ridge = np.abs(px.u - px.w / 2) < .3
-        rgb[ridge] *= 1.35
-        rgb[rim] = edge
-        glow[rim] = glow_edge
-        a[gone] = 0
-        return rgb, a, glow
-    return f
-
-
 # ==== the Keeper of the Core: robes of the order, a small Core on the chest, rings of the great machine behind the head =
 SLATE = ((13, 24, 38), (26, 46, 66), (44, 74, 98), (82, 122, 146))
 GOLD_LINE, CYAN, CYAN_GLOW = (214, 164, 80), (150, 238, 252), (52, 158, 186)
@@ -216,12 +194,6 @@ def keeper():
         k.box(-.5, -12.4, -.3, 1.0, 2.4, .6, BRASS)
     small = ring(w, 'ring_small', (0, 0, -.9), (0, 0, 9), 7.3, 16, .9, .6, OLD_BRASS, (3, 4, 11, 12))
     for i in range(6): small.part(f'small_tick{i}', (0, 0, 0), (0, 0, i * 60 + 11)).box(-.35, -8.6, -.3, .7, 1.6, .6, BRASS)
-    # splinters of the shell float above the shoulders
-    for s, n in SIDES:
-        f = b.part(f'hover_{n}', (s * 7.7, -5.2, .4), (0, 0, s * 16))
-        f.box(-.9, -2.0, -.9, 1.8, 3.6, 1.8, CRYSTAL)
-        f.part(f'hover_low_{n}', (0, 1.6, 0)).box(-.5, 0, -.5, 1.0, 1.5, 1.0, CRYSTAL).box(-.5, -5.0, -.5, 1.0, 1.4, 1.0, CRYSTAL)
-        f.part(f'hover_band_{n}', (0, 0, 0)).box(-1.15, -.6, -1.15, 2.3, .7, 2.3, BRASS)
     for arm, s, n in limbs(m.root):
         p = arm.part(f'pauldron_{n}', (0, -1.6, 0), (0, 0, s * 10))
         out(p, s, -1.4, -1.3, -3.1, 5.6, 2.0, 6.2, KEEPER_STONE)
@@ -237,12 +209,11 @@ def keeper():
     m.build()
 
 
-# ==== the bearer of light: the armour of a sun knight, blades of dawn behind the shoulders, live fire on them ========
+# ==== the bearer of light: the armour of a sun knight, a long cloak, live fire on the shoulders ========
 PALE_CLOTH = ((158, 134, 112), (206, 190, 166), (236, 226, 206), (255, 250, 238))
 SUN, SUN_GLOW = (250, 178, 66), (120, 66, 12)
 WHITE_GOLD = plate([(150, 136, 122), (196, 184, 168), (228, 220, 206), (246, 241, 230), (255, 253, 246)], 101, (250, 200, 104), .90, (214, 158, 70))
 SUN_GOLD = plate([(120, 72, 26), (186, 122, 44), (232, 172, 72), (252, 212, 116), (255, 240, 176)], 103, (255, 242, 184), .84, (140, 84, 30))
-DAWN_BLADE = blade((196, 110, 34), (255, 204, 104), (255, 226, 140), (120, 74, 20), both=True)
 LION = "0100000010 0110000110 0011111100 0111111110 1101111011 1111001111 0111111110 0010110100 0001111000 0000110000"
 SUN_SIGN = "00000100000 01000100010 00100000100 00001110000 00011111000 11011111011 00011111000 00001110000 00100000100 01000100010 00000100000"
 
@@ -315,13 +286,6 @@ def light():
     for s, n in SIDES: b.part(f'tasset_{n}', (s * 3.5, 10.9, -3.0), (-5, 0, -s * 9)).box(-1.7, 0, -.5, 3.4, 3.6, .7, WHITE_GOLD)
     k = b.part('cloak', (0, .3, 2.9), (5, 0, 0)).box(-4.9, 0, 0, 9.8, 11.0, .5, dawn)
     k.part('cloak_end', (0, 10.9, .02), (2, 0, 0)).box(-4.9, 0, 0, 9.8, 9.4, .46, dawn)
-    # blades of dawn: a fan behind the shoulders, each floats by itself
-    f = b.part('fan', (0, 1.6, 4.6), (-7, 0, 0))
-    ring(f, 'fan_rim', (0, 0, 0), (0, 0, 0), 5.8, 16, .9, .7, SUN_GOLD, (6, 7, 8, 9, 10))
-    for i in range(9):
-        t = (i - 4) * 23
-        long = (10.5, 8.0)[i % 2] - abs(i - 4) * .35
-        f.part(f'blade_root{i}', (0, 0, (i % 2) * .5), (0, 0, t)).part(f'blade{i}', (0, -6.9, 0)).box(-(1.25, .95)[i % 2], -long, -.3, (2.5, 1.9)[i % 2], long, .6, DAWN_BLADE)
     for arm, s, n in limbs(m.root):
         p = arm.part(f'pauldron_{n}', (0, -1.7, 0), (0, 0, s * 9))
         out(p, s, -1.5, -1.4, -3.2, 5.8, 2.4, 6.4, WHITE_GOLD)
@@ -331,7 +295,7 @@ def light():
         # a bowl of living fire on the shoulder
         v = p.part(f'bowl_{n}', (s * 1.7, -1.4, 0), (0, 0, -s * 9))
         v.box(-1.3, -.7, -1.3, 2.6, .8, 2.6, SUN_GOLD).box(-1.9, -1.5, -1.9, 3.8, .9, 3.8, BRASS)
-        for i, (x, z, w, h) in enumerate(((0, 0, 2.6, 5.0), (.7, .6, 1.8, 3.4), (-.7, -.6, 1.8, 3.8))):
+        for i, (x, z, w, h) in enumerate(((0, 0, 2.6, 3.6), (.7, .6, 1.8, 2.5), (-.7, -.6, 1.8, 2.8))):
             t = v.part(f'flame_{n}{i}', (x, -1.3, z), (0, i * 40, 0))
             t.box(-w / 2, -h, 0, w, h, .02, flame).box(0, -h, -w / 2, .02, h, w, flame)
         out(arm, s, -1.45, 5.6, -2.45, 4.9, 3.8, 4.9, WHITE_GOLD)
@@ -341,10 +305,9 @@ def light():
     m.build()
 
 
-# ==== the one of the shadows: a coat of torn night, a mantle of black feathers, broken wings of dark glass ============
+# ==== the one of the shadows: a coat of torn night, a mantle of black feathers, claws on the shoulders ============
 NIGHT_CLOTH = ((9, 6, 16), (22, 15, 36), (42, 29, 64), (76, 56, 108))
 VIOLET, VIOLET_GLOW = (150, 84, 232), (70, 24, 130)
-DARK_GLASS = blade((14, 8, 26), (62, 34, 104), (138, 74, 220), (62, 20, 124), both=True)
 NIGHT_IRON = cracked(BLACK_IRON, 118, VIOLET, (70, 24, 130), .52)
 AMETHYST = gemstone((44, 14, 84), (150, 72, 232), (226, 180, 255), .45)
 
@@ -420,11 +383,6 @@ def shadow():
         q = b.part(f'sway_{n}', (x, 1.0, 5.0 if n == 'a' else 5.4), (16, 0, -turn)).box(-w / 2, 0, 0, w, h, .5, night)
         q = q.part(f'sway2_{n}', (0, h - .1, 0), (7, 0, turn * .6)).box(-w / 2, 0, .02, w, h, .5, night)
         q.part(f'tail_{n}', (0, h - .1, 0), (7, 0, turn * .5)).box(-w / 2, 0, .04, w, h + 2.5, .5, night)
-    # the broken wings: blades of dark glass that hang behind the back and open with speed
-    for s, n in SIDES:
-        w = b.part(f'wing_{n}', (s * 1.6, 3.2, 5.6), (0, -s * 16, 0))
-        for i, (t, r, long, wide) in enumerate(((28, 4.4, 11.5, 2.6), (52, 4.0, 13.5, 2.8), (77, 3.8, 12.0, 2.6), (103, 4.0, 9.5, 2.3), (128, 4.4, 7.0, 2.0))):
-            w.part(f'glass_{n}{i}', (0, 0, i * .35), (0, 0, s * t)).box(-wide / 2, -r - long, -.3, wide, long, .6, DARK_GLASS)
     for arm, s, n in limbs(m.root):
         p = arm.part(f'pauldron_{n}', (0, -1.8, 0), (0, 0, s * 12))
         out(p, s, -1.5, -1.1, -3.0, 5.4, 1.9, 6.0, NIGHT_IRON)
@@ -441,7 +399,7 @@ def shadow():
     m.build()
 
 
-# ==== the Grower: a warden of the old wood, living branches over the shoulders, a mantle of leaves ====================
+# ==== the Grower: a warden of the old wood, living branches behind the shoulders, a mantle of leaves ====================
 MOSS_CLOTH = ((22, 34, 20), (42, 64, 32), (72, 100, 46), (124, 150, 78))
 LEAFY, SAP, SAP_GLOW = (126, 176, 74), (146, 222, 84), (50, 100, 18)
 
@@ -567,21 +525,18 @@ def binder():
     k = b.part('cloak', (0, .4, 3.3), (5, 0, 0)).box(-4.7, 0, 0, 9.4, 10.6, .5, moss)
     k.part('cloak_end', (0, 10.5, .02), (2, 0, 0)).box(-4.7, 0, 0, 9.4, 9.8, .46, moss)
     for r in range(3): leaves(k, f'cloak_leaf{r}_', [((i - 1.5 + .5 * (r % 2)) * 2.3, 4.0 + r * 3.0, .6, 180, 12) for i in range(4 - r % 2)], green, 2.7, 4.4)
-    # living branches: they grow out of the shoulders and close over the head like antlers
+    # living branches: low, they lie along the shoulders behind and hang over the arms
     for s, n in SIDES:
-        q = b.part(f'branch_{n}', (s * 2.6, 2.6, 4.4), (-10, 0, s * 44))
-        for i, (turn, long, w) in enumerate(((0, 6.0, 1.7), (-20, 5.0, 1.4), (-26, 4.3, 1.1), (-30, 3.3, .8))):
+        q = b.part(f'branch_{n}', (s * 1.8, 4.6, 4.6), (0, 0, s * 58))
+        for i, (turn, long, w) in enumerate(((0, 4.4, 1.6), (22, 3.4, 1.3), (26, 2.6, 1.0))):
             if i: q = q.part(f'branch_{n}{i}', (0, -ago + .2, 0), (0, 0, s * turn))
             q.box(-w / 2, -long, -w / 2, w, long, w, bark)
-            t = q.part(f'twig_{n}{i}', (s * w * .3, -long * .55, 0), (12, 0, s * 52))
-            t.box(-.35, -(3.6 - i * .4), -.35, .7, 3.6 - i * .4, .7, wood)
-            for j, (y, a) in enumerate(((-1.6, 60), (-2.8, -50), (-3.4, 8))):
-                t.part(f'spray_{n}{i}{j}', (0, y + i * .3, 0), (0, 0, 180 + a)).box(-1.2, 0, -.03 + j * .12, 2.4, 3.6, .06, mix[(i + j) % 5])
-            q.part(f'spray_in_{n}{i}', (-s * w * .4, -long * .4, .1), (0, 0, 180 - s * 62)).box(-1.2, 0, 0, 2.4, 3.6, .06, mix[(i * 2 + 1) % 5])
-            if i in (1, 3): blossom(q, f'blossom_{n}{i}', (0, -long + .3, -w / 2 - .4), (0, 0, i * 20), 1.05 if i == 1 else .85)
+            for j, (y, a) in enumerate(((.35, 62), (.65, -58), (.95, 12))):
+                q.part(f'spray_{n}{i}{j}', (0, -long * y, .3 + j * .1), (0, 0, 180 + s * a)).box(-1.2, 0, -.03, 2.4, 3.2, .06, mix[(i + j) % 5])
+            if i == 1: blossom(q, f'blossom_{n}1', (0, -long * .5, w / 2 + .5), (0, 180, 20), 1.0)
             if i in (0, 2):
-                f = q.part(f'sway_fruit_{n}{i}', (s * .6, -long * .8, -.5), (0, 0, -s * (44 - i * 23)))
-                f.box(-.12, 0, -.12, .24, 1.6, .24, wood).box(-.7, 1.5, -.7, 1.4, 1.7, 1.4, firefly).box(-.45, 1.1, -.45, .9, .5, .9, wood)
+                f = q.part(f'sway_fruit_{n}{i}', (s * .5, -long * .75, .2), (0, 0, -s * (58 + 24 * i)))
+                f.box(-.12, 0, -.12, .24, 1.4, .24, wood).box(-.7, 1.3, -.7, 1.4, 1.7, 1.4, firefly).box(-.45, .9, -.45, .9, .5, .9, wood)
             ago = long
     for arm, s, n in limbs(m.root):
         p = arm.part(f'pauldron_{n}', (0, -1.6, 0), (0, 0, s * 11))
@@ -590,7 +545,7 @@ def binder():
         for i in range(3): p.part(f'side_leaf_{n}{i}', (s * 3.9, .3, (i - 1) * 1.9), (0, 0, -s * 16)).box(-.03, 0, -1.3, .06, 4.6, 2.6, green[i % 2])
         leaves(p, f'fore_leaf_{n}', [(s * (.2 + i * 2.1), .4, -3.05, 0, 10) for i in range(2)], green, 2.8, 4.4)
         leaves(p, f'hind_leaf_{n}', [(s * (.2 + i * 2.1), .4, 3.05, 180, 10) for i in range(2)], green, 2.8, 4.4)
-        if s > 0: blossom(p, 'blossom_top', (s * 1.8, -1.4, -3.2), (10, 0, 12), 1.2)
+        if s > 0: blossom(p, 'blossom_top', (s * 1.6, 1.2, -3.7), (4, 0, 12), 1.05)
         else:
             for i, (x, z, h, w) in enumerate(((1.0, -1.2, 1.6, 2.2), (2.8, .6, 1.1, 1.8), (.6, 1.6, .9, 1.4))):
                 out(p, s, x - .35, -2.3 - h, z - .35, .7, h, .7, PALE)
