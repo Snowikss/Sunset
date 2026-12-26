@@ -66,8 +66,10 @@ public final class ScareFilm {
     /** turn: ticks between the first word and the turn of the head, -1 = never. */
     private record Take(String name, int turn, int words, int length) {}
 
-    private static final List<Take> TAKES = List.of(new Take("early", 20, 0, 410), new Take("late", 98, 1, 470), new Take("never", -1, 0, 590));
-    private static final boolean ON = Boolean.getBoolean("fadedworld.scare");
+    private static final String WHICH = System.getProperty("fadedworld.scare", "");
+    private static final boolean ON = !WHICH.isEmpty();
+    private static final List<Take> TAKES = java.util.stream.Stream.of(new Take("early", 20, 0, 410), new Take("late", 98, 1, 470), new Take("never", -1, 0, 680))
+            .filter(t -> WHICH.contains(t.name)).toList();
     private static final int FPS = 30;
 
     private static final class FilmTimer extends Timer {
@@ -275,6 +277,9 @@ public final class ScareFilm {
             float k = ease((since - turn) / 11);
             yaw += 184 * k - 4 * ease((since - turn - 11) / 8);
             pitch -= 7 * k;
+        } else if (since > 135) {      // it is light again: looks about, shrugs, goes on digging
+            yaw += -30 * ease((since - 138) / 8) + 30 * ease((since - 154) / 10);
+            pitch -= 5 - 5 * ease((since - 154) / 10);
         } else if (since >= 0) {       // hears it, hesitates, does not believe it
             yaw += 26 * ease((since - 45) / 9) - 26 * ease((since - 72) / 12);
             pitch -= 5 * ease((since - 40) / 12);
@@ -284,7 +289,7 @@ public final class ScareFilm {
 
     private static void play(Minecraft mc) {
         mc.getToasts().clear();
-        boolean calm = warnedAt < 0 || ticks < warnedAt + 9;
+        boolean calm = warnedAt < 0 || ticks < warnedAt + 9 || ticks > warnedAt + 164 && !guest.isRemoved() && !guest.isFacing();
         mc.options.keyUp.setDown(mc.player.getZ() < mine.getZ() + 2.9 && calm);
         if (mc.player.getZ() < mine.getZ() + 2.7 || !calm || ticks < 52) {
             mc.gameMode.stopDestroyBlock();

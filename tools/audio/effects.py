@@ -654,18 +654,45 @@ def knocker_knock(i):
 
 
 def knocker_face():
-    """The lamp lights right in front of you. In, sharply; then a long, toneless breath out over the teeth."""
+    """The one loud sound of the mines, after complete silence: everything at once and from the first sample. Torn metal, a throat, a blow in the chest.
+    It is over in a second and a bit, cut off and not faded; the ears ring in the black."""
     seed(3800)
-    m = Mix(2.6)
-    t = tl(.12)
-    m.add(bp(noise(.12), 1800, 6000) * np.exp(-t * 80), 0, .3)
-    gasp = varfilter_noise(.5, points(.5, [(0, 500), (.5, 2300)]), 2) * points(.5, [(0, 0), (.42, 1), (.5, 0)])
-    m.add(gasp / np.max(np.abs(gasp)) * .7, .02)
-    out = _breath(1.7, 'oua', .62)
-    m.add(out / np.std(out) * .26 * points(1.7, [(0, 0), (.08, 1), (1.7, 0)]) * (.7 + .3 * np.sin(2 * np.pi * 17 * tl(1.7))), .56)
-    sub = sine(points(2.2, [(0, 64), (2.2, 34)]), 2.2) * env(2.2, .02, 1.8)
-    m.add(sub * .6, .5)
-    return finish(_wet(mono(m.buf), .5, .1, 4200), .75)
+    d, total = .78, 2.4
+    n, t = n_of(d), tl(d)
+    # strings of steel, a semitone and less apart, sliding up; nothing in them agrees with anything
+    rise = 1 + .10 * (t / d) ** 2
+    steel = np.zeros(n)
+    for f in (587, 622, 661, 933, 988, 1319, 1402, 1976, 2093, 2794):
+        rate = f * rng.uniform(.985, 1.015) * rise * (1 + .02 * np.sin(2 * np.pi * rng.uniform(17, 29) * t + rng.uniform(0, 6)))
+        ph = 2 * np.pi * np.cumsum(rate) / SR
+        steel += np.tanh(2.5 * np.sin(ph + 1.4 * np.sin(ph * 1.414))) / (1 + f / 2600)
+    # a throat: a rough falling cry through an open mouth, two of them, one lower than a man can
+    cry = np.zeros(n)
+    for f0, amount in ((410, 1), (148, .9)):
+        rate = f0 * (1.25 - .45 * t / d) * (1 + .09 * lp(noise(d), 45) / (np.std(lp(noise(d), 45)) + 1e-9))
+        ph = np.cumsum(rate) / SR
+        x = 2 * (ph % 1) - 1 + .5 * noise(d)
+        cry += amount * sum(g * bp(x, c * .86, c * 1.16) for c, g in ((820, 1.2), (1350, 1), (2700, .8), (3500, .5)))
+    scrape = bp(noise(d), 1500, 7000) * (.55 + .45 * np.sign(np.sin(2 * np.pi * 41 * t)))
+    blow = np.sin(2 * np.pi * np.cumsum(38 + 95 * np.exp(-t * 16)) / SR) * np.exp(-t * 3.2)
+    unit = lambda x: x / (np.std(x) + 1e-9)
+    body = .30 * unit(steel) + .34 * unit(cry) + .16 * unit(scrape) + .34 * unit(blow)
+    body = np.tanh(body * 1.7)
+    edge = np.ones(n)
+    edge[:n_of(.002)] = np.linspace(0, 1, n_of(.002))
+    edge[-n_of(.012):] = np.linspace(1, 0, n_of(.012))
+    body = body * edge * np.interp(t, [0, .12, .5, d], [1, .86, .80, .95])
+    out = np.zeros((n_of(total), 2))
+    shift = n_of(.0006)
+    out[:n, 0] += body
+    out[shift:n + shift, 1] += body
+    side = unit(steel) * .07 * edge
+    out[:n, 0] += side
+    out[:n, 1] -= side
+    r = tl(total - d)
+    ring = (np.sin(2 * np.pi * 5230 * r) + .6 * np.sin(2 * np.pi * 5266 * r)) * np.exp(-r * 2.6) * .022 * np.minimum(1, r / .05)
+    out[n:n + len(ring)] += ring[:len(out) - n, None]
+    return lp(out[:, 0], 9500), lp(out[:, 1], 9500)
 
 
 def moth_flutter(i):
@@ -1581,7 +1608,7 @@ EFFECTS = {
     'entity.sooter.death': ('hostile', 'sooter_death', [sooter_death], {}),
     'entity.knocker.knock': ('hostile', 'knocker', takes(knocker_knock, 2), {'range': 32}),
     'entity.knocker.breath': ('hostile', 'knocker_face', takes(knocker_breath, 2), {'range': 14}),
-    'entity.knocker.face': ('hostile', 'knocker_face', [knocker_face], {}),
+    'entity.knocker.face': ('hostile', 'knocker_face', [lambda: np.stack(knocker_face(), 1) * .48], {}),
     'entity.moth.flutter': ('hostile', 'moth', takes(moth_flutter, 3), {'range': 28}),
     'entity.moth.tell': ('hostile', 'moth_tell', takes(moth_tell, 2), {'range': 32}),
     'entity.moth.dive': ('hostile', 'moth', [moth_dive], {'range': 32}),

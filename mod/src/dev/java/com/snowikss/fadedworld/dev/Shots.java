@@ -298,10 +298,10 @@ public final class Shots {
         SHOTS.add(new Shot("knocker_met_early", 330, (l, p, c) -> knockerMet(l, p, c, 12)));
         SHOTS.add(new Shot("knocker_warning", 325, (l, p, c) -> knockerMet(l, p, c, 105)));
         SHOTS.add(new Shot("knocker_met_late", 70, (l, p, c) -> { }));
-        SHOTS.add(new Shot("knocker_ceiling", 460, (l, p, c) -> knocker(l, p, c, 1)));
+        SHOTS.add(new Shot("knocker_ceiling", 520, (l, p, c) -> knocker(l, p, c, 1)));
         SHOTS.add(new Shot("knocker_hole", 400, (l, p, c) -> knocker(l, p, c, 2)));
-        SHOTS.add(new Shot("knocker_face", 560, (l, p, c) -> knocker(l, p, c, 0)));
-        SHOTS.add(new Shot("knocker_fright", 56, (l, p, c) -> fright(p)));
+        SHOTS.add(new Shot("knocker_face", 680, (l, p, c) -> knocker(l, p, c, 0)));
+        SHOTS.add(new Shot("knocker_fright", 100, (l, p, c) -> fright(p)));
         SHOTS.add(new Shot("glutton", 40, (l, p, c) -> {
             mob(l, p, c, ModEntities.GLUTTON.get());
             Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true);
@@ -1576,19 +1576,16 @@ public final class Shots {
         BlockPos g = c.above(100);
         for (BlockPos q : BlockPos.betweenClosed(g.offset(-3, 0, -2), g.offset(3, 5, 4))) l.removeBlock(q, false);
         meet(l, p, c, ModEntities.KNOCKER.get(), 14, 0, m -> {
-            var rock = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
-            if (way == com.snowikss.fadedworld.entity.KnockerEntity.CEILING) for (BlockPos q : BlockPos.betweenClosed(g.offset(-3, 2, -2), g.offset(3, 4, 4))) l.setBlock(q, rock, 2);
-            if (way == com.snowikss.fadedworld.entity.KnockerEntity.HOLE) for (BlockPos q : BlockPos.betweenClosed(g.offset(-3, 0, 2), g.offset(3, 3, 4))) l.setBlock(q, rock, 2);
+            if (way == com.snowikss.fadedworld.entity.KnockerEntity.HOLE) l.setBlock(g.offset(0, 1, 2), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
             guest = (com.snowikss.fadedworld.entity.KnockerEntity) m;
-            Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true);
+            Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = false);
             guest.haunt(p, way != 0, way);
             if (way == com.snowikss.fadedworld.entity.KnockerEntity.HOLE) com.snowikss.fadedworld.game.Scheduler.later(290, () -> p.gameMode.destroyBlock(g.offset(0, 1, 2)));
-            until(() -> guest.isFacing() || guest.isRemoved(), 540, () -> {
+            until(() -> guest.isFacing() || guest.isRemoved(), 640, () -> {
                 float before = way == com.snowikss.fadedworld.entity.KnockerEntity.CEILING ? 1 : p.getMaxHealth();
                 p.setHealth(before);
-                com.snowikss.fadedworld.game.Scheduler.later(7, () -> {
-                    FadedWorld.LOGGER.info("Knocker test: way {}, face {}, health {} then {}, {} blocks away", way, guest.isFacing(), before, p.getHealth(), String.format(java.util.Locale.ROOT, "%.1f", guest.distanceTo(p)));
-                    guest.setNoAi(true);
+                com.snowikss.fadedworld.game.Scheduler.later(12, () -> {
+                    FadedWorld.LOGGER.info("Knocker test: way {}, face {}, health {} then {}, on the screen {}", way, guest.isFacing(), before, p.getHealth(), com.snowikss.fadedworld.client.fx.FrightFx.faced());
                 });
             });
         });
@@ -1617,9 +1614,7 @@ public final class Shots {
 
     /** What the player sees a second and a half after the face is gone. */
     private static void fright(ServerPlayer p) {
-        guest.setNoAi(false);
-        Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = false);      // the dark before the eyes is drawn with the HUD
-        com.snowikss.fadedworld.game.Scheduler.later(50, () -> FadedWorld.LOGGER.info("Knocker test: gone {}", guest.isRemoved()));
+        com.snowikss.fadedworld.game.Scheduler.later(90, () -> FadedWorld.LOGGER.info("Knocker test: gone {}", guest.isRemoved()));
     }
 
     /** The Glutton walks up and comes down on the player: the blow must land once and be survivable, then its belly stays open for the picture. */

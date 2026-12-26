@@ -3,6 +3,7 @@ package com.snowikss.fadedworld.client.fx;
 import com.snowikss.fadedworld.ClientConfig;
 import com.snowikss.fadedworld.FadedWorld;
 import com.snowikss.fadedworld.entity.KnockerEntity;
+import com.snowikss.fadedworld.registry.ModSounds;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -21,7 +22,7 @@ public final class FrightFx {
     /** Seconds of each breath, as in tools/audio/effects.py (pant). */
     private static final float[] BREATHS = {.72F, .76F, .84F, .96F, 1.14F, 1.4F, 1.7F};
     private static final int BLACK_IN = 8, BLACK = 7, LIFE = 165;
-    private static int age = -1;
+    private static int age = -1, scare = -1, way;
 
     /** The words of each warning, and the tick at which each is said in its recording (sounds/voice/fourth). */
     private static final String[][] WORDS = {
@@ -43,15 +44,36 @@ public final class FrightFx {
         going = 0.07F * speed;
     }
 
-    static void begin() {
-        age = 0;
+    /** Everything falls silent for a moment, then the face, then black, then one catches one's breath. */
+    static void begin(int how) {
+        way = how;
+        scare = 0;
+        warnAge = -1;
+        Minecraft.getInstance().getSoundManager().pause();
+    }
+
+    /** For tests and the film: the face is on the screen. */
+    public static boolean faced() {
+        return scare >= KnockerEntity.HIT && scare < KnockerEntity.HIT + ScareFace.LASTS;
     }
 
     static void stop() {
-        age = warnAge = -1;
+        if (scare >= 0) Minecraft.getInstance().getSoundManager().resume();
+        age = warnAge = scare = -1;
     }
 
     static void tick() {
+        if (scare >= 0) {
+            scare++;
+            var sounds = Minecraft.getInstance().getSoundManager();
+            if (scare == KnockerEntity.HIT) sounds.play(new SimpleSoundInstance(ModSounds.KNOCKER_FACE.get().getLocation(), SoundSource.HOSTILE, 1, 1,
+                    SoundInstance.createUnseededRandom(), false, 0, SoundInstance.Attenuation.NONE, 0, 0, 0, true));
+            if (scare == KnockerEntity.BREATHE) {
+                sounds.resume();
+                scare = -1;
+                age = 0;
+            }
+        }
         if (age >= 0 && ++age > LIFE) age = -1;
         if (warnAge < 0) return;
         if (++warnAge > KnockerEntity.WARNING + 60) going = 0.07F;       // whatever became of it
@@ -72,13 +94,19 @@ public final class FrightFx {
 
     static void draw(GuiGraphics g, float pt, int w, int h) {
         if (warnAge >= 0) warning(g, pt, w, h);
+        if (scare >= 0) {
+            float s = scare + pt - KnockerEntity.HIT;
+            if (s >= 0 && s < ScareFace.LASTS) ScareFace.draw(g, s, way, (float) (double) ClientConfig.SCREEN_TINT.get(), w, h);
+            else if (s >= ScareFace.LASTS) g.fill(0, 0, w, h, 0xFF000000);
+            return;
+        }
         if (age < 0) return;
         float k = (float) (double) ClientConfig.SCREEN_TINT.get(), t = age + pt;
-        float black = t < BLACK_IN ? t / BLACK_IN : t < BLACK_IN + BLACK ? 1 : Math.max(0, 1 - (t - BLACK_IN - BLACK) / 14);
+        float black = t < BLACK_IN + BLACK ? 1 : Math.max(0, 1 - (t - BLACK_IN - BLACK) / 14);
         float rest = t < BLACK_IN ? 0 : Math.max(0, 1 - (t - BLACK_IN) / (LIFE - BLACK_IN));
         float beat = (float) Math.pow(Math.max(0, Mth.sin(t * 0.52F)), 3);
         if (rest > 0) tunnel(g, w, h, Math.min(1, rest * 1.3F) * k, rest * (0.80F + 0.20F * beat));
-        if (black > 0.01F) g.fill(0, 0, w, h, (int) (250 * black * k) << 24 | 0x020103);
+        if (black > 0.01F) g.fill(0, 0, w, h, (int) (255 * black) << 24 | 0x020103);
     }
 
     private static void warning(GuiGraphics g, float pt, int w, int h) {

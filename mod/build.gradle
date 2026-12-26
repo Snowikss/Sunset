@@ -40,7 +40,7 @@ minecraft {
         client {
             property 'forge.enabledGameTestNamespaces', mod_id
             if (project.hasProperty('shots') || project.hasProperty('scare')) {
-                property project.hasProperty('shots') ? 'fadedworld.shots' : 'fadedworld.scare', 'true'
+                property project.hasProperty('shots') ? 'fadedworld.shots' : 'fadedworld.scare', project.findProperty('scare') ?: 'true'
                 mods {
                     "${mod_id}" {
                         source sourceSets.dev

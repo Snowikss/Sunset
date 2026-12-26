@@ -6,6 +6,7 @@ on:
   pull_request:
   workflow_dispatch:
 
+# A commit marked [film] only starts a filming workflow, one marked [skip ci] nothing at all: the whole check runs once, on the common build.
 # A newer push makes the older run of the same branch pointless.
 concurrency:
   group: build-${{ github.ref }}
@@ -13,6 +14,7 @@ concurrency:
 
 jobs:
   build:
+    if: ${{ !contains(github.event.head_commit.message, '[film]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -70,6 +72,7 @@ jobs:
           if-no-files-found: ignore
 
   client:
+    if: ${{ !contains(github.event.head_commit.message, '[film]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -91,7 +94,7 @@ jobs:
   # Goes on when only the server check failed: the packs are there, and the run is red anyway.
   pack:
     needs: build
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && needs.build.result != 'skipped' }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:

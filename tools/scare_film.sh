@@ -2,11 +2,12 @@
 # Films the guest of the mines in the real client (mod/src/dev/.../ScareFilm.java) and prints the takes and the sounds they need to the log as base64.
 # The picture and the sound are put together by tools/scare_cut.py.
 set -uo pipefail
+TAKES=never          # any of early,late,never: film only what has changed
 cd "$(dirname "$0")/../mod"
 mkdir -p run
 printf 'onboardAccessibility:false\ntutorialStep:none\npauseOnLostFocus:false\nrenderDistance:4\nsimulationDistance:5\nmaxFps:260\nenableVsync:false\nmipmapLevels:4\nao:true\ngraphicsMode:1\nguiScale:4\nbobView:true\n' > run/options.txt
 # OpenAL without a device: the sound engine runs and chooses its files, nobody hears them
-ALSOFT_DRIVERS=null LIBGL_ALWAYS_SOFTWARE=1 timeout 4800 xvfb-run -a -s '-screen 0 1920x1080x24' ./gradlew runClient -Pscare --no-daemon > client.out 2>&1
+ALSOFT_DRIVERS=null LIBGL_ALWAYS_SOFTWARE=1 timeout 4800 xvfb-run -a -s '-screen 0 1920x1080x24' ./gradlew runClient -Pscare="$TAKES" --no-daemon > client.out 2>&1
 grep -oE "(Rolling|Take|SOUND) .*|The scare is filmed" client.out
 FAIL=0
 grep -q "The scare is filmed" client.out || { echo "=== the film was not finished"; tail -100 client.out; FAIL=1; }

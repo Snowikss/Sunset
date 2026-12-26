@@ -27,7 +27,7 @@ public record FxPacket(Kind kind, BlockPos pos, float strength) {
         WALL_STIR,
         /** The timer of an ignition is over: for {@code strength} ticks the Core gathers strength, then comes the LIGHT_WAVE. */
         CHARGE,
-        /** The player got a fright: it goes dark before the eyes, then the breath comes back. */
+        /** A moment of silence, a face over the whole screen ({@code strength}: which way it comes), black, and then the breath comes back. */
         FRIGHT,
         /** A voice says to turn round, in words number {@code strength}; it gets darker until it is too late. */
         WARN,
