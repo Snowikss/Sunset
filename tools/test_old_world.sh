@@ -77,11 +77,12 @@ big() { grep -hE "Lair MILL stands at" server/old.out server/server.out; }
 for _ in $(seq 1 70); do [ "$(places)" -ge 1 ] && break; sleep 3; done
 [ "$(places)" -ge 1 ] || { echo "=== no new place appeared by itself in the old world"; FAIL=1; }
 # the next days bring the next place and the first of the big buildings, by themselves too
-send "time set 25000" 1
+# one place a day; the old world may be on any of its first days already, so go far ahead
+send "time set 241000" 1
 for _ in $(seq 1 60); do [ "$(places)" -ge 2 ] && break; sleep 3; done
 grep -hE "Hold [A-Z]+ stands at" server/old.out server/server.out
 grep -o "[A-Z]*: no room after.*" server/server.out
-send "time set 49000" 1
+send "time set 265000" 1
 for i in $(seq 1 110); do
   big > /dev/null && break
   [ $((i % 20)) = 0 ] && send "core admin holds search" 1
