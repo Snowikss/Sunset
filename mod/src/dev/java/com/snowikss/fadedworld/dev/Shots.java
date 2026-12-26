@@ -1148,6 +1148,30 @@ public final class Shots {
         lair("choir", com.snowikss.fadedworld.game.Lairs.Kind.CHOIR, new double[][]{{25, 11, 43, 0, 11}, {0.5, 0.2, 12.5, 0, 4}, {12, 0.2, 3.5, 12, 1.5}});
         SHOTS.add(new Shot("armour", 90, (l, p, c) -> armour(l, p, c, false)));
         SHOTS.add(new Shot("armour_back", 40, (l, p, c) -> armour(l, p, c, true)));
+        // Clouds of motes behind stone while things fly into the bag one after another: nothing of them may be seen through it.
+        SHOTS.add(new Shot("motes_behind_stone", 40, (l, p, c) -> {
+            BlockPos o = c.offset(0, 30, 0);
+            p.closeContainer();
+            p.getInventory().clearContent();
+            p.setGameMode(GameType.SURVIVAL);
+            var stone = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+            for (BlockPos q : BlockPos.betweenClosed(o.offset(-6, -1, -2), o.offset(6, -1, 8))) l.setBlock(q, stone, 2);
+            for (BlockPos q : BlockPos.betweenClosed(o.offset(-6, 0, 4), o.offset(6, 5, 4))) if (Math.abs(q.getX() - o.getX()) != 4) l.setBlock(q, stone, 2);
+            p.connection.teleport(o.getX() + 0.5, o.getY(), o.getZ() + 0.5, 0, 0);
+            for (int i = 0; i < 34; i++) {
+                var thing = new net.minecraft.world.entity.item.ItemEntity(l, o.getX() + 0.5, o.getY() + 0.2, o.getZ() + 1.3, new ItemStack(net.minecraft.world.item.Items.WOODEN_SWORD), 0, 0, 0);
+                thing.setPickUpDelay(22 + i);
+                l.addFreshEntity(thing);
+            }
+            com.snowikss.fadedworld.game.Scheduler.later(15, () -> {
+                l.sendParticles(com.snowikss.fadedworld.registry.ModParticles.LIGHT_MOTE.get(), o.getX() + 0.5, o.getY() + 2, o.getZ() + 7.5, 250, 2, 0.8, 0.5, 0);
+                l.sendParticles(com.snowikss.fadedworld.registry.ModParticles.DARK_WISP.get(), o.getX() + 0.5, o.getY() + 2, o.getZ() + 7.5, 60, 2, 0.8, 0.5, 0);
+            });
+            Minecraft.getInstance().execute(() -> {
+                Minecraft.getInstance().setScreen(null);
+                Minecraft.getInstance().options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+            });
+        }));
         // The four classes: the choice, every key skill as it is really used, the Core's ember.
         SHOTS.add(new Shot("class_choice", 40, (l, p, c) -> {
             calling(l, p, c, "", false);
@@ -1166,6 +1190,9 @@ public final class Shots {
                 l.setBlock(c.offset(i * 2, 0, 3), net.minecraft.world.level.block.Blocks.WHEAT.defaultBlockState(), 2);
             }
             calling(l, p, c, "binder", true);
+            for (BlockPos q : BlockPos.betweenClosed(c.offset(-9, -1, -9), c.offset(9, -1, 9))) {
+                if (!l.getBlockState(q).is(net.minecraft.world.level.block.Blocks.FARMLAND)) l.setBlock(q, net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState(), 2);
+            }
         }));
         SHOTS.add(new Shot("class_veil", 40, (l, p, c) -> {
             int tallest = -1; // it feeds places at random, one bed may be passed over

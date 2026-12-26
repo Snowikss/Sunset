@@ -12,6 +12,7 @@ import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.client.particle.TextureSheetParticle;
 import net.minecraft.client.renderer.BiomeColors;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.SimpleParticleType;
@@ -45,7 +46,7 @@ public final class FadeParticles extends TextureSheetParticle {
         }
     };
 
-    private static final float[][] PETALS = {{1F, 0.95F, 0.90F}, {1F, 0.72F, 0.78F}, {1F, 0.84F, 0.46F}, {0.76F, 0.74F, 1F}, {0.70F, 0.92F, 0.48F}};
+    private static final float[][] PETALS = {{0.88F, 0.84F, 0.78F}, {0.84F, 0.63F, 0.67F}, {0.84F, 0.72F, 0.46F}, {0.66F, 0.65F, 0.82F}, {0.58F, 0.74F, 0.44F}};
 
     private final Style style;
     private final float baseSize, maxAlpha, spin, phase;
@@ -110,12 +111,12 @@ public final class FadeParticles extends TextureSheetParticle {
             }
             case GROW -> {
                 baseSize = 0.045F + random.nextFloat() * 0.045F;
-                maxAlpha = 0.9F;
+                maxAlpha = 0.5F;
                 spin = 0;
                 lifetime = 14 + random.nextInt(14);
                 friction = 0.95F;
                 float k = random.nextFloat();
-                setColor(0.42F + 0.36F * k, 1F, 0.34F + 0.16F * k);
+                setColor(0.46F + 0.20F * k, 0.76F, 0.38F + 0.10F * k);
             }
             default -> {
                 baseSize = 1.6F + random.nextFloat() * 1.8F;
@@ -182,6 +183,11 @@ public final class FadeParticles extends TextureSheetParticle {
         if (style == Style.LIGHT || style == Style.GROW) quadSize = baseSize * (1 - life * 0.5F);
     }
 
+    /** The light of the place, but never less than that of a far candle. */
+    static int glimmer(int light) {
+        return LightTexture.pack(Math.max(8, LightTexture.block(light)), LightTexture.sky(light));
+    }
+
     private boolean falls() {
         return style == Style.LEAF || style == Style.PETAL;
     }
@@ -214,6 +220,8 @@ public final class FadeParticles extends TextureSheetParticle {
 
     @Override
     protected int getLightColor(float pt) {
+        // The green ones only glimmer: in full light a shader pack makes lamps of them at night.
+        if (style == Style.GROW) return glimmer(super.getLightColor(pt));
         return glows() ? 0xF000F0 : super.getLightColor(pt);
     }
 

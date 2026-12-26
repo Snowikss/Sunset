@@ -33,9 +33,10 @@ public final class GrowFx {
             double far = Math.sqrt(dx * dx + dy * dy + dz * dz);
             arc = 0.35 + far * 0.13;
             lifetime = Mth.clamp((int) (7 + far * 1.4), 8, 24);
-            quadSize = 0.13F;
+            quadSize = 0.09F;
+            alpha = 0.65F;
             hasPhysics = false;
-            setColor(0.80F, 1F, 0.52F);
+            setColor(0.70F, 0.84F, 0.50F);
             pickSprite(sprites);
         }
 
@@ -63,11 +64,11 @@ public final class GrowFx {
 
         private void open() {
             float turn = random.nextFloat() * Mth.TWO_PI;
-            for (int i = 0; i < 8; i++) {
-                float a = turn + i * Mth.TWO_PI / 8;
+            for (int i = 0; i < 6; i++) {
+                float a = turn + i * Mth.TWO_PI / 6;
                 level.addParticle(ModParticles.PETAL.get(), x + Mth.cos(a) * 0.12, y, z + Mth.sin(a) * 0.12, Mth.cos(a) * 0.055, 0.055, Mth.sin(a) * 0.055);
             }
-            for (int i = 0; i < 6; i++) {
+            for (int i = 0; i < 3; i++) {
                 level.addParticle(ModParticles.GROW_MOTE.get(), x + (random.nextDouble() - 0.5) * 0.5, y + (random.nextDouble() - 0.5) * 0.5, z + (random.nextDouble() - 0.5) * 0.5, 0, 0.02, 0);
             }
         }
@@ -79,7 +80,7 @@ public final class GrowFx {
 
         @Override
         protected int getLightColor(float pt) {
-            return 0xF000F0;
+            return FadeParticles.glimmer(super.getLightColor(pt));
         }
     }
 
@@ -94,7 +95,7 @@ public final class GrowFx {
             mirrored = random.nextBoolean();
             lifetime = 55 + random.nextInt(40);
             hasPhysics = false;
-            float k = 0.9F + random.nextFloat() * 0.1F;
+            float k = 0.78F + random.nextFloat() * 0.1F;
             setColor(k, k, k);
             pickSprite(sprites);
         }
