@@ -68,7 +68,6 @@ public final class Holds {
     static final int[][] PLINTHS = {{0, 8}, {-7, -4}, {7, -4}};
     /** Openings of the house, the lower block of two: x, y, z and the way out. The door is the first. */
     private static final int[][] OPENINGS = {{0, 0, 4, 0, 1}, {0, 1, -4, 0, -1}, {4, 1, 0, 1, 0}, {-4, 1, 0, -1, 0}};
-    private static final String[] DIRS = {"севере", "северо-востоке", "востоке", "юго-востоке", "юге", "юго-западе", "западе", "северо-западе"};
 
     public enum Kind {
         TOLLS("Колокольня", 10, 3, "Каждый удар бьёт по теням и зовёт новых. После третьего можно остановиться и забрать своё, после седьмого награда лучшая. Уйдёте раньше, останетесь ни с чем.",
@@ -545,7 +544,6 @@ public final class Holds {
                     BlockPos o = d.pos(k);
                     for (ServerPlayer p : server.getPlayerList().getPlayers()) {
                         Voices.sayTo(p, "narrator", hint(k), 120);
-                        p.sendSystemMessage(where(s, o, "Во Тьме что-то показалось: ").append(Quests.way("hold" + k.ordinal())));
                     }
                     break;
                 }
@@ -611,18 +609,12 @@ public final class Holds {
         Data d = data(level);
         for (Kind k : Kind.values()) {
             BlockPos o = d.pos(k);
-            if (o != null && !d.site(k).getBoolean("won")) Quests.place(out, "hold" + k.ordinal(), ModItems.DARK_LANTERN.get(), "Что-то во Тьме", "«" + hint(k) + "» Ищи искру в небе.", o, 0);
+            if (o != null && !d.site(k).getBoolean("won")) Quests.place(out, "hold" + k.ordinal(), ModItems.DARK_LANTERN.get(), "Что-то во Тьме", "«" + hint(k) + "» Ищи искру в небе. Фонарь внутри не тратится.", o, 0);
         }
         for (Lairs.Kind k : Lairs.Kind.values()) {
             BlockPos o = Lairs.pos(d, k);
-            if (o != null && !d.lairs.getCompound(k.name()).getBoolean("seen")) Quests.place(out, "lair" + k.ordinal(), ModItems.DARK_LANTERN.get(), "Что-то большое во Тьме", "«" + k.hint + "» Ищи искру в небе.", o, 0);
+            if (o != null && !d.lairs.getCompound(k.name()).getBoolean("seen")) Quests.place(out, "lair" + k.ordinal(), ModItems.DARK_LANTERN.get(), "Что-то большое во Тьме", "«" + k.hint + "» Ищи искру в небе. Фонарь внутри не тратится.", o, 0);
         }
-    }
-
-    static net.minecraft.network.chat.MutableComponent where(WorldState s, BlockPos o, String before) {
-        double dx = o.getX() - s.corePos.getX(), dz = o.getZ() - s.corePos.getZ();
-        int i = Math.floorMod((int) Math.round(Math.toDegrees(Math.atan2(dx, -dz)) / 45.0), 8);
-        return Component.literal(before + "на " + DIRS[i] + ", ~" + (int) Math.hypot(dx, dz) + " бл. от Ядра. Ищите искру в небе. Сама Тьма внутрь не заходит, фонарь там не тратится.").withStyle(ChatFormatting.LIGHT_PURPLE);
     }
 
     // ------------------------------------------------------------------ hands

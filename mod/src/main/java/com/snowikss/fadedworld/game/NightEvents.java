@@ -15,9 +15,7 @@ import com.snowikss.fadedworld.registry.ModItems;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.Style;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
@@ -123,6 +121,24 @@ public final class NightEvents {
     /** The heart of the Root while it lives, for sound. */
     static BlockPos rootHeart() {
         return active == Kind.ROOT ? heart : null;
+    }
+
+    /** For the diary: what is going on this night, where, and what to do about it. */
+    static void quests(List<Quests.Quest> out, WorldState s) {
+        switch (active) {
+            case ROOT -> {
+                if (heart != null) Quests.event(out, "root", ModItems.DARK_SHARD.get(), "Корень Тьмы", "Он ползёт к Ядру. Руби его или уничтожь сердце под столбом душ. Вдоль корня Стена Тьмы пропускает, Страж света его задержит.",
+                        heart, buffer >= 0 ? Math.max(1, buffer / 20) : 0);
+            }
+            case SPLIT -> {
+                for (int i = 0; i < RIFTS.size(); i++) if (RIFT_PROGRESS.get(i) < 30) {
+                    Quests.event(out, "split" + i, ModItems.DUSK_DUST.get(), "Раскол", "Ищи столб фиолетового света и иди на гул. Постой у трещины 30 секунд, пока не закроется.", RIFTS.get(i), Math.max(1, splitLeft));
+                }
+            }
+            case SIEGE -> Quests.event(out, "siege", ModItems.DARK_BLADE.get(), "Осада Ядра", "Тени идут к Ядру волнами. Каждая, что дотронется до него, отнимет немного искр.", s.corePos, 0);
+            case COUNTER -> Citadels.quest(out, s);
+            default -> { }
+        }
     }
 
     private static void cleanup(ServerLevel level, WorldState state) {
@@ -376,9 +392,6 @@ public final class NightEvents {
         Ambience.fx(level, FxPacket.Kind.DARK_WAVE, heart, (float) dist, 0);
         Cinema.attack(state, level);
         say(server, "darkness", "Я пущу корни прямо в ваше тепло.");
-        String dir = dir(state.corePos, heart);
-        tell(server, "Корень Тьмы ползёт к Ядру с " + dir + ". Рубите корень, чтобы отбросить его, или уничтожьте сердце "
-                + "(~" + (int) dist + " бл. от Ядра, столб душ). Вдоль корня Стена Тьмы пропускает. Страж света задержит его.", ChatFormatting.DARK_PURPLE);
         if (Config.DISCORD_IGNITION.get()) Discord.send("🌑 Ночь: Корень Тьмы ползёт к Ядру.");
     }
 
@@ -395,12 +408,6 @@ public final class NightEvents {
             FightBar.add("root", "Стража Корня", m, heart);
         }
         level.playSound(null, heart, ModSounds.AMBUSH_BURST.get(), SoundSource.HOSTILE, 1.0F, 0.8F);
-    }
-
-    static String dir(BlockPos from, BlockPos to) {
-        String[] d = {"севера", "северо-востока", "востока", "юго-востока", "юга", "юго-запада", "запада", "северо-запада"};
-        double deg = Math.toDegrees(Math.atan2(to.getX() - from.getX(), -(to.getZ() - from.getZ())));
-        return d[Math.floorMod((int) Math.round(deg / 45.0), 8)];
     }
 
     public static void onRootBroken(ServerLevel level, BlockPos pos) {
@@ -517,7 +524,6 @@ public final class NightEvents {
         Ambience.fx(server.overworld(), FxPacket.Kind.DARK_WAVE, state.corePos, (float) state.radius, 0);
         Cinema.attack(state, server.overworld());
         say(server, "darkness", "Сегодня мы придём к вашему огню. Все.");
-        tell(server, "Осада! Тени пойдут к Ядру волнами. Каждая, что дотронется до Ядра, отнимет немного искр.", ChatFormatting.RED);
         if (Config.DISCORD_IGNITION.get()) Discord.send("🌑 Ночь: Осада Ядра.");
     }
 
@@ -636,14 +642,6 @@ public final class NightEvents {
         Ambience.all(server, ModSounds.EVENT_SPLIT.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
         for (BlockPos r : RIFTS) Ambience.fx(level, FxPacket.Kind.DARK_WAVE, r, 12, 0);
         if (count == 2) say(server, "narrator", "Земля треснула в двух местах сразу. Как будто нарочно, чтобы вы разошлись.");
-        StringBuilder where = new StringBuilder();
-        for (BlockPos r : RIFTS) where.append(where.isEmpty() ? "" : " и ").append(dir(state.corePos, r));
-        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
-            p.sendSystemMessage(Component.literal("Раскол: " + (count == 1 ? "трещина" : count == 2 ? "две трещины" : "три трещины") + " у края света (с " + where + "). "
-                    + "Ищите столб фиолетового света и идите на гул. Постойте рядом " + (count == 1 ? "" : "с каждой ") + "30 секунд, пока не закроется. Время: " + splitTime / 60 + " мин. ").withStyle(ChatFormatting.AQUA)
-                    .append(Component.literal("[Отказаться]").setStyle(Style.EMPTY.withColor(ChatFormatting.GRAY)
-                            .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/core decline")))));
-        }
         if (Config.DISCORD_IGNITION.get()) Discord.send("🌑 Ночь: Раскол.");
     }
 
