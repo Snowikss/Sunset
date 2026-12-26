@@ -66,8 +66,18 @@ public final class PathAura {
         }
     }
 
-    /** Three splinters of the Core go round the belt, each with a fading trail. */
+    /** The seal of the Core at the feet; three splinters of it go round the belt, each with a fading trail. */
     private static void keeper(CoreShape.Sink out, float time, float[] right, float[] up, float s) {
+        for (int i = 0; i < 48; i++) {
+            float a = i * TAU / 48, b = (i + 1) * TAU / 48, k = s * (0.26F + 0.10F * sin(time * 0.06F + a * 3));
+            band(out, a, b, 0.80F, 0.84F, 0.90F, 0x3CB8D8, k);
+            if (i % 6 < 4) band(out, a - time * 0.010F, b - time * 0.010F, 0.55F, 0.59F, 0.63F, 0x3CB8D8, k);
+        }
+        for (int i = 0; i < 8; i++) {
+            float a = time * 0.006F + i * TAU / 8, w = i % 2 == 0 ? 0.035F : 0.02F, r0 = 0.64F, r1 = i % 2 == 0 ? 1.02F : 0.78F, y = 0.03F;
+            float px = -sin(a) * w, pz = cos(a) * w;
+            out.light(new float[]{cos(a) * r0 - px, y, sin(a) * r0 - pz, cos(a) * r1, y, sin(a) * r1, cos(a) * r1, y, sin(a) * r1, cos(a) * r0 + px, y, sin(a) * r0 + pz}, 0x7CE4F8, 0.45F * s, 0, 0, 0.45F * s);
+        }
         for (int j = 0; j < 3; j++) {
             float a = -time * 0.022F + j * TAU / 3, r = 0.70F;
             float[] at = orbit(a, r, time, j);
@@ -95,8 +105,22 @@ public final class PathAura {
         return new float[]{cos(a) * r, 0.86F + 0.10F * sin(a + 0.6F) + 0.02F * sin(time * 0.07F + j * 2), sin(a) * r};
     }
 
-    /** Two fireflies that never part: a thread of light holds them together, whichever way they fly. */
+    /**
+     * Petals sail down from the branches. Two fireflies never part: a thread of light holds them together, whichever way
+     * they fly.
+     */
     private static void binder(CoreShape.Sink out, float time, float[] right, float[] up, float s) {
+        for (int i = 0; i < 10; i++) {
+            float life = 110 + hash(i, 1) * 70, t = (time + hash(i, 2) * 300) / life, k = t - floor(t);
+            int n = (int) floor(t);
+            float a = hash(i, n + 3) * TAU + k * 2.2F, r = 0.42F + 0.30F * k + 0.06F * sin(k * 14 + i), size = 0.045F * Math.min(1, Math.min(k * 9, (1 - k) * 7)) * s;
+            if (size < 0.004F) continue;
+            float[] at = {cos(a) * r, 2.15F - k * 2.1F, sin(a) * r};
+            float tilt = time * 0.09F + i * 2, c = cos(tilt) * size, d = sin(tilt) * size, turn = a + i;
+            float x = cos(turn), z = sin(turn);
+            out.solid(new float[]{at[0] - x * size, at[1] - d, at[2] - z * size, at[0] + z * c, at[1] - d * 0.3F, at[2] - x * c, at[0] + x * size, at[1] + d, at[2] + z * size, at[0] - z * c, at[1] + d * 0.3F, at[2] + x * c},
+                    0, 1, 0, i % 3 == 0 ? 0xA6D86A : i % 3 == 1 ? 0xFFC4D2 : 0xF59AB4, 0.45F);
+        }
         float[][] fly = new float[2][];
         float base = time * 0.02F;
         for (int j = 0; j < 2; j++) {

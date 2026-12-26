@@ -479,9 +479,10 @@ public class Preview {
         boolean light = under == null || under.charAt(0) == 'L';
         knight(light, under == null ? "" : under.substring(1), inHand, x, z, yaw, swing);
         ModelPart r = PathGarb.MESHES.get(path).get().bakeRoot();
-        PathGarb.move(r, path, under == null ? PathGarb.BARE : PathGarb.THICK, 1.2F, amount, age, false);
-        if (path == 0) r.getChild("left_arm").xRot = (float) swing;
-        entity(r, PathGarb.TEXTURES[path], 64, 64, x, 0, z, yaw, .9375, false);
+        PathGarb.move(r, path, under == null ? PathGarb.BARE : PathGarb.THICK, 1.2F, amount, age, (float) swing, (float) -swing);
+        r.getChild("left_arm").xRot = (float) swing;
+        r.getChild("right_arm").xRot = (float) -armLift;
+        entity(r, PathGarb.TEXTURES[path], 128, 128, x, 0, z, yaw, .9375, false);
         if (!aura) return;
         double a = Math.toRadians(180 - yaw), c = Math.cos(a), s = Math.sin(a);
         // the camera's right and top, turned into the space of the body
@@ -513,7 +514,7 @@ public class Preview {
     }
 
     static BufferedImage garbShot(int path, String under, double yaw, float amount, float age, int w, int h) throws Exception {
-        begin(w, h, new double[]{0, 1.35, 4.2}, new double[]{0, .98, 0}, 32, 0x14121C);
+        begin(w, h, new double[]{0, 1.45, 5.0}, new double[]{0, 1.18, 0}, 34, 0x14121C);
         ambient = .95F; lamp = new double[]{1.4, 2.0, 2.2, .5};
         ground("gloom_grass_top", 0, 0, 4);
         garb(path, under, 0, 0, yaw, amount * .6, amount, age, true);

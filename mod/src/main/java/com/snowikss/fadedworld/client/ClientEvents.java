@@ -148,6 +148,7 @@ public final class ClientEvents {
             com.snowikss.fadedworld.client.model.ShardArmorRenderer.addGlow(e);
             com.snowikss.fadedworld.client.model.PathGarbRenderer.add(e);
             com.snowikss.fadedworld.client.model.PackRenderer.add(e);
+            com.snowikss.fadedworld.client.model.PathGarbRenderer.pack = com.snowikss.fadedworld.client.model.PackRenderer::depth;
             CallingClient.add(e);
         }
 

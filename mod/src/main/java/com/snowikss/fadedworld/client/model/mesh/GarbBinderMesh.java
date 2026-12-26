@@ -14,42 +14,523 @@ public final class GarbBinderMesh {
         PartDefinition root = mesh.getRoot();
         PartDefinition body = root.addOrReplaceChild("body", CubeListBuilder.create(),
                 PartPose.offset(0, 0, 0));
-        body.addOrReplaceChild("ruff", CubeListBuilder.create()
-                .texOffs(12, 9).addBox(-4.5F, -1.1F, -2.8F, 9, 1.6F, 5.6F),
+        body.addOrReplaceChild("vest", CubeListBuilder.create()
+                .texOffs(0, 0).addBox(-4.35F, 0.4F, -2.4F, 8.7F, 10.2F, 4.8F),
                 PartPose.offset(0, 0, 0));
-        body.addOrReplaceChild("fringe", CubeListBuilder.create()
-                .texOffs(12, 0).addBox(-4.5F, 0, -3, 9, 2.5F, 6, new CubeDeformation(0.1F)),
-                PartPose.offset(0, 0.4F, 0));
-        body.addOrReplaceChild("strap_front", CubeListBuilder.create()
-                .texOffs(0, 0).addBox(-1, -7, -0.25F, 2, 14.2F, 0.6F),
-                PartPose.offsetAndRotation(0, 5.6F, -2.75F, 0, 0, -0.6458F));
-        body.addOrReplaceChild("strap_back", CubeListBuilder.create()
-                .texOffs(6, 0).addBox(-1, -7, -0.25F, 2, 14.2F, 0.6F),
-                PartPose.offsetAndRotation(0, 5.6F, 2.45F, 0, 0, -0.6458F));
-        body.addOrReplaceChild("rope", CubeListBuilder.create()
-                .texOffs(0, 17).addBox(-4.4F, -0.5F, -2.5F, 8.8F, 1.3F, 5),
+        body.addOrReplaceChild("leaf_f0_0", CubeListBuilder.create()
+                .texOffs(16, 31).addBox(-1.45F, 0, 0, 2.9F, 4.4F, 0.06F),
+                PartPose.offsetAndRotation(-3.44F, 3.2F, -2.75F, -0.192F, 0, 0));
+        body.addOrReplaceChild("leaf_f0_1", CubeListBuilder.create()
+                .texOffs(13, 41).addBox(-1.45F, 0, 0.12F, 2.9F, 3.7F, 0.06F),
+                PartPose.offsetAndRotation(-1.72F, 3.2F, -2.75F, -0.192F, 0, 0));
+        body.addOrReplaceChild("leaf_f0_2", CubeListBuilder.create()
+                .texOffs(22, 31).addBox(-1.45F, 0, 0, 2.9F, 4.4F, 0.06F),
+                PartPose.offsetAndRotation(0, 3.2F, -2.75F, -0.192F, 0, 0));
+        body.addOrReplaceChild("leaf_f0_3", CubeListBuilder.create()
+                .texOffs(19, 41).addBox(-1.45F, 0, 0.12F, 2.9F, 3.7F, 0.06F),
+                PartPose.offsetAndRotation(1.72F, 3.2F, -2.75F, -0.192F, 0, 0));
+        body.addOrReplaceChild("leaf_f0_4", CubeListBuilder.create()
+                .texOffs(28, 31).addBox(-1.45F, 0, 0, 2.9F, 4.4F, 0.06F),
+                PartPose.offsetAndRotation(3.44F, 3.2F, -2.75F, -0.192F, 0, 0));
+        body.addOrReplaceChild("leaf_b0_0", CubeListBuilder.create()
+                .texOffs(109, 31).addBox(-1.45F, 0, 0, 2.9F, 4.4F, 0.06F),
+                PartPose.offsetAndRotation(-3.44F, 3.2F, 2.75F, -0.192F, 3.1416F, 0));
+        body.addOrReplaceChild("leaf_b0_1", CubeListBuilder.create()
+                .texOffs(25, 41).addBox(-1.45F, 0, 0.12F, 2.9F, 3.7F, 0.06F),
+                PartPose.offsetAndRotation(-1.72F, 3.2F, 2.75F, -0.192F, 3.1416F, 0));
+        body.addOrReplaceChild("leaf_b0_2", CubeListBuilder.create()
+                .texOffs(115, 31).addBox(-1.45F, 0, 0, 2.9F, 4.4F, 0.06F),
+                PartPose.offsetAndRotation(0, 3.2F, 2.75F, -0.192F, 3.1416F, 0));
+        body.addOrReplaceChild("leaf_b0_3", CubeListBuilder.create()
+                .texOffs(31, 41).addBox(-1.45F, 0, 0.12F, 2.9F, 3.7F, 0.06F),
+                PartPose.offsetAndRotation(1.72F, 3.2F, 2.75F, -0.192F, 3.1416F, 0));
+        body.addOrReplaceChild("leaf_b0_4", CubeListBuilder.create()
+                .texOffs(121, 31).addBox(-1.45F, 0, 0, 2.9F, 4.4F, 0.06F),
+                PartPose.offsetAndRotation(3.44F, 3.2F, 2.75F, -0.192F, 3.1416F, 0));
+        body.addOrReplaceChild("leaf_f1_0", CubeListBuilder.create()
+                .texOffs(101, 33).addBox(-1.45F, 0, 0, 2.9F, 4.4F, 0.06F),
+                PartPose.offsetAndRotation(-3.44F, 1.4F, -2.93F, -0.2793F, 0, 0));
+        body.addOrReplaceChild("leaf_f1_1", CubeListBuilder.create()
+                .texOffs(37, 41).addBox(-1.45F, 0, 0.12F, 2.9F, 3.7F, 0.06F),
+                PartPose.offsetAndRotation(-1.72F, 1.4F, -2.93F, -0.2793F, 0, 0));
+        body.addOrReplaceChild("leaf_f1_2", CubeListBuilder.create()
+                .texOffs(67, 34).addBox(-1.45F, 0, 0, 2.9F, 4.4F, 0.06F),
+                PartPose.offsetAndRotation(0, 1.4F, -2.93F, -0.2793F, 0, 0));
+        body.addOrReplaceChild("leaf_f1_3", CubeListBuilder.create()
+                .texOffs(43, 41).addBox(-1.45F, 0, 0.12F, 2.9F, 3.7F, 0.06F),
+                PartPose.offsetAndRotation(1.72F, 1.4F, -2.93F, -0.2793F, 0, 0));
+        body.addOrReplaceChild("leaf_f1_4", CubeListBuilder.create()
+                .texOffs(73, 34).addBox(-1.45F, 0, 0, 2.9F, 4.4F, 0.06F),
+                PartPose.offsetAndRotation(3.44F, 1.4F, -2.93F, -0.2793F, 0, 0));
+        body.addOrReplaceChild("leaf_b1_0", CubeListBuilder.create()
+                .texOffs(79, 34).addBox(-1.45F, 0, 0, 2.9F, 4.4F, 0.06F),
+                PartPose.offsetAndRotation(-3.44F, 1.4F, 2.93F, -0.2793F, 3.1416F, 0));
+        body.addOrReplaceChild("leaf_b1_1", CubeListBuilder.create()
+                .texOffs(49, 41).addBox(-1.45F, 0, 0.12F, 2.9F, 3.7F, 0.06F),
+                PartPose.offsetAndRotation(-1.72F, 1.4F, 2.93F, -0.2793F, 3.1416F, 0));
+        body.addOrReplaceChild("leaf_b1_2", CubeListBuilder.create()
+                .texOffs(85, 34).addBox(-1.45F, 0, 0, 2.9F, 4.4F, 0.06F),
+                PartPose.offsetAndRotation(0, 1.4F, 2.93F, -0.2793F, 3.1416F, 0));
+        body.addOrReplaceChild("leaf_b1_3", CubeListBuilder.create()
+                .texOffs(55, 41).addBox(-1.45F, 0, 0.12F, 2.9F, 3.7F, 0.06F),
+                PartPose.offsetAndRotation(1.72F, 1.4F, 2.93F, -0.2793F, 3.1416F, 0));
+        body.addOrReplaceChild("leaf_b1_4", CubeListBuilder.create()
+                .texOffs(91, 34).addBox(-1.45F, 0, 0, 2.9F, 4.4F, 0.06F),
+                PartPose.offsetAndRotation(3.44F, 1.4F, 2.93F, -0.2793F, 3.1416F, 0));
+        body.addOrReplaceChild("leaf_f2_0", CubeListBuilder.create()
+                .texOffs(8, 36).addBox(-1.45F, 0, 0, 2.9F, 4.4F, 0.06F),
+                PartPose.offsetAndRotation(-3.225F, -0.3F, -3.11F, -0.3665F, 0, 0));
+        body.addOrReplaceChild("leaf_f2_1", CubeListBuilder.create()
+                .texOffs(107, 41).addBox(-1.45F, 0, 0.12F, 2.9F, 3.7F, 0.06F),
+                PartPose.offsetAndRotation(-1.075F, -0.3F, -3.11F, -0.3665F, 0, 0));
+        body.addOrReplaceChild("leaf_f2_2", CubeListBuilder.create()
+                .texOffs(14, 36).addBox(-1.45F, 0, 0, 2.9F, 4.4F, 0.06F),
+                PartPose.offsetAndRotation(1.075F, -0.3F, -3.11F, -0.3665F, 0, 0));
+        body.addOrReplaceChild("leaf_f2_3", CubeListBuilder.create()
+                .texOffs(113, 41).addBox(-1.45F, 0, 0.12F, 2.9F, 3.7F, 0.06F),
+                PartPose.offsetAndRotation(3.225F, -0.3F, -3.11F, -0.3665F, 0, 0));
+        body.addOrReplaceChild("leaf_b2_0", CubeListBuilder.create()
+                .texOffs(20, 36).addBox(-1.45F, 0, 0, 2.9F, 4.4F, 0.06F),
+                PartPose.offsetAndRotation(-3.225F, -0.3F, 3.11F, -0.3665F, 3.1416F, 0));
+        body.addOrReplaceChild("leaf_b2_1", CubeListBuilder.create()
+                .texOffs(119, 41).addBox(-1.45F, 0, 0.12F, 2.9F, 3.7F, 0.06F),
+                PartPose.offsetAndRotation(-1.075F, -0.3F, 3.11F, -0.3665F, 3.1416F, 0));
+        body.addOrReplaceChild("leaf_b2_2", CubeListBuilder.create()
+                .texOffs(26, 36).addBox(-1.45F, 0, 0, 2.9F, 4.4F, 0.06F),
+                PartPose.offsetAndRotation(1.075F, -0.3F, 3.11F, -0.3665F, 3.1416F, 0));
+        body.addOrReplaceChild("leaf_b2_3", CubeListBuilder.create()
+                .texOffs(0, 42).addBox(-1.45F, 0, 0.12F, 2.9F, 3.7F, 0.06F),
+                PartPose.offsetAndRotation(3.225F, -0.3F, 3.11F, -0.3665F, 3.1416F, 0));
+        body.addOrReplaceChild("ruff", CubeListBuilder.create()
+                .texOffs(74, 19).addBox(-4.6F, -1, -2.9F, 9.2F, 1.5F, 5.8F),
+                PartPose.offset(0, 0, 0));
+        PartDefinition seed = body.addOrReplaceChild("seed", CubeListBuilder.create(),
+                PartPose.offset(0, 5.6F, -3.7F));
+        seed.addOrReplaceChild("seed_heart", CubeListBuilder.create()
+                .texOffs(8, 31).addBox(-1.1F, -1.4F, -0.7F, 2.2F, 2.8F, 1.4F)
+                .texOffs(74, 39).addBox(-0.7F, -1.9F, -0.5F, 1.4F, 3.8F, 1),
+                PartPose.offset(0, 0, 0));
+        seed.addOrReplaceChild("root0", CubeListBuilder.create()
+                .texOffs(116, 24).addBox(-0.45F, -2.7F, -0.7F, 0.9F, 5.4F, 1.2F),
+                PartPose.offsetAndRotation(-1.7F, 0, 0.1F, 0, 0, 0.2443F));
+        seed.addOrReplaceChild("root1", CubeListBuilder.create()
+                .texOffs(121, 24).addBox(-0.45F, -2.7F, -0.7F, 0.9F, 5.4F, 1.2F),
+                PartPose.offsetAndRotation(1.7F, 0, 0.1F, 0, 0, -0.2443F));
+        seed.addOrReplaceChild("root_low", CubeListBuilder.create()
+                .texOffs(58, 55).addBox(-1.5F, -0.4F, -0.6F, 3, 0.8F, 1.1F),
+                PartPose.offset(0, 2.2F, 0.1F));
+        seed.addOrReplaceChild("root_top", CubeListBuilder.create()
+                .texOffs(67, 55).addBox(-1.5F, -0.4F, -0.6F, 3, 0.8F, 1.1F),
+                PartPose.offset(0, -2.2F, 0.1F));
+        body.addOrReplaceChild("creeper_r", CubeListBuilder.create()
+                .texOffs(106, 27).addBox(-0.4F, 0, -0.3F, 0.8F, 4.6F, 0.6F),
+                PartPose.offsetAndRotation(-1.6F, 7, -2.75F, 0, 0, 0.5934F));
+        body.addOrReplaceChild("creeper_l", CubeListBuilder.create()
+                .texOffs(5, 31).addBox(-0.4F, 0, -0.3F, 0.8F, 4.6F, 0.6F),
+                PartPose.offsetAndRotation(1.6F, 7, -2.75F, 0, 0, -0.5934F));
+        body.addOrReplaceChild("belt", CubeListBuilder.create()
+                .texOffs(40, 23).addBox(-4.5F, -0.7F, -2.6F, 9, 1.5F, 5.2F),
                 PartPose.offsetAndRotation(0, 10.4F, 0, 0, 0, 0.0349F));
-        body.addOrReplaceChild("badge", CubeListBuilder.create()
-                .texOffs(53, 6).addBox(-1.6F, -1.7F, -0.3F, 3.2F, 3.4F, 0.6F),
-                PartPose.offsetAndRotation(0.4F, 4.9F, -3.2F, 0, 0, -0.1396F));
         body.addOrReplaceChild("sway_pouch", CubeListBuilder.create()
-                .texOffs(42, 0).addBox(-0.3F, 0, -1.7F, 1.7F, 3.4F, 3.4F),
-                PartPose.offsetAndRotation(4.5F, 10.6F, -0.4F, 0, 0, -0.1047F));
+                .texOffs(22, 24).addBox(-1.4F, 0, -1.7F, 1.7F, 3.2F, 3.4F),
+                PartPose.offsetAndRotation(-4.5F, 10.8F, -0.4F, 0, 0, 0.1047F));
         PartDefinition sway_lamp = body.addOrReplaceChild("sway_lamp", CubeListBuilder.create()
-                .texOffs(61, 0).addBox(-0.15F, 0, -0.15F, 0.3F, 1.4F, 0.3F),
-                PartPose.offsetAndRotation(-3, 11, -2.9F, -0.0698F, 0, 0.0698F));
+                .texOffs(98, 54).addBox(-0.15F, 0, -0.15F, 0.3F, 1.4F, 0.3F),
+                PartPose.offsetAndRotation(3.2F, 11, -3.3F, -0.0698F, 0, -0.0698F));
         sway_lamp.addOrReplaceChild("lamp", CubeListBuilder.create()
-                .texOffs(42, 7).addBox(-0.9F, 0, -0.9F, 1.8F, 0.5F, 1.8F)
-                .texOffs(50, 10).addBox(-0.65F, 0.5F, -0.65F, 1.3F, 1.6F, 1.3F)
-                .texOffs(42, 10).addBox(-0.9F, 2.1F, -0.9F, 1.8F, 0.4F, 1.8F),
+                .texOffs(58, 52).addBox(-1.1F, 0, -1.1F, 2.2F, 0.5F, 2.2F)
+                .texOffs(6, 41).addBox(-0.8F, 0.5F, -0.8F, 1.6F, 2, 1.6F)
+                .texOffs(67, 52).addBox(-1.1F, 2.5F, -1.1F, 2.2F, 0.5F, 2.2F),
                 PartPose.offset(0, 1.4F, 0));
-        body.addOrReplaceChild("sway_feather0", CubeListBuilder.create()
-                .texOffs(53, 0).addBox(-0.8F, 0, -0.1F, 1.6F, 5, 0.2F),
-                PartPose.offsetAndRotation(2.2F, 10.9F, -2.95F, -0.0698F, 0, -0.2094F));
-        body.addOrReplaceChild("sway_feather1", CubeListBuilder.create()
-                .texOffs(57, 0).addBox(-0.8F, 0, -0.1F, 1.6F, 4.2F, 0.2F),
-                PartPose.offsetAndRotation(3.2F, 10.9F, -3.05F, -0.0698F, 0, -0.384F));
-        return LayerDefinition.create(mesh, 64, 64);
+        body.addOrReplaceChild("skirt_front_r", CubeListBuilder.create()
+                .texOffs(91, 0).addBox(-1.95F, 0, -0.25F, 3.9F, 8.6F, 0.5F),
+                PartPose.offsetAndRotation(-2.45F, 11, -2.75F, -0.0524F, 0, 0.0524F));
+        body.addOrReplaceChild("skirt_side_r", CubeListBuilder.create()
+                .texOffs(27, 0).addBox(-0.25F, 0, -2.6F, 0.5F, 9, 5.2F),
+                PartPose.offsetAndRotation(-4.45F, 10.95F, 0, 0, 0, 0.1047F));
+        body.addOrReplaceChild("skirt_front_l", CubeListBuilder.create()
+                .texOffs(100, 0).addBox(-1.95F, 0, -0.25F, 3.9F, 8.6F, 0.5F),
+                PartPose.offsetAndRotation(2.45F, 11, -2.75F, -0.0524F, 0, -0.0524F));
+        body.addOrReplaceChild("skirt_side_l", CubeListBuilder.create()
+                .texOffs(39, 0).addBox(-0.25F, 0, -2.6F, 0.5F, 9, 5.2F),
+                PartPose.offsetAndRotation(4.45F, 10.95F, 0, 0, 0, -0.1047F));
+        body.addOrReplaceChild("hip_f0", CubeListBuilder.create()
+                .texOffs(32, 36).addBox(-1.4F, 0, 0, 2.8F, 4, 0.06F),
+                PartPose.offsetAndRotation(-3.4F, 10.9F, -3.15F, -0.1571F, 0, 0));
+        body.addOrReplaceChild("hip_f1", CubeListBuilder.create()
+                .texOffs(86, 43).addBox(-1.4F, 0, 0.12F, 2.8F, 3.3F, 0.06F),
+                PartPose.offsetAndRotation(-1.2F, 10.9F, -3.15F, -0.1571F, 0, 0));
+        body.addOrReplaceChild("hip_f2", CubeListBuilder.create()
+                .texOffs(38, 36).addBox(-1.4F, 0, 0, 2.8F, 4, 0.06F),
+                PartPose.offsetAndRotation(1, 10.9F, -3.15F, -0.1571F, 0, 0));
+        PartDefinition cloak = body.addOrReplaceChild("cloak", CubeListBuilder.create()
+                .texOffs(51, 0).addBox(-4.7F, 0, 0, 9.4F, 10.6F, 0.5F),
+                PartPose.offsetAndRotation(0, 0.4F, 3.3F, 0.0873F, 0, 0));
+        cloak.addOrReplaceChild("cloak_end", CubeListBuilder.create()
+                .texOffs(71, 0).addBox(-4.7F, 0, 0, 9.4F, 9.8F, 0.46F),
+                PartPose.offsetAndRotation(0, 10.5F, 0.02F, 0.0349F, 0, 0));
+        cloak.addOrReplaceChild("cloak_leaf0_0", CubeListBuilder.create()
+                .texOffs(44, 36).addBox(-1.35F, 0, 0, 2.7F, 4.4F, 0.06F),
+                PartPose.offsetAndRotation(-3.45F, 4, 0.6F, -0.2094F, 3.1416F, 0));
+        cloak.addOrReplaceChild("cloak_leaf0_1", CubeListBuilder.create()
+                .texOffs(92, 43).addBox(-1.35F, 0, 0.12F, 2.7F, 3.7F, 0.06F),
+                PartPose.offsetAndRotation(-1.15F, 4, 0.6F, -0.2094F, 3.1416F, 0));
+        cloak.addOrReplaceChild("cloak_leaf0_2", CubeListBuilder.create()
+                .texOffs(50, 36).addBox(-1.35F, 0, 0, 2.7F, 4.4F, 0.06F),
+                PartPose.offsetAndRotation(1.15F, 4, 0.6F, -0.2094F, 3.1416F, 0));
+        cloak.addOrReplaceChild("cloak_leaf0_3", CubeListBuilder.create()
+                .texOffs(98, 43).addBox(-1.35F, 0, 0.12F, 2.7F, 3.7F, 0.06F),
+                PartPose.offsetAndRotation(3.45F, 4, 0.6F, -0.2094F, 3.1416F, 0));
+        cloak.addOrReplaceChild("cloak_leaf1_0", CubeListBuilder.create()
+                .texOffs(56, 36).addBox(-1.35F, 0, 0, 2.7F, 4.4F, 0.06F),
+                PartPose.offsetAndRotation(-2.3F, 7, 0.6F, -0.2094F, 3.1416F, 0));
+        cloak.addOrReplaceChild("cloak_leaf1_1", CubeListBuilder.create()
+                .texOffs(61, 44).addBox(-1.35F, 0, 0.12F, 2.7F, 3.7F, 0.06F),
+                PartPose.offsetAndRotation(0, 7, 0.6F, -0.2094F, 3.1416F, 0));
+        cloak.addOrReplaceChild("cloak_leaf1_2", CubeListBuilder.create()
+                .texOffs(107, 36).addBox(-1.35F, 0, 0, 2.7F, 4.4F, 0.06F),
+                PartPose.offsetAndRotation(2.3F, 7, 0.6F, -0.2094F, 3.1416F, 0));
+        cloak.addOrReplaceChild("cloak_leaf2_0", CubeListBuilder.create()
+                .texOffs(113, 36).addBox(-1.35F, 0, 0, 2.7F, 4.4F, 0.06F),
+                PartPose.offsetAndRotation(-3.45F, 10, 0.6F, -0.2094F, 3.1416F, 0));
+        cloak.addOrReplaceChild("cloak_leaf2_1", CubeListBuilder.create()
+                .texOffs(67, 44).addBox(-1.35F, 0, 0.12F, 2.7F, 3.7F, 0.06F),
+                PartPose.offsetAndRotation(-1.15F, 10, 0.6F, -0.2094F, 3.1416F, 0));
+        cloak.addOrReplaceChild("cloak_leaf2_2", CubeListBuilder.create()
+                .texOffs(119, 36).addBox(-1.35F, 0, 0, 2.7F, 4.4F, 0.06F),
+                PartPose.offsetAndRotation(1.15F, 10, 0.6F, -0.2094F, 3.1416F, 0));
+        cloak.addOrReplaceChild("cloak_leaf2_3", CubeListBuilder.create()
+                .texOffs(73, 44).addBox(-1.35F, 0, 0.12F, 2.7F, 3.7F, 0.06F),
+                PartPose.offsetAndRotation(3.45F, 10, 0.6F, -0.2094F, 3.1416F, 0));
+        PartDefinition branch_r = body.addOrReplaceChild("branch_r", CubeListBuilder.create()
+                .texOffs(114, 0).addBox(-0.85F, -6, -0.85F, 1.7F, 6, 1.7F),
+                PartPose.offsetAndRotation(-2.6F, 2.6F, 4.4F, -0.1745F, 0, -0.7679F));
+        PartDefinition twig_r0 = branch_r.addOrReplaceChild("twig_r0", CubeListBuilder.create()
+                .texOffs(125, 36).addBox(-0.35F, -3.6F, -0.35F, 0.7F, 3.6F, 0.7F),
+                PartPose.offsetAndRotation(-0.51F, -3.3F, 0, 0.2094F, 0, -0.9076F));
+        twig_r0.addOrReplaceChild("spray_r00", CubeListBuilder.create()
+                .texOffs(48, 45).addBox(-1.2F, 0, -0.03F, 2.4F, 3.6F, 0.06F),
+                PartPose.offsetAndRotation(0, -1.6F, 0, 0, 0, 4.1888F));
+        twig_r0.addOrReplaceChild("spray_r01", CubeListBuilder.create()
+                .texOffs(53, 45).addBox(-1.2F, 0, 0.09F, 2.4F, 3.6F, 0.06F),
+                PartPose.offsetAndRotation(0, -2.8F, 0, 0, 0, 2.2689F));
+        twig_r0.addOrReplaceChild("spray_r02", CubeListBuilder.create()
+                .texOffs(104, 45).addBox(-1.2F, 0, 0.21F, 2.4F, 3.6F, 0.06F),
+                PartPose.offsetAndRotation(0, -3.4F, 0, 0, 0, 3.2812F));
+        branch_r.addOrReplaceChild("spray_in_r0", CubeListBuilder.create()
+                .texOffs(109, 45).addBox(-1.2F, 0, 0, 2.4F, 3.6F, 0.06F),
+                PartPose.offsetAndRotation(0.68F, -2.4F, 0.1F, 0, 0, 4.2237F));
+        branch_r.addOrReplaceChild("sway_fruit_r0", CubeListBuilder.create()
+                .texOffs(127, 53).addBox(-0.12F, 0, -0.12F, 0.24F, 1.6F, 0.24F)
+                .texOffs(79, 44).addBox(-0.7F, 1.5F, -0.7F, 1.4F, 1.7F, 1.4F)
+                .texOffs(123, 53).addBox(-0.45F, 1.1F, -0.45F, 0.9F, 0.5F, 0.9F),
+                PartPose.offsetAndRotation(-0.6F, -4.8F, -0.5F, 0, 0, 0.7679F));
+        PartDefinition branch_r1 = branch_r.addOrReplaceChild("branch_r1", CubeListBuilder.create()
+                .texOffs(33, 24).addBox(-0.7F, -5, -0.7F, 1.4F, 5, 1.4F),
+                PartPose.offsetAndRotation(0, -5.8F, 0, 0, 0, 0.3491F));
+        PartDefinition twig_r1 = branch_r1.addOrReplaceChild("twig_r1", CubeListBuilder.create()
+                .texOffs(125, 41).addBox(-0.35F, -3.2F, -0.35F, 0.7F, 3.2F, 0.7F),
+                PartPose.offsetAndRotation(-0.42F, -2.75F, 0, 0.2094F, 0, -0.9076F));
+        twig_r1.addOrReplaceChild("spray_r10", CubeListBuilder.create()
+                .texOffs(114, 45).addBox(-1.2F, 0, -0.03F, 2.4F, 3.6F, 0.06F),
+                PartPose.offsetAndRotation(0, -1.3F, 0, 0, 0, 4.1888F));
+        twig_r1.addOrReplaceChild("spray_r11", CubeListBuilder.create()
+                .texOffs(119, 45).addBox(-1.2F, 0, 0.09F, 2.4F, 3.6F, 0.06F),
+                PartPose.offsetAndRotation(0, -2.5F, 0, 0, 0, 2.2689F));
+        twig_r1.addOrReplaceChild("spray_r12", CubeListBuilder.create()
+                .texOffs(0, 46).addBox(-1.2F, 0, 0.21F, 2.4F, 3.6F, 0.06F),
+                PartPose.offsetAndRotation(0, -3.1F, 0, 0, 0, 3.2812F));
+        branch_r1.addOrReplaceChild("spray_in_r1", CubeListBuilder.create()
+                .texOffs(85, 47).addBox(-1.2F, 0, 0, 2.4F, 3.6F, 0.06F),
+                PartPose.offsetAndRotation(0.56F, -2, 0.1F, 0, 0, 4.2237F));
+        PartDefinition blossom_r1 = branch_r1.addOrReplaceChild("blossom_r1", CubeListBuilder.create()
+                .texOffs(0, 54).addBox(-0.5775F, -0.5775F, -0.5F, 1.155F, 1.155F, 0.8F),
+                PartPose.offsetAndRotation(0, -4.7F, -1.1F, 0, 0, 0.3491F));
+        blossom_r1.addOrReplaceChild("blossom_r1_petal0", CubeListBuilder.create()
+                .texOffs(38, 53).addBox(-0.8925F, -2.205F, 0, 1.785F, 1.995F, 0.06F),
+                PartPose.offsetAndRotation(0, 0, 0, 0.2443F, 0, 0));
+        blossom_r1.addOrReplaceChild("blossom_r1_petal1", CubeListBuilder.create()
+                .texOffs(42, 53).addBox(-0.8925F, -2.205F, 0, 1.785F, 1.995F, 0.06F),
+                PartPose.offsetAndRotation(0, 0, 0, 0.2443F, 0, 1.2566F));
+        blossom_r1.addOrReplaceChild("blossom_r1_petal2", CubeListBuilder.create()
+                .texOffs(46, 53).addBox(-0.8925F, -2.205F, 0, 1.785F, 1.995F, 0.06F),
+                PartPose.offsetAndRotation(0, 0, 0, 0.2443F, 0, 2.5133F));
+        blossom_r1.addOrReplaceChild("blossom_r1_petal3", CubeListBuilder.create()
+                .texOffs(50, 53).addBox(-0.8925F, -2.205F, 0, 1.785F, 1.995F, 0.06F),
+                PartPose.offsetAndRotation(0, 0, 0, 0.2443F, 0, 3.7699F));
+        blossom_r1.addOrReplaceChild("blossom_r1_petal4", CubeListBuilder.create()
+                .texOffs(54, 53).addBox(-0.8925F, -2.205F, 0, 1.785F, 1.995F, 0.06F),
+                PartPose.offsetAndRotation(0, 0, 0, 0.2443F, 0, 5.0265F));
+        PartDefinition branch_r2 = branch_r1.addOrReplaceChild("branch_r2", CubeListBuilder.create()
+                .texOffs(101, 27).addBox(-0.55F, -4.3F, -0.55F, 1.1F, 4.3F, 1.1F),
+                PartPose.offsetAndRotation(0, -4.8F, 0, 0, 0, 0.4538F));
+        PartDefinition twig_r2 = branch_r2.addOrReplaceChild("twig_r2", CubeListBuilder.create()
+                .texOffs(125, 45).addBox(-0.35F, -2.8F, -0.35F, 0.7F, 2.8F, 0.7F),
+                PartPose.offsetAndRotation(-0.33F, -2.365F, 0, 0.2094F, 0, -0.9076F));
+        twig_r2.addOrReplaceChild("spray_r20", CubeListBuilder.create()
+                .texOffs(90, 47).addBox(-1.2F, 0, -0.03F, 2.4F, 3.6F, 0.06F),
+                PartPose.offsetAndRotation(0, -1, 0, 0, 0, 4.1888F));
+        twig_r2.addOrReplaceChild("spray_r21", CubeListBuilder.create()
+                .texOffs(95, 47).addBox(-1.2F, 0, 0.09F, 2.4F, 3.6F, 0.06F),
+                PartPose.offsetAndRotation(0, -2.2F, 0, 0, 0, 2.2689F));
+        twig_r2.addOrReplaceChild("spray_r22", CubeListBuilder.create()
+                .texOffs(58, 48).addBox(-1.2F, 0, 0.21F, 2.4F, 3.6F, 0.06F),
+                PartPose.offsetAndRotation(0, -2.8F, 0, 0, 0, 3.2812F));
+        branch_r2.addOrReplaceChild("spray_in_r2", CubeListBuilder.create()
+                .texOffs(63, 48).addBox(-1.2F, 0, 0, 2.4F, 3.6F, 0.06F),
+                PartPose.offsetAndRotation(0.44F, -1.72F, 0.1F, 0, 0, 4.2237F));
+        branch_r2.addOrReplaceChild("sway_fruit_r2", CubeListBuilder.create()
+                .texOffs(92, 55).addBox(-0.12F, 0, -0.12F, 0.24F, 1.6F, 0.24F)
+                .texOffs(6, 45).addBox(-0.7F, 1.5F, -0.7F, 1.4F, 1.7F, 1.4F)
+                .texOffs(94, 54).addBox(-0.45F, 1.1F, -0.45F, 0.9F, 0.5F, 0.9F),
+                PartPose.offsetAndRotation(-0.6F, -3.44F, -0.5F, 0, 0, -0.0349F));
+        PartDefinition branch_r3 = branch_r2.addOrReplaceChild("branch_r3", CubeListBuilder.create()
+                .texOffs(103, 38).addBox(-0.4F, -3.3F, -0.4F, 0.8F, 3.3F, 0.8F),
+                PartPose.offsetAndRotation(0, -4.1F, 0, 0, 0, 0.5236F));
+        PartDefinition twig_r3 = branch_r3.addOrReplaceChild("twig_r3", CubeListBuilder.create()
+                .texOffs(55, 49).addBox(-0.35F, -2.4F, -0.35F, 0.7F, 2.4F, 0.7F),
+                PartPose.offsetAndRotation(-0.24F, -1.815F, 0, 0.2094F, 0, -0.9076F));
+        twig_r3.addOrReplaceChild("spray_r30", CubeListBuilder.create()
+                .texOffs(68, 48).addBox(-1.2F, 0, -0.03F, 2.4F, 3.6F, 0.06F),
+                PartPose.offsetAndRotation(0, -0.7F, 0, 0, 0, 4.1888F));
+        twig_r3.addOrReplaceChild("spray_r31", CubeListBuilder.create()
+                .texOffs(73, 48).addBox(-1.2F, 0, 0.09F, 2.4F, 3.6F, 0.06F),
+                PartPose.offsetAndRotation(0, -1.9F, 0, 0, 0, 2.2689F));
+        twig_r3.addOrReplaceChild("spray_r32", CubeListBuilder.create()
+                .texOffs(78, 48).addBox(-1.2F, 0, 0.21F, 2.4F, 3.6F, 0.06F),
+                PartPose.offsetAndRotation(0, -2.5F, 0, 0, 0, 3.2812F));
+        branch_r3.addOrReplaceChild("spray_in_r3", CubeListBuilder.create()
+                .texOffs(5, 49).addBox(-1.2F, 0, 0, 2.4F, 3.6F, 0.06F),
+                PartPose.offsetAndRotation(0.32F, -1.32F, 0.1F, 0, 0, 4.2237F));
+        PartDefinition blossom_r3 = branch_r3.addOrReplaceChild("blossom_r3", CubeListBuilder.create()
+                .texOffs(0, 56).addBox(-0.4675F, -0.4675F, -0.5F, 0.935F, 0.935F, 0.8F),
+                PartPose.offsetAndRotation(0, -3, -0.8F, 0, 0, 1.0472F));
+        blossom_r3.addOrReplaceChild("blossom_r3_petal0", CubeListBuilder.create()
+                .texOffs(76, 55).addBox(-0.7225F, -1.785F, 0, 1.445F, 1.615F, 0.06F),
+                PartPose.offsetAndRotation(0, 0, 0, 0.2443F, 0, 0));
+        blossom_r3.addOrReplaceChild("blossom_r3_petal1", CubeListBuilder.create()
+                .texOffs(80, 55).addBox(-0.7225F, -1.785F, 0, 1.445F, 1.615F, 0.06F),
+                PartPose.offsetAndRotation(0, 0, 0, 0.2443F, 0, 1.2566F));
+        blossom_r3.addOrReplaceChild("blossom_r3_petal2", CubeListBuilder.create()
+                .texOffs(84, 55).addBox(-0.7225F, -1.785F, 0, 1.445F, 1.615F, 0.06F),
+                PartPose.offsetAndRotation(0, 0, 0, 0.2443F, 0, 2.5133F));
+        blossom_r3.addOrReplaceChild("blossom_r3_petal3", CubeListBuilder.create()
+                .texOffs(88, 55).addBox(-0.7225F, -1.785F, 0, 1.445F, 1.615F, 0.06F),
+                PartPose.offsetAndRotation(0, 0, 0, 0.2443F, 0, 3.7699F));
+        blossom_r3.addOrReplaceChild("blossom_r3_petal4", CubeListBuilder.create()
+                .texOffs(123, 55).addBox(-0.7225F, -1.785F, 0, 1.445F, 1.615F, 0.06F),
+                PartPose.offsetAndRotation(0, 0, 0, 0.2443F, 0, 5.0265F));
+        PartDefinition branch_l = body.addOrReplaceChild("branch_l", CubeListBuilder.create()
+                .texOffs(121, 0).addBox(-0.85F, -6, -0.85F, 1.7F, 6, 1.7F),
+                PartPose.offsetAndRotation(2.6F, 2.6F, 4.4F, -0.1745F, 0, 0.7679F));
+        PartDefinition twig_l0 = branch_l.addOrReplaceChild("twig_l0", CubeListBuilder.create()
+                .texOffs(83, 39).addBox(-0.35F, -3.6F, -0.35F, 0.7F, 3.6F, 0.7F),
+                PartPose.offsetAndRotation(0.51F, -3.3F, 0, 0.2094F, 0, 0.9076F));
+        twig_l0.addOrReplaceChild("spray_l00", CubeListBuilder.create()
+                .texOffs(10, 49).addBox(-1.2F, 0, -0.03F, 2.4F, 3.6F, 0.06F),
+                PartPose.offsetAndRotation(0, -1.6F, 0, 0, 0, 4.1888F));
+        twig_l0.addOrReplaceChild("spray_l01", CubeListBuilder.create()
+                .texOffs(15, 49).addBox(-1.2F, 0, 0.09F, 2.4F, 3.6F, 0.06F),
+                PartPose.offsetAndRotation(0, -2.8F, 0, 0, 0, 2.2689F));
+        twig_l0.addOrReplaceChild("spray_l02", CubeListBuilder.create()
+                .texOffs(20, 49).addBox(-1.2F, 0, 0.21F, 2.4F, 3.6F, 0.06F),
+                PartPose.offsetAndRotation(0, -3.4F, 0, 0, 0, 3.2812F));
+        branch_l.addOrReplaceChild("spray_in_l0", CubeListBuilder.create()
+                .texOffs(25, 49).addBox(-1.2F, 0, 0, 2.4F, 3.6F, 0.06F),
+                PartPose.offsetAndRotation(-0.68F, -2.4F, 0.1F, 0, 0, 2.0595F));
+        branch_l.addOrReplaceChild("sway_fruit_l0", CubeListBuilder.create()
+                .texOffs(93, 55).addBox(-0.12F, 0, -0.12F, 0.24F, 1.6F, 0.24F)
+                .texOffs(12, 45).addBox(-0.7F, 1.5F, -0.7F, 1.4F, 1.7F, 1.4F)
+                .texOffs(4, 56).addBox(-0.45F, 1.1F, -0.45F, 0.9F, 0.5F, 0.9F),
+                PartPose.offsetAndRotation(0.6F, -4.8F, -0.5F, 0, 0, -0.7679F));
+        PartDefinition branch_l1 = branch_l.addOrReplaceChild("branch_l1", CubeListBuilder.create()
+                .texOffs(110, 24).addBox(-0.7F, -5, -0.7F, 1.4F, 5, 1.4F),
+                PartPose.offsetAndRotation(0, -5.8F, 0, 0, 0, -0.3491F));
+        PartDefinition twig_l1 = branch_l1.addOrReplaceChild("twig_l1", CubeListBuilder.create()
+                .texOffs(125, 49).addBox(-0.35F, -3.2F, -0.35F, 0.7F, 3.2F, 0.7F),
+                PartPose.offsetAndRotation(0.42F, -2.75F, 0, 0.2094F, 0, 0.9076F));
+        twig_l1.addOrReplaceChild("spray_l10", CubeListBuilder.create()
+                .texOffs(30, 49).addBox(-1.2F, 0, -0.03F, 2.4F, 3.6F, 0.06F),
+                PartPose.offsetAndRotation(0, -1.3F, 0, 0, 0, 4.1888F));
+        twig_l1.addOrReplaceChild("spray_l11", CubeListBuilder.create()
+                .texOffs(35, 49).addBox(-1.2F, 0, 0.09F, 2.4F, 3.6F, 0.06F),
+                PartPose.offsetAndRotation(0, -2.5F, 0, 0, 0, 2.2689F));
+        twig_l1.addOrReplaceChild("spray_l12", CubeListBuilder.create()
+                .texOffs(40, 49).addBox(-1.2F, 0, 0.21F, 2.4F, 3.6F, 0.06F),
+                PartPose.offsetAndRotation(0, -3.1F, 0, 0, 0, 3.2812F));
+        branch_l1.addOrReplaceChild("spray_in_l1", CubeListBuilder.create()
+                .texOffs(45, 49).addBox(-1.2F, 0, 0, 2.4F, 3.6F, 0.06F),
+                PartPose.offsetAndRotation(-0.56F, -2, 0.1F, 0, 0, 2.0595F));
+        PartDefinition blossom_l1 = branch_l1.addOrReplaceChild("blossom_l1", CubeListBuilder.create()
+                .texOffs(8, 56).addBox(-0.5775F, -0.5775F, -0.5F, 1.155F, 1.155F, 0.8F),
+                PartPose.offsetAndRotation(0, -4.7F, -1.1F, 0, 0, 0.3491F));
+        blossom_l1.addOrReplaceChild("blossom_l1_petal0", CubeListBuilder.create()
+                .texOffs(100, 53).addBox(-0.8925F, -2.205F, 0, 1.785F, 1.995F, 0.06F),
+                PartPose.offsetAndRotation(0, 0, 0, 0.2443F, 0, 0));
+        blossom_l1.addOrReplaceChild("blossom_l1_petal1", CubeListBuilder.create()
+                .texOffs(104, 53).addBox(-0.8925F, -2.205F, 0, 1.785F, 1.995F, 0.06F),
+                PartPose.offsetAndRotation(0, 0, 0, 0.2443F, 0, 1.2566F));
+        blossom_l1.addOrReplaceChild("blossom_l1_petal2", CubeListBuilder.create()
+                .texOffs(108, 53).addBox(-0.8925F, -2.205F, 0, 1.785F, 1.995F, 0.06F),
+                PartPose.offsetAndRotation(0, 0, 0, 0.2443F, 0, 2.5133F));
+        blossom_l1.addOrReplaceChild("blossom_l1_petal3", CubeListBuilder.create()
+                .texOffs(112, 53).addBox(-0.8925F, -2.205F, 0, 1.785F, 1.995F, 0.06F),
+                PartPose.offsetAndRotation(0, 0, 0, 0.2443F, 0, 3.7699F));
+        blossom_l1.addOrReplaceChild("blossom_l1_petal4", CubeListBuilder.create()
+                .texOffs(116, 53).addBox(-0.8925F, -2.205F, 0, 1.785F, 1.995F, 0.06F),
+                PartPose.offsetAndRotation(0, 0, 0, 0.2443F, 0, 5.0265F));
+        PartDefinition branch_l2 = branch_l1.addOrReplaceChild("branch_l2", CubeListBuilder.create()
+                .texOffs(0, 31).addBox(-0.55F, -4.3F, -0.55F, 1.1F, 4.3F, 1.1F),
+                PartPose.offsetAndRotation(0, -4.8F, 0, 0, 0, -0.4538F));
+        PartDefinition twig_l2 = branch_l2.addOrReplaceChild("twig_l2", CubeListBuilder.create()
+                .texOffs(88, 51).addBox(-0.35F, -2.8F, -0.35F, 0.7F, 2.8F, 0.7F),
+                PartPose.offsetAndRotation(0.33F, -2.365F, 0, 0.2094F, 0, 0.9076F));
+        twig_l2.addOrReplaceChild("spray_l20", CubeListBuilder.create()
+                .texOffs(50, 49).addBox(-1.2F, 0, -0.03F, 2.4F, 3.6F, 0.06F),
+                PartPose.offsetAndRotation(0, -1, 0, 0, 0, 4.1888F));
+        twig_l2.addOrReplaceChild("spray_l21", CubeListBuilder.create()
+                .texOffs(100, 49).addBox(-1.2F, 0, 0.09F, 2.4F, 3.6F, 0.06F),
+                PartPose.offsetAndRotation(0, -2.2F, 0, 0, 0, 2.2689F));
+        twig_l2.addOrReplaceChild("spray_l22", CubeListBuilder.create()
+                .texOffs(105, 49).addBox(-1.2F, 0, 0.21F, 2.4F, 3.6F, 0.06F),
+                PartPose.offsetAndRotation(0, -2.8F, 0, 0, 0, 3.2812F));
+        branch_l2.addOrReplaceChild("spray_in_l2", CubeListBuilder.create()
+                .texOffs(110, 49).addBox(-1.2F, 0, 0, 2.4F, 3.6F, 0.06F),
+                PartPose.offsetAndRotation(-0.44F, -1.72F, 0.1F, 0, 0, 2.0595F));
+        branch_l2.addOrReplaceChild("sway_fruit_l2", CubeListBuilder.create()
+                .texOffs(127, 55).addBox(-0.12F, 0, -0.12F, 0.24F, 1.6F, 0.24F)
+                .texOffs(18, 45).addBox(-0.7F, 1.5F, -0.7F, 1.4F, 1.7F, 1.4F)
+                .texOffs(12, 56).addBox(-0.45F, 1.1F, -0.45F, 0.9F, 0.5F, 0.9F),
+                PartPose.offsetAndRotation(0.6F, -3.44F, -0.5F, 0, 0, 0.0349F));
+        PartDefinition branch_l3 = branch_l2.addOrReplaceChild("branch_l3", CubeListBuilder.create()
+                .texOffs(79, 39).addBox(-0.4F, -3.3F, -0.4F, 0.8F, 3.3F, 0.8F),
+                PartPose.offsetAndRotation(0, -4.1F, 0, 0, 0, -0.5236F));
+        PartDefinition twig_l3 = branch_l3.addOrReplaceChild("twig_l3", CubeListBuilder.create()
+                .texOffs(91, 51).addBox(-0.35F, -2.4F, -0.35F, 0.7F, 2.4F, 0.7F),
+                PartPose.offsetAndRotation(0.24F, -1.815F, 0, 0.2094F, 0, 0.9076F));
+        twig_l3.addOrReplaceChild("spray_l30", CubeListBuilder.create()
+                .texOffs(115, 49).addBox(-1.2F, 0, -0.03F, 2.4F, 3.6F, 0.06F),
+                PartPose.offsetAndRotation(0, -0.7F, 0, 0, 0, 4.1888F));
+        twig_l3.addOrReplaceChild("spray_l31", CubeListBuilder.create()
+                .texOffs(120, 49).addBox(-1.2F, 0, 0.09F, 2.4F, 3.6F, 0.06F),
+                PartPose.offsetAndRotation(0, -1.9F, 0, 0, 0, 2.2689F));
+        twig_l3.addOrReplaceChild("spray_l32", CubeListBuilder.create()
+                .texOffs(0, 50).addBox(-1.2F, 0, 0.21F, 2.4F, 3.6F, 0.06F),
+                PartPose.offsetAndRotation(0, -2.5F, 0, 0, 0, 3.2812F));
+        branch_l3.addOrReplaceChild("spray_in_l3", CubeListBuilder.create()
+                .texOffs(83, 51).addBox(-1.2F, 0, 0, 2.4F, 3.6F, 0.06F),
+                PartPose.offsetAndRotation(-0.32F, -1.32F, 0.1F, 0, 0, 2.0595F));
+        PartDefinition blossom_l3 = branch_l3.addOrReplaceChild("blossom_l3", CubeListBuilder.create()
+                .texOffs(36, 56).addBox(-0.4675F, -0.4675F, -0.5F, 0.935F, 0.935F, 0.8F),
+                PartPose.offsetAndRotation(0, -3, -0.8F, 0, 0, 1.0472F));
+        blossom_l3.addOrReplaceChild("blossom_l3_petal0", CubeListBuilder.create()
+                .texOffs(16, 56).addBox(-0.7225F, -1.785F, 0, 1.445F, 1.615F, 0.06F),
+                PartPose.offsetAndRotation(0, 0, 0, 0.2443F, 0, 0));
+        blossom_l3.addOrReplaceChild("blossom_l3_petal1", CubeListBuilder.create()
+                .texOffs(20, 56).addBox(-0.7225F, -1.785F, 0, 1.445F, 1.615F, 0.06F),
+                PartPose.offsetAndRotation(0, 0, 0, 0.2443F, 0, 1.2566F));
+        blossom_l3.addOrReplaceChild("blossom_l3_petal2", CubeListBuilder.create()
+                .texOffs(24, 56).addBox(-0.7225F, -1.785F, 0, 1.445F, 1.615F, 0.06F),
+                PartPose.offsetAndRotation(0, 0, 0, 0.2443F, 0, 2.5133F));
+        blossom_l3.addOrReplaceChild("blossom_l3_petal3", CubeListBuilder.create()
+                .texOffs(28, 56).addBox(-0.7225F, -1.785F, 0, 1.445F, 1.615F, 0.06F),
+                PartPose.offsetAndRotation(0, 0, 0, 0.2443F, 0, 3.7699F));
+        blossom_l3.addOrReplaceChild("blossom_l3_petal4", CubeListBuilder.create()
+                .texOffs(32, 56).addBox(-0.7225F, -1.785F, 0, 1.445F, 1.615F, 0.06F),
+                PartPose.offsetAndRotation(0, 0, 0, 0.2443F, 0, 5.0265F));
+        PartDefinition right_arm = root.addOrReplaceChild("right_arm", CubeListBuilder.create()
+                .texOffs(0, 15).addBox(-3.4F, 5.4F, -2.4F, 4.8F, 4.2F, 4.8F),
+                PartPose.offset(-5, 2, 0));
+        PartDefinition pauldron_r = right_arm.addOrReplaceChild("pauldron_r", CubeListBuilder.create()
+                .texOffs(91, 10).addBox(-4, -1.3F, -3, 5.5F, 2.2F, 6)
+                .texOffs(39, 30).addBox(-3.2F, -2.3F, -2, 3, 1.2F, 4)
+                .texOffs(120, 53).addBox(-1.35F, -3.9F, -1.55F, 0.7F, 1.6F, 0.7F)
+                .texOffs(86, 39).addBox(-2.1F, -4.5F, -2.3F, 2.2F, 0.9F, 2.2F)
+                .texOffs(40, 56).addBox(-3.15F, -3.4F, 0.25F, 0.7F, 1.1F, 0.7F)
+                .texOffs(5, 53).addBox(-3.7F, -4, -0.3F, 1.8F, 0.9F, 1.8F)
+                .texOffs(43, 56).addBox(-0.95F, -3.2F, 1.25F, 0.7F, 0.9F, 0.7F)
+                .texOffs(94, 51).addBox(-1.3F, -3.8F, 0.9F, 1.4F, 0.9F, 1.4F),
+                PartPose.offsetAndRotation(0, -1.6F, 0, 0, 0, -0.192F));
+        pauldron_r.addOrReplaceChild("side_leaf_r0", CubeListBuilder.create()
+                .texOffs(114, 8).addBox(-0.03F, 0, -1.3F, 0.06F, 4.6F, 2.6F),
+                PartPose.offsetAndRotation(-3.9F, 0.3F, -1.9F, 0, 0, 0.2793F));
+        pauldron_r.addOrReplaceChild("side_leaf_r1", CubeListBuilder.create()
+                .texOffs(120, 8).addBox(-0.03F, 0, -1.3F, 0.06F, 4.6F, 2.6F),
+                PartPose.offsetAndRotation(-3.9F, 0.3F, 0, 0, 0, 0.2793F));
+        pauldron_r.addOrReplaceChild("side_leaf_r2", CubeListBuilder.create()
+                .texOffs(40, 15).addBox(-0.03F, 0, -1.3F, 0.06F, 4.6F, 2.6F),
+                PartPose.offsetAndRotation(-3.9F, 0.3F, 1.9F, 0, 0, 0.2793F));
+        pauldron_r.addOrReplaceChild("fore_leaf_r0", CubeListBuilder.create()
+                .texOffs(0, 37).addBox(-1.4F, 0, 0, 2.8F, 4.4F, 0.06F),
+                PartPose.offsetAndRotation(-0.2F, 0.4F, -3.05F, -0.1745F, 0, 0));
+        pauldron_r.addOrReplaceChild("fore_leaf_r1", CubeListBuilder.create()
+                .texOffs(24, 45).addBox(-1.4F, 0, 0.12F, 2.8F, 3.7F, 0.06F),
+                PartPose.offsetAndRotation(-2.3F, 0.4F, -3.05F, -0.1745F, 0, 0));
+        pauldron_r.addOrReplaceChild("hind_leaf_r0", CubeListBuilder.create()
+                .texOffs(97, 38).addBox(-1.4F, 0, 0, 2.8F, 4.4F, 0.06F),
+                PartPose.offsetAndRotation(-0.2F, 0.4F, 3.05F, -0.1745F, 3.1416F, 0));
+        pauldron_r.addOrReplaceChild("hind_leaf_r1", CubeListBuilder.create()
+                .texOffs(30, 45).addBox(-1.4F, 0, 0.12F, 2.8F, 3.7F, 0.06F),
+                PartPose.offsetAndRotation(-2.3F, 0.4F, 3.05F, -0.1745F, 3.1416F, 0));
+        right_arm.addOrReplaceChild("vine_r", CubeListBuilder.create()
+                .texOffs(0, 24).addBox(-2.75F, -0.4F, -2.75F, 5.5F, 0.8F, 5.5F),
+                PartPose.offsetAndRotation(-1, 7.4F, 0, 0, 0, -0.2094F));
+        right_arm.addOrReplaceChild("cuff_leaf_r", CubeListBuilder.create()
+                .texOffs(91, 27).addBox(-0.03F, -3.6F, -1.2F, 0.06F, 3.9F, 2.4F),
+                PartPose.offsetAndRotation(-3.5F, 5.6F, 0, 0, 0, -0.4538F));
+        PartDefinition left_arm = root.addOrReplaceChild("left_arm", CubeListBuilder.create()
+                .texOffs(20, 15).addBox(-1.4F, 5.4F, -2.4F, 4.8F, 4.2F, 4.8F),
+                PartPose.offset(5, 2, 0));
+        PartDefinition pauldron_l = left_arm.addOrReplaceChild("pauldron_l", CubeListBuilder.create()
+                .texOffs(51, 12).addBox(-1.5F, -1.3F, -3, 5.5F, 2.2F, 6)
+                .texOffs(53, 30).addBox(0.2F, -2.3F, -2, 3, 1.2F, 4),
+                PartPose.offsetAndRotation(0, -1.6F, 0, 0, 0, 0.192F));
+        pauldron_l.addOrReplaceChild("side_leaf_l0", CubeListBuilder.create()
+                .texOffs(114, 16).addBox(-0.03F, 0, -1.3F, 0.06F, 4.6F, 2.6F),
+                PartPose.offsetAndRotation(3.9F, 0.3F, -1.9F, 0, 0, -0.2793F));
+        pauldron_l.addOrReplaceChild("side_leaf_l1", CubeListBuilder.create()
+                .texOffs(120, 16).addBox(-0.03F, 0, -1.3F, 0.06F, 4.6F, 2.6F),
+                PartPose.offsetAndRotation(3.9F, 0.3F, 0, 0, 0, -0.2793F));
+        pauldron_l.addOrReplaceChild("side_leaf_l2", CubeListBuilder.create()
+                .texOffs(104, 19).addBox(-0.03F, 0, -1.3F, 0.06F, 4.6F, 2.6F),
+                PartPose.offsetAndRotation(3.9F, 0.3F, 1.9F, 0, 0, -0.2793F));
+        pauldron_l.addOrReplaceChild("fore_leaf_l0", CubeListBuilder.create()
+                .texOffs(62, 39).addBox(-1.4F, 0, 0, 2.8F, 4.4F, 0.06F),
+                PartPose.offsetAndRotation(0.2F, 0.4F, -3.05F, -0.1745F, 0, 0));
+        pauldron_l.addOrReplaceChild("fore_leaf_l1", CubeListBuilder.create()
+                .texOffs(36, 45).addBox(-1.4F, 0, 0.12F, 2.8F, 3.7F, 0.06F),
+                PartPose.offsetAndRotation(2.3F, 0.4F, -3.05F, -0.1745F, 0, 0));
+        pauldron_l.addOrReplaceChild("hind_leaf_l0", CubeListBuilder.create()
+                .texOffs(68, 39).addBox(-1.4F, 0, 0, 2.8F, 4.4F, 0.06F),
+                PartPose.offsetAndRotation(0.2F, 0.4F, 3.05F, -0.1745F, 3.1416F, 0));
+        pauldron_l.addOrReplaceChild("hind_leaf_l1", CubeListBuilder.create()
+                .texOffs(42, 45).addBox(-1.4F, 0, 0.12F, 2.8F, 3.7F, 0.06F),
+                PartPose.offsetAndRotation(2.3F, 0.4F, 3.05F, -0.1745F, 3.1416F, 0));
+        PartDefinition blossom_top = pauldron_l.addOrReplaceChild("blossom_top", CubeListBuilder.create()
+                .texOffs(33, 53).addBox(-0.66F, -0.66F, -0.5F, 1.32F, 1.32F, 0.8F),
+                PartPose.offsetAndRotation(1.8F, -1.4F, -3.2F, 0.1745F, 0, 0.2094F));
+        blossom_top.addOrReplaceChild("blossom_top_petal0", CubeListBuilder.create()
+                .texOffs(76, 52).addBox(-1.02F, -2.52F, 0, 2.04F, 2.28F, 0.06F),
+                PartPose.offsetAndRotation(0, 0, 0, 0.2443F, 0, 0));
+        blossom_top.addOrReplaceChild("blossom_top_petal1", CubeListBuilder.create()
+                .texOffs(13, 53).addBox(-1.02F, -2.52F, 0, 2.04F, 2.28F, 0.06F),
+                PartPose.offsetAndRotation(0, 0, 0, 0.2443F, 0, 1.2566F));
+        blossom_top.addOrReplaceChild("blossom_top_petal2", CubeListBuilder.create()
+                .texOffs(18, 53).addBox(-1.02F, -2.52F, 0, 2.04F, 2.28F, 0.06F),
+                PartPose.offsetAndRotation(0, 0, 0, 0.2443F, 0, 2.5133F));
+        blossom_top.addOrReplaceChild("blossom_top_petal3", CubeListBuilder.create()
+                .texOffs(23, 53).addBox(-1.02F, -2.52F, 0, 2.04F, 2.28F, 0.06F),
+                PartPose.offsetAndRotation(0, 0, 0, 0.2443F, 0, 3.7699F));
+        blossom_top.addOrReplaceChild("blossom_top_petal4", CubeListBuilder.create()
+                .texOffs(28, 53).addBox(-1.02F, -2.52F, 0, 2.04F, 2.28F, 0.06F),
+                PartPose.offsetAndRotation(0, 0, 0, 0.2443F, 0, 5.0265F));
+        left_arm.addOrReplaceChild("vine_l", CubeListBuilder.create()
+                .texOffs(69, 27).addBox(-2.75F, -0.4F, -2.75F, 5.5F, 0.8F, 5.5F),
+                PartPose.offsetAndRotation(1, 7.4F, 0, 0, 0, 0.2094F));
+        left_arm.addOrReplaceChild("cuff_leaf_l", CubeListBuilder.create()
+                .texOffs(96, 27).addBox(-0.03F, -3.6F, -1.2F, 0.06F, 3.9F, 2.4F),
+                PartPose.offsetAndRotation(3.5F, 5.6F, 0, 0, 0, 0.4538F));
+        return LayerDefinition.create(mesh, 128, 128);
     }
 
     private GarbBinderMesh() {}
