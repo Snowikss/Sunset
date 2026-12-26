@@ -236,7 +236,9 @@ public final class Shots {
     private static final List<Shot> SHOTS = new ArrayList<>();
     /** Runs every client tick: keeps the client believing what the current picture needs. */
     private static Runnable hold = () -> { };
-    private static final boolean ON = Boolean.getBoolean("fadedworld.shots");
+    private static final boolean ON = !System.getProperty("fadedworld.shots", "").isEmpty();
+    /** -Pshots=pack,garb takes only the pictures whose names begin so; for a look at one new thing (tools/shoot.sh). */
+    private static final String ONLY = System.getProperty("fadedworld.shots", "true");
     private static BlockPos core;
     private static boolean opened;
     private static int index = -1, wait;
@@ -1103,10 +1105,15 @@ public final class Shots {
         SHOTS.add(new Shot("shard_hand", 50, (l, p, c) -> shardGear(l, p, c, 0, 0)));
         SHOTS.add(new Shot("shard_hand_dark", 50, (l, p, c) -> shardGear(l, p, c, 1, 0)));
         SHOTS.add(new Shot("shard_bag", 50, (l, p, c) -> shardGear(l, p, c, 1, 3)));
-        SHOTS.add(new Shot("warp_low", 50, (l, p, c) -> warped(l, p, c, ModItems.DAWN_GLAIVE.get(), 2, 11, 854, 480)));
+        SHOTS.add(new Shot("warp_low", 50, (l, p, c) -> warped(l, p, c, net.minecraft.world.item.Items.IRON_SWORD, 2, 11, 854, 480)));
         SHOTS.add(new Shot("warp_tool", 50, (l, p, c) -> warped(l, p, c, net.minecraft.world.item.Items.IRON_PICKAXE, 46, 63, 1280, 720)));
         SHOTS.add(new Shot("warp_small", 50, (l, p, c) -> warped(l, p, c, net.minecraft.world.item.Items.IRON_SWORD, 94, 100, 640, 480)));
         SHOTS.add(new Shot("warp_none", 20, (l, p, c) -> warped(l, p, c, net.minecraft.world.item.Items.IRON_SWORD, 0, 0, 854, 480)));
+        for (int k = 0; k < 6; k++) {
+            int view = k;
+            SHOTS.add(new Shot(new String[]{"pack_back", "pack_side", "pack_front", "pack_hand", "pack_bag", "pack_open"}[k], 60, (l, p, c) -> pack(l, p, c, view)));
+        }
+        SHOTS.add(new Shot("pack_off", 40, Shots::packOff));
         // The clothes and the glow of the first path: four in a row from both sides, over armour, on the own body and in the bag.
         SHOTS.add(new Shot("garb_front", 80, (l, p, c) -> garb(l, p, c, 0)));
         SHOTS.add(new Shot("garb_back", 40, (l, p, c) -> garb(l, p, c, 1)));
@@ -1338,6 +1345,62 @@ public final class Shots {
     }
 
     private static final List<net.minecraft.client.player.RemotePlayer> WEARERS = new ArrayList<>();
+
+    /** The scout's pack: 0 behind, 1 aside, 2 in front, 3 in the hand, 4 in its place in the inventory, 5 open with things inside. */
+    private static void pack(ServerLevel l, ServerPlayer p, BlockPos c, int view) {
+        var state = com.snowikss.fadedworld.data.WorldState.get(l.getServer());
+        if (state.prelude) {        // these pictures may be taken alone, without the ones that open the circle
+            com.snowikss.fadedworld.game.CoreManager.reveal(l.getServer(), state);
+            Minecraft.getInstance().execute(com.snowikss.fadedworld.client.fx.Cinema::stop);
+        }
+        state.corePos = c;
+        state.radius = Math.max(state.targetRadius, 40);
+        l.setBlock(c, ModBlocks.CORE.get().defaultBlockState().setValue(CoreBlock.GLOW, 2), 3);
+        shardGear(l, p, c, 0, 3);
+        p.getInventory().clearContent();
+        if (!com.snowikss.fadedworld.game.Packs.worn(p).isEmpty()) com.snowikss.fadedworld.game.InvTools.handle(p, "pack", 0, 0);
+        p.getInventory().clearContent();
+        Item[] things = {net.minecraft.world.item.Items.IRON_PICKAXE, net.minecraft.world.item.Items.DIAMOND_CHESTPLATE, net.minecraft.world.item.Items.BOW, net.minecraft.world.item.Items.RAW_IRON,
+                net.minecraft.world.item.Items.BREAD, net.minecraft.world.item.Items.TORCH, ModItems.LIGHT_SHARD.get(), ModItems.DAWN_GLAIVE.get()};
+        for (int i = 0; i < things.length; i++) p.getInventory().setItem(9 + i, new ItemStack(things[i], things[i].getMaxStackSize() > 1 ? 9 + i : 1));
+        ItemStack pack = new ItemStack(ModItems.PACK.get());
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, pack);
+        if (view != 3) pack.use(l, p, net.minecraft.world.InteractionHand.MAIN_HAND);
+        FadedWorld.LOGGER.info("Pack test: view {}, worn {}", view, !com.snowikss.fadedworld.game.Packs.worn(p).isEmpty());
+        if (view == 5) {
+            com.snowikss.fadedworld.game.InvTools.handle(p, "packopen", 0, 0);
+            var menu = p.containerMenu;
+            for (var s : List.copyOf(menu.slots)) if (s.container == p.getInventory() && s.hasItem()) menu.quickMoveStack(p, s.index);
+            menu.broadcastChanges();
+            FadedWorld.LOGGER.info("Pack test: open {}, inside {}", menu instanceof net.minecraft.world.inventory.ShulkerBoxMenu, com.snowikss.fadedworld.game.Packs.filled(com.snowikss.fadedworld.game.Packs.worn(p)));
+        }
+        Minecraft mc = Minecraft.getInstance();
+        mc.execute(() -> {
+            mc.getWindow().setWindowed(1280, 720);
+            mc.options.hideGui = view < 3;
+            mc.options.setCameraType(view < 3 ? net.minecraft.client.CameraType.THIRD_PERSON_BACK : net.minecraft.client.CameraType.FIRST_PERSON);
+            hold = () -> {
+                if (mc.player == null || view > 2) return;
+                float turn = view == 0 ? 25 : view == 1 ? 80 : 160;     // the figure turns, the camera stays
+                mc.player.yBodyRot = mc.player.yBodyRotO = 180 + turn;
+                mc.player.yHeadRot = mc.player.yHeadRotO = 180 + turn;
+            };
+            if (view < 4) mc.setScreen(null);
+            if (view == 4) mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+        });
+    }
+
+    private static void packOff(ServerLevel l, ServerPlayer p, BlockPos c) {
+        p.closeContainer();
+        com.snowikss.fadedworld.game.InvTools.handle(p, "pack", 0, 0);
+        int n = 0;
+        for (ItemStack s : p.getInventory().items) if (s.is(ModItems.PACK.get())) n = com.snowikss.fadedworld.game.Packs.filled(s);
+        FadedWorld.LOGGER.info("Pack test: off {}, things in it {}", com.snowikss.fadedworld.game.Packs.worn(p).isEmpty(), n);
+        FadedWorld.LOGGER.info(com.snowikss.fadedworld.game.Packs.selfTest(p.server));
+        p.getInventory().clearContent();
+        hold = () -> { };
+        Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+    }
 
     private static void garb(ServerLevel l, ServerPlayer p, BlockPos c, int view) {
         shardGear(l, p, c, 0, 0);
@@ -2633,6 +2696,7 @@ public final class Shots {
         if (++wait < (index < 0 ? 100 : frame > 0 ? 4 : SHOTS.get(index).delay)) return;
         wait = 0;
         if (index < 0) {
+            if (!ONLY.equals("true")) SHOTS.removeIf(s -> java.util.Arrays.stream(ONLY.split(",")).noneMatch(s.name::startsWith));
             mc.options.hideGui = true;
             mc.options.fov().set(50);
             mc.options.gamma().set(1.0);

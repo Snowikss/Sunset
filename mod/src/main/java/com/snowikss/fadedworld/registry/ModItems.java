@@ -109,6 +109,8 @@ public final class ModItems {
             () -> new com.snowikss.fadedworld.game.MaterialItem(com.snowikss.fadedworld.game.MaterialItem.Kind.LENS, new Item.Properties().rarity(Rarity.UNCOMMON).stacksTo(16)));
     public static final RegistryObject<Item> DAWN_PRISM = ITEMS.register("dawn_prism",
             () -> new com.snowikss.fadedworld.game.MaterialItem(com.snowikss.fadedworld.game.MaterialItem.Kind.PRISM, new Item.Properties().rarity(Rarity.EPIC).stacksTo(4)));
+    public static final RegistryObject<Item> PACK = ITEMS.register("pack",
+            () -> new com.snowikss.fadedworld.game.PackItem(new Item.Properties().rarity(Rarity.UNCOMMON).stacksTo(1)));
     public static final RegistryObject<Item> LIGHT_DRILL = ITEMS.register("light_drill",
             () -> new com.snowikss.fadedworld.game.MachineBlock.MachineItem(ModBlocks.LIGHT_DRILL.get(), 2, new Item.Properties()));
     public static final RegistryObject<Item> SHADOW_MILL = ITEMS.register("shadow_mill",
@@ -317,6 +319,7 @@ public final class ModItems {
                 out.accept(CROSSROADS_STAR.get());
                 out.accept(CORE_EMBER.get());
                 out.accept(CORE_KEY.get());
+                out.accept(PACK.get());
                 out.accept(RELIC_WARM_HEART.get());
                 out.accept(RELIC_DUSK_EYE.get());
                 out.accept(RELIC_DAWN_SHARD.get());

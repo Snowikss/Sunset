@@ -139,7 +139,7 @@ public class ShardArmorItem extends ArmorItem {
             tip.add(Component.literal("2 части: удар в спину сильнее").withStyle(ChatFormatting.LIGHT_PURPLE));
             tip.add(Component.literal("4 части: убив врага, ненадолго исчезаешь").withStyle(ChatFormatting.LIGHT_PURPLE));
             tip.add(Component.literal("  для теней и бежишь быстрее").withStyle(ChatFormatting.GRAY));
-            tip.add(Component.literal("За Стеной не искажается").withStyle(ChatFormatting.DARK_GRAY));
         }
+        tip.add(Component.literal("За Стеной не искажается").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

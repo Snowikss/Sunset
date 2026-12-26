@@ -36,8 +36,14 @@ public final class Distortion {
         return t != null && p.level().getGameTime() - t < DIG_QUIET;
     }
 
+    /** Lanterns and whatever the Forge made of Light or Darkness: the Darkness cannot twist them. */
+    private static boolean immune(ItemStack s) {
+        return s.getItem() instanceof DarkBladeItem || s.getItem() instanceof DawnGlaiveItem || s.getItem() instanceof ShardArmorItem
+                || s.getItem() instanceof LightLanternItem || s.getItem() instanceof DarkLanternItem;
+    }
+
     public static float get(ItemStack s) {
-        return s.hasTag() ? s.getTag().getFloat(TAG) : 0F;
+        return s.hasTag() && !immune(s) ? s.getTag().getFloat(TAG) : 0F;
     }
 
     public static void set(ItemStack s, float v) {
@@ -50,8 +56,7 @@ public final class Distortion {
     }
 
     private static boolean warpable(ItemStack s) {
-        if (s.getItem() instanceof DarkBladeItem || s.getItem() instanceof ShardArmorItem a && a.side == ShardArmorItem.Side.DUSK) return false;    // made of it
-        return !s.isEmpty() && s.isDamageableItem();
+        return !s.isEmpty() && s.isDamageableItem() && !immune(s);
     }
 
     public static void everySecond(MinecraftServer server, WorldState state) {
@@ -104,11 +109,12 @@ public final class Distortion {
         for (ItemStack s : p.getInventory().items) if (get(s) > 0 && !(busy && s == held)) set(s, get(s) - amount);
         for (ItemStack s : p.getInventory().armor) if (get(s) > 0) set(s, get(s) - amount);
         for (ItemStack s : p.getInventory().offhand) if (get(s) > 0) set(s, get(s) - amount);
+        Packs.clean(p, amount);
     }
 
     /** The strongest distortion among everything the player carries. */
     public static float worst(Player p) {
-        float v = 0;
+        float v = Packs.worst(p);
         for (ItemStack s : p.getInventory().items) v = Math.max(v, get(s));
         for (ItemStack s : p.getInventory().armor) v = Math.max(v, get(s));
         for (ItemStack s : p.getInventory().offhand) v = Math.max(v, get(s));

@@ -174,6 +174,7 @@ public final class GameEvents {
         if (e.getEntity() instanceof ServerPlayer sp) {
             CoreManager.onLogin(sp);
             Rays.onLogin(sp);
+            Packs.onLogin(sp);
             Callings.onLogin(sp);
             NightEvents.onLogin(sp);
             Memory.onLogin(sp);
