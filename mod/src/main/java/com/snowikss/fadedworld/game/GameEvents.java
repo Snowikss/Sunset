@@ -359,7 +359,7 @@ public final class GameEvents {
 
     /** Whoever has her favour is not recognised. */
     @SubscribeEvent
-    public static void target(net.minecraftforge.event.entity.living.LivingChangeTargetEvent e) {
+    public static void favour(net.minecraftforge.event.entity.living.LivingChangeTargetEvent e) {
         if (e.getNewTarget() instanceof ServerPlayer sp && Umbra.blind(e.getEntity(), sp)) e.setCanceled(true);
     }
 
