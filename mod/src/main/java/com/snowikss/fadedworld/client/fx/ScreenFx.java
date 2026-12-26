@@ -144,6 +144,7 @@ public final class ScreenFx {
         float k = (float) (double) ClientConfig.SCREEN_TINT.get();
         if (k > 0) tint(g, pt, w, h, k);
         FrightFx.draw(g, pt, w, h);
+        Waking.draw(g, pt, w, h);
         Cinema.draw(g, pt, w, h);
     }
 

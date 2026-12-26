@@ -83,7 +83,7 @@ public final class Cinema {
         LIFT = move == null ? 0 : 4000;
     }
 
-    private static final int SKIP = 12;
+    static final int SKIP = 12;
     private static final Set<String> KEPT = Set.of("screen_fx", "subtitles");
 
     private static Cut cut;
@@ -149,7 +149,7 @@ public final class Cinema {
     // ---------------------------------------------------------------- state
 
     public static boolean playing() {
-        return cut != null;
+        return cut != null || Waking.on();
     }
 
     public static boolean playing(String name) {
@@ -162,8 +162,12 @@ public final class Cinema {
     }
 
     public static void onPacket(CinemaPacket p) {
+        Waking.stop();
         if (p.ticks() <= 0) stop();
-        else start(p.scene(), p.center(), p.ticks());
+        else if (p.scene().startsWith(Waking.SCENE)) {
+            stop();
+            Waking.start(p.scene(), p.center(), p.ticks());
+        } else start(p.scene(), p.center(), p.ticks());
     }
 
     private static void start(String name, BlockPos at, int ticks) {
@@ -423,19 +427,19 @@ public final class Cinema {
     /** No names over the heads in a film. */
     @SubscribeEvent
     public static void name(net.minecraftforge.client.event.RenderNameTagEvent e) {
-        if (cut != null) e.setResult(net.minecraftforge.eventbus.api.Event.Result.DENY);
+        if (playing()) e.setResult(net.minecraftforge.eventbus.api.Event.Result.DENY);
     }
 
     /** The warning about unsigned chat comes up on every join to a friend's server, right over the first scene. */
     @SubscribeEvent
     public static void toast(net.minecraftforge.client.event.ToastAddEvent e) {
-        if (cut != null && e.getToast() instanceof net.minecraft.client.gui.components.toasts.RecipeToast) e.setCanceled(true);
+        if (playing() && e.getToast() instanceof net.minecraft.client.gui.components.toasts.RecipeToast) e.setCanceled(true);
         if (e.getToast().getToken() == net.minecraft.client.gui.components.toasts.SystemToast.SystemToastIds.UNSECURE_SERVER_WARNING) e.setCanceled(true);
     }
 
     @SubscribeEvent
     public static void move(MovementInputUpdateEvent e) {
-        if (cut == null) return;
+        if (!playing()) return;
         var in = e.getInput();
         in.forwardImpulse = in.leftImpulse = 0;
         in.up = in.down = in.left = in.right = in.jumping = in.shiftKeyDown = false;
@@ -445,19 +449,19 @@ public final class Cinema {
 
     @SubscribeEvent
     public static void click(InputEvent.InteractionKeyMappingTriggered e) {
-        if (cut == null) return;
+        if (!playing()) return;
         e.setCanceled(true);
         e.setSwingHand(false);
     }
 
     @SubscribeEvent
     public static void hand(RenderHandEvent e) {
-        if (cut != null) e.setCanceled(true);
+        if (playing()) e.setCanceled(true);
     }
 
     @SubscribeEvent
     public static void overlay(RenderGuiOverlayEvent.Pre e) {
-        if (cut == null) return;
+        if (cut == null && !Waking.hidesHud()) return;
         var id = e.getOverlay().id();
         if (!id.getNamespace().equals(FadedWorld.MODID) || !KEPT.contains(id.getPath())) e.setCanceled(true);
     }
@@ -476,14 +480,18 @@ public final class Cinema {
         int band = Math.round(h * 0.105F * k);
         g.fill(0, 0, w, band, 0xFF000000);
         g.fill(0, h - band, w, h, 0xFF000000);
-        if (cut == null) return;
+        if (cut != null) skipHint(g, w, h - band / 2 - 4, age, held);
+    }
+
+    /** How to leave the scene, shown for its first seconds and while the key is held. */
+    static void skipHint(GuiGraphics g, int w, int y, int age, int held) {
         Minecraft mc = Minecraft.getInstance();
         float show = held > 0 ? 1 : Mth.clamp(Math.min((age - 25) / 15F, (130 - age) / 25F), 0, 1);
         int alpha = (int) (show * 190);
         if (alpha < 8) return;
         String key = mc.options.keyJump.getTranslatedKeyMessage().getString();
         String text = "Пропустить: держи «" + key + "»";
-        int tw = mc.font.width(text), x = w - tw - 10, y = h - band / 2 - 4;
+        int tw = mc.font.width(text), x = w - tw - 10;
         g.drawString(mc.font, text, x, y, alpha << 24 | 0xD9C8A8, false);
         if (held > 0) g.fill(x, y + 11, x + tw * Math.min(held, SKIP) / SKIP, y + 12, 0xFFD9A85B);
     }

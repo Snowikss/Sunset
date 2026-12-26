@@ -316,6 +316,14 @@ if join; then
   send "item replace entity Keeper weapon.mainhand with fadedworld:light_lantern{Charge:300}" 0.9
   shot burn1; sleep 0.4; shot burn2; sleep 1; shot burn3
   send "clear Keeper"
+  # thrown out beyond the Wall without a lantern: comes to at the Wall, in full once, and not again right after
+  R=$(grep -oE "свет: [0-9]+" server/server.out | tail -1 | grep -oE "[0-9]+")
+  out="execute in minecraft:overworld positioned $X 0 $((Z + R + 9)) positioned over motion_blocking_no_leaves run tp Keeper ~ ~ ~ 0 0"
+  send "gamemode survival Keeper"
+  send "$out" 1.6; for k in 1 2 3 4 5; do shot "waking$k"; sleep 1; done
+  sleep 6; send "$out" 2; shot waking_again
+  [ "$(grep -c 'Waking: Keeper waking.*in full true' server/server.out)" = 1 ] && [ "$(grep -c 'Waking: Keeper' server/server.out)" = 1 ] || { echo "=== the waking at the Wall went wrong"; grep "Waking:" server/server.out; FAIL=1; }
+  send "gamemode creative Keeper"
   send "time set 18000"
   send "gamemode spectator Keeper"
   R=$(grep -oE "свет: [0-9]+" server/server.out | tail -1 | grep -oE "[0-9]+")

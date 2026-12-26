@@ -60,7 +60,8 @@ public final class Border {
             if (d > r && backToPlace(state, p)) {
                 // handled: stepped off an open place beyond the Wall, sent back into it
             } else if (d > r + HARD) {
-                snapBack(level, p, cx, cz, -nx, -nz, r);
+                snapBack(level, state, p, -nx, -nz, false);
+                if (Cinema.watching(p)) continue;
             } else if (d > r) {
                 p.setDeltaMovement(nx * 0.5, Math.min(p.getDeltaMovement().y, 0.1), nz * 0.5);
                 p.hurtMarked = true;
@@ -109,7 +110,7 @@ public final class Border {
             Vec3 ok = LAST_OK.get(p.getUUID());
             if (ok != null && distToCenter(state, ok) > r && !passAt(state, ok)) continue; // just lost the lantern out there
             if (d <= r + HARD || backToPlace(state, p)) continue;
-            snapBack(level, p, cx, cz, dx / d, dz / d, r);
+            snapBack(level, state, p, dx / d, dz / d, false);
         }
     }
 
@@ -184,7 +185,7 @@ public final class Border {
         double nx = -(p.getX() - cx) / Math.max(d, 0.001), nz = -(p.getZ() - cz) / Math.max(d, 0.001);
         if (d > r + FAR || t > GRACE + WALK_BACK) {
             OUT.remove(id);
-            snapBack(level, p, cx, cz, -nx, -nz, r);
+            snapBack(level, state, p, -nx, -nz, true);
             return true;
         }
         Vec3 v = p.getDeltaMovement();
@@ -249,18 +250,56 @@ public final class Border {
         return Callings.walks(p) || !LightItems.burningDarkLantern(p).isEmpty();
     }
 
-    /** Puts the player (off any mount) just inside the Wall on the same side, standing still. */
-    private static void snapBack(ServerLevel level, ServerPlayer p, double cx, double cz, double ox, double oz, double r) {
+    /**
+     * Puts the player (off any mount) inside the Wall on the same side, standing still, with the Core before the eyes.
+     * They come to themselves there in a scene of their own; whoever only keeps running into the Wall sees it once in a while.
+     *
+     * @param stranded carried back from outside, not stopped at the Wall
+     */
+    private static void snapBack(ServerLevel level, WorldState state, ServerPlayer p, double ox, double oz, boolean stranded) {
         if (p.isPassenger()) p.stopRiding();
-        double tr = Math.max(1, r - 2);
-        double tx = cx + ox * tr, tz = cz + oz * tr;
-        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(tx), (int) Math.floor(tz));
-        double ty = Math.max(y, Math.min(p.getY(), y + 1));
+        Vec3 to = shore(level, state, ox, oz);
+        float yaw = (float) Math.toDegrees(Math.atan2(oz, ox)) + 90;
         p.setDeltaMovement(Vec3.ZERO);
-        p.teleportTo(level, tx, ty, tz, p.getYRot(), p.getXRot());
+        p.fallDistance = 0;
+        p.teleportTo(level, to.x, to.y, to.z, yaw, 0);
         p.hurtMarked = true;
+        LAST_OK.put(p.getUUID(), to);
+        String scene = Callings.is(p, Rays.Branch.SHADOW) ? "waking_breath" : stranded ? "waking_lantern" : "waking";
+        if (Cinema.wake(state, p, scene, stranded)) {
+            // the scene has its own dark
+            p.removeEffect(MobEffects.DARKNESS);
+            p.removeEffect(MobEffects.BLINDNESS);
+            return;
+        }
         p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 60, 0, false, false));
         p.displayClientMessage(Component.literal("Тьма отбрасывает тебя назад.").withStyle(ChatFormatting.DARK_GRAY), true);
+    }
+
+    /** A place to lie on near the Wall in this direction: dry, harmless and with room above; if there is none, right at the Wall. */
+    private static Vec3 shore(ServerLevel level, WorldState state, double ox, double oz) {
+        double cx = state.corePos.getX() + 0.5, cz = state.corePos.getZ() + 0.5, r = state.radius;
+        for (double in : new double[]{3.5, 5, 2.5, 7}) {
+            if (r - in < 3) continue;
+            for (int turn : new int[]{0, 1, -1, 2, -2, 4, -4}) {
+                double a = Math.atan2(oz, ox) + turn * 2 / r;
+                BlockPos at = top(level, cx + Math.cos(a) * (r - in), cz + Math.sin(a) * (r - in));
+                BlockPos under = at.below();
+                if (!level.getFluidState(under).isEmpty() || !level.getFluidState(at).isEmpty()) continue;
+                if (!level.getBlockState(under).isFaceSturdy(level, under, net.minecraft.core.Direction.UP) || level.getBlockState(under).is(net.minecraft.world.level.block.Blocks.MAGMA_BLOCK)) continue;
+                if (!level.getBlockState(at).getCollisionShape(level, at).isEmpty() || !level.getBlockState(at.above()).getCollisionShape(level, at.above()).isEmpty()) continue;
+                if (level.getBlockState(at).is(net.minecraft.tags.BlockTags.FIRE)) continue;
+                return Vec3.atBottomCenterOf(at);
+            }
+        }
+        double tr = Math.max(1, r - 2);
+        return Vec3.atBottomCenterOf(top(level, cx + ox * tr, cz + oz * tr));
+    }
+
+    private static BlockPos top(ServerLevel level, double x, double z) {
+        int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
+        level.getChunk(bx >> 4, bz >> 4);   // of an unloaded chunk the height is not known, and those carried from afar would fall under the world
+        return new BlockPos(bx, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz), bz);
     }
 
     /** The same for a player; in the memory of the Core one is as close to it as can be. */
