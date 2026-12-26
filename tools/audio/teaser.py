@@ -25,8 +25,8 @@ def score():
     s.drums.add(boom(), 4.5, 1.0)
     s.dry.add(crash(), 4.5, .8)
     s.music.add(braam('D2', 1.8), 4.5, .4)
-    s.tune(HOOK[:14], 2.25, lambda n, d: brass(n, d, 1.3), .5, -12)
-    s.tune(HOOK[:14], 2.25, lambda n, d: strings(n, d, .9, a=.04, r=.25, cutoff=4200), .5)
+    s.tune(HOOK[:7], 2.25, lambda n, d: brass(n, d, 1.3), .5, -12)
+    s.tune(HOOK[:7], 2.25, lambda n, d: strings(n, d, .9, a=.04, r=.25, cutoff=4200), .5)
     for i in range(2):
         r, c = chords(i)
         drums_full(s, i + 2.25, .8)
