@@ -238,6 +238,42 @@ public final class Village {
         return !building(s) && open(s) && dream(s) >= 0;
     }
 
+    /** What the next thing still needs, as a request to every Keeper. */
+    static void quest(List<Quests.Quest> out, ServerPlayer p, WorldState s) {
+        if (plan(s) >= 0 || !gathering(s)) return;
+        int dream = dream(s);
+        List<Quests.Need> needs = needs(s, dream, p);
+        if (needs.isEmpty()) return;
+        Warmling near = null;
+        for (Warmling w : Settlers.ALIVE) if (w != null && !w.isRemoved() && (near == null || w.distanceToSqr(p) < near.distanceToSqr(p))) near = w;
+        BlockPos at = near == null ? s.corePos : near.blockPosition();
+        out.add(new Quests.Quest("village", Quests.REQUEST, Quests.VILLAGE, Items.AIR, "Мечтают: " + PLANS[dream].name, "Отдай любому из них, что найдётся.", needs,
+                near == null ? "Сейчас все по домам" : "", Vec3.atCenterOf(at), 0));
+    }
+
+    private static List<Quests.Need> needs(WorldState s, int plan, Player p) {
+        net.minecraft.world.item.Item[] look = {Items.COBBLESTONE, Items.OAK_PLANKS, Items.OAK_LOG, Items.WHITE_WOOL, Items.TORCH};
+        int[] c = PLANS[plan].cost(), bag = new int[ROLES];
+        if (p != null) for (ItemStack i : p.getInventory().items) if (roleOf(i) >= 0) bag[roleOf(i)] += i.getCount();
+        List<Quests.Need> out = new ArrayList<>();
+        for (int r = 0; r < ROLES; r++) {
+            int lack = c[r] - stock(s, r).size();
+            if (lack > 0) out.add(new Quests.Need(look[r], ROLE[r], bag[r], lack));
+        }
+        return out;
+    }
+
+    /** Every plan asks for something nameable. */
+    static String questTest(WorldState s) {
+        int n = 0;
+        for (Plan plan : PLANS) {
+            int sum = 0;
+            for (int c : plan.cost()) sum += c;
+            if (sum > 0) n++;
+        }
+        return "plans " + n;
+    }
+
     /** The line somebody says when they think of what the village lacks. */
     static String wish(WorldState s) {
         return "folk.v" + (plan(s) >= 0 ? plan(s) : dream(s)) + ".want";

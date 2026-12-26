@@ -143,11 +143,11 @@ public final class Umbra {
         }
     }
 
-    /** In front of the player and a little aside, 7 to 10 blocks away. */
+    /** In front of the player and a little aside, 6 to 8 blocks away: farther off the murk would hide her. */
     private static Vec3 ahead(ServerPlayer p) {
         WorldState state = WorldState.get(p.server);
         for (int i = 0; i < 24; i++) {
-            double a = Math.toRadians(p.getYRot() + (RANDOM.nextDouble() - 0.5) * (70 + i * 12)), d = 7 + RANDOM.nextDouble() * 3;
+            double a = Math.toRadians(p.getYRot() + (RANDOM.nextDouble() - 0.5) * (70 + i * 12)), d = 5.5 + RANDOM.nextDouble() * 2.5;
             Vec3 at = Outside.ground(p.serverLevel(), p.getX() - Math.sin(a) * d, p.getZ() + Math.cos(a) * d);
             if (at != null && Math.abs(at.y - p.getY()) < 5 && Border.distToCenter(state, at) > state.radius + 3) return at;
         }

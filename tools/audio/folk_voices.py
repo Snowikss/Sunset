@@ -5,6 +5,7 @@ import base64
 import subprocess
 import sys
 import time
+from pathlib import Path
 
 DRY = ' Recorded very close to the microphone in a dry room. Fully voiced, crisp consonants, no whisper, no breathiness, no echo. Cartoon voice acting.'
 
@@ -59,6 +60,8 @@ def main():
         print('END', flush=True)
 
     kind = int(sys.argv[1])
+    if (Path(__file__).resolve().parents[2] / f'mod/src/main/resources/assets/fadedworld/sounds/entity/folk/talk{kind}_1.ogg').exists():
+        return                  # recorded before; delete its files to record it anew
     instruct, sample = FOLK[kind]
     model = Qwen3TTSModel.from_pretrained('Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign', device_map='cpu', dtype=torch.float32)
     torch.manual_seed(700 + kind)

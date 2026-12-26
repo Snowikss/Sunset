@@ -51,6 +51,10 @@ public final class CoreCommand {
                     CoreManager.assignTask(p, s, true);
                     return 1;
                 }))
+                .then(Commands.literal("pin").then(Commands.argument("id", StringArgumentType.word()).executes(c -> {
+                    com.snowikss.fadedworld.game.Quests.pin(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "id"), false);
+                    return 1;
+                })))
                 .then(Commands.literal("trade").executes(c -> {
                     com.snowikss.fadedworld.game.Trades.open(c.getSource().getPlayerOrException());
                     return 1;
@@ -112,6 +116,10 @@ public final class CoreCommand {
                         }))
                         .then(Commands.literal("class").then(Commands.argument("b", StringArgumentType.word()).executes(c -> {
                             com.snowikss.fadedworld.game.Rays.chooseClass(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "b"));
+                            return 1;
+                        })))
+                        .then(Commands.literal("open").then(Commands.argument("b", StringArgumentType.word()).executes(c -> {
+                            com.snowikss.fadedworld.game.Rays.openPath(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "b"));
                             return 1;
                         })))
                         .then(Commands.literal("unlock").then(Commands.argument("id", StringArgumentType.word()).executes(c -> {
@@ -177,6 +185,10 @@ public final class CoreCommand {
                                         ok(c, com.snowikss.fadedworld.game.Memory.adminShow(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "kind"))))))
                                 .then(Commands.literal("room").then(Commands.argument("i", IntegerArgumentType.integer(0, 4)).executes(c ->
                                         ok(c, com.snowikss.fadedworld.game.Memory.adminRoom(c.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(c, "i")))))))
+                        .then(Commands.literal("finale")
+                                .then(Commands.literal("test").executes(c -> ok(c, com.snowikss.fadedworld.game.Finale.selfTest(c.getSource().getServer()))))
+                                .then(Commands.argument("what", StringArgumentType.word()).executes(c ->
+                                        ok(c, com.snowikss.fadedworld.game.Finale.admin(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "what"))))))
                         .then(Commands.literal("happening")
                                 .then(Commands.literal("test").executes(c -> ok(c, com.snowikss.fadedworld.game.Happenings.selfTest(c.getSource().getServer()))))
                                 .then(Commands.literal("end").executes(c -> {
@@ -191,12 +203,14 @@ public final class CoreCommand {
                         .then(Commands.literal("fight").then(Commands.argument("n", IntegerArgumentType.integer(1, 30)).executes(c ->
                                 ok(c, com.snowikss.fadedworld.game.FightBar.testWave(c.getSource().getServer(), IntegerArgumentType.getInteger(c, "n"))))))
                         .then(Commands.literal("holds")
+                                .then(Commands.literal("search").executes(c -> ok(c, com.snowikss.fadedworld.game.Holds.search(c.getSource().getServer()))))
                                 .then(Commands.literal("test").executes(c -> ok(c, com.snowikss.fadedworld.game.Holds.selfTest(c.getSource().getServer()))))
                                 .then(Commands.argument("kind", StringArgumentType.word()).executes(c -> ok(c, com.snowikss.fadedworld.game.Holds.force(c.getSource().getServer(), StringArgumentType.getString(c, "kind"))))))
                         .then(Commands.literal("lairs")
                                 .then(Commands.literal("test").executes(c -> ok(c, com.snowikss.fadedworld.game.Lairs.selfTest(c.getSource().getServer()))))
                                 .then(Commands.argument("kind", StringArgumentType.word()).executes(c -> ok(c, com.snowikss.fadedworld.game.Lairs.force(c.getSource().getServer(), StringArgumentType.getString(c, "kind"))))))
                         .then(Commands.literal("shades").executes(c -> ok(c, com.snowikss.fadedworld.game.Shades.selfTest(c.getSource().getServer()))))
+                        .then(Commands.literal("quests").executes(c -> ok(c, com.snowikss.fadedworld.game.Quests.selfTest(c.getSource().getServer()))))
                         .then(Commands.literal("lights").executes(c -> ok(c, com.snowikss.fadedworld.game.LightFolk.selfTest(c.getSource().getServer())))
                                 .then(Commands.literal("guide").executes(c -> ok(c, com.snowikss.fadedworld.game.LightFolk.call(c.getSource().getPlayerOrException(), true))))
                                 .then(Commands.literal("candler").executes(c -> ok(c, com.snowikss.fadedworld.game.LightFolk.call(c.getSource().getPlayerOrException(), false)))))
@@ -232,7 +246,9 @@ public final class CoreCommand {
                         .then(Commands.literal("blight").executes(c -> ok(c, com.snowikss.fadedworld.game.Blight.report(c.getSource().getServer())))
                                 .then(Commands.literal("test").executes(c -> ok(c, com.snowikss.fadedworld.game.Blight.selfTest(c.getSource().getServer())))))
                         .then(Commands.literal("lantern").executes(c -> ok(c, com.snowikss.fadedworld.game.DarkLanternArts.selfTest(c.getSource().getServer()))))
+                        .then(Commands.literal("materials").executes(c -> ok(c, com.snowikss.fadedworld.game.MaterialItem.selfTest(c.getSource().getServer()))))
                         .then(Commands.literal("arms").executes(c -> ok(c, com.snowikss.fadedworld.game.ShardArts.selfTest(c.getSource().getServer()))))
+                        .then(Commands.literal("passage").executes(c -> ok(c, com.snowikss.fadedworld.game.Passage.selfTest(c.getSource().getServer()))))
                         .then(Commands.literal("quiet")
                                 .then(Commands.literal("test").executes(c -> ok(c, com.snowikss.fadedworld.game.Quiet.selfTest(c.getSource().getServer()))))
                                 .then(Commands.argument("level", IntegerArgumentType.integer(0, 4)).executes(c ->
@@ -261,6 +277,7 @@ public final class CoreCommand {
                             c.getSource().sendSystemMessage(Component.literal("Лучей выдано всем: " + n));
                             return 1;
                         })))
+                        .then(Commands.literal("paths").executes(c -> ok(c, com.snowikss.fadedworld.game.Rays.selfTest())))
                         .then(Commands.literal("raysreset").executes(c -> {
                             WorldState s = WorldState.get(c.getSource().getServer());
                             for (PlayerRecord r : s.players.values()) com.snowikss.fadedworld.game.Rays.reset(r);
@@ -305,7 +322,7 @@ public final class CoreCommand {
                             WorldState s = WorldState.get(c.getSource().getServer());
                             s.alone = !s.alone;
                             s.setDirty();
-                            return ok(c, s.alone ? "Играем без отсутствующих: печати, доли и сила врагов считаются только по тем, кто в сети." : "Снова ждём всех, кто был здесь за последние дни.");
+                            return ok(c, s.alone ? "Играем без отсутствующих: печати и доли считаются только по тем, кто в сети." : "Снова ждём всех, кто был здесь за последние дни.");
                         }))
                         .then(Commands.literal("charge").executes(c -> {
                             WorldState s = WorldState.get(c.getSource().getServer());
@@ -344,7 +361,18 @@ public final class CoreCommand {
                                 .then(Commands.literal("whisperer").executes(c -> spawn(c, ModEntities.WHISPERER.get())))
                                 .then(Commands.literal("weeper").executes(c -> spawn(c, ModEntities.WEEPER.get())))
                                 .then(Commands.literal("glutton").executes(c -> spawn(c, ModEntities.GLUTTON.get())))
-                                .then(Commands.literal("folded").executes(c -> spawn(c, ModEntities.FOLDED.get()))))
+                                .then(Commands.literal("folded").executes(c -> spawn(c, ModEntities.FOLDED.get())))
+                                .then(Commands.literal("dustling").executes(c -> spawn(c, ModEntities.DUSTLING.get())))
+                                .then(Commands.literal("skulker").executes(c -> spawn(c, ModEntities.SKULKER.get())))
+                                .then(Commands.literal("sooter").executes(c -> spawn(c, ModEntities.SOOTER.get())))
+                                .then(Commands.literal("knocker").executes(c -> knocker(c, (int) (Math.random() * 3)))
+                                        .then(Commands.literal("front").executes(c -> knocker(c, 0)))
+                                        .then(Commands.literal("ceiling").executes(c -> knocker(c, 1)))
+                                        .then(Commands.literal("hole").executes(c -> knocker(c, 2)))))
+                        .then(Commands.literal("crowd").executes(c -> ok(c, com.snowikss.fadedworld.game.Crowd.table()))
+                                .then(Commands.argument("n", IntegerArgumentType.integer(0, com.snowikss.fadedworld.game.Crowd.MOST)).executes(c ->
+                                        ok(c, com.snowikss.fadedworld.game.Crowd.pretend(IntegerArgumentType.getInteger(c, "n"))))))
+                        .then(Commands.literal("horde").executes(c -> ok(c, com.snowikss.fadedworld.game.Horde.selfTest(c.getSource().getServer()))))
                         .then(Commands.literal("ruins").executes(c -> {
                             MinecraftServer server = c.getSource().getServer();
                             WorldState s = WorldState.get(server);
@@ -397,6 +425,11 @@ public final class CoreCommand {
                             CoreManager.onServerStarted(server);
                             return ok(c, "Прогресс главы сброшен. Мир снова на паузе.");
                         }))));
+    }
+
+    private static int knocker(CommandContext<CommandSourceStack> c, int way) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        return ok(c, "Стукарь: " + (com.snowikss.fadedworld.game.Horde.knock(p.serverLevel(), p, way) != null));
     }
 
     private static int spawn(CommandContext<CommandSourceStack> c, net.minecraft.world.entity.EntityType<? extends com.snowikss.fadedworld.entity.DarkMonster> type) throws com.mojang.brigadier.exceptions.CommandSyntaxException {

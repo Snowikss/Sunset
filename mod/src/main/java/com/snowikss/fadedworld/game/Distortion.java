@@ -62,7 +62,7 @@ public final class Distortion {
             PlayerRecord r = state.player(p.getUUID());
             double d = Border.distToCenter(state, p);
             if (d > state.radius && p.hasEffect(com.snowikss.fadedworld.registry.ModEffects.UNTWISTED.get())) continue;
-            if (d > state.radius) {
+            if (d > state.radius && !Passage.allows(p.position()) && !Quiet.allows(state, p.position())) {
                 // ~1% per 5 s, faster with a stronger Darkness.
                 float add = 0.2F * (1 + DarknessGrowth.stage(state) * 0.25F);
                 add *= (float) Rays.less(r, "distort", 0.2);
@@ -92,7 +92,7 @@ public final class Distortion {
         float after = Math.min(100F, before + add);
         set(s, after);
         if (before < 50 && after >= 50 || before < 90 && after >= 90) {
-            p.displayClientMessage(Component.literal(s.getHoverName().getString() + " искажается: " + Math.round(after) + "%. Очисти у Ядра.")
+            p.displayClientMessage(Component.literal(s.getHoverName().getString() + " искажается: " + Math.round(after) + "%. Очисти у Ядра или Сумеречной пылью.")
                     .withStyle(ChatFormatting.DARK_PURPLE), true);
         }
     }
@@ -103,6 +103,15 @@ public final class Distortion {
         for (ItemStack s : p.getInventory().items) if (get(s) > 0 && !(busy && s == held)) set(s, get(s) - amount);
         for (ItemStack s : p.getInventory().armor) if (get(s) > 0) set(s, get(s) - amount);
         for (ItemStack s : p.getInventory().offhand) if (get(s) > 0) set(s, get(s) - amount);
+    }
+
+    /** The strongest distortion among everything the player carries. */
+    public static float worst(Player p) {
+        float v = 0;
+        for (ItemStack s : p.getInventory().items) v = Math.max(v, get(s));
+        for (ItemStack s : p.getInventory().armor) v = Math.max(v, get(s));
+        for (ItemStack s : p.getInventory().offhand) v = Math.max(v, get(s));
+        return v;
     }
 
     /** Multiplier for dig speed and outgoing damage of the main-hand item. */

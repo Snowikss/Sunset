@@ -70,6 +70,9 @@ public final class ModBlocks {
     public static final RegistryObject<com.snowikss.fadedworld.game.TrophyBlock> TROPHY_BELL = BLOCKS.register("trophy_bell", () -> new com.snowikss.fadedworld.game.TrophyBlock(
             BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.0F).sound(SoundType.METAL).noOcclusion(), () -> ModSounds.RINGER_TOLL.get(), () -> net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK));
 
+    public static final RegistryObject<com.snowikss.fadedworld.game.TrophyBlock> TROPHY_SUN = BLOCKS.register("trophy_sun", () -> new com.snowikss.fadedworld.game.TrophyBlock(
+            BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.0F).sound(SoundType.METAL).noOcclusion().lightLevel(s -> 5), () -> ModSounds.EXTINCT_KNEEL.get(), () -> net.minecraft.core.particles.ParticleTypes.END_ROD));
+
     public static final RegistryObject<HearthBlock> HEARTH = BLOCKS.register("hearth", () -> new HearthBlock(
             BlockBehaviour.Properties.copy(Blocks.STONE_BRICKS).mapColor(MapColor.COLOR_ORANGE).lightLevel(s -> 15).noOcclusion()));
 

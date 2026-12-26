@@ -52,6 +52,13 @@ public class PlayerRecord {
     public int rays;
     public String rayClass = "";
     public java.util.Set<String> rayNodes = new java.util.LinkedHashSet<>();
+    /** Other paths opened in full by a Star of crossroads, and Stars used but not yet spent on a path. */
+    public final java.util.Set<String> rayOpen = new java.util.LinkedHashSet<>();
+    public int raySpare;
+    /** The very first path this player chose: it never changes and gives the clothes and the glow. */
+    public String firstClass = "";
+    /** What of them is shown: 1 clothes, 2 glow, 3 both, 0 nothing. */
+    public int garb = 3;
     /** Companions. */
     public boolean hasWisp, hasEcho, echoBroken, wispSpoke, wispSpoke2;
     /** Traits of the small light the player has already been told about, comma separated. */
@@ -61,10 +68,18 @@ public class PlayerRecord {
     public final Map<String, Double> wispUse = new HashMap<>();
     /** What the small light wears, 0 for nothing. */
     public int wispWear;
+    /** Times it was stroked, and how tired it is, 0..100. */
+    public int wispPets;
+    public double wispTired;
+    /** Kinds of ore the small light shows and brings, see WispTree.ORES. */
+    public final java.util.Set<String> wispOres = new java.util.LinkedHashSet<>(com.snowikss.fadedworld.game.WispTree.ORES_FIRST);
     public double wispXp, echoGrowth;
     public int wispMine, wispFight, wispExplore, bladeKills;
     public float echoHp = 20;
     public long echoReturnAt;
+
+    /** The quest shown on the screen and on the compass, empty for none. */
+    public String questPin = "";
 
     /** Barter at the Core: the day of the last exchange and how often each offer was used that day. */
     public long tradeDay = -1;
@@ -117,6 +132,10 @@ public class PlayerRecord {
         t.putInt("rays", rays);
         t.putString("rayClass", rayClass);
         t.putString("rayNodes", String.join(",", rayNodes));
+        t.putString("rayOpen", String.join(",", rayOpen));
+        t.putInt("raySpare", raySpare);
+        t.putString("firstClass", firstClass);
+        t.putInt("garb", garb);
         CompoundTag c = new CompoundTag();
         c.putBoolean("wisp", hasWisp);
         c.putBoolean("echo", hasEcho);
@@ -130,6 +149,9 @@ public class PlayerRecord {
         wispUse.forEach(use::putDouble);
         c.put("wispUse", use);
         c.putInt("wispWear", wispWear);
+        c.putInt("wispPets", wispPets);
+        c.putDouble("wispTired", wispTired);
+        c.putString("wispOres", String.join(",", wispOres));
         c.putDouble("wispXp", wispXp);
         c.putDouble("echoGrowth", echoGrowth);
         c.putInt("mine", wispMine);
@@ -143,6 +165,7 @@ public class PlayerRecord {
         trades.forEach(tr::putInt);
         t.put("trades", tr);
         t.putLong("tradeDay", tradeDay);
+        t.putString("questPin", questPin);
         return t;
     }
 
@@ -174,9 +197,14 @@ public class PlayerRecord {
         r.rays = t.getInt("rays");
         r.rayClass = t.getString("rayClass");
         for (String n : t.getString("rayNodes").split(",")) if (!n.isEmpty()) r.rayNodes.add(n);
+        for (String n : t.getString("rayOpen").split(",")) if (!n.isEmpty()) r.rayOpen.add(n);
+        r.raySpare = t.getInt("raySpare");
+        r.firstClass = t.getString("firstClass");
+        r.garb = t.contains("garb") ? t.getInt("garb") : 3;
         CompoundTag tr = t.getCompound("trades");
         for (String k : tr.getAllKeys()) r.trades.put(k, tr.getInt(k));
         r.tradeDay = t.contains("tradeDay") ? t.getLong("tradeDay") : -1;
+        r.questPin = t.getString("questPin");
         CompoundTag c = t.getCompound("companions");
         r.hasWisp = c.getBoolean("wisp");
         r.hasEcho = c.getBoolean("echo");
@@ -189,6 +217,12 @@ public class PlayerRecord {
         CompoundTag use = c.getCompound("wispUse");
         for (String k : use.getAllKeys()) r.wispUse.put(k, use.getDouble(k));
         r.wispWear = c.getInt("wispWear");
+        r.wispPets = c.getInt("wispPets");
+        r.wispTired = c.getDouble("wispTired");
+        if (c.contains("wispOres")) {
+            r.wispOres.clear();
+            for (String n : c.getString("wispOres").split(",")) if (!n.isEmpty()) r.wispOres.add(n);
+        }
         r.wispXp = c.getDouble("wispXp");
         r.echoGrowth = c.getDouble("echoGrowth");
         r.wispMine = c.getInt("mine");

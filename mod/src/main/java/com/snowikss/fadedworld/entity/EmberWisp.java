@@ -54,6 +54,9 @@ public class EmberWisp extends PathfinderMob {
     /** What its face shows, a kind of {@link WispFace}. */
     private static final EntityDataAccessor<Integer> FEEL = SynchedEntityData.defineId(EmberWisp.class, EntityDataSerializers.INT);
 
+    /** How low it burns, 0..100: for a hand held out to it, from weariness or from fear. */
+    private static final EntityDataAccessor<Integer> LOW = SynchedEntityData.defineId(EmberWisp.class, EntityDataSerializers.INT);
+
     /** Direction to a lair it feels, as long as the feeling is strong (0..1). */
     private static final EntityDataAccessor<Vector3f> SCENT = SynchedEntityData.defineId(EmberWisp.class, EntityDataSerializers.VECTOR3);
 
@@ -66,7 +69,7 @@ public class EmberWisp extends PathfinderMob {
     /** Client: where the face is turned while the eyes look along {@link #gaze}, its feelings on the way from one to another, how sleepy it is. */
     public Vec3 face = gaze, faceOld = gaze;
     public WispFace feels = WispFace.of(WispFace.CALM), feelsOld = feels;
-    public float doze, dozeOld;
+    public float doze, dozeOld, low, lowOld;
 
     /** Server: what is on its mind. */
     public final WispMoods.Mind mind = new WispMoods.Mind();
@@ -106,6 +109,7 @@ public class EmberWisp extends PathfinderMob {
         entityData.define(CARRY, ItemStack.EMPTY);
         entityData.define(MOOD, CALM);
         entityData.define(FEEL, WispFace.CALM);
+        entityData.define(LOW, 0);
         entityData.define(LOOK, new Vector3f(NOWHERE));
         entityData.define(SCENT, new Vector3f());
     }
@@ -142,6 +146,11 @@ public class EmberWisp extends PathfinderMob {
             if (s != null) all += 1 << s.path().ordinal() * 3;
         }
         return all;
+    }
+
+    /** @param k 0..1, sent in steps of a twentieth */
+    public void setLow(double k) {
+        entityData.set(LOW, (int) Math.round(Math.max(0, Math.min(1, k)) * 20) * 5);
     }
 
     public int feel() {
@@ -231,8 +240,10 @@ public class EmberWisp extends PathfinderMob {
         feelsOld = feels;
         feels = feels.to(WispFace.of(feel()), 0.3F);
         dozeOld = doze;
+        lowOld = low;
+        low += (entityData.get(LOW) / 100F - low) * 0.12F;
         doze += ((feel() == WispFace.SLEEP ? 1 : 0) - doze) * 0.06F;
-        grown = grown == 0 ? wispLevel() : grown + (wispLevel() + (mood() == FIGHT ? 1.2F : 0) - grown) * (mood() == FIGHT ? 0.2F : 0.05F);
+        grown = grown == 0 ? wispLevel() : grown + (wispLevel() + (mood() == FIGHT ? 0.6F : 0) - grown) * (mood() == FIGHT ? 0.2F : 0.05F);
         if (grownOld == 0) grownOld = grown;
     }
 

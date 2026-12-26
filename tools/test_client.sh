@@ -5,7 +5,7 @@ set -uo pipefail
 cd "$(dirname "$0")/../mod"
 mkdir -p run
 printf 'onboardAccessibility:false\ntutorialStep:none\npauseOnLostFocus:false\nrenderDistance:4\nmaxFps:30\nsoundCategory_master:0.0\n' > run/options.txt
-LIBGL_ALWAYS_SOFTWARE=1 timeout 1500 xvfb-run -a -s '-screen 0 1280x800x24' ./gradlew runClient -Pshots --no-daemon > client.out 2>&1
+LIBGL_ALWAYS_SOFTWARE=1 timeout 1500 xvfb-run -a -s '-screen 0 1920x1080x24' ./gradlew runClient -Pshots --no-daemon > client.out 2>&1
 FAIL=0
 grep -q "All shots saved" client.out || { echo "=== the client did not finish"; grep -m1 -A45 -E "^Description:|Preparing crash report" client.out; tail -40 client.out; FAIL=1; }
 grep -q "Mine test: broke the block beyond the Wall" client.out || { echo "=== digging beyond the Wall failed"; grep "Mine test" client.out; FAIL=1; }
@@ -13,12 +13,19 @@ grep -q "Prelude test: prelude true, radius 1.6" client.out || { echo "=== new w
 if grep -E "Exception|Caused by|ERROR" client.out | grep -iE "fadedworld|snowikss"; then echo "=== mod errors found"; FAIL=1; fi
 grep -E "Unable to (load|resolve|bake)|Missing textures|FileNotFound" client.out | grep -i fadedworld && FAIL=1
 grep -o "Walk test: .*" client.out
+grep -oE "(Horde fight|Knocker test): .*" client.out
+[ "$(grep -cE "Horde fight: [a-z]+ hurt true after ([2-9][0-9]|[12][0-9][0-9]) ticks" client.out)" = 3 ] || { echo "=== a new mob does not fight"; FAIL=1; }
+grep -q "Knocker test: way 0, face true, health 20.0 then 19.0" client.out && grep -q "Knocker test: way 1, face true, health 1.0 then 1.0" client.out && grep -q "Knocker test: way 2, face true, health 20.0 then 19.0" client.out && grep -q "Knocker test: gone true" client.out || { echo "=== the guest of the mines does not come"; FAIL=1; }
 grep -qE "Walk test: came true, ticks [0-9]+, longest stand [0-4], longest step 0\.[0-4]" client.out || { echo "=== the Weeper stumbles or leaps"; FAIL=1; }
 grep -oE "(Glutton|Folded) test: .*" client.out
 grep -qE "Glutton test: hurt true, warned (1[5-9]|2[0-9]|3[0-9]) ticks before, health left (9|1[0-9])" client.out || { echo "=== the Glutton does not strike as it should"; FAIL=1; }
 grep -qE "Folded test: moved while watched 0\.0[0-9], stood up true" client.out && grep -q "Folded test: gone true, player unhurt true" client.out || { echo "=== the Folded one misbehaves"; FAIL=1; }
 grep -oE "Guide test: .*" client.out
 grep -qE "Guide test: outside [1-9][0-9]*, ticks [0-9]+, hurt false, pulled true, hurt then false, candle left 1[0-9][0-9]" client.out || { echo "=== the light of the Guide does not protect"; FAIL=1; }
+grep -oE "Path test: .*" client.out
+grep -qE "Path test: goal:4 goal_citadel0:4 goal_citadel1:4 goal_citadel2:4 goal_fire:4 " client.out || { echo "=== the path of the Epoch is not on the list"; FAIL=1; }
+grep -oE "Quest test: .*" client.out
+grep -q "Quest test: pinned candle, listed true, packet true" client.out || { echo "=== the quests do not reach the screen"; FAIL=1; }
 grep -oE "Wisp mood test: .*" client.out
 for m in "dig, mood 2:1" "chop, mood 2:1" "fight, mood 1:7"; do
   grep -qE "Wisp mood test: ${m%:*}, off crosshair (1[2-9]|[2-9][0-9]), .* in the way false, feels ${m#*:}" client.out || { echo "=== the small light: wrong at $m"; FAIL=1; }
@@ -34,14 +41,21 @@ grep -q "Beast test: music MOTH" client.out && grep -q "Beast test: ringer gone 
 grep -qE "Beast test: moth down true, after [0-9]+ ticks, bite closed [1-9][0-9], open 1[0-9][0-9], player" client.out && grep -q "Beast test: moth gone true, wing true, trophy true" client.out || { echo "=== the moth misbehaves"; FAIL=1; }
 grep -q "Beast test: glaive true, wings left 1, blade true, tongues left 0" client.out || { echo "=== the Forge does not take the parts of the beasts"; FAIL=1; }
 grep -qE "Beast test: ringer down true, after [0-9]+ ticks, bite open 1[0-9][0-9]," client.out && grep -qE "Beast test: toll behind a column 0, in the open [1-9]" client.out || { echo "=== the ringer misbehaves"; FAIL=1; }
+grep -oE "Finale test: .*" client.out
+grep -q "Finale test: inside true, there true" client.out && grep -qE "Finale test: kneels true, after [0-9]+ ticks, bite closed [2-5][0-9], open 1[0-9][0-9], left of a quarter 75, stands up true" client.out && grep -qE "Finale test: fell true, gone true, trophies [1-9], home true" client.out || { echo "=== the end of the Epoch misbehaves"; FAIL=1; }
+grep -q "Echo test: near true, spent 1" client.out || { echo "=== the Echo crystal does not bring its holder home"; grep "Echo test" client.out; FAIL=1; }
 grep -oE "Depths test: .*" client.out
 grep -q "Depths test: stone overhead 1.0" client.out || { echo "=== a mine does not sound like a mine"; FAIL=1; }
 grep -oE "Outside test: .*" client.out
 grep -qE "Outside test: cast worn true, gave [1-9]" client.out && grep -qE "Outside test: plumb pulls true, from afar false, digs true, gave [1-9]" client.out || { echo "=== the things beyond the Wall give nothing"; FAIL=1; }
+grep -oE "Umbra test: .*" client.out
+grep -q "Umbra test: bread taken true, midnight 2, left in the pockets 0, in the niche 2" client.out || { echo "=== a deal with the Darkness goes wrong"; FAIL=1; }
 grep -oE "Wall test: .*" client.out
 grep -qE "Wall test: somebody seen (1\.0|0\.[5-9])" client.out || { echo "=== nobody in the Wall"; FAIL=1; }
 grep -oE "Cinema test: .*" client.out
 grep -q "Cinema test: watching true, safe true, hurt false" client.out && grep -q "Cinema test: camera back true, watching false" client.out || { echo "=== a scene does not protect the player or keeps the camera"; FAIL=1; }
+grep -oE "Game test: .*" client.out
+grep -q "Game test: forge keys 1, embers [02]" client.out && grep -qE "Game test: still light [78], dark left 0" client.out && grep -qE "Game test: lens light left [34], distortion 0" client.out || { echo "=== a game at a block gives the wrong thing"; FAIL=1; }
 for f in run/shots/*.png; do
   [ -f "$f" ] && convert "$f" -quality 82 shot.jpg && echo "SHOT $(basename "$f" .png) $(base64 -w0 shot.jpg)"
 done

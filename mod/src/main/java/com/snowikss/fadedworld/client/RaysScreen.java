@@ -34,6 +34,10 @@ public class RaysScreen extends Screen {
     public static int rays;
     public static String rayClass = "";
     public static final Set<String> NODES = new HashSet<>();
+    /** Other paths opened by a Star of crossroads, Stars waiting for a path, the first path ever chosen and what is shown of its look. */
+    public static final Set<String> OPENED = new HashSet<>();
+    public static int spare, garb;
+    public static String first = "";
 
     private static final int NODE = 20;
     private int cx, cy;
@@ -52,6 +56,11 @@ public class RaysScreen extends Screen {
         rayClass = p.rayClass();
         NODES.clear();
         NODES.addAll(p.nodes());
+        OPENED.clear();
+        OPENED.addAll(p.opened());
+        spare = p.spare();
+        first = p.first();
+        garb = p.garb();
         Minecraft mc = Minecraft.getInstance();
         if (p.open() && !(mc.screen instanceof RaysScreen)) {
             mc.setScreen(new RaysScreen());
@@ -156,15 +165,23 @@ public class RaysScreen extends Screen {
             addRenderableWidget(new UiTheme.FadedButton(8, 20, 72, 14, Component.literal("Огонёк (U)"),
                     b -> Net.CHANNEL.sendToServer(new com.snowikss.fadedworld.network.WispActionPacket("open", ""))));
         }
-        if (rayClass.isEmpty()) {
+        if (!first.isEmpty()) {
+            String[] look = {"нет", "одежда", "аура", "всё"};
+            addRenderableWidget(new UiTheme.FadedButton(8, ClientState.wispLevel > 0 ? 36 : 20, 88, 14, Component.literal("Облик: " + look[garb & 3]),
+                    b -> Net.CHANNEL.sendToServer(new RaysActionPacket("garb", ""))));
+        }
+        if (rayClass.isEmpty() || spare > 0) {
+            boolean choose = rayClass.isEmpty();
             int treeW = width - cardW() - (cardW() > 0 ? 10 : 0);
             int bw = Math.min(110, (treeW - 20) / 4 - 4), gap = 4, total = bw * 4 + gap * 3;
             int x = (treeW - total) / 2;
             for (Rays.Branch b : Rays.Branch.values()) {
-                Button btn = Button.builder(Component.literal(b.title).withStyle(b.color), x2 -> Net.CHANNEL.sendToServer(new RaysActionPacket("class", b.id)))
+                boolean taken = !choose && (b.id.equals(rayClass) || OPENED.contains(b.id));
+                Button btn = Button.builder(Component.literal(b.title).withStyle(b.color), x2 -> Net.CHANNEL.sendToServer(new RaysActionPacket(choose ? "class" : "path", b.id)))
                         .bounds(x, height - 28, bw, 20)
                         .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(Rays.branchHint(b))))
                         .build();
+                btn.active = !taken;
                 addRenderableWidget(btn);
                 x += bw + gap;
             }
@@ -346,13 +363,26 @@ public class RaysScreen extends Screen {
         super.render(g, mouseX, mouseY, pt);
 
         if (rayClass.isEmpty()) {
-            g.drawCenteredString(font, "Выбери путь: его ветка откроется целиком, остальные до третьего круга.", mid, height - 42, 0xCCCCCC);
+            hint(g, "Выбери путь: его ветка откроется целиком, остальные до третьего круга." + (first.isEmpty() ? " Самый первый выбор останется виден на тебе." : ""), mid, treeR - 12);
+        } else if (spare > 0) {
+            hint(g, "Звезда распутья: выбери, какой ещё путь откроется целиком.", mid, treeR - 12);
         } else {
             g.drawCenteredString(font, "колесо: масштаб · перетаскивание: сдвиг", mid, height - 12, 0x6A6070);
         }
         if (flashAge < 30 && !flash.isEmpty()) g.drawCenteredString(font, flash, mid, 22, 0xFFE0A0);
 
         if (cw == 0 && hovered != null) g.renderTooltip(font, tooltip(hovered), mouseX, mouseY);
+    }
+
+    /** Words over the row of buttons, on as many lines as they need. */
+    private void hint(GuiGraphics g, String text, int mid, int w) {
+        List<FormattedCharSequence> lines = font.split(Component.literal(text), w);
+        int y = height - 32 - lines.size() * 10;
+        g.fill(mid - w / 2 - 2, y - 3, mid + w / 2 + 2, height - 31, 0xB007050C);
+        for (FormattedCharSequence l : lines) {
+            g.drawCenteredString(font, l, mid, y, 0xE0D4B8);
+            y += 10;
+        }
     }
 
     private String lastHover = "";
@@ -406,9 +436,9 @@ public class RaysScreen extends Screen {
         for (Rays.Node n : Rays.NODES) {
             int x = nodeX(n), y = nodeY(n);
             boolean got = NODES.contains(n.id());
-            boolean avail = Rays.available(rayClass, NODES, n);
+            boolean avail = Rays.available(rayClass, OPENED, NODES, n);
             boolean afford = avail && rays >= n.cost();
-            boolean locked = Rays.lockedFor(rayClass, n);
+            boolean locked = Rays.lockedFor(rayClass, OPENED, n);
             boolean hov = n == hovered, sel = n == selected;
             int c = nodeColor(n);
             int d = half() * 2 + (n.keystone() ? 8 : n.hybrid() ? 4 : n.notable() ? 2 : 0) + (hov ? 2 : 0);
@@ -468,6 +498,7 @@ public class RaysScreen extends Screen {
             else medal(g, keystoneOf(mine), x0 + w / 2, y + big / 2, big, 1, 0, blend(c, 0xFFFFFFFF, 0.25F), 0);
             y += big + 5;
             y = text(g, mine == null ? "Путь не выбран" : mine.title, x0 + pad, y, tw, c | 0xFF000000, true);
+            for (Rays.Branch b : Rays.Branch.values()) if (mine != null && OPENED.contains(b.id)) y = text(g, "+ " + b.title, x0 + pad, y, tw, color(b), false);
             y += 4;
             String hint = mine == null ? "Выбери путь кнопками снизу. Наведи на узел, чтобы прочитать о нём."
                     : "Наведи на знак или нажми на него, чтобы рассмотреть. Открытых узлов: " + NODES.size() + ".";
@@ -476,7 +507,7 @@ public class RaysScreen extends Screen {
         }
         int c = nodeColor(n);
         boolean got = NODES.contains(n.id());
-        boolean avail = Rays.available(rayClass, NODES, n);
+        boolean avail = Rays.available(rayClass, OPENED, NODES, n);
         boolean afford = avail && rays >= n.cost();
         float pulse = 0.5F + 0.5F * Mth.sin(t * 0.12F);
         int mx = x0 + w / 2, my = y + big / 2;
@@ -495,7 +526,7 @@ public class RaysScreen extends Screen {
         int sc;
         if (got) { state = "Открыто"; sc = 0xFF7AD46A; }
         else if (rayClass.isEmpty()) { state = "Сначала выбери путь"; sc = 0xFFE0C060; }
-        else if (Rays.lockedFor(rayClass, n)) { state = "Только для своего пути"; sc = 0xFFB04040; }
+        else if (Rays.lockedFor(rayClass, OPENED, n)) { state = "Дальше третьего круга чужой путь открывает Звезда распутья"; sc = 0xFFB04040; }
         else if (!avail) { state = n.hybrid() ? "Нужны оба соседних узла прошлого круга" : "Сначала открой узел ближе к Ядру"; sc = 0xFF8A8090; }
         else if (rays < n.cost()) { state = "Не хватает Лучей"; sc = 0xFFD06050; }
         else { state = ""; sc = 0; }
@@ -547,12 +578,12 @@ public class RaysScreen extends Screen {
         out.add(Component.literal((n.hybrid() ? "гибрид" : n.branch().title) + " · круг " + n.ring() + " · цена " + n.cost() + " " + Rays.word(n.cost()))
                 .withStyle(ChatFormatting.DARK_GRAY).getVisualOrderText());
         boolean got = NODES.contains(n.id());
-        boolean avail = Rays.available(rayClass, NODES, n);
+        boolean avail = Rays.available(rayClass, OPENED, NODES, n);
         String state;
         ChatFormatting col;
         if (got) { state = "Открыто"; col = ChatFormatting.GREEN; }
         else if (rayClass.isEmpty()) { state = "Сначала выбери путь"; col = ChatFormatting.YELLOW; }
-        else if (Rays.lockedFor(rayClass, n)) { state = "Только для этого пути"; col = ChatFormatting.DARK_RED; }
+        else if (Rays.lockedFor(rayClass, OPENED, n)) { state = "Нужна Звезда распутья"; col = ChatFormatting.DARK_RED; }
         else if (!avail) { state = n.hybrid() ? "Нужны оба соседних узла прошлого круга" : "Сначала открой предыдущий круг"; col = ChatFormatting.GRAY; }
         else if (rays < n.cost()) { state = "Не хватает Лучей"; col = ChatFormatting.RED; }
         else { state = "Нажми, чтобы открыть"; col = ChatFormatting.AQUA; }
@@ -561,7 +592,7 @@ public class RaysScreen extends Screen {
     }
 
     private void tryUnlock(Rays.Node n) {
-        if (Rays.available(rayClass, NODES, n) && rays >= n.cost()) {
+        if (Rays.available(rayClass, OPENED, NODES, n) && rays >= n.cost()) {
             Net.CHANNEL.sendToServer(new RaysActionPacket("unlock", n.id()));
             bursts.put(n.id(), 0);
             flash("Открыто: " + n.title());

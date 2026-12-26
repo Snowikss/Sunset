@@ -15,6 +15,13 @@ public final class WallSkin {
         double at(double angle);
     }
 
+    /** How much of the surface is missing at an angle and a height, 0 to 1: torn places. */
+    public interface Hole {
+        double at(double angle, double y);
+    }
+
+    public static Hole hole = (angle, y) -> 0;
+
     /**
      * @param cx    middle of the light
      * @param x     the eyes
@@ -41,6 +48,12 @@ public final class WallSkin {
     public static float glow(double distance) {
         double k = clamp((66 - distance) / 54);
         return (float) (k * k);
+    }
+
+    /** The light melts away where the Wall turns its side to the eyes, so the round of it has no hard edge. */
+    public static float facing(double cx, double cz, double x, double z, double eyeX, double eyeZ) {
+        double nx = x - cx, nz = z - cz, dx = eyeX - x, dz = eyeZ - z;
+        return (float) ease(clamp((nx * dx + nz * dz) / Math.max(0.01, Math.hypot(nx, nz) * Math.hypot(dx, dz)) * 1.15));
     }
 
     public static int sheets() {
@@ -72,6 +85,7 @@ public final class WallSkin {
             }
             Row row = new Row(rows + 1);
             double sides = clamp((sheet[2] - Math.abs(side)) / (sheet[2] * 0.5)), bent = light ? 0 : bend.at(a);
+            if (light) sides *= facing(v.cx, v.cz, wx, wz, v.x, v.z);
             for (int k = 0; k <= rows; k++) {
                 double y = (bottom + k) * sheet[1], up = y - v.y;
                 double far = Math.sqrt(side * side + up * up);
@@ -84,6 +98,7 @@ public final class WallSkin {
                 row.y[k] = y;
                 row.z[k] = v.cz + Math.sin(a) * rr;
                 double close = clamp((Math.sqrt(sq(row.x[k] - v.x) + sq(up) + sq(row.z[k] - v.z)) - 0.5) / 1.6);
+                close *= 1 - hole.at(a, y);
                 if (fade * close <= 0.004) continue;
                 if (light) shine(row, k, v, index, wx, y, wz, ring, fade * close * seen);
                 else paint(row, k, v, index, wx, y, wz, ring, fade * close * seen * sheet[3]);

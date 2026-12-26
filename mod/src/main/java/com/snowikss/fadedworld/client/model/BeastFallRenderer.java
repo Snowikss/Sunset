@@ -27,7 +27,7 @@ final class BeastFallRenderer<T extends BeastEntity, M extends EntityModel<T>> e
         if (k < 0.12F) return;
         float grown = (k - 0.12F) / 0.88F, out = k > 0.94F ? (1 - k) / 0.06F : 1;
         ps.pushPose();
-        ps.translate(0, 1.5 - e.heart(), 0);      // the space of a model hangs upside down
+        ps.translate(0, 1.5 - e.heart() / e.drawn(), 0);      // the space of a model hangs upside down
         VertexConsumer vc = buffers.getBuffer(GlowTypes.GLOW);
         RandomSource r = RandomSource.create(911);
         int n = 5 + (int) (grown * 26);

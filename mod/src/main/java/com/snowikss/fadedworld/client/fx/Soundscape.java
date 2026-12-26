@@ -267,7 +267,9 @@ public final class Soundscape {
     private static Track choose(Minecraft mc) {
         if (!ClientConfig.MUSIC.get()) return null;
         var beast = BeastCard.foe();
+        if (beast instanceof com.snowikss.fadedworld.entity.ExtinctEntity) return Track.SIEGE;
         if (beast != null) return beast.kind() == com.snowikss.fadedworld.game.Beasts.Kind.MOTH ? Track.MOTH : Track.RINGER;
+        if (mc.level != null && com.snowikss.fadedworld.game.Finale.isHere(mc.level)) return null;
         if (!inCoreWorld(mc)) return null;
         Phase phase = phase();
         if (phase == Phase.DORMANT || phase == Phase.COUNTDOWN) return null;

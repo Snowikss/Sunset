@@ -25,7 +25,7 @@ public final class WispShape {
 
     /** Body radius in blocks. */
     public static float size(float level) {
-        return 0.082F + 0.011F * level;
+        return 0.072F + 0.019F * level;
     }
 
     /**
@@ -85,6 +85,15 @@ public final class WispShape {
             float life = (time * 0.011F + i / (sense * 2F)) % 1, a = front + 1.35F + (i * 2.4F + life * 4.5F) % 3.55F, d = r * (1.95F - 0.6F * life);
             glint(out, (float) Math.cos(a) * d + sway[0] * life, r * (-0.9F + 3.6F * life), (float) Math.sin(a) * d + sway[2] * life,
                     r * 0.15F * (float) Math.sin(life * Math.PI), 0xFFD070, 1, view);
+        }
+        // from the third step on it has little fires of its own: they circle round the coal, below the face
+        int all = (int) Math.ceil(level) - 2;
+        for (int i = 0; i < all; i++) {
+            float k = Math.max(0, Math.min(1, level - 2 - i)), a = time * 0.045F + i * 6.2831853F / all, d = r * 1.75F, s1 = r * 0.26F * k;
+            if (k < 0.05F) continue;
+            float x = (float) Math.cos(a) * d + sway[0] * 0.2F, z = (float) Math.sin(a) * d + sway[2] * 0.2F;
+            flame(out, new float[]{x, -r * (0.80F - 0.16F * (float) Math.sin(time * 0.08F + i * 2.1F)), z}, s1, s1 * 2.3F,
+                    new float[]{(float) Math.sin(a) * r * 0.45F, 0, -(float) Math.cos(a) * r * 0.45F}, time + i * 23, 0.85F, blue * 0.5F, view, 8, 8, 1);
         }
         CoreShape.halo(out, r * 1.15F, pale ? 0.5F : 0.22F + 0.05F * level, 0.6F, cam, time, 0);
     }

@@ -41,6 +41,7 @@ unzip -q "$ROOT/dist/fadedworld-serverpack.zip"
 sed -i 's/-Xmx5G/-Xmx3G/' user_jvm_args.txt
 sed -i 's/^online-mode=.*/online-mode=false/; s/^view-distance=.*/view-distance=5/' server.properties
 echo 'server-ip=127.0.0.1' >> server.properties
+[ -n "${SCENE:-}" ] && sed -i '/^level-seed=/d' server.properties && echo 'level-seed=20261226' >> server.properties
 # The voice chat too must leave 127.0.0.2 to the relay.
 mkdir -p config/voicechat && printf 'port=24454\nbind_address=127.0.0.1\n' > config/voicechat/voicechat-server.properties
 bash install.sh > install.log 2>&1 || { tail -50 install.log; exit 1; }
@@ -67,12 +68,12 @@ wait_for 'Done (' server/server.out 420 || { echo "Server did not start"; tail -
 # The client joins the way a guest does through a tunnel program: the game and the voice chat are passed on by a relay.
 python3 "$ROOT/tools/relay.py" 25565 24454 > relay.out 2>&1 &
 export LIBGL_ALWAYS_SOFTWARE=1 DISPLAY=:77
-Xvfb :77 -screen 0 854x480x24 > /dev/null 2>&1 &
+Xvfb :77 -screen 0 ${SIZE:-854x480}x24 > /dev/null 2>&1 &
 shot() { import -window root shot.png && convert shot.png -quality 80 shot.jpg && echo "SHOT pack_$1 $(base64 -w0 shot.jpg)"; }
 join() {
   : > game/client.out
   portablemc --main-dir mc --work-dir game start forge:1.20.1-47.4.0 --jvm "$JAVA_HOME/bin/java" "--jvm-args=-Xmx4G -Dfadedworld.demoSky=true" \
-    -u Keeper --resolution 854x480 -s 127.0.0.2 -p 25565 > game/client.out 2>&1 &
+    -u Keeper --resolution ${SIZE:-854x480} -s 127.0.0.2 -p 25565 > game/client.out 2>&1 &
   local before; before=$(grep -c "Keeper joined the game" server/server.out)
   for _ in $(seq 1 600); do
     [ "$(grep -c "Keeper joined the game" server/server.out)" -gt "$before" ] && return 0
@@ -156,6 +157,17 @@ if join; then
   stand 1 12 0.1 25
   free day
   shot shaders_day
+  # SCENE=name: only the pictures of one part, see test_<name>.sh
+  if [ -n "${SCENE:-}" ]; then
+    . "$ROOT/tools/test_$SCENE.sh"
+    if [ -z "${PLAIN:-}" ]; then
+      leave; sed -i 's/^enableShaders=.*/enableShaders=false/' game/config/oculus.properties; PLAIN=1
+      shot() { import -window root shot.png && convert shot.png -quality 90 shot.jpg && echo "SHOT pack_plain_$1 $(base64 -w0 shot.jpg)"; }
+      join && sleep 30 && . "$ROOT/tools/test_$SCENE.sh"
+    fi
+    grep -E "Exception|Caused by|ERROR" game/client.out | grep -iE "fadedworld|snowikss|shader" | head -20
+    exit "$FAIL"
+  fi
   . "$ROOT/tools/test_own_body.sh"
   stand 1 12 0.1 2
   send "time set 18000" 15
@@ -301,8 +313,8 @@ if join; then
   send "clear Keeper"
   send "time set 18000"
   send "gamemode spectator Keeper"
-  send "execute in minecraft:overworld positioned $X 0 $((Z + 40)) positioned over motion_blocking_no_leaves run tp Keeper ~ ~1 ~ 180 -4" 12; shot shaders_wall_night_light
   R=$(grep -oE "свет: [0-9]+" server/server.out | tail -1 | grep -oE "[0-9]+")
+  send "execute in minecraft:overworld positioned $X 0 $((Z + R + 13)) positioned over motion_blocking_no_leaves run tp Keeper ~ ~1 ~ 180 -4" 12; shot shaders_wall_night_light
   send "execute in minecraft:overworld positioned $X 0 $((Z + R - 6)) positioned over motion_blocking_no_leaves run tp Keeper ~ ~0.1 ~ 20 -4" 6; shot shaders_wall_night
   send "gamemode spectator Keeper"
   stand 1 46 14 1

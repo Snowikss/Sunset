@@ -25,7 +25,7 @@ import java.util.UUID;
 
 /**
  * «Лучи»: the personal skill tree. Three branches = classes. The chosen class opens its whole branch,
- * the other two only their first two rings. Points come from own tasks and from every ignition.
+ * the others only their first three rings, until a Star of crossroads opens one of them in full. Points come from own tasks and from every ignition.
  * Prototype size: 4 rings × 3 branches; the full tree grows from this frame.
  */
 public final class Rays {
@@ -150,7 +150,7 @@ public final class Rays {
             case KEEPER -> ring == 2 ? new Special("kb2", "Верный след", "Когда у тебя мало здоровья, спутник понемногу лечит тебя", st())
                     : ring == 3 ? new Special("kb3", "Дом зовёт", "+2 к здоровью, спутники растут на 15% быстрее", st("hp", 2, "bond", 15)) : null;
             case BINDER -> ring == 2 ? new Special("bl2", "Отблеск", "Спутник раньше учится искать руду и замечает руду Света", st())
-                    : ring == 3 ? new Special("bl3", "Светлячки", "+5% искр, спутники растут на 10% быстрее", st("sparks", 5, "bond", 10)) : null;
+                    : ring == 3 ? new Special("bl3", "Искристый рой", "+5% искр, спутники растут на 10% быстрее", st("sparks", 5, "bond", 10)) : null;
         };
     }
 
@@ -202,7 +202,7 @@ public final class Rays {
         double k = Branch.KEEPER.angle;
         out.add(new Node("kf1", Branch.KEEPER, null, 2, 1, "Доброе слово", "Жители у Ядра быстрее к тебе привыкают", st(), k, false));
         out.add(new Node("kf2", Branch.KEEPER, null, 3, 1, "Открытая дверь", "Жители чаще заглядывают к тебе в гости", st(), k - 12, false));
-        out.add(new Node("kf3", Branch.KEEPER, null, 3, 1, "Полный дом", "В гости приходит больше Теплышей, и сидят они дольше", st(), k + 12, false));
+        out.add(new Node("kf3", Branch.KEEPER, null, 3, 1, "Полный дом", "В гости приходит больше Светлячков, и сидят они дольше", st(), k + 12, false));
         out.add(new Node("kf4", Branch.KEEPER, null, 4, 1, "Долгая память", "Жители почти не остывают к тебе, даже если ты надолго ушёл во Тьму", st(), k, false));
         // The same for those who do not only fight on the other side.
         double q = Branch.SHADOW.angle;
@@ -294,28 +294,29 @@ public final class Rays {
     }
 
     private static boolean available(PlayerRecord r, Node n) {
-        return available(r.rayClass, r.rayNodes, n);
+        return available(r.rayClass, r.rayOpen, r.rayNodes, n);
     }
 
     /** Sends the tree to the player's screen (open = open it now). */
     public static void sync(ServerPlayer p, boolean open) {
         PlayerRecord r = WorldState.get(p.server).player(p.getUUID());
         com.snowikss.fadedworld.network.Net.to(p, new com.snowikss.fadedworld.network.RaysStatePacket(
-                r.rays, r.rayClass, new ArrayList<>(r.rayNodes), open));
+                r.rays, r.rayClass, new ArrayList<>(r.rayNodes), new ArrayList<>(r.rayOpen), r.raySpare, r.firstClass, r.garb, open));
     }
 
     /** Whether a node can be opened next (ignoring the cost). Shared by the server and the screen. */
-    public static boolean available(String rayClass, java.util.Collection<String> nodes, Node n) {
-        if (nodes.contains(n.id) || rayClass.isEmpty() || lockedFor(rayClass, n)) return false;
+    public static boolean available(String rayClass, java.util.Collection<String> opened, java.util.Collection<String> nodes, Node n) {
+        if (nodes.contains(n.id) || rayClass.isEmpty() || lockedFor(rayClass, opened, n)) return false;
         if (n.ring == 1) return true;
         for (Node parent : parents(n)) if (!nodes.contains(parent.id)) return false;
         return true;
     }
 
-    /** Off-path limit: other paths only up to ring 2; a hybrid of ring 3 needs your own path on one side. */
-    public static boolean lockedFor(String rayClass, Node n) {
+    /** Off-path limit: other paths only up to ring 3; a hybrid further out needs your own or an opened path on one side. */
+    public static boolean lockedFor(String rayClass, java.util.Collection<String> opened, Node n) {
         if (rayClass.isEmpty() || folk(n)) return false;
-        boolean main = n.branch.id.equals(rayClass) || (n.second != null && n.second.id.equals(rayClass));
+        boolean main = n.branch.id.equals(rayClass) || opened.contains(n.branch.id)
+                || n.second != null && (n.second.id.equals(rayClass) || opened.contains(n.second.id));
         return !main && n.ring > OFF_BRANCH_MAX_RING;
     }
 
@@ -360,7 +361,7 @@ public final class Rays {
         PlayerRecord r = s.player(p.getUUID());
         p.sendSystemMessage(Component.literal("— Древо Лучей · свободно: " + r.rays + " —").withStyle(ChatFormatting.GOLD));
         if (r.rayClass.isEmpty()) {
-            p.sendSystemMessage(Component.literal("Выбери путь. Его ветка откроется целиком, остальные только первые два круга. Сменить путь потом можно лишь особым способом.")
+            p.sendSystemMessage(Component.literal("Выбери путь. Его ветка откроется целиком, остальные только до третьего круга. Сменить путь потом можно лишь особым способом.")
                     .withStyle(ChatFormatting.GRAY));
             MutableComponent line = Component.literal("");
             for (Branch b : Branch.values()) {
@@ -372,13 +373,21 @@ public final class Rays {
         } else {
             Branch mine = Branch.of(r.rayClass);
             p.sendSystemMessage(Component.literal("Путь: " + (mine == null ? r.rayClass : mine.title)).withStyle(mine == null ? ChatFormatting.WHITE : mine.color));
+            if (r.raySpare > 0) {
+                MutableComponent line = Component.literal("Звезда распутья откроет целиком: ").withStyle(ChatFormatting.GOLD);
+                for (Branch b : Branch.values()) {
+                    if (canOpen(r, b)) line.append(Component.literal("[" + b.title + "] ").setStyle(Style.EMPTY.withColor(b.color)
+                            .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/core rays open " + b.id))));
+                }
+                p.sendSystemMessage(line);
+            }
         }
         for (Branch b : Branch.values()) {
             p.sendSystemMessage(Component.literal(b.title).withStyle(b.color, ChatFormatting.BOLD));
             for (Node n : NODES) {
                 if (n.branch != b) continue;
                 boolean got = r.rayNodes.contains(n.id);
-                boolean locked = lockedFor(r.rayClass, n);
+                boolean locked = lockedFor(r.rayClass, r.rayOpen, n);
                 MutableComponent c = Component.literal("  " + n.ring + (n.hybrid() ? " ◆ " + n.branch.title + " + " + n.second.title + ": " : ". ") + n.title + " (" + n.cost + ") · " + n.desc + " ")
                         .withStyle(got ? ChatFormatting.GREEN : locked ? ChatFormatting.DARK_GRAY : ChatFormatting.GRAY);
                 if (got) c.append(Component.literal("✔").withStyle(ChatFormatting.GREEN));
@@ -386,7 +395,7 @@ public final class Rays {
                     c.append(Component.literal(r.rays >= n.cost ? "[открыть]" : "[нужно " + n.cost + "]").setStyle(Style.EMPTY
                             .withColor(r.rays >= n.cost ? ChatFormatting.AQUA : ChatFormatting.DARK_AQUA)
                             .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/core rays unlock " + n.id))));
-                } else if (locked) c.append(Component.literal("только для этого пути").withStyle(ChatFormatting.DARK_GRAY));
+                } else if (locked) c.append(Component.literal("нужна Звезда распутья").withStyle(ChatFormatting.DARK_GRAY));
                 p.sendSystemMessage(c);
             }
         }
@@ -411,9 +420,12 @@ public final class Rays {
             return;
         }
         r.rayClass = b.id;
+        // Without this a path opened by a Star would be lost when it becomes the main one.
+        if (r.rayOpen.remove(b.id)) r.raySpare++;
         s.setDirty();
         p.playNotifySound(ModSounds.UI_RAYS_KEYSTONE.get(), SoundSource.MASTER, 0.8F, 1.0F);
         p.sendSystemMessage(Component.literal("Твой путь: " + b.title + ".").withStyle(b.color));
+        rememberFirst(p, r);
         sync(p, false);
     }
 
@@ -437,7 +449,102 @@ public final class Rays {
         sync(p, false);
     }
 
-    /** Admin: full refund (the in-game way to reset will come with the Citadels). */
+    // ---------------------------------------------------------------- the Star of crossroads
+
+    /** Stars that can still be of use: every path but the main one can be opened once. */
+    public static boolean needsStar(PlayerRecord r) {
+        return r.rayOpen.size() + r.raySpare < Branch.values().length - 1;
+    }
+
+    public static boolean canOpen(PlayerRecord r, Branch b) {
+        return b != null && r.raySpare > 0 && !r.rayClass.isEmpty() && !b.id.equals(r.rayClass) && !r.rayOpen.contains(b.id);
+    }
+
+    /** Spends a used Star on one path: from now on it goes as far as the main one. */
+    public static void openPath(ServerPlayer p, String id) {
+        WorldState s = WorldState.get(p.server);
+        PlayerRecord r = s.player(p.getUUID());
+        Branch b = Branch.of(id);
+        if (!canOpen(r, b)) {
+            p.sendSystemMessage(Component.literal("Этот путь сейчас не открыть.").withStyle(ChatFormatting.GRAY));
+            return;
+        }
+        r.raySpare--;
+        r.rayOpen.add(b.id);
+        s.setDirty();
+        p.playNotifySound(ModSounds.UI_RAYS_KEYSTONE.get(), SoundSource.MASTER, 0.8F, 1.15F);
+        p.sendSystemMessage(Component.literal("Путь «" + b.title + "» открыт до самого края.").withStyle(b.color));
+        sync(p, false);
+    }
+
+    // ---------------------------------------------------------------- the clothes of the first path
+
+    /** Whoever chose before the game began to remember it: the path they are on counts as the first. */
+    private static void rememberFirst(ServerPlayer p, PlayerRecord r) {
+        if (!r.firstClass.isEmpty() || r.rayClass.isEmpty()) return;
+        r.firstClass = r.rayClass;
+        WorldState.get(p.server).setDirty();
+        p.sendSystemMessage(Component.literal("Первый выбор не забывается: теперь на тебе знак твоего пути. Снять или надеть: древо Лучей (K), кнопка «Облик».").withStyle(ChatFormatting.GOLD));
+        com.snowikss.fadedworld.network.Net.toAll(new com.snowikss.fadedworld.network.GarbPacket(false, java.util.Map.of(r.id, look(r))));
+    }
+
+    /** The order of the path in the low bits, what is shown above them; -1 for nothing yet. */
+    private static int look(PlayerRecord r) {
+        Branch b = Branch.of(r.firstClass);
+        return b == null ? -1 : b.ordinal() | (r.garb & 3) << 2;
+    }
+
+    /** Both, only the clothes, only the glow, nothing, and round again. */
+    public static void nextGarb(ServerPlayer p) {
+        WorldState s = WorldState.get(p.server);
+        PlayerRecord r = s.player(p.getUUID());
+        if (r.firstClass.isEmpty()) return;
+        r.garb = new int[]{3, 2, 0, 1}[r.garb & 3];
+        s.setDirty();
+        com.snowikss.fadedworld.network.Net.toAll(new com.snowikss.fadedworld.network.GarbPacket(false, java.util.Map.of(r.id, look(r))));
+        sync(p, false);
+    }
+
+    /** The newcomer learns how everybody looks, everybody learns how the newcomer looks. */
+    public static void onLogin(ServerPlayer p) {
+        WorldState s = WorldState.get(p.server);
+        PlayerRecord mine = s.player(p.getUUID());
+        rememberFirst(p, mine);
+        java.util.Map<UUID, Integer> all = new java.util.HashMap<>();
+        for (ServerPlayer o : p.server.getPlayerList().getPlayers()) all.put(o.getUUID(), look(s.player(o.getUUID())));
+        all.put(p.getUUID(), look(mine));
+        com.snowikss.fadedworld.network.Net.to(p, new com.snowikss.fadedworld.network.GarbPacket(true, all));
+        com.snowikss.fadedworld.network.Net.toAll(new com.snowikss.fadedworld.network.GarbPacket(false, java.util.Map.of(p.getUUID(), look(mine))));
+        sync(p, false);
+    }
+
+    /** /core admin paths */
+    public static String selfTest() {
+        PlayerRecord r = new PlayerRecord(new UUID(5, 5));
+        r.rayClass = r.firstClass = "light";
+        Node far = node("s4");
+        for (Node n : NODES) if (n.in(Branch.SHADOW) && !n.hybrid() && n.ring < far.ring) r.rayNodes.add(n.id);
+        boolean before = available(r, far), early = canOpen(r, Branch.SHADOW);
+        r.raySpare = 1;
+        boolean own = canOpen(r, Branch.LIGHT), can = canOpen(r, Branch.SHADOW);
+        r.raySpare--;
+        r.rayOpen.add("shadow");
+        boolean after = available(r, far), other = lockedFor(r.rayClass, r.rayOpen, node("k4"));
+        r.garb = 1;
+        PlayerRecord back = PlayerRecord.load(r.save());
+        boolean saved = back.rayOpen.contains("shadow") && back.firstClass.equals("light") && back.garb == 1;
+        reset(back);
+        return "Paths: before " + before + ", early " + early + ", own " + own + ", can " + can + ", after " + after + ", other locked " + other
+                + ", saved " + saved + ", reset gives back " + back.raySpare + ", first " + back.firstClass + ", old record garb " + PlayerRecord.load(oldRecord()).garb;
+    }
+
+    private static net.minecraft.nbt.CompoundTag oldRecord() {
+        var t = new PlayerRecord(new UUID(5, 6)).save();
+        for (String k : new String[]{"rayOpen", "raySpare", "firstClass", "garb"}) t.remove(k);
+        return t;
+    }
+
+    /** Full refund. Paths opened by Stars can be chosen anew; the first path stays remembered. */
     public static void reset(PlayerRecord r) {
         for (String id : r.rayNodes) {
             Node n = node(id);
@@ -445,6 +552,8 @@ public final class Rays {
         }
         r.rayNodes.clear();
         r.rayClass = "";
+        r.raySpare += r.rayOpen.size();
+        r.rayOpen.clear();
     }
 
     public static void everySecond(MinecraftServer server, WorldState state) {

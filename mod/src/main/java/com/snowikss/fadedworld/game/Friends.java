@@ -145,6 +145,15 @@ public final class Friends {
 
     // ------------------------------------------------------------------ a wish
 
+    /** Who is wishing for something from this Keeper right now, or null. */
+    static Warmling askerOf(ServerPlayer p) {
+        return asker != null && !asker.isRemoved() && p.getUUID().equals(askedOf) ? asker : null;
+    }
+
+    static int askSeconds() {
+        return Math.max(1, askLeft);
+    }
+
     static void ask(ServerLevel level, WorldState s) {
         ServerPlayer p = Settlers.nearestTo(level, s.corePos, Math.max(14, CoreManager.safeRadius(s, s.radius)));
         if (p == null) return;
@@ -196,6 +205,7 @@ public final class Friends {
         if (!p.isCreative()) held.shrink(1);
         w.setIcon(ItemStack.EMPTY);
         asker = null;
+        Quests.done(p.server, "wish", Settlers.NAME[w.kind()]);
         w.errand = 3;
         w.getNavigation().stop();
         w.setMood(Warmling.JOY, 100);
