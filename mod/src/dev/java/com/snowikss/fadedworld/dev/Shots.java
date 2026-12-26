@@ -538,9 +538,14 @@ public final class Shots {
         }));
         // The Core's task as the server really sends it; then the smallest interface with a fight on.
         // A line of the Core, half spoken: they must stand still and be readable.
-        SHOTS.add(new Shot("subtitle_core", 50, (l, p, c) -> Minecraft.getInstance().execute(() ->
+        SHOTS.add(new Shot("subtitle_core", 50, (l, p, c) -> {
+            p.closeContainer();
+            Minecraft.getInstance().execute(() -> {
+                Minecraft.getInstance().setScreen(null);
                 com.snowikss.fadedworld.client.ClientState.onSubtitle(new com.snowikss.fadedworld.network.SubtitlePacket(
-                        "core", "Когда-то оно горело так ярко, что ночи были короче вздоха. Потом пришла Тьма.", 130, "")))));
+                        "core", "Когда-то оно горело так ярко, что ночи были короче вздоха. Потом пришла Тьма.", 130, ""));
+            });
+        }));
         SHOTS.add(new Shot("task_hud", 60, (l, p, c) -> {
             p.closeContainer();
             var s = com.snowikss.fadedworld.data.WorldState.get(p.server);
