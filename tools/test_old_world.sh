@@ -82,7 +82,12 @@ for _ in $(seq 1 60); do [ "$(places)" -ge 2 ] && break; sleep 3; done
 grep -hE "Hold [A-Z]+ stands at" server/old.out server/server.out
 grep -o "[A-Z]*: no room after.*" server/server.out
 send "time set 49000" 1
-for _ in $(seq 1 110); do big > /dev/null && break; sleep 3; done
+for i in $(seq 1 110); do
+  big > /dev/null && break
+  [ $((i % 20)) = 0 ] && send "core admin holds search" 1
+  sleep 3
+done
+grep -o "Search: .*" server/server.out
 big || { echo "=== no big building appeared by itself in the old world"; grep -o "[A-Z]*: no room after.*" server/server.out | tail -4; FAIL=1; }
 grep -E "Ruin [0-9]+: " server/server.out
 own_loot

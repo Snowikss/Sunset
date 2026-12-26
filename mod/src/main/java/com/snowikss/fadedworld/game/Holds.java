@@ -254,6 +254,25 @@ public final class Holds {
         return best;
     }
 
+    private static int searches;
+
+    /** Admin: how the search for new places is going. */
+    public static String search(MinecraftServer server) {
+        ServerLevel level = server.overworld();
+        Data d = data(level);
+        StringBuilder out = new StringBuilder("Search: up " + seconds + " s, searches " + searches + ", tries " + d.tries + ", day " + level.getDayTime() / 24000 + " last " + d.lastDay
+                + ", time " + level.getDayTime() % 24000 + ", tick " + (int) server.getAverageTickTime() + " ms, why " + WHY);
+        AIMS.forEach((what, at) -> {
+            int there = 0, all = 0;
+            for (int cx = at.getX() - 34 >> 4; cx <= at.getX() + 34 >> 4; cx++) for (int cz = at.getZ() - 34 >> 4; cz <= at.getZ() + 34 >> 4; cz++) {
+                all++;
+                if (level.getChunkSource().hasChunk(cx, cz)) there++;
+            }
+            out.append("; ").append(what).append(" waits for ").append(at.toShortString()).append(", ").append(there).append(" of ").append(all).append(" chunks, asked ").append(AGE.get(what)).append(" times");
+        });
+        return out.toString();
+    }
+
     static void looked(String what) {
         AIMS.remove(what);
     }
@@ -475,6 +494,7 @@ public final class Holds {
         long day = level.getDayTime() / 24000, time = level.getDayTime() % 24000;
         if (seconds % 5 == 0) Ruins.mend(level, s, d);
         if (seconds % 5 == 0 && s.stage >= 1 && run == null && day != d.lastDay && time < 11000) {
+            searches++;
             for (Kind k : Kind.values()) {
                 if (d.site(k) != null) continue;
                 int before = d.tries;
