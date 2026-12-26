@@ -265,8 +265,30 @@ public class Preview {
         eye = new double[3]; fwd = new double[]{0, 0, -1}; right = new double[]{1, 0, 0}; upv = new double[]{0, 1, 0};
         java.util.Arrays.fill(depth, 1e9F);
         lamp = new double[]{.3, .2, 0, .3};
-        block(model, mul(move(.56, -.52, -.72), display(model, "firstperson_righthand")));
+        double[][] hand = move(.56, -.52, -.72), held = mul(hand, display(model, "firstperson_righthand"));
+        block(model, held);
+        // the arm of client/HoldingArm: the same grips and the same ways of the arm
+        boolean lantern = model.contains("lantern"), glaive = model.contains("glaive");
+        double[] grip = lantern ? new double[]{0, 15.4 / 16, 0} : glaive ? GLAIVE : BLADE;
+        arm(apply(held, grip[0], grip[1], grip[2]), lantern ? HANG : HOLD);
         return end();
+    }
+
+    static final double[] GLAIVE = p3("glaive", 0, .2, 0), BLADE = p3("blade", 0, -.15, 0), HANG = p3("hang", .75, -.42, .5), HOLD = p3("hold", .42, -.72, .55);
+
+    static double[] p3(String key, double x, double y, double z) {
+        String v = System.getProperty(key);
+        return v == null ? new double[]{x, y, z} : java.util.Arrays.stream(v.split(",")).mapToDouble(Double::parseDouble).toArray();
+    }
+
+    /** A plain arm whose fist is closed around a point; it goes the given way from the fist to the elbow. */
+    static void arm(double[] fist, double[] way) {
+        double[] y = norm(new double[]{-way[0], -way[1], -way[2]}), x = norm(new double[]{y[1], -y[0], 0}), z = {x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]};
+        double[][] m = new double[3][4];
+        for (int i = 0; i < 3; i++) { m[i][0] = x[i]; m[i][1] = y[i]; m[i][2] = z[i]; m[i][3] = fist[i]; }
+        double k = Double.parseDouble(System.getProperty("armScale", ".68"));
+        for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) m[i][j] *= k;
+        solid(m, -2, -2, -2, 2, 2, 2, 0xC99C7C); solid(m, -2, -10, -2, 2, -2, 2, 0x4E586A);
     }
 
     /** A plain figure that carries it, the arm raised a little as in the game. */
@@ -1000,6 +1022,7 @@ public class Preview {
                 case "nest" -> row(nestShot(1.3, -3), nestShot(-1.6, 3));
                 case "lanterns" -> row(standShot("light_lantern_full", 25, 900, 1000), standShot("dark_lantern_full", 40, 900, 1000));
                 case "lantern_states" -> row(standShot("light_lantern_full", 40, 300, 380), standShot("light_lantern_low", 40, 300, 380), standShot("light_lantern_out", 40, 300, 380), standShot("dark_lantern_full", 40, 300, 380), standShot("dark_lantern_low", 40, 300, 380), standShot("dark_lantern_out", 40, 300, 380));
+                case "arm_hand" -> row(handShot("light_lantern_full", 640, 360), handShot("dark_lantern_full", 640, 360), handShot("dawn_glaive", 640, 360), handShot("dark_blade", 640, 360));
                 case "lantern_hand" -> row(handShot("light_lantern_full", 854, 480), handShot("dark_lantern_full", 854, 480));
                 case "lantern_carry" -> row(carryShot("light_lantern_full", 25, 420, 560), carryShot("light_lantern_full", 90, 420, 560), carryShot("dark_lantern_full", 25, 420, 560), carryShot("dark_lantern_full", -60, 420, 560));
                 case "shard_armor" -> row(knightShot(true, "hclf", null, 0, .25, 480, 640), knightShot(true, "hclf", null, 35, .25, 480, 640), knightShot(true, "hclf", null, 160, .25, 480, 640),

@@ -19,6 +19,7 @@ import java.lang.reflect.Proxy;
 @Mod.EventBusSubscriber(modid = FadedWorld.MODID, value = Dist.CLIENT)
 public final class OwnBody {
     private static boolean asked;
+    private static java.lang.reflect.Method enabled;
 
     @SubscribeEvent
     public static void tick(TickEvent.ClientTickEvent e) {
@@ -33,10 +34,23 @@ public final class OwnBody {
                 case "hashCode" -> System.identityHashCode(self);
                 default -> "fadedworld own body";
             });
-            Class.forName("dev.tr7zw.firstperson.api.FirstPersonAPI").getMethod("registerPlayerHandler", Object.class).invoke(null, ours);
+            Class<?> api = Class.forName("dev.tr7zw.firstperson.api.FirstPersonAPI");
+            api.getMethod("registerPlayerHandler", Object.class).invoke(null, ours);
+            enabled = api.getMethod("isEnabled");
             FadedWorld.LOGGER.info("Own body: joined First-person Model");
         } catch (ReflectiveOperationException | RuntimeException ex) {
             FadedWorld.LOGGER.warn("Own body: First-person Model does not listen: {}", ex.toString());
+        }
+    }
+
+    /** Looking down or swimming, that mod puts the hands of the game away and shows those of the body; ours have to go with them. */
+    static boolean hidesHands(LocalPlayer p, float pitch) {
+        if (enabled == null || pitch <= 35 && !p.isSwimming()) return false;
+        try {
+            return (boolean) enabled.invoke(null);
+        } catch (ReflectiveOperationException ex) {
+            enabled = null;
+            return false;
         }
     }
 

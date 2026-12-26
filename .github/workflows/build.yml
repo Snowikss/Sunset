@@ -88,8 +88,10 @@ jobs:
       - name: Start the game client and photograph the models
         run: chmod +x mod/gradlew && bash tools/test_client.sh
 
+  # Goes on when only the server check failed: the packs are there, and the run is red anyway.
   pack:
     needs: build
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
