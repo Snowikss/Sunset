@@ -13,7 +13,7 @@ import net.minecraft.util.Mth;
 /** SPOILERS. A woman who stands still. Only her hair and the hem move, and as if under water. */
 public class UmbraModel extends HierarchicalModel<UmbraEntity> {
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(FadedWorld.id("umbra"), "main");
-    private final ModelPart root, body, chest, neck, head, halo;
+    private final ModelPart root, body, chest, neck, head, face, halo;
     private final ModelPart[] arm = new ModelPart[2], fore = new ModelPart[2], hand = new ModelPart[2], sleeve = new ModelPart[2];
     private final Strips skirt, hair;
     private float give, listen, fade;
@@ -25,6 +25,7 @@ public class UmbraModel extends HierarchicalModel<UmbraEntity> {
         chest = body.getChild("chest");
         neck = chest.getChild("neck");
         head = neck.getChild("head");
+        face = head.getChild("face");
         halo = chest.getChild("halo");
         for (int i = 0; i < 2; i++) {
             String s = i == 0 ? "r" : "l";
@@ -56,6 +57,8 @@ public class UmbraModel extends HierarchicalModel<UmbraEntity> {
     @Override
     public void setupAnim(UmbraEntity e, float limbSwing, float limbAmount, float age, float yaw, float pitch) {
         root.getAllParts().forEach(ModelPart::resetPose);
+        // Painted twice as fine as the rest of her.
+        face.xScale = face.yScale = face.zScale = 0.5F;
         float t = age + e.getId() * 31, breath = Mth.sin(t * 0.035F);
         neck.yRot += Mth.clamp(yaw, -70, 70) * Mth.DEG_TO_RAD * 0.3F;
         head.yRot += Mth.clamp(yaw, -70, 70) * Mth.DEG_TO_RAD * 0.6F;
