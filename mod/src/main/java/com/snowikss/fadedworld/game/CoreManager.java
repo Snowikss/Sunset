@@ -487,6 +487,7 @@ public final class CoreManager {
             CoreRecipes.everySecond(server, state);
             Settlers.everySecond(server, state);
             Quiet.everySecond(server, state);
+            Scars.everySecond(server, state);
             LightFolk.everySecond(server, state);
             Beasts.everySecond(server, state);
         }
