@@ -1351,11 +1351,14 @@ public final class Shots {
         var state = com.snowikss.fadedworld.data.WorldState.get(l.getServer());
         if (state.prelude) {        // these pictures may be taken alone, without the ones that open the circle
             com.snowikss.fadedworld.game.CoreManager.reveal(l.getServer(), state);
-            state.radius = state.targetRadius;
             Minecraft.getInstance().execute(com.snowikss.fadedworld.client.fx.Cinema::stop);
         }
+        state.corePos = c;
+        state.radius = Math.max(state.targetRadius, 40);
+        l.setBlock(c, ModBlocks.CORE.get().defaultBlockState().setValue(CoreBlock.GLOW, 2), 3);
         shardGear(l, p, c, 0, 3);
-        l.setDayTime(view < 3 ? 5000 : 6000);
+        p.getInventory().clearContent();
+        if (!com.snowikss.fadedworld.game.Packs.worn(p).isEmpty()) com.snowikss.fadedworld.game.InvTools.handle(p, "pack", 0, 0);
         p.getInventory().clearContent();
         Item[] things = {net.minecraft.world.item.Items.IRON_PICKAXE, net.minecraft.world.item.Items.DIAMOND_CHESTPLATE, net.minecraft.world.item.Items.BOW, net.minecraft.world.item.Items.RAW_IRON,
                 net.minecraft.world.item.Items.BREAD, net.minecraft.world.item.Items.TORCH, ModItems.LIGHT_SHARD.get(), ModItems.DAWN_GLAIVE.get()};
@@ -1382,6 +1385,7 @@ public final class Shots {
                 mc.player.yBodyRot = mc.player.yBodyRotO = 180 + turn;
                 mc.player.yHeadRot = mc.player.yHeadRotO = 180 + turn;
             };
+            if (view < 4) mc.setScreen(null);
             if (view == 4) mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
         });
     }

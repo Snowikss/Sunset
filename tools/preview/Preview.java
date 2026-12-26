@@ -1209,11 +1209,12 @@ public class Preview {
                 continue;
             }
             if (s.equals("pack_icon")) {
-                begin(512, 512, new double[]{3.2, 2.05, -5.6}, new double[]{.0, 1.15, -.3}, 10.5, 0);
-                ambient = .95F; lamp = new double[]{1.2, 2.2, -2.2, .35};
+                begin(512, 512, new double[]{1.9, 2.0, -6}, new double[]{.0, 1.15, -.3}, 10.5, 0);
+                ambient = 1.35F; lamp = new double[]{1.2, 2.2, -2.2, .5};
                 ModelPart r = com.snowikss.fadedworld.client.model.mesh.PackMesh.create().bakeRoot();
                 PackShape.move(r, PathGarb.BARE, 0, 0, 0);
                 r.getChild("body").getChild("straps").visible = false;
+                for (String n : new String[]{"sway_lamp", "maps", "coil", "pole_r", "pole_l"}) r.getChild("body").getChild("bag").getChild(n).visible = false;     // too small for a slot, and the lamp makes a face of it
                 entity(r, PackShape.TEXTURE, 128, 32, 0, 0, 0, 0, .9375, false);
                 ImageIO.write(cut(end()), "png", new File(out, s + ".png"));
                 continue;
