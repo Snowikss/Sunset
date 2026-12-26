@@ -1032,6 +1032,7 @@ final class FilmScenes {
         FilmTall.add(s);
         FilmTales.add(s);
         FilmLights.add(s);
+        FilmFarewell.add(s);
         return s;
     }
 

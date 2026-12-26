@@ -37,7 +37,7 @@ final class FilmLights {
     private static final int[] SKINS = {3, 5, 6, 8};
 
     /** The dead wood without the lamps of the film: beyond the Wall only what is carried gives light. */
-    private static void murk(ServerLevel l) {
+    static void murk(ServerLevel l) {
         FilmTales.dead(l);
         BlockPos o = HOME.block(0, 0, 0);
         for (BlockPos p : BlockPos.betweenClosed(o.offset(-24, 0, -8), o.offset(26, 6, 8))) if (l.getBlockState(p).is(Blocks.LIGHT)) l.setBlock(p.immutable(), Blocks.AIR.defaultBlockState(), 3);
