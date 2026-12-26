@@ -276,6 +276,21 @@ public class Preview {
         return end();
     }
 
+    /** Both hands empty, as client/HoldingArm draws them. */
+    static BufferedImage emptyShot(int w, int h) throws Exception {
+        begin(w, h, new double[]{0, 1.62, 0}, new double[]{0, 1.42, -1}, 70, 0x100E18);
+        ambient = .7F; lamp = new double[]{.6, 1.5, -.9, .35};
+        ground("gloom_grass_top", 0, -3, 6);
+        eye = new double[3]; fwd = new double[]{0, 0, -1}; right = new double[]{1, 0, 0}; upv = new double[]{0, 1, 0};
+        java.util.Arrays.fill(depth, 1e9F);
+        lamp = new double[]{.3, .2, 0, .3};
+        for (int side = -1; side <= 1; side += 2) {
+            double[] f = p3("empty", -.02, .07, 0), way = p3("emptyWay", .55, -.5, .6);
+            arm(new double[]{side * (.56 + f[0]), -.52 + f[1], -.72 + f[2]}, new double[]{side * way[0], way[1], way[2]}, p3("emptyScale", .56, 0, 0)[0]);
+        }
+        return end();
+    }
+
     static final double[] GLAIVE = p3("glaive", 0, .2, 0), BLADE = p3("blade", 0, -.15, 0), HANG = p3("hang", .75, -.42, .5), HOLD = p3("hold", .42, -.72, .55);
 
     static double[] p3(String key, double x, double y, double z) {
@@ -284,11 +299,12 @@ public class Preview {
     }
 
     /** A plain arm whose fist is closed around a point; it goes the given way from the fist to the elbow. */
-    static void arm(double[] fist, double[] way) {
+    static void arm(double[] fist, double[] way) { arm(fist, way, Double.parseDouble(System.getProperty("armScale", ".68"))); }
+
+    static void arm(double[] fist, double[] way, double k) {
         double[] y = norm(new double[]{-way[0], -way[1], -way[2]}), x = norm(new double[]{y[1], -y[0], 0}), z = {x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]};
         double[][] m = new double[3][4];
         for (int i = 0; i < 3; i++) { m[i][0] = x[i]; m[i][1] = y[i]; m[i][2] = z[i]; m[i][3] = fist[i]; }
-        double k = Double.parseDouble(System.getProperty("armScale", ".68"));
         for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) m[i][j] *= k;
         solid(m, -2, -2, -2, 2, 2, 2, 0xC99C7C); solid(m, -2, -10, -2, 2, -2, 2, 0x4E586A);
     }
@@ -1347,6 +1363,7 @@ public class Preview {
                 case "nest" -> row(nestShot(1.3, -3), nestShot(-1.6, 3));
                 case "lanterns" -> row(standShot("light_lantern_full", 25, 900, 1000), standShot("dark_lantern_full", 40, 900, 1000));
                 case "lantern_states" -> row(standShot("light_lantern_full", 40, 300, 380), standShot("light_lantern_low", 40, 300, 380), standShot("light_lantern_out", 40, 300, 380), standShot("dark_lantern_full", 40, 300, 380), standShot("dark_lantern_low", 40, 300, 380), standShot("dark_lantern_out", 40, 300, 380));
+                case "arm_empty" -> emptyShot(854, 480);
                 case "arm_hand" -> row(handShot("light_lantern_full", 640, 360), handShot("dark_lantern_full", 640, 360), handShot("dawn_glaive", 640, 360), handShot("dark_blade", 640, 360));
                 case "lantern_hand" -> row(handShot("light_lantern_full", 854, 480), handShot("dark_lantern_full", 854, 480));
                 case "lantern_carry" -> row(carryShot("light_lantern_full", 25, 420, 560), carryShot("light_lantern_full", 90, 420, 560), carryShot("dark_lantern_full", 25, 420, 560), carryShot("dark_lantern_full", -60, 420, 560));
