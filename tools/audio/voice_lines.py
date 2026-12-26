@@ -19,6 +19,7 @@ from lines import ROOT, spoken
 
 REFERENCE = {'narrator': 'Ночь прошла. Угли ещё тёплые, и это уже хорошо.', 'core': 'Подойди ближе. Я чувствую тепло твоих рук.',
              'darkness': 'Тише. Я слышу, как ты дышишь.'}
+SAME = {'mind': 'core', 'core_folk': 'core'}          # spoken by the same throat, only the effects differ
 DONE = ROOT / 'mod/src/main/resources/assets/fadedworld/sounds/voice/line'
 
 
@@ -36,6 +37,7 @@ def main():
     prompts = {}
     for k in todo:
         voice, _, text = spoken()[k]
+        voice = SAME.get(voice, voice)
         if voice not in prompts:
             y, sr = librosa.load(str(ROOT / f'tools/audio/voices/{voice}.ogg'), sr=24000, mono=True)
             prompts[voice] = model.create_voice_clone_prompt(ref_audio=(y, sr), ref_text=REFERENCE[voice])

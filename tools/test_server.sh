@@ -33,6 +33,7 @@ send "core admin keysite" 5
 send "core admin keys 1" 2
 send "core admin rays 3" 2
 send "core admin raysreset" 2
+send "core admin paths" 1
 send "forceload add 0 0" 1
 send "time set 1000" 1
 send "core admin lights" 1
@@ -42,6 +43,8 @@ send "core admin life village" 45
 send "core admin life" 2
 # When the test world has no flat ground, the site hangs in the air, nobody can walk there and every piece takes about ten seconds longer.
 for _ in 1 2 3; do grep -qE "Village built: (1|0, building true piece ([3-9]|[1-9][0-9]))" server.out && break; sleep 15; send "core admin life" 2; done
+send "core admin life talk" 45
+send "core admin life talk report" 1
 send "time set 12300" 12
 send "core admin life" 2
 send "time set 1000" 1
@@ -57,9 +60,11 @@ send "core admin quiet test" 10
 send "core admin citadelguard 0" 3
 send "core admin lantern" 2
 send "core admin arms" 2
+send "core admin materials" 2
 send "core admin holds test" 25
 send "core admin lairs test" 25
 send "core admin machines" 3
+send "core admin depths" 2
 send "core admin trades" 2
 send "core admin wisptree" 2
 send "core admin fight 12" 3
@@ -89,10 +94,13 @@ fi
 grep -q "Loaded .* voice line groups" server.out || { echo "=== voice lines not loaded"; FAIL=1; }
 grep -q "Разжигание завершено" server.out || { echo "=== console commands did not run"; FAIL=1; }
 grep -q "Лучей выдано" server.out || { echo "=== rays command failed"; FAIL=1; }
+grep -q "Paths: before false, early false, own false, can true, after true, other locked true, saved true, reset gives back 1, first light, old record garb 3" server.out || { echo "=== the Star of crossroads does not open a path"; grep "Paths:" server.out; FAIL=1; }
 grep -q "Built Key site" server.out || { echo "=== key site was not built"; FAIL=1; }
 grep -q "Machine test: [1-9][0-9]* items in 1 h, machines left: 0" server.out || { echo "=== machines did not work"; FAIL=1; }
+grep -q "Materials: distortion 50, light 130, worn 121, left 3, spared 2, seen true 1, home true" server.out || { echo "=== the materials do not work in hand"; grep "Materials:" server.out; FAIL=1; }
 grep -q "Arms: heat 5, swept 1 true, aims true, behind true, marked 1.6 then 1.0, dawn 4 true false, dusk 4 1.3, deaf true, forged dusk_helmet 2 left 0, refused true" server.out || { echo "=== the gear of Light and Darkness does not do its work"; grep "Arms" server.out; FAIL=1; }
 grep -qE "Life: 8 out, [5-8] homes, [1-9][0-9]* flowers, [1-9] birds, circle false, missing lines \[\]" server.out || { echo "=== life around the Core did not wake"; FAIL=1; }
+grep -qE "Core talk: seated [1-4], folk said [1-9][0-9]*, core said [1-9], missing \[\]" server.out || { echo "=== the Core does not talk with its neighbours"; grep "Core talk" server.out; FAIL=1; }
 grep -q "Village: ok ok ok ok ok ok ok ok ok ok ok, dreams true" server.out || { echo "=== village plans are broken"; FAIL=1; }
 grep -q "guard true" server.out || { echo "=== the village would build over players"; FAIL=1; }
 grep -qE "Village built: (1|0, building true piece ([3-9]|[1-9][0-9]))" server.out || { echo "=== nobody builds"; FAIL=1; }
@@ -122,6 +130,7 @@ grep -q "Prelude over: the circle opens to 18" server.out || { echo "=== the cir
 grep -qE "Starter circle ready: radius 1[0-9], logs ([2-9][0-9]|[0-9]{3}), water true, animals ([4-9]|[1-9][0-9])" server.out || { echo "=== the starter circle lacks trees, water or animals"; grep "Starter circle" server.out; FAIL=1; }
 grep -q "Built Citadel" server.out || { echo "=== citadel was not built"; FAIL=1; }
 grep -q "Citadel garrison: [2-5] placed, [2-5] alive" server.out || { echo "=== citadel had no guards"; grep "Citadel garrison" server.out; FAIL=1; }
+grep -q "Depths: open sky 0, mine true, words 5, recorded 5" server.out || { echo "=== the Core does not notice who goes under the ground"; grep "Depths:" server.out; FAIL=1; }
 grep -q "Night event started: root" server.out || { echo "=== root night did not start"; FAIL=1; }
 grep -q "Night event started: siege" server.out || { echo "=== siege night did not start"; FAIL=1; }
 grep -q "фаза: GATHERING" server.out || { echo "=== chapter did not reach the tasks phase"; FAIL=1; }

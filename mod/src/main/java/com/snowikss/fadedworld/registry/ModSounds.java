@@ -25,6 +25,12 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> AMBIENT_BIRD = reg("ambient.bird");
     public static final RegistryObject<SoundEvent> AMBIENT_CRICKETS = reg("ambient.crickets");
     public static final RegistryObject<SoundEvent> AMBIENT_WIND = reg("ambient.wind");
+    public static final RegistryObject<SoundEvent> AMBIENT_MINE = reg("ambient.mine");
+    public static final RegistryObject<SoundEvent> AMBIENT_MINE_DEEP = reg("ambient.mine_deep");
+    public static final RegistryObject<SoundEvent> AMBIENT_MINE_DRIP = reg("ambient.mine_drip");
+    public static final RegistryObject<SoundEvent> AMBIENT_MINE_STONE = reg("ambient.mine_stone");
+    public static final RegistryObject<SoundEvent> AMBIENT_MINE_FAR = reg("ambient.mine_far");
+    public static final RegistryObject<SoundEvent> AMBIENT_MINE_ANSWER = reg("ambient.mine_answer");
     public static final RegistryObject<SoundEvent> WALL_PULSE = reg("wall.pulse");
     public static final RegistryObject<SoundEvent> DARK_SPREAD = reg("dark.spread");
     public static final RegistryObject<SoundEvent> DARK_BURN = reg("dark.burn");
@@ -116,6 +122,9 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> VOICE_NARRATOR = reg("voice.narrator");
     public static final RegistryObject<SoundEvent> VOICE_CORE = reg("voice.core");
     public static final RegistryObject<SoundEvent> VOICE_DARKNESS = reg("voice.darkness");
+    /** The chatter of the Core's neighbours, one voice for each of the eight. */
+    public static final java.util.List<RegistryObject<SoundEvent>> FOLK_TALK = folk("talk"), FOLK_HAPPY = folk("happy"), FOLK_UPSET = folk("upset");
+    public static final RegistryObject<SoundEvent> MUSIC_HOLLOW = reg("music.hollow");
     public static final RegistryObject<SoundEvent> MUSIC_WARM_CIRCLE = reg("music.warm_circle");
     public static final RegistryObject<SoundEvent> MUSIC_EMBER_NIGHT = reg("music.ember_night");
     public static final RegistryObject<SoundEvent> MUSIC_BEYOND_WALL = reg("music.beyond_wall");
@@ -131,6 +140,10 @@ public final class ModSounds {
 
     private static RegistryObject<SoundEvent> reg(String name) {
         return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(FadedWorld.id(name)));
+    }
+
+    private static java.util.List<RegistryObject<SoundEvent>> folk(String what) {
+        return java.util.stream.IntStream.range(0, 8).mapToObj(i -> reg("entity.folk." + what + i)).toList();
     }
 
     private ModSounds() {}

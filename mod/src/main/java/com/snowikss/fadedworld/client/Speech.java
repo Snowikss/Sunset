@@ -3,6 +3,8 @@ package com.snowikss.fadedworld.client;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.snowikss.fadedworld.FadedWorld;
 import com.snowikss.fadedworld.entity.Warmling;
+import com.snowikss.fadedworld.client.model.CoreShape;
+import com.snowikss.fadedworld.game.CoreBlock;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -34,10 +36,21 @@ public final class Speech implements IGuiOverlay {
     private static final int TOP = 50, TOP_HALF_WIDTH = 100;
     private static final int LINE = 10, SIGN = 26, MARGIN = 6;
 
-    /** Somebody who speaks: x and y are shares of the screen, counted from the top left corner. */
-    private record Voice(Warmling who, float x, float y, double distance) {}
+    /** Somebody who speaks (nobody: the Core): x and y are shares of the screen, counted from the top left corner. */
+    private record Voice(Warmling who, String text, float x, float y, double distance) {}
 
     private static final List<Voice> VOICES = new ArrayList<>();
+
+    private static String coreText = "";
+    private static long coreUntil;
+
+    /** The Core answers its neighbours in their language. */
+    static void fromCore(String text, int ticks) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return;
+        coreText = text;
+        coreUntil = mc.level.getGameTime() + ticks;
+    }
 
     /** Called while the world is drawn: remembers where on the screen the speakers are. */
     static void locate(RenderLevelStageEvent e) {
@@ -55,14 +68,25 @@ public final class Speech implements IGuiOverlay {
             double distance = head.distanceTo(eye);
             // A question is heard through a closed door too.
             if (distance > (asks ? Choices.REACH : HEARD) || !asks && hidden(mc, eye, w, head)) continue;
-            Vector4f at = view.transform(new Vector4f((float) (head.x - eye.x), (float) (head.y - eye.y), (float) (head.z - eye.z), 1));
-            if (at.w <= 0.05F) continue;
-            float x = at.x / at.w, y = at.y / at.w;
-            // From close by the head leaves the picture first, so the words stay a little longer than their place.
-            if (Math.abs(x) > 1.15F || Math.abs(y) > (distance < 5 ? 2.5F : 1.15F)) continue;
-            VOICES.add(new Voice(w, (x + 1) / 2, (1 - y) / 2, distance));
+            add(view, eye, w, w.speech(), head, distance, distance < 5);
+        }
+        long left = coreUntil - mc.level.getGameTime();
+        if (left > 0 && left < 400 && ClientState.hasCore) {
+            var core = mc.level.getBlockState(ClientState.core);
+            int glow = core.hasProperty(CoreBlock.GLOW) ? core.getValue(CoreBlock.GLOW) : 0;
+            Vec3 top = Vec3.atBottomCenterOf(ClientState.core).add(0, CoreShape.center(glow, 0) + CoreShape.radius(glow) + 0.3, 0);
+            if (top.distanceTo(eye) < 32) add(view, eye, null, coreText, top, top.distanceTo(eye), true);
         }
         VOICES.sort((a, b) -> Double.compare(a.distance, b.distance));
+    }
+
+    private static void add(Matrix4f view, Vec3 eye, Warmling who, String text, Vec3 place, double distance, boolean lenient) {
+        Vector4f at = view.transform(new Vector4f((float) (place.x - eye.x), (float) (place.y - eye.y), (float) (place.z - eye.z), 1));
+        if (at.w <= 0.05F) return;
+        float x = at.x / at.w, y = at.y / at.w;
+        // From close by the head leaves the picture first, so the words stay a little longer than their place.
+        if (Math.abs(x) > 1.15F || Math.abs(y) > (lenient ? 2.5F : 1.15F)) return;
+        VOICES.add(new Voice(who, text, (x + 1) / 2, (1 - y) / 2, distance));
     }
 
     private static boolean hidden(Minecraft mc, Vec3 eye, Warmling w, Vec3 head) {
@@ -84,9 +108,9 @@ public final class Speech implements IGuiOverlay {
 
     private static void say(GuiGraphics g, Minecraft mc, Voice v, int w, int h, List<float[]> taken) {
         Font font = mc.font;
-        boolean asks = v.who.choice() != Warmling.NOTHING && !mc.player.isSpectator();
-        List<FormattedCharSequence> lines = v.who.speech().isEmpty() ? List.of()
-                : font.split(Component.literal(v.who.speech()), Math.min(w - 4 * MARGIN, Mth.clamp((int) (w * 0.42F), 130, 220)));
+        boolean core = v.who == null, asks = !core && v.who.choice() != Warmling.NOTHING && !mc.player.isSpectator();
+        List<FormattedCharSequence> lines = v.text.isEmpty() ? List.of()
+                : font.split(Component.literal(v.text), Math.min(w - 4 * MARGIN, Mth.clamp((int) (w * 0.42F), 130, 220)));
         int text = lines.stream().mapToInt(font::width).max().orElse(0);
         int boxW = lines.isEmpty() ? 0 : text + 12, boxH = lines.isEmpty() ? 0 : lines.size() * LINE + 7;
         int signsW = asks ? SIGN * 2 + 8 : 0, signsH = asks ? SIGN + 5 : 0;
@@ -103,7 +127,7 @@ public final class Speech implements IGuiOverlay {
         float scale = (float) mc.getWindow().getGuiScale();
         x = Math.round(x * scale) / scale;
         y = Math.round(y * scale) / scale;
-        float seen = v.who.choice() != Warmling.NOTHING ? 1 : Mth.clamp((float) (HEARD - v.distance) / 3, 0.05F, 1);
+        float seen = core || asks ? 1 : Mth.clamp((float) (HEARD - v.distance) / 3, 0.05F, 1);
         RenderSystem.enableBlend();
         g.pose().pushPose();
         g.pose().translate(x, y, 0);
@@ -114,7 +138,7 @@ public final class Speech implements IGuiOverlay {
             if (!asks && Math.abs(to) < boxW / 2F - 5 && v.y * h > y + boxH) for (int k = 0; k < 3; k++)
                 g.fill((int) to - 2 + k, boxH + k, (int) to + 3 - k, boxH + k + 1, fade(k == 2 ? UiTheme.GOLD : UiTheme.INK, seen));
             for (int k = 0; k < lines.size(); k++)
-                g.drawString(font, lines.get(k), -font.width(lines.get(k)) / 2, 4 + k * LINE, fade(0xFFFFE3B0, seen), false);
+                g.drawString(font, lines.get(k), -font.width(lines.get(k)) / 2, 4 + k * LINE, fade(core ? 0xFFFFB347 : 0xFFFFE3B0, seen), false);
         }
         g.pose().popPose();
         if (asks) signs(g, font, v.who, x, y + boxH + 5, w, h);
