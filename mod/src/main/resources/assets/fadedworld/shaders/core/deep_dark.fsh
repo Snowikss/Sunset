@@ -116,7 +116,7 @@ void main() {
     if (beyond < 1.0) light = 1.0, tint = vec3(1.0);
 
     // Without light nothing is brighter than the cap, however white it is; what was dark already hardly changes.
-    float cap = mix(mix(0.045, 0.105, Sight), 0.30, Quiet);
+    float cap = mix(mix(0.06, 0.13, Sight), 0.30, Quiet);
     vec3 dark = mix(c, lum * vec3(0.84, 0.92, 1.12), 0.55) * cap / (cap + lum);
     // The air is a little lighter than the land: hills and trees stand out against it.
     dark = mix(dark, c * mix(0.62, 0.95, Sight), max(sky, smoothstep(0.0, 1.0, dist / Far) * 0.35));
@@ -141,7 +141,7 @@ void main() {
         float thick = 1.6 / Reach * (1.0 + 0.7 * deep) * (1.0 + 0.45 * swirl) * smoothstep(1.0, 4.0, at)
             * exp(-max(a.y - 5.0, 0.0) / 12.0) * (1.0 - 0.8 * Quiet);
         float stop = 1.0 - exp(-thick * (1.0 - lit) * (end - before));
-        murk += clear * stop * (vec3(0.017, 0.018, 0.024) * (1.0 + 0.5 * swirl) + color * 0.05);
+        murk += clear * stop * (vec3(0.021, 0.022, 0.029) * (1.0 + 0.5 * swirl) + color * 0.05);
         clear *= 1.0 - stop;
         before = end;
     }

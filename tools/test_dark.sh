@@ -40,5 +40,3 @@ beyond 70 110 300; sleep 6; shot dark_deep_night; send "time set 6000" 3; shot d
 # the step through the Wall
 for d in -7 -2 1 3 6 9 14; do beyond "$d" 110 20; shot "dark_step_$d"; done
 grep -hE "deep_dark|DeepDark|copied" game/client.out | head
-grep -A9 "DeepDark:" game/logs/latest.log | tail -22
-grep "DeepDark:" game/logs/latest.log | tail -40

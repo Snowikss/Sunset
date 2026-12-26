@@ -82,6 +82,7 @@ public final class DeepDark {
     private static RenderTarget copy;
     private static DynamicTexture lights;
     private static boolean broken;
+    private static Matrix4f view;
 
     /** What a player carries does not go out at once: the bubble opens fast and the dark closes it slowly. */
     private static final Map<Integer, Lamp> held = new HashMap<>();
@@ -90,7 +91,7 @@ public final class DeepDark {
     private static int boxX, boxY, boxZ, blinking;
     private static boolean midnight, boxReady;
     private static long realTime = Long.MIN_VALUE;
-    private static long shownTime, told;
+    private static long shownTime;
     /** Tests: 1 shows how far everything is instead of the picture. */
     private static int look;
 
@@ -287,27 +288,16 @@ public final class DeepDark {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void render(RenderLevelStageEvent e) {
+        // At the last stage the pose no longer holds the turn of the camera; maps of shadows of a shader pack have another one.
+        if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY && e.getProjectionMatrix().m23() != 0) view = new Matrix4f(e.getPoseStack().last().pose());
         if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL || shader == null || broken) return;
         Minecraft mc = Minecraft.getInstance();
         float pt = e.getPartialTick(), k = Mth.lerp(pt, powerO, power) * (float) (double) ClientConfig.DARK_OUTSIDE.get();
-        if (mc.level == null || k <= 0.001F || !boxReady || !applies(mc)) return;
+        if (mc.level == null || k <= 0.001F || view == null || !boxReady || !applies(mc)) return;
         RenderTarget main = mc.getMainRenderTarget();
         if (!copyPicture(main)) return;
         Vec3 cam = e.getCamera().getPosition();
-        if (Boolean.getBoolean("fadedworld.demoSky") && mc.level.getGameTime() - told > 200) {
-            told = mc.level.getGameTime();
-            float[] d = new float[2];
-            for (int i = 0; i < 2; i++) {
-                float[] one = new float[1];
-                GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, i == 0 ? main.frameBufferId : copy.frameBufferId);
-                GL11.glReadPixels(main.width / 2, main.height / 3, 1, 1, GL11.GL_DEPTH_COMPONENT, GL11.GL_FLOAT, one);
-                d[i] = one[0];
-            }
-            main.bindWrite(true);
-            FadedWorld.LOGGER.info("DeepDark: depth {} copied {} stencil {} lamps {} sight {} k {} past {}\nprojection\n{}pose\n{}", d[0], d[1], main.isStencilEnabled(), lamps.size(), sight, k,
-                    -WorldRenderer.edgeDistance(), e.getProjectionMatrix(), e.getPoseStack().last().pose());
-        }
-        Matrix4f back = new Matrix4f(e.getProjectionMatrix()).mul(e.getPoseStack().last().pose()).invert();
+        Matrix4f back = new Matrix4f(e.getProjectionMatrix()).mul(view).invert();
         shader.setSampler("Scene", copy.getColorTextureId());
         shader.setSampler("Depth", copy.getDepthTextureId());
         shader.setSampler("Lights", lights.getId());
