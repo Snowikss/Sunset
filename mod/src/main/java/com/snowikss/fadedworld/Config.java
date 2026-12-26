@@ -72,6 +72,11 @@ public final class Config {
     public static final ForgeConfigSpec.IntValue WALL_SHADOWS_NIGHT;
     public static final ForgeConfigSpec.IntValue WALL_SHADOWS_DAY;
 
+    public static final ForgeConfigSpec.BooleanValue WILD_SHADOWS;
+    public static final ForgeConfigSpec.IntValue WILD_SHADOWS_NIGHT;
+    public static final ForgeConfigSpec.IntValue WILD_SHADOWS_DAY;
+    public static final ForgeConfigSpec.IntValue MINE_GUEST;
+
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
 
@@ -220,7 +225,7 @@ public final class Config {
         FEAR_COOLDOWN_SECONDS = b.comment("Calm time after an encounter.")
                 .defineInRange("cooldownSeconds", 420, 0, 100000);
         WAVE_INTERVAL_SECONDS = b.comment("During an ignition, a shadow wave comes this often (while someone is online).")
-                .defineInRange("waveIntervalSeconds", 120, 10, 100000);
+                .defineInRange("waveEverySeconds", 95, 10, 100000);
         WAVE_PLAYER_SCALE = b.comment("Wave interval multiplier by active players (1, 2, 3+...; last repeats). Below 1 = waves come a bit more often.")
                 .defineList("wavePlayerScale", List.of(1.0, 0.85, 0.75), o -> o instanceof Double d && d > 0.1 && d <= 10);
         IGNITION_KILL_SECONDS = b.comment("Each shadow killed near the Core during an ignition cuts this many seconds off the timer.")
@@ -233,11 +238,17 @@ public final class Config {
                 .defineInRange("ignitionSceneSeconds", 12, 0, 60);
         WALL_SHADOWS = b.comment("Shadows step out of the Wall by themselves, without an event. They keep out of the safe zone.").define("wallShadows", true);
         WALL_SHADOWS_CAP = b.comment("None come while this many shadows of any kind are already near the player.")
-                .defineInRange("wallShadowsCap", 2, 1, 16);
-        WALL_SHADOWS_NIGHT = b.comment("Average seconds between them at night. Alone it takes half as long again.")
-                .defineInRange("wallShadowsNightSeconds", 120, 10, 100000);
+                .defineInRange("wallShadowsMost", 3, 1, 16);
+        WALL_SHADOWS_NIGHT = b.comment("Average seconds between them at night. Alone it takes a quarter longer.")
+                .defineInRange("wallShadowsNightEvery", 85, 10, 100000);
         WALL_SHADOWS_DAY = b.comment("The same by day (then only those that watch and never attack).")
-                .defineInRange("wallShadowsDaySeconds", 480, 10, 100000);
+                .defineInRange("wallShadowsDayEvery", 360, 10, 100000);
+        WILD_SHADOWS = b.comment("Shadows find those who walk beyond the Wall, day and night.").define("wildShadows", true);
+        WILD_SHADOWS_NIGHT = b.comment("Average seconds between them out there at night. Alone it takes a quarter longer.")
+                .defineInRange("wildShadowsNightEvery", 65, 10, 100000);
+        WILD_SHADOWS_DAY = b.comment("The same by day.").defineInRange("wildShadowsDayEvery", 120, 10, 100000);
+        MINE_GUEST = b.comment("Minutes spent deep underground between two meetings that frighten but never hurt. 0 turns them off.")
+                .defineInRange("mineGuestMinutes", 9, 0, 1000);
         b.pop();
 
         b.push("life");

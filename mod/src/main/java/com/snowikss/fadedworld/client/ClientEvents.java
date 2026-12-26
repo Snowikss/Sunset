@@ -107,6 +107,10 @@ public final class ClientEvents {
             e.registerLayerDefinition(WeeperModel.LAYER, WeeperModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.GluttonModel.LAYER, com.snowikss.fadedworld.client.model.GluttonModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.FoldedModel.LAYER, com.snowikss.fadedworld.client.model.FoldedModel::createBodyLayer);
+            e.registerLayerDefinition(com.snowikss.fadedworld.client.model.DustlingModel.LAYER, com.snowikss.fadedworld.client.model.DustlingModel::createBodyLayer);
+            e.registerLayerDefinition(com.snowikss.fadedworld.client.model.SkulkerModel.LAYER, com.snowikss.fadedworld.client.model.SkulkerModel::createBodyLayer);
+            e.registerLayerDefinition(com.snowikss.fadedworld.client.model.SooterModel.LAYER, com.snowikss.fadedworld.client.model.SooterModel::createBodyLayer);
+            e.registerLayerDefinition(com.snowikss.fadedworld.client.model.KnockerModel.LAYER, com.snowikss.fadedworld.client.model.KnockerModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.GuideModel.LAYER, com.snowikss.fadedworld.client.model.GuideModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.SlumbererModel.LAYER, com.snowikss.fadedworld.client.model.SlumbererModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.MothModel.LAYER, com.snowikss.fadedworld.client.model.MothModel::createBodyLayer);
@@ -132,6 +136,11 @@ public final class ClientEvents {
             e.registerEntityRenderer(ModEntities.WEEPER.get(), DarkMobRenderers.Weeper::new);
             e.registerEntityRenderer(ModEntities.GLUTTON.get(), DarkMobRenderers.Glutton::new);
             e.registerEntityRenderer(ModEntities.FOLDED.get(), DarkMobRenderers.Folded::new);
+            e.registerEntityRenderer(ModEntities.DUSTLING.get(), DarkMobRenderers.Dustling::new);
+            e.registerEntityRenderer(ModEntities.SKULKER.get(), DarkMobRenderers.Skulker::new);
+            e.registerEntityRenderer(ModEntities.SOOTER.get(), DarkMobRenderers.Sooter::new);
+            e.registerEntityRenderer(ModEntities.KNOCKER.get(), DarkMobRenderers.Knocker::new);
+            e.registerEntityRenderer(ModEntities.SOOT_CLOT.get(), c -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(c, 1.2F, true));
             e.registerEntityRenderer(ModEntities.GUIDE.get(), DarkMobRenderers.Guide::new);
             e.registerEntityRenderer(ModEntities.SLUMBERER.get(), DarkMobRenderers.Slumberer::new);
             e.registerEntityRenderer(ModEntities.MOTHER_MOTH.get(), DarkMobRenderers.Moth::new);

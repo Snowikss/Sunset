@@ -66,6 +66,7 @@ public final class GameEvents {
         Settlers.clear();
         Quiet.clear();
         Shades.clear();
+        Horde.clear();
         LightFolk.clear();
         Beasts.clear();
         DarkLanternArts.clear();
@@ -204,6 +205,16 @@ public final class GameEvents {
         if (CoreManager.isNaturalSpawnBlocked(state, e.getX(), e.getZ(), e.getSpawnType())) {
             e.setResult(Event.Result.DENY);
         }
+    }
+
+    /** Zombies, skeletons and the like do not see through the Wall either: nobody is shot at from where one cannot strike back. */
+    @SubscribeEvent
+    public static void target(net.minecraftforge.event.entity.living.LivingChangeTargetEvent e) {
+        if (!(e.getNewTarget() instanceof ServerPlayer p) || !(e.getEntity() instanceof net.minecraft.world.entity.monster.Enemy) || e.getEntity() instanceof DarkMonster) return;
+        if (p.level().dimension() != Level.OVERWORLD || e.getEntity().level() != p.level()) return;
+        WorldState s = WorldState.get(p.server);
+        if (s.corePos == null || s.prelude) return;
+        if (Border.distToCenter(s, p.position()) <= s.radius != Border.distToCenter(s, e.getEntity().position()) <= s.radius) e.setCanceled(true);
     }
 
     @SubscribeEvent

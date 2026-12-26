@@ -302,7 +302,7 @@ public final class LightFolk {
     /** A shadow some way off to the side of the Guide. */
     public static DarkMonster ambush(ServerLevel level, WorldState state, GuideEntity g, int i) {
         double a = Math.toRadians(g.getYRot()) + (i % 2 == 0 ? 0.6 : 2.5) + RANDOM.nextDouble() * 0.6;
-        EntityType<? extends DarkMonster> type = state.stage >= 2 && RANDOM.nextBoolean() ? ModEntities.WEEPER.get() : ModEntities.WHISPERER.get();
+        EntityType<? extends DarkMonster> type = state.stage >= 2 && RANDOM.nextBoolean() ? Horde.one(state) : ModEntities.WHISPERER.get();
         int x = (int) Math.floor(g.getX() + Math.cos(a) * 15), z = (int) Math.floor(g.getZ() + Math.sin(a) * 15);
         return NightEvents.spawnAtPos(level, state, type, x, z);
     }

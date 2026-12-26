@@ -476,6 +476,7 @@ public final class CoreManager {
             FearDirector.everySecond(server, state);
             Depths.everySecond(server, state);
             Shades.everySecond(server, state);
+            Horde.everySecond(server, state);
             DarknessGrowth.everySecond(server, state);
             NightEvents.everySecond(server, state);
             Happenings.everySecond(server, state);
@@ -1219,12 +1220,27 @@ public final class CoreManager {
                 }
             }
         }
+        if (state.ignitionTicks % 20 == 0) bites(level, state);
         if (!level.players().isEmpty()) {
             waveTimer++;
             if (waveTimer >= waveInterval(server, state)) {
                 waveTimer = 0;
                 FearDirector.ignitionWave(server, state);
             }
+        }
+    }
+
+    /** A shadow that gets to the Core during an ignition takes a little of its fire with it. */
+    private static void bites(ServerLevel level, WorldState state) {
+        BlockPos c = state.corePos;
+        for (DarkMonster m : level.getEntitiesOfClass(DarkMonster.class, new AABB(c).inflate(3.2), m -> m.isAlive() && c.equals(m.marchesTo()))) {
+            state.ignitionTicks = Math.max(0, state.ignitionTicks - 20 * 12);
+            state.setDirty();
+            level.sendParticles(ParticleTypes.SQUID_INK, m.getX(), m.getY() + 1, m.getZ(), 20, 0.3, 0.6, 0.3, 0.03);
+            level.playSound(null, c, ModSounds.CORE_HURT.get(), SoundSource.BLOCKS, 0.8F, 1.1F);
+            Ambience.fx(level, FxPacket.Kind.HURT, c, 1, 48);
+            for (ServerPlayer p : level.players()) p.displayClientMessage(Component.literal("Тень добралась до Ядра: +12 с к разжиганию").withStyle(ChatFormatting.RED), true);
+            m.discard();
         }
     }
 
@@ -1357,6 +1373,7 @@ public final class CoreManager {
         double r = state.radius;
         AABB box = new AABB(c).inflate(r + 2, 64, r + 2);
         for (DarkMonster m : level.getEntitiesOfClass(DarkMonster.class, box)) {
+            if (m.isHarmless()) continue;
             double dx = m.getX() - c.getX() - 0.5, dz = m.getZ() - c.getZ() - 0.5;
             if (dx * dx + dz * dz < r * r) return true;
         }

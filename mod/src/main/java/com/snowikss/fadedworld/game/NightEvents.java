@@ -215,7 +215,7 @@ public final class NightEvents {
     private static Kind draw(WorldState state) {
         if (DECK.isEmpty()) {
             List<Kind> all = new ArrayList<>(List.of(Kind.SPLIT, Kind.ROOT));
-            if (state.stage >= 2) all.add(Kind.SIEGE);
+            all.add(Kind.SIEGE);
             if (Citadels.anyTaken(state)) all.add(Kind.COUNTER);
             java.util.Collections.shuffle(all, RANDOM);
             for (Kind k : all) {
@@ -456,18 +456,20 @@ public final class NightEvents {
         if (active != Kind.ROOT || heart == null || state.corePos == null) return false;
         double ax = state.corePos.getX() + 0.5, az = state.corePos.getZ() + 0.5;
         double bx = heart.getX() + 0.5, bz = heart.getZ() + 0.5;
+        // Room to fight around the heart, not only on the root itself.
+        if ((p.x - bx) * (p.x - bx) + (p.z - bz) * (p.z - bz) < 12 * 12) return true;
         double vx = bx - ax, vz = bz - az;
         double t = ((p.x - ax) * vx + (p.z - az) * vz) / (vx * vx + vz * vz);
         if (t < 0 || t > 1.05) return false;
         double cx = ax + vx * t, cz = az + vz * t;
         double dx = p.x - cx, dz = p.z - cz;
-        return dx * dx + dz * dz < 5 * 5;
+        return dx * dx + dz * dz < 7 * 7;
     }
 
     // ------------------------------------------------------------------ Siege
 
     private static void startSiege(MinecraftServer server, WorldState state) {
-        waves = solo ? 3 : 5;
+        waves = solo ? 4 : 5;
         wave = 0;
         waveTimer = 15;
         afterLast = 0;
@@ -488,7 +490,7 @@ public final class NightEvents {
         for (DarkMonster m : new ArrayList<>(MOBS)) {
             if (m.getTarget() == null) m.getNavigation().moveTo(c.getX() + 0.5, c.getY(), c.getZ() + 0.5, 1.1);
             if (m.distanceToSqr(Vec3.atCenterOf(c)) < 3 * 3) {
-                state.stagePoints = Math.max(0, state.stagePoints - CoreManager.stageCost(server, state) * 0.02);
+                state.stagePoints = Math.max(0, state.stagePoints - CoreManager.stageCost(server, state) * 0.03);
                 state.setDirty();
                 level.sendParticles(ParticleTypes.SQUID_INK, m.getX(), m.getY() + 1, m.getZ(), 20, 0.3, 0.6, 0.3, 0.03);
                 level.playSound(null, c, ModSounds.CORE_HURT.get(), SoundSource.BLOCKS, 0.8F, 1.1F);
@@ -500,12 +502,10 @@ public final class NightEvents {
         if (wave < waves) {
             if (--waveTimer <= 0) {
                 wave++;
-                waveTimer = 40;
+                waveTimer = 35;
                 double a = RANDOM.nextDouble() * Math.PI * 2;
-                int n = (solo ? 2 : 3) + wave / 2;
-                for (int i = 0; i < n; i++) {
-                    EntityType<? extends DarkMonster> type = RANDOM.nextInt(3) == 0 ? ModEntities.WHISPERER.get() : ModEntities.WEEPER.get();
-                    if (i == 0 && wave == waves && state.stage >= 1) type = ModEntities.GLUTTON.get();      // the last wave brings something heavy
+                int n = (solo ? 3 : 4) + wave / 2;
+                for (EntityType<? extends DarkMonster> type : Horde.band(state, n, wave == waves && state.stage >= 1)) {      // the last wave brings something heavy
                     DarkMonster m = spawnAt(level, state, type, a + (RANDOM.nextDouble() - 0.5) * 0.6, state.radius + 3);
                     if (m != null) MOBS.add(m);
                     FightBar.add("siege", "Осада Ядра", m, state.corePos);

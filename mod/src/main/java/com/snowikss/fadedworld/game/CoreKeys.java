@@ -9,7 +9,6 @@ import com.snowikss.fadedworld.data.Phase;
 import com.snowikss.fadedworld.data.WorldState;
 import com.snowikss.fadedworld.entity.DarkMonster;
 import com.snowikss.fadedworld.registry.ModBlocks;
-import com.snowikss.fadedworld.registry.ModEntities;
 import com.snowikss.fadedworld.registry.ModItems;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -78,8 +77,8 @@ public final class CoreKeys {
                     state.keyGuardSpawned = true;
                     state.setDirty();
                     boolean solo = CoreManager.activePlayers(server, state).size() <= 1;
-                    spawnGuard(level, state, s, ModEntities.WEEPER.get(), 0);
-                    if (!solo) spawnGuard(level, state, s, ModEntities.WHISPERER.get(), Math.PI);
+                    var guards = Horde.band(state, solo ? 2 : 3, false);
+                    for (int i = 0; i < guards.size(); i++) spawnGuard(level, state, s, guards.get(i), i * Math.PI * 2 / guards.size());
                     level.playSound(null, s, ModSounds.AMBUSH_BURST.get(), SoundSource.HOSTILE, 1.0F, 0.8F);
                     break;
                 }

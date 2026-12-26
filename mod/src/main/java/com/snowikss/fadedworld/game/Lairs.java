@@ -3,7 +3,6 @@ package com.snowikss.fadedworld.game;
 import com.snowikss.fadedworld.FadedWorld;
 import com.snowikss.fadedworld.data.WorldState;
 import com.snowikss.fadedworld.entity.DarkMonster;
-import com.snowikss.fadedworld.entity.WeeperEntity;
 import com.snowikss.fadedworld.registry.ModEntities;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -218,7 +217,7 @@ public final class Lairs {
         for (int i = 0; i < 20; i++) {
             BlockPos p = LairBuilds.corner(k, o, RANDOM);
             if (!free(level, p) || inside.stream().anyMatch(q -> q.distanceToSqr(p.getX() + 0.5, p.getY(), p.getZ() + 0.5) < 8 * 8)) continue;
-            WeeperEntity m = ModEntities.WEEPER.get().create(level);
+            DarkMonster m = (RANDOM.nextBoolean() ? ModEntities.WEEPER.get() : ModEntities.SKULKER.get()).create(level);
             if (m == null) return;
             m.moveTo(p.getX() + 0.5, p.getY(), p.getZ() + 0.5, RANDOM.nextFloat() * 360, 0);
             m.finalizeSpawn(level, level.getCurrentDifficultyAt(p), MobSpawnType.EVENT, null, null);

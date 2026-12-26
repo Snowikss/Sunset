@@ -112,6 +112,91 @@ public final class DarkMobRenderers {
         }
     }
 
+    public static final class Dustling extends MobRenderer<com.snowikss.fadedworld.entity.DustlingEntity, DustlingModel> {
+        private static final ResourceLocation TEX = FadedWorld.id("textures/entity/dustling.png");
+        private static final RenderType EYES = RenderType.eyes(FadedWorld.id("textures/entity/dustling_eyes.png"));
+
+        public Dustling(EntityRendererProvider.Context ctx) {
+            super(ctx, new DustlingModel(ctx.bakeLayer(DustlingModel.LAYER)), 0.6F);
+            addLayer(new EyesLayer<>(this) {
+                @Override
+                public RenderType renderType() {
+                    return EYES;
+                }
+            });
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(com.snowikss.fadedworld.entity.DustlingEntity e) {
+            return TEX;
+        }
+    }
+
+    public static final class Skulker extends MobRenderer<com.snowikss.fadedworld.entity.SkulkerEntity, SkulkerModel> {
+        private static final ResourceLocation TEX = FadedWorld.id("textures/entity/skulker.png");
+        private static final RenderType EYES = RenderType.eyes(FadedWorld.id("textures/entity/skulker_eyes.png"));
+
+        public Skulker(EntityRendererProvider.Context ctx) {
+            super(ctx, new SkulkerModel(ctx.bakeLayer(SkulkerModel.LAYER)), 0.6F);
+            addLayer(new EyesLayer<>(this) {
+                @Override
+                public RenderType renderType() {
+                    return EYES;
+                }
+            });
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(com.snowikss.fadedworld.entity.SkulkerEntity e) {
+            return TEX;
+        }
+    }
+
+    public static final class Sooter extends MobRenderer<com.snowikss.fadedworld.entity.SooterEntity, SooterModel> {
+        private static final ResourceLocation TEX = FadedWorld.id("textures/entity/sooter.png");
+        private static final RenderType EYES = RenderType.eyes(FadedWorld.id("textures/entity/sooter_eyes.png"));
+
+        public Sooter(EntityRendererProvider.Context ctx) {
+            super(ctx, new SooterModel(ctx.bakeLayer(SooterModel.LAYER)), 0.5F);
+            addLayer(new EyesLayer<>(this) {
+                @Override
+                public RenderType renderType() {
+                    return EYES;
+                }
+            });
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(com.snowikss.fadedworld.entity.SooterEntity e) {
+            return TEX;
+        }
+    }
+
+    public static final class Knocker extends MobRenderer<com.snowikss.fadedworld.entity.KnockerEntity, KnockerModel> {
+        private static final ResourceLocation TEX = FadedWorld.id("textures/entity/knocker.png");
+        private static final RenderType EYES = RenderType.eyes(FadedWorld.id("textures/entity/knocker_eyes.png"));
+
+        public Knocker(EntityRendererProvider.Context ctx) {
+            super(ctx, new KnockerModel(ctx.bakeLayer(KnockerModel.LAYER)), 0.4F);
+            addLayer(new EyesLayer<>(this) {
+                @Override
+                public RenderType renderType() {
+                    return EYES;
+                }
+            });
+        }
+
+        @Override
+        public boolean shouldRender(com.snowikss.fadedworld.entity.KnockerEntity e, net.minecraft.client.renderer.culling.Frustum f, double x, double y, double z) {
+            return !e.isAway() && super.shouldRender(e, f, x, y, z);
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(com.snowikss.fadedworld.entity.KnockerEntity e) {
+            return TEX;
+        }
+    }
+
     public static final class Guide extends MobRenderer<GuideEntity, GuideModel> {
         private static final ResourceLocation TEX = FadedWorld.id("textures/entity/guide.png");
         private static final RenderType EYES = RenderType.eyes(FadedWorld.id("textures/entity/guide_eyes.png"));

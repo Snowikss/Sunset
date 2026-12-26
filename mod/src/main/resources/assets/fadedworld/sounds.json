@@ -799,6 +799,129 @@
       }
     ]
   },
+  "entity.skulker.breath": {
+    "category": "hostile",
+    "subtitle": "subtitles.fadedworld.skulker",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/skulker/breath1"
+      },
+      {
+        "name": "fadedworld:entity/skulker/breath2"
+      }
+    ]
+  },
+  "entity.skulker.bite": {
+    "category": "hostile",
+    "subtitle": "subtitles.fadedworld.skulker_bite",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/skulker/bite1"
+      },
+      {
+        "name": "fadedworld:entity/skulker/bite2"
+      }
+    ]
+  },
+  "entity.skulker.hurt": {
+    "category": "hostile",
+    "subtitle": "subtitles.fadedworld.skulker_hurt",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/skulker/hurt1"
+      },
+      {
+        "name": "fadedworld:entity/skulker/hurt2"
+      }
+    ]
+  },
+  "entity.skulker.death": {
+    "category": "hostile",
+    "subtitle": "subtitles.fadedworld.skulker_death",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/skulker/death"
+      }
+    ]
+  },
+  "entity.sooter.rattle": {
+    "category": "hostile",
+    "subtitle": "subtitles.fadedworld.sooter",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/sooter/rattle1"
+      },
+      {
+        "name": "fadedworld:entity/sooter/rattle2"
+      }
+    ]
+  },
+  "entity.sooter.spit": {
+    "category": "hostile",
+    "subtitle": "subtitles.fadedworld.sooter_spit",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/sooter/spit1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "fadedworld:entity/sooter/spit2",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "entity.sooter.splat": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/sooter/splat"
+      }
+    ]
+  },
+  "entity.sooter.hurt": {
+    "category": "hostile",
+    "subtitle": "subtitles.fadedworld.sooter_hurt",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/sooter/hurt1"
+      },
+      {
+        "name": "fadedworld:entity/sooter/hurt2"
+      }
+    ]
+  },
+  "entity.sooter.death": {
+    "category": "hostile",
+    "subtitle": "subtitles.fadedworld.sooter_death",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/sooter/death"
+      }
+    ]
+  },
+  "entity.knocker.knock": {
+    "category": "hostile",
+    "subtitle": "subtitles.fadedworld.knocker",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/knocker/knock1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "fadedworld:entity/knocker/knock2",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "entity.knocker.face": {
+    "category": "hostile",
+    "subtitle": "subtitles.fadedworld.knocker_face",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/knocker/face"
+      }
+    ]
+  },
   "entity.moth.flutter": {
     "category": "hostile",
     "subtitle": "subtitles.fadedworld.moth",

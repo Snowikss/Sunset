@@ -841,6 +841,9 @@ public final class Holds {
     static {
         foe(ModEntities.WEEPER, 6, 0, 99, 99, false);
         foe(ModEntities.WHISPERER, 4, 0.12, 99, 99, true);      // gone at a glance, but somebody has to look
+        foe(ModEntities.SKULKER, 5, 0, 99, 99, false);
+        foe(ModEntities.DUSTLING, 3, 0.1, 3, 6, false);
+        foe(ModEntities.SOOTER, 2, 0.35, 1, 3, false);
         foe(ModEntities.GLUTTON, 3, 0.55, 1, 3, false);
     }
 

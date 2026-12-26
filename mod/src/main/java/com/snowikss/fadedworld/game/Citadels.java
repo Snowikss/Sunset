@@ -24,6 +24,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
@@ -276,13 +277,12 @@ public final class Citadels {
         int players = Math.max(1, CoreManager.activePlayers(level.getServer(), state).size());
         int n = Math.min(5, 1 + players);
         List<DarkMonster> g = GARRISON.computeIfAbsent(i, k -> new ArrayList<>());
+        List<EntityType<? extends DarkMonster>> band = Horde.band(state, n, n >= 3);
         for (int k = 0; k < n; k++) {
             double a = k * Math.PI * 2 / n + RANDOM.nextDouble() * 0.5;
             int x = (int) Math.floor(heart.getX() + 0.5 + Math.cos(a) * (5 + RANDOM.nextInt(4)));
             int z = (int) Math.floor(heart.getZ() + 0.5 + Math.sin(a) * (5 + RANDOM.nextInt(4)));
-            DarkMonster m = k == n - 1 && n >= 3 ? NightEvents.spawnAtPos(level, state, ModEntities.WHISPERER.get(), x, z)
-                    : k == 0 && n >= 3 ? NightEvents.spawnAtPos(level, state, ModEntities.GLUTTON.get(), x, z)
-                    : NightEvents.spawnAtPos(level, state, ModEntities.WEEPER.get(), x, z);
+            DarkMonster m = NightEvents.spawnAtPos(level, state, band.get(k), x, z);
             if (m != null) g.add(m);
         }
         com.snowikss.fadedworld.FadedWorld.LOGGER.info("Citadel {} garrison: {} guards", i, g.size());
@@ -335,12 +335,11 @@ public final class Citadels {
                     wave++;
                     waveTimer = 90;
                     int n = 2 + wave;
-                    for (int k = 0; k < n; k++) {
+                    for (EntityType<? extends DarkMonster> type : Horde.band(state, n, wave == waves)) {
                         double a = RANDOM.nextDouble() * Math.PI * 2;
                         int x = (int) Math.floor(heart.getX() + Math.cos(a) * (8 + RANDOM.nextInt(4)));
                         int z = (int) Math.floor(heart.getZ() + Math.sin(a) * (8 + RANDOM.nextInt(4)));
-                        DarkMonster m = k % 3 == 2 ? NightEvents.spawnAtPos(level, state, ModEntities.WHISPERER.get(), x, z)
-                                : NightEvents.spawnAtPos(level, state, ModEntities.WEEPER.get(), x, z);
+                        DarkMonster m = NightEvents.spawnAtPos(level, state, type, x, z);
                         if (m != null) MOBS.add(m);
                         FightBar.add("citadel", "Осада Цитадели", m, heart);
                     }
@@ -477,9 +476,9 @@ public final class Citadels {
         BlockPos h = BlockPos.of(d.getLong("pos"));
         counterLeft--;
         if (counterLeft % 30 == 0 && counterLeft > 0) {
-            for (int k = 0; k < 3; k++) {
+            for (EntityType<? extends DarkMonster> type : Horde.band(state, 3, false)) {
                 double a = RANDOM.nextDouble() * Math.PI * 2;
-                FightBar.add("counter", "Контратака Тьмы", NightEvents.spawnAtPos(level, state, ModEntities.WEEPER.get(), (int) (h.getX() + Math.cos(a) * 12), (int) (h.getZ() + Math.sin(a) * 12)), h);
+                FightBar.add("counter", "Контратака Тьмы", NightEvents.spawnAtPos(level, state, type, (int) (h.getX() + Math.cos(a) * 12), (int) (h.getZ() + Math.sin(a) * 12)), h);
             }
         }
         if (counterLeft > 0) return true;
