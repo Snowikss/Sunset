@@ -47,7 +47,7 @@ public final class Defence {
 
     static void everySecond(ServerLevel level, WorldState s) {
         double r = leash(s);
-        foes = level.getEntitiesOfClass(DarkMonster.class, new AABB(s.corePos).inflate(r, 14, r), m -> m.isAlive() && Border.distToCenter(s, m.position()) < r);
+        foes = level.getEntitiesOfClass(DarkMonster.class, new AABB(s.corePos).inflate(r, 14, r), m -> m.isAlive() && !m.isHarmless() && Border.distToCenter(s, m.position()) < r);
         boolean event = NightEvents.active == NightEvents.Kind.SIEGE || NightEvents.active == NightEvents.Kind.ROOT;
         if (!event && foes.isEmpty()) {
             if (++calm == 6) standDown(s);

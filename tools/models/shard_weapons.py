@@ -103,6 +103,9 @@ def textures():
     wood('wood', [(22, 16, 15), (48, 35, 29), (78, 58, 45), (116, 90, 68)], 5)
     wing(); rust()
     shimmer('dawn_light', [(214, 96, 26), (255, 176, 66), (255, 236, 170)])
+    grip('grip_sky', [(14, 24, 40), (34, 60, 92), (66, 108, 146), (120, 176, 204)], 6)
+    edge('sky_edge', [(24, 52, 84), (52, 104, 150), (96, 168, 208), (176, 228, 246), (240, 253, 255)], 7, .06)
+    shimmer('sky_light', [(54, 150, 214), (132, 216, 248), (240, 252, 255)])
     shimmer('dusk_light', [(70, 22, 120), (150, 66, 226), (232, 176, 255)])
 
 
@@ -297,6 +300,65 @@ def bell_blade():
     return o
 
 
+# ---- the bow of the Core ------------------------------------------------------------------------------------------
+def core_bow():
+    """Two limbs of blue glass in brass, held together by a lantern with a piece of the Core in it; string and arrow are
+    light. The arrow flies to +x, the string is drawn to -x."""
+    o = []
+    # the grip: wound cord between two collars, right behind the lantern
+    o += rod(.72, 5.6, 10.4, 'wrap') + rod(.98, 5.0, 5.7, 'brass') + rod(.98, 10.3, 11.0, 'brass')
+    # the heart: a cage of brass before the hand, the live piece inside
+    x = C + 2.7
+    o += [box([x - 1.15, 6.85, C - 1.15], [x + 1.15, 9.15, C + 1.15], 'heart', lit=15, whole=True), box([x - 1.1, 6.9, C - 1.1], [x + 1.1, 9.1, C + 1.1], 'heart', ('y', 45, [x, C, C]), lit=15, whole=True)]
+    for y0, y1, r, t in ((5.9, 6.4, 1.35, 'dark'), (6.4, 6.9, 1.6, 'brass'), (9.1, 9.6, 1.6, 'brass'), (9.6, 10.1, 1.35, 'dark')):
+        k = r * .8
+        o += [box([x - r, y0, C - k], [x + r, y1, C + k], t), box([x - k, y0, C - r], [x + k, y1, C + r], t)]
+    for dx, dz in ((1.3, 1.0), (1.3, -1.0), (-1.0, 1.3), (-1.0, -1.3), (1.0, 1.3), (1.0, -1.3)):
+        o.append(box([x + dx - .18, 6.8, C + dz - .18], [x + dx + .18, 9.2, C + dz + .18], 'dark'))
+    for s in (1, -1): o.append(piece(C + .3, C + s * 2.2, 90, 2.0, -.45, .45, 1.0, 'brass'))
+    # the limbs: thick by the grip, thin and turned forward at the ends
+    steps = [(45, 3.0, (1.15, .9)), (22.5, 2.8, (1.05, .8)), (0, 3.0, (.95, .7)), (-22.5, 3.2, (.85, .6)), (-45, 3.0, (.7, .5)), (-22.5, 1.7, (.5, .4))]
+    ends = []
+    for side in (1, -1):
+        px, py = C - .1, C + side * 2.7
+        # the socket the limb grows out of
+        o += [piece(px, py, 45 if side > 0 else 135, 1.5, -1.0, 1.0, 1.75, 'dark'), piece(px + .95, py + side * .95, 45 if side > 0 else 135, .5, -1.15, 1.15, 2.0, 'brass')]
+        for i, (a, n, (w, thick)) in enumerate(steps):
+            if side < 0: a = 180 - a
+            o.append(piece(px, py, a, n + .25, -w * .62, w * .62, thick * 1.5, 'edge', True))
+            # brass along the back, a vein of light along the belly
+            back, belly = ((w * .5, w * .86), (-w * .82, -w * .5)) if side > 0 else ((-w * .86, -w * .5), (w * .5, w * .82))
+            o.append(piece(px, py, a, n + .3, *back, thick * 1.75, 'brass'))
+            o.append(piece(px, py, a, n + .15, *belly, thick * .8, 'light', lit=15))
+            s, c = math.sin(math.radians(a)), math.cos(math.radians(a))
+            # a clasp where two pieces meet
+            if i in (1, 3): o.append(piece(px - s * .35, py - c * .35, a, .75, -w * 1.02, w * 1.02, thick * 2.3, 'dark'))
+            if i == 2:      # a thorn of glass on the back
+                d = 45 if side > 0 else 135
+                o.append(piece(px + s * n * .5 + .5, py + c * n * .5, d, 2.0, -.32, .32, .5, 'edge', True))
+            px += s * n; py += c * n
+        ends.append((px, py))
+        o.append(piece(px, py, 0 if side > 0 else 180, .9, -.5, .5, .95, 'brass'))
+        o.append(piece(px, py + side * .8, 45 if side > 0 else 135, 1.3, -.28, .28, .55, 'dark'))
+    # the string: from each end back to the fingers, in the two steps a model can turn
+    (tx, ty), pull = ends[0], None
+    h = ty - C
+    # 45 degrees near the fingers, 22.5 further on: together they end on the axis of the arrow
+    for side in (1, -1):
+        a = -157.5 if side > 0 else -22.5
+        n = h / math.cos(math.radians(22.5))
+        o.append(piece(tx, C + side * h, a, n, -.13, .13, .26, 'light', lit=15))
+        pull = tx - math.sin(math.radians(22.5)) * n
+    # the arrow of light
+    o.append(box([pull, C - .16, C - .16], [C + 6.6, C + .16, C + .16], 'light', lit=15))
+    o.append(box([pull - .3, C - .35, C - .35], [pull + .4, C + .35, C + .35], 'brass'))
+    for s in (1, -1):
+        o.append(piece(C + 8.6, C, 90 + s * 157.5, 2.3, -.2, .2, .34, 'light', lit=15))
+        for q in (0, .9): o.append(piece(pull + 1.0 + q, C, 90 - s * 135, 1.3, -.2, .2, .1, 'light', lit=15))
+    o.append(box([C + 6.3, C - .24, C - .45], [C + 7.6, C + .24, C + .45], 'light', lit=15))
+    return o
+
+
 # ---- models ------------------------------------------------------------------------------------------------------
 def hand(k, grip_y, first, tilt3=0, tilt1=(0, -90, -22), at=(1, 2.6, 0)):
     """The middle of a model is at 8; it is moved so that the grip lies in the palm. The turn comes after the move in the
@@ -323,7 +385,9 @@ def models():
     L, S = 'fadedworld:block/lantern_', 'fadedworld:block/shard_'
     light = {'brass': L + 'brass', 'dark': L + 'brass_dark', 'heart': L + 'ember_full', 'aura': L + 'flame_full', 'edge': S + 'dawn_edge', 'wrap': S + 'grip_ash', 'wood': S + 'wood', 'light': S + 'dawn_light'}
     shade = {'iron': L + 'iron', 'dark': L + 'iron_dark', 'heart': L + 'eye_full', 'edge': S + 'dusk_edge', 'wrap': S + 'grip_hide', 'light': S + 'dusk_light'}
+    sky = light | {'heart': 'fadedworld:block/core_ember_lit', 'edge': S + 'sky_edge', 'wrap': S + 'grip_sky', 'light': S + 'sky_light'}
     for name, make, tex, d in (
+            ('core_bow', core_bow, sky, hand(.8, 8, .5, tilt1=(0, -96, 10), at=(-1.2, 3.4, 0))),
             ('dawn_glaive', dawn_glaive, light, hand(1.0, -1.5, .38, tilt3=40, tilt1=(4, -72, -8), at=(-4.2, .2, 0))),
             ('moth_glaive', moth_glaive, light | {'wing': S + 'wing'}, hand(1.0, -1.5, .38, tilt3=40, tilt1=(4, -72, -8), at=(-4.2, .2, 0))),
             ('dark_blade', dark_blade, shade, hand(.82, -2.5, .4, tilt1=(6, -68, -18), at=(-3.8, 2.6, 0))),

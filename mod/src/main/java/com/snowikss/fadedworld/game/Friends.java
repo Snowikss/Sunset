@@ -1,5 +1,6 @@
 package com.snowikss.fadedworld.game;
 
+import com.snowikss.fadedworld.data.PlayerRecord;
 import com.snowikss.fadedworld.data.WorldState;
 import com.snowikss.fadedworld.entity.Warmling;
 import com.snowikss.fadedworld.registry.ModItems;
@@ -81,6 +82,8 @@ public final class Friends {
         CompoundTag b = bond(s, id);
         double v = b.getDouble("v"), peak = b.getDouble("peak");
         if (Rays.has(s.players.get(id), "kf1")) by *= 1.5;
+        PlayerRecord who = s.players.get(id);
+        if (who != null && who.rayClass.equals(Rays.Branch.BINDER.id)) by *= Rays.has(who, "b1") ? 1.7 : 1.4;
         // What was lost comes back twice as fast.
         v = Math.min(100, v + (v < peak ? by * 2 : by));
         b.putDouble("v", v);
@@ -145,6 +148,15 @@ public final class Friends {
 
     // ------------------------------------------------------------------ a wish
 
+    /** Who is wishing for something from this Keeper right now, or null. */
+    static Warmling askerOf(ServerPlayer p) {
+        return asker != null && !asker.isRemoved() && p.getUUID().equals(askedOf) ? asker : null;
+    }
+
+    static int askSeconds() {
+        return Math.max(1, askLeft);
+    }
+
     static void ask(ServerLevel level, WorldState s) {
         ServerPlayer p = Settlers.nearestTo(level, s.corePos, Math.max(14, CoreManager.safeRadius(s, s.radius)));
         if (p == null) return;
@@ -196,13 +208,14 @@ public final class Friends {
         if (!p.isCreative()) held.shrink(1);
         w.setIcon(ItemStack.EMPTY);
         asker = null;
+        Quests.done(p.server, "wish", Settlers.NAME[w.kind()]);
         w.errand = 3;
         w.getNavigation().stop();
         w.setMood(Warmling.JOY, 100);
         warm(s, p.getUUID(), 6);
         ServerLevel level = p.serverLevel();
         level.sendParticles(ParticleTypes.HEART, w.getX(), w.getY() + 1.1, w.getZ(), 4, 0.3, 0.2, 0.3, 0);
-        level.playSound(null, w.blockPosition(), SettlerSounds.happy(), SoundSource.NEUTRAL, 0.8F, 1.2F);
+        SettlerSounds.happy(w, 0.8F);
         Settlers.say(w, "folk.f.thanks", 2, p);
         // Comes back a little later with something in return.
         if (RANDOM.nextInt(3) == 0) Scheduler.later(400 + RANDOM.nextInt(400), () -> {
@@ -279,7 +292,7 @@ public final class Friends {
         Vec3 home = Vec3.atCenterOf(s.corePos).subtract(p.position()).multiply(1, 0, 1).normalize();
         p.push(home.x * 0.35, 0.05, home.z * 0.35);
         p.hurtMarked = true;
-        level.playSound(null, w.blockPosition(), SettlerSounds.upset(), SoundSource.NEUTRAL, 0.5F, 1.5F);
+        SettlerSounds.upset(w, 0.5F);
         if (level(s, p.getUUID()) >= CLOSE) Settlers.give(level, w, p, new ItemStack(Items.TORCH, 4));
         Settlers.say(w, "folk.f.tug", 2, p);
     }

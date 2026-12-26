@@ -140,6 +140,18 @@ public final class GlowTypes extends RenderType {
             lights.add(new Light(v, tint.applyAsInt(rgb), a0, a1, a2, a3));
         }
 
+        /** Draws the light at once: for bodies on a screen, where {@link #drawLights} never comes. */
+        public void now(MultiBufferSource buffers) {
+            VertexConsumer vc = buffers.getBuffer(GLOW);
+            for (Light q : lights) {
+                float[] a = {q.a0, q.a1, q.a2, q.a3};
+                for (int i = 0; i < 4; i++) {
+                    vc.vertex(pose.pose(), q.v[i * 3], q.v[i * 3 + 1], q.v[i * 3 + 2])
+                            .color(q.rgb >> 16 & 255, q.rgb >> 8 & 255, q.rgb & 255, (int) (Math.max(0, Math.min(1, a[i])) * 255)).endVertex();
+                }
+            }
+        }
+
         /** Hands the light over to {@link #drawLights}. */
         public void flush() {
             for (Light q : lights) {

@@ -35,26 +35,34 @@ public class CleansingWorkshopBlock extends Block {
             player.displayClientMessage(Component.literal("Положи сюда искажённый инструмент или броню (ПКМ с ним в руке).").withStyle(ChatFormatting.GRAY), true);
             return InteractionResult.CONSUME;
         }
-        int cost = (int) Math.ceil(d / 25F);
-        int have = 0;
-        for (ItemStack s : player.getInventory().items) if (s.is(ModItems.LIGHT_SHARD.get())) have += s.getCount();
-        if (have < cost) {
+        if (have(player) >= cost(d) && MiniGames.wants(player, hand)) MiniGames.start((ServerPlayer) player, MiniGames.Kind.LENS, pos, true);
+        else if (clean(player, (ServerLevel) level, pos, in, 0))
+            MiniGames.hint(player, "lens", "Очищено. Присядь и нажми в следующий раз, чтобы очистить своими руками: выйдет дешевле.");
+        return InteractionResult.CONSUME;
+    }
+
+    private static int cost(float distortion) {
+        return (int) Math.ceil(distortion / 25F);
+    }
+
+    private static int have(Player player) {
+        return EmberForgeBlock.count(player, ModItems.LIGHT_SHARD.get());
+    }
+
+    /** @param off Light shards that a careful hand saves */
+    static boolean clean(Player player, ServerLevel level, BlockPos pos, ItemStack in, int off) {
+        float d = Distortion.get(in);
+        int cost = Math.max(0, cost(d) - off);
+        if (have(player) < cost) {
             player.displayClientMessage(Component.literal("Нужно осколков Света: " + cost + " (искажение " + Math.round(d) + "%).").withStyle(ChatFormatting.GRAY), true);
-            return InteractionResult.CONSUME;
+            return false;
         }
-        int left = cost;
-        for (ItemStack s : player.getInventory().items) {
-            if (left <= 0) break;
-            if (!s.is(ModItems.LIGHT_SHARD.get())) continue;
-            int t = Math.min(left, s.getCount());
-            s.shrink(t);
-            left -= t;
-        }
+        EmberForgeBlock.take(player, ModItems.LIGHT_SHARD.get(), cost);
         Distortion.set(in, 0);
         level.playSound(null, pos, ModSounds.BUILD_CLEANSE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
-        ((ServerLevel) level).sendParticles(ModParticles.LIGHT_MOTE.get(), pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5, 25, 0.25, 0.3, 0.25, 0.03);
-        player.displayClientMessage(Component.literal("Очищено.").withStyle(ChatFormatting.GOLD), true);
-        return InteractionResult.CONSUME;
+        level.sendParticles(ModParticles.LIGHT_MOTE.get(), pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5, 25 + off * 20, 0.25, 0.3, 0.25, 0.03);
+        player.displayClientMessage(Component.literal(off > 0 ? "Очищено, и осколок Света уцелел." : "Очищено.").withStyle(ChatFormatting.GOLD), true);
+        return true;
     }
 
     @Override

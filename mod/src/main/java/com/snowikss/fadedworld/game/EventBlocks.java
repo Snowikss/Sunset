@@ -174,6 +174,7 @@ public final class EventBlocks {
             if (player instanceof ServerPlayer sp) {
                 WorldState st = WorldState.get(sp.server);
                 Rays.reset(st.player(sp.getUUID()));
+                Callings.forget(sp);
                 st.setDirty();
                 s.shrink(1);
                 sp.serverLevel().sendParticles(ParticleTypes.REVERSE_PORTAL, sp.getX(), sp.getY() + 1, sp.getZ(), 60, 0.4, 0.8, 0.4, 0.1);

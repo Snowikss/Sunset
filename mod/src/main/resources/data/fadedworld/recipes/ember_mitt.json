@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "LL ",
+    "LWL",
+    "TET"
+  ],
+  "key": {
+    "L": {
+      "item": "minecraft:leather"
+    },
+    "W": {
+      "tag": "minecraft:wool"
+    },
+    "T": {
+      "item": "fadedworld:ash_thread"
+    },
+    "E": {
+      "item": "fadedworld:smoldering_ember"
+    }
+  },
+  "result": {
+    "item": "fadedworld:ember_mitt",
+    "count": 1
+  }
+}

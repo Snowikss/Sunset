@@ -88,6 +88,25 @@ public abstract class BeastEntity extends DarkMonster {
 
     protected abstract String hint();
 
+    /** Its life against one player. */
+    protected double life() {
+        return HEALTH;
+    }
+
+    /** How much more life it has against this many, one is 1. */
+    protected double company(int fighters) {
+        return 1 + 0.5 * (fighters - 1);
+    }
+
+    /** The part of its life it has again after everybody has gone. */
+    protected float restored() {
+        return 1;
+    }
+
+    protected void reward(ServerLevel level, Set<UUID> fighters) {
+        Beasts.gifts(level, this, fighters);
+    }
+
     /** Under the name on the bar: why the blows do so little, and that now they do. */
     protected abstract String guarded();
 
@@ -123,6 +142,11 @@ public abstract class BeastEntity extends DarkMonster {
 
     /** The middle of the body above the feet. */
     public abstract double heart();
+
+    /** How much larger than its model it is drawn. */
+    public float drawn() {
+        return 1;
+    }
 
     @Override
     public void tick() {
@@ -218,18 +242,19 @@ public abstract class BeastEntity extends DarkMonster {
     /** One more player: more life, the wounds stay as they are. */
     private void grow() {
         float part = getHealth() / getMaxHealth();
-        getAttribute(Attributes.MAX_HEALTH).setBaseValue(HEALTH * (1 + 0.5 * (fighters.size() - 1)));
+        getAttribute(Attributes.MAX_HEALTH).setBaseValue(life() * company(fighters.size()));
         setHealth(getMaxHealth() * part);
     }
 
     private void calm(ServerLevel level) {
+        float part = restored();
         fighting = false;
         entityData.set(COURSE, CALM);
         seen = empty = 0;
         fighters.clear();
         bar.removeAllPlayers();
-        getAttribute(Attributes.MAX_HEALTH).setBaseValue(HEALTH);
-        setHealth(getMaxHealth());
+        getAttribute(Attributes.MAX_HEALTH).setBaseValue(life());
+        setHealth(getMaxHealth() * part);
         mood(REST, 0);
         begun(level);
     }
@@ -311,7 +336,7 @@ public abstract class BeastEntity extends DarkMonster {
         Ambience.fx(level, FxPacket.Kind.LIGHT_RING, BlockPos.containing(heart), 14, 48);
         shake(level, 1.2F);
         burst(level, heart);
-        Beasts.gifts(level, this, fighters);
+        reward(level, fighters);
         discard();
     }
 

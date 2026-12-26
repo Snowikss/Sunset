@@ -40,6 +40,37 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .build("folded"));
 
+    public static final RegistryObject<EntityType<com.snowikss.fadedworld.entity.DustlingEntity>> DUSTLING = ENTITIES.register("dustling",
+            () -> EntityType.Builder.of(com.snowikss.fadedworld.entity.DustlingEntity::new, MobCategory.MONSTER)
+                    .sized(0.7F, 2.7F)
+                    .clientTrackingRange(10)
+                    .build("dustling"));
+
+    public static final RegistryObject<EntityType<com.snowikss.fadedworld.entity.SkulkerEntity>> SKULKER = ENTITIES.register("skulker",
+            () -> EntityType.Builder.of(com.snowikss.fadedworld.entity.SkulkerEntity::new, MobCategory.MONSTER)
+                    .sized(0.7F, 1.15F)       // not 0.76-1: with such a width Forge never counts the first step of a path as done and the mob stands still
+                    .clientTrackingRange(10)
+                    .build("skulker"));
+
+    public static final RegistryObject<EntityType<com.snowikss.fadedworld.entity.SooterEntity>> SOOTER = ENTITIES.register("sooter",
+            () -> EntityType.Builder.of(com.snowikss.fadedworld.entity.SooterEntity::new, MobCategory.MONSTER)
+                    .sized(0.7F, 2.4F)
+                    .clientTrackingRange(10)
+                    .build("sooter"));
+
+    public static final RegistryObject<EntityType<com.snowikss.fadedworld.entity.KnockerEntity>> KNOCKER = ENTITIES.register("knocker",
+            () -> EntityType.Builder.of(com.snowikss.fadedworld.entity.KnockerEntity::new, MobCategory.MONSTER)
+                    .sized(0.6F, 1.9F)
+                    .clientTrackingRange(10)
+                    .build("knocker"));
+
+    public static final RegistryObject<EntityType<com.snowikss.fadedworld.entity.SootClot>> SOOT_CLOT = ENTITIES.register("soot_clot",
+            () -> EntityType.Builder.<com.snowikss.fadedworld.entity.SootClot>of(com.snowikss.fadedworld.entity.SootClot::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F)
+                    .clientTrackingRange(6)
+                    .updateInterval(2)
+                    .build("soot_clot"));
+
     public static final RegistryObject<EntityType<com.snowikss.fadedworld.entity.EmberWisp>> EMBER_WISP = ENTITIES.register("ember_wisp",
             () -> EntityType.Builder.of(com.snowikss.fadedworld.entity.EmberWisp::new, MobCategory.MISC)
                     .sized(0.3F, 0.3F)
@@ -93,6 +124,32 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .build("candler"));
 
+    public static final RegistryObject<EntityType<com.snowikss.fadedworld.entity.SurveyorEntity>> SURVEYOR = ENTITIES.register("surveyor",
+            () -> EntityType.Builder.of(com.snowikss.fadedworld.entity.SurveyorEntity::new, MobCategory.MISC)
+                    .sized(0.8F, 2.9F)
+                    .clientTrackingRange(10)
+                    .build("surveyor"));
+
+    public static final RegistryObject<EntityType<com.snowikss.fadedworld.entity.UmbraEntity>> UMBRA = ENTITIES.register("umbra",
+            () -> EntityType.Builder.of(com.snowikss.fadedworld.entity.UmbraEntity::new, MobCategory.MISC)
+                    .sized(0.7F, 2.2F)
+                    .fireImmune()
+                    .clientTrackingRange(10)
+                    .build("umbra"));
+
+    /** By WonderEntity kind: a cast, a door, a well. */
+    public static final java.util.List<RegistryObject<EntityType<com.snowikss.fadedworld.entity.WonderEntity>>> WONDERS = java.util.List.of(
+            wonder(0, 0.8F, 1.9F), wonder(1, 1.2F, 2.35F), wonder(2, 1.4F, 0.7F));
+
+    private static RegistryObject<EntityType<com.snowikss.fadedworld.entity.WonderEntity>> wonder(int kind, float width, float height) {
+        String name = com.snowikss.fadedworld.entity.WonderEntity.NAME[kind];
+        return ENTITIES.register(name, () -> EntityType.Builder.<com.snowikss.fadedworld.entity.WonderEntity>of((t, l) -> new com.snowikss.fadedworld.entity.WonderEntity(t, l, kind), MobCategory.MISC)
+                .sized(width, height)
+                .fireImmune()
+                .clientTrackingRange(8)
+                .build(name));
+    }
+
     public static final RegistryObject<EntityType<com.snowikss.fadedworld.entity.MothEntity>> MOTHER_MOTH = ENTITIES.register("mother_moth",
             () -> EntityType.Builder.of(com.snowikss.fadedworld.entity.MothEntity::new, MobCategory.MONSTER)
                     .sized(1.8F, 2.6F)
@@ -108,6 +165,13 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .build("deaf_ringer"));
 
+    public static final RegistryObject<EntityType<com.snowikss.fadedworld.entity.ExtinctEntity>> EXTINCT = ENTITIES.register("extinct",
+            () -> EntityType.Builder.of(com.snowikss.fadedworld.entity.ExtinctEntity::new, MobCategory.MONSTER)
+                    .sized(2.0F, 5.4F)
+                    .fireImmune()
+                    .clientTrackingRange(10)
+                    .build("extinct"));
+
     public static final RegistryObject<EntityType<com.snowikss.fadedworld.entity.SlumbererEntity>> SLUMBERER = ENTITIES.register("slumberer",
             () -> EntityType.Builder.of(com.snowikss.fadedworld.entity.SlumbererEntity::new, MobCategory.MISC)
                     .sized(6.4F, 3.6F)
@@ -115,16 +179,32 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .build("slumberer"));
 
+    public static final RegistryObject<EntityType<com.snowikss.fadedworld.entity.KeeperBody>> KEEPER_BODY = ENTITIES.register("keeper_body",
+            () -> EntityType.Builder.<com.snowikss.fadedworld.entity.KeeperBody>of(com.snowikss.fadedworld.entity.KeeperBody::new, MobCategory.MISC)
+                    .sized(0.6F, 1.8F)
+                    .clientTrackingRange(8)
+                    .noSave()
+                    .build("keeper_body"));
+
     @SubscribeEvent
     public static void attributes(EntityAttributeCreationEvent event) {
+        event.put(KEEPER_BODY.get(), com.snowikss.fadedworld.entity.KeeperBody.createAttributes().build());
         event.put(WHISPERER.get(), WhispererEntity.createAttributes().build());
         event.put(WEEPER.get(), WeeperEntity.createAttributes().build());
         event.put(GLUTTON.get(), com.snowikss.fadedworld.entity.GluttonEntity.createAttributes().build());
         event.put(FOLDED.get(), com.snowikss.fadedworld.entity.FoldedEntity.createAttributes().build());
+        event.put(DUSTLING.get(), com.snowikss.fadedworld.entity.DustlingEntity.createAttributes().build());
+        event.put(SKULKER.get(), com.snowikss.fadedworld.entity.SkulkerEntity.createAttributes().build());
+        event.put(SOOTER.get(), com.snowikss.fadedworld.entity.SooterEntity.createAttributes().build());
+        event.put(KNOCKER.get(), com.snowikss.fadedworld.entity.KnockerEntity.createAttributes().build());
         event.put(GUIDE.get(), com.snowikss.fadedworld.entity.GuideEntity.createAttributes().build());
+        event.put(UMBRA.get(), com.snowikss.fadedworld.entity.UmbraEntity.createAttributes().build());
+        event.put(SURVEYOR.get(), com.snowikss.fadedworld.entity.SurveyorEntity.createAttributes().build());
+        WONDERS.forEach(w -> event.put(w.get(), com.snowikss.fadedworld.entity.WonderEntity.createAttributes().build()));
         event.put(CANDLER.get(), com.snowikss.fadedworld.entity.CandlerEntity.createAttributes().build());
         event.put(MOTHER_MOTH.get(), com.snowikss.fadedworld.entity.BeastEntity.createAttributes().build());
         event.put(DEAF_RINGER.get(), com.snowikss.fadedworld.entity.BeastEntity.createAttributes().build());
+        event.put(EXTINCT.get(), com.snowikss.fadedworld.entity.ExtinctEntity.createAttributes().build());
         event.put(SLUMBERER.get(), com.snowikss.fadedworld.entity.SlumbererEntity.createAttributes().build());
         event.put(WARMLING.get(), com.snowikss.fadedworld.entity.Warmling.createAttributes().build());
         event.put(STILLKIN.get(), com.snowikss.fadedworld.entity.Stillkin.createAttributes().build());

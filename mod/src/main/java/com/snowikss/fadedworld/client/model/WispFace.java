@@ -14,19 +14,21 @@ public final class WispFace {
     /** bend of the mouth (+ smile), how open, how wide, */
             SMILE = 8, OPEN = 9, WIDE = 10,
     /** the body: stretched up (+) or sunk (-), tilted, hopping, trembling. */
-            TALL = 11, TILT = 12, HOP = 13, SHAKE = 14, N = 15;
+            TALL = 11, TILT = 12, HOP = 13, SHAKE = 14,
+    /** the palms: height of the right and of the left one (-1 at the hip, 1 over the shoulder), brought together before the chest 0..1. */
+            RIGHT = 15, LEFT = 16, FORE = 17, N = 18;
 
     private static final float[][] FACES = {
-            //            lid  cheek slant bend  eye   pupil brow  frown smile open wide  tall   tilt  hop   shake
-            /* calm    */ {.06F, 0, 0, 0, 1.00F, .66F, 0, 0, .55F, 0, .13F, 0, 0, 0, 0},
-            /* curious */ {0, 0, 0, 0, 1.14F, .74F, .55F, -.10F, .25F, .22F, .06F, .08F, .16F, 0, 0},
-            /* joy     */ {.55F, .62F, 0, 1, 1.05F, .70F, .35F, 0, 1.0F, .95F, .20F, .05F, 0, 1, 0},
-            /* proud   */ {.16F, .22F, 0, .6F, 1.10F, .80F, .60F, 0, 1.15F, 0, .22F, .16F, -.10F, .15F, 0},
-            /* bored   */ {.56F, 0, -.10F, -.4F, .98F, .60F, -.05F, -.12F, -.18F, 0, .11F, -.12F, .22F, 0, 0},
-            /* sleep   */ {1, 0, 0, -1, 1.0F, .6F, 0, 0, .12F, .30F, .05F, -.18F, .14F, 0, 0},
-            /* fright  */ {0, 0, 0, 0, 1.30F, .36F, .75F, -.45F, -.5F, .80F, .11F, -.10F, 0, 0, 1},
-            /* anger   */ {.20F, .10F, .62F, 0, 1.08F, .58F, -.10F, .75F, -.65F, .45F, .19F, .06F, 0, 0, .35F},
-            /* dread   */ {.08F, .08F, -.34F, -.5F, 1.12F, .46F, .45F, -.60F, -.75F, 0, .14F, -.06F, .06F, 0, .55F}};
+            //            lid  cheek slant bend  eye   pupil brow  frown smile open wide  tall   tilt  hop   shake right left fore
+            /* calm    */ {.06F, 0, 0, 0, 1.00F, .66F, 0, 0, .55F, 0, .13F, 0, 0, 0, 0, -.40F, -.55F, .15F},
+            /* curious */ {0, 0, 0, 0, 1.14F, .74F, .55F, -.10F, .25F, .22F, .06F, .08F, .16F, 0, 0, .30F, -.50F, .55F},
+            /* joy     */ {.55F, .62F, 0, 1, 1.05F, .70F, .35F, 0, 1.0F, .95F, .20F, .05F, 0, 1, 0, .95F, .95F, .05F},
+            /* proud   */ {.16F, .22F, 0, .6F, 1.10F, .80F, .60F, 0, 1.15F, 0, .22F, .16F, -.10F, .15F, 0, -.30F, -.30F, .35F},
+            /* bored   */ {.56F, 0, -.10F, -.4F, .98F, .60F, -.05F, -.12F, -.18F, 0, .11F, -.12F, .22F, 0, 0, -.85F, -.85F, .10F},
+            /* sleep   */ {1, 0, 0, -1, 1.0F, .6F, 0, 0, .12F, .30F, .05F, -.18F, .14F, 0, 0, -.45F, -.45F, .95F},
+            /* fright  */ {0, 0, 0, 0, 1.30F, .36F, .75F, -.45F, -.5F, .80F, .11F, -.10F, 0, 0, 1, .42F, .42F, .85F},
+            /* anger   */ {.20F, .10F, .62F, 0, 1.08F, .58F, -.10F, .75F, -.65F, .45F, .19F, .06F, 0, 0, .35F, .15F, -.10F, .55F},
+            /* dread   */ {.08F, .08F, -.34F, -.5F, 1.12F, .46F, .45F, -.60F, -.75F, 0, .14F, -.06F, .06F, 0, .55F, .05F, .05F, .90F}};
 
     private final float[] f;
 
@@ -66,6 +68,24 @@ public final class WispFace {
     /** Sideways trembling, in blocks. */
     public float shake(float time) {
         return 0.008F * f[SHAKE] * (float) Math.sin(time * 2.7F);
+    }
+
+    /** Height of a palm, side -1 or 1: -1 at the hip, 1 over the shoulder. Hopping for joy it waves. */
+    float hand(int side, float time) {
+        return f[side < 0 ? RIGHT : LEFT] + 0.16F * f[HOP] * (float) Math.sin(time * 0.45F + side) + 0.05F * f[SHAKE] * (float) Math.sin(time * 1.9F + side * 2);
+    }
+
+    /** How far the palms are brought together before the chest. */
+    float fore() {
+        return f[FORE];
+    }
+
+    /** The same feeling with something in its palms. */
+    public WispFace holding() {
+        float[] g = f.clone();
+        g[RIGHT] = g[LEFT] = -0.10F;
+        g[FORE] = 0.80F;
+        return new WispFace(g);
     }
 
     // ------------------------------------------------------------------ the face

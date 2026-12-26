@@ -50,7 +50,7 @@ public final class Rescue {
         MinecraftServer server = p.server;
         boolean partner = false;
         for (ServerPlayer o : server.getPlayerList().getPlayers()) {
-            if (o != p && !o.isSpectator() && o.level() == p.level() && !isFallen(o.getUUID())) partner = true;
+            if (o != p && (!o.isSpectator() || KeeperWatch.watching(o)) && o.level() == p.level() && !isFallen(o.getUUID())) partner = true;
         }
         WorldState state = WorldState.get(server);
         PlayerRecord r = state.player(p.getUUID());
@@ -164,7 +164,7 @@ public final class Rescue {
                 if (o != p && o.isShiftKeyDown() && !isFallen(o.getUUID()) && o.distanceToSqr(p) < 2.5 * 2.5) helper = o;
             }
             if (helper != null) {
-                f.progress += 1 + (helper.getRandom().nextInt(100) < Rays.stat(helper, "rescue") ? 1 : 0);
+                f.progress += 1 + (helper.getRandom().nextInt(100) < Rays.stat(helper, "rescue") + Callings.rescue(helper) ? 1 : 0);
                 if (f.progress % 10 == 0) {
                     helper.displayClientMessage(Component.literal("Поднимаешь... " + (f.progress * 100 / RESCUE_TICKS) + "%").withStyle(ChatFormatting.YELLOW), true);
                 }
@@ -229,15 +229,24 @@ public final class Rescue {
         p.displayClientMessage(Component.literal("Тебя подняли. Руки были маленькие, но их хватило.").withStyle(ChatFormatting.GOLD), false);
     }
 
+    /** To the place beside the Core, or right above it when somebody has built there. */
+    static void toCore(ServerPlayer p) {
+        ServerLevel level = p.server.overworld();
+        BlockPos at = level.getSharedSpawnPos();
+        for (int i = 0; i < 12 && !level.noCollision(p.getType().getAABB(at.getX() + 0.5, at.getY(), at.getZ() + 0.5)); i++) at = at.above();
+        p.teleportTo(level, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, p.getYRot(), 0);
+    }
+
     private static void wakeAtCore(ServerPlayer p) {
         clearFallEffects(p);
         WorldState state = WorldState.get(p.server);
+        boolean dark = state.corePos != null && Border.distToCenter(state, p) > state.radius;
         ServerLevel level = p.server.overworld();
-        BlockPos spawn = level.getSharedSpawnPos();
-        p.teleportTo(level, spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5, p.getYRot(), 0);
+        toCore(p);
         p.setHealth(p.getMaxHealth());
         p.getFoodData().setFoodLevel(Math.max(p.getFoodData().getFoodLevel(), 14));
         p.displayClientMessage(Component.literal("Ты очнулся у Ядра. Тьма запомнила тебя.").withStyle(ChatFormatting.DARK_GRAY), false);
+        Callings.woke(p, dark);
         if (state.corePos != null) {
             level.playSound(null, state.corePos, ModSounds.CORE_HUM.get(), SoundSource.BLOCKS, 1.0F, 0.9F);
         }

@@ -120,7 +120,7 @@ public final class Gestures {
     public static void hand(RenderHandEvent e) {
         AbstractClientPlayer p = Minecraft.getInstance().player;
         Gesture g = p == null ? null : ACTIVE.get(p.getId());
-        if (g == null || p.isInvisible()) return;
+        if (g == null || p.isInvisible() && g.kind != GesturePacket.SCARF) return;
         e.setCanceled(true);
         if (e.getHand() != InteractionHand.MAIN_HAND) return;
         float t = time(g, e.getPartialTick()), k = GestureModel.strength(g.kind, t);
@@ -131,6 +131,11 @@ public final class Gestures {
             pose.translate(0.5, -1.6 + 0.78 * k, -0.95);
             pose.mulPose(Axis.XP.rotationDegrees(-14));
             pose.mulPose(Axis.ZP.rotationDegrees(10 + GestureModel.wag(t) * 15));
+        } else if (g.kind == GesturePacket.SCARF) {
+            // the forearm comes up across the face
+            pose.translate(0.35, -1.15 + 0.95 * k * Math.min(1, t / 9), -0.55);
+            pose.mulPose(Axis.ZP.rotationDegrees(48));
+            pose.mulPose(Axis.XP.rotationDegrees(-32));
         } else {
             // an open hand going to and fro over a warm head
             pose.translate(0.46, -0.95 + 0.68 * k + Math.abs(GestureModel.stroke(t)) * 0.03, -0.4);

@@ -7,10 +7,10 @@ import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 
-/** A player strokes (0) or scolds (1) somebody small; everyone who sees the player gets this. */
+/** A player strokes (0) or scolds (1) somebody small, or draws a scarf over the face (2); everyone who sees the player gets this. */
 public record GesturePacket(int player, int kind) {
-    public static final int PET = 0, SCOLD = 1;
-    public static final int[] TICKS = {46, 62};
+    public static final int PET = 0, SCOLD = 1, SCARF = 2;
+    public static final int[] TICKS = {46, 62, 18};
 
     public static void encode(GesturePacket p, FriendlyByteBuf buf) {
         buf.writeVarInt(p.player);

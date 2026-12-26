@@ -14,3 +14,5 @@ mod/client.out
 mod/shot.jpg
 __pycache__/
 javac.*.args
+# not a build folder: sounds of the buildings
+!mod/src/main/resources/assets/fadedworld/sounds/build/

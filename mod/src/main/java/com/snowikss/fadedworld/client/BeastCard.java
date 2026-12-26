@@ -53,7 +53,8 @@ public final class BeastCard {
     private static void show(BeastEntity b, boolean end) {
         boolean moth = b.kind() == Beasts.Kind.MOTH;
         name = b.getType().getDescription().getString();
-        under = end ? moth ? "Свет больше не зовёт её" : "Наконец-то тихо" : moth ? "Она помнит каждый огонь" : "Он слышит только шаги";
+        if (b.kind() == null) under = end ? "Оно отпустило" : "Оно ждало";
+        else under = end ? moth ? "Свет больше не зовёт её" : "Наконец-то тихо" : moth ? "Она помнит каждый огонь" : "Он слышит только шаги";
         over = end;
         age = 0;
     }

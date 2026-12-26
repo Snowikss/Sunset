@@ -34,10 +34,20 @@ public final class ClientEvents {
             "key.fadedworld.book", com.mojang.blaze3d.platform.InputConstants.KEY_J, "key.categories.fadedworld");
     public static final net.minecraft.client.KeyMapping TASK_KEY = new net.minecraft.client.KeyMapping(
             "key.fadedworld.task", com.mojang.blaze3d.platform.InputConstants.KEY_Y, "key.categories.fadedworld");
+    public static final net.minecraft.client.KeyMapping QUESTS_KEY = new net.minecraft.client.KeyMapping(
+            "key.fadedworld.quests", com.mojang.blaze3d.platform.InputConstants.KEY_I, "key.categories.fadedworld");
     public static final net.minecraft.client.KeyMapping WISP_KEY = new net.minecraft.client.KeyMapping(
             "key.fadedworld.wisp", com.mojang.blaze3d.platform.InputConstants.KEY_U, "key.categories.fadedworld");
     public static final net.minecraft.client.KeyMapping WISP_MENU_KEY = new net.minecraft.client.KeyMapping(
             "key.fadedworld.wisp_menu", com.mojang.blaze3d.platform.InputConstants.KEY_R, "key.categories.fadedworld");
+    public static final net.minecraft.client.KeyMapping WISP_HOME_KEY = new net.minecraft.client.KeyMapping(
+            "key.fadedworld.wisp_home", com.mojang.blaze3d.platform.InputConstants.KEY_B, "key.categories.fadedworld");
+
+    public static final net.minecraft.client.KeyMapping WISP_SKILL_KEY = new net.minecraft.client.KeyMapping(
+            "key.fadedworld.wisp_skill", com.mojang.blaze3d.platform.InputConstants.KEY_Z, "key.categories.fadedworld");
+
+    public static final net.minecraft.client.KeyMapping PACK_KEY = new net.minecraft.client.KeyMapping(
+            "key.fadedworld.pack", com.mojang.blaze3d.platform.InputConstants.KEY_X, "key.categories.fadedworld");
 
     @Mod.EventBusSubscriber(modid = FadedWorld.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static final class ModBus {
@@ -60,10 +70,14 @@ public final class ClientEvents {
         public static void keys(net.minecraftforge.client.event.RegisterKeyMappingsEvent e) {
             e.register(RAYS_KEY);
             e.register(BOOK_KEY);
+            e.register(WISP_SKILL_KEY);
+            e.register(PACK_KEY);
             e.register(HUD_KEY);
             e.register(TASK_KEY);
+            e.register(QUESTS_KEY);
             e.register(WISP_KEY);
             e.register(WISP_MENU_KEY);
+            e.register(WISP_HOME_KEY);
         }
 
         @SubscribeEvent
@@ -71,11 +85,15 @@ public final class ClientEvents {
             e.registerBelowAll("screen_fx", (gui, g, pt, w, h) -> com.snowikss.fadedworld.client.fx.ScreenFx.draw(g, pt, w, h));
             // Under the crosshair and the player's own panels.
             e.registerAbove(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.PORTAL.id(), "speech", new Speech());
+            e.registerAbove(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.PLAYER_HEALTH.id(), "wisp_guard", WispGuard::hearts);
+            e.registerAboveAll("wisp_key", WispGuard::rest);
             e.registerAboveAll("darkness_vignette", (gui, g, pt, w, h) -> drawVignette(g, w, h));
             e.registerAboveAll("quiet_cards", new QuietHud());
             e.registerAboveAll("subtitles", new SubtitleOverlay());
             e.registerAboveAll("faded_hud", new HudOverlay());
             e.registerAboveAll("faded_task", new TaskHud());
+            e.registerAboveAll("faded_calling", (gui, g, pt, w, h) -> CallingClient.overlay(g, pt, w, h));
+            e.registerAboveAll("faded_quests", new QuestHud());
             e.registerAboveAll("faded_fight", new FightOverlay());
             e.registerAboveAll("beast_card", BeastCard::draw);
             e.registerAboveAll("ore_guide", OreGuide::overlay);
@@ -97,22 +115,41 @@ public final class ClientEvents {
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.WarmlingModel.LAYER, com.snowikss.fadedworld.client.model.WarmlingModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.AshBirdModel.LAYER, com.snowikss.fadedworld.client.model.AshBirdModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.StillkinModel.LAYER, com.snowikss.fadedworld.client.model.StillkinModel::createBodyLayer);
+            com.snowikss.fadedworld.client.model.PathGarbRenderer.layers(e);
+            com.snowikss.fadedworld.client.model.PackRenderer.layers(e);
+            CallingClient.layers(e);
             e.registerLayerDefinition(WhispererModel.LAYER, WhispererModel::createBodyLayer);
             for (MachineModel.Kind k : MachineModel.Kind.values()) e.registerLayerDefinition(k.layer, k.mesh);
             e.registerLayerDefinition(EchoModel.LAYER, EchoModel::createBodyLayer);
             e.registerLayerDefinition(WeeperModel.LAYER, WeeperModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.GluttonModel.LAYER, com.snowikss.fadedworld.client.model.GluttonModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.FoldedModel.LAYER, com.snowikss.fadedworld.client.model.FoldedModel::createBodyLayer);
+            e.registerLayerDefinition(com.snowikss.fadedworld.client.model.DustlingModel.LAYER, com.snowikss.fadedworld.client.model.DustlingModel::createBodyLayer);
+            e.registerLayerDefinition(com.snowikss.fadedworld.client.model.SkulkerModel.LAYER, com.snowikss.fadedworld.client.model.SkulkerModel::createBodyLayer);
+            e.registerLayerDefinition(com.snowikss.fadedworld.client.model.SooterModel.LAYER, com.snowikss.fadedworld.client.model.SooterModel::createBodyLayer);
+            e.registerLayerDefinition(com.snowikss.fadedworld.client.model.KnockerModel.LAYER, com.snowikss.fadedworld.client.model.KnockerModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.GuideModel.LAYER, com.snowikss.fadedworld.client.model.GuideModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.SlumbererModel.LAYER, com.snowikss.fadedworld.client.model.SlumbererModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.MothModel.LAYER, com.snowikss.fadedworld.client.model.MothModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.RingerModel.LAYER, com.snowikss.fadedworld.client.model.RingerModel::createBodyLayer);
+            e.registerLayerDefinition(com.snowikss.fadedworld.client.model.SurveyorModel.LAYER, com.snowikss.fadedworld.client.model.SurveyorModel::createBodyLayer);
+            e.registerLayerDefinition(com.snowikss.fadedworld.client.model.UmbraModel.LAYER, com.snowikss.fadedworld.client.model.UmbraModel::createBodyLayer);
+            for (int k = 0; k < com.snowikss.fadedworld.entity.WonderEntity.KINDS; k++) {
+                int kind = k;
+                e.registerLayerDefinition(com.snowikss.fadedworld.client.model.WonderModel.LAYER[k], () -> com.snowikss.fadedworld.client.model.WonderModel.create(kind));
+            }
+            e.registerLayerDefinition(com.snowikss.fadedworld.client.model.PlumbRenderer.LAYER, com.snowikss.fadedworld.client.model.mesh.PlumbMesh::create);
+            e.registerLayerDefinition(com.snowikss.fadedworld.client.model.ExtinctModel.LAYER, com.snowikss.fadedworld.client.model.ExtinctModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.CandlerModel.LAYER, com.snowikss.fadedworld.client.model.CandlerModel::createBodyLayer);
         }
 
         @SubscribeEvent
         public static void wornGlow(EntityRenderersEvent.AddLayers e) {
             com.snowikss.fadedworld.client.model.ShardArmorRenderer.addGlow(e);
+            com.snowikss.fadedworld.client.model.PathGarbRenderer.add(e);
+            com.snowikss.fadedworld.client.model.PackRenderer.add(e);
+            com.snowikss.fadedworld.client.model.PathGarbRenderer.pack = com.snowikss.fadedworld.client.model.PackRenderer::depth;
+            CallingClient.add(e);
         }
 
         @SubscribeEvent
@@ -120,6 +157,7 @@ public final class ClientEvents {
             e.registerBlockEntityRenderer(ModBlockEntities.CORE.get(), CoreRenderer::new);
             e.registerBlockEntityRenderer(ModBlockEntities.RIFT.get(), com.snowikss.fadedworld.client.model.RiftRenderer::new);
             e.registerBlockEntityRenderer(ModBlockEntities.MACHINE.get(), MachineRenderer::new);
+            e.registerEntityRenderer(ModEntities.KEEPER_BODY.get(), CallingClient.Body::new);
             e.registerEntityRenderer(ModEntities.WARMLING.get(), com.snowikss.fadedworld.client.model.WarmlingRenderer::new);
             e.registerEntityRenderer(ModEntities.ASH_BIRD.get(), com.snowikss.fadedworld.client.model.WarmlingRenderer.Bird::new);
             e.registerEntityRenderer(ModEntities.STILLKIN.get(), com.snowikss.fadedworld.client.model.StillkinRenderer::new);
@@ -127,10 +165,22 @@ public final class ClientEvents {
             e.registerEntityRenderer(ModEntities.WEEPER.get(), DarkMobRenderers.Weeper::new);
             e.registerEntityRenderer(ModEntities.GLUTTON.get(), DarkMobRenderers.Glutton::new);
             e.registerEntityRenderer(ModEntities.FOLDED.get(), DarkMobRenderers.Folded::new);
+            e.registerEntityRenderer(ModEntities.DUSTLING.get(), DarkMobRenderers.Dustling::new);
+            e.registerEntityRenderer(ModEntities.SKULKER.get(), DarkMobRenderers.Skulker::new);
+            e.registerEntityRenderer(ModEntities.SOOTER.get(), DarkMobRenderers.Sooter::new);
+            e.registerEntityRenderer(ModEntities.KNOCKER.get(), DarkMobRenderers.Knocker::new);
+            e.registerEntityRenderer(ModEntities.SOOT_CLOT.get(), c -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(c, 1.2F, true));
             e.registerEntityRenderer(ModEntities.GUIDE.get(), DarkMobRenderers.Guide::new);
             e.registerEntityRenderer(ModEntities.SLUMBERER.get(), DarkMobRenderers.Slumberer::new);
             e.registerEntityRenderer(ModEntities.MOTHER_MOTH.get(), DarkMobRenderers.Moth::new);
             e.registerEntityRenderer(ModEntities.DEAF_RINGER.get(), DarkMobRenderers.Ringer::new);
+            e.registerEntityRenderer(ModEntities.SURVEYOR.get(), DarkMobRenderers.Surveyor::new);
+            e.registerEntityRenderer(ModEntities.UMBRA.get(), DarkMobRenderers.Umbra::new);
+            for (int k = 0; k < com.snowikss.fadedworld.entity.WonderEntity.KINDS; k++) {
+                int kind = k;
+                e.registerEntityRenderer(ModEntities.WONDERS.get(k).get(), ctx -> new DarkMobRenderers.Wonder(ctx, kind));
+            }
+            e.registerEntityRenderer(ModEntities.EXTINCT.get(), DarkMobRenderers.Extinct::new);
             e.registerEntityRenderer(ModEntities.CANDLER.get(), DarkMobRenderers.Candler::new);
             e.registerEntityRenderer(ModEntities.EMBER_WISP.get(), DarkMobRenderers.Wisp::new);
             e.registerEntityRenderer(ModEntities.EMBER_BOLT.get(), DarkMobRenderers.Bolt::new);
@@ -147,14 +197,29 @@ public final class ClientEvents {
             while (HUD_KEY.consumeClick()) {
                 HudOverlay.hidden = !HudOverlay.hidden;
             }
+            QuestHud.tick();
+            while (QUESTS_KEY.consumeClick()) {
+                if (Minecraft.getInstance().player != null && Minecraft.getInstance().screen == null) {
+                    Minecraft.getInstance().setScreen(new QuestScreen());
+                }
+            }
             while (BOOK_KEY.consumeClick()) {
                 if (Minecraft.getInstance().player != null && Minecraft.getInstance().screen == null) {
                     Minecraft.getInstance().setScreen(new KeeperBookScreen());
                 }
             }
-            while (WISP_MENU_KEY.consumeClick()) {
+            while (PACK_KEY.consumeClick()) {
+                if (Minecraft.getInstance().player != null && Minecraft.getInstance().screen == null) openPack();
+            }
+            while (WISP_HOME_KEY.consumeClick()) {
                 if (Minecraft.getInstance().player != null && Minecraft.getInstance().screen == null) {
-                    com.snowikss.fadedworld.network.Net.CHANNEL.sendToServer(new com.snowikss.fadedworld.network.WispActionPacket("menu", ""));
+                    com.snowikss.fadedworld.network.Net.CHANNEL.sendToServer(new com.snowikss.fadedworld.network.WispActionPacket("order", "home"));
+                }
+            }
+            WispGuard.tick();
+            while (WISP_SKILL_KEY.consumeClick()) {
+                if (Minecraft.getInstance().player != null && Minecraft.getInstance().screen == null) {
+                    com.snowikss.fadedworld.network.Net.CHANNEL.sendToServer(new com.snowikss.fadedworld.network.WispActionPacket("key", ""));
                 }
             }
             while (WISP_KEY.consumeClick()) {
@@ -167,6 +232,39 @@ public final class ClientEvents {
                     com.snowikss.fadedworld.network.Net.CHANNEL.sendToServer(new com.snowikss.fadedworld.network.RaysActionPacket("open", ""));
                 }
             }
+        }
+
+        private static void openPack() {
+            com.snowikss.fadedworld.network.Net.CHANNEL.sendToServer(new com.snowikss.fadedworld.network.InvActionPacket("packopen", 0, 0));
+        }
+
+        /** The key of the pack goes from the inventory to the pack and closes the pack again. */
+        @SubscribeEvent
+        public static void packOverInventory(net.minecraftforge.client.event.ScreenEvent.KeyPressed.Pre e) {
+            if (!PACK_KEY.matches(e.getKeyCode(), e.getScanCode()) || e.getScreen().getFocused() instanceof net.minecraft.client.gui.components.EditBox box && box.isFocused()) return;
+            var player = Minecraft.getInstance().player;
+            if (player == null) return;
+            if (e.getScreen() instanceof com.snowikss.fadedworld.client.ui.KeeperInventoryScreen s) {
+                if (!s.getMenu().getCarried().isEmpty()) return;
+                openPack();
+            } else if (e.getScreen() instanceof com.snowikss.fadedworld.client.ui.FadedChestScreen<?> s && s.isPack()) player.closeContainer();
+            else return;
+            e.setCanceled(true);
+        }
+
+        /** The book key over a thing in any inventory opens the page about it. */
+        @SubscribeEvent
+        public static void bookOverSlot(net.minecraftforge.client.event.ScreenEvent.KeyPressed.Pre e) {
+            if (!(e.getScreen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> s)) return;
+            if (!BOOK_KEY.matches(e.getKeyCode(), e.getScanCode()) || s.getFocused() instanceof net.minecraft.client.gui.components.EditBox box && box.isFocused()) return;
+            var slot = s.getSlotUnderMouse();
+            var player = Minecraft.getInstance().player;
+            if (slot == null || !slot.hasItem() || player == null || !s.getMenu().getCarried().isEmpty()) return;
+            var item = slot.getItem().getItem();
+            if (KeeperBookScreen.page(item) < 0) return;
+            player.closeContainer();
+            Minecraft.getInstance().setScreen(new KeeperBookScreen(item));
+            e.setCanceled(true);
         }
 
         /** Our main menu instead of the vanilla one. */
@@ -254,6 +352,11 @@ public final class ClientEvents {
         }
 
         @SubscribeEvent
+        public static void beforeMob(net.minecraftforge.client.event.RenderLivingEvent.Pre<?, ?> e) {
+            WorldRenderer.beforeMob(e.getPartialTick());
+        }
+
+        @SubscribeEvent
         public static void renderLevel(RenderLevelStageEvent e) {
             WorldRenderer.render(e);
         }
@@ -311,6 +414,7 @@ public final class ClientEvents {
         public static void logout(ClientPlayerNetworkEvent.LoggingOut e) {
             ClientState.reset();
             TaskHud.reset();
+            QuestHud.reset();
             QuietView.reset();
         }
     }

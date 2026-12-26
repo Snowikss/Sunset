@@ -23,9 +23,12 @@ import java.util.Random;
 public final class SubtitleOverlay implements IGuiOverlay {
     private static final String GLITCH = "ѫѧѬѭЖЩЮЯҖҗӜ#%&";
     private final Random random = new Random();
+    /** The words in the lower half of the screen in this frame, 0 = silent: what stands in the lower right corner makes room for them. */
+    static int top, right;
 
     @Override
     public void render(ForgeGui gui, GuiGraphics g, float partial, int w, int h) {
+        top = right = 0;
         if (ClientState.fade > 0.001F) {
             int a = (int) (Mth.clamp(ClientState.fade, 0, 1) * 255);
             g.fill(0, 0, w, h, a << 24);
@@ -41,7 +44,9 @@ public final class SubtitleOverlay implements IGuiOverlay {
             String text = s.text.substring(0, shown);
             switch (s.voice) {
                 case "core" -> drawCore(g, font, text, w, h, alpha, time);
+                case "mind" -> drawMind(g, font, text, w, h, alpha, age);
                 case "darkness" -> drawDarkness(g, font, text, w, h, alpha, s);
+                case "umbra" -> drawUmbra(g, font, text, w, h, alpha);
                 case "wisp" -> {
                     if (!WorldRenderer.captionShown) drawWisp(g, font, text, w, h, alpha, time);
                 }
@@ -62,12 +67,32 @@ public final class SubtitleOverlay implements IGuiOverlay {
         }
     }
 
+    /** The same voice with a face: it stands still and is easy to read, pale on dark, near the bottom. */
+    private void drawUmbra(GuiGraphics g, Font font, String text, int w, int h, float alpha) {
+        List<FormattedCharSequence> lines = font.split(Component.literal(text), Math.min(300, w - 40));
+        int y = h - 70 - lines.size() * 11, a = Math.max(5, (int) (alpha * 255)), box = 0;
+        for (FormattedCharSequence l : lines) box = Math.max(box, font.width(l));
+        takeRoom(y - 5, w / 2 + box / 2 + 7);
+        g.fill(w / 2 - box / 2 - 7, y - 5, w / 2 + box / 2 + 7, y + lines.size() * 11 + 3, (int) (alpha * 150) << 24 | 0x080A18);
+        g.fill(w / 2 - box / 2 - 7, y - 5, w / 2 - box / 2 - 6, y + lines.size() * 11 + 3, a << 24 | 0x7F92D8);
+        for (FormattedCharSequence l : lines) {
+            g.drawString(font, l, w / 2 - font.width(l) / 2, y, a << 24 | 0xC4D0F6, false);
+            y += 11;
+        }
+    }
+
+    private static void takeRoom(int y, int x) {
+        top = top == 0 ? y : Math.min(top, y);
+        right = Math.max(right, x);
+    }
+
     private void drawNarrator(GuiGraphics g, Font font, String text, int w, int h, float alpha) {
         List<FormattedCharSequence> lines = font.split(Component.literal(text), Math.min(320, w - 40));
         int y = h - 64 - lines.size() * 11;
         int a = (int) (alpha * 255);
         int boxW = 0;
         for (FormattedCharSequence l : lines) boxW = Math.max(boxW, font.width(l));
+        takeRoom(y - 4, w / 2 + boxW / 2 + 6);
         g.fill(w / 2 - boxW / 2 - 6, y - 4, w / 2 + boxW / 2 + 6, y + lines.size() * 11 + 2, ((int) (alpha * 110)) << 24);
         for (FormattedCharSequence l : lines) {
             g.drawString(font, l, w / 2 - font.width(l) / 2, y, (Math.max(a, 5) << 24) | 0xEDEDED, false);
@@ -78,6 +103,7 @@ public final class SubtitleOverlay implements IGuiOverlay {
     private void drawCore(GuiGraphics g, Font font, String text, int w, int h, float alpha, long time) {
         List<FormattedCharSequence> lines = font.split(Component.literal(text), Math.min(280, w - 60));
         int y = (int) (h * 0.62F);
+        for (FormattedCharSequence l : lines) takeRoom(y - 4, w / 2 + font.width(l) / 2 + 6);
         for (FormattedCharSequence l : lines) {
             int x = w / 2 - font.width(l) / 2;
             StringBuilder sb = new StringBuilder();
@@ -96,6 +122,26 @@ public final class SubtitleOverlay implements IGuiOverlay {
                 cx += font.width(ch);
             }
             y += 11;
+        }
+    }
+
+    /** The Core heard inside the head: the words swim and are seen double, with no light of their own. */
+    private void drawMind(GuiGraphics g, Font font, String text, int w, int h, float alpha, float age) {
+        List<FormattedCharSequence> lines = font.split(Component.literal(text), Math.min(260, w - 60));
+        int y = (int) (h * 0.62F);
+        for (FormattedCharSequence l : lines) takeRoom(y - 4, w / 2 + font.width(l) / 2 + 6);
+        float swim = 1.5F + 1.2F * Mth.sin(age * 0.09F);
+        int ghost = Math.max(5, (int) (alpha * 60)), a = Math.max(5, (int) (alpha * (0.72F + 0.12F * Mth.sin(age * 0.17F)) * 255));
+        for (FormattedCharSequence l : lines) {
+            float x = w / 2F - font.width(l) / 2F;
+            for (int side = -1; side <= 1; side += 2) {
+                g.pose().pushPose();
+                g.pose().translate(x + side * swim, y + side * 0.5F, 0);
+                g.drawString(font, l, 0, 0, (ghost << 24) | 0xC98A4B, false);
+                g.pose().popPose();
+            }
+            g.drawString(font, l, (int) x, y, (a << 24) | 0xE2C49A, false);
+            y += 12;
         }
     }
 

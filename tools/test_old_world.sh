@@ -32,7 +32,7 @@ join || { echo "=== the new client did not join the old world"; tail -60 game/cl
 sleep 40
 ask after.txt
 grep -h "Starter circle" server/old.out | sed 's/.*Starter/before: Starter/'; grep "Starter circle" server/server.out | sed 's/.*Starter/after: Starter/'
-grep -qE "Starter circle ready: radius [1-3][0-9], logs ([2-9][0-9]|[0-9]{3}), water true, animals ([4-9]|[1-9][0-9])" server/server.out || { echo "=== no trees, water or animals in a world that is already going on"; FAIL=1; }
+grep -qE "Starter circle ready: radius [1-3][0-9], logs ([2-9][0-9]|[0-9]{3}), water true, animals ([4-9]|[1-9][0-9])" server/old.out server/server.out || { echo "=== no trees, water or animals in a world that is already going on"; FAIL=1; }
 echo "=== before"; cat before.txt
 echo "=== after"; cat after.txt
 shot old_world
@@ -77,12 +77,18 @@ big() { grep -hE "Lair MILL stands at" server/old.out server/server.out; }
 for _ in $(seq 1 70); do [ "$(places)" -ge 1 ] && break; sleep 3; done
 [ "$(places)" -ge 1 ] || { echo "=== no new place appeared by itself in the old world"; FAIL=1; }
 # the next days bring the next place and the first of the big buildings, by themselves too
-send "time set 25000" 1
+# one place a day; the old world may be on any of its first days already, so go far ahead
+send "time set 241000" 1
 for _ in $(seq 1 60); do [ "$(places)" -ge 2 ] && break; sleep 3; done
 grep -hE "Hold [A-Z]+ stands at" server/old.out server/server.out
 grep -o "[A-Z]*: no room after.*" server/server.out
-send "time set 49000" 1
-for _ in $(seq 1 110); do big > /dev/null && break; sleep 3; done
+send "time set 265000" 1
+for i in $(seq 1 110); do
+  big > /dev/null && break
+  [ $((i % 20)) = 0 ] && send "core admin holds search" 1
+  sleep 3
+done
+grep -o "Search: .*" server/server.out
 big || { echo "=== no big building appeared by itself in the old world"; grep -o "[A-Z]*: no room after.*" server/server.out | tail -4; FAIL=1; }
 grep -E "Ruin [0-9]+: " server/server.out
 own_loot

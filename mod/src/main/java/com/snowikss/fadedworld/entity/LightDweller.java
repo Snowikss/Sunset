@@ -69,6 +69,14 @@ public abstract class LightDweller extends PathfinderMob {
         }
     }
 
+    /** For tests: a light block near a place that nobody alive carries. */
+    public static boolean leftover(ServerLevel level, BlockPos at) {
+        java.util.Set<BlockPos> carried = new java.util.HashSet<>();
+        for (LightDweller d : level.getEntitiesOfClass(LightDweller.class, new net.minecraft.world.phys.AABB(at).inflate(24))) if (d.isAlive() && d.shine != null) carried.add(d.shine);
+        for (BlockPos p : BlockPos.betweenClosed(at.offset(-6, -4, -6), at.offset(6, 6, 6))) if (level.getBlockState(p).is(Blocks.LIGHT) && !carried.contains(p)) return true;
+        return false;
+    }
+
     private void dark() {
         if (shine != null && level().hasChunkAt(shine) && level().getBlockState(shine).is(Blocks.LIGHT)) level().setBlock(shine, Blocks.AIR.defaultBlockState(), 2);
         shine = null;

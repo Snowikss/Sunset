@@ -21,7 +21,14 @@ public final class InvTools {
     public static void handle(ServerPlayer sp, String action, int containerId, int arg) {
         AbstractContainerMenu menu = sp.containerMenu;
         switch (action) {
-            case "relics" -> sendRelics(sp);
+            case "relics" -> {
+                sendRelics(sp);
+                Packs.tellOwner(sp);
+            }
+            case "packopen" -> Packs.open(sp);
+            case "pack" -> {
+                if (menu == sp.inventoryMenu) Packs.click(sp);
+            }
             case "relictake" -> {
                 Relics.take(sp, arg, false);
                 sendRelics(sp);

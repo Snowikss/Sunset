@@ -1,0 +1,6 @@
+{
+ "parent": "minecraft:item/generated",
+ "textures": {
+  "layer0": "fadedworld:block/night_curtain_hem"
+ }
+}

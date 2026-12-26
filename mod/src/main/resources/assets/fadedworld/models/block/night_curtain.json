@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","render_type":"minecraft:cutout","ambientocclusion":false,"textures":{"particle":"fadedworld:block/night_curtain","cloth":"fadedworld:block/night_curtain","silver":"fadedworld:block/night_silver"},"elements":[{"from":[0,0,7.5],"to":[16,16,8.5],"faces":{"north":{"uv":[0,0,16,16],"texture":"#cloth"},"south":{"uv":[0,0,16,16],"texture":"#cloth"}}}]}

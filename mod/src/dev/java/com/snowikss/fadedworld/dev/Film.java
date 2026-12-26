@@ -277,6 +277,19 @@ public final class Film {
         }
     }
 
+    /** How used the eyes are to the dark beyond the Wall, 0 to 1; the game would let them see more and more. */
+    static void sight(float k) {
+        try {
+            for (String n : new String[]{"sight", "sightO"}) {
+                Field f = com.snowikss.fadedworld.client.fx.DeepDark.class.getDeclaredField(n);
+                f.setAccessible(true);
+                f.setFloat(null, k);
+            }
+        } catch (ReflectiveOperationException ex) {
+            throw new IllegalStateException(ex);
+        }
+    }
+
     private static void roll(Minecraft mc) {
         Scene s = now();
         // Start clean: whatever the actors did while the land was loading is forgotten.
@@ -341,6 +354,7 @@ public final class Film {
         Scene s = now();
         double t = frame / (double) FPS;
         if (e.phase == TickEvent.Phase.START) {
+            if (mc.screen != null) mc.setScreen(null);
             s.frame(t);
             remember();
             mc.level.setDayTime(dayTime);

@@ -21,6 +21,10 @@ public record ChoicePacket(int entity, boolean first) {
 
     public static void handle(ChoicePacket p, Supplier<NetworkEvent.Context> ctx) {
         ServerPlayer sp = ctx.get().getSender();
-        if (sp != null && !sp.isSpectator() && sp.level().getEntity(p.entity) instanceof Warmling w && w.distanceToSqr(sp) < 18 * 18) Settlers.onChoice(sp, w, p.first);
+        if (sp == null || sp.isSpectator()) return;
+        var who = sp.level().getEntity(p.entity);
+        if (who == null || who.distanceToSqr(sp) > 18 * 18) return;
+        if (who instanceof Warmling w) Settlers.onChoice(sp, w, p.first);
+        else if (who instanceof com.snowikss.fadedworld.entity.Speaker s) s.answer(sp, p.first);
     }
 }

@@ -5,6 +5,7 @@ import numpy as np
 from PIL import Image
 import kit
 import beasts
+import extinct
 from buildings import eight, fire, hoop, round_at, write_block
 from lanterns import RES, box, save, save_icon, write
 
@@ -46,6 +47,10 @@ def textures():
     tile(face(m, t, 'bell', 6), 'trophy_bronze_side', 32)
     tile(face(m, t, 'hammer', 1, 'west'), 'trophy_iron', 16)
     tile(face(m, t, 'white_r1'), 'trophy_finger', 16)
+    m, t = skins(extinct.extinct, 'extinct')
+    for i, n in enumerate('abc'): tile(face(m, t, 'head', i + 1), 'trophy_face_' + n, 32)
+    tile(face(m, t, 'arc0'), 'trophy_gold', 16)
+    tile(face(m, t, 'ray0')[::-1], 'trophy_ray', 16)
     return wing
 
 
@@ -85,6 +90,20 @@ def bell():
     return o
 
 
+def crown():
+    """The gilded face under what is left of a crown of rays."""
+    o, c = board(), [8, 6.8, 13]
+    for turn, long in ((-45, 3), (-22.5, 5.5), (22.5, 4), (45, 5.5)):
+        rot = ('z', turn, c)
+        o.append(box([5.4, 13.0, 12.3], [10.6, 14.6, 13.5], 'gold', rot))
+        o.append(box([6.6, 14.5, 12.9], [9.4, 14.5 + long, 12.9], 'ray', rot, 'north south', whole=True))
+    for i, (n, w, y0, y1) in enumerate((('a', 5, 1.8, 11.8), ('b', 10, 4.3, 9.3), ('c', 8.5, 2.8, 10.8))):
+        z = 11.2 + .02 * i
+        o.append(box([8 - w / 2, y0, z], [8 + w / 2, y1, 14.4], 'gold', faces='east west up down south'))
+        o.append(box([8 - w / 2, y0, z], [8 + w / 2, y1, 14.4], 'face_' + n, faces='north', whole=True))
+    return o
+
+
 def bowl(lit):
     """A wide shallow bowl on three stone steps, old wax over its rim."""
     o = [box([2, 0, 2], [14, 1.4, 14], 'stone'), box([3, 1.4, 3], [13, 2.2, 13], 'dark')] + eight(2.6, 2.2, 4.6, 'stone') + eight(3.2, 3.0, 3.6, 'brass')
@@ -99,7 +118,7 @@ def put(name, elements, **more):
     write_block(name, elements)
     path = os.path.join(RES, 'models', 'block', name + '.json')
     j = json.load(open(path))
-    mine = {'wing': 'trophy_wing', 'hind': 'trophy_hind', 'mask': 'trophy_mask', 'feeler': 'trophy_feeler', 'fur': 'trophy_fur', 'bronze': 'trophy_bronze', 'side': 'trophy_bronze_side', 'finger': 'trophy_finger'}
+    mine = {'wing': 'trophy_wing', 'hind': 'trophy_hind', 'mask': 'trophy_mask', 'feeler': 'trophy_feeler', 'fur': 'trophy_fur', 'bronze': 'trophy_bronze', 'side': 'trophy_bronze_side', 'finger': 'trophy_finger', 'face_a': 'trophy_face_a', 'face_b': 'trophy_face_b', 'face_c': 'trophy_face_c', 'gold': 'trophy_gold', 'ray': 'trophy_ray'}
     used = {f['texture'][1:] for e in elements for f in e['faces'].values()}
     j['textures'].update({k: BLOCK + v for k, v in mine.items() if k in used})
     j.update(more)
@@ -161,6 +180,7 @@ if __name__ == '__main__':
     wing = textures()
     put('trophy_moth', moth(), display=SLOT)
     put('trophy_bell', bell(), display=SLOT)
+    put('trophy_sun', crown(), display=SLOT)
     put('lure_bowl', bowl(False))
     put('lure_bowl_lit', bowl(True))
     icons(wing)

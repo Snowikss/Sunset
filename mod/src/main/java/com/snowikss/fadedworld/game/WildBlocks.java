@@ -108,10 +108,10 @@ public final class WildBlocks {
     }
 
     /** The nearest such ore with its neighbours of the same kind, at most so many. */
-    public static List<BlockPos> nearestOre(ServerLevel l, BlockPos c, int reach, int limit) {
+    public static List<BlockPos> nearestOre(ServerLevel l, BlockPos c, int reach, int limit, java.util.Collection<String> kinds) {
         BlockPos best = null;
         for (BlockPos q : BlockPos.betweenClosed(c.offset(-reach, -5, -reach), c.offset(reach, 5, reach))) {
-            if ((best == null || q.distSqr(c) < best.distSqr(c)) && l.isLoaded(q) && ore(l, q)) best = q.immutable();
+            if ((best == null || q.distSqr(c) < best.distSqr(c)) && l.isLoaded(q) && ore(l, q) && kinds.contains(WispTree.oreKind(l.getBlockState(q)))) best = q.immutable();
         }
         List<BlockPos> out = new ArrayList<>();
         if (best == null) return out;

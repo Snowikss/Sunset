@@ -46,6 +46,15 @@ public final class LightFolk {
     /** Seconds for which somebody has been holding a candle while the Candler is not there. */
     private static int missed;
 
+    /** The one who is here now, or null. */
+    static CandlerEntity candler() {
+        return candler == null || candler.isRemoved() ? null : candler;
+    }
+
+    static GuideEntity guide() {
+        return guide == null || guide.isRemoved() ? null : guide;
+    }
+
     static void clear() {
         missed = 0;
         guide = null;
@@ -70,7 +79,7 @@ public final class LightFolk {
         if (candler != null && candler.isRemoved()) candler = null;
         boolean owed = owed(server);
         missed = owed && candler == null ? missed + 1 : 0;
-        if (state.phase != Phase.GATHERING || server.getPlayerList().getPlayers().isEmpty()) return;
+        if (!state.phase.calm() || server.getPlayerList().getPlayers().isEmpty()) return;
         ServerLevel level = server.overworld();
         long t = level.getDayTime() % 24000;
         int g = state.lights.contains("guide") ? state.lights.getInt("guide") : FIRST_GUIDE;
@@ -277,7 +286,7 @@ public final class LightFolk {
         return null;
     }
 
-    private static boolean wild(ServerLevel level, BlockPos p) {
+    static boolean wild(ServerLevel level, BlockPos p) {
         BlockState s = level.getBlockState(p);
         return s.is(BlockTags.DIRT) || s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(BlockTags.SAND) || s.is(ModBlocks.SHADED_STONE.get()) || s.getBlock() instanceof DarknessBlock
                 || s.getBlock() instanceof BlightBlocks.Ground<?> || s.is(Blocks.GRAVEL) || s.is(Blocks.CLAY) || s.is(Blocks.SNOW_BLOCK) || s.is(Blocks.SANDSTONE) || s.is(Blocks.TERRACOTTA)
@@ -302,7 +311,7 @@ public final class LightFolk {
     /** A shadow some way off to the side of the Guide. */
     public static DarkMonster ambush(ServerLevel level, WorldState state, GuideEntity g, int i) {
         double a = Math.toRadians(g.getYRot()) + (i % 2 == 0 ? 0.6 : 2.5) + RANDOM.nextDouble() * 0.6;
-        EntityType<? extends DarkMonster> type = state.stage >= 2 && RANDOM.nextBoolean() ? ModEntities.WEEPER.get() : ModEntities.WHISPERER.get();
+        EntityType<? extends DarkMonster> type = state.stage >= 2 && RANDOM.nextBoolean() ? Horde.one(state) : ModEntities.WHISPERER.get();
         int x = (int) Math.floor(g.getX() + Math.cos(a) * 15), z = (int) Math.floor(g.getZ() + Math.sin(a) * 15);
         return NightEvents.spawnAtPos(level, state, type, x, z);
     }
@@ -334,6 +343,7 @@ public final class LightFolk {
         state.lights.putInt("kept", kept);
         state.setDirty();
         c.setCandles(3 + (kept - 1) % 7 + 1);
+        Quests.done(p.server, "candle", "Свечник");
         gift(p, "candler", c.position().add(0, 1.2, 0));
         ray(p, "чужая свеча догорела");
         p.displayClientMessage(quiet("Он ставит огарок себе на спину, к остальным. Им больше не страшно."), true);
@@ -389,8 +399,7 @@ public final class LightFolk {
         BlockPos at = g.blockPosition();
         ServerLevel level = (ServerLevel) g.level();
         g.discard();
-        for (BlockPos p : BlockPos.betweenClosed(at.offset(-6, -4, -6), at.offset(6, 6, 6))) if (level.getBlockState(p).is(Blocks.LIGHT)) return true;
-        return false;
+        return com.snowikss.fadedworld.entity.LightDweller.leftover(level, at);     // the Surveyor may stand near with a light of its own
     }
 
     /** For tests: this one is the Guide whose light counts. */

@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "STS",
+    "SHS",
+    "SHS"
+  ],
+  "key": {
+    "S": {
+      "item": "minecraft:string"
+    },
+    "T": {
+      "item": "fadedworld:ash_thread"
+    },
+    "H": {
+      "item": "fadedworld:hush_silk"
+    }
+  },
+  "result": {
+    "item": "fadedworld:night_curtain",
+    "count": 8
+  }
+}

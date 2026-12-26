@@ -27,13 +27,13 @@ final class FilmTales {
     private static final int CIRCLE = -45, WALL = -23;
     private static final double MOONRISE = 14800;
 
-    private static void night() {
+    static void night() {
         Film.day(MOONRISE);
         FilmScenes.light(HOME, CIRCLE, 0, WALL - CIRCLE, 3, false);
     }
 
     /** Bare trunks and grey soil; not in one job with the machines, the house or the village, which stand on the same land. */
-    private static void dead(ServerLevel l) {
+    static void dead(ServerLevel l) {
         FilmScenes.bleak(l);
         if (!HOME.need("dead wood")) return;
         BlockState log = Blocks.DARK_OAK_LOG.defaultBlockState(), side = Blocks.DARK_OAK_WOOD.defaultBlockState();

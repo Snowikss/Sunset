@@ -140,7 +140,7 @@ public final class Mischief {
                 w.setMood(Warmling.SORRY, 40);
                 if (p != null) w.lookFor(p.position(), 30);        // at the feet, not in the eyes
                 if (left % 3 == 0) level.sendParticles(ParticleTypes.FALLING_WATER, w.getX(), w.getY() + 0.62, w.getZ(), 2, 0.12, 0.02, 0.12, 0);
-                if (left % 7 == 0) level.playSound(null, w.blockPosition(), SettlerSounds.upset(), SoundSource.NEUTRAL, 0.35F, 1.7F);
+                if (left % 7 == 0) SettlerSounds.upset(w, 0.35F);
                 if (left <= 0) {
                     w.setChoice(Warmling.NOTHING);
                     w.setMood(Warmling.CALM, 0);

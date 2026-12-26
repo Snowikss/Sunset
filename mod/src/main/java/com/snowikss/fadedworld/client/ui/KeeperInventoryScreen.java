@@ -6,8 +6,13 @@ import com.snowikss.fadedworld.client.UiTheme;
 import com.snowikss.fadedworld.game.Distortion;
 import com.snowikss.fadedworld.game.RelicItem;
 import com.snowikss.fadedworld.game.Relics;
+import com.snowikss.fadedworld.client.ClientEvents;
+import com.snowikss.fadedworld.client.model.PackRenderer;
+import com.snowikss.fadedworld.game.PackItem;
+import com.snowikss.fadedworld.game.Packs;
 import com.snowikss.fadedworld.network.Net;
 import com.snowikss.fadedworld.network.RaysActionPacket;
+import com.snowikss.fadedworld.registry.ModItems;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
@@ -31,7 +36,7 @@ public class KeeperInventoryScreen extends FadedContainerScreen<InventoryMenu> {
     public static List<String> relics = List.of();
 
     private final Player player;
-    private int kw, bx, bagW, fx, fw, cx, cy, total;
+    private int packX, packY, kw, bx, bagW, fx, fw, cx, cy, total;
 
     public KeeperInventoryScreen(Player player) {
         super(player.inventoryMenu, player.getInventory(), Component.literal("Снаряжение"));
@@ -66,6 +71,8 @@ public class KeeperInventoryScreen extends FadedContainerScreen<InventoryMenu> {
         }
         place(InventoryMenu.SHIELD_SLOT, kw - 24, 106);
         round.add(InventoryMenu.SHIELD_SLOT);
+        packX = kw - 24;
+        packY = 82;
         // Fusion: four sockets around a gold result socket.
         int d = compact ? 18 : 20;
         int[][] at = {{-1, -1}, {1, -1}, {-1, 1}, {1, 1}};
@@ -117,6 +124,10 @@ public class KeeperInventoryScreen extends FadedContainerScreen<InventoryMenu> {
             if (!st.isEmpty()) g.renderItem(st, sx, sy);
         }
 
+        // The pack on the back.
+        socket(g, x + packX - 1, y + packY - 1, true, pack() >= 0);
+        if (pack() >= 0) g.renderItem(new ItemStack(ModItems.PACK.get()), x + packX, y + packY);
+
         // Concern and distortion, the Core.
         float concern = HudOverlay.last == null ? 0 : HudOverlay.last.concern();
         float dist = Distortion.get(player.getMainHandItem());
@@ -157,6 +168,15 @@ public class KeeperInventoryScreen extends FadedContainerScreen<InventoryMenu> {
         }
     }
 
+    private int pack() {
+        return PackRenderer.worn(player.getUUID());
+    }
+
+    private boolean overPack(double mx, double my) {
+        double x = mx - leftPos - packX, y = my - topPos - packY;
+        return x >= -2 && x < 18 && y >= -2 && y < 18;
+    }
+
     private int relicX(int k) {
         return leftPos + kw / 2 - 8 + (k - 1) * 24;
     }
@@ -192,6 +212,12 @@ public class KeeperInventoryScreen extends FadedContainerScreen<InventoryMenu> {
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
+        if (overPack(mx, my)) {
+            boolean empty = menu.getCarried().isEmpty();
+            if (empty && button == 1 && pack() >= 0) send("packopen", 0);
+            else if (empty ? pack() >= 0 : menu.getCarried().getItem() instanceof PackItem) send("pack", 0);
+            return true;
+        }
         int k = relicAt(mx, my);
         if (k >= 0) {
             if (menu.getCarried().getItem() instanceof RelicItem) send("relicput", 0);
@@ -203,6 +229,16 @@ public class KeeperInventoryScreen extends FadedContainerScreen<InventoryMenu> {
 
     @Override
     protected void renderExtraTooltips(GuiGraphics g, int mx, int my) {
+        if (overPack(mx, my) && menu.getCarried().isEmpty()) {
+            boolean on = pack() >= 0;
+            List<Component> tip = new ArrayList<>();
+            tip.add(on ? new ItemStack(ModItems.PACK.get()).getHoverName() : Component.literal("Место для ранца"));
+            if (on) tip.add(Component.literal("Занято: " + pack() + " из " + Packs.SLOTS).withStyle(net.minecraft.ChatFormatting.GRAY));
+            tip.add(Component.literal(on ? "ПКМ или " : "Положи сюда ранец, чтобы надеть").append(on ? ClientEvents.PACK_KEY.getTranslatedKeyMessage() : Component.empty())
+                    .append(on ? ": открыть. Клик: снять" : "").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+            g.renderComponentTooltip(font, tip, mx, my);
+            return;
+        }
         int k = relicAt(mx, my);
         if (k < 0 || !menu.getCarried().isEmpty()) return;
         List<Component> tip = new ArrayList<>();

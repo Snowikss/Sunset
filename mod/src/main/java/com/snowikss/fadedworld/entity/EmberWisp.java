@@ -3,10 +3,13 @@ package com.snowikss.fadedworld.entity;
 import com.snowikss.fadedworld.registry.ModParticles;
 import com.snowikss.fadedworld.registry.ModSounds;
 import com.snowikss.fadedworld.client.model.WispFace;
+import com.snowikss.fadedworld.client.model.WispHue;
 import com.snowikss.fadedworld.game.Companions;
 import com.snowikss.fadedworld.game.WispMoods;
 import com.snowikss.fadedworld.game.WispTree;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -34,6 +37,11 @@ public class EmberWisp extends PathfinderMob {
     private static final EntityDataAccessor<Integer> LEVEL = SynchedEntityData.defineId(EmberWisp.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> PALE = SynchedEntityData.defineId(EmberWisp.class, EntityDataSerializers.BOOLEAN);
 
+    /** Colour by the class of its Keeper, see WispTree.hue; how many blocks further it shines beyond the Wall; whether it is burnt out for a while. */
+    private static final EntityDataAccessor<Integer> HUE = SynchedEntityData.defineId(EmberWisp.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> GLOW = SynchedEntityData.defineId(EmberWisp.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> GREY = SynchedEntityData.defineId(EmberWisp.class, EntityDataSerializers.BOOLEAN);
+
     /** Skills opened on each path of its tree, see {@link #learned(java.util.Collection)}: they show on its body. */
     private static final EntityDataAccessor<Integer> LEARNED = SynchedEntityData.defineId(EmberWisp.class, EntityDataSerializers.INT);
 
@@ -54,6 +62,9 @@ public class EmberWisp extends PathfinderMob {
     /** What its face shows, a kind of {@link WispFace}. */
     private static final EntityDataAccessor<Integer> FEEL = SynchedEntityData.defineId(EmberWisp.class, EntityDataSerializers.INT);
 
+    /** How low it burns, 0..100: for a hand held out to it, from weariness or from fear. */
+    private static final EntityDataAccessor<Integer> LOW = SynchedEntityData.defineId(EmberWisp.class, EntityDataSerializers.INT);
+
     /** Direction to a lair it feels, as long as the feeling is strong (0..1). */
     private static final EntityDataAccessor<Vector3f> SCENT = SynchedEntityData.defineId(EmberWisp.class, EntityDataSerializers.VECTOR3);
 
@@ -66,7 +77,7 @@ public class EmberWisp extends PathfinderMob {
     /** Client: where the face is turned while the eyes look along {@link #gaze}, its feelings on the way from one to another, how sleepy it is. */
     public Vec3 face = gaze, faceOld = gaze;
     public WispFace feels = WispFace.of(WispFace.CALM), feelsOld = feels;
-    public float doze, dozeOld;
+    public float doze, dozeOld, low, lowOld;
 
     /** Server: what is on its mind. */
     public final WispMoods.Mind mind = new WispMoods.Mind();
@@ -102,10 +113,14 @@ public class EmberWisp extends PathfinderMob {
         entityData.define(LEVEL, 1);
         entityData.define(PALE, false);
         entityData.define(LEARNED, 0);
+        entityData.define(HUE, 0);
+        entityData.define(GLOW, 0);
+        entityData.define(GREY, false);
         entityData.define(WEAR, 0);
         entityData.define(CARRY, ItemStack.EMPTY);
         entityData.define(MOOD, CALM);
         entityData.define(FEEL, WispFace.CALM);
+        entityData.define(LOW, 0);
         entityData.define(LOOK, new Vector3f(NOWHERE));
         entityData.define(SCENT, new Vector3f());
     }
@@ -116,6 +131,38 @@ public class EmberWisp extends PathfinderMob {
 
     public void setWispLevel(int l) {
         entityData.set(LEVEL, l);
+    }
+
+    public int hue() {
+        return entityData.get(HUE);
+    }
+
+    public void setHue(int kind) {
+        entityData.set(HUE, kind);
+    }
+
+    public int glow() {
+        return entityData.get(GLOW);
+    }
+
+    public void setGlow(int blocks) {
+        entityData.set(GLOW, blocks);
+    }
+
+    public boolean isGrey() {
+        return entityData.get(GREY);
+    }
+
+    public void setGrey(boolean grey) {
+        entityData.set(GREY, grey);
+    }
+
+    /** A spark of its own fire. */
+    public static ParticleOptions spark(int hue) {
+        if (hue == WispHue.KEEPER) return ParticleTypes.SOUL_FIRE_FLAME;
+        if (hue < WispHue.SHADOW) return ParticleTypes.SMALL_FLAME;
+        int c = WispHue.main(hue);
+        return new DustParticleOptions(new Vector3f((c >> 16 & 255) / 255F, (c >> 8 & 255) / 255F, (c & 255) / 255F), 0.7F);
     }
 
     public int learned() {
@@ -134,14 +181,19 @@ public class EmberWisp extends PathfinderMob {
         entityData.set(WEAR, kind);
     }
 
-    /** Counts of open skills by path, three bits each: Sense, Fervor, Ward. */
-    public static int learned(java.util.Collection<String> skills) {
+    /** Counts of open skills by path, three bits each: Sense, Fervor, Ward. What stands on these paths depends on the class. */
+    public static int learned(String kind, java.util.Collection<String> skills) {
         int all = 0;
         for (String id : skills) {
-            WispTree.Skill s = WispTree.skill(id);
-            if (s != null) all += 1 << s.path().ordinal() * 3;
+            WispTree.Skill s = WispTree.tree(kind).skill(id);
+            if (s != null && s.path() != WispTree.Path.BLAZE) all += 1 << s.path().ordinal() * 3;
         }
         return all;
+    }
+
+    /** @param k 0..1, sent in steps of a twentieth */
+    public void setLow(double k) {
+        entityData.set(LOW, (int) Math.round(Math.max(0, Math.min(1, k)) * 20) * 5);
     }
 
     public int feel() {
@@ -231,8 +283,10 @@ public class EmberWisp extends PathfinderMob {
         feelsOld = feels;
         feels = feels.to(WispFace.of(feel()), 0.3F);
         dozeOld = doze;
+        lowOld = low;
+        low += (entityData.get(LOW) / 100F - low) * 0.12F;
         doze += ((feel() == WispFace.SLEEP ? 1 : 0) - doze) * 0.06F;
-        grown = grown == 0 ? wispLevel() : grown + (wispLevel() + (mood() == FIGHT ? 1.2F : 0) - grown) * (mood() == FIGHT ? 0.2F : 0.05F);
+        grown = grown == 0 ? wispLevel() : grown + (wispLevel() + (mood() == FIGHT ? 0.6F : 0) - grown) * (mood() == FIGHT ? 0.2F : 0.05F);
         if (grownOld == 0) grownOld = grown;
     }
 
@@ -267,13 +321,13 @@ public class EmberWisp extends PathfinderMob {
                 level().addParticle(chill > 0.5F || pale ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.SMALL_FLAME, getX(), getY() + 0.3, getZ(), go.x, go.y * 0.5 + 0.005, go.z);
             }
             if (random.nextInt(9) < 1 + lvl / 2) {
-                level().addParticle(pale ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.SMALL_FLAME,
+                level().addParticle(isGrey() ? ParticleTypes.SMOKE : pale && hue() < WispHue.SHADOW ? ParticleTypes.SOUL_FIRE_FLAME : spark(hue()),
                         getX() + (random.nextDouble() - 0.5) * 0.15, getY() + 0.36 + random.nextDouble() * 0.1, getZ() + (random.nextDouble() - 0.5) * 0.15, 0, 0.004, 0);
             }
-            if (lvl >= 2 && random.nextInt(6) == 0) {
+            if (lvl >= 2 && !isGrey() && random.nextInt(6) == 0) {
                 level().addParticle(ModParticles.LIGHT_MOTE.get(), getX(), getY() + 0.15, getZ(), (random.nextDouble() - 0.5) * 0.02, 0.01, (random.nextDouble() - 0.5) * 0.02);
             }
-            if (lvl >= 4 && random.nextInt(4) == 0) {
+            if (lvl >= 4 && !isGrey() && random.nextInt(4) == 0) {
                 level().addParticle(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 0.15, getZ(), 0, 0, 0);
             }
             return;

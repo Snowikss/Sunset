@@ -272,7 +272,36 @@ def creeping():
     return master(fold_loop(reverb(m.buf, 3.4, .30, 3000), bar * bars), -20)
 
 
+
+def hollow():
+    """Under the ground: the theme is only remembered. A low string, single piano notes that the stone gives back, long nothing."""
+    seed(17)
+    beat = 60 / 46
+    bar = 4 * beat
+    m = Mix(bar * 21 + 10)
+    for b, note in ((0, 'D2'), (4, 'C2'), (8, 'Bb1'), (12, 'D2'), (16, 'G1')):
+        m.add(pad(note, bar * 4, .5, cutoff=420, a=4.5, r=4.5), b * bar, .15)
+        m.add(pad(12 + 69 + 12 * np.log2(hz(note) / 440), bar * 4, .5, cutoff=520, a=5, r=4.5), b * bar, .13)
+        m.add(strings(note, bar * 3, .5, a=4, r=4, cutoff=520), (b + .5) * bar, .10)
+
+    def echo(note, at, vel=.5, p=0.0):
+        """A note and what comes back from the passage, darker every time."""
+        for k in range(4):
+            m.add(lp(piano(note, 2.6, vel, 1.3), (5000, 1500, 900, 600)[k]), at + k * beat * 1.5, .85 * .55 ** k, p + (-.55, .55)[k % 2] * (k > 0))
+
+    for b, note, v in ((1.5, 'A3', .5), (2.25, 'D4', .5), (3, 'E4', .45), (6, 'F4', .5), (6.75, 'E4', .4), (7.5, 'C4', .42), (10, 'A3', .45), (10.5, 'D4', .5),
+                       (11.25, 'Eb4', .42), (15, 'D4', .4), (17, 'A3', .45), (17.75, 'D4', .4), (18.5, 'E4', .34)):
+        echo(note, b * bar, v, rng.uniform(-.25, .25))
+    for b, ns in ((4.5, ('G3', 'C4')), (12.5, ('A3', 'Eb4'))):
+        for n in ns:
+            m.add(choir(n, bar * 1.6, .4, 'um', a=3.5, r=3.5, vib=.004), b * bar, .20)
+    for b in (5.2, 9.1, 13.8, 19):
+        m.add(bell(rng.choice(['D6', 'A5']), 3.5, .3, 2.76), b * bar, .10, rng.uniform(-.8, .8))
+    return master(reverb(m.buf, 4.2, .42, 2600)[:len(m.buf)] * env(bar * 21 + 10, 1.5, 7)[:, None], -23)
+
+
 TRACKS = {
+    'hollow': (hollow, False),
     'warm_circle': (warm_circle, False),
     'ember_night': (ember_night, False),
     'beyond_wall': (beyond_wall, False),

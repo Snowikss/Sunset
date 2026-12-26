@@ -153,7 +153,7 @@ public final class Memory {
         }
     }
 
-    private static BlockPos doorSpot(ServerLevel level, WorldState state) {
+    static BlockPos doorSpot(ServerLevel level, WorldState state) {
         BlockPos c = state.corePos;
         // First a little away from the Core, then farther up or down a slope, at last on the stone floor under the Core itself.
         for (int r : new int[]{4, 5, 6, 7, 3, 9, 11, 2}) for (int i = 0; i < 8; i++) {

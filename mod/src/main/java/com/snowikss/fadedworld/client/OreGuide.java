@@ -73,14 +73,17 @@ public final class OreGuide {
         Matrix4f m = ps.last().pose();
         Vec3 o = Vec3.atLowerCornerOf(pos).subtract(cp);
         float pulse = 0.75F + 0.25F * Mth.sin(t * 0.2F);
+        // Nothing of it may reach behind the camera: some shader packs draw such points mirrored, on the opposite side of the screen.
+        Vector3f ahead = cam.getLookVector();
+        boolean seen = before(ahead, Vec3.atCenterOf(pos).subtract(cp), 1.2);
 
         // The block: a soft body and bright edges.
         float a = -0.01F, b = 1.01F;
         float[][] c = new float[8][];
         for (int i = 0; i < 8; i++) c[i] = new float[]{(float) o.x + ((i & 1) == 0 ? a : b), (float) o.y + ((i & 2) == 0 ? a : b), (float) o.z + ((i & 4) == 0 ? a : b)};
         int[][] faces = {{0, 1, 3, 2}, {4, 5, 7, 6}, {0, 1, 5, 4}, {2, 3, 7, 6}, {0, 2, 6, 4}, {1, 3, 7, 5}};
-        for (int[] f : faces) for (int i : f) vc.vertex(m, c[i][0], c[i][1], c[i][2]).color(1F, 0.66F, 0.22F, 0.13F * k * pulse).endVertex();
-        for (int i = 0; i < 8; i++) for (int bit = 1; bit < 8; bit <<= 1) {
+        if (seen) for (int[] f : faces) for (int i : f) vc.vertex(m, c[i][0], c[i][1], c[i][2]).color(1F, 0.66F, 0.22F, 0.13F * k * pulse).endVertex();
+        if (seen) for (int i = 0; i < 8; i++) for (int bit = 1; bit < 8; bit <<= 1) {
             if ((i & bit) == 0) beam(vc, m, c[i], c[i | bit], 0.022F, 0.9F * k * pulse);
         }
 
@@ -95,11 +98,16 @@ public final class OreGuide {
                 float f = (i + (t * 0.12F) % 1F) / n;
                 double wob = Math.sin(f * 9 + t * 0.1) * 0.06 * Math.sin(Math.PI * f);
                 Vec3 q = from.lerp(to, f).add(wob, wob, 0).subtract(cp);
+                if (!before(ahead, q, 0.4)) continue;
                 quad(vc, m, q, lv, uv, 0.030F + 0.012F * (i % 3), 0.9F * k);
                 quad(vc, m, q, lv, uv, 0.085F, 0.22F * k);
             }
         }
         buf.endBatch(GlowTypes.THROUGH);
+    }
+
+    private static boolean before(Vector3f look, Vec3 d, double least) {
+        return d.x * look.x() + d.y * look.y() + d.z * look.z() > least;
     }
 
     /** How far from its Keeper's eyes the light hangs while pointing. Shared with the server side in Companions. */

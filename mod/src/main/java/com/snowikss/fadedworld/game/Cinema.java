@@ -44,6 +44,9 @@ public final class Cinema {
 
     private static final Map<UUID, Watch> WATCHING = new HashMap<>();
     private static final Map<UUID, Integer> SAFE = new HashMap<>();
+    /** Server tick at which a player last came to themselves at the Wall. */
+    private static final Map<UUID, Integer> WOKEN = new HashMap<>();
+    private static final int WAKING = 150, WAKING_AGAIN = 56, WAKING_REST = 5 * 60 * 20;
     /** What to do when the last one of those who watched a scene has skipped it. */
     private static final Map<String, Runnable> ALL_SKIPPED = new HashMap<>();
 
@@ -70,6 +73,24 @@ public final class Cinema {
             int ticks = fresh ? first : again;
             if (ticks > 0 && !safe(p)) play(java.util.List.of(p), scene, center, ticks);
         }
+    }
+
+    /**
+     * The Darkness has given the player back: they come to themselves at the Wall. In full once, then only a short moment;
+     * whoever merely runs into the Wall over and over does not see it again for five minutes.
+     */
+    static boolean wake(WorldState state, ServerPlayer p, String scene, boolean stranded) {
+        if (safe(p)) return false;
+        int now = p.server.getTickCount();
+        Integer last = WOKEN.get(p.getUUID());
+        if (!stranded && last != null && now - last < WAKING_REST) return false;
+        var seen = state.player(p.getUUID()).seenScenes;
+        play(java.util.List.of(p), scene, state.corePos, seen.contains("waking") ? WAKING_AGAIN : WAKING);
+        if (!watching(p)) return false;
+        WOKEN.put(p.getUUID(), now);
+        FadedWorld.LOGGER.info("Waking: {} {}, in full {}", p.getScoreboardName(), scene, !seen.contains("waking"));
+        if (seen.add("waking")) state.setDirty();
+        return true;
     }
 
     /** The attack on the Core begins: those who are at home see what is coming. */
@@ -145,6 +166,7 @@ public final class Cinema {
     public static void stopped(ServerStoppedEvent e) {
         WATCHING.clear();
         SAFE.clear();
+        WOKEN.clear();
         ALL_SKIPPED.clear();
     }
 

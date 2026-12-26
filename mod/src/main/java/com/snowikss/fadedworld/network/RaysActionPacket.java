@@ -7,7 +7,7 @@ import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 
-/** Client -> server: open the tree, choose a class or unlock a node. */
+/** Client -> server: open the tree, choose a class, open another path, unlock a node or change the look. */
 public record RaysActionPacket(String action, String arg) {
     public static void encode(RaysActionPacket p, FriendlyByteBuf buf) {
         buf.writeUtf(p.action, 16);
@@ -25,6 +25,8 @@ public record RaysActionPacket(String action, String arg) {
             case "open" -> Rays.sync(sp, true);
             case "class" -> Rays.chooseClass(sp, p.arg);
             case "unlock" -> Rays.unlock(sp, p.arg);
+            case "path" -> Rays.openPath(sp, p.arg);
+            case "garb" -> Rays.nextGarb(sp);
             default -> { }
         }
     }

@@ -5,7 +5,6 @@ import com.snowikss.fadedworld.data.Phase;
 import com.snowikss.fadedworld.data.PlayerRecord;
 import com.snowikss.fadedworld.data.WorldState;
 import com.snowikss.fadedworld.entity.DarkMonster;
-import com.snowikss.fadedworld.registry.ModEntities;
 import com.snowikss.fadedworld.registry.ModItems;
 import com.snowikss.fadedworld.registry.ModParticles;
 import com.snowikss.fadedworld.registry.ModSounds;
@@ -77,6 +76,15 @@ public final class Tale {
         return p == EVENING || p == VIGIL || p == TALK || p == FIGHT;
     }
 
+    static void quest(List<Quests.Quest> out, WorldState s) {
+        String text = switch (part(s)) {
+            case FIRE -> "Костёр потух, а угли из него кто-то разбросал. Без них его не разжечь.";
+            case EVENING, VIGIL, TALK -> "Костёр снова горит. Если посидеть у него ночью, может, вернётся хозяин.";
+            default -> null;
+        };
+        if (text != null) Quests.place(out, "camp", net.minecraft.world.item.Items.CAMPFIRE, "Чужой лагерь", text, BlockPos.of(camp(s).getLong("fire")), 0);
+    }
+
     static boolean underway(WorldState s) {
         return part(s) != REST;
     }
@@ -84,7 +92,7 @@ public final class Tale {
     // ------------------------------------------------------------------ every second
 
     public static void everySecond(MinecraftServer server, WorldState s) {
-        if (s.corePos == null || server.getPlayerList().getPlayers().isEmpty() || s.phase != Phase.GATHERING) return;
+        if (s.corePos == null || server.getPlayerList().getPlayers().isEmpty() || !s.phase.calm()) return;
         ServerLevel level = server.overworld();
         CompoundTag c = camp(s);
         int part = c.getInt("part");
@@ -341,9 +349,10 @@ public final class Tale {
         if (t == 3) {
             List<ServerPlayer> here = near(level, Vec3.atCenterOf(fire), 32);
             int n = here.size() <= 1 ? 2 : Math.min(5, here.size() + 1);
+            var band = Horde.band(s, n, false);
             for (int i = 0; i < n && !here.isEmpty(); i++) {
                 ServerPlayer p = here.get(i % here.size());
-                DarkMonster m = i % 2 == 0 ? FearDirector.spawnNear(level, s, p, ModEntities.WEEPER.get(), 0, 0.6) : FearDirector.spawnNear(level, s, p, ModEntities.WHISPERER.get(), 0, 0.6);
+                DarkMonster m = FearDirector.spawnNear(level, s, p, band.get(i), 0, 0.6);
                 if (m == null) continue;
                 FOES.add(m);
                 FightBar.add("camp", "Те, кто не просит", m, fire);
