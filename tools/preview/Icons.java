@@ -176,6 +176,16 @@ public class Icons {
         rod(l, .13 * k, .02 * k, 6, head, .9);
     }
 
+    private static double[][] was2;
+
+    /** The leaf of the «Лучи» screen, wherever `at` stands. */
+    static void leaf() {
+        double[][] o = new double[20][];
+        for (int i = 0; i < 20; i++) { double a = i * Math.PI / 10, y = Math.cos(a), w = .56 * Math.pow(Math.abs(Math.sin(a)), 1.25) * (1 - .22 * y); o[i] = new double[]{Math.signum(Math.sin(a)) * w, y * 1.02}; }
+        for (int i = 0; i < 10; i++) { double[] a = o[i], b = o[i + 1]; for (int s = -1; s <= 1; s += 2) facet(v(s * a[0], a[1], -.1), v(s * b[0], b[1], -.1), v(0, b[1] - .12, .10), v(0, a[1] - .12, .10), i % 2 == 0 ? 0x5FB85A : 0x4DA04C, .06, .4); }
+        rod(new double[][]{v(0, .84, .12), v(0, 0, .15), v(0, -.98, .10)}, .02, .055, 6, 0xC8E8A0, .4);
+    }
+
     static void ore(double x, double y, double r, int gem) {
         rock(x, y, 0, r, ASH, 5);
         double[][] spots = {{-.45, .30, .62}, {.12, .02, .95}, {.55, .38, .5}, {-.18, .62, .45}, {.60, -.25, .62}, {-.62, -.18, .6}};
@@ -436,6 +446,84 @@ public class Icons {
                 for (int i = 0; i < 10; i++) { double[] a = o[i], b = o[i + 1]; for (int s = -1; s <= 1; s += 2) facet(v(s * a[0], a[1], -.1), v(s * b[0], b[1], -.1), v(0, b[1] - .12, .10), v(0, a[1] - .12, .10), i % 2 == 0 ? 0x5FB85A : 0x4DA04C, .06, .4); }
                 rod(new double[][]{v(0, .84, .12), v(0, 0, .15), v(0, -.98, .10), v(.10, -1.24, .05)}, .02, .055, 6, 0xC8E8A0, .4); place(); spark(-.60, .56, .9, .14, 0xEFFFD8);
             }
+            // ---- skills of the four classes (tools/gui/class_art.py)
+            case "c_veil" -> {
+                glow(.1, .1, -.8, 1.3, 0x8A4CE0, .6);
+                place(move(-.06, .12, 0), turn(1, -22));
+                box(-.46, -.14, -.42, .46, .74, .42, 0x4A3A66);
+                for (int e = -1; e <= 1; e += 2) { box(e * .23 - .11, .20, .42, e * .23 + .11, .32, .45, 0xF0DCFF); glow(e * .23, .26, .6, .34, 0xC890FF, .8); }
+                for (int k = 0; k < 3; k++) { double[][] o = new double[17][]; for (int i = 0; i < 17; i++) { double a = i * Math.PI / 8; o[i] = v(Math.cos(a) * (.60 + k * .05), -.02 - k * .19 + Math.sin(a + k) * .04, Math.sin(a) * (.56 + k * .05)); } rod(o, .125, .125, 7, k % 2 == 0 ? 0x7A48C0 : 0x5A2F98, .4); }
+                rod(new double[][]{v(.34, -.40, .50), v(.52, -.68, .56), v(.44, -.94, .58), v(.60, -1.16, .5)}, .15, .10, 6, 0x7A48C0, .4);
+                place();
+                double[][] bits = {{.62, .62, .13}, {.80, .36, .10}, {.72, .92, .08}, {.94, .70, .06}, {.86, .06, .07}, {1.02, .28, .05}, {.50, .98, .07}};
+                for (double[] b : bits) { box(b[0] - b[2], b[1] - b[2], .2, b[0] + b[2], b[1] + b[2], .3 + b[2], 0x6A3CB0); glow(b[0], b[1], .5, b[2] * 3, 0xA868FF, .5); }
+            }
+            case "c_flare" -> {
+                glow(0, 0, -.8, 1.5, GOLD, .9);
+                for (int i = 0; i < 14; i++) { double a = i * Math.PI / 7 + .1, far = i % 2 == 0 ? 1.34 : 1.02; rod(new double[][]{v(Math.cos(a) * .5, Math.sin(a) * .5, -.7), v(Math.cos(a) * far, Math.sin(a) * far, -.7)}, .12, .01, 6, i % 2 == 0 ? 0xFFD870 : 0xFF9A3A, .4); }
+                Preview.ambient = 1.05F; Preview.lamp = new double[]{-1.5, 1.5, 3, .4};
+                Preview.block("light_lantern_full", Preview.mul(move(0, -.86, 0), Preview.mul(turn(0, 10), Preview.mul(turn(1, 28), size(1.7)))));
+                glow(0, -.1, 1.2, 1.0, 0xFFE8A0, .55);
+                spark(-.80, .62, 1, .20, 0xFFF3C8); spark(.84, .50, 1, .16, 0xFFF3C8); spark(.66, -.80, 1, .18, 0xFFF3C8);
+            }
+            case "c_bow" -> {
+                glow(0, 0, -.8, 1.3, 0x4FC8FF, .7);
+                place(turn(2, -40), turn(1, 14));
+                for (int e = -1; e <= 1; e += 2) { double[][] o = new double[9][]; for (int i = 0; i < 9; i++) { double u = i / 8.0; o[i] = v(-.52 + .62 * u * u + .06 * Math.sin(u * 6), e * (.10 + u * .98), 0); } rod(o, .115, .045, 7, 0x3E93B8, .9); ball(o[8][0], o[8][1], 0, .085, 7, GOLD, .1, 1); }
+                box(-.62, -.16, -.11, -.42, .16, .11, BRASS);
+                rod(new double[][]{v(.10, 1.08, 0), v(.34, 0, 0), v(.10, -1.08, 0)}, .016, .016, 5, 0xD8F6FF, 1);
+                rod(new double[][]{v(.34, 0, .05), v(-.96, 0, .05)}, .04, .03, 6, 0xBFF2FF, 1);
+                glow(-1.0, 0, .3, .62, 0x7FE0FF, .9); at = Preview.mul(at, move(-.86, 0, .05)); at = Preview.mul(at, turn(2, 90)); lathe(new double[][]{{.17, 0}, {.10, .20}, {0, .44}}, 6, 0xE8FCFF, .6, 1);
+                place(); spark(.58, .74, .8, .14, 0xDFF8FF);
+            }
+            case "c_bloom" -> {
+                glow(0, 0, -.8, 1.3, 0x72D46A, .55);
+                double[][] o = new double[33][]; for (int i = 0; i < 33; i++) { double a = i * Math.PI / 16; o[i] = v(Math.cos(a) * (.80 + .05 * Math.sin(a * 5)), Math.sin(a) * (.80 + .05 * Math.cos(a * 4)), .10 * Math.sin(a * 6)); }
+                rod(o, .11, .11, 7, 0x4F7A34, .2);
+                double[][] q = new double[33][]; for (int i = 0; i < 33; i++) { double a = i * Math.PI / 16; q[i] = v(Math.cos(a) * (.80 + .11 * Math.sin(a * 6)), Math.sin(a) * (.80 + .11 * Math.sin(a * 6)), .13 * Math.cos(a * 6)); }
+                rod(q, .06, .06, 6, 0x7A5A34, .2);
+                for (int i = 0; i < 10; i++) { double a = i * Math.PI / 5 + .15; rod(new double[][]{v(Math.cos(a) * .84, Math.sin(a) * .84, .05), v(Math.cos(a + .10) * 1.20, Math.sin(a + .10) * 1.20, .12)}, .075, .005, 5, 0xE4D9B0, .6); }
+                was2 = at; at = Preview.mul(move(0, -.02, .1), size(.62)); leaf(); at = was2;
+                for (int i = 0; i < 5; i++) { double a = i * 1.257 + .8; ball(Math.cos(a) * .80, Math.sin(a) * .80, .22, .085, 6, i % 2 == 0 ? 0xF07A8A : 0xFFE08A, .3, .8); }
+            }
+            case "c_beam" -> {
+                for (int i = 0; i < 9; i++) glow(0, 1.1 - i * .24, -.3, .52, 0x5FD0FF, .55);
+                lathe(new double[][]{{.20, 1.5}, {.17, .1}}, 10, 0xBFF2FF, .8, .5);
+                box(-.17, -.24, -.12, .17, .14, .12, 0x3A6E8E); box(-.17, .16, -.17, .17, .50, .17, 0xD0A488); box(-.33, -.24, -.10, -.18, .13, .10, 0xD0A488); box(.18, -.24, -.10, .33, .13, .10, 0xD0A488); box(-.16, -.66, -.1, -.01, -.25, .1, 0x3C4250); box(.01, -.66, -.1, .16, -.25, .1, 0x3C4250);
+                for (int k = 0; k < 2; k++) { double[][] o = new double[25][]; for (int i = 0; i < 25; i++) { double a = i * Math.PI / 12, r = .62 + k * .36; o[i] = v(Math.cos(a) * r, -.70 + Math.sin(a) * r * .28, Math.sin(a) * r * .6); } rod(o, .035, .035, 6, 0x9CEBFF, 1); }
+                glow(0, .0, .6, 1.0, 0x7FE0FF, .5); spark(-.62, .40, 1, .16, 0xE8FCFF); spark(.58, .82, 1, .14, 0xE8FCFF);
+            }
+            case "c_watch" -> {
+                glow(0, 0, -.7, 1.3, 0x4FC8FF, .5);
+                double[][] o = new double[28][]; for (int i = 0; i < 28; i++) { double a = i * Math.PI / 14; o[i] = new double[]{Math.cos(a) * 1.10, Math.signum(Math.sin(a)) * Math.pow(Math.abs(Math.sin(a)), 1.25) * .62}; }
+                place(turn(1, -8)); plate(o, -.16, .14, .16, .82, BRASS, 0xE8E4DA, .1, .7);
+                ball(0, 0, .02, .44, 16, 0x2F9CC8, .25, 1); glow(0, 0, .62, .62, 0x7FE0FF, .55); ball(0, 0, .30, .22, 12, 0x101820, 0, 1); place();
+                spark(-.14, .16, 1.2, .18, 0xFFFFFF);
+                for (int i = 0; i < 5; i++) { double a = Math.PI / 2 + (i - 2) * .36; rod(new double[][]{v(Math.cos(a) * .92, Math.sin(a) * .74, 0), v(Math.cos(a) * 1.22, Math.sin(a) * 1.06, 0)}, .06, .01, 6, GOLD, .8); }
+            }
+            case "c_ember" -> {
+                glow(0, -.1, -.8, 1.3, 0xFF9A50, .5);
+                lathe(new double[][]{{.34, -1.02}, {.42, -.94}, {.20, -.80}, {.18, -.62}, {.62, -.46}, {.78, -.14}, {.70, -.14}}, 10, BRASS, 0, .8);
+                rock(0, -.12, 0, .50, 0x4A3030, 11); rock(-.30, -.06, .24, .24, 0x5A3428, 4); rock(.30, -.04, .22, .22, 0x6A3A28, 6);
+                for (double[] q : new double[][]{{-.16, .02, .50}, {.18, -.06, .52}, {.02, .20, .42}}) { ball(q[0], q[1], q[2], .10, 6, 0xFFB050, .7, 1); glow(q[0], q[1], .75, .3, FIRE, .6); }
+                fire(0, .34, .1, .34, v(0, .9, 0), 51);
+                double[][] o = new double[25][]; for (int i = 0; i < 25; i++) { double a = i * Math.PI / 12; o[i] = v(Math.cos(a) * 1.12, -.52 + Math.sin(a) * .26, Math.sin(a) * .8); } rod(o, .03, .03, 6, 0x7FE0FF, 1);
+            }
+            case "c_sprout" -> {
+                glow(0, .1, -.8, 1.3, 0x72D46A, .55);
+                rock(0, -.92, 0, .62, 0x5A4030, 9);
+                rod(new double[][]{v(0, -.60, .2), v(.04, -.16, .2), v(-.02, .26, .2)}, .075, .05, 7, 0x6FA848, .3);
+                double[][][] put = {Preview.mul(move(-.42, .34, .2), Preview.mul(turn(2, 56), size(.60))), Preview.mul(move(.42, .46, .2), Preview.mul(turn(2, -34), size(.70))), Preview.mul(move(.32, -.16, .3), Preview.mul(turn(2, -62), size(.40)))};
+                for (double[][] m : put) { at = m; leaf(); }
+                place(); spark(-.62, .92, .9, .17, 0xEFFFD8); spark(.92, -.10, .9, .13, 0xEFFFD8); spark(.10, 1.0, .9, .12, 0xEFFFD8);
+            }
+            case "c_hour" -> {
+                glow(0, 0, -.8, 1.3, 0x8A4CE0, .6); place(turn(2, -14), turn(0, 10));
+                for (int e = -1; e <= 1; e += 2) lathe(new double[][]{{.0, e * 1.06}, {.66, e * 1.06}, {.70, e * .98}, {.66, e * .88}, {0, e * .88}}, 12, BRASS, 0, .8);
+                for (int i = 0; i < 3; i++) { double a = i * Math.PI * 2 / 3 + .5; rod(new double[][]{v(Math.cos(a) * .60, -.94, Math.sin(a) * .60), v(Math.cos(a) * .60, .94, Math.sin(a) * .60)}, .05, .05, 6, BRASS_D, .8); }
+                lathe(new double[][]{{.46, -.88}, {.44, -.56}, {.07, 0}, {.30, .36}, {.34, .44}}, 12, 0x8E5BD8, .25, 1); lathe(new double[][]{{.34, .44}, {.44, .62}, {.46, .88}}, 12, 0x4A4266, 0, 1);
+                glow(0, -.45, .7, .7, 0xB070FF, .5); place(); spark(.18, .14, 1.2, .16, 0xF0E4FF);
+            }
             // ---- games at the Forge, the Still and the Workshop (tools/gui/game_art.py)
             case "g_anvil" -> {
                 glow(0, -.05, -1.2, 1.5, FIRE, .45);
@@ -512,6 +600,7 @@ public class Icons {
                 {"r_spark", "FFD9A0"}, {"r_flame", "FFD9A0"}, {"r_sun", "FFD9A0"}, {"r_pick", "FFD9A0"}, {"wick", "5FC8D8"}, {"r_hand", "FFD9A0"}, {"r_heart", "FFD9A0"}, {"mark", "E8704A"}, {"r_sword", "C8A8FF"}, {"r_feather", "C8A8FF"},
                 {"r_shield", "E8704A"}, {"r_moon", "C8A8FF"}, {"r_food", "FFD9A0"}, {"r_home", "5FC8D8"}, {"r_crystal", "9CEBF4"}, {"r_bond", "FFD9A0"}, {"r_paw", "B8F0A0"}, {"r_leaf", "C8F0A0"},
                 {"g_anvil", "FFB060"}, {"g_flask", "9A6BD8"}, {"g_c0", "FFC24A"}, {"g_c1", "4FD0DC"}, {"g_c2", "E85A48"}, {"g_c3", "A878F0"},
+                {"c_veil", "A878F0"}, {"c_flare", "FFD27A"}, {"c_bow", "7FD8F4"}, {"c_bloom", "B8F0A0"}, {"c_beam", "7FD8F4"}, {"c_watch", "7FD8F4"}, {"c_ember", "FFB060"}, {"c_sprout", "B8F0A0"}, {"c_hour", "A878F0"},
                 {"w_tool", "FFD9A0"}, {"w_blade", "FFD9A0"}, {"w_armor", "FFD9A0"}, {"w_tool_dark", "9A50F0"}, {"w_blade_dark", "9A50F0"}, {"w_armor_dark", "9A50F0"}};
         for (String[] s : all) {
             rim = Integer.parseInt(s[1], 16);

@@ -93,6 +93,7 @@ public class KeeperBookScreen extends Screen {
         e("Спутник", () -> ModItems.WISP_SNUFFER.get(), "Обновка для Огонька. Такую не сделать: ищи в сундуках развалин.");
         e("Особое", () -> ModItems.SPHERE.get(), "Из отбитой Цитадели. Сбрасывает древо Лучей и возвращает все Лучи.");
         e("Особое", () -> ModItems.CROSSROADS_STAR.get(), "");
+        e("Особое", () -> ModItems.CORE_EMBER.get(), "");
         e("Для гостей", () -> com.snowikss.fadedworld.registry.ModBlocks.GUEST.get("stool").get().asItem(), "Для самых маленьких гостей. Доска в руке меняет дерево мебели, краситель меняет ткань, и ничего не тратится.");
         e("Для гостей", () -> com.snowikss.fadedworld.registry.ModBlocks.GUEST.get("armchair").get().asItem(), "Большому сюда не сесть, а маленькому в самый раз.");
         e("Для гостей", () -> com.snowikss.fadedworld.registry.ModBlocks.GUEST.get("sofa").get().asItem(), "Мягкий и немного скрипучий.");

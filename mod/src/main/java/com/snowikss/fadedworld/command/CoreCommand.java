@@ -277,6 +277,7 @@ public final class CoreCommand {
                             c.getSource().sendSystemMessage(Component.literal("Лучей выдано всем: " + n));
                             return 1;
                         })))
+                        .then(Commands.literal("classes").executes(c -> ok(c, com.snowikss.fadedworld.game.Callings.selfTest(c.getSource().getServer()))))
                         .then(Commands.literal("paths").executes(c -> ok(c, com.snowikss.fadedworld.game.Rays.selfTest())))
                         .then(Commands.literal("raysreset").executes(c -> {
                             WorldState s = WorldState.get(c.getSource().getServer());

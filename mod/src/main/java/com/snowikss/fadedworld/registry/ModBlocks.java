@@ -56,6 +56,11 @@ public final class ModBlocks {
     public static final RegistryObject<LightBeaconBlock> LIGHT_BEACON = BLOCKS.register("light_beacon", () -> new LightBeaconBlock(
             BlockBehaviour.Properties.of().mapColor(MapColor.GOLD).strength(1.0F).noOcclusion().sound(SoundType.LANTERN).lightLevel(s -> 15)));
 
+    /** Not to be taken back: it is either burning or used up. */
+    public static final RegistryObject<com.snowikss.fadedworld.game.CoreEmbers.EmberBlock> CORE_EMBER = BLOCKS.register("core_ember", () -> new com.snowikss.fadedworld.game.CoreEmbers.EmberBlock(
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE).strength(1.5F).noLootTable().noOcclusion().sound(SoundType.LANTERN)
+                    .lightLevel(s -> s.getValue(com.snowikss.fadedworld.game.CoreEmbers.EmberBlock.FIRE) > 0 ? 15 : 0)));
+
     public static final RegistryObject<ShadowTrapBlock> SHADOW_TRAP = BLOCKS.register("shadow_trap", () -> new ShadowTrapBlock(
             BlockBehaviour.Properties.copy(Blocks.IRON_BARS).mapColor(MapColor.COLOR_BLACK).strength(3.0F).noOcclusion()));
 

@@ -52,6 +52,8 @@ grep -oE "Umbra test: .*" client.out
 grep -q "Umbra test: bread taken true, midnight 2, left in the pockets 0, in the niche 2" client.out || { echo "=== a deal with the Darkness goes wrong"; FAIL=1; }
 grep -oE "Wall test: .*" client.out
 grep -qE "Wall test: somebody seen (1\.0|0\.[5-9])" client.out || { echo "=== nobody in the Wall"; FAIL=1; }
+grep -oE "Class test: .*" client.out
+grep -qE "Class test: lifted true, height [12]" client.out && grep -q "Class test: veiled true, seen false" client.out && grep -q "Class test: flare hurt true" client.out && grep -qE "Class test: wheat stands [2-7]" client.out || { echo "=== a key skill of a class does nothing"; FAIL=1; }
 grep -oE "Cinema test: .*" client.out
 grep -q "Cinema test: watching true, safe true, hurt false" client.out && grep -q "Cinema test: camera back true, watching false" client.out || { echo "=== a scene does not protect the player or keeps the camera"; FAIL=1; }
 grep -oE "Game test: .*" client.out

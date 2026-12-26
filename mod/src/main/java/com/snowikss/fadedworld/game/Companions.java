@@ -953,6 +953,10 @@ public final class Companions {
     }
 
     public static void boltHit(EmberWisp w, LivingEntity foe, float damage) {
+        if (w == null) {        // thrown by the Core itself
+            foe.hurt(foe.damageSources().magic(), damage);
+            return;
+        }
         ServerPlayer p = w == null || w.getServer() == null || w.owner == null ? null : w.getServer().getPlayerList().getPlayer(w.owner);
         if (p == null) return;
         // It must neither be swallowed by the Keeper's last blow nor swallow the next one.

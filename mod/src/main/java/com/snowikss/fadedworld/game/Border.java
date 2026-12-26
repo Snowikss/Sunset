@@ -44,7 +44,8 @@ public final class Border {
                 OUT.remove(p.getUUID());
                 continue;
             }
-            if (LightItems.darkLanternPass(p, d > r)) {
+            // A Shadow goes on their own breath first, so the lantern's fire is kept for later.
+            if (Callings.walks(p) || LightItems.darkLanternPass(p, d > r)) {
                 LAST_OK.put(p.getUUID(), p.position());
                 OUT.remove(p.getUUID());
                 continue;
@@ -149,13 +150,18 @@ public final class Border {
         return lanternLit(p) || passAt(state, at);
     }
 
+    /** Whether anybody may stand here without paying for it. */
+    static boolean open(WorldState state, Vec3 at) {
+        return passAt(state, at);
+    }
+
     private static boolean honestPass(WorldState state, ServerPlayer p) {
         return passAt(state, p.position());
     }
 
     /** Places beyond the Wall that are open to anyone right now (a Root's path, a taken Citadel...). */
     private static boolean passAt(WorldState state, Vec3 at) {
-        return NightEvents.allowsPassage(state, at) || Citadels.inOutpost(state, at) || Citadels.beaconLight(state, at) || Quiet.allows(state, at) || Passage.allows(at) || LightFolk.allows(at)
+        return NightEvents.allowsPassage(state, at) || Citadels.inOutpost(state, at) || Citadels.beaconLight(state, at) || Quiet.allows(state, at) || Passage.allows(at) || LightFolk.allows(at) || CoreEmbers.warms(at)
                 || Holds.open(net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer().overworld(), state, at);
     }
 
@@ -191,7 +197,7 @@ public final class Border {
             p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 80, 0, false, false));
             if (t > GRACE / 2) p.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 30, 0, false, false));
             int left = Math.max(1, (GRACE - t) / 20 + 1);
-            p.displayClientMessage(Component.literal("Фонарь Тьмы погас. Тьма сомкнётся через " + left + " с. Назад к свету!").withStyle(ChatFormatting.DARK_PURPLE), true);
+            p.displayClientMessage(Component.literal((Callings.is(p, Rays.Branch.SHADOW) ? "Дыхание кончилось" : "Фонарь Тьмы погас") + ". Тьма сомкнётся через " + left + " с. Назад к свету!").withStyle(ChatFormatting.DARK_PURPLE), true);
             if (t % 20 < 4) level.playSound(null, BlockPos.containing(p.position()), ModSounds.WALL_PULSE.get(), SoundSource.AMBIENT, 0.3F + t / (float) GRACE * 0.6F, 0.5F);
             return true;
         }
@@ -240,7 +246,7 @@ public final class Border {
     }
 
     private static boolean lanternLit(ServerPlayer p) {
-        return !LightItems.burningDarkLantern(p).isEmpty();
+        return Callings.walks(p) || !LightItems.burningDarkLantern(p).isEmpty();
     }
 
     /** Puts the player (off any mount) just inside the Wall on the same side, standing still. */

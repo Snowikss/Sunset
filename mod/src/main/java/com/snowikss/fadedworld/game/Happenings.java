@@ -333,7 +333,7 @@ public final class Happenings {
         List<ServerPlayer> here = near(level, c, 3.5);
         if (!here.isEmpty() || testing) {
             int before = held;
-            held += Math.max(1, Math.min(2, here.size()));
+            held += Math.max(1, Math.min(2, here.size())) + Callings.quicker(here);
             EventBlocks.Rift.seal(level, spot, held, CRACK_HOLD);
             level.sendParticles(ModParticles.LIGHT_MOTE.get(), c.x, c.y + 0.6, c.z, 3, 0.3, 0.3, 0.3, 0.02);
             for (ServerPlayer p : here) hint(p, "Трещина закрывается: " + Math.min(held, CRACK_HOLD) + "/" + CRACK_HOLD, ChatFormatting.AQUA);

@@ -90,6 +90,11 @@ public final class ModItems {
             () -> new com.snowikss.fadedworld.game.EventBlocks.Sphere(new Item.Properties().rarity(Rarity.EPIC).stacksTo(1).fireResistant()));
     public static final RegistryObject<Item> CROSSROADS_STAR = ITEMS.register("crossroads_star",
             () -> new com.snowikss.fadedworld.game.CrossroadsStarItem(new Item.Properties().rarity(Rarity.EPIC).stacksTo(4).fireResistant()));
+    public static final RegistryObject<Item> CORE_EMBER = ITEMS.register("core_ember",
+            () -> new com.snowikss.fadedworld.game.CoreEmbers.EmberItem(ModBlocks.CORE_EMBER.get(), new Item.Properties().rarity(Rarity.RARE).stacksTo(4).fireResistant()));
+    /** Only a look: the bow in the hands of the Keeper who hangs over the ground by the Core. Nobody ever has it in a bag. */
+    public static final RegistryObject<Item> CORE_BOW = ITEMS.register("core_bow",
+            () -> new Item(new Item.Properties().rarity(Rarity.EPIC).stacksTo(1)));
     public static final RegistryObject<Item> DUSK_DUST = ITEMS.register("dusk_dust",
             () -> new com.snowikss.fadedworld.game.MaterialItem(com.snowikss.fadedworld.game.MaterialItem.Kind.DUST, new Item.Properties()));
     public static final RegistryObject<Item> LUMEN_RESIN = ITEMS.register("lumen_resin",
@@ -310,6 +315,7 @@ public final class ModItems {
                 out.accept(SIEGE_BEACON.get());
                 out.accept(SPHERE.get());
                 out.accept(CROSSROADS_STAR.get());
+                out.accept(CORE_EMBER.get());
                 out.accept(CORE_KEY.get());
                 out.accept(RELIC_WARM_HEART.get());
                 out.accept(RELIC_DUSK_EYE.get());

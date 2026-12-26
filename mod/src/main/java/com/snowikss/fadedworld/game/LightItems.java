@@ -35,7 +35,6 @@ public final class LightItems {
     }
 
     public static boolean holdingDarkLantern(Player p) {
-        if (p instanceof ServerPlayer sp && Rays.has(sp, "s7")) return true;
         return p.getMainHandItem().is(ModItems.DARK_LANTERN.get()) || p.getOffhandItem().is(ModItems.DARK_LANTERN.get());
     }
 
@@ -149,7 +148,7 @@ public final class LightItems {
     }
 
     /** The dark skin of the ground tears off in flakes, embers run over it, and what lived in it leaves as smoke. */
-    private static void burnFx(ServerLevel level, BlockPos pos, BlockState dark, boolean loud) {
+    static void burnFx(ServerLevel level, BlockPos pos, BlockState dark, boolean loud) {
         var r = level.random;
         double x = pos.getX() + 0.5, y = pos.getY() + 1.05, z = pos.getZ() + 0.5;
         if (loud) level.playSound(null, pos, ModSounds.DARK_BURN.get(), SoundSource.BLOCKS, 0.45F, 0.85F + r.nextFloat() * 0.4F);

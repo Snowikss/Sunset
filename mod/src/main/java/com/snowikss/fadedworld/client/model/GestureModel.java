@@ -46,6 +46,14 @@ public class GestureModel<T extends LivingEntity> extends PlayerModel<T> {
             leftArm.yRot = Mth.lerp(k, leftArm.yRot, 0.5F);
             head.yRot += k * wag * 0.16F;
             head.xRot += k * 0.12F;
+        } else if (kind == GesturePacket.SCARF) {
+            // both hands draw it up from the neck, the head goes down behind them
+            float up = Mth.clamp((time - 3) / 8, 0, 1);
+            rightArm.xRot = Mth.lerp(k, rightArm.xRot, -1.35F - up * 0.75F);
+            leftArm.xRot = Mth.lerp(k, leftArm.xRot, -1.35F - up * 0.75F);
+            rightArm.yRot = Mth.lerp(k, rightArm.yRot, -0.62F);
+            leftArm.yRot = Mth.lerp(k, leftArm.yRot, 0.62F);
+            head.xRot += k * up * 0.4F;
         } else {
             rightArm.xRot = Mth.lerp(k, rightArm.xRot, -0.95F + stroke(time) * 0.22F);
             rightArm.yRot = Mth.lerp(k, rightArm.yRot, -0.35F);

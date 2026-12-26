@@ -179,8 +179,16 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .build("slumberer"));
 
+    public static final RegistryObject<EntityType<com.snowikss.fadedworld.entity.KeeperBody>> KEEPER_BODY = ENTITIES.register("keeper_body",
+            () -> EntityType.Builder.<com.snowikss.fadedworld.entity.KeeperBody>of(com.snowikss.fadedworld.entity.KeeperBody::new, MobCategory.MISC)
+                    .sized(0.6F, 1.8F)
+                    .clientTrackingRange(8)
+                    .noSave()
+                    .build("keeper_body"));
+
     @SubscribeEvent
     public static void attributes(EntityAttributeCreationEvent event) {
+        event.put(KEEPER_BODY.get(), com.snowikss.fadedworld.entity.KeeperBody.createAttributes().build());
         event.put(WHISPERER.get(), WhispererEntity.createAttributes().build());
         event.put(WEEPER.get(), WeeperEntity.createAttributes().build());
         event.put(GLUTTON.get(), com.snowikss.fadedworld.entity.GluttonEntity.createAttributes().build());

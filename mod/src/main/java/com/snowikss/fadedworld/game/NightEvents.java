@@ -676,15 +676,19 @@ public final class NightEvents {
             if (prog >= 30) continue;
             allSealed = false;
             boolean someone = false;
+            List<ServerPlayer> there = new java.util.ArrayList<>();
             for (ServerPlayer p : level.players()) {
                 if (p.isSpectator()) continue;
                 if (beside(p, r)) {
                     someone = true;
+                    there.add(p);
                     p.displayClientMessage(Component.literal("Трещина закрывается: " + Math.min(30, prog + 1) + "/30").withStyle(ChatFormatting.AQUA), true);
                 } else pull(level, p, r);
             }
             if (someone) {
-                prog++;
+                prog = Math.min(30, prog + 1);
+                // Never past the marks where something happens.
+                if (prog < 30 && prog % 8 != 0) prog += Callings.quicker(there);
                 RIFT_PROGRESS.set(i, prog);
                 if (prog < 30) closing = Math.max(closing, prog);
                 EventBlocks.Rift.seal(level, r, prog, 30);

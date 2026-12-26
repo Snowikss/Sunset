@@ -139,6 +139,7 @@ public abstract class DarkMonster extends Monster {
     public boolean canAttack(LivingEntity target) {
         if (target instanceof Player p && LightItems.holdingDarkLantern(p) && distanceToSqr(p) > 8 * 8) return false;
         if (target instanceof ServerPlayer p && com.snowikss.fadedworld.game.DarkLanternArts.hidden(p)) return false;
+        if (target instanceof ServerPlayer p && com.snowikss.fadedworld.game.Callings.lost(this, p)) return false;
         if (target instanceof ServerPlayer p && com.snowikss.fadedworld.game.Quiet.hides(p, position())) return false;
         if (level().getServer() != null && level() == level().getServer().overworld()) {
             WorldState s = WorldState.get(level().getServer());

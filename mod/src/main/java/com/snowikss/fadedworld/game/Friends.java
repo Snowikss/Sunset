@@ -1,5 +1,6 @@
 package com.snowikss.fadedworld.game;
 
+import com.snowikss.fadedworld.data.PlayerRecord;
 import com.snowikss.fadedworld.data.WorldState;
 import com.snowikss.fadedworld.entity.Warmling;
 import com.snowikss.fadedworld.registry.ModItems;
@@ -81,6 +82,8 @@ public final class Friends {
         CompoundTag b = bond(s, id);
         double v = b.getDouble("v"), peak = b.getDouble("peak");
         if (Rays.has(s.players.get(id), "kf1")) by *= 1.5;
+        PlayerRecord who = s.players.get(id);
+        if (who != null && who.rayClass.equals(Rays.Branch.BINDER.id)) by *= Rays.has(who, "b1") ? 1.7 : 1.4;
         // What was lost comes back twice as fast.
         v = Math.min(100, v + (v < peak ? by * 2 : by));
         b.putDouble("v", v);

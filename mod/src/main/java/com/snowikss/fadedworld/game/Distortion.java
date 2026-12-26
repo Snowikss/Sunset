@@ -66,6 +66,7 @@ public final class Distortion {
                 // ~1% per 5 s, faster with a stronger Darkness.
                 float add = 0.2F * (1 + DarknessGrowth.stage(state) * 0.25F);
                 add *= (float) Rays.less(r, "distort", 0.2);
+                add *= Callings.twist(p);
                 int ward = Companions.wispSkill(r, "ward");
                 if (ward > 0) add *= 1 - WispTree.wardPercent(ward) / 100F;
                 if (digging(p)) OWED.merge(p.getUUID(), add, Float::sum);

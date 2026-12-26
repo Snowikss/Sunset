@@ -1088,6 +1088,93 @@ public final class Shots {
         lair("choir", com.snowikss.fadedworld.game.Lairs.Kind.CHOIR, new double[][]{{25, 11, 43, 0, 11}, {0.5, 0.2, 12.5, 0, 4}, {12, 0.2, 3.5, 12, 1.5}});
         SHOTS.add(new Shot("armour", 90, (l, p, c) -> armour(l, p, c, false)));
         SHOTS.add(new Shot("armour_back", 40, (l, p, c) -> armour(l, p, c, true)));
+        // The four classes: the choice, every key skill as it is really used, the Core's ember.
+        SHOTS.add(new Shot("class_choice", 40, (l, p, c) -> {
+            calling(l, p, c, "", false);
+            Minecraft.getInstance().execute(() -> com.snowikss.fadedworld.client.ClassChoiceScreen.open(2));
+        }));
+        SHOTS.add(new Shot("class_choice_shadow", 30, (l, p, c) -> Minecraft.getInstance().execute(() ->
+                Minecraft.getInstance().screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT, 0, 0))));
+        SHOTS.add(new Shot("class_lift", 40, (l, p, c) -> calling(l, p, c, "keeper", true)));
+        SHOTS.add(new Shot("class_bow", 12, (l, p, c) -> {
+            FadedWorld.LOGGER.info("Class test: lifted {}, height {}", com.snowikss.fadedworld.game.Callings.shows(p, com.snowikss.fadedworld.game.Callings.LIFTED), Math.round(p.getY() - c.getY()));
+            Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+        }));
+        SHOTS.add(new Shot("class_grown", 40, (l, p, c) -> {
+            for (int i = -2; i <= 2; i++) {
+                l.setBlock(c.offset(i * 2, -1, 3), net.minecraft.world.level.block.Blocks.FARMLAND.defaultBlockState(), 2);
+                l.setBlock(c.offset(i * 2, 0, 3), net.minecraft.world.level.block.Blocks.WHEAT.defaultBlockState(), 2);
+            }
+            calling(l, p, c, "binder", true);
+        }));
+        SHOTS.add(new Shot("class_veil", 40, (l, p, c) -> {
+            FadedWorld.LOGGER.info("Class test: wheat stands {}", l.getBlockState(c.offset(2, 0, 3)).getOptionalValue(net.minecraft.world.level.block.CropBlock.AGE).orElse(-1));
+            calling(l, p, c, "shadow", true);
+        }));
+        SHOTS.add(new Shot("class_flare", 24, (l, p, c) -> {
+            FadedWorld.LOGGER.info("Class test: veiled {}, seen {}", com.snowikss.fadedworld.game.Callings.shows(p, com.snowikss.fadedworld.game.Callings.VEILED), !p.isInvisible());
+            Mob foe = ModEntities.WEEPER.get().create(l);
+            foe.setNoAi(true);
+            foe.moveTo(c.getX() + 2.5, c.getY(), c.getZ() + 3.5, 0, 0);
+            l.addFreshEntity(foe);
+            float had = foe.getHealth();
+            com.snowikss.fadedworld.game.Scheduler.later(60, () -> FadedWorld.LOGGER.info("Class test: flare hurt {}", foe.getHealth() < had));
+            calling(l, p, c, "light", false);
+        }));
+        SHOTS.add(new Shot("class_flare_after", 50, (l, p, c) -> { }));
+        SHOTS.add(new Shot("class_ember", 40, (l, p, c) -> {
+            calling(l, p, c, "", false);
+            BlockPos at = c.offset(0, 0, 3);
+            l.setBlock(at.offset(-1, 0, 0), ModBlocks.CORE_EMBER.get().defaultBlockState(), 2);
+            l.setBlock(at.offset(1, 0, 0), ModBlocks.CORE_EMBER.get().defaultBlockState().setValue(com.snowikss.fadedworld.game.CoreEmbers.EmberBlock.FIRE, 0), 2);
+            var body = ModEntities.KEEPER_BODY.get().create(l);
+            body.stand(p, c);
+            body.moveTo(c.getX() + 1.5, c.getY(), c.getZ() + 1.5, 135, 0);
+            l.addFreshEntity(body);
+            p.connection.teleport(c.getX() + 0.5, c.getY(), c.getZ() + 6.5, 180, 24);
+        }));
+    }
+
+    /** A meadow by the Core at dusk, the player of this class with everything open; the key is pressed for them. */
+    private static void calling(ServerLevel l, ServerPlayer p, BlockPos c, String id, boolean face) {
+        hold = () -> { };
+        p.closeContainer();
+        var s = com.snowikss.fadedworld.data.WorldState.get(p.server);
+        s.corePos = c;
+        s.prelude = false;
+        s.radius = Math.max(s.radius, 40);
+        if (s.phase.ordinal() < com.snowikss.fadedworld.data.Phase.GATHERING.ordinal()) s.phase = com.snowikss.fadedworld.data.Phase.GATHERING;
+        l.getEntitiesOfClass(Mob.class, new net.minecraft.world.phys.AABB(c).inflate(24)).forEach(Mob::discard);
+        for (BlockPos q : BlockPos.betweenClosed(c.offset(-9, 0, -9), c.offset(9, 7, 9))) {
+            if (!q.equals(c) && !(l.getBlockState(q).getBlock() instanceof net.minecraft.world.level.block.CropBlock)) l.setBlock(q, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+        }
+        for (BlockPos q : BlockPos.betweenClosed(c.offset(-9, -1, -9), c.offset(9, -1, 9))) {
+            if (!l.getBlockState(q).is(net.minecraft.world.level.block.Blocks.FARMLAND)) l.setBlock(q, ModBlocks.GLOOM_GRASS.get().defaultBlockState(), 2);
+        }
+        l.setBlock(c, ModBlocks.CORE.get().defaultBlockState().setValue(CoreBlock.GLOW, 1), 3);
+        l.setDayTime(12800);
+        p.getInventory().clearContent();
+        p.removeAllEffects();
+        p.setGameMode(GameType.SURVIVAL);
+        p.setHealth(p.getMaxHealth());
+        p.connection.teleport(c.getX() + 0.5, c.getY(), c.getZ() + 5.5, face ? 0 : 180, 4);
+        com.snowikss.fadedworld.game.Callings.forget(p);
+        var r = s.player(p.getUUID());
+        r.rayClass = id;
+        r.garb = 0;
+        r.rayNodes.clear();
+        if (!id.isEmpty()) r.rayNodes.add(com.snowikss.fadedworld.game.Rays.keyOf(com.snowikss.fadedworld.game.Rays.Branch.of(id)));
+        com.snowikss.fadedworld.game.Rays.sync(p, false);
+        com.snowikss.fadedworld.game.Scheduler.later(8, () -> com.snowikss.fadedworld.game.Callings.key(p));
+        Minecraft.getInstance().execute(() -> {
+            Minecraft mc = Minecraft.getInstance();
+            mc.setScreen(null);
+            mc.options.hideGui = false;
+            mc.options.fov().set(70);
+            mc.gui.getChat().clearMessages(false);
+            com.snowikss.fadedworld.client.Gestures.reset();
+            mc.options.setCameraType(face ? net.minecraft.client.CameraType.THIRD_PERSON_FRONT : net.minecraft.client.CameraType.FIRST_PERSON);
+        });
     }
 
     /** Every kind of armour on a stand, the bow or the crossbow in the hand. */

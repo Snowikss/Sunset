@@ -194,6 +194,10 @@ public final class DeepDark {
                     if (p.getInventory().items.get(i).is(ModItems.DARK_LANTERN.get())) best = carried(p, p.getInventory().items.get(i), 0.7F);
                 }
             }
+            // The Light bearer glows a little by themselves; a Keeper hanging in the dark is a cold torch.
+            if (com.snowikss.fadedworld.game.Callings.shows(p, com.snowikss.fadedworld.game.Callings.TORCH)) best = brighter(best, new Lamp(p, mid, 18, 0.45F, 0.72F, 1, 1));
+            if (com.snowikss.fadedworld.game.Callings.is(p, com.snowikss.fadedworld.game.Rays.Branch.LIGHT)) best = brighter(best, new Lamp(p, mid, 5, 1, 0.86F, 0.6F, 0.75F));
+            if (com.snowikss.fadedworld.game.Callings.shows(p, com.snowikss.fadedworld.game.Callings.VEILED) && p != mc.player) return null;
             if (p.isOnFire()) best = brighter(best, new Lamp(p, mid, 9, 1, 0.72F, 0.42F, 0.9F));
             // A partner is never lost from sight.
             return best != null || p == mc.player ? best : new Lamp(p, mid, 3.5F, 1, 0.9F, 0.72F, 0.6F);

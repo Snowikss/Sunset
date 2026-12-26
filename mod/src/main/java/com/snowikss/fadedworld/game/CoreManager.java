@@ -551,6 +551,7 @@ public final class CoreManager {
     }
 
     private static void tickScene(MinecraftServer server, WorldState state) {
+        if (Callings.waiting(server)) return;
         if (state.sceneTimer > 0) {
             state.sceneTimer--;
             return;
@@ -606,6 +607,7 @@ public final class CoreManager {
             // cinema:<scene>:<ticks> — a camera scene for everyone online
             case "cinema" -> film.play(new ArrayList<>(server.getPlayerList().getPlayers()), parts.length > 1 ? parts[1] : "opening",
                     state.corePos, parts.length > 2 ? Integer.parseInt(parts[2]) : 300);
+            case "choose_class" -> Callings.askAll(server);
             case "wind" -> playAll(server, ModSounds.AMBIENT_WIND.get(), 0.6F, 0.9F);
             case "heartbeat" -> playAll(server, ModSounds.PLAYER_HEARTBEAT.get(), 0.8F, 0.85F);
             default -> FadedWorld.LOGGER.warn("Unknown scene event {}", event);
@@ -758,7 +760,7 @@ public final class CoreManager {
         if (pool.isEmpty()) return;
         MinecraftServer server = p.server;
         int a = Math.max(1, activePlayers(server, state).size());
-        double share = stageCost(server, state) / a * Config.MIN_SHARE_OF_EQUAL.get();
+        double share = stageCost(server, state) / a * Config.MIN_SHARE_OF_EQUAL.get() * Callings.share(r);
 
         Map<String, Integer> delta = new HashMap<>();
         int totalDelta = 0;
@@ -939,6 +941,7 @@ public final class CoreManager {
             Trades.open(p);
             return;
         }
+        if (stack.isEmpty() && Callings.ask(p)) return;
         switch (state.phase) {
             case DORMANT, COUNTDOWN -> {
                 if (!r.ready) {
@@ -958,12 +961,13 @@ public final class CoreManager {
             case QUESTIONS, FIRST_EVENING, FIRST_NIGHT -> sendQuestions(p);
             case GATHERING -> gatheringUse(p, state, r, stack);
             case IGNITING -> {
-                if (LightItems.tryRecharge(p, stack) || stoke(p, state, stack)) return;
+                if (LightItems.tryRecharge(p, stack) || stoke(p, state, stack) || stack.isEmpty() && KeeperWatch.begin(p)) return;
                 int left = (state.ignitionTotalTicks - state.ignitionTicks) / 20;
                 p.displayClientMessage(Component.literal("Ядро разгорается. Осталось " + time(left) + ". Уголь, тлеющие угольки и осколки Света ускорят его").withStyle(ChatFormatting.GOLD), true);
             }
             case CHAPTER_DONE -> {
                 if (LightItems.tryRecharge(p, stack)) return;
+                if (stack.isEmpty() && KeeperWatch.begin(p)) return;
                 sendQuestions(p);
             }
         }
@@ -977,6 +981,7 @@ public final class CoreManager {
             } else {
                 sendTaskInfo(p, state);
                 sendStatus(p, state);
+                KeeperWatch.begin(p);
             }
             return;
         }
@@ -1074,7 +1079,6 @@ public final class CoreManager {
         Long until = RETURN_BONUS.get(r.id);
         if (until != null && until > System.currentTimeMillis()) pts *= Config.RETURN_BONUS.get();
         pts *= Math.max(0.5, 1.0 + Rays.stat(r, "sparks") / 100.0);
-        if (Rays.has(r, "kl2") && server.getPlayerList().getPlayerCount() > 1) pts *= 1.1;
         state.stagePoints += pts;
         r.totalContributed += pts;
         if (countsToCap) r.stageContributed += pts;
@@ -1220,6 +1224,7 @@ public final class CoreManager {
         // Shadows that nobody is there to see do not hold the Core back.
         boolean slowed = !level.players().isEmpty() && darkMobsInside(level, state);
         if (!slowed || (slowToggle++ & 1) == 0) state.ignitionTicks++;
+        if (!slowed && state.ignitionTicks < state.ignitionTotalTicks - 1 && Callings.stokes(server, state)) state.ignitionTicks++;
         if (state.ignitionTicks % 10 == 0) {
             BlockPos c = state.corePos;
             for (ServerPlayer p : level.players()) {

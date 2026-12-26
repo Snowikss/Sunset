@@ -142,6 +142,11 @@ if join; then
   for _ in 1 2 3 4; do xdotool click 3; sleep 2.5; grep -q "The Core wakes" server/server.out && break; done; sleep 2.5
   grep -q "The Core wakes, players here: 1" server/server.out || { echo "=== the Core does not wake for one player"; FAIL=1; send "core admin start" 6; }
   for k in 1 2 3 4; do shot "reveal$k"; sleep 3; done
+  # in the middle of the scene the Core offers the classes and waits; the third one is picked when the screen opens
+  for _ in $(seq 30); do grep -q "The choice of classes is open for 1" server/server.out && break; sleep 2; done
+  sleep 3; shot class_choice
+  xdotool key Left; sleep 1; shot class_choice_shadow; xdotool key Right; sleep 1; xdotool key Return; sleep 2
+  grep -q "Class chosen: keeper" server/server.out || { echo "=== the class was not chosen on the screen"; FAIL=1; send "execute as Keeper run core rays class keeper" 2; }
   sleep 20
   send "core admin morning" 12
   AT=$(grep -oE "Placed the Core at .*" server/server.out | grep -oE -- "-?[0-9]+" | head -3 | tr '\n' ' ')
