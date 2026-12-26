@@ -102,20 +102,21 @@ public final class Lairs {
 
     // ------------------------------------------------------------------ finding a place
 
-    /** Called on a day that has brought no new place yet, before the smaller places are looked for. */
-    static void settle(MinecraftServer server, WorldState s, Holds.Data d) {
+    /** Called on a day that has brought no new place yet, before the smaller places are looked for. Tells whether a big building is due. */
+    static boolean settle(MinecraftServer server, WorldState s, Holds.Data d) {
         for (Kind k : Kind.values()) {
             if (pos(d, k) != null) continue;
-            if (d.sites.size() < k.after) return;
-            if (!settle(server, s, d, k, false)) return;
+            if (d.sites.size() < k.after) return false;
+            if (!settle(server, s, d, k, false)) return true;
             d.lastDay = server.overworld().getDayTime() / 24000;
             d.setDirty();
             for (ServerPlayer p : server.getPlayerList().getPlayers()) {
                 Voices.sayTo(p, "narrator", k.hint, 140);
                 p.sendSystemMessage(Holds.where(s, pos(d, k), "Во Тьме проступило что-то большое: "));
             }
-            return;
+            return true;
         }
+        return false;
     }
 
     private static boolean settle(MinecraftServer server, WorldState s, Holds.Data d, Kind k, boolean force) {

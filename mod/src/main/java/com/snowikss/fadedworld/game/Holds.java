@@ -530,8 +530,9 @@ public final class Holds {
         if (seconds % 5 == 0) Ruins.mend(level, s, d);
         if (seconds % 5 == 0 && s.stage >= 1 && run == null && day != d.lastDay && time < 11000) {
             searches++;
-            Lairs.settle(server, s, d);         // first, where one is due: it needs the most room
-            if (day != d.lastDay) for (Kind k : Kind.values()) {
+            // a big building needs the most room, so the morning is its own; a smaller place would take the day from it
+            boolean due = Lairs.settle(server, s, d);
+            if (day != d.lastDay && !(due && time < 6000)) for (Kind k : Kind.values()) {
                 if (d.site(k) != null) continue;
                 int before = d.tries;
                 if (settle(server, s, k, false)) {
