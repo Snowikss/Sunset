@@ -5,7 +5,7 @@ set -uo pipefail
 cd "$(dirname "$0")/../mod"
 mkdir -p run
 printf 'onboardAccessibility:false\ntutorialStep:none\npauseOnLostFocus:false\nrenderDistance:4\nmaxFps:30\nsoundCategory_master:0.0\n' > run/options.txt
-LIBGL_ALWAYS_SOFTWARE=1 timeout 1500 xvfb-run -a -s '-screen 0 1280x800x24' ./gradlew runClient -Pshots --no-daemon > client.out 2>&1
+LIBGL_ALWAYS_SOFTWARE=1 timeout 1500 xvfb-run -a -s '-screen 0 1920x1080x24' ./gradlew runClient -Pshots --no-daemon > client.out 2>&1
 FAIL=0
 grep -q "All shots saved" client.out || { echo "=== the client did not finish"; grep -m1 -A45 -E "^Description:|Preparing crash report" client.out; tail -40 client.out; FAIL=1; }
 grep -q "Mine test: broke the block beyond the Wall" client.out || { echo "=== digging beyond the Wall failed"; grep "Mine test" client.out; FAIL=1; }
@@ -13,6 +13,9 @@ grep -q "Prelude test: prelude true, radius 1.6" client.out || { echo "=== new w
 if grep -E "Exception|Caused by|ERROR" client.out | grep -iE "fadedworld|snowikss"; then echo "=== mod errors found"; FAIL=1; fi
 grep -E "Unable to (load|resolve|bake)|Missing textures|FileNotFound" client.out | grep -i fadedworld && FAIL=1
 grep -o "Walk test: .*" client.out
+grep -oE "(Horde fight|Knocker test): .*" client.out
+[ "$(grep -cE "Horde fight: [a-z]+ hurt true after ([2-9][0-9]|[12][0-9][0-9]) ticks" client.out)" = 3 ] || { echo "=== a new mob does not fight"; FAIL=1; }
+grep -q "Knocker test: way 0, face true, health 20.0 then 19.0" client.out && grep -q "Knocker test: way 1, face true, health 1.0 then 1.0" client.out && grep -q "Knocker test: way 2, face true, health 20.0 then 19.0" client.out && grep -q "Knocker test: gone true" client.out || { echo "=== the guest of the mines does not come"; FAIL=1; }
 grep -qE "Walk test: came true, ticks [0-9]+, longest stand [0-4], longest step 0\.[0-4]" client.out || { echo "=== the Weeper stumbles or leaps"; FAIL=1; }
 grep -oE "(Glutton|Folded) test: .*" client.out
 grep -qE "Glutton test: hurt true, warned (1[5-9]|2[0-9]|3[0-9]) ticks before, health left (9|1[0-9])" client.out || { echo "=== the Glutton does not strike as it should"; FAIL=1; }

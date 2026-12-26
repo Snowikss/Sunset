@@ -5,7 +5,6 @@ import com.snowikss.fadedworld.data.Phase;
 import com.snowikss.fadedworld.data.PlayerRecord;
 import com.snowikss.fadedworld.data.WorldState;
 import com.snowikss.fadedworld.entity.DarkMonster;
-import com.snowikss.fadedworld.registry.ModEntities;
 import com.snowikss.fadedworld.registry.ModItems;
 import com.snowikss.fadedworld.registry.ModParticles;
 import com.snowikss.fadedworld.registry.ModSounds;
@@ -350,9 +349,10 @@ public final class Tale {
         if (t == 3) {
             List<ServerPlayer> here = near(level, Vec3.atCenterOf(fire), 32);
             int n = here.size() <= 1 ? 2 : Math.min(5, here.size() + 1);
+            var band = Horde.band(s, n, false);
             for (int i = 0; i < n && !here.isEmpty(); i++) {
                 ServerPlayer p = here.get(i % here.size());
-                DarkMonster m = i % 2 == 0 ? FearDirector.spawnNear(level, s, p, ModEntities.WEEPER.get(), 0, 0.6) : FearDirector.spawnNear(level, s, p, ModEntities.WHISPERER.get(), 0, 0.6);
+                DarkMonster m = FearDirector.spawnNear(level, s, p, band.get(i), 0, 0.6);
                 if (m == null) continue;
                 FOES.add(m);
                 FightBar.add("camp", "Те, кто не просит", m, fire);

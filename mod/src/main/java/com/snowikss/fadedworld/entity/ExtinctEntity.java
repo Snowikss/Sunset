@@ -2,6 +2,7 @@ package com.snowikss.fadedworld.entity;
 
 import com.snowikss.fadedworld.game.Ambience;
 import com.snowikss.fadedworld.game.Beasts;
+import com.snowikss.fadedworld.game.Crowd;
 import com.snowikss.fadedworld.game.Finale;
 import com.snowikss.fadedworld.network.FxPacket;
 import com.snowikss.fadedworld.registry.ModParticles;
@@ -65,6 +66,11 @@ public class ExtinctEntity extends BeastEntity {
     @Override
     protected double life() {
         return HEALTH;
+    }
+
+    @Override
+    protected double company(int fighters) {
+        return Crowd.finaleLife(fighters);
     }
 
     /** It is not one of the beasts with a hall in the world. */
@@ -226,7 +232,7 @@ public class ExtinctEntity extends BeastEntity {
                 if (moodLeft == 0) mood(WALK, 0);
             }
             case DRAW -> inhale(level, players);
-            default -> walk(level, near);
+            default -> walk(level, near, players.size());
         }
     }
 
@@ -236,7 +242,7 @@ public class ExtinctEntity extends BeastEntity {
         return best;
     }
 
-    private void walk(ServerLevel level, ServerPlayer near) {
+    private void walk(ServerLevel level, ServerPlayer near, int keepers) {
         double d = Math.sqrt(distanceToSqr(near));
         int learnt = learnt();
         if (learnt >= 2 && tickCount >= nextDraw && wave == null) {
@@ -249,7 +255,7 @@ public class ExtinctEntity extends BeastEntity {
         if (tickCount >= nextBig && wave == null) {
             boolean rain = learnt >= 1 && big++ % 2 == 0;
             mood(rain ? RAIN : SLAM, rain ? RAIN_TELL : SLAM_TELL);
-            nextBig = tickCount + (learnt >= 3 ? 130 : 170);
+            nextBig = tickCount + Crowd.finaleRest(keepers) - (learnt >= 3 ? 40 : 0);
             play(ModSounds.EXTINCT_TELL.get(), 2, rain ? 1.15F : 0.9F);
             return;
         }
@@ -314,7 +320,7 @@ public class ExtinctEntity extends BeastEntity {
         level.broadcastEntityEvent(this, (byte) 70);
         marks.clear();
         for (ServerPlayer p : players) marks.add(new Vec3(p.getX(), home.getY(), p.getZ()));
-        for (int i = 0; i < 3 + 2 * learnt(); i++) {
+        for (int i = 0; i < Crowd.finaleRain(players.size()) + 2 * learnt(); i++) {
             Vec3 by = players.get(random.nextInt(players.size())).position();
             marks.add(inside(new Vec3(by.x + (random.nextDouble() - 0.5) * 12, home.getY(), by.z + (random.nextDouble() - 0.5) * 12), 3));
         }

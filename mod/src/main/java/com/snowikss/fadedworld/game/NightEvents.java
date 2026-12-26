@@ -49,7 +49,11 @@ public final class NightEvents {
     static Kind active = Kind.NONE;
     private static ServerBossEvent bar;
     private static boolean suppress;
-    private static boolean solo;
+    /** Keepers online, looked at every second: whoever leaves takes their share of the shadows along. */
+    private static int keepers = 1;
+    private static boolean guarded;
+    /** How grown up the running siege is, 1 to 3. */
+    private static int siegeAge = 1;
     private static final List<Kind> DECK = new ArrayList<>();
 
     // Root
@@ -65,7 +69,7 @@ public final class NightEvents {
     // Split
     private static final List<BlockPos> RIFTS = new ArrayList<>();
     private static final List<Integer> RIFT_PROGRESS = new ArrayList<>();
-    private static int splitLeft, splitAge;
+    private static int splitLeft, splitAge, splitTime;
 
     /** The growing end of the Root, or null. */
     static BlockPos rootHead() {
@@ -152,7 +156,16 @@ public final class NightEvents {
     private static void end(MinecraftServer server, WorldState state) {
         if (bar != null) bar.removeAllPlayers();
         bar = null;
-        if (active == Kind.ROOT) wither(server.overworld(), state);
+        if (active == Kind.ROOT) {
+            wither(server.overworld(), state);
+            // Its guards live only as long as it does.
+            for (DarkMonster m : MOBS) {
+                if (!m.isAlive()) continue;
+                server.overworld().sendParticles(ParticleTypes.LARGE_SMOKE, m.getX(), m.getY() + 1, m.getZ(), 14, 0.3, 0.8, 0.3, 0.02);
+                m.discard();
+            }
+            FightBar.end("root");
+        }
         for (BlockPos r : RIFTS) removeEventBlock(server.overworld(), state, r);
         RIFTS.clear();
         RIFT_PROGRESS.clear();
@@ -189,7 +202,7 @@ public final class NightEvents {
             state.setDirty();
             tell(server, "Рассвет вернул Ядру прежний свет.", ChatFormatting.GOLD);
         }
-        if (server.getPlayerList().getPlayers().isEmpty()) return;
+        if (server.getPlayerList().getPlayers().isEmpty() && !Crowd.pretending()) return;
         if (active != Kind.NONE) {
             secondOfEvent(server, state, level, night);
             return;
@@ -199,10 +212,14 @@ public final class NightEvents {
         if (state.lastNightDay == day || Tale.holdsNight(state)) return;
         state.lastNightDay = day;
         state.setDirty();
-        solo = CoreManager.activePlayers(server, state).size() <= 1;
+        keepers = Crowd.online(server);
         switch (draw(state)) {
             case ROOT -> startRoot(server, state, level);
-            case SIEGE -> startSiege(server, state);
+            case SIEGE -> {
+                startSiege(server, state, Crowd.siegeAge(state));
+                state.sieges++;
+                state.setDirty();
+            }
             case SPLIT -> startSplit(server, state, level);
             case COUNTER -> {
                 if (Citadels.startCounterattack(server, state)) active = Kind.COUNTER;
@@ -215,7 +232,7 @@ public final class NightEvents {
     private static Kind draw(WorldState state) {
         if (DECK.isEmpty()) {
             List<Kind> all = new ArrayList<>(List.of(Kind.SPLIT, Kind.ROOT));
-            if (state.stage >= 2) all.add(Kind.SIEGE);
+            all.add(Kind.SIEGE);
             if (Citadels.anyTaken(state)) all.add(Kind.COUNTER);
             java.util.Collections.shuffle(all, RANDOM);
             for (Kind k : all) {
@@ -227,6 +244,7 @@ public final class NightEvents {
     }
 
     private static void secondOfEvent(MinecraftServer server, WorldState state, ServerLevel level, boolean night) {
+        keepers = Crowd.online(server);
         switch (active) {
             case ROOT -> {
                 if (!night && buffer < 0) {
@@ -235,6 +253,7 @@ public final class NightEvents {
                     return;
                 }
                 if (heart != null) {
+                    guards(level, state);
                     for (ServerPlayer p : level.players()) {
                         for (int i = 0; i < 8; i++) {
                             level.sendParticles(p, ParticleTypes.SCULK_SOUL, true, heart.getX() + 0.5, heart.getY() + 2 + i * 4 + RANDOM.nextDouble() * 4, heart.getZ() + 0.5, 1, 0.1, 1, 0.1, 0);
@@ -279,11 +298,11 @@ public final class NightEvents {
             return;
         }
         if (annoyed > 0 && annoyed-- % 4 == 0) return;
-        if (++stepTimer < (solo ? 100 : 50)) return;
+        if (++stepTimer < Crowd.rootStep(Crowd.age(state), keepers)) return;
         stepTimer = 0;
         int next = PLACED.size();
         if (next >= PATH.size()) {
-            buffer = 20 * 120;
+            buffer = 20 * Crowd.pick(keepers, 90, 80, 75, 70);
             CoreManager.setGlow(level, state, 0);
             Ambience.all(server, ModSounds.CORE_HURT.get(), SoundSource.BLOCKS, 0.9F, 1.0F);
             Ambience.fx(level, FxPacket.Kind.HURT, state.corePos, 1, 0);
@@ -318,7 +337,7 @@ public final class NightEvents {
 
     private static void startRoot(MinecraftServer server, WorldState state, ServerLevel level) {
         double a = RANDOM.nextDouble() * Math.PI * 2;
-        double dist = state.radius + (solo ? 30 + RANDOM.nextInt(31) : 60 + RANDOM.nextInt(61));
+        double dist = state.radius + (keepers <= 1 ? 30 + RANDOM.nextInt(31) : 60 + RANDOM.nextInt(61));
         int hx = (int) Math.floor(state.corePos.getX() + Math.cos(a) * dist);
         int hz = (int) Math.floor(state.corePos.getZ() + Math.sin(a) * dist);
         if (!level.hasChunkAt(new BlockPos(hx, 64, hz))) {
@@ -346,6 +365,8 @@ public final class NightEvents {
             lastZ = z;
         }
         stepTimer = 0;
+        guarded = false;
+        MOBS.clear();
         pause = 0;
         buffer = -1;
         active = Kind.ROOT;
@@ -359,6 +380,21 @@ public final class NightEvents {
         tell(server, "Корень Тьмы ползёт к Ядру с " + dir + ". Рубите корень, чтобы отбросить его, или уничтожьте сердце "
                 + "(~" + (int) dist + " бл. от Ядра, столб душ). Вдоль корня Стена Тьмы пропускает. Страж света задержит его.", ChatFormatting.DARK_PURPLE);
         if (Config.DISCORD_IGNITION.get()) Discord.send("🌑 Ночь: Корень Тьмы ползёт к Ядру.");
+    }
+
+    /** For a company the heart has guards; they rise when the first Keeper comes near. Alone there is only the heart. */
+    private static void guards(ServerLevel level, WorldState state) {
+        if (guarded || keepers <= 1 || level.players().stream().noneMatch(p -> !p.isSpectator() && p.distanceToSqr(Vec3.atCenterOf(heart)) < 24 * 24)) return;
+        guarded = true;
+        List<EntityType<? extends DarkMonster>> band = Horde.band(state, Crowd.mobs(Crowd.age(state), keepers, 0, 3, 4, 6), keepers >= 3 && state.stage >= 2);
+        for (int i = 0; i < band.size(); i++) {
+            double a = i * Math.PI * 2 / band.size();
+            DarkMonster m = spawnAtPos(level, state, band.get(i), (int) Math.floor(heart.getX() + 0.5 + Math.cos(a) * 5), (int) Math.floor(heart.getZ() + 0.5 + Math.sin(a) * 5));
+            if (m == null) continue;
+            MOBS.add(m);
+            FightBar.add("root", "Стража Корня", m, heart);
+        }
+        level.playSound(null, heart, ModSounds.AMBUSH_BURST.get(), SoundSource.HOSTILE, 1.0F, 0.8F);
     }
 
     static String dir(BlockPos from, BlockPos to) {
@@ -377,7 +413,7 @@ public final class NightEvents {
         suppress = false;
         while (PLACED.size() > k) PLACED.remove(PLACED.size() - 1);
         state.eventBlocks.remove(pos.asLong());
-        pause = solo ? 20 * 25 : 20 * 15;
+        pause = 20 * Crowd.pick(keepers, 20, 12, 10, 8);
         if (buffer >= 0) {
             buffer = -1;
             CoreManager.setGlow(level, state, Math.max(1, Math.min(4, 1 + state.stage)));
@@ -456,18 +492,21 @@ public final class NightEvents {
         if (active != Kind.ROOT || heart == null || state.corePos == null) return false;
         double ax = state.corePos.getX() + 0.5, az = state.corePos.getZ() + 0.5;
         double bx = heart.getX() + 0.5, bz = heart.getZ() + 0.5;
+        // Room to fight around the heart, not only on the root itself.
+        if ((p.x - bx) * (p.x - bx) + (p.z - bz) * (p.z - bz) < 12 * 12) return true;
         double vx = bx - ax, vz = bz - az;
         double t = ((p.x - ax) * vx + (p.z - az) * vz) / (vx * vx + vz * vz);
         if (t < 0 || t > 1.05) return false;
         double cx = ax + vx * t, cz = az + vz * t;
         double dx = p.x - cx, dz = p.z - cz;
-        return dx * dx + dz * dz < 5 * 5;
+        return dx * dx + dz * dz < 7 * 7;
     }
 
     // ------------------------------------------------------------------ Siege
 
-    private static void startSiege(MinecraftServer server, WorldState state) {
-        waves = solo ? 3 : 5;
+    private static void startSiege(MinecraftServer server, WorldState state, int age) {
+        siegeAge = age;
+        waves = Crowd.siegeWaves(siegeAge, keepers);
         wave = 0;
         waveTimer = 15;
         afterLast = 0;
@@ -488,7 +527,7 @@ public final class NightEvents {
         for (DarkMonster m : new ArrayList<>(MOBS)) {
             if (m.getTarget() == null) m.getNavigation().moveTo(c.getX() + 0.5, c.getY(), c.getZ() + 0.5, 1.1);
             if (m.distanceToSqr(Vec3.atCenterOf(c)) < 3 * 3) {
-                state.stagePoints = Math.max(0, state.stagePoints - CoreManager.stageCost(server, state) * 0.02);
+                state.stagePoints = Math.max(0, state.stagePoints - CoreManager.stageCost(server, state) * (keepers <= 1 ? 0.03 : 0.025));
                 state.setDirty();
                 level.sendParticles(ParticleTypes.SQUID_INK, m.getX(), m.getY() + 1, m.getZ(), 20, 0.3, 0.6, 0.3, 0.03);
                 level.playSound(null, c, ModSounds.CORE_HURT.get(), SoundSource.BLOCKS, 0.8F, 1.1F);
@@ -500,22 +539,26 @@ public final class NightEvents {
         if (wave < waves) {
             if (--waveTimer <= 0) {
                 wave++;
-                waveTimer = 40;
+                waveTimer = 35;
                 double a = RANDOM.nextDouble() * Math.PI * 2;
-                int n = (solo ? 2 : 3) + wave / 2;
-                for (int i = 0; i < n; i++) {
-                    EntityType<? extends DarkMonster> type = RANDOM.nextInt(3) == 0 ? ModEntities.WHISPERER.get() : ModEntities.WEEPER.get();
-                    if (i == 0 && wave == waves && state.stage >= 1) type = ModEntities.GLUTTON.get();      // the last wave brings something heavy
-                    DarkMonster m = spawnAt(level, state, type, a + (RANDOM.nextDouble() - 0.5) * 0.6, state.radius + 3);
-                    if (m != null) MOBS.add(m);
+                // Whoever has not been killed yet leaves less room for the next ones.
+                int n = Math.min(Crowd.siegeBand(siegeAge, keepers, wave), Crowd.pick(keepers, 12, 20, 26, 32) - MOBS.size());
+                int sides = Crowd.siegeSides(siegeAge, keepers, wave), i = 0, came = 0;
+                boolean heavy = Crowd.siegeHeavy(siegeAge, keepers, wave, waves);
+                for (EntityType<? extends DarkMonster> type : Horde.band(state, n, heavy)) {
+                    DarkMonster m = spawnAt(level, state, type, a + i++ % sides * Math.PI * 2 / sides + (RANDOM.nextDouble() - 0.5) * 0.6, state.radius + 3);
+                    if (m == null) continue;
+                    came++;
+                    MOBS.add(m);
                     FightBar.add("siege", "Осада Ядра", m, state.corePos);
                 }
+                FadedWorld.LOGGER.info("Siege wave {} of {} for {}: {} sent, {} came, sides {}", wave, waves, keepers, n, came, sides);
                 if (wave > 1) Ambience.all(server, ModSounds.EVENT_SIEGE.get(), SoundSource.HOSTILE, 0.45F, 1.0F + wave * 0.03F);
-                tell(server, "Волна " + wave + "/" + waves + " идёт к Ядру.", ChatFormatting.RED);
+                tell(server, "Волна " + wave + "/" + waves + " идёт к Ядру" + (sides > 2 ? " с трёх сторон." : sides > 1 ? " с двух сторон." : "."), ChatFormatting.RED);
             }
         } else {
             afterLast++;
-            if (MOBS.isEmpty() || afterLast > 120) {
+            if (MOBS.isEmpty() || afterLast > Crowd.pick(keepers, 120, 150, 165, 180)) {
                 won(server);
                 say(server, "core", "Они отступили. Вы удержали меня.");
                 for (ServerPlayer p : server.getPlayerList().getPlayers()) {
@@ -565,9 +608,9 @@ public final class NightEvents {
         RIFTS.clear();
         RIFT_PROGRESS.clear();
         double a = RANDOM.nextDouble() * Math.PI * 2;
-        int count = solo ? 1 : 2;
+        int count = Crowd.pick(keepers, 1, 2, 2, Crowd.age(state) <= 1 ? 2 : 3);
         for (int i = 0; i < count; i++) {
-            double ang = a + i * Math.PI;
+            double ang = a + i * Math.PI * 2 / count;
             double d = Math.max(6, state.radius * 0.75);
             int x = (int) Math.floor(state.corePos.getX() + 0.5 + Math.cos(ang) * d);
             int z = (int) Math.floor(state.corePos.getZ() + 0.5 + Math.sin(ang) * d);
@@ -585,19 +628,19 @@ public final class NightEvents {
             RIFT_PROGRESS.add(0);
             FadedWorld.LOGGER.info("Split at {} {} {}", x, y, z);
         }
-        splitLeft = (solo ? 40 : 20) * 60;
+        splitLeft = splitTime = Crowd.pick(keepers, 40, 18, 16, 16) * 60;
         splitAge = 0;
         active = Kind.SPLIT;
         state.setDirty();
         startBar(server, "Раскол", BossEvent.BossBarColor.BLUE);
         Ambience.all(server, ModSounds.EVENT_SPLIT.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
         for (BlockPos r : RIFTS) Ambience.fx(level, FxPacket.Kind.DARK_WAVE, r, 12, 0);
-        say(server, "narrator", "Земля треснула в двух местах сразу. Как будто нарочно, чтобы вы разошлись.");
+        if (count == 2) say(server, "narrator", "Земля треснула в двух местах сразу. Как будто нарочно, чтобы вы разошлись.");
         StringBuilder where = new StringBuilder();
         for (BlockPos r : RIFTS) where.append(where.isEmpty() ? "" : " и ").append(dir(state.corePos, r));
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
-            p.sendSystemMessage(Component.literal("Раскол: " + (solo ? "трещина" : "две трещины") + " у края света (с " + where + "). "
-                    + "Ищите столб фиолетового света и идите на гул. Постойте рядом " + (solo ? "" : "с каждой ") + "30 секунд, пока не закроется. Время: " + (solo ? 40 : 20) + " мин. ").withStyle(ChatFormatting.AQUA)
+            p.sendSystemMessage(Component.literal("Раскол: " + (count == 1 ? "трещина" : count == 2 ? "две трещины" : "три трещины") + " у края света (с " + where + "). "
+                    + "Ищите столб фиолетового света и идите на гул. Постойте рядом " + (count == 1 ? "" : "с каждой ") + "30 секунд, пока не закроется. Время: " + splitTime / 60 + " мин. ").withStyle(ChatFormatting.AQUA)
                     .append(Component.literal("[Отказаться]").setStyle(Style.EMPTY.withColor(ChatFormatting.GRAY)
                             .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/core decline")))));
         }
@@ -649,6 +692,11 @@ public final class NightEvents {
                 if (prog % 8 == 0) {
                     double a = Math.atan2(r.getZ() - state.corePos.getZ(), r.getX() - state.corePos.getX());
                     FightBar.add("split" + i, "Трещина", spawnAt(level, state, ModEntities.WHISPERER.get(), a + (RANDOM.nextDouble() - 0.5) * 0.3, state.radius + 2), r);
+                    // A company does not only have to stand there.
+                    if (prog % 16 == 8 && keepers > 1) for (EntityType<? extends DarkMonster> type : Horde.band(state, Crowd.mobs(Crowd.age(state), keepers, 0, 1, 2, 2), false)) {
+                        DarkMonster m = spawnAt(level, state, type, a + (RANDOM.nextDouble() - 0.5) * 0.5, state.radius + 2);
+                        if (m != null) FightBar.add("split" + i, "Трещина", m, r);
+                    }
                 }
                 if (prog >= 30) {
                     removeEventBlock(level, state, r);
@@ -689,7 +737,7 @@ public final class NightEvents {
             }
             bar.setName(Component.literal(closing > 0 ? "Трещина закрывается · стой рядом: " + closing + " из 30 · " + CoreManager.time(splitLeft)
                     : (open > 1 ? "Трещины к " : "Трещина к ") + where + " от Ядра · " + (open > 1 ? "закрой их: встань у каждой · " : "закрой её: встань рядом · ") + CoreManager.time(splitLeft)));
-            bar.setProgress(Math.max(0F, splitLeft / (float) ((solo ? 40 : 20) * 60)));
+            bar.setProgress(Math.max(0F, splitLeft / (float) Math.max(1, splitTime)));
         }
     }
 
@@ -718,10 +766,11 @@ public final class NightEvents {
     public static boolean forceStart(MinecraftServer server, String kind) {
         WorldState state = WorldState.get(server);
         if (active != Kind.NONE || state.corePos == null) return false;
-        solo = CoreManager.activePlayers(server, state).size() <= 1;
+        keepers = Crowd.online(server);
         switch (kind) {
             case "root" -> startRoot(server, state, server.overworld());
-            case "siege" -> startSiege(server, state);
+            case "siege" -> startSiege(server, state, Crowd.siegeAge(state));
+            case "siege1", "siege2", "siege3" -> startSiege(server, state, kind.charAt(5) - '0');
             case "split" -> startSplit(server, state, server.overworld());
             case "counter" -> {
                 if (Citadels.startCounterattack(server, state)) active = Kind.COUNTER;

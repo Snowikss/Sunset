@@ -726,6 +726,50 @@ public class Preview {
         return end();
     }
 
+    static DustlingModel dustling = new DustlingModel(DustlingModel.createBodyLayer().bakeRoot());
+    static SkulkerModel skulker = new SkulkerModel(SkulkerModel.createBodyLayer().bakeRoot());
+    static SooterModel sooter = new SooterModel(SooterModel.createBodyLayer().bakeRoot());
+    static KnockerModel knocker = new KnockerModel(KnockerModel.createBodyLayer().bakeRoot());
+
+    /** a, b and c: open, leap, down; tense; aim, choke; lean, knock (c above zero puts the lamp out). */
+    static void horde(String kind, double x, double y, double z, double yaw, float age, float walk, float a, float b, float c) throws Exception {
+        switch (kind) {
+            case "dustling" -> {
+                DustlingEntity e = new DustlingEntity(); e.open = a; e.leap = b; e.down = c;
+                dustling.prepareMobModel(e, 0, 0, 0);
+                dustling.setupAnim(e, age * .5F, walk, age, 0, 0);
+                entity(dustling.root(), kind, 128, 64, x, y, z, yaw, 1, false);
+            }
+            case "skulker" -> {
+                SkulkerEntity e = new SkulkerEntity(); e.tense = a;
+                skulker.prepareMobModel(e, 0, 0, 0);
+                skulker.setupAnim(e, age * .5F, walk, age, 0, 0);
+                entity(skulker.root(), kind, 128, 32, x, y, z, yaw, 1, false);
+            }
+            case "sooter" -> {
+                SooterEntity e = new SooterEntity(); e.aim = a; e.choke = b;
+                sooter.prepareMobModel(e, 0, 0, 0);
+                sooter.setupAnim(e, age * .5F, walk, age, 0, 0);
+                entity(sooter.root(), kind, 128, 64, x, y, z, yaw, 1, false);
+            }
+            default -> {
+                KnockerEntity e = new KnockerEntity(); e.lean = a; e.knock = b; e.lit = c == 0;
+                knocker.prepareMobModel(e, 0, 0, 0);
+                knocker.setupAnim(e, age * .5F, walk, age, 0, 0);
+                entity(knocker.root(), kind, 128, 32, x, y, z, yaw, 1, false);
+            }
+        }
+    }
+
+    static BufferedImage hordeShot(String kind, double yaw, float age, float walk, float a, float b, float c) throws Exception {
+        double far = kind.equals("dustling") ? 5.4 : 4.2, mid = kind.equals("dustling") ? 1.45 : kind.equals("skulker") ? .75 : 1.1;
+        begin(620, 720, new double[]{0, mid + .35, far}, new double[]{0, mid, 0}, 44, 0x0D0C13);
+        ambient = bright; lamp = new double[]{1.8, 2.4, 2.8, .6};
+        ground("gloom_grass_top", 0, 0, 4);
+        horde(kind, 0, b > 0 && kind.equals("dustling") ? .5 : 0, 0, yaw, age, walk, a, b, c);
+        return end();
+    }
+
     static void echo(double x, double z, double yaw, float age, float walk) throws Exception {
         echo.setupAnim(new ShadowEcho(), age * .5F, walk, age, 0, 0);
         entity(echo.all, "shadow_echo", 128, 32, x, 0, z, yaw, .94, true);
@@ -1021,6 +1065,19 @@ public class Preview {
                 case "extinct" -> { bright = 1.0F; double[] e = {0, 3, 13}, t = {0, 3.4, 0}; yield row(extinctShot(700, 900, 0, e, t, 44), extinctShot(700, 900, 38, e, t, 44), extinctShot(700, 900, 155, e, t, 44)); }
                 case "extinct_poses" -> { bright = 1.0F; yield row(extinctPose(20, 60, .5F, 0, 0, 0, 0, 0), extinctPose(20, 100, 0, 1, 0, 0, 0, 0), extinctPose(20, 100, 0, 1, 0, 0, 0, 1), extinctPose(20, 100, 0, 0, 1, 0, 0, 0), extinctPose(20, 100, 0, 0, 1, 0, 0, 1), extinctPose(35, 100, 0, 0, 0, 1, 0, 0), extinctPose(15, 100, 0, 0, 0, 0, 1, 0)); }
                 case "extinct_teaser" -> { bright = .75F; yield extinctShot(1200, 1300, 20, new double[]{.8, 1.3, 11}, new double[]{0, 3.7, 0}, 47); }
+                case "dustling" -> { bright = 1.1F; yield row(hordeShot(s, 0, 100, 0, 0, 0, 0), hordeShot(s, 40, 157, .5F, 0, 0, 0), hordeShot(s, 155, 100, 0, 0, 0, 0), hordeShot(s, 10, 100, 0, 1, 0, 0), hordeShot(s, 40, 100, 0, 1, 1, 0), hordeShot(s, 30, 100, 0, 1, 0, 1)); }
+                case "skulker" -> { bright = 1.1F; yield row(hordeShot(s, 0, 100, 0, 0, 0, 0), hordeShot(s, 50, 100, 0, 0, 0, 0), hordeShot(s, 90, 100, 0, 1, 0, 0), hordeShot(s, 70, 106, 1, 0, 0, 0), hordeShot(s, 150, 112, 1, 0, 0, 0)); }
+                case "sooter" -> { bright = 1.1F; yield row(hordeShot(s, 0, 100, 0, 0, 0, 0), hordeShot(s, 45, 157, .5F, 0, 0, 0), hordeShot(s, 15, 100, 0, 1, 0, 0), hordeShot(s, 40, 100, 0, 0, 1, 0), hordeShot(s, 155, 100, 0, 0, 0, 0)); }
+                case "knocker" -> { bright = 1.1F; yield row(hordeShot(s, 0, 100, 0, 0, 0, 0), hordeShot(s, 50, 157, .5F, 0, 0, 0), hordeShot(s, 80, 100, 0, 0, 1, 1), hordeShot(s, 0, 100, 0, 1, 0, 0), hordeShot(s, 155, 100, 0, 0, 0, 1)); }
+                case "horde" -> {
+                    begin(1500, 860, new double[]{0, 1.25, 7.2}, new double[]{0, 1.45, 0}, 38, 0x07060B);
+                    ambient = .60F; lamp = new double[]{.3, 1.5, 3.2, .75};
+                    ground("gloom_grass_top", 0, 0, 7);
+                    horde("dustling", -.35, 0, -.9, 6, 100, 0, 1, 0, 0);
+                    horde("skulker", -2.35, 0, .7, 48, 100, 0, 1, 0, 0);
+                    horde("sooter", 2.25, 0, .2, -24, 157, .2F, 0, 0, 0);
+                    yield end();
+                }
                 case "beasts" -> { bright = .62F; yield beasts(); }
                 case "candles" -> { BufferedImage[] r = new BufferedImage[CANDLES.length]; for (int k = 0; k < r.length; k++) r[k] = buildShot("strange_candle_" + CANDLES[k], 28); yield row(r); }
                 case "trophies" -> row(buildShot("trophy_moth", 205), buildShot("trophy_bell", 205), buildShot("trophy_sun", 205), buildShot("lure_bowl", 28), buildShot("lure_bowl_lit", 28));

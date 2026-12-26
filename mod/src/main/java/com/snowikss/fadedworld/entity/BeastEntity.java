@@ -93,6 +93,11 @@ public abstract class BeastEntity extends DarkMonster {
         return HEALTH;
     }
 
+    /** How much more life it has against this many, one is 1. */
+    protected double company(int fighters) {
+        return 1 + 0.5 * (fighters - 1);
+    }
+
     /** The part of its life it has again after everybody has gone. */
     protected float restored() {
         return 1;
@@ -237,7 +242,7 @@ public abstract class BeastEntity extends DarkMonster {
     /** One more player: more life, the wounds stay as they are. */
     private void grow() {
         float part = getHealth() / getMaxHealth();
-        getAttribute(Attributes.MAX_HEALTH).setBaseValue(life() * (1 + 0.5 * (fighters.size() - 1)));
+        getAttribute(Attributes.MAX_HEALTH).setBaseValue(life() * company(fighters.size()));
         setHealth(getMaxHealth() * part);
     }
 

@@ -64,6 +64,17 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> FOLDED_FOLD = reg("entity.folded.fold");
     public static final RegistryObject<SoundEvent> FOLDED_BREATH = reg("entity.folded.breath");
     public static final RegistryObject<SoundEvent> FOLDED_VANISH = reg("entity.folded.vanish");
+    public static final RegistryObject<SoundEvent> SKULKER_BREATH = reg("entity.skulker.breath");
+    public static final RegistryObject<SoundEvent> SKULKER_BITE = reg("entity.skulker.bite");
+    public static final RegistryObject<SoundEvent> SKULKER_HURT = reg("entity.skulker.hurt");
+    public static final RegistryObject<SoundEvent> SKULKER_DEATH = reg("entity.skulker.death");
+    public static final RegistryObject<SoundEvent> SOOTER_RATTLE = reg("entity.sooter.rattle");
+    public static final RegistryObject<SoundEvent> SOOTER_SPIT = reg("entity.sooter.spit");
+    public static final RegistryObject<SoundEvent> SOOTER_SPLAT = reg("entity.sooter.splat");
+    public static final RegistryObject<SoundEvent> SOOTER_HURT = reg("entity.sooter.hurt");
+    public static final RegistryObject<SoundEvent> SOOTER_DEATH = reg("entity.sooter.death");
+    public static final RegistryObject<SoundEvent> KNOCKER_KNOCK = reg("entity.knocker.knock");
+    public static final RegistryObject<SoundEvent> KNOCKER_FACE = reg("entity.knocker.face");
     public static final RegistryObject<SoundEvent> GUIDE_CHIME = reg("entity.guide.chime");
     public static final RegistryObject<SoundEvent> GUIDE_BREATH = reg("entity.guide.breath");
     public static final RegistryObject<SoundEvent> GUIDE_STEP = reg("entity.guide.step");
@@ -115,6 +126,7 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> ITEM_RECHARGE = reg("item.recharge");
     public static final RegistryObject<SoundEvent> ITEM_BEACON = reg("item.beacon");
     public static final RegistryObject<SoundEvent> ITEM_RELIC = reg("item.relic");
+    public static final RegistryObject<SoundEvent> PLAYER_PANT = reg("player.pant");
     public static final RegistryObject<SoundEvent> PLAYER_HEARTBEAT = reg("player.heartbeat");
     public static final RegistryObject<SoundEvent> PLAYER_FALL = reg("player.fall");
     public static final RegistryObject<SoundEvent> PLAYER_RESCUE = reg("player.rescue");

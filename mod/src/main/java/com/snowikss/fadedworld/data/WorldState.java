@@ -66,6 +66,8 @@ public class WorldState extends SavedData {
     public final java.util.Set<String> adapted = new java.util.HashSet<>();
     /** Night events: the last night day that had one, the light radius before a Root bit it, blocks to clean up. */
     public long lastNightDay = -1;
+    /** Sieges of the Core so far: they grow one by one. */
+    public int sieges;
     public double nightShrink;
     public final LongOpenHashSet eventBlocks = new LongOpenHashSet();
     /** Citadels: index -> data (built, taken, sphere given, pos). */
@@ -148,6 +150,7 @@ public class WorldState extends SavedData {
         t.put("habits", hb);
         t.putString("adapted", String.join(",", adapted));
         t.putLong("lastNightDay", lastNightDay);
+        t.putInt("sieges", sieges);
         t.putDouble("nightShrink", nightShrink);
         t.put("eventBlocks", new LongArrayTag(eventBlocks.toLongArray()));
         t.put("citadels", citadels);
@@ -208,6 +211,7 @@ public class WorldState extends SavedData {
         if (t.contains("keySite")) s.keySite = NbtUtils.readBlockPos(t.getCompound("keySite"));
         s.keySiteBuilt = t.getBoolean("keySiteBuilt");
         s.keyGuardSpawned = t.getBoolean("keyGuard");
+        s.sieges = t.getInt("sieges");
         s.lastNightDay = t.contains("lastNightDay") ? t.getLong("lastNightDay") : -1;
         s.nightShrink = t.getDouble("nightShrink");
         for (long l : t.getLongArray("eventBlocks")) s.eventBlocks.add(l);

@@ -251,11 +251,11 @@ public final class Finale {
         here.setBlock(bowlAt(i), ModBlocks.LURE_BOWL.get().defaultBlockState().setValue(LureBowlBlock.LIT, lit), 3);
     }
 
-    /** One bowl more than there are Keepers, from two to four. */
+    /** Only those who still stand count, so a fallen partner makes it no harder. */
     private static int needed(ServerLevel here) {
         int n = 0;
         for (ServerPlayer p : here.players()) if (!p.isSpectator() && !Rescue.isFallen(p.getUUID())) n++;
-        return Math.max(2, Math.min(4, n + 1));
+        return Crowd.finaleBowls(Crowd.of(n));
     }
 
     /** Whoever stands beside a cold bowl warms it. When enough of them burn, their light throws it down and they go out. */

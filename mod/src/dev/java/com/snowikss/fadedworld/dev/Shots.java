@@ -288,7 +288,22 @@ public final class Shots {
         }
         SHOTS.add(new Shot("walk", 345, Shots::walk));
         SHOTS.add(new Shot("weeper", 40, (l, p, c) -> mob(l, p, c, ModEntities.WEEPER.get())));
-        SHOTS.add(new Shot("glutton", 40, (l, p, c) -> mob(l, p, c, ModEntities.GLUTTON.get())));
+        SHOTS.add(new Shot("dustling", 40, (l, p, c) -> mob(l, p, c, ModEntities.DUSTLING.get())));
+        SHOTS.add(new Shot("skulker", 40, (l, p, c) -> mob(l, p, c, ModEntities.SKULKER.get())));
+        SHOTS.add(new Shot("sooter", 40, (l, p, c) -> mob(l, p, c, ModEntities.SOOTER.get())));
+        SHOTS.add(new Shot("dustling_leap", 330, (l, p, c) -> fights(l, p, c, ModEntities.DUSTLING.get(), 9)));
+        SHOTS.add(new Shot("skulker_bite", 330, (l, p, c) -> fights(l, p, c, ModEntities.SKULKER.get(), 9)));
+        SHOTS.add(new Shot("sooter_shot", 330, (l, p, c) -> fights(l, p, c, ModEntities.SOOTER.get(), 12)));
+        SHOTS.add(new Shot("knocker_poster", 70, Shots::knockerPoster));
+        SHOTS.add(new Shot("siege_poster", 90, Shots::siegePoster));
+        SHOTS.add(new Shot("knocker_ceiling", 330, (l, p, c) -> knocker(l, p, c, 1)));
+        SHOTS.add(new Shot("knocker_hole", 330, (l, p, c) -> knocker(l, p, c, 2)));
+        SHOTS.add(new Shot("knocker_face", 420, (l, p, c) -> knocker(l, p, c, 0)));
+        SHOTS.add(new Shot("knocker_fright", 56, (l, p, c) -> fright(p)));
+        SHOTS.add(new Shot("glutton", 40, (l, p, c) -> {
+            mob(l, p, c, ModEntities.GLUTTON.get());
+            Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true);
+        }));
         SHOTS.add(new Shot("glutton_slam", 330, Shots::slam));
         SHOTS.add(new Shot("folded_behind", 330, Shots::stalk));
         SHOTS.add(new Shot("folded_gone", 70, Shots::stalked));
@@ -1595,6 +1610,144 @@ public final class Shots {
             m.setTarget(p);
             then.accept(m);
         });
+    }
+
+    /** One new mob against a player who stands still and looks away from time to time: it has to hurt, within 300 ticks and not at once. */
+    private static void fights(ServerLevel l, ServerPlayer p, BlockPos c, EntityType<? extends Mob> type, int far) {
+        meet(l, p, c, type, far, 0, m -> {
+            // Skulkers bite only those who do not watch.
+            if (type == ModEntities.SKULKER.get()) com.snowikss.fadedworld.game.Scheduler.later(60, () -> p.connection.teleport(p.getX(), p.getY(), p.getZ(), 180, 0));
+            fightsWait(p, m, 0, new StringBuilder());
+        });
+    }
+
+    private static void fightsWait(ServerPlayer p, Mob m, int t, StringBuilder way) {
+        com.snowikss.fadedworld.game.Scheduler.later(1, () -> {
+            boolean hurt = p.getHealth() < p.getMaxHealth();
+            if (t % 10 == 0) way.append(String.format(java.util.Locale.ROOT, " %.1f", m.distanceTo(p))).append(m instanceof com.snowikss.fadedworld.entity.SkulkerEntity s ? s.thoughts() : "");
+            if (!hurt && t < 290 && !m.isRemoved()) {
+                fightsWait(p, m, t + 1, way);
+                return;
+            }
+            FadedWorld.LOGGER.info("Horde fight: {} hurt {} after {} ticks, health left {}, {} blocks away, way{}", EntityType.getKey(m.getType()).getPath(), hurt, t, p.getHealth(),
+                    String.format(java.util.Locale.ROOT, "%.1f", m.distanceTo(p)), way);
+            m.setNoAi(true);
+            p.removeAllEffects();
+            p.setGameMode(GameType.SPECTATOR);
+            p.connection.teleport(m.getX() + 1.2, m.getY() + 0.2, m.getZ() - 4.2, 14, 4);
+        });
+    }
+
+    private static com.snowikss.fadedworld.entity.KnockerEntity guest;
+
+    /** A picture to be shown to people: an old tunnel, a big window, nothing of the test in sight. */
+    private static void knockerPoster(ServerLevel l, ServerPlayer p, BlockPos c) {
+        var B = new Object() {
+            final net.minecraft.world.level.block.state.BlockState stone = net.minecraft.world.level.block.Blocks.DEEPSLATE.defaultBlockState(), rubble = net.minecraft.world.level.block.Blocks.COBBLED_DEEPSLATE.defaultBlockState(),
+                    tuff = net.minecraft.world.level.block.Blocks.TUFF.defaultBlockState(), iron = net.minecraft.world.level.block.Blocks.DEEPSLATE_IRON_ORE.defaultBlockState(),
+                    log = net.minecraft.world.level.block.Blocks.OAK_FENCE.defaultBlockState(), beam = net.minecraft.world.level.block.Blocks.OAK_PLANKS.defaultBlockState();
+        };
+        l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(40)).forEach(Mob::discard);
+        BlockPos g = c.above(30);
+        var random = new java.util.Random(7);
+        for (BlockPos q : BlockPos.betweenClosed(g.offset(-6, -4, -4), g.offset(6, 7, 26))) {
+            int r = random.nextInt(24);
+            l.setBlock(q, r == 0 ? B.iron : r < 5 ? B.tuff : r < 9 ? B.rubble : B.stone, 2);
+        }
+        for (int z = -2; z < 24; z++) for (int x = -2; x <= 2; x++) for (int y = 0; y < 4; y++) {
+            boolean edge = Math.abs(x) == 2 || y == 3;
+            if (!edge || random.nextInt(3) == 0 && !(Math.abs(x) == 2 && y == 3)) l.removeBlock(g.offset(x, y, z), false);
+        }
+        for (int z = 1; z < 24; z++) if (z % 7 != 5) l.setBlock(g.offset(0, 0, z), net.minecraft.world.level.block.Blocks.RAIL.defaultBlockState(), 2);
+        for (int z = 6; z < 24; z += 6) {
+            for (int y = 0; y < 3; y++) for (int x = -1; x <= 1; x += 2) l.setBlock(g.offset(x, y, z), y == 2 ? B.beam : B.log, 2);
+            l.setBlock(g.offset(0, 2, z), B.beam, 2);
+        }
+        l.setBlock(g.offset(1, 0, 9), net.minecraft.world.level.block.Blocks.LANTERN.defaultBlockState(), 3);
+        l.setBlock(g.offset(1, 0, -2), net.minecraft.world.level.block.Blocks.TORCH.defaultBlockState(), 3);
+        guest = ModEntities.KNOCKER.get().create(l);
+        guest.setNoAi(true);
+        guest.setPersistenceRequired();
+        guest.moveTo(g.getX() + 0.35, g.getY(), g.getZ() + 3.6, 172, 0);
+        guest.setYBodyRot(172);
+        guest.setYHeadRot(176);
+        l.addFreshEntity(guest);
+        p.setGameMode(GameType.SPECTATOR);
+        p.connection.teleport(g.getX() + 0.6, g.getY() - 0.1, g.getZ() + 0.6, 3, -2);
+        Minecraft.getInstance().execute(() -> Minecraft.getInstance().getWindow().setWindowed(1920, 1080));
+    }
+
+    /** A wave for four Keepers comes to the Core from two sides. */
+    private static void siegePoster(ServerLevel l, ServerPlayer p, BlockPos c) {
+        l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(80)).forEach(Mob::discard);
+        BlockPos g = c.above(60);
+        var random = new java.util.Random(11);
+        l.setDayTime(13400);
+        for (BlockPos q : BlockPos.betweenClosed(g.offset(-24, -1, -26), g.offset(24, 14, 12))) {
+            var b = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+            if (q.getY() < g.getY()) b = (q.getZ() < g.getZ() - 9 - random.nextInt(4) ? ModBlocks.ASH_SOIL.get() : random.nextInt(5) == 0 ? net.minecraft.world.level.block.Blocks.COARSE_DIRT : random.nextInt(3) == 0 ? net.minecraft.world.level.block.Blocks.PODZOL : net.minecraft.world.level.block.Blocks.GRASS_BLOCK).defaultBlockState();
+            else if (q.getY() == g.getY() && q.distSqr(g) > 12 && q.getZ() < g.getZ() + 5 && random.nextInt(4) == 0) b = (q.getZ() < g.getZ() - 9 ? net.minecraft.world.level.block.Blocks.DEAD_BUSH : net.minecraft.world.level.block.Blocks.GRASS).defaultBlockState();
+            l.setBlock(q, b, 2);
+        }
+        l.setBlock(g, ModBlocks.CORE.get().defaultBlockState().setValue(CoreBlock.GLOW, 3), 3);
+        for (int[] t : new int[][]{{-4, -2}, {4, -2}, {9, -4}, {-1, -5}}) l.setBlock(g.offset(t[0], 0, t[1]), net.minecraft.world.level.block.Blocks.TORCH.defaultBlockState(), 3);
+        List<EntityType<? extends Mob>> kinds = List.of(ModEntities.SKULKER.get(), ModEntities.WEEPER.get(), ModEntities.DUSTLING.get(), ModEntities.SOOTER.get(), ModEntities.SKULKER.get(), ModEntities.WEEPER.get());
+        for (int i = 0; i < 12; i++) {
+            Mob m = (i == 9 ? ModEntities.GLUTTON.get() : kinds.get(i % 6)).create(l);
+            if (m == null) continue;
+            double[] at = {-7, -4, -4.5, -6, -2, -4.5, 0.5, -6.5, 2.5, -3.5, 4.6, -5.5, 6.6, -3, 8.6, -5.5, 11, -4, 12, -8, 7, -9, 3, -9.5};
+            double x = at[i * 2], z = at[i * 2 + 1];
+            float yaw = (float) Math.toDegrees(Math.atan2(-z, -x)) - 90;
+            m.setNoAi(true);
+            m.setPersistenceRequired();
+            m.moveTo(g.getX() + 0.5 + x, g.getY(), g.getZ() + 0.5 + z, yaw, 0);
+            m.setYBodyRot(yaw);
+            m.setYHeadRot(yaw);
+            l.addFreshEntity(m);
+        }
+        p.setGameMode(GameType.SPECTATOR);
+        p.connection.teleport(g.getX() + 5.5, g.getY() - 0.4, g.getZ() + 6.5, 176, -5);
+        Minecraft mc = Minecraft.getInstance();
+        mc.execute(() -> {
+            mc.options.hideGui = true;
+            mc.getWindow().setWindowed(1920, 1080);
+        });
+    }
+
+    /** The guest of the mines, all three ways to show itself: right before the eyes, for half a heart; and when half a heart is all there is, for nothing. */
+    private static void knocker(ServerLevel l, ServerPlayer p, BlockPos c, int way) {
+        if (way == 1) {     // the first after the poster of the siege
+            l.setDayTime(6000);
+            l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(80)).forEach(Mob::discard);
+            for (BlockPos q : BlockPos.betweenClosed(c.offset(-24, 59, -26), c.offset(24, 60, 12))) l.setBlock(q, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+        }
+        for (BlockPos q : BlockPos.betweenClosed(c.offset(-6, 26, -4), c.offset(6, 37, 26))) l.setBlock(q, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+        Minecraft.getInstance().execute(() -> Minecraft.getInstance().getWindow().setWindowed(854, 480));
+        BlockPos g = c.above(100);
+        for (BlockPos q : BlockPos.betweenClosed(g.offset(-3, 0, -2), g.offset(3, 5, 4))) l.removeBlock(q, false);
+        meet(l, p, c, ModEntities.KNOCKER.get(), 14, 0, m -> {
+            var rock = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+            if (way == com.snowikss.fadedworld.entity.KnockerEntity.CEILING) for (BlockPos q : BlockPos.betweenClosed(g.offset(-3, 2, -2), g.offset(3, 4, 4))) l.setBlock(q, rock, 2);
+            if (way == com.snowikss.fadedworld.entity.KnockerEntity.HOLE) for (BlockPos q : BlockPos.betweenClosed(g.offset(-3, 0, 2), g.offset(3, 3, 4))) l.setBlock(q, rock, 2);
+            guest = (com.snowikss.fadedworld.entity.KnockerEntity) m;
+            guest.haunt(p, way != 0, way);
+            if (way == com.snowikss.fadedworld.entity.KnockerEntity.HOLE) com.snowikss.fadedworld.game.Scheduler.later(220, () -> p.gameMode.destroyBlock(g.offset(0, 1, 2)));
+            until(() -> guest.isFacing() || guest.isRemoved(), 380, () -> {
+                float before = way == com.snowikss.fadedworld.entity.KnockerEntity.CEILING ? 1 : p.getMaxHealth();
+                p.setHealth(before);
+                com.snowikss.fadedworld.game.Scheduler.later(7, () -> {
+                    FadedWorld.LOGGER.info("Knocker test: way {}, face {}, health {} then {}, {} blocks away", way, guest.isFacing(), before, p.getHealth(), String.format(java.util.Locale.ROOT, "%.1f", guest.distanceTo(p)));
+                    guest.setNoAi(true);
+                });
+            });
+        });
+    }
+
+    /** What the player sees a second and a half after the face is gone. */
+    private static void fright(ServerPlayer p) {
+        guest.setNoAi(false);
+        Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = false);      // the dark before the eyes is drawn with the HUD
+        com.snowikss.fadedworld.game.Scheduler.later(50, () -> FadedWorld.LOGGER.info("Knocker test: gone {}", guest.isRemoved()));
     }
 
     /** The Glutton walks up and comes down on the player: the blow must land once and be survivable, then its belly stays open for the picture. */
