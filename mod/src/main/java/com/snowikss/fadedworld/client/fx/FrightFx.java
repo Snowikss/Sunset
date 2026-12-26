@@ -27,7 +27,7 @@ public final class FrightFx {
     private static final String[][] WORDS = {
             {"Обернись!", "Сейчас!", "Посмотри на него!"}, {"Не копай.", "Обернись!", "Он за спиной."},
             {"Тихо.", "Он уже рядом.", "Обернись!"}, {"Не слушай стук.", "Обернись!", "Скорее!"}};
-    private static final int[][] SAID = {{0, 22, 44}, {0, 22, 44}, {0, 22, 44}, {0, 22, 44}};
+    private static final int[][] SAID = {{0, 23, 46}, {0, 23, 46}, {0, 23, 46}, {0, 26, 49}};
     private static int warnAge = -1, words;
     private static float gone, goneO, going;
 
@@ -92,8 +92,8 @@ public final class FrightFx {
         float since = t - said[i], a = Mth.clamp(since / 3, 0, 1) * left * (i == 2 ? Mth.clamp((KnockerEntity.WARNING - t) / 12, 0, 1) : 1);
         if (since < 0 || a < 0.04F) return;
         Font font = Minecraft.getInstance().font;
-        String s = WORDS[words][i];
-        float big = 2.4F + 0.5F * Math.max(0, 1 - since / 5);
+        String s = WORDS[words][i].toUpperCase(java.util.Locale.ROOT);
+        float big = 3 + 0.5F * Math.max(0, 1 - since / 5);
         g.pose().pushPose();
         g.pose().translate(w / 2F + Mth.sin(t * 2.7F) * 0.5F, h * 0.30F + Mth.sin(t * 3.4F + 1) * 0.5F, 0);
         g.pose().scale(big, big, 1);

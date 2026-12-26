@@ -154,7 +154,7 @@ public final class ScareFilm {
         } catch (ReflectiveOperationException ex) {
             throw new IllegalStateException(ex);
         }
-        mc.options.gamma().set(0.6);
+        mc.options.gamma().set(1.0);
         mine = new BlockPos(mc.player.getBlockX(), -30, mc.player.getBlockZ());
         var server = mc.getSingleplayerServer();
         server.execute(() -> {
@@ -186,12 +186,13 @@ public final class ScareFilm {
         l.setBlock(mine.offset(0, 2, 6), Blocks.DEEPSLATE_IRON_ORE.defaultBlockState(), 2);
         l.setBlock(mine.offset(-1, 0, 6), Blocks.DEEPSLATE_IRON_ORE.defaultBlockState(), 2);
         for (int z = -18; z < 2; z++) if (Math.floorMod(z, 7) != 5) l.setBlock(mine.offset(0, 0, z), Blocks.RAIL.defaultBlockState(), 2);
-        for (int z = -16; z < 4; z += 6) {
+        for (int z = -17; z < 0; z += 7) {
             for (int y = 0; y < 3; y++) for (int x = -1; x <= 1; x += 2) l.setBlock(mine.offset(x, y, z), (y == 2 ? Blocks.OAK_PLANKS : Blocks.OAK_FENCE).defaultBlockState(), 2);
             l.setBlock(mine.offset(0, 2, z), Blocks.OAK_PLANKS.defaultBlockState(), 2);
         }
         l.setBlock(mine.offset(1, 0, 4), Blocks.TORCH.defaultBlockState(), 3);
         l.setBlock(mine.offset(-1, 0, -7), Blocks.TORCH.defaultBlockState(), 3);
+        l.setBlock(mine.offset(1, 0, -1), Blocks.TORCH.defaultBlockState(), 3);
     }
 
     private static void next(Minecraft mc) {

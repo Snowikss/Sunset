@@ -16,6 +16,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -150,8 +151,12 @@ public class KnockerEntity extends DarkMonster {
     }
 
     private void act(int what) {
+        act(what, 0);
+    }
+
+    private void act(int what, int from) {
         act = what;
-        time = 0;
+        time = from;
         watched = 0;
         entityData.set(AWAY, what == GONE || what == WARN);
         entityData.set(LAMP, what == FAR || what == FACE || what == MET);
@@ -208,11 +213,8 @@ public class KnockerEntity extends DarkMonster {
             }
             case BEHIND -> {
                 face(prey);
-                double d = distanceToSqr(prey);
-                if (d > 5 * 5 || time > 20 * 14) {
-                    act(GONE);
-                    time = 173;
-                } else if (isLookedAtBy(prey, 6, 0.6)) show();
+                if (distanceToSqr(prey) > 5 * 5) act(WARN, WARNING);       // walked away: once more, somewhere else
+                else if (time > 45 || isLookedAtBy(prey, 6, 0.6)) show();
             }
             default -> {
                 face(prey);
@@ -261,7 +263,9 @@ public class KnockerEntity extends DarkMonster {
     /** Nobody turned round. */
     private void tooLate() {
         if (plan == CEILING) hang();
-        if (act != FACE) comeClose();
+        if (act != FACE) inFront();
+        if (act != FACE) hang();
+        if (act != FACE) behind();
     }
 
     /** Ground under this place with room for it, not more than so many blocks higher or lower. */
@@ -278,18 +282,28 @@ public class KnockerEntity extends DarkMonster {
         return Vec3.directionFromRotation(0, p.getYRot());
     }
 
-    /** In front of the prey if there is room, or beside, or behind its back: in a narrow tunnel there is nowhere else. */
-    private void comeClose() {
-        for (double far : new double[]{1.7, 1.3}) for (float turn : new float[]{0, 0.6F, -0.6F, 3.14F, 2.5F, -2.5F}) {
+    /** Before the eyes of the prey, or a little to the side. */
+    private void inFront() {
+        if (stand(0, 0.6F, -0.6F)) show();
+    }
+
+    /** In a hole one has just dug there is nowhere else. It breathes on the neck, and does not wait long to be looked at. */
+    private void behind() {
+        if (!stand(3.14F, 2.5F, -2.5F)) return;
+        act(BEHIND);
+        level().playSound(null, getX(), getEyeY(), getZ(), ModSounds.KNOCKER_BREATH.get(), SoundSource.HOSTILE, 0.9F, 1);
+    }
+
+    private boolean stand(float... turns) {
+        for (double far : new double[]{1.7, 1.3}) for (float turn : turns) {
             Vec3 at = prey.position().add(flatLook(prey).yRot(turn).scale(far));
             Vec3 on = standing(at, 1);
             if (on == null) continue;
             moveTo(on.x, on.y, on.z, getYRot(), 0);
             face(prey);
-            if (Math.abs(turn) < 1) show();
-            else act(BEHIND);
-            return;
+            return true;
         }
+        return false;
     }
 
     /** Half a heart, and never the last one: a fright does not kill. */
@@ -402,6 +416,11 @@ public class KnockerEntity extends DarkMonster {
     @Override
     public boolean canAttack(LivingEntity target) {
         return false;
+    }
+
+    /** It is always beside its prey, even when nobody sees it: it must not shove it about. */
+    @Override
+    protected void doPush(Entity other) {
     }
 
     @Override

@@ -3092,6 +3092,38 @@
       }
     ]
   },
+  "voice.fourth1": {
+    "category": "voice",
+    "sounds": [
+      {
+        "name": "fadedworld:voice/fourth/1"
+      }
+    ]
+  },
+  "voice.fourth2": {
+    "category": "voice",
+    "sounds": [
+      {
+        "name": "fadedworld:voice/fourth/2"
+      }
+    ]
+  },
+  "voice.fourth3": {
+    "category": "voice",
+    "sounds": [
+      {
+        "name": "fadedworld:voice/fourth/3"
+      }
+    ]
+  },
+  "voice.fourth4": {
+    "category": "voice",
+    "sounds": [
+      {
+        "name": "fadedworld:voice/fourth/4"
+      }
+    ]
+  },
   "entity.folk.happy0": {
     "category": "neutral",
     "subtitle": "subtitles.fadedworld.folk_happy",
