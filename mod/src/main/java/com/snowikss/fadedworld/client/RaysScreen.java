@@ -109,10 +109,15 @@ public class RaysScreen extends Screen {
     private float zoom = -1, panX, panY;
     private static final float RING_Y = 30, RING_X = 46;
 
+    /** Room at the bottom for the row of path buttons and the words over it, 0 when there is nothing to pick. */
+    private static int bar() {
+        return rayClass.isEmpty() || spare > 0 ? 36 : 0;
+    }
+
     private void layout() {
         int cw = cardW();
         cx = (width - cw - (cw > 0 ? 10 : 0)) / 2 + (int) panX;
-        cy = height / 2 + 8 + (int) panY;
+        cy = height / 2 + 8 - bar() / 2 + (int) panY;
         ringX = RING_X * zoom;
         ringY = RING_Y * zoom;
         ring = ringY;
@@ -133,7 +138,7 @@ public class RaysScreen extends Screen {
         // Keep the point under the cursor in place.
         float k = zoom / old;
         int cw = cardW();
-        double ox = mx - ((width - cw - (cw > 0 ? 10 : 0)) / 2.0 + panX), oy = my - (height / 2.0 + 8 + panY);
+        double ox = mx - ((width - cw - (cw > 0 ? 10 : 0)) / 2.0 + panX), oy = my - (height / 2.0 + 8 - bar() / 2 + panY);
         panX -= (float) (ox * (k - 1));
         panY -= (float) (oy * (k - 1));
         layout();
@@ -156,7 +161,7 @@ public class RaysScreen extends Screen {
         clearWidgets();
         if (zoom < 0) {
             // Fit the whole tree on first open; then the player zooms and drags as they like.
-            float fitY = ((height - 70) / 2F) / (RING_Y * Rays.RINGS + 14);
+            float fitY = ((height - 70 - bar()) / 2F) / (RING_Y * Rays.RINGS + 14);
             float fitX = ((width - cardW() - 40) / 2F) / (RING_X * Rays.RINGS + 30);
             zoom = Math.max(0.35F, Math.min(fitY, fitX));
         }
@@ -177,10 +182,11 @@ public class RaysScreen extends Screen {
             int x = (treeW - total) / 2;
             for (Rays.Branch b : Rays.Branch.values()) {
                 boolean taken = !choose && (b.id.equals(rayClass) || OPENED.contains(b.id));
-                Button btn = Button.builder(Component.literal(b.title).withStyle(b.color), x2 -> Net.CHANNEL.sendToServer(new RaysActionPacket(choose ? "class" : "path", b.id)))
-                        .bounds(x, height - 28, bw, 20)
-                        .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(Rays.branchHint(b))))
-                        .build();
+                String name = font.width(b.title) > bw - 6 ? b.title.split(" ")[0] : b.title;
+                Button btn = new UiTheme.FadedButton(x, height - 28, bw, 20,
+                        Component.literal(name).withStyle(st -> st.withColor(taken ? 0x6A6460 : color(b) & 0xFFFFFF)),
+                        x2 -> Net.CHANNEL.sendToServer(new RaysActionPacket(choose ? "class" : "path", b.id)));
+                btn.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(Rays.branchHint(b))));
                 btn.active = !taken;
                 addRenderableWidget(btn);
                 x += bw + gap;
