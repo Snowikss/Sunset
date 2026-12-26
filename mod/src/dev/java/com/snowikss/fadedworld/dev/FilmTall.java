@@ -20,7 +20,7 @@ import java.util.List;
 /** The takes of the short teaser for a phone. The picture is tall and the field of view is counted by its height, so every take has its own camera. */
 final class FilmTall {
     /** A scene of the trailer seen through another camera. */
-    private static class Again extends Film.Scene {
+    static class Again extends Film.Scene {
         private final Film.Scene from;
 
         Again(List<Film.Scene> all, String of, String name, double length, double[]... camera) {
@@ -76,7 +76,7 @@ final class FilmTall {
         FilmScenes.core(l, 0);
     }
 
-    private static void dress(Actor a, ShardArmorItem.Side side, Item weapon) {
+    static void dress(Actor a, ShardArmorItem.Side side, Item weapon) {
         for (ArmorItem.Type t : ArmorItem.Type.values()) a.body.setItemSlot(t.getSlot(), new ItemStack(ModItems.armor(side, t)));
         FilmScenes.hold(a, weapon);
     }

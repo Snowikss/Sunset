@@ -1,11 +1,13 @@
-"""The narrator's words that are only heard in the trailer (trailer_lines.json); they never go into the mod.
+"""The narrator's words that are only heard in the trailer (trailer_lines.json) or in the teaser
+(teaser_lines.json: LINES=teaser_lines.json in the environment); they never go into the mod.
 Record (GitHub Actions, workflow "Trailer voice"): python3 tools/audio/trailer_voice.py record SHARD SHARDS
 Finish: python3 tools/audio/trailer_voice.py import OUT_DIR log1.txt log2.txt ..."""
 import json
+import os
 import sys
 from pathlib import Path
 
-LINES = json.loads((Path(__file__).parent / 'trailer_lines.json').read_text(encoding='utf-8'))
+LINES = json.loads((Path(__file__).parent / os.environ.get('LINES', 'trailer_lines.json')).read_text(encoding='utf-8'))
 
 if sys.argv[1] == 'record':
     import voice_lines

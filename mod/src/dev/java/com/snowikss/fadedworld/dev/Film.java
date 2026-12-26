@@ -52,6 +52,8 @@ public final class Film {
         /** time, camera x y z, looked at x y z, field of view */
         final double[][] camera;
         FilmSet at;
+        /** Steps a second and how far they throw the camera; 0 = the camera stands or flies. */
+        double steps, jolt;
 
         Scene(String name, double length, double[]... camera) {
             this.name = name;
@@ -70,6 +72,9 @@ public final class Film {
 
         /** Every frame. */
         void frame(double t) {}
+
+        /** Every frame, when the camera has its place: for what is carried in front of it. */
+        void carried(Vec3 eye, float yaw, float pitch, double t) {}
     }
 
     private static final String MODE = System.getProperty("fadedworld.film", "");
@@ -390,10 +395,18 @@ public final class Film {
         float pitch = (float) (-Mth.atan2(to.y, Math.sqrt(to.x * to.x + to.z * to.z)) * Mth.RAD_TO_DEG + sway * Math.sin(t * 1.7) * 0.8);
         camFov = k[7];
         camRoll = 0.25 * Math.sin(t * 0.9);
+        if (s.steps > 0) {
+            double a = t * s.steps * Math.PI;
+            p = p.add(0, s.jolt * (Math.abs(Math.sin(a)) - 0.5), 0);
+            yaw += (float) (s.jolt * 14 * Math.sin(a));
+            pitch += (float) (s.jolt * 10 * Math.cos(2 * a));
+            camRoll += s.jolt * 12 * Math.sin(a + 0.6);
+        }
         mc.player.setDeltaMovement(Vec3.ZERO);
         mc.player.moveTo(p.x, p.y - mc.player.getEyeHeight(), p.z, yaw, pitch);
         mc.player.setYHeadRot(yaw);
         mc.player.yHeadRotO = yaw;
+        if (rolling) s.carried(p, yaw, pitch, t);
     }
 
     @SubscribeEvent

@@ -10,6 +10,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.util.Mth;
+import net.minecraft.nbt.TagParser;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -24,6 +25,7 @@ import java.util.UUID;
 /** Those who play in the scenes. They exist only on the client and go where they are told, with the walk the game gives them. */
 final class FilmActors {
     static final List<Actor> ALL = new ArrayList<>();
+    private static final List<Entity> THINGS = new ArrayList<>();
     private static int nextId = -1000;
 
     /** A Keeper: a player nobody controls. */
@@ -53,7 +55,8 @@ final class FilmActors {
     static final class Actor {
         final LivingEntity body;
         private final FilmSet set;
-        private double x, y, z, yaw, look, pitch;
+        double x, y, z;
+        private double yaw, look, pitch;
 
         Actor(FilmSet set, LivingEntity body, double x, double y, double z, double yaw) {
             this.set = set;
@@ -138,6 +141,22 @@ final class FilmActors {
         return a;
     }
 
+    /** An item that hangs in the air, always as bright as by day. */
+    static Entity thing(String item, double scale) {
+        ClientLevel l = Minecraft.getInstance().level;
+        Entity e = EntityType.ITEM_DISPLAY.create(l);
+        try {
+            e.load(TagParser.parseTag("{item:{id:\"" + item + "\",Count:1b},item_display:\"none\",brightness:{block:15,sky:15},transformation:{translation:[0f,0f,0f],"
+                    + "left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[" + scale + "f," + scale + "f," + scale + "f]}}"));
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException ex) {
+            throw new IllegalStateException(ex);
+        }
+        e.setId(--nextId);
+        l.putNonPlayerEntity(e.getId(), e);
+        THINGS.add(e);
+        return e;
+    }
+
     static Actor folk(FilmSet set, int kind, double x, double y, double z, double yaw, int mood) {
         Actor a = mob(set, ModEntities.WARMLING.get(), x, y, z, yaw);
         a.folk().setKind(kind);
@@ -165,6 +184,8 @@ final class FilmActors {
         ClientLevel l = Minecraft.getInstance().level;
         for (Actor a : ALL) if (l != null) l.removeEntity(a.body.getId(), Entity.RemovalReason.DISCARDED);
         ALL.clear();
+        for (Entity e : THINGS) if (l != null) l.removeEntity(e.getId(), Entity.RemovalReason.DISCARDED);
+        THINGS.clear();
         Gestures.frozen = -1;
     }
 

@@ -121,7 +121,7 @@ final class FilmScenes {
         return t >= moment && t < moment + 0.0499;
     }
 
-    private static void hit(LivingEntity e) {
+    static void hit(LivingEntity e) {
         e.hurtTime = e.hurtDuration = 10;
     }
 
@@ -130,7 +130,7 @@ final class FilmScenes {
     static final Map<BlockPos, BlockState> GREEN = new HashMap<>();
 
     /** The land around the Core before the light: grey and bare. What was there is remembered. */
-    private static void bleak(ServerLevel l) {
+    static void bleak(ServerLevel l) {
         if (!GREEN.isEmpty()) return;
         int r = 48;
         BlockPos o = HOME.origin;
@@ -154,7 +154,7 @@ final class FilmScenes {
         GREEN.clear();
     }
 
-    private static void village(ServerLevel l) {
+    static void village(ServerLevel l) {
         green(l);
         if (!HOME.need("village")) return;
         BlockPos g = HOME.block(0, 0, 22);
@@ -169,7 +169,7 @@ final class FilmScenes {
     }
 
     /** A Keeper's house: x 18..28, z -10..-4, the door looks south. */
-    private static void house(ServerLevel l) {
+    static void house(ServerLevel l) {
         green(l);
         if (!HOME.need("house")) return;
         BlockState air = Blocks.AIR.defaultBlockState(), log = Blocks.SPRUCE_LOG.defaultBlockState(), wall = Blocks.WHITE_TERRACOTTA.defaultBlockState();
@@ -1030,6 +1030,7 @@ final class FilmScenes {
             }
         });
         FilmTall.add(s);
+        FilmTales.add(s);
         return s;
     }
 
