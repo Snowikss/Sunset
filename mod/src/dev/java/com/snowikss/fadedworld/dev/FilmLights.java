@@ -120,7 +120,7 @@ final class FilmLights {
 
             @Override
             void tick(double t) {
-                Film.sight(0.15F);
+                Film.sight((float) (0.15 + 0.85 * FilmScenes.ease(t, 4.8, 7.5)));
                 k.look(90 + 38 * Math.sin(t * 1.1) * (1 - FilmScenes.ease(t, 5.6, 6.2)), t < 4.6 ? 4 : 0);
                 boolean lit = t < 3.0 || t > 3.25 && t < 3.7 || t > 3.95 && t < 4.4;
                 FilmScenes.hold(k, lit ? ModItems.LIGHT_LANTERN.get() : Items.AIR);
@@ -136,11 +136,12 @@ final class FilmLights {
             }
         });
 
-        // 2. Lights, one after another.
-        s.add(new Film.Scene("v2_lights", 6, new double[]{0, 9.2, 2.1, 1.0, 26, 1.7, 0, 58}, new double[]{6, 8.6, 2.2, 1.1, 26, 1.7, 0, 50}) {
+        // 2. Lights, one after another, down a way that the shadows leave free.
+        s.add(new Film.Scene("v2_lights", 6, new double[]{0, 8.4, 2.3, 0.9, 26, 1.5, -0.2, 58}, new double[]{6, 9.2, 2.2, 0.8, 26, 1.5, -0.1, 52}) {
             final List<Friend> friends = new ArrayList<>();
             final List<Actor> dark = new ArrayList<>();
-            final double[] when = {0.9, 2.2, 2.9, 3.4}, side = {-0.6, 3.2, -4.0, 1.4};
+            final double[] when = {0.9, 2.2, 2.9, 3.4}, side = {0.4, 1.6, -0.75, 2.7};
+            final double[][] by = {{0, 14.8, 2.0}, {1, 16.4, 2.9}, {0, 18.6, 3.3}, {1, 17.0, -2.0}, {0, 19.2, -2.7}, {2, 15.6, -2.6}};
 
             { at = HOME; }
 
@@ -154,22 +155,27 @@ final class FilmLights {
                 friends.clear();
                 dark.clear();
                 lost(12, 0, -90);
-                for (double[] a : AROUND) dark.add(shadow((int) a[0], a[1], a[2], 90));
+                for (double[] a : by) dark.add(shadow((int) a[0], a[1], a[2], 90));
                 for (int i = 0; i < 4; i++) friends.add(new Friend(i, 90, side[i], 90));
                 Film.sight(0.15F);
             }
 
             @Override
             void tick(double t) {
-                Film.sight(0.15F);
+                Film.sight(0.6F);
                 for (int i = 0; i < 4; i++) {
                     if (t < when[i]) continue;
                     Friend f = friends.get(i);
-                    f.body.to(29 - 1.5 * (t - when[i]), 0, side[i]).face(90, 0);
-                    f.follow(t, -0.4, 0.6);
+                    f.body.to(21.5 - 1.1 * (t - when[i]), 0, side[i]).face(90, 0);
+                    f.follow(t, -0.5, 0.55);
+                    ((EmberWisp) f.flame.body).setGlow(6);
                 }
-                for (int i = 0; i < dark.size(); i++) if (FilmScenes.at(t, 1.5 + 0.13 * i)) dark.get(i).look(-90, 0);
-                for (int i = 0; i < dark.size(); i++) if (FilmScenes.at(t, 3.4 + 0.1 * i)) dark.get(i).face(-90, 0);
+                for (int i = 0; i < dark.size(); i++) {
+                    double[] a = by[i];
+                    double from = 1.5 + 0.35 * i;
+                    if (FilmScenes.at(t, from)) dark.get(i).look(-90, 0);
+                    if (t > from + 0.9) dark.get(i).to(a[1], 0, a[2] + Math.signum(a[2]) * 2.2 * FilmScenes.ease(t, from + 0.9, from + 2.6)).face(-90, 0);
+                }
             }
 
             @Override
