@@ -136,6 +136,7 @@ if join; then
   sleep 20
   shot joined
   free joined
+  send "gamerule doImmediateRespawn true"     # a mob may kill the player: the screen of death must not stop the rest
   send "gamerule doDaylightCycle false"
   # one player alone wakes the Core with two touches, nobody else is needed
   # (a slow machine may miss a click that is this short, so up to four)
@@ -324,7 +325,6 @@ if join; then
   sleep 6; send "$out" 2; shot waking_again
   [ "$(grep -c 'Waking: Keeper waking.*in full true' server/server.out)" = 1 ] && [ "$(grep -c 'Waking: Keeper' server/server.out)" = 1 ] || { echo "=== the waking at the Wall went wrong"; grep "Waking:" server/server.out; FAIL=1; }
   # a bed far away does not matter: whoever dies alone comes back at the Core
-  send "gamerule doImmediateRespawn true"
   send "execute in minecraft:overworld positioned $((X + 20)) 0 $((Z + 3)) positioned over motion_blocking_no_leaves run spawnpoint Keeper ~ ~ ~"
   send "kill Keeper" 5
   send "execute in minecraft:overworld positioned $X $Y $Z if entity @a[name=Keeper,distance=..7] run say back at the Core" 2
