@@ -24,6 +24,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
@@ -99,6 +100,30 @@ public final class Citadels {
 
     static boolean taken(WorldState s, int i) {
         return data(s, i).getBoolean("taken");
+    }
+
+    /** Taken at least once: a later loss to a counterattack does not undo what the Keepers did. */
+    static boolean everTaken(WorldState s, int i) {
+        return data(s, i).getBoolean("sphere") || taken(s, i);
+    }
+
+    static int everTaken(WorldState s) {
+        int n = 0;
+        for (int i = 0; i < DIST.length; i++) if (everTaken(s, i)) n++;
+        return n;
+    }
+
+    /** The heart, or the place where the Citadel will stand when somebody comes near. */
+    static BlockPos whereIs(ServerLevel level, WorldState s, int i) {
+        return data(s, i).contains("pos") ? BlockPos.of(data(s, i).getLong("pos")) : position(level, s, i).atY(s.corePos.getY());
+    }
+
+    /** While a siege runs its Beacon holds the Wall open around the heart: the fight outlasts a lantern. */
+    static boolean beaconLight(WorldState s, Vec3 p) {
+        if (siegeIndex < 0) return false;
+        BlockPos h = BlockPos.of(data(s, siegeIndex).getLong("pos"));
+        double dx = p.x - h.getX() - 0.5, dz = p.z - h.getZ() - 0.5;
+        return dx * dx + dz * dz < 24 * 24;
     }
 
     public static int count() {
@@ -195,9 +220,8 @@ public final class Citadels {
             p.displayClientMessage(Component.literal("Одна осада уже идёт.").withStyle(ChatFormatting.GRAY), true);
             return false;
         }
-        boolean solo = CoreManager.activePlayers(server, state).size() <= 1;
         siegeIndex = i;
-        waves = solo ? 3 : 5;
+        waves = Crowd.citadelWaves(Crowd.near(p.serverLevel(), heart, 64));
         wave = 0;
         waveTimer = 5;
         emptyTimer = 0;
@@ -271,18 +295,16 @@ public final class Citadels {
         }
     }
 
-    /** Puts the guards around a Citadel's heart: 2 for one Keeper, one more for each other (at most 5). */
+    /** Puts the guards around a Citadel's heart: 2 for one Keeper, one more for each other who is near. */
     private static int garrison(ServerLevel level, WorldState state, int i, BlockPos heart) {
-        int players = Math.max(1, CoreManager.activePlayers(level.getServer(), state).size());
-        int n = Math.min(5, 1 + players);
+        int n = Crowd.mobs(Crowd.near(level, heart, 80), 2, 3, 4, 5);
         List<DarkMonster> g = GARRISON.computeIfAbsent(i, k -> new ArrayList<>());
+        List<EntityType<? extends DarkMonster>> band = Horde.band(state, n, n >= 3);
         for (int k = 0; k < n; k++) {
             double a = k * Math.PI * 2 / n + RANDOM.nextDouble() * 0.5;
             int x = (int) Math.floor(heart.getX() + 0.5 + Math.cos(a) * (5 + RANDOM.nextInt(4)));
             int z = (int) Math.floor(heart.getZ() + 0.5 + Math.sin(a) * (5 + RANDOM.nextInt(4)));
-            DarkMonster m = k == n - 1 && n >= 3 ? NightEvents.spawnAtPos(level, state, ModEntities.WHISPERER.get(), x, z)
-                    : k == 0 && n >= 3 ? NightEvents.spawnAtPos(level, state, ModEntities.GLUTTON.get(), x, z)
-                    : NightEvents.spawnAtPos(level, state, ModEntities.WEEPER.get(), x, z);
+            DarkMonster m = NightEvents.spawnAtPos(level, state, band.get(k), x, z);
             if (m != null) g.add(m);
         }
         com.snowikss.fadedworld.FadedWorld.LOGGER.info("Citadel {} garrison: {} guards", i, g.size());
@@ -334,13 +356,12 @@ public final class Citadels {
                 if (wave < waves) {
                     wave++;
                     waveTimer = 90;
-                    int n = 2 + wave;
-                    for (int k = 0; k < n; k++) {
+                    int n = Crowd.citadelBand(Crowd.near(level, heart, 64), wave);
+                    for (EntityType<? extends DarkMonster> type : Horde.band(state, n, wave == waves)) {
                         double a = RANDOM.nextDouble() * Math.PI * 2;
                         int x = (int) Math.floor(heart.getX() + Math.cos(a) * (8 + RANDOM.nextInt(4)));
                         int z = (int) Math.floor(heart.getZ() + Math.sin(a) * (8 + RANDOM.nextInt(4)));
-                        DarkMonster m = k % 3 == 2 ? NightEvents.spawnAtPos(level, state, ModEntities.WHISPERER.get(), x, z)
-                                : NightEvents.spawnAtPos(level, state, ModEntities.WEEPER.get(), x, z);
+                        DarkMonster m = NightEvents.spawnAtPos(level, state, type, x, z);
                         if (m != null) MOBS.add(m);
                         FightBar.add("citadel", "Осада Цитадели", m, heart);
                     }
@@ -350,7 +371,7 @@ public final class Citadels {
                     if (guardian != null) {
                         var hp = guardian.getAttribute(Attributes.MAX_HEALTH);
                         if (hp != null) {
-                            hp.addPermanentModifier(new AttributeModifier(GUARD_HP, "citadel guardian", 3.0, AttributeModifier.Operation.MULTIPLY_TOTAL));
+                            hp.addPermanentModifier(new AttributeModifier(GUARD_HP, "citadel guardian", Crowd.pick(Crowd.near(level, heart, 64), 30, 35, 50, 65) / 10.0, AttributeModifier.Operation.MULTIPLY_TOTAL));
                             guardian.setHealth(guardian.getMaxHealth());
                         }
                         if (guardian instanceof com.snowikss.fadedworld.entity.WeeperEntity w) w.setGuardian(true);
@@ -406,6 +427,7 @@ public final class Citadels {
         level.sendParticles(ModParticles.LIGHT_MOTE.get(), heart.getX() + 0.5, heart.getY() + 1, heart.getZ() + 0.5, 200, 2, 4, 2, 0.1);
         boolean first = !d.getBoolean("sphere");
         d.putBoolean("sphere", true);
+        Quests.done(server, "goal_citadel" + siegeIndex, "Цитадель Тьмы");
         List<ServerPlayer> here = new ArrayList<>();
         for (ServerPlayer p : level.players()) if (!p.isSpectator() && p.distanceToSqr(Vec3.atCenterOf(heart)) < 64 * 64) here.add(p);
         // Everyone who was there gets a full reward, not one heap for the quickest.
@@ -424,6 +446,8 @@ public final class Citadels {
         state.addJournal("Цитадель Тьмы №" + (siegeIndex + 1) + " отбита.");
         state.setDirty();
         for (ServerPlayer p : server.getPlayerList().getPlayers()) Voices.sayTo(p, "narrator", "Ещё одна крепость пала. Свет поселился там, где его не ждали.", 120);
+        if (first && state.phase == com.snowikss.fadedworld.data.Phase.GATHERING) CoreManager.afterChange(server, state);
+        if (first && Path.complete(state)) Scheduler.later(200, () -> Path.milestone(server, state));
         if (Config.DISCORD_IGNITION.get()) Discord.send("🏰 Цитадель Тьмы отбита! Теперь это аванпост света.");
         stopSiege();
     }
@@ -477,9 +501,9 @@ public final class Citadels {
         BlockPos h = BlockPos.of(d.getLong("pos"));
         counterLeft--;
         if (counterLeft % 30 == 0 && counterLeft > 0) {
-            for (int k = 0; k < 3; k++) {
+            for (EntityType<? extends DarkMonster> type : Horde.band(state, Crowd.mobs(Crowd.near(level, h, 64), 3, 4, 6, 7), false)) {
                 double a = RANDOM.nextDouble() * Math.PI * 2;
-                FightBar.add("counter", "Контратака Тьмы", NightEvents.spawnAtPos(level, state, ModEntities.WEEPER.get(), (int) (h.getX() + Math.cos(a) * 12), (int) (h.getZ() + Math.sin(a) * 12)), h);
+                FightBar.add("counter", "Контратака Тьмы", NightEvents.spawnAtPos(level, state, type, (int) (h.getX() + Math.cos(a) * 12), (int) (h.getZ() + Math.sin(a) * 12)), h);
             }
         }
         if (counterLeft > 0) return true;

@@ -151,6 +151,8 @@ public class Preview {
 
     static void face(List<Face> out, double[][] m, double[][] p, double u1, double v1, double u2, double v2, double nx, double ny, double nz) {
         if (u1 == u2 || v1 == v2) return;
+        double eu = Math.signum(u2 - u1) * 1e-3, ev = Math.signum(v2 - v1) * 1e-3;     // the last row must not show the neighbour in the texture
+        u1 += eu; u2 -= eu; v1 += ev; v2 -= ev;
         double[][] q = new double[4][];
         for (int i = 0; i < 4; i++) q[i] = apply(m, p[i][0], p[i][1], p[i][2]);
         double[] o = apply(m, 0, 0, 0);
@@ -265,8 +267,30 @@ public class Preview {
         eye = new double[3]; fwd = new double[]{0, 0, -1}; right = new double[]{1, 0, 0}; upv = new double[]{0, 1, 0};
         java.util.Arrays.fill(depth, 1e9F);
         lamp = new double[]{.3, .2, 0, .3};
-        block(model, mul(move(.56, -.52, -.72), display(model, "firstperson_righthand")));
+        double[][] hand = move(.56, -.52, -.72), held = mul(hand, display(model, "firstperson_righthand"));
+        block(model, held);
+        // the arm of client/HoldingArm: the same grips and the same ways of the arm
+        boolean lantern = model.contains("lantern"), glaive = model.contains("glaive");
+        double[] grip = lantern ? new double[]{0, 15.4 / 16, 0} : glaive ? GLAIVE : BLADE;
+        arm(apply(held, grip[0], grip[1], grip[2]), lantern ? HANG : HOLD);
         return end();
+    }
+
+    static final double[] GLAIVE = p3("glaive", 0, .2, 0), BLADE = p3("blade", 0, -.15, 0), HANG = p3("hang", .75, -.42, .5), HOLD = p3("hold", .42, -.72, .55);
+
+    static double[] p3(String key, double x, double y, double z) {
+        String v = System.getProperty(key);
+        return v == null ? new double[]{x, y, z} : java.util.Arrays.stream(v.split(",")).mapToDouble(Double::parseDouble).toArray();
+    }
+
+    /** A plain arm whose fist is closed around a point; it goes the given way from the fist to the elbow. */
+    static void arm(double[] fist, double[] way) {
+        double[] y = norm(new double[]{-way[0], -way[1], -way[2]}), x = norm(new double[]{y[1], -y[0], 0}), z = {x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]};
+        double[][] m = new double[3][4];
+        for (int i = 0; i < 3; i++) { m[i][0] = x[i]; m[i][1] = y[i]; m[i][2] = z[i]; m[i][3] = fist[i]; }
+        double k = Double.parseDouble(System.getProperty("armScale", ".68"));
+        for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) m[i][j] *= k;
+        solid(m, -2, -2, -2, 2, 2, 2, 0xC99C7C); solid(m, -2, -10, -2, 2, -2, 2, 0x4E586A);
     }
 
     /** A plain figure that carries it, the arm raised a little as in the game. */
@@ -641,6 +665,49 @@ public class Preview {
         return end();
     }
 
+    static SurveyorModel surveyor = new SurveyorModel(SurveyorModel.createBodyLayer().bakeRoot());
+    static WonderModel[] wonder = {new WonderModel(WonderModel.create(0).bakeRoot(), 0), new WonderModel(WonderModel.create(1).bakeRoot(), 1), new WonderModel(WonderModel.create(2).bakeRoot(), 2)};
+
+    static void surveyor(double x, double z, double yaw, float age, float walk, int act) throws Exception {
+        SurveyorEntity e = new SurveyorEntity(); e.act = act;
+        surveyor.prepareMobModel(e, 0, 0, 0);
+        surveyor.setupAnim(e, age * .5F, walk, age, 0, 0);
+        entity(surveyor.root(), "surveyor", 192, 96, x, 0, z, yaw, 1, false);
+    }
+
+    static void wonder(int kind, double x, double z, double yaw, int pose, float open) throws Exception {
+        WonderEntity e = new WonderEntity(); e.pose = pose; e.open = open;
+        wonder[kind].prepareMobModel(e, 0, 0, 0);
+        wonder[kind].setupAnim(e, 0, 0, 100, 0, 0);
+        entity(wonder[kind].root(), WonderEntity.NAME[kind], 128, kind == 1 ? 64 : 96, x, 0, z, yaw, 1, false);
+    }
+
+    static UmbraModel umbra = new UmbraModel(UmbraModel.createBodyLayer().bakeRoot());
+
+    static void umbra(double x, double z, double yaw, float age, int act, float look, float down) throws Exception {
+        UmbraEntity e = new UmbraEntity(); e.act = act;
+        umbra.prepareMobModel(e, 0, 0, 0);
+        umbra.setupAnim(e, 0, 0, age, look, down);
+        entity(umbra.root(), "umbra", 192, 128, x, 0, z, yaw, 1, true);
+    }
+
+    static BufferedImage umbraShot(double yaw, int act, double height, double dist, int w, int h) throws Exception {
+        begin(w, h, new double[]{0, height, dist}, new double[]{0, dist < 3 ? height : 1.3, 0}, 40, 0x10101A);
+        ambient = bright; lamp = new double[]{1.8, 2.8, 2.8, .4};
+        ground("gloom_grass_top", 0, 0, 4);
+        umbra(0, 0, yaw, 130, act, 0, 0);
+        return end();
+    }
+
+    /** kind -1 is the Surveyor. */
+    static BufferedImage outsideShot(int kind, double yaw, int pose, float open, float walk, int w, int h) throws Exception {
+        begin(w, h, new double[]{0, 1.9, kind < 0 ? 5.6 : kind == 2 ? 5.4 : 4.9}, new double[]{0, kind < 0 ? 1.6 : kind == 1 ? 1.2 : .9, 0}, 45, 0x0D0C13);
+        ambient = bright; lamp = new double[]{1.8, 2.8, 2.8, .6};
+        ground("gloom_grass_top", 0, 0, 4);
+        if (kind < 0) surveyor(0, 0, yaw, 121, walk, pose); else wonder(kind, 0, 0, yaw, pose, open);
+        return end();
+    }
+
     static MothModel moth = new MothModel(MothModel.createBodyLayer().bakeRoot());
     static RingerModel ringer = new RingerModel(RingerModel.createBodyLayer().bakeRoot());
 
@@ -674,12 +741,77 @@ public class Preview {
         return end();
     }
 
+    static BufferedImage extinctShot(int w, int h, double yaw, double[] from, double[] at, double fov) throws Exception {
+        begin(w, h, from, at, fov, 0x08070C);
+        ambient = bright; lamp = new double[]{1.8, 4.2, 4.6, .9};
+        ground("gloom_grass_top", 0, 0, 7);
+        entity(com.snowikss.fadedworld.client.model.mesh.ExtinctMesh.create().bakeRoot(), "extinct", 256, 160, 0, 0, 0, yaw, 1.7, false);
+        return end();
+    }
+
+    /** raise, both arms, daze, draw, struck. */
+    static BufferedImage extinctPose(double yaw, float age, float walk, float raise, float both, float daze, float draw, float struck) throws Exception {
+        begin(560, 760, new double[]{0, 3, 14}, new double[]{0, 3.2, 0}, 44, 0x08070C);
+        ambient = bright; lamp = new double[]{1.8, 4.2, 4.6, .9};
+        ground("gloom_grass_top", 0, 0, 7);
+        var e = new com.snowikss.fadedworld.entity.ExtinctEntity(); e.raise = raise; e.both = both; e.daze = daze; e.draw = draw; e.struck = struck;
+        var m = new com.snowikss.fadedworld.client.model.ExtinctModel(com.snowikss.fadedworld.client.model.mesh.ExtinctMesh.create().bakeRoot());
+        m.prepareMobModel(e, 0, 0, 0);
+        m.setupAnim(e, age * .5F, walk, age, 0, 0);
+        entity(m.root(), "extinct", 256, 160, 0, 0, 0, yaw, 1.7, false);
+        return end();
+    }
+
     static BufferedImage beasts() throws Exception {
         begin(1500, 1000, new double[]{0, 1.5, 9.4}, new double[]{0, 2.05, 0}, 44, 0x08070C);
         ambient = bright; lamp = new double[]{.4, 2.6, 4.2, .7};
         ground("gloom_grass_top", 0, 0, 7);
         moth(-2.2, .5, -.4, 14, 107, 0, 0, 0);
         ringer(2.6, .2, -22, 157, .25F, 0, 0, 0, 0);
+        return end();
+    }
+
+    static DustlingModel dustling = new DustlingModel(DustlingModel.createBodyLayer().bakeRoot());
+    static SkulkerModel skulker = new SkulkerModel(SkulkerModel.createBodyLayer().bakeRoot());
+    static SooterModel sooter = new SooterModel(SooterModel.createBodyLayer().bakeRoot());
+    static KnockerModel knocker = new KnockerModel(KnockerModel.createBodyLayer().bakeRoot());
+
+    /** a, b and c: open, leap, down; tense; aim, choke; lean, knock (c above zero puts the lamp out). */
+    static void horde(String kind, double x, double y, double z, double yaw, float age, float walk, float a, float b, float c) throws Exception {
+        switch (kind) {
+            case "dustling" -> {
+                DustlingEntity e = new DustlingEntity(); e.open = a; e.leap = b; e.down = c;
+                dustling.prepareMobModel(e, 0, 0, 0);
+                dustling.setupAnim(e, age * .5F, walk, age, 0, 0);
+                entity(dustling.root(), kind, 128, 64, x, y, z, yaw, 1, false);
+            }
+            case "skulker" -> {
+                SkulkerEntity e = new SkulkerEntity(); e.tense = a;
+                skulker.prepareMobModel(e, 0, 0, 0);
+                skulker.setupAnim(e, age * .5F, walk, age, 0, 0);
+                entity(skulker.root(), kind, 128, 32, x, y, z, yaw, 1, false);
+            }
+            case "sooter" -> {
+                SooterEntity e = new SooterEntity(); e.aim = a; e.choke = b;
+                sooter.prepareMobModel(e, 0, 0, 0);
+                sooter.setupAnim(e, age * .5F, walk, age, 0, 0);
+                entity(sooter.root(), kind, 128, 64, x, y, z, yaw, 1, false);
+            }
+            default -> {
+                KnockerEntity e = new KnockerEntity(); e.lean = a; e.knock = b; e.lit = c == 0;
+                knocker.prepareMobModel(e, 0, 0, 0);
+                knocker.setupAnim(e, age * .5F, walk, age, 0, 0);
+                entity(knocker.root(), kind, 128, 32, x, y, z, yaw, 1, false);
+            }
+        }
+    }
+
+    static BufferedImage hordeShot(String kind, double yaw, float age, float walk, float a, float b, float c) throws Exception {
+        double far = kind.equals("dustling") ? 5.4 : 4.2, mid = kind.equals("dustling") ? 1.45 : kind.equals("skulker") ? .75 : 1.1;
+        begin(620, 720, new double[]{0, mid + .35, far}, new double[]{0, mid, 0}, 44, 0x0D0C13);
+        ambient = bright; lamp = new double[]{1.8, 2.4, 2.8, .6};
+        ground("gloom_grass_top", 0, 0, 4);
+        horde(kind, 0, b > 0 && kind.equals("dustling") ? .5 : 0, 0, yaw, age, walk, a, b, c);
         return end();
     }
 
@@ -914,16 +1046,16 @@ public class Preview {
                 }
                 continue;
             }
+            if (s.equals("candle_icons")) {
+                for (String n : CANDLES) ImageIO.write(iconShot("strange_candle_" + n, 28), "png", new File(out, "strange_candle_" + n + ".png"));
+                continue;
+            }
             if (s.equals("star_icon") || s.equals("star_big")) {
                 boolean big = s.equals("star_big");
                 begin(512, 512, new double[]{.5, .75, 4}, new double[3], big ? 34 : 29, big ? 0x14121C : 0);
                 ambient = 1.05F; lamp = new double[]{-1.2, 1.5, 2.2, .35};
                 star(sink(new double[3], 1), big);
                 ImageIO.write(big ? end() : cut(end()), "png", new File(out, s + ".png"));
-                continue;
-            }
-            if (s.equals("candle_icons")) {
-                for (String n : CANDLES) ImageIO.write(iconShot("strange_candle_" + n, 28), "png", new File(out, "strange_candle_" + n + ".png"));
                 continue;
             }
             if (s.equals("lantern_icons")) {
@@ -967,6 +1099,43 @@ public class Preview {
                 }
                 case "slumberer_side" -> row(slumberShot(0, 35, 0, 0, new double[]{-11, 5, 11}, new double[]{0, 2, 0}, 42, 760, 640), slumberShot(0, 35, 1, 1, new double[]{11, 5, 11}, new double[]{0, 2, 0}, 42, 760, 640), slumberShot(0, 35, 0, 0, new double[]{-3, 6, -17}, new double[]{0, 2, 0}, 42, 760, 640));
                 case "guide" -> { bright = 1.1F; yield row(lightShot(true, 90, 100, 0, 6, 0, 640, 800), lightShot(true, 35, 157, 1, 4, 0, 640, 800), lightShot(true, 0, 100, 0, 0, 0, 480, 800), lightShot(true, 60, 105, 0, 3, 1, 640, 800)); }
+                case "surveyor" -> { bright = 1.1F; yield row(outsideShot(-1, 20, 0, 0, 0, 560, 760), outsideShot(-1, 60, 0, 0, 1, 560, 760), outsideShot(-1, 75, 1, 0, 0, 560, 760), outsideShot(-1, 40, 2, 0, 0, 560, 760), outsideShot(-1, 10, 3, 0, 0, 560, 760), outsideShot(-1, 160, 0, 0, 0, 560, 760)); }
+                case "umbra" -> { bright = 1.1F; yield row(umbraShot(0, 0, 1.4, 4.6, 560, 860), umbraShot(35, 0, 1.4, 4.6, 560, 860), umbraShot(150, 0, 1.4, 4.6, 560, 860), umbraShot(-25, 1, 1.4, 4.6, 560, 860)); }
+                case "umbra_teaser" -> {
+                    begin(1000, 1200, new double[]{.1, 1.5, 3.9}, new double[]{0, 1.25, 0}, 40, 0x0B0B12);
+                    ambient = .92F; lamp = new double[]{1.5, 2.6, 2.4, .5};
+                    ground("gloom_grass_top", 0, 0, 7);
+                    umbra(0, 0, 24, 157, 0, -14, 2);
+                    BufferedImage whole = end();
+                    begin(1000, 1200, new double[]{.3, 1.95, 2.1}, new double[]{0, 1.72, 0}, 40, 0x0B0B12);
+                    ambient = .95F; lamp = new double[]{1.5, 2.6, 2.4, .5};
+                    umbra(0, 0, -20, 130, 1, 22, 0);
+                    yield row(whole, end());
+                }
+                case "night" -> row(buildShot("night_nook", 205), buildShot("night_pool_1", 28), buildShot("night_pool_2", 28), buildShot("night_curtain_hem", 28));
+                case "night_scene" -> {
+                    begin(1500, 860, new double[]{.1, 1.75, 5.2}, new double[]{.1, 1.0, 0}, 42, 0x0B0B12);
+                    ambient = .9F; lamp = new double[]{.4, 2.4, 2.6, .5};
+                    ground("gloom_grass_top", 0, 0, 7);
+                    block("night_nook", mul(move(-1.7, 0, .6), turn(1, 160)));
+                    block("night_pool_1", 0, 0, 1.0);
+                    block("night_pool_2", 1.3, 0, .2);
+                    for (int q = 0; q < 3; q++) { block("night_curtain", 2.0 + q, 1, -1); block("night_curtain_hem", 2.0 + q, 0, -1); }
+                    umbra(-.35, -1.2, 10, 157, 0, 0, 4);
+                    yield end();
+                }
+                case "umbra_face" -> { bright = 1.1F; yield row(umbraShot(0, 0, 1.85, 1.9, 700, 700), umbraShot(35, 2, 1.85, 1.9, 700, 700)); }
+                case "outside" -> {
+                    begin(1500, 860, new double[]{.2, 1.6, 7.6}, new double[]{.1, 1.45, 0}, 44, 0x07060B);
+                    ambient = .62F; lamp = new double[]{-.6, 2.2, 2.6, .7};
+                    ground("gloom_grass_top", 0, 0, 7);
+                    surveyor(-1.0, .9, 38, 121, 0, 3);
+                    wonder(1, 1.6, -.9, -16, 0, 0);
+                    wonder(0, -3.3, -.5, 40, 1, 0);
+                    wonder(2, 3.6, .9, -10, 0, 0);
+                    yield end();
+                }
+                case "wonders" -> { bright = 1.1F; yield row(outsideShot(0, 25, 0, 0, 0, 460, 620), outsideShot(0, 40, 1, 0, 0, 460, 620), outsideShot(0, 30, 2, 0, 0, 460, 620), outsideShot(1, 20, 0, 0, 0, 560, 620), outsideShot(1, 20, 0, .7F, 0, 560, 620), outsideShot(2, 20, 0, 0, 0, 700, 620)); }
                 case "lights" -> {
                     begin(1200, 760, new double[]{.3, 1.5, 7.9}, new double[]{.1, 2.4, 0}, 46, 0x07060B);
                     ambient = .56F; lamp = new double[]{.6, 1.9, 2.2, .8};
@@ -975,9 +1144,25 @@ public class Preview {
                     candler(2.0, 1.2, -24, 100, 0, 7, 0);
                     yield end();
                 }
+                case "extinct" -> { bright = 1.0F; double[] e = {0, 3, 13}, t = {0, 3.4, 0}; yield row(extinctShot(700, 900, 0, e, t, 44), extinctShot(700, 900, 38, e, t, 44), extinctShot(700, 900, 155, e, t, 44)); }
+                case "extinct_poses" -> { bright = 1.0F; yield row(extinctPose(20, 60, .5F, 0, 0, 0, 0, 0), extinctPose(20, 100, 0, 1, 0, 0, 0, 0), extinctPose(20, 100, 0, 1, 0, 0, 0, 1), extinctPose(20, 100, 0, 0, 1, 0, 0, 0), extinctPose(20, 100, 0, 0, 1, 0, 0, 1), extinctPose(35, 100, 0, 0, 0, 1, 0, 0), extinctPose(15, 100, 0, 0, 0, 0, 1, 0)); }
+                case "extinct_teaser" -> { bright = .75F; yield extinctShot(1200, 1300, 20, new double[]{.8, 1.3, 11}, new double[]{0, 3.7, 0}, 47); }
+                case "dustling" -> { bright = 1.1F; yield row(hordeShot(s, 0, 100, 0, 0, 0, 0), hordeShot(s, 40, 157, .5F, 0, 0, 0), hordeShot(s, 155, 100, 0, 0, 0, 0), hordeShot(s, 10, 100, 0, 1, 0, 0), hordeShot(s, 40, 100, 0, 1, 1, 0), hordeShot(s, 30, 100, 0, 1, 0, 1)); }
+                case "skulker" -> { bright = 1.1F; yield row(hordeShot(s, 0, 100, 0, 0, 0, 0), hordeShot(s, 50, 100, 0, 0, 0, 0), hordeShot(s, 90, 100, 0, 1, 0, 0), hordeShot(s, 70, 106, 1, 0, 0, 0), hordeShot(s, 150, 112, 1, 0, 0, 0)); }
+                case "sooter" -> { bright = 1.1F; yield row(hordeShot(s, 0, 100, 0, 0, 0, 0), hordeShot(s, 45, 157, .5F, 0, 0, 0), hordeShot(s, 15, 100, 0, 1, 0, 0), hordeShot(s, 40, 100, 0, 0, 1, 0), hordeShot(s, 155, 100, 0, 0, 0, 0)); }
+                case "knocker" -> { bright = 1.1F; yield row(hordeShot(s, 0, 100, 0, 0, 0, 0), hordeShot(s, 50, 157, .5F, 0, 0, 0), hordeShot(s, 80, 100, 0, 0, 1, 1), hordeShot(s, 0, 100, 0, 1, 0, 0), hordeShot(s, 155, 100, 0, 0, 0, 1)); }
+                case "horde" -> {
+                    begin(1500, 860, new double[]{0, 1.25, 7.2}, new double[]{0, 1.45, 0}, 38, 0x07060B);
+                    ambient = .60F; lamp = new double[]{.3, 1.5, 3.2, .75};
+                    ground("gloom_grass_top", 0, 0, 7);
+                    horde("dustling", -.35, 0, -.9, 6, 100, 0, 1, 0, 0);
+                    horde("skulker", -2.35, 0, .7, 48, 100, 0, 1, 0, 0);
+                    horde("sooter", 2.25, 0, .2, -24, 157, .2F, 0, 0, 0);
+                    yield end();
+                }
                 case "beasts" -> { bright = .62F; yield beasts(); }
                 case "candles" -> { BufferedImage[] r = new BufferedImage[CANDLES.length]; for (int k = 0; k < r.length; k++) r[k] = buildShot("strange_candle_" + CANDLES[k], 28); yield row(r); }
-                case "trophies" -> row(buildShot("trophy_moth", 205), buildShot("trophy_bell", 205), buildShot("lure_bowl", 28), buildShot("lure_bowl_lit", 28));
+                case "trophies" -> row(buildShot("trophy_moth", 205), buildShot("trophy_bell", 205), buildShot("trophy_sun", 205), buildShot("lure_bowl", 28), buildShot("lure_bowl_lit", 28));
                 case "strike" -> { bright = 1.1F; yield row(ringerShot(0, 100, 0, 1, 0, 0, 0), ringerShot(0, 101, 0, 1, 1, 0, 0), ringerShot(40, 100, 0, 1, 0, 0, 0)); }
                 case "moth" -> { bright = 1.1F; yield row(mothShot(0, 100, 0, 0, 0), mothShot(40, 110, 0, 0, 0), mothShot(150, 100, 0, 0, 0), mothShot(60, 104, 0, 1, 0), mothShot(35, 100, 1, 0, 0)); }
                 case "ringer" -> { bright = 1.1F; yield row(ringerShot(0, 100, 0, 0, 0, 0, 0), ringerShot(35, 157, .4F, 0, 0, 0, 0), ringerShot(15, 100, 0, 1, 0, 0, 0), ringerShot(20, 100, 0, 0, 0, 1, 0), ringerShot(150, 100, 0, 0, 0, 0, 0)); }
@@ -1000,6 +1185,7 @@ public class Preview {
                 case "nest" -> row(nestShot(1.3, -3), nestShot(-1.6, 3));
                 case "lanterns" -> row(standShot("light_lantern_full", 25, 900, 1000), standShot("dark_lantern_full", 40, 900, 1000));
                 case "lantern_states" -> row(standShot("light_lantern_full", 40, 300, 380), standShot("light_lantern_low", 40, 300, 380), standShot("light_lantern_out", 40, 300, 380), standShot("dark_lantern_full", 40, 300, 380), standShot("dark_lantern_low", 40, 300, 380), standShot("dark_lantern_out", 40, 300, 380));
+                case "arm_hand" -> row(handShot("light_lantern_full", 640, 360), handShot("dark_lantern_full", 640, 360), handShot("dawn_glaive", 640, 360), handShot("dark_blade", 640, 360));
                 case "lantern_hand" -> row(handShot("light_lantern_full", 854, 480), handShot("dark_lantern_full", 854, 480));
                 case "lantern_carry" -> row(carryShot("light_lantern_full", 25, 420, 560), carryShot("light_lantern_full", 90, 420, 560), carryShot("dark_lantern_full", 25, 420, 560), carryShot("dark_lantern_full", -60, 420, 560));
                 case "shard_armor" -> row(knightShot(true, "hclf", null, 0, .25, 480, 640), knightShot(true, "hclf", null, 35, .25, 480, 640), knightShot(true, "hclf", null, 160, .25, 480, 640),

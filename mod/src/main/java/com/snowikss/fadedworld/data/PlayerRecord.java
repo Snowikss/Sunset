@@ -21,6 +21,8 @@ public class PlayerRecord {
     public boolean heardPrologue;
     /** Got the Core's first gift: a little food and wood (once per player). */
     public boolean gotStarter;
+    /** The Core has already spoken to this player on their first way under the ground, and on the first way below the old stone. */
+    public boolean mineFirst, mineDeep;
     /** Scenes with a flying camera this player has already seen in full. */
     public final java.util.Set<String> seenScenes = new java.util.LinkedHashSet<>();
 
@@ -66,10 +68,18 @@ public class PlayerRecord {
     public final Map<String, Double> wispUse = new HashMap<>();
     /** What the small light wears, 0 for nothing. */
     public int wispWear;
+    /** Times it was stroked, and how tired it is, 0..100. */
+    public int wispPets;
+    public double wispTired;
+    /** Kinds of ore the small light shows and brings, see WispTree.ORES. */
+    public final java.util.Set<String> wispOres = new java.util.LinkedHashSet<>(com.snowikss.fadedworld.game.WispTree.ORES_FIRST);
     public double wispXp, echoGrowth;
     public int wispMine, wispFight, wispExplore, bladeKills;
     public float echoHp = 20;
     public long echoReturnAt;
+
+    /** The quest shown on the screen and on the compass, empty for none. */
+    public String questPin = "";
 
     /** Barter at the Core: the day of the last exchange and how often each offer was used that day. */
     public long tradeDay = -1;
@@ -100,6 +110,8 @@ public class PlayerRecord {
         t.putBoolean("heardIntro", heardIntro);
         t.putBoolean("heardPrologue", heardPrologue);
         t.putBoolean("gotStarter", gotStarter);
+        t.putBoolean("mineFirst", mineFirst);
+        t.putBoolean("mineDeep", mineDeep);
         t.putString("seenScenes", String.join(",", seenScenes));
         t.putDouble("total", totalContributed);
         t.putDouble("stage", stageContributed);
@@ -137,6 +149,9 @@ public class PlayerRecord {
         wispUse.forEach(use::putDouble);
         c.put("wispUse", use);
         c.putInt("wispWear", wispWear);
+        c.putInt("wispPets", wispPets);
+        c.putDouble("wispTired", wispTired);
+        c.putString("wispOres", String.join(",", wispOres));
         c.putDouble("wispXp", wispXp);
         c.putDouble("echoGrowth", echoGrowth);
         c.putInt("mine", wispMine);
@@ -150,6 +165,7 @@ public class PlayerRecord {
         trades.forEach(tr::putInt);
         t.put("trades", tr);
         t.putLong("tradeDay", tradeDay);
+        t.putString("questPin", questPin);
         return t;
     }
 
@@ -161,6 +177,8 @@ public class PlayerRecord {
         r.heardIntro = t.getBoolean("heardIntro");
         r.heardPrologue = t.getBoolean("heardPrologue");
         r.gotStarter = t.getBoolean("gotStarter");
+        r.mineFirst = t.getBoolean("mineFirst");
+        r.mineDeep = t.getBoolean("mineDeep");
         for (String n : t.getString("seenScenes").split(",")) if (!n.isEmpty()) r.seenScenes.add(n);
         r.totalContributed = t.getDouble("total");
         r.stageContributed = t.getDouble("stage");
@@ -186,6 +204,7 @@ public class PlayerRecord {
         CompoundTag tr = t.getCompound("trades");
         for (String k : tr.getAllKeys()) r.trades.put(k, tr.getInt(k));
         r.tradeDay = t.contains("tradeDay") ? t.getLong("tradeDay") : -1;
+        r.questPin = t.getString("questPin");
         CompoundTag c = t.getCompound("companions");
         r.hasWisp = c.getBoolean("wisp");
         r.hasEcho = c.getBoolean("echo");
@@ -198,6 +217,12 @@ public class PlayerRecord {
         CompoundTag use = c.getCompound("wispUse");
         for (String k : use.getAllKeys()) r.wispUse.put(k, use.getDouble(k));
         r.wispWear = c.getInt("wispWear");
+        r.wispPets = c.getInt("wispPets");
+        r.wispTired = c.getDouble("wispTired");
+        if (c.contains("wispOres")) {
+            r.wispOres.clear();
+            for (String n : c.getString("wispOres").split(",")) if (!n.isEmpty()) r.wispOres.add(n);
+        }
         r.wispXp = c.getDouble("wispXp");
         r.echoGrowth = c.getDouble("echoGrowth");
         r.wispMine = c.getInt("mine");

@@ -81,6 +81,25 @@ public final class StarterGrove {
         java.util.Collections.shuffle(spots, new java.util.Random(level.getSeed() ^ c.asLong()));
         int trees = 0, ponds = 0, animals = 0;
         List<BlockPos> used = new ArrayList<>();
+        // Water goes first: it needs the flattest ground, and trees would take all of it.
+        if (!water) {
+            for (BlockPos g : spots) {
+                if (!pond(level, g, false)) continue;
+                used.add(g);
+                ponds++;
+                break;
+            }
+            // Hilly or broken land: any wild ground will do, with a bank of soil where the edge is missing.
+            for (int d = 5; d < r && ponds == 0; d++) {
+                for (int i = 0; i < 24 && ponds == 0; i++) {
+                    double a = i * Math.PI / 12;
+                    BlockPos g = soil(level, c.getX() + (int) Math.round(Math.cos(a) * d), c.getZ() + (int) Math.round(Math.sin(a) * d));
+                    if (!pond(level, g, true)) continue;
+                    used.add(g);
+                    ponds++;
+                }
+            }
+        }
         // a circle with one lonely tree is as bad as none: top it up to about five
         if (logs < 40) {
             var feature = level.registryAccess().registryOrThrow(Registries.CONFIGURED_FEATURE).getHolder(TreeFeatures.OAK);
@@ -92,26 +111,11 @@ public final class StarterGrove {
                     level.setBlock(g, Blocks.GRASS_BLOCK.defaultBlockState(), 3);
                     level.setBlock(g.below(), Blocks.DIRT.defaultBlockState(), 3);
                 }
+                clearPlants(level, g);
                 if (feature.get().value().place(level, level.getChunkSource().getGenerator(), rnd, g.above())) {
                     used.add(g);
                     trees++;
                 }
-            }
-        }
-        if (!water) {
-            for (BlockPos g : spots) {
-                if (!far(used, g, 4)) continue;
-                boolean ok = true;
-                for (int dx = 0; dx <= 1 && ok; dx++) for (int dz = 0; dz <= 1 && ok; dz++) ok = untouched(level, g.offset(dx, 0, dz))
-                        && level.getBlockState(g.offset(dx, 0, dz)).isSolidRender(level, g.offset(dx, 0, dz));
-                if (!ok) continue;
-                for (int dx = 0; dx <= 1; dx++) for (int dz = 0; dz <= 1; dz++) {
-                    level.setBlock(g.offset(dx, 1, dz), Blocks.AIR.defaultBlockState(), 3);
-                    level.setBlock(g.offset(dx, 0, dz), Blocks.WATER.defaultBlockState(), 3);
-                }
-                used.add(g);
-                ponds++;
-                break;
             }
         }
         AABB box = new AABB(c).inflate(r, 24, r);
@@ -126,7 +130,7 @@ public final class StarterGrove {
             }
         }
         cachedLogs = -1;
-        FadedWorld.LOGGER.info("Starter circle at {}: logs {}, water {} -> trees +{}, pond +{}, animals +{}", c, logs, water, trees, ponds, animals);
+        FadedWorld.LOGGER.info("Starter circle at {}: logs {}, water {}, free spots {} -> trees +{}, pond +{}, animals +{}", c, logs, water, spots.size(), trees, ponds, animals);
         int logsNow = 0;
         boolean waterNow = false;
         for (int dx = -r; dx <= r; dx++) {
@@ -143,6 +147,49 @@ public final class StarterGrove {
         }
         FadedWorld.LOGGER.info("Starter circle ready: radius {}, logs {}, water {}, animals {}", r, logsNow, waterNow,
                 level.getEntitiesOfClass(Animal.class, box).size());
+    }
+
+    /** A tree does not grow through snow or a sick plant: takes away whatever small thing stands on its spot. */
+    private static void clearPlants(ServerLevel level, BlockPos g) {
+        for (BlockPos b : BlockPos.betweenClosed(g.offset(-1, 1, -1), g.offset(1, 7, 1))) {
+            BlockState st = level.getBlockState(b);
+            if (!st.isAir() && !st.is(BlockTags.LEAVES) && natural(Blight.healed(st)) && st.getFluidState().isEmpty()
+                    && st.getCollisionShape(level, b).isEmpty()) level.setBlock(b, Blocks.AIR.defaultBlockState(), 18);
+        }
+    }
+
+    /** Digs a 2x2 pond at the ground level of g. A loose one may stand on a slope: missing parts of its edge are made of soil. */
+    private static boolean pond(ServerLevel level, BlockPos g, boolean loose) {
+        for (int dx = -1; dx <= 2; dx++) {
+            for (int dz = -1; dz <= 2; dz++) {
+                boolean inside = dx >= 0 && dx <= 1 && dz >= 0 && dz <= 1;
+                BlockPos q = g.offset(dx, 0, dz);
+                if (!loose) {
+                    if (inside && !untouched(level, q) || !level.getBlockState(q).isSolidRender(level, q)) return false;
+                    continue;
+                }
+                for (int dy = -1; dy <= 3; dy++) {
+                    BlockState st = Blight.healed(level.getBlockState(q.above(dy)));
+                    if (!natural(st) || st.is(BlockTags.LOGS) || !st.getFluidState().isEmpty()) return false;
+                    if (inside && dy >= 2 && !st.getCollisionShape(level, q.above(dy)).isEmpty() && !st.is(BlockTags.LEAVES)) return false; // deep in a hill
+                }
+            }
+        }
+        for (int dx = -1; dx <= 2; dx++) {
+            for (int dz = -1; dz <= 2; dz++) {
+                boolean inside = dx >= 0 && dx <= 1 && dz >= 0 && dz <= 1;
+                BlockPos q = g.offset(dx, 0, dz);
+                BlockPos wall = inside ? q.below() : q;
+                if (!level.getBlockState(wall).isSolidRender(level, wall)) level.setBlock(wall, Blocks.DIRT.defaultBlockState(), 3);
+            }
+        }
+        for (int dx = 0; dx <= 1; dx++) {
+            for (int dz = 0; dz <= 1; dz++) {
+                level.setBlock(g.offset(dx, 1, dz), Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(g.offset(dx, 0, dz), Blocks.WATER.defaultBlockState(), 3);
+            }
+        }
+        return true;
     }
 
     private static boolean far(List<BlockPos> used, BlockPos p, int d) {

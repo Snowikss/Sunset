@@ -21,5 +21,8 @@ public final class ModBlockEntities {
     public static final RegistryObject<BlockEntityType<com.snowikss.fadedworld.game.RiftBlockEntity>> RIFT = TYPES.register("rift",
             () -> BlockEntityType.Builder.of(com.snowikss.fadedworld.game.RiftBlockEntity::new, ModBlocks.RIFT.get()).build(null));
 
+    public static final RegistryObject<BlockEntityType<com.snowikss.fadedworld.game.NightPoolBlockEntity>> NIGHT_POOL = TYPES.register("night_pool",
+            () -> BlockEntityType.Builder.of(com.snowikss.fadedworld.game.NightPoolBlockEntity::new, ModBlocks.NIGHT_POOL.get()).build(null));
+
     private ModBlockEntities() {}
 }

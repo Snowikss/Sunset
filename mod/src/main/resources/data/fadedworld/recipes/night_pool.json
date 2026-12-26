@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SMS",
+    "MSM"
+  ],
+  "key": {
+    "S": {
+      "item": "fadedworld:shaded_stone"
+    },
+    "M": {
+      "item": "fadedworld:midnight"
+    }
+  },
+  "result": {
+    "item": "fadedworld:night_pool",
+    "count": 1
+  }
+}

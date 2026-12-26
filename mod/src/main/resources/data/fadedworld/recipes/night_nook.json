@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SSS",
+    "SCS",
+    "SMS"
+  ],
+  "key": {
+    "S": {
+      "item": "fadedworld:shaded_stone"
+    },
+    "C": {
+      "item": "minecraft:chest"
+    },
+    "M": {
+      "item": "fadedworld:midnight"
+    }
+  },
+  "result": {
+    "item": "fadedworld:night_nook",
+    "count": 1
+  }
+}

@@ -1,0 +1,2 @@
+package com.snowikss.fadedworld.entity;
+public class WonderEntity { public static final int CAST = 0, DOOR = 1, WELL = 2, KINDS = 3, LOOKS = 0, POINTS = 1, KNEELS = 2; public static final String[] NAME = {"cast", "lone_door", "well"}; public int pose; public float open, shake; public int pose() { return pose; } public float openAmount(float p) { return open; } public float shakeAmount(float p) { return shake; } public int getId() { return 0; } }

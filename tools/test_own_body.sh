@@ -14,13 +14,19 @@ look 62 hands_down
 look 85 hands_feet
 hold fadedworld:light_lantern fadedworld:dark_lantern
 look 5 lanterns
+xdotool click 1; sleep 0.12; shot body_swing
 look 85 lanterns_down
+hold minecraft:iron_pickaxe minecraft:torch
+look 5 tools
+hold minecraft:cobblestone minecraft:bread
+look 5 things
 wear dawn; hold fadedworld:dawn_glaive minecraft:air
 look 5 dawn
 look 62 dawn_down
 look 85 dawn_feet
 wear dusk; hold fadedworld:dark_blade fadedworld:light_lantern
 look 5 dusk
+look 33 dusk_low
 look 85 dusk_down
 # the player in the window of things keeps the head
 xdotool key e; sleep 3; shot body_bag; xdotool key Escape; sleep 1

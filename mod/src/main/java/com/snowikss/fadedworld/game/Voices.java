@@ -36,7 +36,7 @@ public final class Voices {
             sayTo(p, line.voice(), text, line.ticks());
         }
         WorldState state = WorldState.get(server);
-        if ("darkness".equals(line.voice())) {
+        if ("darkness".equals(line.voice()) || "umbra".equals(line.voice())) {
             for (ServerPlayer p : to) {
                 List<String> w = state.player(p.getUUID()).whispers;
                 w.add(text);
@@ -113,7 +113,7 @@ public final class Voices {
     }
 
     private static boolean minor(String voice) {
-        return !voice.equals("core") && !voice.equals("narrator") && !voice.equals("darkness");
+        return !voice.equals("core") && !voice.equals("mind") && !voice.equals("narrator") && !voice.equals("darkness") && !voice.equals("umbra");
     }
 
     /** Plays the line now; returns how long it lasts in ticks. */
@@ -123,7 +123,7 @@ public final class Voices {
         Net.to(p, new SubtitlePacket(voice, text, len, rec == null ? "" : rec.id()));
         if (rec != null) return len;
         SoundEvent sound = switch (voice) {
-            case "core" -> ModSounds.VOICE_CORE.get();
+            case "core", "mind" -> ModSounds.VOICE_CORE.get();
             case "darkness" -> ModSounds.VOICE_DARKNESS.get();
             case "narrator" -> ModSounds.VOICE_NARRATOR.get();
             default -> null;
@@ -136,9 +136,9 @@ public final class Voices {
 
     public static String voiceName(String voice) {
         return switch (voice) {
-            case "core" -> "Ядро";
+            case "core", "mind" -> "Ядро";
             case "narrator" -> "Рассказчик";
-            case "darkness" -> "Тьма";
+            case "darkness", "umbra" -> "Тьма";
             case "wisp" -> "Огонёк";
             default -> voice;
         };

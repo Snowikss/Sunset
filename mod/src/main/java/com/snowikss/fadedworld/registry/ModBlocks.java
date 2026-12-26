@@ -70,6 +70,9 @@ public final class ModBlocks {
     public static final RegistryObject<com.snowikss.fadedworld.game.TrophyBlock> TROPHY_BELL = BLOCKS.register("trophy_bell", () -> new com.snowikss.fadedworld.game.TrophyBlock(
             BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.0F).sound(SoundType.METAL).noOcclusion(), () -> ModSounds.RINGER_TOLL.get(), () -> net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK));
 
+    public static final RegistryObject<com.snowikss.fadedworld.game.TrophyBlock> TROPHY_SUN = BLOCKS.register("trophy_sun", () -> new com.snowikss.fadedworld.game.TrophyBlock(
+            BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.0F).sound(SoundType.METAL).noOcclusion().lightLevel(s -> 5), () -> ModSounds.EXTINCT_KNEEL.get(), () -> net.minecraft.core.particles.ParticleTypes.END_ROD));
+
     public static final RegistryObject<HearthBlock> HEARTH = BLOCKS.register("hearth", () -> new HearthBlock(
             BlockBehaviour.Properties.copy(Blocks.STONE_BRICKS).mapColor(MapColor.COLOR_ORANGE).lightLevel(s -> 15).noOcclusion()));
 
@@ -204,6 +207,15 @@ public final class ModBlocks {
         piece("barrel", 9, 10, true, false, 0, 0);
         piece("statue", 13, 16, true, false, 0, 7);
     }
+
+    /** What stands only beyond the Wall (see game/NightBlocks). */
+    public static final RegistryObject<com.snowikss.fadedworld.game.NightBlocks.Nook> NIGHT_NOOK = BLOCKS.register("night_nook", () -> new com.snowikss.fadedworld.game.NightBlocks.Nook(
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(1.5F, 1200).sound(SoundType.DEEPSLATE).noOcclusion().randomTicks().lightLevel(s -> 3)));
+    public static final RegistryObject<com.snowikss.fadedworld.game.NightBlocks.Pool> NIGHT_POOL = BLOCKS.register("night_pool", () -> new com.snowikss.fadedworld.game.NightBlocks.Pool(
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(1.5F, 1200).sound(SoundType.DEEPSLATE).noOcclusion().randomTicks()
+                    .lightLevel(s -> s.getValue(com.snowikss.fadedworld.game.NightBlocks.Pool.FILL) == 2 ? 6 : 1)));
+    public static final RegistryObject<com.snowikss.fadedworld.game.NightBlocks.Curtain> NIGHT_CURTAIN = BLOCKS.register("night_curtain", () -> new com.snowikss.fadedworld.game.NightBlocks.Curtain(
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLUE).strength(0.4F, 1200).sound(SoundType.WOOL).noOcclusion().randomTicks()));
 
     /** Furniture that the Keeper makes for small guests (see game/Guests). */
     public static final java.util.Map<String, RegistryObject<com.snowikss.fadedworld.game.GuestFurnitureBlock>> GUEST = new java.util.LinkedHashMap<>();
