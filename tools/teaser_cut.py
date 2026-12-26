@@ -41,13 +41,14 @@ GOLD, COLD = ((255, 230, 168), (236, 134, 56), (255, 130, 40)), ((236, 240, 250)
 
 def title(lines, size, y, sub=None, track=6, colours=GOLD):
     """Glowing letters, from pale gold down to ember."""
+    while max(sum(ImageFont.truetype(SERIF, size).getlength(c) + track for c in text) for text in lines) > W - 2 * 95:
+        size -= 2
     font = ImageFont.truetype(SERIF, size)
     mask, colour = Image.new('L', (W, H)), np.zeros((H, 3), 'uint8')
     draw = ImageDraw.Draw(mask)
     for i, text in enumerate(lines):
         base = y + round(i * size * 1.2)
         wide = sum(font.getlength(c) + track for c in text) - track
-        assert wide < W - 2 * 100, (text, wide)
         x = (W - wide) / 2
         for c in text:
             draw.text((x, base), c, font=font, fill=255, anchor='ls')
