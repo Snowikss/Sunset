@@ -153,5 +153,5 @@ void main() {
     o = o * clear + murk;
     o *= 1.0 - 0.85 * Blink * smoothstep(-2.0, 1.0, beyond);
     o += (hash(gl_FragCoord.xy + fract(Time) * 61.0) - 0.5) / 255.0;
-    fragColor = vec4(mix(c, o, Power), 1.0);
+    fragColor = vec4(Power < 0.0 ? vec3(dist / 40.0, fract(dist / 8.0), texture(Depth, uv).r) : mix(c, o, Power), 1.0);
 }

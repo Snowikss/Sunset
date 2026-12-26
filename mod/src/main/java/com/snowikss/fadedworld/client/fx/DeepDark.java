@@ -10,6 +10,7 @@ import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.snowikss.fadedworld.ClientConfig;
 import com.snowikss.fadedworld.FadedWorld;
 import com.snowikss.fadedworld.client.ClientState;
@@ -24,6 +25,7 @@ import com.snowikss.fadedworld.game.DarkSight;
 import com.snowikss.fadedworld.game.LightLanternItem;
 import com.snowikss.fadedworld.registry.ModItems;
 import net.minecraft.client.Minecraft;
+import net.minecraft.commands.Commands;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.core.BlockPos;
@@ -42,6 +44,7 @@ import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.chunk.DataLayer;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.RegisterClientCommandsEvent;
 import net.minecraftforge.client.event.RegisterShadersEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.event.TickEvent;
@@ -87,7 +90,9 @@ public final class DeepDark {
     private static int boxX, boxY, boxZ, blinking;
     private static boolean midnight, boxReady;
     private static long realTime = Long.MIN_VALUE;
-    private static long shownTime;
+    private static long shownTime, told;
+    /** Tests: 1 shows how far everything is instead of the picture. */
+    private static int look;
 
     // ------------------------------------------------------------------ what is going on, once a tick
 
@@ -289,6 +294,19 @@ public final class DeepDark {
         RenderTarget main = mc.getMainRenderTarget();
         if (!copyPicture(main)) return;
         Vec3 cam = e.getCamera().getPosition();
+        if (Boolean.getBoolean("fadedworld.demoSky") && mc.level.getGameTime() - told > 200) {
+            told = mc.level.getGameTime();
+            float[] d = new float[2];
+            for (int i = 0; i < 2; i++) {
+                float[] one = new float[1];
+                GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, i == 0 ? main.frameBufferId : copy.frameBufferId);
+                GL11.glReadPixels(main.width / 2, main.height / 3, 1, 1, GL11.GL_DEPTH_COMPONENT, GL11.GL_FLOAT, one);
+                d[i] = one[0];
+            }
+            main.bindWrite(true);
+            FadedWorld.LOGGER.info("DeepDark: depth {} copied {} stencil {} lamps {} sight {} k {} past {}\nprojection\n{}pose\n{}", d[0], d[1], main.isStencilEnabled(), lamps.size(), sight, k,
+                    -WorldRenderer.edgeDistance(), e.getProjectionMatrix(), e.getPoseStack().last().pose());
+        }
         Matrix4f back = new Matrix4f(e.getProjectionMatrix()).mul(e.getPoseStack().last().pose()).invert();
         shader.setSampler("Scene", copy.getColorTextureId());
         shader.setSampler("Depth", copy.getDepthTextureId());
@@ -296,7 +314,7 @@ public final class DeepDark {
         shader.safeGetUniform("Back").set(back);
         shader.safeGetUniform("Eye").set((float) (cam.x - boxX), (float) (cam.y - boxY), (float) (cam.z - boxZ));
         shader.safeGetUniform("Wall").set((float) (ClientState.core.getX() + 0.5 - cam.x), (float) (ClientState.core.getZ() + 0.5 - cam.z), (float) WorldRenderer.curtain());
-        shader.safeGetUniform("Power").set(k);
+        shader.safeGetUniform("Power").set(look == 1 ? -1 : k);
         shader.safeGetUniform("Sight").set(Mth.lerp(pt, sightO, sight));
         shader.safeGetUniform("Reach").set(DarkSight.reach(mc.player) * Mth.lerp(Mth.lerp(pt, sightO, sight), 0.8F, 1.1F));
         shader.safeGetUniform("Quiet").set(QuietView.inside);
@@ -362,6 +380,17 @@ public final class DeepDark {
             FadedWorld.LOGGER.warn("This graphics card or shader pack does not let the picture be copied ({}), the land beyond the Wall is only dark as at night", error);
         }
         return !broken;
+    }
+
+    /** /darkness 0..100: how dark it is out there, for the player's own screen; -1 is for tests. */
+    @SubscribeEvent
+    public static void command(RegisterClientCommandsEvent e) {
+        e.getDispatcher().register(Commands.literal("darkness").then(Commands.argument("percent", IntegerArgumentType.integer(-1, 100)).executes(c -> {
+            int percent = IntegerArgumentType.getInteger(c, "percent");
+            look = percent < 0 ? 1 : 0;
+            if (percent >= 0) ClientConfig.DARK_OUTSIDE.set(percent / 100.0);
+            return 1;
+        })));
     }
 
     @Mod.EventBusSubscriber(modid = FadedWorld.MODID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
