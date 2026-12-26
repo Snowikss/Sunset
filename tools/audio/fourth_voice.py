@@ -10,9 +10,12 @@ import librosa
 import numpy as np
 import torch
 
-LINES = ['Обернись! Сейчас! Посмотри на него!', 'Не копай. Обернись! Он за спиной.', 'Тихо. Он уже рядом. Обернись!', 'Не слушай стук. Обернись! Скорее!']
-LOOKS = 'A young woman, about twenty five, frightened for somebody she cares about. Hushed, urgent, trembling voice, almost a whisper but every word is clear, ' \
-        'quick breath, very close to the microphone. Human and natural, not theatrical, not seductive. Native Russian speaker, cinematic horror game voice acting.'
+LINES = ['Обернись. Сейчас. Посмотри на него.', 'Не копай. Обернись. Он за спиной.', 'Тихо. Он уже рядом. Обернись.', 'Не слушай стук. Обернись. Скорее.']
+# The first recording was asked for as "frightened" and came out as shouting (400 to 500 Hz). She does not shout: he would hear.
+LOOKS = ['A woman of about thirty five with a low, slightly hoarse chest voice. She speaks under her breath, quietly and firmly, through clenched teeth, so that nobody else hears: '
+         'an urgent warning, not a shout. Low pitch, tense, short pauses between phrases, very close to the microphone. Human and natural, not theatrical, not seductive. Native Russian speaker.',
+         'A tired adult woman, low quiet voice, hushed and tense, holding her breath. She whispers a warning right into the ear of a friend; the voice stays low and never rises. '
+         'Dry, close, realistic, serious. Native Russian speaker.']
 
 
 def plain(text):
@@ -30,19 +33,21 @@ def main():
         match = difflib.SequenceMatcher(None, plain(text), plain(heard)).ratio()
         ogg = subprocess.run(['ffmpeg', '-loglevel', 'error', '-f', 'f32le', '-ar', str(sr), '-ac', '1', '-i', '-', '-c:a', 'libvorbis', '-q:a', '6', '-f', 'ogg', '-'],
                              input=y.astype('<f4').tobytes(), capture_output=True, check=True).stdout
-        print('TAKE', name, take, f'match {match:.2f} {len(y) / sr:.1f}s HEARD {heard}', flush=True)
+        f0, voiced, _ = librosa.pyin(librosa.resample(y, orig_sr=sr, target_sr=16000), fmin=80, fmax=600, sr=16000)
+        high = float(np.nanmedian(f0)) if voiced.any() else 0.0
+        print('TAKE', name, take, f'{high:.0f} Hz match {match:.2f} {len(y) / sr:.1f}s HEARD {heard}', flush=True)
         data = base64.b64encode(ogg).decode()
         print('BEGIN', name, take, f'{match:.2f}')
         for i in range(0, len(data), 4000):
             print('DATA', data[i:i + 4000])
         print('END', flush=True)
-        return match - .06 * max(0, len(y) / sr - 5), y
+        return match - .06 * max(0, len(y) / sr - 6) - max(0, high - 230) / 200, y
 
     design = Qwen3TTSModel.from_pretrained('Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign', device_map='cpu', dtype=torch.float32)
     best = None
-    for take in range(4):
+    for take in range(6):
         torch.manual_seed(700 + take)
-        wavs, sr = design.generate_voice_design(text=LINES[0], language='Russian', instruct=LOOKS, max_new_tokens=140)
+        wavs, sr = design.generate_voice_design(text=LINES[0], language='Russian', instruct=LOOKS[take % 2], max_new_tokens=140)
         score, y = judge('line0', take, LINES[0], wavs[0], sr)
         if best is None or score > best[0]:
             best = (score, y, take)
