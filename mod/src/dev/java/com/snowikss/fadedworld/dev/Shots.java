@@ -470,6 +470,34 @@ public final class Shots {
                 if (mc.player != null) mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
             });
         }));
+        // The three games play themselves; the next picture reports what the block gave.
+        SHOTS.add(new Shot("game_forge", 70, (l, p, c) -> {
+            BlockPos at = gameBlock(l, p, ModBlocks.EMBER_FORGE.get(), ItemStack.EMPTY);
+            com.snowikss.fadedworld.data.WorldState.get(p.server).forgeLoads.put(at.asLong(), new int[]{12, 8, 4, 0});
+            com.snowikss.fadedworld.game.MiniGames.start(p, com.snowikss.fadedworld.game.MiniGames.Kind.FORGE, at, true);
+        }));
+        SHOTS.add(new Shot("game_forge_end", 160, (l, p, c) -> { }));
+        SHOTS.add(new Shot("game_still", 90, (l, p, c) -> {
+            FadedWorld.LOGGER.info("Game test: forge keys {}, embers {}", got(l, p, ModItems.CORE_KEY.get()), got(l, p, ModItems.SMOLDERING_EMBER.get()));
+            BlockPos at = gameBlock(l, p, ModBlocks.DISTILLER.get(), new ItemStack(ModItems.DARK_SHARD.get(), 9));
+            com.snowikss.fadedworld.game.MiniGames.start(p, com.snowikss.fadedworld.game.MiniGames.Kind.STILL, at, true);
+        }));
+        SHOTS.add(new Shot("game_still_end", 170, (l, p, c) -> { }));
+        SHOTS.add(new Shot("game_lens", 46, (l, p, c) -> {
+            FadedWorld.LOGGER.info("Game test: still light {}, dark left {}", got(l, p, ModItems.LIGHT_SHARD.get()), got(l, p, ModItems.DARK_SHARD.get()));
+            ItemStack pick = new ItemStack(net.minecraft.world.item.Items.DIAMOND_PICKAXE);
+            com.snowikss.fadedworld.game.Distortion.set(pick, 70);
+            BlockPos at = gameBlock(l, p, ModBlocks.CLEANSING_WORKSHOP.get(), pick);
+            p.getInventory().setItem(9, new ItemStack(ModItems.LIGHT_SHARD.get(), 5));
+            com.snowikss.fadedworld.game.MiniGames.start(p, com.snowikss.fadedworld.game.MiniGames.Kind.LENS, at, true);
+        }));
+        SHOTS.add(new Shot("game_lens_end", 330, (l, p, c) -> { }));
+        SHOTS.add(new Shot("game_over", 10, (l, p, c) -> {
+            FadedWorld.LOGGER.info("Game test: lens light left {}, distortion {}", got(l, p, ModItems.LIGHT_SHARD.get()), Math.round(com.snowikss.fadedworld.game.Distortion.get(p.getMainHandItem())));
+            com.snowikss.fadedworld.client.MiniGameScreen.itself = false;
+            p.getInventory().clearContent();
+            l.getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(12)).forEach(ItemEntity::discard);
+        }));
         SHOTS.add(new Shot("ui_trade", 40, (l, p, c) -> {
             p.closeContainer();
             p.getInventory().add(new ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 64));
@@ -1318,6 +1346,26 @@ public final class Shots {
         });
         // A little later: before the new stone has reached the client, it sees air there and lets the ore go.
         com.snowikss.fadedworld.game.Scheduler.later(10, () -> Minecraft.getInstance().execute(() -> com.snowikss.fadedworld.client.OreGuide.show(ore, 400)));
+    }
+
+    private static BlockPos gameBlock(ServerLevel l, ServerPlayer p, net.minecraft.world.level.block.Block block, ItemStack hand) {
+        l.getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(12)).forEach(ItemEntity::discard);
+        // the platform ends here: what jumps out of the block must not fall off it
+        BlockPos floor = p.blockPosition().offset(0, -1, 2);
+        for (BlockPos q : BlockPos.betweenClosed(floor.offset(-3, 0, -3), floor.offset(3, 0, 3))) if (l.getBlockState(q).isAir()) l.setBlock(q, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
+        station(l, p, p.blockPosition(), block);
+        p.getInventory().clearContent();
+        p.getInventory().selected = 0;
+        p.getInventory().setItem(0, hand);
+        com.snowikss.fadedworld.client.MiniGameScreen.itself = true;
+        return p.blockPosition().offset(0, 0, 2);
+    }
+
+    /** How many of a thing the player has or could pick up. */
+    private static int got(ServerLevel l, ServerPlayer p, Item item) {
+        int n = p.getInventory().countItem(item);
+        for (ItemEntity e : l.getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(12))) if (e.getItem().is(item)) n += e.getItem().getCount();
+        return n;
     }
 
     private static void station(ServerLevel l, ServerPlayer p, BlockPos at, net.minecraft.world.level.block.Block block) {
