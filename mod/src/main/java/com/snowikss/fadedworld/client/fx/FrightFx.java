@@ -110,8 +110,12 @@ public final class FrightFx {
         float s = scare + e.getPartialTick() - KnockerEntity.HIT;
         if (scare < 0 || s < 0) return;
         int w = e.getWindow().getGuiScaledWidth(), h = e.getWindow().getGuiScaledHeight();
+        var pose = e.getGuiGraphics().pose();
+        pose.pushPose();
+        pose.translate(0, 0, 800);          // the things in the hotbar stand in front of everything flat
         if (s < ScareFace.LASTS) ScareFace.draw(e.getGuiGraphics(), s, way, (float) (double) ClientConfig.SCREEN_TINT.get(), w, h);
         else e.getGuiGraphics().fill(0, 0, w, h, 0xFF000000);
+        pose.popPose();
     }
 
     private static void warning(GuiGraphics g, float pt, int w, int h) {
