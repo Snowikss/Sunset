@@ -295,6 +295,7 @@ public final class Shots {
         SHOTS.add(new Shot("skulker_bite", 330, (l, p, c) -> fights(l, p, c, ModEntities.SKULKER.get(), 9)));
         SHOTS.add(new Shot("sooter_shot", 330, (l, p, c) -> fights(l, p, c, ModEntities.SOOTER.get(), 12)));
         SHOTS.add(new Shot("knocker_poster", 70, Shots::knockerPoster));
+        SHOTS.add(new Shot("siege_poster", 90, Shots::siegePoster));
         SHOTS.add(new Shot("knocker_ceiling", 330, (l, p, c) -> knocker(l, p, c, 1)));
         SHOTS.add(new Shot("knocker_hole", 330, (l, p, c) -> knocker(l, p, c, 2)));
         SHOTS.add(new Shot("knocker_face", 420, (l, p, c) -> knocker(l, p, c, 0)));
@@ -1566,8 +1567,49 @@ public final class Shots {
         Minecraft.getInstance().execute(() -> Minecraft.getInstance().getWindow().setWindowed(1920, 1080));
     }
 
+    /** A wave for four Keepers comes to the Core from two sides. */
+    private static void siegePoster(ServerLevel l, ServerPlayer p, BlockPos c) {
+        l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(80)).forEach(Mob::discard);
+        BlockPos g = c.above(60);
+        var random = new java.util.Random(11);
+        l.setDayTime(13400);
+        for (BlockPos q : BlockPos.betweenClosed(g.offset(-24, -1, -26), g.offset(24, 14, 12))) {
+            var b = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+            if (q.getY() < g.getY()) b = (q.getZ() < g.getZ() - 9 - random.nextInt(4) ? ModBlocks.ASH_SOIL.get() : random.nextInt(9) == 0 ? net.minecraft.world.level.block.Blocks.COARSE_DIRT : net.minecraft.world.level.block.Blocks.GRASS_BLOCK).defaultBlockState();
+            l.setBlock(q, b, 2);
+        }
+        l.setBlock(g, ModBlocks.CORE.get().defaultBlockState().setValue(CoreBlock.GLOW, 3), 3);
+        for (int[] t : new int[][]{{-6, -5}, {6, -5}, {-3, -8}, {4, -8}}) l.setBlock(g.offset(t[0], 0, t[1]), net.minecraft.world.level.block.Blocks.TORCH.defaultBlockState(), 3);
+        List<EntityType<? extends Mob>> kinds = List.of(ModEntities.SKULKER.get(), ModEntities.WEEPER.get(), ModEntities.DUSTLING.get(), ModEntities.SOOTER.get(), ModEntities.SKULKER.get(), ModEntities.WEEPER.get());
+        for (int i = 0; i < 12; i++) {
+            Mob m = (i == 9 ? ModEntities.GLUTTON.get() : kinds.get(i % 6)).create(l);
+            if (m == null) continue;
+            int side = i % 2 == 0 ? -1 : 1;
+            double x = side * (3.2 + i / 2 * 1.5 + random.nextDouble()), z = -5.5 - i / 2 * 1.3 - random.nextDouble() * 1.5;
+            float yaw = (float) Math.toDegrees(Math.atan2(-z, -x)) - 90;
+            m.setNoAi(true);
+            m.setPersistenceRequired();
+            m.moveTo(g.getX() + 0.5 + x, g.getY(), g.getZ() + 0.5 + z, yaw, 0);
+            m.setYBodyRot(yaw);
+            m.setYHeadRot(yaw);
+            l.addFreshEntity(m);
+        }
+        p.setGameMode(GameType.SPECTATOR);
+        p.connection.teleport(g.getX() + 0.5, g.getY() + 1.4, g.getZ() + 8.5, 180, 4);
+        Minecraft mc = Minecraft.getInstance();
+        mc.execute(() -> {
+            mc.options.hideGui = true;
+            mc.getWindow().setWindowed(1920, 1080);
+        });
+    }
+
     /** The guest of the mines, all three ways to show itself: right before the eyes, for half a heart; and when half a heart is all there is, for nothing. */
     private static void knocker(ServerLevel l, ServerPlayer p, BlockPos c, int way) {
+        if (way == 1) {     // the first after the poster of the siege
+            l.setDayTime(6000);
+            l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(80)).forEach(Mob::discard);
+            for (BlockPos q : BlockPos.betweenClosed(c.offset(-24, 59, -26), c.offset(24, 60, 12))) l.setBlock(q, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+        }
         for (BlockPos q : BlockPos.betweenClosed(c.offset(-6, 26, -4), c.offset(6, 37, 26))) l.setBlock(q, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
         Minecraft.getInstance().execute(() -> Minecraft.getInstance().getWindow().setWindowed(854, 480));
         BlockPos g = c.above(100);
