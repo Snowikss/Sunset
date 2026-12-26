@@ -76,8 +76,7 @@ public final class CoreKeys {
                 if (p.distanceToSqr(s.getX() + 0.5, s.getY(), s.getZ() + 0.5) < 14 * 14) {
                     state.keyGuardSpawned = true;
                     state.setDirty();
-                    boolean solo = CoreManager.activePlayers(server, state).size() <= 1;
-                    var guards = Horde.band(state, solo ? 2 : 3, false);
+                    var guards = Horde.band(state, Crowd.mobs(Crowd.near(level, s, 40), 2, 4, 5, 6), false);
                     for (int i = 0; i < guards.size(); i++) spawnGuard(level, state, s, guards.get(i), i * Math.PI * 2 / guards.size());
                     level.playSound(null, s, ModSounds.AMBUSH_BURST.get(), SoundSource.HOSTILE, 1.0F, 0.8F);
                     break;
@@ -87,9 +86,8 @@ public final class CoreKeys {
     }
 
     private static void chooseSite(MinecraftServer server, WorldState state, ServerLevel level) {
-        boolean solo = CoreManager.activePlayers(server, state).size() <= 1;
         int beyond = Config.KEY_SITE_BEYOND.get();
-        if (solo) beyond = Math.max(4, beyond / 2);
+        if (Crowd.online(server) <= 1) beyond = Math.max(4, beyond / 2);
         double dist = Math.max(state.radius, state.targetRadius) + beyond;
         double a = DarknessWorldgen.hash(level.getSeed(), state.anchor().getX() + state.keysInserted * 31, 11, state.anchor().getZ()) * Math.PI * 2;
         int x = (int) Math.floor(state.corePos.getX() + 0.5 + Math.cos(a) * dist);

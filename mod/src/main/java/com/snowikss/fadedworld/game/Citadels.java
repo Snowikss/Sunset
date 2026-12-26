@@ -196,9 +196,8 @@ public final class Citadels {
             p.displayClientMessage(Component.literal("Одна осада уже идёт.").withStyle(ChatFormatting.GRAY), true);
             return false;
         }
-        boolean solo = CoreManager.activePlayers(server, state).size() <= 1;
         siegeIndex = i;
-        waves = solo ? 3 : 5;
+        waves = Crowd.citadelWaves(Crowd.near(p.serverLevel(), heart, 64));
         wave = 0;
         waveTimer = 5;
         emptyTimer = 0;
@@ -272,10 +271,9 @@ public final class Citadels {
         }
     }
 
-    /** Puts the guards around a Citadel's heart: 2 for one Keeper, one more for each other (at most 5). */
+    /** Puts the guards around a Citadel's heart: 2 for one Keeper, one more for each other who is near. */
     private static int garrison(ServerLevel level, WorldState state, int i, BlockPos heart) {
-        int players = Math.max(1, CoreManager.activePlayers(level.getServer(), state).size());
-        int n = Math.min(5, 1 + players);
+        int n = Crowd.mobs(Crowd.near(level, heart, 80), 2, 3, 4, 5);
         List<DarkMonster> g = GARRISON.computeIfAbsent(i, k -> new ArrayList<>());
         List<EntityType<? extends DarkMonster>> band = Horde.band(state, n, n >= 3);
         for (int k = 0; k < n; k++) {
@@ -334,7 +332,7 @@ public final class Citadels {
                 if (wave < waves) {
                     wave++;
                     waveTimer = 90;
-                    int n = 2 + wave;
+                    int n = Crowd.citadelBand(Crowd.near(level, heart, 64), wave);
                     for (EntityType<? extends DarkMonster> type : Horde.band(state, n, wave == waves)) {
                         double a = RANDOM.nextDouble() * Math.PI * 2;
                         int x = (int) Math.floor(heart.getX() + Math.cos(a) * (8 + RANDOM.nextInt(4)));
@@ -349,7 +347,7 @@ public final class Citadels {
                     if (guardian != null) {
                         var hp = guardian.getAttribute(Attributes.MAX_HEALTH);
                         if (hp != null) {
-                            hp.addPermanentModifier(new AttributeModifier(GUARD_HP, "citadel guardian", 3.0, AttributeModifier.Operation.MULTIPLY_TOTAL));
+                            hp.addPermanentModifier(new AttributeModifier(GUARD_HP, "citadel guardian", Crowd.pick(Crowd.near(level, heart, 64), 30, 35, 50, 65) / 10.0, AttributeModifier.Operation.MULTIPLY_TOTAL));
                             guardian.setHealth(guardian.getMaxHealth());
                         }
                         if (guardian instanceof com.snowikss.fadedworld.entity.WeeperEntity w) w.setGuardian(true);
@@ -476,7 +474,7 @@ public final class Citadels {
         BlockPos h = BlockPos.of(d.getLong("pos"));
         counterLeft--;
         if (counterLeft % 30 == 0 && counterLeft > 0) {
-            for (EntityType<? extends DarkMonster> type : Horde.band(state, 3, false)) {
+            for (EntityType<? extends DarkMonster> type : Horde.band(state, Crowd.mobs(Crowd.near(level, h, 64), 3, 4, 6, 7), false)) {
                 double a = RANDOM.nextDouble() * Math.PI * 2;
                 FightBar.add("counter", "Контратака Тьмы", NightEvents.spawnAtPos(level, state, type, (int) (h.getX() + Math.cos(a) * 12), (int) (h.getZ() + Math.sin(a) * 12)), h);
             }

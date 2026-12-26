@@ -113,13 +113,15 @@ public final class FearDirector {
         ServerLevel level = server.overworld();
         int stage = DarknessGrowth.stage(state);
         // Never more than 5 living shadows per player in a wave (3 when alone), counting those still around.
-        int cap = level.players().size() <= 1 ? 3 : 5;
+        int keepers = Crowd.online(server), cap = Crowd.mobs(keepers, 3, 5, 5, 5);
+        boolean heavy = keepers > 1 && state.stage >= 1 && RANDOM.nextInt(3) == 0;       // one for all of them
         for (ServerPlayer p : level.players()) {
             if (p.isSpectator()) continue;
             int room = cap - Horde.around(level, p, 48);
             int n = Math.min(room, 1 + (state.stage >= 1 ? 1 : 0) + (stage >= 2 && RANDOM.nextBoolean() ? 1 : 0) + (DarknessMind.knows(state, "pair") && RANDOM.nextBoolean() ? 1 : 0));
             int i = 0;
-            for (EntityType<? extends DarkMonster> type : Horde.band(state, n, false)) {
+            for (EntityType<? extends DarkMonster> type : Horde.band(state, n, heavy)) {
+                heavy = false;
                 DarkMonster m = spawnNear(level, state, p, type, 4 + RANDOM.nextInt(6), 1.0);
                 if (m != null && i++ % 2 == 1) m.march(state.corePos);       // every second one comes for the Core, not for the Keepers
             }

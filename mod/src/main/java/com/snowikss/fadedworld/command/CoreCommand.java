@@ -305,7 +305,7 @@ public final class CoreCommand {
                             WorldState s = WorldState.get(c.getSource().getServer());
                             s.alone = !s.alone;
                             s.setDirty();
-                            return ok(c, s.alone ? "Играем без отсутствующих: печати, доли и сила врагов считаются только по тем, кто в сети." : "Снова ждём всех, кто был здесь за последние дни.");
+                            return ok(c, s.alone ? "Играем без отсутствующих: печати и доли считаются только по тем, кто в сети." : "Снова ждём всех, кто был здесь за последние дни.");
                         }))
                         .then(Commands.literal("charge").executes(c -> {
                             WorldState s = WorldState.get(c.getSource().getServer());
@@ -352,6 +352,9 @@ public final class CoreCommand {
                                         .then(Commands.literal("front").executes(c -> knocker(c, 0)))
                                         .then(Commands.literal("ceiling").executes(c -> knocker(c, 1)))
                                         .then(Commands.literal("hole").executes(c -> knocker(c, 2)))))
+                        .then(Commands.literal("crowd").executes(c -> ok(c, com.snowikss.fadedworld.game.Crowd.table()))
+                                .then(Commands.argument("n", IntegerArgumentType.integer(0, com.snowikss.fadedworld.game.Crowd.MOST)).executes(c ->
+                                        ok(c, com.snowikss.fadedworld.game.Crowd.pretend(IntegerArgumentType.getInteger(c, "n"))))))
                         .then(Commands.literal("horde").executes(c -> ok(c, com.snowikss.fadedworld.game.Horde.selfTest(c.getSource().getServer()))))
                         .then(Commands.literal("ruins").executes(c -> {
                             MinecraftServer server = c.getSource().getServer();

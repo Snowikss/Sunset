@@ -67,6 +67,7 @@ public final class GameEvents {
         Quiet.clear();
         Shades.clear();
         Horde.clear();
+        Crowd.clear();
         LightFolk.clear();
         Beasts.clear();
         DarkLanternArts.clear();

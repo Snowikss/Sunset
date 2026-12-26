@@ -1296,10 +1296,10 @@ public final class CoreManager {
         }
     }
 
-    /** Waves come a bit more often with more Keepers; solo stays as it was. */
+    /** Waves come more often with more Keepers online; solo stays as it was. */
     private static int waveInterval(MinecraftServer server, WorldState state) {
         List<? extends Double> scale = Config.WAVE_PLAYER_SCALE.get();
-        int players = Math.max(1, activePlayers(server, state).size());
+        int players = Crowd.online(server);
         double k = scale.isEmpty() ? 1.0 : scale.get(Math.min(players, scale.size()) - 1);
         return Math.max(200, (int) (Config.WAVE_INTERVAL_SECONDS.get() * 20 * k));
     }
