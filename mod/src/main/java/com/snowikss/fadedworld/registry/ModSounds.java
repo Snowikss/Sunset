@@ -74,6 +74,7 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> SOOTER_HURT = reg("entity.sooter.hurt");
     public static final RegistryObject<SoundEvent> SOOTER_DEATH = reg("entity.sooter.death");
     public static final RegistryObject<SoundEvent> KNOCKER_KNOCK = reg("entity.knocker.knock");
+    public static final RegistryObject<SoundEvent> KNOCKER_BREATH = reg("entity.knocker.breath");
     public static final RegistryObject<SoundEvent> KNOCKER_FACE = reg("entity.knocker.face");
     public static final RegistryObject<SoundEvent> GUIDE_CHIME = reg("entity.guide.chime");
     public static final RegistryObject<SoundEvent> GUIDE_BREATH = reg("entity.guide.breath");

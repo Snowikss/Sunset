@@ -913,6 +913,20 @@
       }
     ]
   },
+  "entity.knocker.breath": {
+    "category": "hostile",
+    "subtitle": "subtitles.fadedworld.knocker_face",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/knocker/breath1",
+        "attenuation_distance": 14
+      },
+      {
+        "name": "fadedworld:entity/knocker/breath2",
+        "attenuation_distance": 14
+      }
+    ]
+  },
   "entity.knocker.face": {
     "category": "hostile",
     "subtitle": "subtitles.fadedworld.knocker_face",

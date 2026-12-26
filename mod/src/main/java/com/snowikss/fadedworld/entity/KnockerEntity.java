@@ -161,6 +161,10 @@ public class KnockerEntity extends DarkMonster {
                     Vec3 back = prey.position().subtract(flatLook(prey).scale(time == 70 ? 9 : 4));
                     level().playSound(null, back.x, back.y + 1, back.z, ModSounds.KNOCKER_KNOCK.get(), SoundSource.HOSTILE, time == 70 ? 0.8F : 1.1F, time == 70 ? 0.95F : 0.85F);
                 }
+                if (time >= 172 && (time - 172) % 260 == 0) {
+                    Vec3 back = prey.position().subtract(flatLook(prey).scale(1.6));
+                    level().playSound(null, back.x, prey.getEyeY(), back.z, ModSounds.KNOCKER_BREATH.get(), SoundSource.HOSTILE, 0.7F, 1);
+                }
                 if (time > 205 && time % 10 == 0) {
                     if (plan == FRONT || time > 20 * 25) comeClose();
                     else if (plan == CEILING) hang();
@@ -172,7 +176,7 @@ public class KnockerEntity extends DarkMonster {
                 double d = distanceToSqr(prey);
                 if (d > 5 * 5 || time > 20 * 14) {
                     act(GONE);
-                    time = 180;
+                    time = 173;
                 } else if (isLookedAtBy(prey, 6, 0.6)) show();
             }
             default -> {
