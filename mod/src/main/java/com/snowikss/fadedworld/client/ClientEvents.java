@@ -106,6 +106,10 @@ public final class ClientEvents {
             e.registerSpriteSet(ModParticles.FIREFLY.get(), s -> new FadeParticles.Provider(s, FadeParticles.Style.FIREFLY));
             e.registerSpriteSet(ModParticles.LEAF.get(), s -> new FadeParticles.Provider(s, FadeParticles.Style.LEAF));
             e.registerSpriteSet(ModParticles.MIST.get(), s -> new FadeParticles.Provider(s, FadeParticles.Style.MIST));
+            e.registerSpriteSet(ModParticles.PETAL.get(), s -> new FadeParticles.Provider(s, FadeParticles.Style.PETAL));
+            e.registerSpriteSet(ModParticles.GROW_MOTE.get(), s -> new FadeParticles.Provider(s, FadeParticles.Style.GROW));
+            e.registerSpriteSet(ModParticles.GROW_SEED.get(), com.snowikss.fadedworld.client.fx.GrowFx.SeedProvider::new);
+            e.registerSpriteSet(ModParticles.BLOOM.get(), com.snowikss.fadedworld.client.fx.GrowFx.BloomProvider::new);
             e.registerSpriteSet(net.minecraft.core.particles.ParticleTypes.END_ROD, com.snowikss.fadedworld.client.fx.SignalLight.Provider::new);
         }
 

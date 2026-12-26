@@ -91,7 +91,9 @@ public final class Callings {
         long shot;
         boolean veiled, grown, lifted, fed, smoke;
         String team = "";
-        BlockPos step = BlockPos.ZERO;
+        BlockPos step = BlockPos.ZERO, trod = BlockPos.ZERO;
+        /** When the Grower's last seed of light flew. */
+        long seed;
     }
 
     private static final Map<UUID, State> STATES = new HashMap<>();
@@ -597,9 +599,18 @@ public final class Callings {
                 BlockState top = level.getBlockState(over);
                 b.randomTick(level, q, random);
                 BlockState now = level.getBlockState(q);
-                if (now != b || level.getBlockState(over) != top) grown(level, q, now);
+                if (now != b || level.getBlockState(over) != top) grown(p, level, q, now);
             }
         }
+        // Flowers in their footsteps, and here and there as far as the help reaches.
+        if (t % 3 == 0 && p.onGround() && !p.isSpectator() && !p.isInvisible()) {
+            State st = state(p);
+            if (!p.blockPosition().equals(st.trod)) {
+                st.trod = p.blockPosition();
+                for (int i = 0; i < 3; i++) bloom(level, p.getX() + (random.nextDouble() - 0.5) * 1.8, p.getBlockY(), p.getZ() + (random.nextDouble() - 0.5) * 1.8);
+            }
+        }
+        if (t % 16 == 0) bloom(level, p.getX() + (random.nextDouble() - 0.5) * 2 * r, p.getBlockY(), p.getZ() + (random.nextDouble() - 0.5) * 2 * r);
         // Where they walk in the dark, the ground remembers for a moment what it was.
         if (t % 3 == 0 && beyond(s, p) && p.onGround()) {
             BlockPos on = BlockPos.containing(p.getX(), p.getY() - 0.3, p.getZ());
@@ -611,14 +622,34 @@ public final class Callings {
         }
     }
 
-    /** The Grower has to see whose work it is: green sparks with every step, light and a sound when the plant is ready. */
-    private static void grown(ServerLevel level, BlockPos q, BlockState now) {
+    /** The Grower has to see whose work it is: a seed of light flies from them to the plant and opens there, and what is ready shines and sounds. */
+    private static void grown(ServerPlayer p, ServerLevel level, BlockPos q, BlockState now) {
         double x = q.getX() + 0.5, y = q.getY() + 0.5, z = q.getZ() + 0.5;
-        level.sendParticles(ParticleTypes.HAPPY_VILLAGER, x, y, z, 9, 0.3, 0.35, 0.3, 0);
+        State st = state(p);
+        long time = level.getGameTime();
+        // On a big bed only some plants get a seed, the others just a few petals.
+        if (time - st.seed >= 10 || time < st.seed) {
+            st.seed = time;
+            double fy = p.getY() + 0.9;
+            level.sendParticles(ModParticles.GROW_SEED.get(), p.getX(), fy, p.getZ(), 0, x - p.getX(), y - fy, z - p.getZ(), 1);
+        } else level.sendParticles(ModParticles.PETAL.get(), x, y, z, 3, 0.2, 0.2, 0.2, 0.02);
+        level.sendParticles(ModParticles.GROW_MOTE.get(), x, y, z, 5, 0.25, 0.3, 0.25, 0.01);
         boolean ready = now.getBlock() instanceof CropBlock crop ? crop.isMaxAge(now) : now.is(BlockTags.LOGS);
         if (!ready) return;
+        level.sendParticles(ModParticles.PETAL.get(), x, y + 0.3, z, 12, 0.2, 0.2, 0.2, 0.05);
         level.sendParticles(ModParticles.LIGHT_MOTE.get(), x, y + 0.2, z, 12, 0.25, 0.3, 0.25, 0.02);
         level.playSound(null, q, SoundEvents.BONE_MEAL_USE, SoundSource.BLOCKS, 0.6F, 1.2F);
+    }
+
+    /** A flower that is only seen, on living ground near this height with nothing on it but grass. */
+    private static void bloom(ServerLevel level, double x, int y, double z) {
+        for (int dy : new int[]{0, -1, 1, -2, 2}) {
+            BlockPos q = BlockPos.containing(x, y + dy, z);
+            BlockState here = level.getBlockState(q);
+            if (!level.getBlockState(q.below()).is(BlockTags.DIRT) || !here.isAir() && (!here.canBeReplaced() || !here.getFluidState().isEmpty())) continue;
+            level.sendParticles(ModParticles.BLOOM.get(), x, q.getY(), z, 1, 0, 0, 0, 0);
+            return;
+        }
     }
 
     private static boolean grows(BlockState b) {
@@ -918,6 +949,7 @@ public final class Callings {
             BlockState b = level.getBlockState(q);
             if (grows(b) && BoneMealItem.growCrop(meal, level, q)) level.levelEvent(1505, q, 0);
         }
+        for (int i = 0; i < 7; i++) bloom(level, p.getX() + (random.nextDouble() - 0.5) * 11, p.getBlockY(), p.getZ() + (random.nextDouble() - 0.5) * 11);
         if (!beyond(s, p)) return;
         for (int i = 0; i < 40; i++) revive(level, c.offset(random.nextInt(9) - 4, random.nextInt(4) - 3, random.nextInt(9) - 4), 120);
     }

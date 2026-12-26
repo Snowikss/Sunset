@@ -18,12 +18,12 @@ import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
-/** One soft drifting particle with five characters. */
+/** One soft drifting particle with a few characters. */
 public final class FadeParticles extends TextureSheetParticle {
-    public enum Style { LIGHT, DARK, FIREFLY, LEAF, MIST }
+    public enum Style { LIGHT, DARK, FIREFLY, LEAF, MIST, PETAL, GROW }
 
     /** The game's translucent particles, but they hide nothing that is drawn after them. */
-    private static final ParticleRenderType SOFT = new ParticleRenderType() {
+    static final ParticleRenderType SOFT = new ParticleRenderType() {
         @Override
         public void begin(BufferBuilder builder, TextureManager textures) {
             ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT.begin(builder, textures);
@@ -45,6 +45,8 @@ public final class FadeParticles extends TextureSheetParticle {
         }
     };
 
+    private static final float[][] PETALS = {{1F, 0.95F, 0.90F}, {1F, 0.72F, 0.78F}, {1F, 0.84F, 0.46F}, {0.76F, 0.74F, 1F}, {0.70F, 0.92F, 0.48F}};
+
     private final Style style;
     private final float baseSize, maxAlpha, spin, phase;
     /** Drifted into a solid block: its edges would stick out of the stone and blink there. */
@@ -56,9 +58,9 @@ public final class FadeParticles extends TextureSheetParticle {
         this.xd = dx;
         this.yd = dy;
         this.zd = dz;
-        this.hasPhysics = style == Style.LEAF;
+        this.hasPhysics = falls();
         this.phase = random.nextFloat() * Mth.TWO_PI;
-        this.roll = this.oRoll = style == Style.LIGHT || style == Style.FIREFLY ? 0 : phase;
+        this.roll = this.oRoll = glows() ? 0 : phase;
         pickSprite(sprites);
         switch (style) {
             case LIGHT -> {
@@ -97,6 +99,24 @@ public final class FadeParticles extends TextureSheetParticle {
                 float k = 0.8F + random.nextFloat() * 0.25F;
                 setColor(Math.min(1, (c >> 16 & 255) / 255F * k), Math.min(1, (c >> 8 & 255) / 255F * k), Math.min(1, (c & 255) / 255F * k));
             }
+            case PETAL -> {
+                baseSize = 0.06F + random.nextFloat() * 0.04F;
+                maxAlpha = 1.0F;
+                spin = (random.nextFloat() - 0.5F) * 0.22F;
+                lifetime = 34 + random.nextInt(26);
+                friction = 0.95F;
+                float[] c = PETALS[random.nextInt(PETALS.length)];
+                setColor(c[0], c[1], c[2]);
+            }
+            case GROW -> {
+                baseSize = 0.045F + random.nextFloat() * 0.045F;
+                maxAlpha = 0.9F;
+                spin = 0;
+                lifetime = 14 + random.nextInt(14);
+                friction = 0.95F;
+                float k = random.nextFloat();
+                setColor(0.42F + 0.36F * k, 1F, 0.34F + 0.16F * k);
+            }
             default -> {
                 baseSize = 1.6F + random.nextFloat() * 1.8F;
                 maxAlpha = 0.13F;
@@ -122,7 +142,7 @@ public final class FadeParticles extends TextureSheetParticle {
         }
         float t = age * 0.08F + phase;
         switch (style) {
-            case LIGHT -> yd += 0.0006;
+            case LIGHT, GROW -> yd += 0.0006;
             case DARK -> {
                 xd += Mth.sin(t * 1.3F) * 0.0012;
                 zd += Mth.cos(t * 1.1F) * 0.0012;
@@ -133,11 +153,11 @@ public final class FadeParticles extends TextureSheetParticle {
                 yd += Mth.cos(t * 0.7F) * 0.0012;
                 zd += Mth.cos(t * 1.2F) * 0.0022 + (random.nextFloat() - 0.5F) * 0.002;
             }
-            case LEAF -> {
+            case LEAF, PETAL -> {
                 if (!onGround) {
                     xd += Mth.sin(t * 1.6F) * 0.0035;
                     zd += Mth.cos(t * 1.3F) * 0.0025;
-                    yd = Math.max(-0.045, yd - 0.003);
+                    yd = Math.max(-0.045, yd - (style == Style.PETAL ? 0.005 : 0.003));
                 } else {
                     xd = zd = 0;
                 }
@@ -145,21 +165,29 @@ public final class FadeParticles extends TextureSheetParticle {
             default -> { }
         }
         move(xd, yd, zd);
-        if (style != Style.LEAF) {
+        if (!falls()) {
             BlockPos at = BlockPos.containing(x, y, z);
             buried = level.getBlockState(at).isSolidRender(level, at);
         }
         xd *= friction;
         zd *= friction;
-        if (style != Style.LEAF) yd *= friction;
-        if (!(style == Style.LEAF && onGround)) roll += spin;
+        if (!falls()) yd *= friction;
+        if (!(falls() && onGround)) roll += spin;
         float life = age / (float) lifetime;
         float fade = Math.min(1, Math.min(life * 6, (1 - life) * 4));
         if (style == Style.FIREFLY) fade *= Mth.clamp(0.5F + Mth.sin(t * 1.9F) * 0.9F, 0, 1);
         if (style == Style.LIGHT) fade *= 0.8F + 0.2F * Mth.sin(t * 4);
         alpha = maxAlpha * fade;
         if (style == Style.DARK) quadSize = baseSize * (0.6F + life * 0.9F);
-        if (style == Style.LIGHT) quadSize = baseSize * (1 - life * 0.5F);
+        if (style == Style.LIGHT || style == Style.GROW) quadSize = baseSize * (1 - life * 0.5F);
+    }
+
+    private boolean falls() {
+        return style == Style.LEAF || style == Style.PETAL;
+    }
+
+    private boolean glows() {
+        return style == Style.LIGHT || style == Style.FIREFLY || style == Style.GROW;
     }
 
     /** A puff close to the eyes would fill the screen with squares, so it melts there. */
@@ -181,12 +209,12 @@ public final class FadeParticles extends TextureSheetParticle {
 
     @Override
     public ParticleRenderType getRenderType() {
-        return style == Style.LEAF ? ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT : SOFT;
+        return falls() ? ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT : SOFT;
     }
 
     @Override
     protected int getLightColor(float pt) {
-        return style == Style.LIGHT || style == Style.FIREFLY ? 0xF000F0 : super.getLightColor(pt);
+        return glows() ? 0xF000F0 : super.getLightColor(pt);
     }
 
     public record Provider(SpriteSet sprites, Style style) implements ParticleProvider<SimpleParticleType> {
