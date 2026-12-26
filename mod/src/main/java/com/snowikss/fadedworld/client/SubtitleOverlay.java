@@ -137,7 +137,7 @@ public final class SubtitleOverlay implements IGuiOverlay {
             int cx = x;
             for (int i = 0; i < str.length(); i++) {
                 String ch = String.valueOf(str.charAt(i));
-                float flick = 0.7F + 0.3F * Mth.sin((time + i * 3) * 0.35F + random.nextFloat() * 0.6F);
+                float flick = 0.88F + 0.12F * Mth.sin((time + i * 3) * 0.12F);
                 int a = Math.max(5, (int) (alpha * flick * 255));
                 int col = (a << 24) | lerpColor(0xFFB347, 0xFFE7A8, flick);
                 g.drawString(font, ch, cx, y, col, true);
