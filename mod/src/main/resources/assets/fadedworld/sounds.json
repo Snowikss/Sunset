@@ -899,6 +899,26 @@
       }
     ]
   },
+  "entity.moth.gone": {
+    "category": "hostile",
+    "subtitle": "subtitles.fadedworld.beast_gone",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/moth/gone",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "entity.ringer.gone": {
+    "category": "hostile",
+    "subtitle": "subtitles.fadedworld.beast_gone",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/ringer/gone",
+        "attenuation_distance": 48
+      }
+    ]
+  },
   "entity.ringer.toll": {
     "category": "hostile",
     "subtitle": "subtitles.fadedworld.ringer_toll",
@@ -1422,6 +1442,24 @@
     "sounds": [
       {
         "name": "fadedworld:music/fortress",
+        "stream": true
+      }
+    ]
+  },
+  "music.mother_moth": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "fadedworld:music/mother_moth",
+        "stream": true
+      }
+    ]
+  },
+  "music.deaf_ringer": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "fadedworld:music/deaf_ringer",
         "stream": true
       }
     ]

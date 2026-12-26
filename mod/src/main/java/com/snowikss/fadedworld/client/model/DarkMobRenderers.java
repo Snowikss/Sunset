@@ -274,6 +274,12 @@ public final class DarkMobRenderers {
                     return EYES;
                 }
             });
+            addLayer(new BeastFallRenderer<>(this));
+        }
+
+        @Override
+        protected RenderType getRenderType(MothEntity e, boolean seen, boolean pale, boolean glows) {
+            return e.falls() ? null : super.getRenderType(e, seen, pale, glows);      // then BeastFallRenderer draws the body
         }
 
         @Override
@@ -294,6 +300,12 @@ public final class DarkMobRenderers {
                     return EYES;
                 }
             });
+            addLayer(new BeastFallRenderer<>(this));
+        }
+
+        @Override
+        protected RenderType getRenderType(RingerEntity e, boolean seen, boolean pale, boolean glows) {
+            return e.falls() ? null : super.getRenderType(e, seen, pale, glows);      // then BeastFallRenderer draws the body
         }
 
         @Override

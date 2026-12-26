@@ -25,12 +25,22 @@ public final class WallSkin {
 
     /** Depth behind the edge of the light, size of a cell, half of the width, strength. The far one is drawn first. */
     private static final double[][] SHEETS = {{4.3, 0.8, 30, 0.8}, {2.1, 0.5, 19, 0.65}, {0.25, 0.34, 12, 0.5}};
+    /** The same from the other side: there the Wall is a curtain of light in front of the solid one. */
+    private static final double[] OUTER = {5.75, 6.5, 7.4};
+    /** How far behind the edge of the light the solid curtain stands. */
+    public static final double BACK = 5.6;
     private static final int LOW = 8;
     private static final double HIGH = 13;
 
     /** How strongly the near surface is seen from this distance to the edge. */
     public static float presence(double edge) {
         return (float) clamp((26 - Math.abs(edge)) / 12);
+    }
+
+    /** From how far the light is seen in the Darkness, and how strongly: a dim glow leads home. */
+    public static float glow(double distance) {
+        double k = clamp((66 - distance) / 54);
+        return (float) (k * k);
     }
 
     public static int sheets() {
@@ -40,9 +50,10 @@ public final class WallSkin {
     public static void sheet(Sink out, View v, Bend bend, int index) {
         double[] sheet = SHEETS[index];
         double dx = v.x - v.cx, dz = v.z - v.cz, from = Math.hypot(dx, dz);
-        float seen = presence(v.radius - from);
+        boolean light = from > v.radius + BACK;
+        float seen = light ? glow(from - v.radius - BACK) : presence(v.radius - from);
         if (seen <= 0 || v.radius < 4) return;
-        double r = v.radius + sheet[0], here = Math.atan2(dz, dx), away = Math.abs(r - from);
+        double r = v.radius + (light ? OUTER[index] : sheet[0]), here = Math.atan2(dz, dx), away = Math.abs(r - from);
         int around = Math.max(16, (int) Math.round(Math.PI * 2 * r / sheet[1]));
         double step = Math.PI * 2 / around;
         int middle = (int) Math.round(here / step), half = Math.min(around / 2, (int) Math.ceil(sheet[2] / sheet[1]));
@@ -60,19 +71,22 @@ public final class WallSkin {
                 continue;
             }
             Row row = new Row(rows + 1);
-            double sides = clamp((sheet[2] - Math.abs(side)) / (sheet[2] * 0.5)), bent = bend.at(a);
+            double sides = clamp((sheet[2] - Math.abs(side)) / (sheet[2] * 0.5)), bent = light ? 0 : bend.at(a);
             for (int k = 0; k <= rows; k++) {
                 double y = (bottom + k) * sheet[1], up = y - v.y;
                 double far = Math.sqrt(side * side + up * up);
                 double fade = sides * clamp((HIGH - up) / 7) * clamp((up + LOW) / 2);
                 double ring = Math.sin(far * 1.7 - v.time * 0.16) * Math.exp(-far / 4.5) * touch;
+                if (light) ring *= 0.4;
                 double swell = 0.5 * (vary(wx * 0.22, y * 0.2 - v.time * 0.006, wz * 0.22 + index * 9) - 0.5) + ring * 0.22 + touch * 0.35 * Math.exp(-far * far / 9);
-                double rr = r - bent - swell;
+                double rr = light ? Math.max(r + swell, v.radius + BACK + 0.05) : r - bent - swell;
                 row.x[k] = v.cx + Math.cos(a) * rr;
                 row.y[k] = y;
                 row.z[k] = v.cz + Math.sin(a) * rr;
                 double close = clamp((Math.sqrt(sq(row.x[k] - v.x) + sq(up) + sq(row.z[k] - v.z)) - 0.5) / 1.6);
-                if (fade * close > 0.004) paint(row, k, v, index, wx, y, wz, ring, fade * close * seen * sheet[3]);
+                if (fade * close <= 0.004) continue;
+                if (light) shine(row, k, v, index, wx, y, wz, ring, fade * close * seen);
+                else paint(row, k, v, index, wx, y, wz, ring, fade * close * seen * sheet[3]);
             }
             if (last != null) join(out, last, row, rows);
             last = row;
@@ -96,6 +110,22 @@ public final class WallSkin {
         row.r[k] = (float) (0.255 + hot * 0.21) * v.tone;
         row.g[k] = (float) (0.225 + hot * 0.04) * v.tone;
         row.b[k] = (float) (0.315 + hot * 0.27) * v.tone;
+    }
+
+    /** Folds of light that rise and sway. */
+    private static void shine(Row row, int k, View v, int index, double x, double y, double z, double ring, double strength) {
+        double t = v.time * 0.006, shift = index * 23.3;
+        double wx = vary(x * 0.14 + shift, y * 0.08 - t, z * 0.14) - 0.5, wz = vary(x * 0.14 - shift, y * 0.08 - t * 0.7, z * 0.14 + 50) - 0.5;
+        double px = x + wx * 6 + ring, pz = z + wz * 6 + ring;
+        double fold = 1 - Math.abs(vary(px * 0.40 + shift, y * 0.05 - t * 1.4, pz * 0.40) * 2 - 1);
+        double thread = 1 - Math.abs(vary(px * 1.0, y * 0.07 - t * 3, pz * 1.0 + shift) * 2 - 1);
+        double veil = vary(x * 0.12, y * 0.10 - t * 2, z * 0.12 + shift);
+        double low = clamp(1.05 - (y - v.y + 2) / 15);
+        double a = clamp((fold * fold * fold * 0.5 + Math.pow(thread, 6) * 0.6 * veil + veil * 0.08 + Math.max(0, ring) * 0.12) * low), hot = clamp(fold * fold * thread * 1.3);
+        row.a[k] = (float) (a * strength * 0.55);
+        row.r[k] = 1.0F * v.tone;
+        row.g[k] = (float) (0.74 + hot * 0.18) * v.tone;
+        row.b[k] = (float) (0.38 + hot * 0.34) * v.tone;
     }
 
     private static void join(Sink out, Row p, Row q, int rows) {
