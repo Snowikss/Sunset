@@ -190,6 +190,7 @@ public final class Quests {
         NightEvents.quests(out, s);
         Tale.quest(out, s);
         Holds.quests(out, level);
+        Passage.quests(out, s, level);
     }
 
     /** Something that is going on now: where it is and what to do. Nothing of this is written into the chat, the banner and the diary tell it. */

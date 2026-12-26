@@ -4,10 +4,9 @@ import com.snowikss.fadedworld.data.WorldState;
 import com.snowikss.fadedworld.entity.DarkMonster;
 import com.snowikss.fadedworld.network.Net;
 import com.snowikss.fadedworld.network.PassagePacket;
+import com.snowikss.fadedworld.registry.ModItems;
 import com.snowikss.fadedworld.registry.ModSounds;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -83,7 +82,7 @@ public final class Passage {
             BlockPos at = new BlockPos((int) Math.floor(r.x), 0, (int) Math.floor(r.z));
             keys.add(at.asLong());
             // After a start of the server the old ones are no news.
-            if (started && !KNOWN.contains(at.asLong())) announce(level, s, r, at);
+            if (started && !KNOWN.contains(at.asLong())) announce(level, r);
         }
         KNOWN.clear();
         KNOWN.addAll(keys);
@@ -96,13 +95,24 @@ public final class Passage {
         if (r != null) list.add(r);
     }
 
-    private static void announce(ServerLevel level, WorldState s, Rift r, BlockPos at) {
-        Component text = Component.literal("Стена Тьмы разошлась с " + NightEvents.dir(s.corePos, at) + ". Там можно пройти без фонаря.").withStyle(ChatFormatting.DARK_AQUA);
-        for (ServerPlayer p : level.players()) p.sendSystemMessage(text);
-        double d = Math.hypot(r.x - r.cx, r.z - r.cz), x = r.cx + (r.x - r.cx) / d * r.from, z = r.cz + (r.z - r.cz) / d * r.from;
-        BlockPos mouth = BlockPos.containing(x, 0, z);
-        if (!level.hasChunkAt(mouth)) return;
-        level.playSound(null, mouth.atY(level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, mouth.getX(), mouth.getZ())), ModSounds.WALL_PULSE.get(), SoundSource.AMBIENT, 2.0F, 0.5F);
+    /** Only a sound at the Wall: where it is, the diary tells. */
+    private static void announce(ServerLevel level, Rift r) {
+        BlockPos mouth = mouth(level, r, 0);
+        if (level.hasChunkAt(mouth)) level.playSound(null, mouth, ModSounds.WALL_PULSE.get(), SoundSource.AMBIENT, 2.0F, 0.5F);
+    }
+
+    /** Where the way leaves the light; {@code y} is used while the ground there is not loaded. */
+    private static BlockPos mouth(ServerLevel level, Rift r, int y) {
+        double d = Math.hypot(r.x - r.cx, r.z - r.cz);
+        BlockPos at = BlockPos.containing(r.cx + (r.x - r.cx) / d * r.from, y, r.cz + (r.z - r.cz) / d * r.from);
+        return level.hasChunkAt(at) ? at.atY(level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.getX(), at.getZ())) : at;
+    }
+
+    static void quests(List<Quests.Quest> out, WorldState s, ServerLevel level) {
+        for (Rift r : rifts) {
+            Quests.place(out, "tear" + (int) Math.floor(r.x) + "_" + (int) Math.floor(r.z), ModItems.DARK_SHARD.get(), "Проход в Стене", "Стена Тьмы здесь разошлась. Можно пройти без фонаря.",
+                    mouth(level, r, s.corePos.getY()), 0);
+        }
     }
 
     /** Whether a point lies on one of the ways through the Wall. */
