@@ -143,19 +143,19 @@ final class FilmActors {
 
     /** An item that hangs in the air, always as bright as by day. */
     static Entity thing(String item, double scale) {
-        return thing(item, scale, "brightness:{block:15,sky:15},");
+        return thing(item, scale, 0, "brightness:{block:15,sky:15},");
     }
 
-    /** The same in the light of the place where it lies. */
+    /** The same in the light of the air a block above it, so it may be sunk into the ground: put it one block higher than it should be. */
     static Entity lying(String item, double scale) {
-        return thing(item, scale, "");
+        return thing(item, scale, -1, "");
     }
 
-    private static Entity thing(String item, double scale, String light) {
+    private static Entity thing(String item, double scale, int down, String light) {
         ClientLevel l = Minecraft.getInstance().level;
         Entity e = EntityType.ITEM_DISPLAY.create(l);
         try {
-            e.load(TagParser.parseTag("{item:{id:\"" + item + "\",Count:1b},item_display:\"none\"," + light + "transformation:{translation:[0f,0f,0f],"
+            e.load(TagParser.parseTag("{item:{id:\"" + item + "\",Count:1b},item_display:\"none\"," + light + "transformation:{translation:[0f," + down + "f,0f],"
                     + "left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[" + scale + "f," + scale + "f," + scale + "f]}}"));
         } catch (com.mojang.brigadier.exceptions.CommandSyntaxException ex) {
             throw new IllegalStateException(ex);

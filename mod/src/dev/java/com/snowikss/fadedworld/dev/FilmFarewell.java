@@ -29,7 +29,7 @@ final class FilmFarewell {
     private static final FilmSet HOME = FilmScenes.HOME;
     private static final int HERO = 6;
     /** kind, x, z of those who mourn */
-    private static final double[][] CROWD = {{3, -0.85, 11.5}, {0, -0.35, 10.75}, {7, 0.5, 10.45}, {4, 1.35, 10.75}, {5, 1.85, 11.5}, {2, 0.05, 9.75}, {6, 0.95, 9.75}};
+    private static final double[][] CROWD = {{3, -0.7, 11.6}, {0, -0.25, 10.8}, {7, -0.8, 10.1}, {4, 1.25, 10.7}, {5, 1.7, 11.6}, {2, 1.9, 10.1}, {6, 1.3, 9.7}};
     private static final int NEAREST = 1, OWNER = 4;
     private static final double STAND = 8.75;
 
@@ -44,8 +44,12 @@ final class FilmFarewell {
     }
 
     private static Entity lay(Entity e, double x, double y, double z) {
-        Vec3 p = HOME.at(x, y, z);
-        e.moveTo(p.x, p.y, p.z, 0, 0);
+        return lay(e, x, y, z, 0);
+    }
+
+    private static Entity lay(Entity e, double x, double y, double z, float turn) {
+        Vec3 p = HOME.at(x, y + 1, z);
+        e.moveTo(p.x, p.y, p.z, turn, 0);
         e.setOldPosAndRot();
         return e;
     }
@@ -59,8 +63,8 @@ final class FilmFarewell {
         for (int[] h : homes) HOME.set(l, h[0], 0, h[1], ModBlocks.WARM_NEST.get().defaultBlockState().setValue(WarmNestBlock.STEP, 2).setValue(WarmNestBlock.LIT, true)
                 .setValue(WarmNestBlock.FACING, Direction.SOUTH));
         for (int[] c : new int[][]{{-1, 12, 3}, {2, 12, 2}}) HOME.set(l, c[0], 0, c[1], Blocks.CANDLE.defaultBlockState().setValue(CandleBlock.CANDLES, c[2]).setValue(CandleBlock.LIT, true));
-        FilmScenes.lamp(l, HOME, 0, 3, 13, 12);
-        FilmScenes.lamp(l, HOME, 1, 3, 9, 10);
+        FilmScenes.lamp(l, HOME, 0, 3, 13, 15);
+        FilmScenes.lamp(l, HOME, 1, 3, 9, 15);
     }
 
     /** A little hill with a stone, a likeness of the one who is gone, and what is owed. @return the carrot */
@@ -69,7 +73,7 @@ final class FilmFarewell {
         lay(FilmActors.lying("minecraft:coarse_dirt", 0.75), 0.5, -0.17, 12.95);
         lay(FilmActors.lying("minecraft:coarse_dirt", 0.55), 0.5, 0.06, 12.45);
         lay(FilmActors.lying("minecraft:mossy_cobblestone", 0.42), 0.5, 0.45, 12.1);
-        lay(FilmActors.lying("minecraft:player_head", 0.62), 0.5, 0.82, 12.1);
+        lay(FilmActors.lying("minecraft:player_head", 0.62), 0.5, 0.82, 12.1, 180);
         lay(FilmActors.lying("minecraft:poppy", 0.4), 0.2, 0.42, 12.75);
         return lay(FilmActors.lying("minecraft:carrot", 0.5), 0.78, 0.4, 12.75);
     }
@@ -253,7 +257,7 @@ final class FilmFarewell {
                     if (t > from && (i != OWNER || t < 4.0)) a.walk(t, 0, new double[]{from, x, z}, new double[]{from + far, away[i][0], away[i][1]});
                 }
                 Actor o = all.get(OWNER);
-                if (t >= 4.0 && t < 5.45) o.walk(t, 0, new double[]{4.0, 7.5, 13}, new double[]{5.4, 1.25, 13.0});
+                if (t >= 4.0 && t < 5.45) o.walk(t, 0, new double[]{4.0, 7.5, 13}, new double[]{5.4, 1.15, 12.1});
                 if (t >= 5.45 && t < 6.9) o.face(toward(o.x, o.z, 0.7, 12.75), 10);
                 if (FilmScenes.at(t, 5.6)) o.body.swing(InteractionHand.MAIN_HAND);
                 if (FilmScenes.at(t, 5.75)) {
@@ -261,7 +265,7 @@ final class FilmFarewell {
                     o.folk().setIcon(net.minecraft.world.item.Items.CARROT.getDefaultInstance());
                 }
                 if (t >= 6.1 && t < 6.9) o.face(toward(o.x, o.z, 0.5, STAND), -20);
-                if (t >= 6.9) o.walk(t, 0, new double[]{6.9, 1.25, 13.0}, new double[]{8.1, 7.5, 13.2});
+                if (t >= 6.9) o.walk(t, 0, new double[]{6.9, 1.15, 12.1}, new double[]{8.1, 7.5, 13.2});
                 double after = FilmScenes.ease(t, 1.4, 1.8) - 2 * FilmScenes.ease(t, 2.2, 2.7) + FilmScenes.ease(t, 3.1, 3.5);
                 k.look(-45 * after - 14 * FilmScenes.ease(t, 5.0, 5.3) * (1 - FilmScenes.ease(t, 7.6, 7.9)), 35 - 25 * FilmScenes.ease(t, 1.3, 1.6) + 18 * FilmScenes.ease(t, 3.4, 3.8) - 28 * FilmScenes.ease(t, 8.0, 8.4));
             }
