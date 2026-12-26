@@ -39,8 +39,8 @@ public final class ClientState {
 
     public static boolean hasCore;
     /** The small light: level (0 = none yet), progress to the next level in %, what it has learned. */
-    public static int wispLevel, wispProgress, wispSparks, wispWear;
-    public static List<String> wispNodes = List.of(), wispFree = List.of();
+    public static int wispLevel, wispProgress, wispSparks, wispWear, wispStrength;
+    public static List<String> wispNodes = List.of(), wispFree = List.of(), wispOres = List.of();
     public static java.util.Map<String, Float> wispUses = java.util.Map.of();
     public static int stage;
     public static BlockPos core = BlockPos.ZERO;
@@ -49,7 +49,13 @@ public final class ClientState {
     public static List<String> label = List.of();
 
     public static void onSubtitle(SubtitlePacket p) {
+        if (p.voice().equals(com.snowikss.fadedworld.game.CoreTalk.VOICE)) {
+            Speech.fromCore(p.text(), p.ticks());
+            return;
+        }
         VoicePlayer.say(p.voice(), p.recording());
+        // The Core speaks inside the head: the world around goes silent for as long as it lasts.
+        if (p.voice().equals("mind")) com.snowikss.fadedworld.client.fx.Soundscape.hush(p.ticks());
         SUBS.removeIf(s -> s.voice.equals(p.voice()));
         SUBS.add(new Sub(p.voice(), p.text(), Math.max(20, p.ticks()), RANDOM));
         JOURNAL.add(p.voice() + ": " + p.text());
@@ -91,7 +97,7 @@ public final class ClientState {
         fade = fadeFrom = fadeTarget = 0;
         hasCore = false;
         wispLevel = wispProgress = wispSparks = wispWear = 0;
-        wispNodes = wispFree = List.of();
+        wispNodes = wispFree = wispOres = List.of();
         wispUses = java.util.Map.of();
         label = List.of();
     }

@@ -30,7 +30,7 @@ import net.minecraftforge.common.util.FakePlayer;
  * It has no inventory on purpose: pipes, hoppers and machines cannot feed it, only a Keeper's hands.
  */
 public class EmberForgeBlock extends Block {
-    public static final int NEED_DARK = 12, NEED_EMBER = 8, NEED_LIGHT = 4, STRIKES = 5;
+    public static final int NEED_DARK = 12, NEED_EMBER = 8, NEED_LIGHT = 4;
 
     public EmberForgeBlock(Properties p) {
         super(p);
@@ -71,31 +71,40 @@ public class EmberForgeBlock extends Block {
                 progress(sp, load);
                 return InteractionResult.CONSUME;
             }
-            load[3]++;
-            state.setDirty();
-            level.playSound(null, pos, ModSounds.BUILD_FORGE_STRIKE.get(), SoundSource.BLOCKS, 1.0F, 0.85F + load[3] * 0.06F);
-            sl.sendParticles(ParticleTypes.LAVA, pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5, 6, 0.2, 0.1, 0.2, 0.0);
-            if (load[3] >= STRIKES) {
-                state.forgeLoads.remove(pos.asLong());
-                Block.popResource(level, pos.above(), new ItemStack(ModItems.CORE_KEY.get()));
-                level.playSound(null, pos, ModSounds.BUILD_FORGE_DONE.get(), SoundSource.BLOCKS, 1.2F, 0.9F);
-                Ambience.fx(sl, FxPacket.Kind.LIGHT_RING, pos, 5, 32);
-                sl.sendParticles(ModParticles.LIGHT_MOTE.get(), pos.getX() + 0.5, pos.getY() + 1.2, pos.getZ() + 0.5, 40, 0.3, 0.4, 0.3, 0.05);
-                sp.displayClientMessage(Component.literal("Ключ Ядра выкован.").withStyle(ChatFormatting.LIGHT_PURPLE), true);
-                state.addJournal(sp.getGameProfile().getName() + " выковал Ключ Ядра.");
-            } else {
-                sp.displayClientMessage(Component.literal("Удар " + load[3] + "/" + STRIKES).withStyle(ChatFormatting.GOLD), true);
-            }
+            MiniGames.start(sp, MiniGames.Kind.FORGE, pos, true);
             return InteractionResult.CONSUME;
         }
         progress(sp, load);
         return InteractionResult.CONSUME;
     }
 
+    /** The strikes are over: three good ones of five are enough for the Key. Cold metal keeps everything that was put in. */
+    static void struck(ServerPlayer p, ServerLevel level, BlockPos pos, int score) {
+        WorldState state = WorldState.get(p.server);
+        int[] load = state.forgeLoads.get(pos.asLong());
+        if (load == null || load[0] < NEED_DARK || load[1] < NEED_EMBER || load[2] < NEED_LIGHT) return;
+        level.playSound(null, pos, ModSounds.BUILD_FORGE_STRIKE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
+        level.sendParticles(ParticleTypes.LAVA, pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5, 6, 0.2, 0.1, 0.2, 0.0);
+        if (score < 30) {
+            p.displayClientMessage(Component.literal("Металл остыл. Всё цело, попробуй ещё раз.").withStyle(ChatFormatting.GRAY), true);
+            return;
+        }
+        state.forgeLoads.remove(pos.asLong());
+        state.setDirty();
+        Block.popResource(level, pos.above(), new ItemStack(ModItems.CORE_KEY.get()));
+        boolean fine = score >= 80;
+        if (fine) Block.popResource(level, pos.above(), new ItemStack(ModItems.SMOLDERING_EMBER.get(), 2));
+        level.playSound(null, pos, ModSounds.BUILD_FORGE_DONE.get(), SoundSource.BLOCKS, 1.2F, 0.9F);
+        Ambience.fx(level, FxPacket.Kind.LIGHT_RING, pos, 5, 32);
+        level.sendParticles(ModParticles.LIGHT_MOTE.get(), pos.getX() + 0.5, pos.getY() + 1.2, pos.getZ() + 0.5, 40, 0.3, 0.4, 0.3, 0.05);
+        p.displayClientMessage(Component.literal(fine ? "Ключ Ядра выкован. Чистая работа: часть угольков уцелела." : "Ключ Ядра выкован.").withStyle(ChatFormatting.LIGHT_PURPLE), true);
+        state.addJournal(p.getGameProfile().getName() + " выковал Ключ Ядра.");
+    }
+
     private static void progress(ServerPlayer p, int[] l) {
         boolean full = l[0] >= NEED_DARK && l[1] >= NEED_EMBER && l[2] >= NEED_LIGHT;
         p.displayClientMessage(Component.literal("Ключ: осколки Тьмы " + l[0] + "/" + NEED_DARK + " · угольки " + l[1] + "/" + NEED_EMBER
-                + " · осколки Света " + l[2] + "/" + NEED_LIGHT + (full ? " · присядь и бей пустой рукой" : ""))
+                + " · осколки Света " + l[2] + "/" + NEED_LIGHT + (full ? " · присядь и куй пустой рукой" : ""))
                 .withStyle(full ? ChatFormatting.GOLD : ChatFormatting.GRAY), true);
     }
 

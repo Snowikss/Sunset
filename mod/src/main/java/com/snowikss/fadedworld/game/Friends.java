@@ -212,7 +212,7 @@ public final class Friends {
         warm(s, p.getUUID(), 6);
         ServerLevel level = p.serverLevel();
         level.sendParticles(ParticleTypes.HEART, w.getX(), w.getY() + 1.1, w.getZ(), 4, 0.3, 0.2, 0.3, 0);
-        level.playSound(null, w.blockPosition(), SettlerSounds.happy(), SoundSource.NEUTRAL, 0.8F, 1.2F);
+        SettlerSounds.happy(w, 0.8F);
         Settlers.say(w, "folk.f.thanks", 2, p);
         // Comes back a little later with something in return.
         if (RANDOM.nextInt(3) == 0) Scheduler.later(400 + RANDOM.nextInt(400), () -> {
@@ -289,7 +289,7 @@ public final class Friends {
         Vec3 home = Vec3.atCenterOf(s.corePos).subtract(p.position()).multiply(1, 0, 1).normalize();
         p.push(home.x * 0.35, 0.05, home.z * 0.35);
         p.hurtMarked = true;
-        level.playSound(null, w.blockPosition(), SettlerSounds.upset(), SoundSource.NEUTRAL, 0.5F, 1.5F);
+        SettlerSounds.upset(w, 0.5F);
         if (level(s, p.getUUID()) >= CLOSE) Settlers.give(level, w, p, new ItemStack(Items.TORCH, 4));
         Settlers.say(w, "folk.f.tug", 2, p);
     }

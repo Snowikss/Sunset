@@ -25,14 +25,19 @@ public final class WorldRenderer {
 
     public static void render(RenderLevelStageEvent e) {
         if (e.getProjectionMatrix().m23() == 0) return; // the map of shadows of a shader pack, not what the player sees
-        // Before the land, so that nothing half-transparent can come earlier: the words over somebody's head are drawn together with the mobs.
-        // And once more over the same place, because a shader pack may paint what comes right after the sky in its own colours.
-        if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY || e.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES) curtainFirst(e, Minecraft.getInstance());
+        // Before the land, so that nothing half-transparent can come earlier and keep the curtain out of its outline.
+        if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) {
+            view = new Matrix4f(e.getPoseStack().last().pose());
+            repainted = false;
+            curtain(Minecraft.getInstance(), e.getCamera(), e.getPartialTick());
+        }
+        if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES) curtain(Minecraft.getInstance(), e.getCamera(), e.getPartialTick());
         if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) return;
         Minecraft mc = Minecraft.getInstance();
         drawWorld(e, mc);
         GlowTypes.drawLights(mc.renderBuffers().bufferSource());
         Speech.locate(e);
+        Choices.render(e);
         QuestHud.renderMark(e);
         OreGuide.render(e); // after the Wall, or the Wall would paint over it
     }
@@ -42,23 +47,35 @@ public final class WorldRenderer {
         return mc.options.getEffectiveRenderDistance() * 16 + 24;
     }
 
+    /** The turn of the camera in this frame, and whether the curtain already has its own colours. */
+    private static Matrix4f view;
+    private static boolean repainted;
+    private static final MultiBufferSource.BufferSource CURTAIN = MultiBufferSource.immediate(new com.mojang.blaze3d.vertex.BufferBuilder(4096));
+
+    /**
+     * What is painted right after the sky gets the colours of the sky from a shader pack. The words over somebody's head are half-transparent
+     * and drawn together with the mobs, so the curtain is painted over once more before the first of them.
+     */
+    public static void beforeMob(float partial) {
+        if (repainted || view == null || com.mojang.blaze3d.systems.RenderSystem.getProjectionMatrix().m23() == 0) return; // screens and maps of shadows
+        repainted = true;
+        Minecraft mc = Minecraft.getInstance();
+        curtain(mc, mc.gameRenderer.getMainCamera(), partial);
+    }
+
     /**
      * The solid curtain is drawn before the land, mobs, water and particles. Whatever half-transparent comes before it
      * keeps it out of its own outline: a puff of smoke near the eyes or the back of a caption was a hole in the Wall.
      */
-    private static void curtainFirst(RenderLevelStageEvent e, Minecraft mc) {
-        if (mc.level == null || mc.player == null || !ClientState.hasCore) return;
+    private static void curtain(Minecraft mc, Camera cam, float partial) {
+        if (view == null || mc.level == null || mc.player == null || !ClientState.hasCore) return;
         if (mc.level.dimension() != net.minecraft.world.level.Level.OVERWORLD) return;
-        Vec3 cp = e.getCamera().getPosition();
+        Vec3 cp = cam.getPosition();
         float reach = reach(mc);
         if (Math.abs(edgeOf(cp)) >= reach || com.snowikss.fadedworld.client.fx.Cinema.far()) return;
-        PoseStack ps = e.getPoseStack();
-        MultiBufferSource.BufferSource buf = mc.renderBuffers().bufferSource();
-        ps.pushPose();
-        ps.translate(-cp.x, -cp.y, -cp.z);
-        drawWall(ps.last().pose(), buf.getBuffer(RenderType.debugQuads()), cp, (mc.level.getGameTime() % 100000) + e.getPartialTick(), reach, true);
-        buf.endBatch(RenderType.debugQuads());
-        ps.popPose();
+        Matrix4f m = new Matrix4f(view).translate((float) -cp.x, (float) -cp.y, (float) -cp.z);
+        drawWall(m, CURTAIN.getBuffer(RenderType.debugQuads()), cp, (mc.level.getGameTime() % 100000) + partial, reach, true);
+        CURTAIN.endBatch(RenderType.debugQuads());
     }
 
     private static void drawWorld(RenderLevelStageEvent e, Minecraft mc) {
@@ -128,7 +145,7 @@ public final class WorldRenderer {
                 float f0 = solid ? haze(d0, edge) : 0, f1 = solid ? haze(d1, edge) : 0;
                 // The farther the curtain, the higher it has to stand to hide the hills behind it.
                 float h0 = (float) cp.y + Math.max(9, d0 * 0.5F), h1 = (float) cp.y + Math.max(9, d1 * 0.5F);
-                float g0 = solid ? out * com.snowikss.fadedworld.client.fx.WallSkin.glow(d0) : 0, g1 = solid ? out * com.snowikss.fadedworld.client.fx.WallSkin.glow(d1) : 0;
+                float g0 = solid ? out * com.snowikss.fadedworld.client.fx.WallSkin.glow(d0) * com.snowikss.fadedworld.client.fx.WallSkin.facing(cx, cz, x0, z0, cp.x, cp.z) : 0, g1 = solid ? out * com.snowikss.fadedworld.client.fx.WallSkin.glow(d1) * com.snowikss.fadedworld.client.fx.WallSkin.facing(cx, cz, x1, z1, cp.x, cp.z) : 0;
                 corner(m, vc, x0, y0, z0, b0, dark, f0, al0, g0, lit);
                 corner(m, vc, x1, y0, z1, b1, dark, f1, al1, g1, lit);
                 corner(m, vc, x1, h1, z1, b1, dark, f1, al1, g1 * 0.7F, lit);
@@ -164,7 +181,7 @@ public final class WorldRenderer {
                 float h0 = (float) cp.y + Math.max(9, d0 * 0.5F), h1 = (float) cp.y + Math.max(9, d1 * 0.5F);
                 float part = depth ? 0.5F : 1, end0 = depth ? al0 : 0, end1 = depth ? al1 : 0;
                 float t0 = h0 + tongue(i, segs, layer, time) * part, t1 = h1 + tongue(i + 1, segs, layer, time) * part;
-                float g0 = last ? out * com.snowikss.fadedworld.client.fx.WallSkin.glow(d0) * 0.7F : 0, g1 = last ? out * com.snowikss.fadedworld.client.fx.WallSkin.glow(d1) * 0.7F : 0;
+                float g0 = last ? out * com.snowikss.fadedworld.client.fx.WallSkin.glow(d0) * com.snowikss.fadedworld.client.fx.WallSkin.facing(cx, cz, x0, z0, cp.x, cp.z) * 0.7F : 0, g1 = last ? out * com.snowikss.fadedworld.client.fx.WallSkin.glow(d1) * com.snowikss.fadedworld.client.fx.WallSkin.facing(cx, cz, x1, z1, cp.x, cp.z) * 0.7F : 0;
                 corner(m, vc, x0, h0, z0, b0, dark, f0, al0, g0, lit);
                 corner(m, vc, x1, h1, z1, b1, dark, f1, al1, g1, lit);
                 corner(m, vc, x1, t1, z1, b1, dark, f1, end1, g1 * 0.4F, lit);
@@ -184,9 +201,10 @@ public final class WorldRenderer {
 
     /** {@code glow} is how much of the light side of the Wall shows here, 0 from within the light. */
     private static void corner(Matrix4f m, VertexConsumer vc, double x, float y, double z, float blue, float dark, float haze, float alpha, float glow, float[] lit) {
+        float pale = 1.5F - glow * 0.5F; // a weak orange turns red under shader packs
         vc.vertex(m, (float) x, y, (float) z)
-                .color(Mth.lerp(glow, Mth.lerp(haze, 0.03F, 0.080F) * dark, 0.42F * lit[0]), Mth.lerp(glow, Mth.lerp(haze, 0.02F, 0.052F) * dark, 0.29F * lit[1]),
-                        Mth.lerp(glow, Mth.lerp(haze, blue, 0.145F * dark), 0.14F * lit[2]), alpha).endVertex();
+                .color(Mth.lerp(glow, Mth.lerp(haze, 0.03F, 0.080F) * dark, 0.42F * lit[0]), Mth.lerp(glow, Mth.lerp(haze, 0.02F, 0.052F) * dark, 0.29F * lit[1] * pale),
+                        Mth.lerp(glow, Mth.lerp(haze, blue, 0.145F * dark), 0.14F * lit[2] * (2 * pale - 1)), alpha).endVertex();
     }
 
     /** The curtain sinks into the same fog as the land around it, see ClientEvents.fog. */

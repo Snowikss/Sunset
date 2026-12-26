@@ -8,6 +8,7 @@ import com.snowikss.fadedworld.client.RaysScreen;
 import com.snowikss.fadedworld.client.WorldRenderer;
 import com.snowikss.fadedworld.data.Phase;
 import com.snowikss.fadedworld.game.CoreBlock;
+import com.snowikss.fadedworld.game.Depths;
 import com.snowikss.fadedworld.network.AmbiencePacket;
 import com.snowikss.fadedworld.registry.ModSounds;
 import net.minecraft.client.Minecraft;
@@ -55,6 +56,8 @@ public final class Soundscape {
         CREEPING(86 * 20, 40, 80, true),
         IGNITION(96 * 20, 70, 130, true),
         OUTSIDE(118 * 20, 80, 180, true),
+        /** Under the ground. */
+        DEEP(118 * 20, 70, 160, false),
         DAY(119 * 20, 150, 320, false),
         NIGHT(120 * 20, 120, 260, false);
 
@@ -86,6 +89,7 @@ public final class Soundscape {
                 case CREEPING -> ModSounds.MUSIC_CREEPING.get();
                 case IGNITION -> ModSounds.MUSIC_REKINDLING.get();
                 case OUTSIDE -> ModSounds.MUSIC_BEYOND_WALL.get();
+                case DEEP -> ModSounds.MUSIC_HOLLOW.get();
                 case DAY -> ModSounds.MUSIC_WARM_CIRCLE.get();
                 case NIGHT -> ModSounds.MUSIC_EMBER_NIGHT.get();
             };
@@ -101,8 +105,13 @@ public final class Soundscape {
     /** Ticks of forced silence left, see {@link #hush}. */
     private static int hush;
     private static int heartTimer, farTimer = 400, birdTimer = 100;
-    private static Loop coreLoop, darkLoop, cricketLoop, windLoop, raysLoop;
-    private static float darkVol, cricketVol, windVol;
+    /** Half seconds spent under the ground, up to 40; the music of the mines waits for them and forgives a short look outside. */
+    private static int underFor;
+    /** 0 in the open, 1 with a good deal of stone overhead; and the same for the old stone below zero. */
+    private static float under, old;
+    private static int dripTimer = 100, stoneTimer = 500, mineFarTimer = 1500, digging, answerIn = -1, answerRest = 3000;
+    private static Loop coreLoop, darkLoop, cricketLoop, windLoop, raysLoop, mineLoop, deepLoop;
+    private static float darkVol, cricketVol, windVol, mineVol, deepVol;
 
     public static void onAmbience(AmbiencePacket p) {
         now = p;
@@ -230,7 +239,10 @@ public final class Soundscape {
         if (mc.isPaused()) return;
         if (hush > 0) hush--;
         tickMusic(mc, mc.player);
-        if (mc.level.getGameTime() % 10 == 0) tickLoops(mc, mc.player);
+        if (mc.level.getGameTime() % 10 == 0) {
+            feelStone(mc, mc.player);
+            tickLoops(mc, mc.player);
+        }
         if (hush == 0 && ClientConfig.AMBIENT_SOUNDS.get()) tickOneShots(mc, mc.player);
     }
 
@@ -242,8 +254,10 @@ public final class Soundscape {
         silence = 200;
         hush = 0;
         outsideFor = 0;
-        darkVol = cricketVol = windVol = 0;
-        coreLoop = darkLoop = cricketLoop = windLoop = raysLoop = null;
+        darkVol = cricketVol = windVol = mineVol = deepVol = under = old = 0;
+        underFor = digging = 0;
+        answerIn = -1;
+        coreLoop = darkLoop = cricketLoop = windLoop = raysLoop = mineLoop = deepLoop = null;
     }
 
     private static boolean inCoreWorld(Minecraft mc) {
@@ -282,6 +296,7 @@ public final class Soundscape {
         double edge = WorldRenderer.edgeDistance();
         outsideFor = edge < -2 ? Math.min(100, outsideFor + 1) : edge > 4 ? Math.max(0, outsideFor - 2) : outsideFor;
         if (outsideFor >= 50 || wanted == Track.OUTSIDE && outsideFor > 0) return Track.OUTSIDE;
+        if (underFor >= 24 || wanted == Track.DEEP && underFor > 0) return Track.DEEP;
         long t = mc.level.getDayTime() % 24000;
         return t >= 12800 && t < 23200 ? Track.NIGHT : Track.DAY;
     }
@@ -290,9 +305,11 @@ public final class Soundscape {
         Track want = choose(mc);
         boolean playing = music != null && !music.isStopped();
         if (want != wanted) {
-            boolean calmChange = want != null && wanted != null && !want.urgent && !wanted.urgent;
+            boolean stone = want == Track.DEEP || wanted == Track.DEEP;
+            boolean calmChange = want != null && wanted != null && !want.urgent && !wanted.urgent && !stone;
             if (playing && !calmChange) music.fadeOut(want != null && want.sudden() ? 25 : music.track == Track.FINALE ? 160 : 70);
             if (want != null && want.urgent) silence = want.sudden() ? 0 : 40;
+            else if (want == Track.DEEP) silence = 20 * (15 + RANDOM.nextInt(25));
             else if (!calmChange) silence = 20 * (30 + RANDOM.nextInt(60));
             wanted = want;
         }
@@ -330,6 +347,11 @@ public final class Soundscape {
         cricketVol = on && !other && overworld && sky && green && t > 12800 && t < 23000 ? (float) (0.30 * alive) : 0;
         windVol = on && !other && overworld && sky ? (float) (Mth.clamp((p.getY() - 66) / 90, 0.05, 0.5) * (mc.level.isRaining() ? 1.6 : 1) * Math.max(alive, 0.3)) : 0;
 
+        mineVol = on ? 0.75F * under * (1 - 0.35F * old) : 0;
+        deepVol = on ? 0.6F * old : 0;
+        mineLoop = keep(mineLoop, mineVol, () -> new Loop(ModSounds.AMBIENT_MINE.get(), SoundSource.AMBIENT, null, () -> mineVol));
+        deepLoop = keep(deepLoop, deepVol, () -> new Loop(ModSounds.AMBIENT_MINE_DEEP.get(), SoundSource.AMBIENT, null, () -> deepVol));
+
         BlockPos at = ClientState.core;
         if (core && p.distanceToSqr(at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5) < 32 * 32) {
             coreLoop = keep(coreLoop, coreLevel(), () -> new Loop(ModSounds.CORE_LOOP.get(), SoundSource.BLOCKS, at, Soundscape::coreLevel));
@@ -338,6 +360,64 @@ public final class Soundscape {
         cricketLoop = keep(cricketLoop, cricketVol, () -> new Loop(ModSounds.AMBIENT_CRICKETS.get(), SoundSource.AMBIENT, null, () -> cricketVol));
         windLoop = keep(windLoop, windVol, () -> new Loop(ModSounds.AMBIENT_WIND.get(), SoundSource.AMBIENT, null, () -> windVol));
         raysLoop = keep(raysLoop, raysLevel(), () -> new Loop(ModSounds.UI_RAYS_LOOP.get(), SoundSource.MASTER, null, Soundscape::raysLevel));
+    }
+
+    /** 0 in the open, 1 deep under the ground. */
+    public static float under() {
+        return under;
+    }
+
+    /** Every half a second: how much stone there is overhead. */
+    private static void feelStone(Minecraft mc, LocalPlayer p) {
+        BlockPos head = BlockPos.containing(p.getEyePosition());
+        int over = mc.level.dimension() == Level.OVERWORLD ? Depths.overhead(mc.level, head, Heightmap.Types.MOTION_BLOCKING) : 0;
+        under = Mth.clamp((over - 5) / 10F, 0, 1);
+        old = under * Mth.clamp((6 - head.getY()) / 20F, 0, 1);
+        underFor = Mth.clamp(underFor + (over >= 10 ? 1 : -2), 0, 40);
+    }
+
+    /** Somewhere in the passages around, never in sight: behind the player rather than in front. */
+    private static void around(Minecraft mc, LocalPlayer p, SoundEvent sound, double near, double far, float volume, boolean behind) {
+        double a = behind ? Math.toRadians(p.getYRot() - 90) + (RANDOM.nextDouble() - 0.5) * 2 : RANDOM.nextDouble() * Math.PI * 2;
+        double d = near + RANDOM.nextDouble() * (far - near);
+        mc.level.playLocalSound(p.getX() + Math.cos(a) * d, p.getEyeY() + RANDOM.nextInt(5) - 2, p.getZ() + Math.sin(a) * d,
+                sound, SoundSource.AMBIENT, volume, 0.9F + RANDOM.nextFloat() * 0.2F, false);
+    }
+
+    private static void tickStone(Minecraft mc, LocalPlayer p) {
+        if (under < 0.3F) {
+            digging = 0;
+            answerIn = -1;
+            return;
+        }
+        if (--dripTimer <= 0) {
+            dripTimer = 50 + RANDOM.nextInt(260);
+            around(mc, p, ModSounds.AMBIENT_MINE_DRIP.get(), 4, 14, 0.5F, false);
+        }
+        if (--stoneTimer <= 0) {
+            stoneTimer = 500 + RANDOM.nextInt(1100);
+            around(mc, p, ModSounds.AMBIENT_MINE_STONE.get(), 8, 20, 0.6F, false);
+        }
+        // Rare on purpose: a sound that comes often is only noise. A little oftener below the old stone.
+        if (--mineFarTimer <= 0) {
+            mineFarTimer = (int) ((2000 + RANDOM.nextInt(3200)) * (1 - 0.35F * old));
+            around(mc, p, ModSounds.AMBIENT_MINE_FAR.get(), 14, 26, 0.8F, true);
+        }
+        // Long digging, a rest, and now and then a pick somewhere else goes on.
+        if (answerRest > 0) answerRest--;
+        if (mc.gameMode != null && mc.gameMode.isDestroying()) digging = Math.min(400, digging + 2);
+        else if (digging > 0) {
+            if (digging >= 160 && answerRest == 0 && answerIn < 0 && !p.swinging) {
+                digging = 0;
+                answerRest = 1200;
+                if (RANDOM.nextInt(4) == 0) answerIn = 24;
+            } else digging--;
+        }
+        if (answerIn >= 0 && answerIn-- == 0) {
+            answerRest = 9000;
+            mineFarTimer = Math.max(mineFarTimer, 1500);
+            around(mc, p, ModSounds.AMBIENT_MINE_ANSWER.get(), 16, 24, 0.9F, true);
+        }
     }
 
     private static double raysLevel() {
@@ -356,6 +436,7 @@ public final class Soundscape {
     private static void tickOneShots(Minecraft mc, LocalPlayer p) {
         boolean core = inCoreWorld(mc);
         double edge = WorldRenderer.edgeDistance();
+        tickStone(mc, p);
         // The heart answers before the head does.
         if (core && now.tension() > 55 && --heartTimer <= 0) {
             float k = (now.tension() - 55) / 45F;

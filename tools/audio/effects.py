@@ -1103,6 +1103,127 @@ def wind():
     return finish(crossfade_loop(out, 4.0), .5)
 
 
+# ---------------------------------------------------------------- mines
+
+def _cave(x, size=3.6, wet=.5, bright=2200):
+    """The same sound at the far end of a stone passage."""
+    return mono(reverb(x, size, wet, bright, .045))
+
+
+def mine_loop():
+    """The air of a mine: stone pressing from above, a draught in the passages. Nothing in it can be pointed at. Stereo, seamless."""
+    seed(700)
+    d = 40.0
+    t = tl(d)
+    out = np.zeros((len(t), 2))
+    for ch in (0, 1):
+        press = bp(noise(d), 45, 130) * (1 + wander(d, .15, .4))
+        draught = bp(noise(d), 170, 460) * np.clip(.25 + wander(d, .22, .5), .04, 1) * .9
+        whistle = bp(noise(d), 610, 700) * np.clip(wander(d, .18, .55), 0, 1) * .5
+        out[:, ch] = press * .8 + draught * 1.3 + whistle * 1.3
+    out += (np.sin(2 * np.pi * 55 * t) * .022 + np.sin(2 * np.pi * 110 * t) * .014 + np.sin(2 * np.pi * 165.4 * t) * .010)[:, None] * (1 + .5 * np.sin(2 * np.pi * t / 18))[:, None]
+    return finish(crossfade_loop(out, 4.0), .5)
+
+
+def mine_deep():
+    """Below the old stone: two low tones that do not quite agree, and something like very slow breath. Stereo, seamless."""
+    seed(701)
+    d = 45.0
+    t = tl(d)
+    breath = np.clip(np.sin(2 * np.pi * t / 9.0), 0, 1) ** 1.6
+    out = np.zeros((len(t), 2))
+    for ch in (0, 1):
+        out[:, ch] = bp(noise(d), 50, 110) * .7 + bp(noise(d), 160, 480) * breath * 1.1
+    for f, g, side in ((43.6, .035, 0), (44.1, .035, 1), (87.3, .035, 1), (92.5, .03, 0), (174.6, .022, 0), (185.2, .022, 1), (261.8, .008, 1)):
+        out[:, side] += g * np.sin(2 * np.pi * f * t + .8 * np.sin(2 * np.pi * t / 15))
+    return finish(crossfade_loop(out, 5.0), .5)
+
+
+def mine_drip(i):
+    """A drop falls into a puddle; once two, once a slow row."""
+    seed(710 + i)
+    d = 1.6
+    m = Mix(d)
+    for at, g in (((0, 1),), ((0, 1), (.31, .5)), ((0, .9),), ((0, .7), (.52, .6), (1.02, .45)), ((0, 1),))[i]:
+        f = rng.uniform(620, 1150)
+        k = .07
+        plop = sine(np.linspace(f, f * 1.9, n_of(k)), k) * np.exp(-tl(k) * 45)
+        m.add(plop, at, g)
+        m.add(hp(noise(.012), 2500) * np.exp(-tl(.012) * 300), at, .12 * g)
+    return finish(_cave(mono(m.buf), 2.6, .45, 4200), .6)
+
+
+def _grit(d, density, lo, hi):
+    return crackle(d, density, lo, hi, 260)
+
+
+def mine_stone(i):
+    """Stone settling: grit runs down a wall, a slab shifts, a pebble jumps from step to step."""
+    seed(720 + i)
+    d = 3.2
+    m = Mix(d)
+    if i in (0, 3):
+        m.add(_grit(d, 34, 700, 4200) * points(d, [(0, 0), (.15, 1), (1.1 + .4 * i / 3, .4), (d, 0)]), 0, .6)
+    elif i == 1:
+        for at, g in ((0, 1), (.13, .5)):
+            m.add(bp(drum(170, 90, .5, .9, 1.8), 90, 1000), at, g * .8)
+        m.add(_grit(1.8, 26, 500, 2600) * env(1.8, .02, 1.5), .1, .5)
+    elif i == 2:
+        at, gap = 0.0, .42
+        while gap > .035:
+            c = .05
+            m.add(bp(noise(c), 900, 2600) * np.exp(-tl(c) * 130) + .5 * sine(rng.uniform(1300, 1700), c) * np.exp(-tl(c) * 120), at, .4 + gap, rng.uniform(-.2, .2))
+            at += gap
+            gap *= .78
+    else:
+        x = varfilter_noise(1.6, points(1.6, [(0, 150), (.7, 230), (1.6, 120)]) * (1 + .35 * np.sign(np.sin(2 * np.pi * 17 * tl(1.6)))), 9) * env(1.6, .25, .8)
+        m.add(x / np.max(np.abs(x)), 0, .7)
+    return finish(_cave(mono(m.buf), 2.8, .4, 3000), .65)
+
+
+def _tap(vel=1.0, f=1.0):
+    """A pick against stone."""
+    d = .16
+    t = tl(d)
+    x = bp(rng.standard_normal(len(t)), 700, 2800) * np.exp(-t * 75)
+    x += .35 * sum(np.sin(2 * np.pi * k * f * t) * np.exp(-t * r) for k, r in ((1730, 60), (2890, 85), (430, 50)))
+    return x * vel
+
+
+def mine_far(i):
+    """Rare, far, never explained. No voices: dry small noises and the pause after them."""
+    seed(740 + i)
+    d = 5.0
+    m = Mix(d)
+    if i == 0:          # steps that stop
+        for k in range(5):
+            at = .62 * k + rng.uniform(0, .05)
+            m.add(bp(drum(150, 95, .2, .8, 2.2), 110, 900), at, .8 - .05 * k)
+            m.add(_grit(.22, 60, 600, 2200) * env(.22, .02, .18), at + .02, .9)
+    elif i == 1:        # one knock, a long pause, one knock
+        for at in (0, 2.7):
+            m.add(bp(drum(210, 130, .4, .9, 2.0), 120, 1100), at, 1)
+    elif i == 2:        # a load dragged over stone, in two pulls
+        for at, k in ((0, 1.3), (2.1, 1.0)):
+            m.add(bp(noise(k), 160, 720) * env(k, .2, .35) * (.6 + .4 * np.abs(wander(k, 24, 1))), at, .45)
+    elif i == 3:        # air let out slowly
+        m.add(bp(noise(3.4), 240, 800) * env(3.4, 1.3, 1.9, 1.6), 0, .5)
+    else:               # a beam takes the weight
+        x = varfilter_noise(2.4, points(2.4, [(0, 210), (1.1, 330), (2.4, 190)]) * (1 + .2 * np.sin(2 * np.pi * 21 * tl(2.4))), 24) * env(2.4, .3, 1.0)
+        m.add(x / np.max(np.abs(x)), 0, .7)
+        m.add(tick(1, 1500), 2.5, .8)
+    return finish(lp(_cave(mono(m.buf), 4.2, .7, 1500), 1900), .6)
+
+
+def mine_answer(i):
+    """Somebody else's pick, in the rhythm of a Keeper's own."""
+    seed(750 + i)
+    m = Mix(3.0)
+    for k in range((3, 4)[i]):
+        m.add(_tap(1 - .12 * k), .34 * k + rng.uniform(0, .015), 1)
+    return finish(lp(_cave(mono(m.buf), 3.8, .65, 2000), 2300), .6)
+
+
 # ---------------------------------------------------------------- items and players
 
 def beam():
@@ -1312,6 +1433,12 @@ EFFECTS = {
     'ambient.bird': ('ambient', 'bird', takes(bird, 4), {'range': 24}),
     'ambient.crickets': ('ambient', None, [crickets], {'stream': True, 'quality': 3}),
     'ambient.wind': ('ambient', None, [wind], {'stream': True, 'quality': 3}),
+    'ambient.mine': ('ambient', None, [mine_loop], {'stream': True, 'quality': 3}),
+    'ambient.mine_deep': ('ambient', None, [mine_deep], {'stream': True, 'quality': 3}),
+    'ambient.mine_drip': ('ambient', 'mine_drip', takes(mine_drip, 5), {'range': 20}),
+    'ambient.mine_stone': ('ambient', 'mine_stone', takes(mine_stone, 5), {'range': 28}),
+    'ambient.mine_far': ('ambient', 'mine_far', takes(mine_far, 5), {'range': 40}),
+    'ambient.mine_answer': ('ambient', 'mine_answer', takes(mine_answer, 2), {'range': 40}),
     'wall.pulse': ('ambient', None, [wall_pulse], {}),
     'dark.spread': ('block', 'spread', takes(dark_spread, 3), {}),
     'dark.burn': ('block', 'burn', takes(dark_burn, 2), {}),

@@ -39,7 +39,7 @@ public final class Quests {
     /** Faces from 0 are the kinds of settlers. */
     public static final int PICTURE = -1, VILLAGE = 100, CANDLER = 101, GUIDE = 102;
     /** What the settlers are called, "to them". */
-    public static final String TO_FOLK = "Теплышам";
+    public static final String TO_FOLK = "Светлячкам";
     /** How a card looks: an ordinary request, a riddle, somebody who has not been asked yet, a place; a step of the Epoch now, ahead or behind (Path). */
     public static final int REQUEST = 0, RIDDLE = 1, UNASKED = 2, PLACE = 3, GOAL = 4, GOAL_AHEAD = 5, GOAL_DONE = 6;
 
