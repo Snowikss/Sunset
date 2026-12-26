@@ -500,6 +500,18 @@ public class Preview {
         late.forEach(Runnable::run);
     }
 
+    /** The scout's pack on a figure; how far the camera is. */
+    static BufferedImage packShot(String under, double yaw, float amount, double far, int w, int h) throws Exception {
+        begin(w, h, new double[]{0, far < 3 ? 1.55 : 1.45, far}, new double[]{0, far < 3 ? 1.13 : 1.0, 0}, far < 3 ? 32 : 37, 0x14121C);
+        ambient = .95F; lamp = new double[]{1.2, 2.0, 2.0, .5};
+        ground("gloom_grass_top", 0, 0, 4);
+        knight(under == null || under.charAt(0) == 'L', under == null ? "" : under.substring(1), null, 0, 0, yaw, amount * .6);
+        ModelPart r = com.snowikss.fadedworld.client.model.mesh.PackMesh.create().bakeRoot();
+        PackShape.move(r, under == null ? PathGarb.BARE : PathGarb.THICK, 1.2F, amount, 200);
+        entity(r, PackShape.TEXTURE, 128, 32, 0, 0, 0, yaw, .9375, false);
+        return end();
+    }
+
     static BufferedImage garbShot(int path, String under, double yaw, float amount, float age, int w, int h) throws Exception {
         begin(w, h, new double[]{0, 1.35, 4.2}, new double[]{0, .98, 0}, 32, 0x14121C);
         ambient = .95F; lamp = new double[]{1.4, 2.0, 2.2, .5};
@@ -1196,6 +1208,16 @@ public class Preview {
                 ImageIO.write(big ? end() : cut(end()), "png", new File(out, s + ".png"));
                 continue;
             }
+            if (s.equals("pack_icon")) {
+                begin(512, 512, new double[]{3.2, 2.05, -5.6}, new double[]{.0, 1.15, -.3}, 10.5, 0);
+                ambient = .95F; lamp = new double[]{1.2, 2.2, -2.2, .35};
+                ModelPart r = com.snowikss.fadedworld.client.model.mesh.PackMesh.create().bakeRoot();
+                PackShape.move(r, PathGarb.BARE, 0, 0, 0);
+                r.getChild("body").getChild("straps").visible = false;
+                entity(r, PackShape.TEXTURE, 128, 32, 0, 0, 0, 0, .9375, false);
+                ImageIO.write(cut(end()), "png", new File(out, s + ".png"));
+                continue;
+            }
             if (s.equals("lantern_icons")) {
                 for (String n : new String[]{"light", "dark"}) for (String t : new String[]{"full", "low", "out"})
                     ImageIO.write(iconShot(n + "_lantern_" + t, n.equals("light") ? 22 : 45), "png", new File(out, n + "_lantern_" + t + ".png"));
@@ -1332,6 +1354,9 @@ public class Preview {
                     int k = List.of(PathGarb.TEXTURES).indexOf(s);
                     yield row(garbShot(k, null, 0, 0, 200, 480, 640), garbShot(k, null, 35, .5F, 230, 480, 640), garbShot(k, null, 155, .5F, 260, 480, 640), garbShot(k, null, 180, 0, 300, 480, 640), garbShot(k, "Lclf", 20, .3F, 320, 480, 640), garbShot(k, "Lclf", 160, .3F, 320, 480, 640), garbShot(k, "Dclf", 160, .3F, 340, 480, 640));
                 }
+                case "pack" -> row(packShot(null, 180, 0, 3.4, 640, 800), packShot(null, 142, .4F, 3.4, 640, 800), packShot(null, 218, .5F, 3.4, 640, 800), packShot(null, 28, .2F, 3.4, 640, 800));
+                case "pack_armour" -> row(packShot("Lclf", 150, .3F, 3.4, 480, 640), packShot("Lclf", 90, 0, 3.4, 480, 640), packShot("Dclf", 150, .3F, 3.4, 480, 640), packShot("Lclf", 20, .2F, 3.4, 480, 640));
+                case "pack_close" -> row(packShot(null, 150, 0, 1.9, 1000, 1000), packShot(null, 212, .2F, 1.9, 1000, 1000));
                 case "classes" -> row(classShot(0, 0), classShot(1, 0), classShot(2, 0), classShot(3, 0));
                 case "classes_back" -> row(classShot(0, 1), classShot(1, 1), classShot(2, 1), classShot(3, 1));
                 case "classes_front" -> row(classShot(0, 2), classShot(1, 2), classShot(2, 2), classShot(3, 2));

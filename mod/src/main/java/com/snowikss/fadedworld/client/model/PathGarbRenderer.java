@@ -94,7 +94,7 @@ public final class PathGarbRenderer {
                 boolean wings = chest.getItem() instanceof ElytraItem;
                 boolean cape = who.isCapeLoaded() && who.getCloakTextureLocation() != null && who.isModelPartShown(PlayerModelPart.CAPE);
                 int under = chest.getItem() instanceof ShardArmorItem ? PathGarb.THICK : chest.getItem() instanceof ArmorItem ? PathGarb.ARMOUR : PathGarb.BARE;
-                clothes(ps, buffers, light, getParentModel(), path, under, !wings && !cape, limb, Math.min(1, amount), age, who.isCrouching());
+                clothes(ps, buffers, light, getParentModel(), path, under, !wings && !cape && PackRenderer.worn(who.getUUID()) < 0, limb, Math.min(1, amount), age, who.isCrouching());
             }
             if ((look & 8) != 0) glow(ps, buffers, light, who, path, age);
         }

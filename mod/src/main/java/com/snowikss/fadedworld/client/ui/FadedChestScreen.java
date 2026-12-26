@@ -17,6 +17,11 @@ public class FadedChestScreen<T extends AbstractContainerMenu> extends FadedCont
         super(menu, inv, title);
     }
 
+    /** The scout's pack has the menu of a shulker box; its name tells them apart, a renamed box closes with the key too and that is fine. */
+    public boolean isPack() {
+        return menu instanceof net.minecraft.world.inventory.ShulkerBoxMenu && getTitle().getString().equals(Component.translatable("item.fadedworld.pack").getString());
+    }
+
     @Override
     protected void layout() {
         int box = 0;

@@ -46,6 +46,9 @@ public final class ClientEvents {
     public static final net.minecraft.client.KeyMapping WISP_SKILL_KEY = new net.minecraft.client.KeyMapping(
             "key.fadedworld.wisp_skill", com.mojang.blaze3d.platform.InputConstants.KEY_Z, "key.categories.fadedworld");
 
+    public static final net.minecraft.client.KeyMapping PACK_KEY = new net.minecraft.client.KeyMapping(
+            "key.fadedworld.pack", com.mojang.blaze3d.platform.InputConstants.KEY_X, "key.categories.fadedworld");
+
     @Mod.EventBusSubscriber(modid = FadedWorld.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static final class ModBus {
         /** What the lantern models look at: burning, running low, out. */
@@ -68,6 +71,7 @@ public final class ClientEvents {
             e.register(RAYS_KEY);
             e.register(BOOK_KEY);
             e.register(WISP_SKILL_KEY);
+            e.register(PACK_KEY);
             e.register(HUD_KEY);
             e.register(TASK_KEY);
             e.register(QUESTS_KEY);
@@ -112,6 +116,7 @@ public final class ClientEvents {
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.AshBirdModel.LAYER, com.snowikss.fadedworld.client.model.AshBirdModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.StillkinModel.LAYER, com.snowikss.fadedworld.client.model.StillkinModel::createBodyLayer);
             com.snowikss.fadedworld.client.model.PathGarbRenderer.layers(e);
+            com.snowikss.fadedworld.client.model.PackRenderer.layers(e);
             CallingClient.layers(e);
             e.registerLayerDefinition(WhispererModel.LAYER, WhispererModel::createBodyLayer);
             for (MachineModel.Kind k : MachineModel.Kind.values()) e.registerLayerDefinition(k.layer, k.mesh);
@@ -142,6 +147,7 @@ public final class ClientEvents {
         public static void wornGlow(EntityRenderersEvent.AddLayers e) {
             com.snowikss.fadedworld.client.model.ShardArmorRenderer.addGlow(e);
             com.snowikss.fadedworld.client.model.PathGarbRenderer.add(e);
+            com.snowikss.fadedworld.client.model.PackRenderer.add(e);
             CallingClient.add(e);
         }
 
@@ -201,6 +207,9 @@ public final class ClientEvents {
                     Minecraft.getInstance().setScreen(new KeeperBookScreen());
                 }
             }
+            while (PACK_KEY.consumeClick()) {
+                if (Minecraft.getInstance().player != null && Minecraft.getInstance().screen == null) openPack();
+            }
             while (WISP_HOME_KEY.consumeClick()) {
                 if (Minecraft.getInstance().player != null && Minecraft.getInstance().screen == null) {
                     com.snowikss.fadedworld.network.Net.CHANNEL.sendToServer(new com.snowikss.fadedworld.network.WispActionPacket("order", "home"));
@@ -222,6 +231,24 @@ public final class ClientEvents {
                     com.snowikss.fadedworld.network.Net.CHANNEL.sendToServer(new com.snowikss.fadedworld.network.RaysActionPacket("open", ""));
                 }
             }
+        }
+
+        private static void openPack() {
+            com.snowikss.fadedworld.network.Net.CHANNEL.sendToServer(new com.snowikss.fadedworld.network.InvActionPacket("packopen", 0, 0));
+        }
+
+        /** The key of the pack goes from the inventory to the pack and closes the pack again. */
+        @SubscribeEvent
+        public static void packOverInventory(net.minecraftforge.client.event.ScreenEvent.KeyPressed.Pre e) {
+            if (!PACK_KEY.matches(e.getKeyCode(), e.getScanCode()) || e.getScreen().getFocused() instanceof net.minecraft.client.gui.components.EditBox box && box.isFocused()) return;
+            var player = Minecraft.getInstance().player;
+            if (player == null) return;
+            if (e.getScreen() instanceof com.snowikss.fadedworld.client.ui.KeeperInventoryScreen s) {
+                if (!s.getMenu().getCarried().isEmpty()) return;
+                openPack();
+            } else if (e.getScreen() instanceof com.snowikss.fadedworld.client.ui.FadedChestScreen<?> s && s.isPack()) player.closeContainer();
+            else return;
+            e.setCanceled(true);
         }
 
         /** The book key over a thing in any inventory opens the page about it. */

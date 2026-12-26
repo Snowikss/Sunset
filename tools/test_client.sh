@@ -58,6 +58,8 @@ grep -oE "Class test: .*" client.out
 grep -qE "Class test: lifted true, height [12]" client.out && grep -q "Class test: veiled true, seen false" client.out && grep -q "Class test: flare hurt true" client.out && grep -qE "Class test: wheat stands [2-7]" client.out || { echo "=== a key skill of a class does nothing"; FAIL=1; }
 grep -oE "Cinema test: .*" client.out
 grep -q "Cinema test: watching true, safe true, hurt false" client.out && grep -q "Cinema test: camera back true, watching false" client.out || { echo "=== a scene does not protect the player or keeps the camera"; FAIL=1; }
+grep -oE "Pack test: .*" client.out
+grep -q "Pack test: open true, inside 8" client.out && grep -q "Pack test: off true, things in it 8" client.out || { echo "=== the pack does not open or loses things"; FAIL=1; }
 grep -oE "Game test: .*" client.out
 grep -q "Game test: forge keys 1, embers [02]" client.out && grep -qE "Game test: still light [78], dark left 0" client.out && grep -qE "Game test: lens light left [34], distortion 0" client.out || { echo "=== a game at a block gives the wrong thing"; FAIL=1; }
 for f in run/shots/*.png; do
