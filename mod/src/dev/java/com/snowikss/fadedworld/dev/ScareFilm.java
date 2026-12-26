@@ -56,7 +56,7 @@ import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Only in runClient -Pscare, never in the jar: films the guest of the mines as a player sees it, HUD and all. Everything on the picture is done
+ * Only in runClient -Pscare, never in the jar: films the guest of the mines as a player sees it, HUD and all. Everything in the picture is done
  * by the game itself; only the player is moved by the script. The clock is replaced, so that every drawn frame is exactly 1/FPS of a second,
  * and the server waits for the client. Sounds cannot be recorded that way: they are written down with their time and place (SOUND lines),
  * and tools/scare_cut.py puts them back.

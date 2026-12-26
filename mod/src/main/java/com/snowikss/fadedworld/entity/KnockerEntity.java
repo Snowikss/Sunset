@@ -54,7 +54,7 @@ public class KnockerEntity extends DarkMonster {
     /** How many warnings a player has heard, kept with the player. */
     public static final String HEARD = "fadedworld_warnings";
     /** Ticks after {@link FxPacket.Kind#FRIGHT} at which the face is there, and at which one can breathe again; the client counts the same. */
-    public static final int HIT = 6, BREATHE = 34;
+    public static final int HIT = 6, BREATHE = 37;
 
     private ServerPlayer prey;
     private int plan;

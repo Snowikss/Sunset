@@ -22,7 +22,7 @@ final class ScareFace {
     private static final ResourceLocation SHEET = FadedWorld.id("textures/gui/knocker_scare.png");
     private static final int FRAMES = 6, NET = 24;
     /** Ticks on the screen. */
-    static final float LASTS = 15;
+    static final float LASTS = 17;
     /** Where the mouth is in a frame, from its top. */
     private static final float MOUTH = 0.66F;
 
@@ -30,10 +30,10 @@ final class ScareFace {
     static void draw(GuiGraphics g, float t, int way, float k, int w, int h) {
         g.fill(0, 0, w, h, 0xF8000000);
         g.flush();
-        float dive = Mth.clamp((t - 7) / (LASTS - 7), 0, 1);
+        float dive = Mth.clamp((t - 10) / (LASTS - 10), 0, 1);
         // The first blow fills the screen; then it hangs there shaking; then the mouth goes over the head.
-        float size = way == KnockerEntity.HOLE ? Mth.lerp(Mth.clamp(t / 1.6F, 0, 1), 0.45F, 1.5F) : 1.18F + 0.32F * Mth.clamp(t / 2, 0, 1);
-        size += 0.05F * Math.max(0, t - 2) + 6.5F * dive * dive * dive;
+        float size = way == KnockerEntity.HOLE ? Mth.lerp(Mth.clamp(t / 1.6F, 0, 1), 0.35F, 1.1F) : 1.06F + 0.12F * Mth.clamp(t / 2, 0, 1);
+        size += 0.018F * Math.max(0, t - 2) + 6.5F * dive * dive * dive;
         int beat = (int) (t * 1.5F);           // it moves in jerks, like a film with frames missing
         float shake = k * (t < 1 ? 0.3F : 1) * (1 - dive * 0.5F);
         float roll = shake * 0.17F * wild(beat, 1), dx = shake * 0.06F * wild(beat, 2), dy = shake * 0.05F * wild(beat, 3);
@@ -57,6 +57,11 @@ final class ScareFace {
         }
         RenderSystem.defaultBlendFunc();
         net(g, frame, size, roll, dx, dy, t, k, 1, 1, 1, 0.94F, w, h);
+        if (t < 2) {         // as if a lamp had been thrust into one's face
+            RenderSystem.blendFunc(com.mojang.blaze3d.platform.GlStateManager.SourceFactor.SRC_ALPHA, com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE);
+            net(g, frame, size, roll, dx, dy, t, k, 1, 0.97F, 0.9F, 0.7F * k * (1 - t / 2), w, h);
+            RenderSystem.defaultBlendFunc();
+        }
         RenderSystem.enableDepthTest();
         float end = Mth.clamp((t - LASTS + 2.5F) / 2.5F, 0, 1);
         if (end > 0) g.fill(0, 0, w, h, (int) (255 * end) << 24);
@@ -76,14 +81,13 @@ final class ScareFace {
             float u = (i + (c == 2 || c == 3 ? 1 : 0)) / (float) NET, q = (j + (c == 1 || c == 2 ? 1 : 0)) / (float) NET;
             float x = u - 0.5F, y = q - MOUTH;
             // as through the bottom of a glass: what is in the middle comes nearer
-            float far = x * x + y * y, bulge = 1 + k * 0.45F * Math.max(0, 0.3F - far);
-            x *= bulge;
+            float far = x * x + y * y, bulge = 1 + k * 0.30F * Math.max(0, 0.3F - far);
+            x *= bulge * 1.14F;
             y *= bulge;
-            // torn across, a few bands at a time
-            int band = (int) (q * 15), beat = (int) (t * 1.5F);
-            if (wild(beat * 31 + band, 9) > 0.62F) x += k * 0.05F * wild(beat + band * 7, 5);
-            x += k * 0.010F * Mth.sin(q * 34 + t * 5);
-            y += (MOUTH - 0.5F) * Mth.clamp(1.6F / size, 0, 1);         // while it is whole, the whole of it is seen
+            // torn across for a moment, a few bands at a time, each moved as a whole
+            int beat = (int) (t * 1.5F), band = j / 2;
+            if (beat % 3 == 1 && wild(beat * 31 + band, 9) > 0.3F) x += k * 0.07F * wild(beat + band * 7, 5);
+            y += (MOUTH - 0.5F) * Mth.clamp((2.2F - size) / 0.9F, 0, 1);         // while it is whole, the whole of it is seen
             float s = size * h, cos = Mth.cos(roll), sin = Mth.sin(roll);
             float px = w / 2F + dx * h + (x * cos - y * sin) * s, py = h / 2F + dy * h + (x * sin + y * cos) * s;
             v.vertex(m, px, py, 0).uv((frame + Mth.clamp(u, 0.002F, 0.998F)) / FRAMES, q).color(r, gr, b, a).endVertex();

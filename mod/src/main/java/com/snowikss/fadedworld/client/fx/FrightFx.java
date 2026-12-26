@@ -12,6 +12,7 @@ import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.RenderGuiEvent;
 import net.minecraftforge.client.event.ViewportEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -94,19 +95,23 @@ public final class FrightFx {
 
     static void draw(GuiGraphics g, float pt, int w, int h) {
         if (warnAge >= 0) warning(g, pt, w, h);
-        if (scare >= 0) {
-            float s = scare + pt - KnockerEntity.HIT;
-            if (s >= 0 && s < ScareFace.LASTS) ScareFace.draw(g, s, way, (float) (double) ClientConfig.SCREEN_TINT.get(), w, h);
-            else if (s >= ScareFace.LASTS) g.fill(0, 0, w, h, 0xFF000000);
-            return;
-        }
-        if (age < 0) return;
+        if (scare >= 0 || age < 0) return;
         float k = (float) (double) ClientConfig.SCREEN_TINT.get(), t = age + pt;
         float black = t < BLACK_IN + BLACK ? 1 : Math.max(0, 1 - (t - BLACK_IN - BLACK) / 14);
         float rest = t < BLACK_IN ? 0 : Math.max(0, 1 - (t - BLACK_IN) / (LIFE - BLACK_IN));
         float beat = (float) Math.pow(Math.max(0, Mth.sin(t * 0.52F)), 3);
         if (rest > 0) tunnel(g, w, h, Math.min(1, rest * 1.3F) * k, rest * (0.80F + 0.20F * beat));
         if (black > 0.01F) g.fill(0, 0, w, h, (int) (255 * black) << 24 | 0x020103);
+    }
+
+    /** Over everything, the hearts and the hotbar too. */
+    @SubscribeEvent
+    public static void face(RenderGuiEvent.Post e) {
+        float s = scare + e.getPartialTick() - KnockerEntity.HIT;
+        if (scare < 0 || s < 0) return;
+        int w = e.getWindow().getGuiScaledWidth(), h = e.getWindow().getGuiScaledHeight();
+        if (s < ScareFace.LASTS) ScareFace.draw(e.getGuiGraphics(), s, way, (float) (double) ClientConfig.SCREEN_TINT.get(), w, h);
+        else e.getGuiGraphics().fill(0, 0, w, h, 0xFF000000);
     }
 
     private static void warning(GuiGraphics g, float pt, int w, int h) {

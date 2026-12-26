@@ -657,7 +657,7 @@ def knocker_face():
     """The one loud sound of the mines, after complete silence: everything at once and from the first sample. Torn metal, a throat, a blow in the chest.
     It is over in a second and a bit, cut off and not faded; the ears ring in the black."""
     seed(3800)
-    d, total = .78, 2.4
+    d, total = .86, 2.4
     n, t = n_of(d), tl(d)
     # strings of steel, a semitone and less apart, sliding up; nothing in them agrees with anything
     rise = 1 + .10 * (t / d) ** 2
