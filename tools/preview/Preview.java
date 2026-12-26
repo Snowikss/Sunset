@@ -418,16 +418,50 @@ public class Preview {
     static double armLift = .32;
     static String inHand;
 
+    /** A real skin (64x64) for the figures instead of the plain one: SKIN=file.png tools/preview/run.sh ... */
+    static BufferedImage skin;
+
+    static void entity(ModelPart root, BufferedImage tex, int tw, int th, double x, double y, double z, double yaw, double scale) {
+        double a = Math.toRadians(180 - yaw), c = Math.cos(a), s = Math.sin(a), k = scale / 16;
+        List<Face> f = new ArrayList<>();
+        collect(root, mul(new double[][]{{c, 0, s, x}, {0, 1, 0, y}, {-s, 0, c, z}}, new double[][]{{-k, 0, 0, 0}, {0, -k, 0, 1.501 * scale}, {0, 0, k, 0}}), f);
+        Tex t = new Tex(tex, tw, th);
+        for (Face q : f) quad(q.p, q.uv, t, shade(q.n, q.p[0]), 0);
+    }
+
+    /** The body of a player; old = the short sheet of armour, where the left limbs mirror the right ones. */
+    static ModelPart human(float grow, boolean old) {
+        var mesh = new net.minecraft.client.model.geom.builders.MeshDefinition();
+        var root = mesh.getRoot();
+        var fat = new net.minecraft.client.model.geom.builders.CubeDeformation(grow);
+        java.util.function.Supplier<net.minecraft.client.model.geom.builders.CubeListBuilder> b = net.minecraft.client.model.geom.builders.CubeListBuilder::create;
+        root.addOrReplaceChild("head", b.get().texOffs(0, 0).addBox(-4, -8, -4, 8, 8, 8, fat), net.minecraft.client.model.geom.PartPose.offset(0, 0, 0));
+        root.addOrReplaceChild("body", b.get().texOffs(16, 16).addBox(-4, 0, -2, 8, 12, 4, fat), net.minecraft.client.model.geom.PartPose.offset(0, 0, 0));
+        root.addOrReplaceChild("right_arm", b.get().texOffs(40, 16).addBox(-3, -2, -2, 4, 12, 4, fat), net.minecraft.client.model.geom.PartPose.offset(-5, 2, 0));
+        root.addOrReplaceChild("left_arm", b.get().texOffs(old ? 40 : 32, old ? 16 : 48).addBox(-1, -2, -2, 4, 12, 4, fat), net.minecraft.client.model.geom.PartPose.offset(5, 2, 0));
+        root.addOrReplaceChild("right_leg", b.get().texOffs(0, 16).addBox(-2, 0, -2, 4, 12, 4, fat), net.minecraft.client.model.geom.PartPose.offset(-1.9F, 12, 0));
+        root.addOrReplaceChild("left_leg", b.get().texOffs(old ? 0 : 16, old ? 16 : 48).addBox(-2, 0, -2, 4, 12, 4, fat), net.minecraft.client.model.geom.PartPose.offset(1.9F, 12, 0));
+        return net.minecraft.client.model.geom.builders.LayerDefinition.create(mesh, 64, old ? 32 : 64).bakeRoot();
+    }
+
     static void knight(boolean light, String show, String hold, double x, double z, double yaw, double swing) throws Exception {
         double k = .9375, a = Math.toRadians(180 - yaw);
         double[][] body = mul(new double[][]{{Math.cos(a), 0, Math.sin(a), x}, {0, 1, 0, 0}, {-Math.sin(a), 0, Math.cos(a), z}}, new double[][]{{-k, 0, 0, 0}, {0, -k, 0, 1.501 * k}, {0, 0, k, 0}});
+        double deg = 180 / Math.PI;
+        double[][] ra = mul(mul(body, move(-5 / 16.0, 2 / 16.0, 0)), turn(0, -armLift * deg)), la = mul(mul(body, move(5 / 16.0, 2 / 16.0, 0)), turn(0, swing * deg));
+        if (skin != null) {
+            ModelPart r = human(0, false);
+            r.getChild("right_arm").xRot = (float) -armLift;
+            r.getChild("left_arm").xRot = r.getChild("right_leg").xRot = (float) swing;
+            r.getChild("left_leg").xRot = (float) -swing;
+            entity(r, skin, 64, 64, x, 0, z, yaw, k);
+        } else {
         solid(body, -4, 0, -2, 4, 12, 2, 0x5A6478); solid(body, -4, -8, -4, 4, 0, 4, 0xB08D72);
         solid(body, -4.1, -8.1, -4.1, 4.1, -6, 4.1, 0x4A3628); solid(body, -2.9, -4.4, -4.1, -1.1, -3.4, -4, 0xE8E8F0); solid(body, 1.1, -4.4, -4.1, 2.9, -3.4, -4, 0xE8E8F0);
         solid(body, -1.9, -4.4, -4.15, -1.1, -3.4, -4, 0x3A4A7A); solid(body, 1.1, -4.4, -4.15, 1.9, -3.4, -4, 0x3A4A7A);
-        double deg = 180 / Math.PI;
-        double[][] ra = mul(mul(body, move(-5 / 16.0, 2 / 16.0, 0)), turn(0, -armLift * deg)), la = mul(mul(body, move(5 / 16.0, 2 / 16.0, 0)), turn(0, swing * deg));
         double[][] rl = mul(mul(body, move(-1.9 / 16, 12 / 16.0, 0)), turn(0, swing * deg)), ll = mul(mul(body, move(1.9 / 16, 12 / 16.0, 0)), turn(0, -swing * deg));
         solid(ra, -3, -2, -2, 1, 10, 2, 0xA98A72); solid(la, -1, -2, -2, 3, 10, 2, 0xA98A72); solid(rl, -2, 0, -2, 2, 12, 2, 0x3C4250); solid(ll, -2, 0, -2, 2, 12, 2, 0x3C4250);
+        }
         entity(armor(light, show, swing), light ? "dawn_armor" : "dusk_armor", 128, 128, x, 0, z, yaw, k, false);
         if (hold != null) block(hold, mul(mul(mul(ra, turn(0, -90)), mul(turn(1, 180), move(1 / 16.0, .125, -.625))), display(hold, "thirdperson_righthand")));
     }
@@ -480,17 +514,7 @@ public class Preview {
         ambient = 1.0F; lamp = new double[]{1.4, 2.0, 2.2, .5};
         ground("gloom_grass_top", 0, 0, 4);
         knight(true, "", null, 0, 0, yaw, swing);
-        var mesh = new net.minecraft.client.model.geom.builders.MeshDefinition();
-        var root = mesh.getRoot();
-        var fat = new net.minecraft.client.model.geom.builders.CubeDeformation(.45F);
-        java.util.function.Supplier<net.minecraft.client.model.geom.builders.CubeListBuilder> b = net.minecraft.client.model.geom.builders.CubeListBuilder::create;
-        root.addOrReplaceChild("head", b.get().texOffs(0, 0).addBox(-4, -8, -4, 8, 8, 8, fat), net.minecraft.client.model.geom.PartPose.offset(0, 0, 0));
-        root.addOrReplaceChild("body", b.get().texOffs(16, 16).addBox(-4, 0, -2, 8, 12, 4, fat), net.minecraft.client.model.geom.PartPose.offset(0, 0, 0));
-        root.addOrReplaceChild("right_arm", b.get().texOffs(40, 16).addBox(-3, -2, -2, 4, 12, 4, fat), net.minecraft.client.model.geom.PartPose.offset(-5, 2, 0));
-        root.addOrReplaceChild("left_arm", b.get().texOffs(40, 16).addBox(-1, -2, -2, 4, 12, 4, fat), net.minecraft.client.model.geom.PartPose.offset(5, 2, 0));
-        root.addOrReplaceChild("right_leg", b.get().texOffs(0, 16).addBox(-2, 0, -2, 4, 12, 4, fat), net.minecraft.client.model.geom.PartPose.offset(-1.9F, 12, 0));
-        root.addOrReplaceChild("left_leg", b.get().texOffs(0, 16).addBox(-2, 0, -2, 4, 12, 4, fat), net.minecraft.client.model.geom.PartPose.offset(1.9F, 12, 0));
-        ModelPart r = net.minecraft.client.model.geom.builders.LayerDefinition.create(mesh, 64, 32).bakeRoot();
+        ModelPart r = human(.45F, true);
         r.getChild("left_arm").xRot = r.getChild("right_leg").xRot = (float) swing;
         r.getChild("right_arm").xRot = r.getChild("left_leg").xRot = (float) -swing;
         entity(r, "overgrown", 64, 32, 0, 0, 0, yaw, .9375, false);
@@ -527,14 +551,21 @@ public class Preview {
             FLOWER = {"..r..", ".rwr.", "..r..", "..g..", ".gg..", "..gg.", "..g.."}, TUFT = {"...g......g.", ".g.g..h...g.", ".g.hg.h.g.g.", ".h.hg.hgg.h.", "gh.hggh.ghh.", ".hgghgh.hhg."},
             SPROUT = {"....lL....", "..lLLlll..", ".LllldlLl.", "llLldLllLl", "lLdlllLdll", ".llLldlLl.", "..dllLld..", "....bB....", "....bB....", "...bbB...."};
 
-    static BufferedImage classShot(int path) throws Exception {
+    static BufferedImage classShot(int path, int part) throws Exception {
         double[][] glow = {{0xFFB050, .30}, {0x8A4CE0, .34}, {0x4FC8FF, .34}, {0x9CF070, .28}};
-        begin(480, 720, new double[]{0, 1.25, 4.7}, new double[]{0, 1.03, 0}, 33, new int[]{0x1C130F, 0x0F0A18, 0x0C141E, 0x10180F}[path]);
+        begin(480, 720, new double[]{0, 1.25, 4.7}, new double[]{0, 1.03, 0}, 33, part == 2 ? 0 : new int[]{0x1C130F, 0x0F0A18, 0x0C141E, 0x10180F}[path]);
         ambient = path == 1 ? .80F : .95F;
         lamp = new double[]{path == 2 ? 1.2 : 1.4, 1.7, 1.9, path == 1 ? .25 : .5};
-        halo(0, 1.25, -2.2, 2.6, (int) glow[path][0], glow[path][1]);
+        if (part != 2) halo(0, 1.25, -2.2, 2.6, (int) glow[path][0], glow[path][1]);
         java.util.Random r = new java.util.Random(7 + path);
         inHand = null; armLift = .32;
+        if (part == 2) {
+            if (path != 3) return end();
+            Map<Character, Integer> f = Map.of('r', 0xE8685A, 'w', 0xFFE9A0, 'g', 0x5FA048), t = Map.of('g', 0x4F7F3C, 'h', 0x3E6A34);
+            for (int i = 0; i < 34; i++) sprig(-1.3 + r.nextDouble() * 2.6, .45 + r.nextDouble() * .8, .10 + r.nextDouble() * .09, TUFT, t, .05);
+            for (int i = 0; i < 4; i++) sprig((i % 2 == 0 ? -1 : 1) * (.42 + r.nextDouble() * .4), .5 + r.nextDouble() * .5, .24, FLOWER, f, .2);
+            return end();
+        }
         switch (path) {
             case 0 -> {
                 ground("sick_soil_top_1", 0, -2, 4);
@@ -542,8 +573,8 @@ public class Preview {
                 for (int i = 0; i < 2; i++) ground("ash_soil", 0, 1.2 - i, 1);
                 whisperer(-1.25, -2.3, 20, 40, .3F); whisperer(1.35, -2.7, -20, 90, .3F);
                 inHand = "light_lantern_full"; armLift = 1.15;
-                garb(0, null, 0, 0, 20, .28, .4F, 230, true);
-                halo(-.42, 1.02, .75, .95, 0xFFC060, .55);
+                if (part == 0) garb(0, null, 0, 0, 20, .28, .4F, 230, true);
+                if (part == 0) halo(-.42, 1.02, .75, .95, 0xFFC060, .55);
             }
             case 1 -> {
                 ground("gloom_grass_top", 0, -1, 5);
@@ -551,7 +582,7 @@ public class Preview {
                 whisperer(1.0, -1.9, 200, 40, .3F);
                 ambient = (float) keep[0];
                 armLift = -.5;
-                garb(1, null, -.05, 0, -24, -.55, .8F, 330, true);
+                if (part == 0) garb(1, null, -.05, 0, -24, -.55, .8F, 330, true);
                 for (int i = 0; i < 26; i++) halo(-.7 + r.nextDouble() * 1.4, r.nextDouble() * .9, .45 + r.nextDouble() * .4, .16 + r.nextDouble() * .2, 0x5A2CA8, .35);
             }
             case 2 -> {
@@ -559,7 +590,7 @@ public class Preview {
                 core(-1.12, 0, -1.25, 1.4F, 0F, 40);
                 halo(-1.0, 1.3, -.6, 1.2, 0xFFB860, .40);
                 armLift = 1.5;
-                garb(2, null, .22, .1, -26, .15, .2F, 262, true);
+                if (part == 0) garb(2, null, .22, .1, -26, .15, .2F, 262, true);
             }
             default -> {
                 ground("gloom_grass_top", 0, -2, 5);
@@ -568,7 +599,7 @@ public class Preview {
                 for (int i = 0; i < 70; i++) sprig(-1.4 + r.nextDouble() * 2.8, -1.0 + r.nextDouble() * 2.3, .10 + r.nextDouble() * .09, TUFT, t, .05);
                 for (int i = 0; i < 7; i++) sprig((i % 2 == 0 ? -1 : 1) * (.42 + r.nextDouble() * .5), -.4 + r.nextDouble() * 1.3, .24, FLOWER, f, .2);
                 sprig(-.98, -.9, 1.15, SPROUT, l, .05);
-                garb(3, null, -.08, 0, 16, .3, .4F, 300, true);
+                if (part == 0) garb(3, null, -.08, 0, 16, .3, .4F, 300, true);
                 warmling(1, 1, .80, -.35, -24, 30, 0);
             }
         }
@@ -1093,6 +1124,7 @@ public class Preview {
     }
 
     public static void main(String[] a) throws Exception {
+        if (System.getProperty("skin") != null) skin = ImageIO.read(new File(System.getProperty("skin")));
         File out = new File(a[0]); out.mkdirs();
         for (String s : a[1].split(",")) {
             if (s.equals("arm")) {
@@ -1300,7 +1332,17 @@ public class Preview {
                     int k = List.of(PathGarb.TEXTURES).indexOf(s);
                     yield row(garbShot(k, null, 0, 0, 200, 480, 640), garbShot(k, null, 35, .5F, 230, 480, 640), garbShot(k, null, 155, .5F, 260, 480, 640), garbShot(k, null, 180, 0, 300, 480, 640), garbShot(k, "Lclf", 20, .3F, 320, 480, 640), garbShot(k, "Lclf", 160, .3F, 320, 480, 640), garbShot(k, "Dclf", 160, .3F, 340, 480, 640));
                 }
-                case "classes" -> row(classShot(0), classShot(1), classShot(2), classShot(3));
+                case "classes" -> row(classShot(0, 0), classShot(1, 0), classShot(2, 0), classShot(3, 0));
+                case "classes_back" -> row(classShot(0, 1), classShot(1, 1), classShot(2, 1), classShot(3, 1));
+                case "classes_front" -> row(classShot(0, 2), classShot(1, 2), classShot(2, 2), classShot(3, 2));
+                case "bow_lantern" -> row(weaponShot("core_bow", 0, 8, 14.5, 860, 1000), weaponShot("core_bow", 40, 8, 14.5, 620, 1000), standShot("light_lantern_full", 30, 700, 1000));
+                case "bow_aim" -> {
+                    armLift = 1.5;
+                    BufferedImage r = row(knightShot(true, "", "core_bow", 60, .2, 700, 600), knightShot(true, "", "core_bow", -20, .2, 600, 600));
+                    armLift = .32;
+                    yield r;
+                }
+                case "bow_hand" -> row(handShot("core_bow", 960, 600), knightShot(true, "", "core_bow", 60, .2, 600, 600), knightShot(true, "", "core_bow", -20, .2, 600, 600));
                 case "class_things" -> row(buildShot("core_ember_lit", 28), buildShot("core_ember_out", 28), grownShot(22, .3), grownShot(150, .5));
                 case "garb_all" -> {
                     BufferedImage[] r = new BufferedImage[4];

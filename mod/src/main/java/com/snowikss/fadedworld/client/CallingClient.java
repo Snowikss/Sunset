@@ -36,6 +36,7 @@ import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -51,6 +52,7 @@ import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
+import java.util.List;
 import java.util.UUID;
 
 /** What the classes look like and how they are played: the key, the sign by the hotbar, the view through the Core, the scarf, the grass and the bow. */
@@ -58,7 +60,9 @@ import java.util.UUID;
 public final class CallingClient {
     /** Cells of class_icons.png, see tools/gui/class_art.py. */
     static final int VEIL = 0, FLARE = 1, BOW = 2, BLOOM = 3, BEAM = 4, WATCH = 5, EMBER = 6, SPROUT = 7, HOUR = 8;
-    static final int ICONS = 9;
+    static final int COLS = 10, ROWS = 3;
+    /** The great skills with pictures of their own, by the ids of Rays; they follow the cells above. */
+    static final List<String> SKILLS = List.of("l1", "l2", "lb", "l3", "l4", "l7", "s1", "s2", "s3", "s4", "s7", "k1", "k2", "k3", "k7", "b1", "bh", "bl", "bt", "b7");
     /** By the order of the classes. */
     static final int[] KEY_ICON = {FLARE, VEIL, BOW, BLOOM};
     private static final ResourceLocation ART = new ResourceLocation(FadedWorld.MODID, "textures/gui/class_icons.png");
@@ -224,7 +228,7 @@ public final class CallingClient {
         int c = small ? 48 : 128;
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
-        g.blit(small ? ART_SMALL : ART, x, y, size, size, i * c, awake ? 0 : c, c, c, c * ICONS, c * 2);
+        g.blit(small ? ART_SMALL : ART, x, y, size, size, i % COLS * c, (i / COLS + (awake ? 0 : ROWS)) * c, c, c, c * COLS, c * ROWS * 2);
     }
 
     static void overlay(GuiGraphics g, float pt, int w, int h) {
@@ -310,6 +314,11 @@ public final class CallingClient {
         if (veil) for (int i = 0; i < 4; i++) of.armor.set(i, ItemStack.EMPTY);
         of.items.set(of.selected, bow ? new ItemStack(ModItems.CORE_BOW.get()) : ItemStack.EMPTY);
         of.offhand.set(0, ItemStack.EMPTY);
+        // The game has set the arms by now, by what was in the hands before.
+        var model = e.getRenderer().getModel();
+        model.rightArmPose = model.leftArmPose = HumanoidModel.ArmPose.EMPTY;
+        if (bow && p.getMainArm() == HumanoidArm.RIGHT) model.rightArmPose = HumanoidModel.ArmPose.BOW_AND_ARROW;
+        if (bow && p.getMainArm() == HumanoidArm.LEFT) model.leftArmPose = HumanoidModel.ArmPose.BOW_AND_ARROW;
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
@@ -335,7 +344,7 @@ public final class CallingClient {
         PoseStack pose = e.getPoseStack();
         pose.pushPose();
         float back = shot / 9F;
-        pose.translate(0.42F, -0.42F + Mth.sin((p.tickCount + e.getPartialTick()) * 0.1F) * 0.01F, -0.72F + back * back * 0.12F);
+        pose.translate(0.56F, -0.52F + Mth.sin((p.tickCount + e.getPartialTick()) * 0.1F) * 0.01F, -0.72F + back * back * 0.12F);
         Minecraft.getInstance().getEntityRenderDispatcher().getItemInHandRenderer().renderItem(p, new ItemStack(ModItems.CORE_BOW.get()), ItemDisplayContext.FIRST_PERSON_RIGHT_HAND, false, pose,
                 e.getMultiBufferSource(), LightTexture.FULL_BRIGHT);
         pose.popPose();

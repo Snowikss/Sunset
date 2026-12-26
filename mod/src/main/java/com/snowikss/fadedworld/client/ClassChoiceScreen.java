@@ -1,22 +1,38 @@
 package com.snowikss.fadedworld.client;
 
+import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import com.snowikss.fadedworld.FadedWorld;
+import com.snowikss.fadedworld.client.model.PathGarbRenderer;
 import com.snowikss.fadedworld.game.Callings;
 import com.snowikss.fadedworld.game.Rays;
 import com.snowikss.fadedworld.network.CallingActionPacket;
 import com.snowikss.fadedworld.network.Net;
 import com.snowikss.fadedworld.network.RaysActionPacket;
+import com.snowikss.fadedworld.registry.ModItems;
 import com.snowikss.fadedworld.registry.ModSounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import org.joml.Matrix4f;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
@@ -28,6 +44,11 @@ import java.util.List;
  */
 public class ClassChoiceScreen extends Screen {
     private static final ResourceLocation PORTRAITS = new ResourceLocation(FadedWorld.MODID, "textures/gui/class_portraits.png");
+
+    /** Grass that stands before the Grower. */
+    private static final ResourceLocation FRONT = new ResourceLocation(FadedWorld.MODID, "textures/gui/class_front.png");
+    /** How each figure stands: aside, turned, legs, right arm, how much it moves, the time it starts with. The same as in tools/preview (classShot). */
+    private static final float[][] STANCE = {{0, 20, 0.28F, 1.15F, 0.4F, 230}, {-0.05F, -24, -0.55F, -0.5F, 0.8F, 330}, {0.22F, -26, 0.15F, 1.5F, 0.2F, 262}, {-0.08F, 16, 0.3F, 0.32F, 0.4F, 300}};
 
     private static final String[] MOTTO = {"Щит и огонь", "Его не видно", "Сердце дома", "Живые руки"};
     private static final String[][] CAN = {
@@ -43,6 +64,7 @@ public class ClassChoiceScreen extends Screen {
     private int picked, age, waiting;
     private boolean sent;
     private final float[] lift = new float[4];
+    private PlayerModel<LocalPlayer> body;
     private int x0, top, cw, ch, gap;
     private int bx, by, bw;
 
@@ -77,6 +99,11 @@ public class ClassChoiceScreen extends Screen {
 
     @Override
     protected void init() {
+        if (minecraft.player != null) {
+            boolean slim = "slim".equals(minecraft.player.getModelName());
+            body = new PlayerModel<>(minecraft.getEntityModels().bakeLayer(slim ? ModelLayers.PLAYER_SLIM : ModelLayers.PLAYER), slim);
+            body.young = false;
+        }
         top = 36;
         int room = height - panelH() - 8 - top - 6;
         gap = width > 500 ? 10 : 8;
@@ -237,6 +264,15 @@ public class ClassChoiceScreen extends Screen {
         RenderSystem.defaultBlendFunc();
         g.setColor(light, light, light, 1);
         g.blit(PORTRAITS, x, y, cw, ch, i * 320, 0, 320, 480, 1280, 480);
+        figure(g, i, x, y, light);
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 300);
+        if (i == Rays.Branch.BINDER.ordinal()) {
+            RenderSystem.enableBlend();
+            RenderSystem.defaultBlendFunc();
+            g.setColor(light, light, light, 1);
+            g.blit(FRONT, x, y, cw, ch, 0, 0, 320, 480, 320, 480);
+        }
         g.setColor(1, 1, 1, 1);
         g.fillGradient(x, y + ch - 28, x + cw, y + ch, 0x0006040A, 0xE606040A);
         Rays.Branch b = Rays.Branch.values()[i];
@@ -248,6 +284,62 @@ public class ClassChoiceScreen extends Screen {
             g.fill(x, y, x + cw, y + 11, 0xBE06040A);
             middle(g, String.join(", ", who), x + cw / 2F, y + 2, 0xFFE8DFCC, 0.8F, cw - 4);
         }
+        g.pose().popPose();
+    }
+
+    /** The player themselves, in their own skin, dressed for this path. */
+    private void figure(GuiGraphics g, int i, int x, int y, float light) {
+        LocalPlayer p = minecraft.player;
+        if (p == null || body == null) return;
+        float[] s = STANCE[i];
+        float time = age + minecraft.getFrameTime(), size = ch / 2.72F, breath = Mth.sin(time * 0.07F + i) * 0.03F;
+        for (ModelPart m : new ModelPart[]{body.head, body.body, body.rightArm, body.leftArm, body.rightLeg, body.leftLeg}) m.setRotation(0, 0, 0);
+        body.head.yRot = Mth.sin(time * 0.03F + i * 2) * 0.12F;
+        body.rightArm.xRot = -s[3] + breath;
+        body.leftArm.xRot = s[2] - breath;
+        body.rightArm.zRot = 0.03F + breath * 0.5F;
+        body.leftArm.zRot = -0.03F - breath * 0.5F;
+        body.rightLeg.xRot = s[2];
+        body.leftLeg.xRot = -s[2];
+        body.hat.copyFrom(body.head);
+        body.jacket.copyFrom(body.body);
+        body.rightSleeve.copyFrom(body.rightArm);
+        body.leftSleeve.copyFrom(body.leftArm);
+        body.rightPants.copyFrom(body.rightLeg);
+        body.leftPants.copyFrom(body.leftLeg);
+
+        g.flush();
+        g.enableScissor(x, y, x + cw, y + ch);
+        PoseStack ps = g.pose();
+        ps.pushPose();
+        // The steps of the inventory screen, seen from the other side.
+        ps.translate(x + cw / 2F, y + ch * 0.868F, 150);
+        ps.mulPoseMatrix(new Matrix4f().scaling(size, size, -size));
+        ps.mulPose(Axis.ZP.rotationDegrees(180));
+        ps.mulPose(Axis.YP.rotationDegrees(180));
+        ps.translate(s[0], 0, 0);
+        ps.mulPose(Axis.YP.rotationDegrees(180 - s[1]));
+        ps.scale(-0.9375F, -0.9375F, 0.9375F);
+        ps.translate(0, -1.501F, 0);
+        Lighting.setupForEntityInInventory();
+        g.setColor(light, light, light, 1);
+        var buffers = g.bufferSource();
+        body.renderToBuffer(ps, buffers.getBuffer(RenderType.entityTranslucent(p.getSkinTextureLocation())), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
+        if (i == Rays.Branch.LIGHT.ordinal()) {
+            ps.pushPose();
+            body.translateToHand(HumanoidArm.RIGHT, ps);
+            ps.mulPose(Axis.XP.rotationDegrees(-90));
+            ps.mulPose(Axis.YP.rotationDegrees(180));
+            ps.translate(0.0625F, 0.125F, -0.625F);
+            minecraft.getItemRenderer().renderStatic(new ItemStack(ModItems.LIGHT_LANTERN.get()), ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, ps, buffers, minecraft.level, 0);
+            ps.popPose();
+        }
+        g.flush();
+        PathGarbRenderer.figure(ps, buffers, LightTexture.FULL_BRIGHT, body, i, s[4], s[5] + time);
+        g.flush();
+        ps.popPose();
+        Lighting.setupFor3DItems();
+        g.disableScissor();
     }
 
     /** Who has already gone this way. */

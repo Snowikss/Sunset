@@ -239,24 +239,19 @@ public class RaysScreen extends Screen {
     static final int OURS = 100;
 
     private static final java.util.Map<String, Integer> NODE_ICONS = java.util.Map.ofEntries(
-            java.util.Map.entry("l1", HAND), java.util.Map.entry("l2", SUN), java.util.Map.entry("l3", FLAME),
-            java.util.Map.entry("l4", HEART), java.util.Map.entry("l7", SUN),
-            java.util.Map.entry("s1", FEATHER), java.util.Map.entry("s2", LANTERN), java.util.Map.entry("s3", SWORD),
-            java.util.Map.entry("s4", SHIELD), java.util.Map.entry("s7", OURS + CallingClient.VEIL),
-            java.util.Map.entry("k1", FOOD), java.util.Map.entry("k2", HAND), java.util.Map.entry("k3", HEART),
-            java.util.Map.entry("k4", OURS + CallingClient.EMBER), java.util.Map.entry("k7", CRYSTAL),
-            java.util.Map.entry("b1", PAW), java.util.Map.entry("b2", EYE), java.util.Map.entry("b3", SHIELD),
-            java.util.Map.entry("b5", SPARK), java.util.Map.entry("b4", FEATHER), java.util.Map.entry("b7", BOND),
+            java.util.Map.entry("lkey", OURS + CallingClient.FLARE), java.util.Map.entry("skey", OURS + CallingClient.VEIL), java.util.Map.entry("kkey", OURS + CallingClient.BOW),
+            java.util.Map.entry("bkey", OURS + CallingClient.BLOOM), java.util.Map.entry("sd", OURS + CallingClient.HOUR), java.util.Map.entry("kb", OURS + CallingClient.BEAM),
+            java.util.Map.entry("k4", OURS + CallingClient.EMBER), java.util.Map.entry("bg", OURS + CallingClient.SPROUT),
+            java.util.Map.entry("b2", EYE), java.util.Map.entry("b3", SHIELD), java.util.Map.entry("b5", SPARK), java.util.Map.entry("b4", FEATHER),
             java.util.Map.entry("ls2", CRYSTAL), java.util.Map.entry("ls3", SWORD), java.util.Map.entry("sk2", SHIELD),
             java.util.Map.entry("sk3", EYE), java.util.Map.entry("kb2", HEART), java.util.Map.entry("kb3", HOME),
-            java.util.Map.entry("lkey", OURS + CallingClient.FLARE), java.util.Map.entry("lb", SPARK), java.util.Map.entry("skey", OURS + CallingClient.VEIL),
-            java.util.Map.entry("sd", OURS + CallingClient.HOUR), java.util.Map.entry("kkey", OURS + CallingClient.BOW), java.util.Map.entry("kb", OURS + CallingClient.BEAM),
-            java.util.Map.entry("bkey", OURS + CallingClient.BLOOM), java.util.Map.entry("bg", OURS + CallingClient.SPROUT), java.util.Map.entry("bh", FOOD),
-            java.util.Map.entry("bl", CRYSTAL), java.util.Map.entry("bt", SHIELD), java.util.Map.entry("bl2", PICK), java.util.Map.entry("bl3", LEAF));
+            java.util.Map.entry("bl2", PICK), java.util.Map.entry("bl3", LEAF));
 
     private static int iconOf(Rays.Node n) {
         Integer i = NODE_ICONS.get(n.id());
         if (i != null) return i;
+        int own = CallingClient.SKILLS.indexOf(n.id());
+        if (own >= 0) return OURS + CallingClient.HOUR + 1 + own;
         String stat = n.stats().isEmpty() ? "" : n.stats().keySet().iterator().next();
         return switch (stat) {
             case "sparks" -> SPARK;
@@ -315,7 +310,8 @@ public class RaysScreen extends Screen {
      * The frame takes the colour of its path; a node between two paths takes both.
      */
     private static void medal(GuiGraphics g, Rays.Node n, int x, int y, int size, float wake, float shade, int left, int right) {
-        int pic = iconOf(n) + (n.hybrid() ? PICTURES * 2 : 0);
+        int pic = iconOf(n);
+        if (n.hybrid() && pic < OURS) pic += PICTURES * 2;
         int in = n.keystone() ? Math.round(size * 0.84F) : size;
         int tone = blend(0xFFFFFFFF, 0xFF000000, shade);
         if (pic >= OURS) {

@@ -89,28 +89,14 @@ public final class PathGarbRenderer {
             int look = LOOKS.getOrDefault(who.getUUID(), -1);
             if (look < 0 || who.isInvisible() || who.isSpectator()) return;
             int path = look & 3;
-            if ((look & 4) != 0) clothes(ps, buffers, light, who, path, limb, Math.min(1, amount), age);
-            if ((look & 8) != 0) glow(ps, buffers, light, who, path, age);
-        }
-
-        private void clothes(PoseStack ps, MultiBufferSource buffers, int light, AbstractClientPlayer who, int path, float limb, float amount, float age) {
-            ModelPart root = MODELS[path];
-            HumanoidModel<AbstractClientPlayer> on = getParentModel();
-            ItemStack chest = who.getItemBySlot(EquipmentSlot.CHEST);
-            boolean wings = chest.getItem() instanceof ElytraItem;
-            boolean cape = who.isCapeLoaded() && who.getCloakTextureLocation() != null && who.isModelPartShown(PlayerModelPart.CAPE);
-            ModelPart body = root.getChild("body");
-            body.copyFrom(on.body);
-            body.visible = on.body.visible;
-            for (String n : BACK[path]) body.getChild(n).visible = !wings && !cape;
-            if (path == 0) {
-                root.getChild("left_arm").copyFrom(on.leftArm);
-                root.getChild("left_arm").visible = on.leftArm.visible;
+            if ((look & 4) != 0) {
+                ItemStack chest = who.getItemBySlot(EquipmentSlot.CHEST);
+                boolean wings = chest.getItem() instanceof ElytraItem;
+                boolean cape = who.isCapeLoaded() && who.getCloakTextureLocation() != null && who.isModelPartShown(PlayerModelPart.CAPE);
+                int under = chest.getItem() instanceof ShardArmorItem ? PathGarb.THICK : chest.getItem() instanceof ArmorItem ? PathGarb.ARMOUR : PathGarb.BARE;
+                clothes(ps, buffers, light, getParentModel(), path, under, !wings && !cape, limb, Math.min(1, amount), age, who.isCrouching());
             }
-            int under = chest.getItem() instanceof ShardArmorItem ? PathGarb.THICK : chest.getItem() instanceof ArmorItem ? PathGarb.ARMOUR : PathGarb.BARE;
-            PathGarb.move(root, path, under, limb, amount, age, who.isCrouching());
-            root.render(ps, buffers.getBuffer(RenderType.armorCutoutNoCull(FadedWorld.id("textures/entity/" + PathGarb.TEXTURES[path] + ".png"))), light, OverlayTexture.NO_OVERLAY);
-            root.render(ps, buffers.getBuffer(GlowTypes.worn(FadedWorld.id("textures/entity/" + PathGarb.TEXTURES[path] + "_eyes.png"))), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+            if ((look & 8) != 0) glow(ps, buffers, light, who, path, age);
         }
 
         private void glow(PoseStack ps, MultiBufferSource buffers, int light, AbstractClientPlayer who, int path, float age) {
@@ -118,21 +104,48 @@ public final class PathGarbRenderer {
             if (!who.hasPose(Pose.STANDING) && !who.hasPose(Pose.CROUCHING) || FallenFx.isFallen(who.getUUID())) return;
             boolean flat = RenderSystem.getProjectionMatrix().m23() == 0;
             if (inWorld && flat) return;        // the map of shadows of a shader pack
-            ps.pushPose();
-            ps.translate(0, who.isCrouching() ? 1.368 : 1.501, 0);
-            ps.scale(-1, -1, 1);
-            Matrix4f m = ps.last().pose();
-            GlowTypes.Painter out = new GlowTypes.Painter(ps, buffers, light, c -> c);
-            PathAura.draw(out, path, age, unit(m.m00(), m.m10(), m.m20()), unit(m.m01(), m.m11(), m.m21()), 1);
-            if (inWorld) out.flush();
-            else out.now(buffers);
-            ps.popPose();
+            aura(ps, buffers, light, path, age, who.isCrouching());
         }
+    }
 
-        private static float[] unit(float x, float y, float z) {
-            float l = (float) Math.sqrt(x * x + y * y + z * z);
-            return l < 1.0E-6F ? new float[3] : new float[]{x / l, y / l, z / l};
+    /** The clothes of a path on a body that already stands in its pose. */
+    private static void clothes(PoseStack ps, MultiBufferSource buffers, int light, HumanoidModel<?> on, int path, int under, boolean back, float limb, float amount, float age, boolean crouch) {
+        ModelPart root = MODELS[path];
+        ModelPart body = root.getChild("body");
+        body.copyFrom(on.body);
+        body.visible = on.body.visible;
+        for (String n : BACK[path]) body.getChild(n).visible = back;
+        if (path == 0) {
+            root.getChild("left_arm").copyFrom(on.leftArm);
+            root.getChild("left_arm").visible = on.leftArm.visible;
         }
+        PathGarb.move(root, path, under, limb, amount, age, crouch);
+        root.render(ps, buffers.getBuffer(RenderType.armorCutoutNoCull(FadedWorld.id("textures/entity/" + PathGarb.TEXTURES[path] + ".png"))), light, OverlayTexture.NO_OVERLAY);
+        root.render(ps, buffers.getBuffer(GlowTypes.worn(FadedWorld.id("textures/entity/" + PathGarb.TEXTURES[path] + "_eyes.png"))), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+    }
+
+    private static void aura(PoseStack ps, MultiBufferSource buffers, int light, int path, float age, boolean crouch) {
+        ps.pushPose();
+        ps.translate(0, crouch ? 1.368 : 1.501, 0);
+        ps.scale(-1, -1, 1);
+        Matrix4f m = ps.last().pose();
+        GlowTypes.Painter out = new GlowTypes.Painter(ps, buffers, light, c -> c);
+        PathAura.draw(out, path, age, unit(m.m00(), m.m10(), m.m20()), unit(m.m01(), m.m11(), m.m21()), 1);
+        if (inWorld) out.flush();
+        else out.now(buffers);
+        ps.popPose();
+    }
+
+    private static float[] unit(float x, float y, float z) {
+        float l = (float) Math.sqrt(x * x + y * y + z * z);
+        return l < 1.0E-6F ? new float[3] : new float[]{x / l, y / l, z / l};
+    }
+
+    /** Clothes and glow for a figure on a screen, whatever its player wears in the world. */
+    public static void figure(PoseStack ps, MultiBufferSource buffers, int light, HumanoidModel<?> on, int path, float amount, float age) {
+        if (MODELS[path] == null) return;
+        clothes(ps, buffers, light, on, path, PathGarb.BARE, true, 1.2F, amount, age, false);
+        aura(ps, buffers, light, path, age, false);
     }
 
     private PathGarbRenderer() {}

@@ -1,4 +1,5 @@
-"""The things of the classes: the Core's bow (item), the Core's ember (block, burning and out) and the coat of leaves of the Grower.
+"""The things of the classes: the Core's ember (block, burning and out) and the coat of leaves of the Grower.
+The bow of the Core is made with the other weapons: tools/models/shard_weapons.py.
 
 python3 tools/gui/class_things.py
 """
@@ -10,49 +11,6 @@ A = os.path.join(os.path.dirname(__file__), '../../mod/src/main/resources/assets
 
 def mix(a, b, t):
     return tuple(round(x + (y - x) * t) for x, y in zip(a, b))
-
-
-def bow():
-    """A drawn bow of blue fire with brass tips, corner to corner like every bow of the game."""
-    n = 32
-    im = Image.new('RGBA', (n, n))
-    px = im.load()
-
-    def dot(x, y, c, a=255):
-        x, y = round(x), round(y)
-        if 0 <= x < n and 0 <= y < n and a >= px[x, y][3]:
-            px[x, y] = (*c, a)
-
-    # the limbs: an arc bulging to the upper left
-    steps = 160
-    for i in range(steps + 1):
-        t = i / steps * 2 - 1
-        along, out = t * 17.5, 10.5 * (1 - abs(t) ** 2.1) - 2.2 * max(0, abs(t) - .86) / .14
-        x, y = 17 + along * .7071 - out * .7071, 15 - along * .7071 - out * .7071
-        x, y = 17 + (along - out) * .7071, 17 + (-along - out) * .7071
-        c = mix((0xE6, 0xFB, 0xFF), (0x3C, 0x8C, 0xC8), min(1, abs(t) * 1.15))
-        if abs(t) > .86:
-            c = mix((0xF2, 0xC8, 0x6A), (0x9A, 0x62, 0x2A), (abs(t) - .86) / .14)
-        w = 1.35 - abs(t) * .5
-        for k in (-1, 0, 1):
-            dot(x + k * w * .7071 * .8, y + k * w * .7071 * .8, mix(c, (0x14, 0x2C, 0x50), .5 if k == 1 else 0))
-    # the grip
-    for k in range(-3, 4):
-        x, y = 17 + (k - 10.5) * .7071, 17 + (-k - 10.5) * .7071
-        for q in (-1, 0, 1, 2):
-            dot(x + q * .7071, y + q * .7071, mix((0xF2, 0xC8, 0x6A), (0x7A, 0x4A, 0x20), (q + 1) / 3 if k % 2 else .3))
-    # the string, drawn back, and a shaft of light on it
-    a, b, c = (17 + 17 * .7071, 17 - 17 * .7071), (17 - 17 * .7071, 17 + 17 * .7071), (20.5, 20.5)
-    d = ImageDraw.Draw(im)
-    for p in (a, b):
-        d.line([p, c], fill=(0xBF, 0xEE, 0xFF, 210))
-    d.line([(6, 6), c], fill=(0xFF, 0xF4, 0xD2, 255))
-    d.point([(5, 5), (6, 7), (7, 6), (5, 6), (6, 5)], fill=(0xFF, 0xD8, 0x7A, 255))
-    glow = im.getchannel('A').filter(ImageFilter.GaussianBlur(1.2)).point(lambda v: v // 4 if v > 40 else 0)
-    out = Image.new('RGBA', (n, n), (0x5F, 0xC8, 0xD8, 0))
-    out.putalpha(glow)
-    out.alpha_composite(im)
-    out.save(A + 'textures/item/core_bow.png')
 
 
 def ember_textures():
@@ -124,9 +82,6 @@ def ember_models():
     d['item'] = 'fadedworld:core_ember'
     d['luminance'] = 12
     json.dump(d, open(A + 'dynamiclights/item/core_ember.json', 'w'), indent=2)
-    hold = {'firstperson_righthand': {'rotation': [0, -90, 25], 'translation': [1.13, 3.2, 1.13], 'scale': [.9, .9, .9]},
-            'thirdperson_righthand': {'rotation': [-80, 260, -40], 'translation': [-1, -2, 2.5], 'scale': [.95, .95, .95]}}
-    json.dump({'parent': 'minecraft:item/generated', 'textures': {'layer0': 'fadedworld:item/core_bow'}, 'display': hold}, open(A + 'models/item/core_bow.json', 'w'), indent=2)
 
 
 def coat():
@@ -158,7 +113,6 @@ def coat():
     im.save(A + 'textures/entity/overgrown.png')
 
 
-bow()
 ember_textures()
 ember_models()
 coat()
