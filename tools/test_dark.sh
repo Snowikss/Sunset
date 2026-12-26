@@ -1,6 +1,7 @@
 # Part of test_pack.sh with SCENE=dark: the darkness beyond the Wall, before and after, with every kind of light. No HUD, the pictures are for people.
 dark() { # 0 or 1: the game reads its settings again by itself
-  sed -i "s/darkOutside = .*/darkOutside = $1/" game/config/fadedworld-client.toml; sleep 4; }
+  # written in place: the game does not notice a file that was swapped for another
+  local t; t=$(sed "s/darkOutside = .*/darkOutside = $1.0/" game/config/fadedworld-client.toml); echo "$t" > game/config/fadedworld-client.toml; sleep 6; }
 hand() { send "item replace entity Keeper weapon.mainhand with $1" "${2:-5}"; }
 # On the ground beyond the Wall, looking away from it along the slope. $1 how far, $2 angle, $3 where to look
 beyond() {
@@ -19,7 +20,7 @@ n=0
 for spot in "18 20 ${Y1:-200}" "18 110 300" "18 200 20" "18 290 110"; do
   n=$((n + 1)); read -r far angle yaw <<< "$spot"
   hand air 1; beyond "$far" "$angle" "$yaw"
-  dark 0; shot "dark_${n}_before"
+  dark 0; send "time set 6000" 3; shot "dark_${n}_before"
   dark 1; sleep 8; shot "dark_${n}_none"
   hand fadedworld:light_lantern{Charge:300}; shot "dark_${n}_light"
   hand air 0.1; sleep 0.7; shot "dark_${n}_closing"

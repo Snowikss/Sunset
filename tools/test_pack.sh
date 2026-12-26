@@ -41,6 +41,7 @@ unzip -q "$ROOT/dist/fadedworld-serverpack.zip"
 sed -i 's/-Xmx5G/-Xmx3G/' user_jvm_args.txt
 sed -i 's/^online-mode=.*/online-mode=false/; s/^view-distance=.*/view-distance=5/' server.properties
 echo 'server-ip=127.0.0.1' >> server.properties
+[ -n "${SCENE:-}" ] && sed -i '/^level-seed=/d' server.properties && echo 'level-seed=20261226' >> server.properties
 # The voice chat too must leave 127.0.0.2 to the relay.
 mkdir -p config/voicechat && printf 'port=24454\nbind_address=127.0.0.1\n' > config/voicechat/voicechat-server.properties
 bash install.sh > install.log 2>&1 || { tail -50 install.log; exit 1; }

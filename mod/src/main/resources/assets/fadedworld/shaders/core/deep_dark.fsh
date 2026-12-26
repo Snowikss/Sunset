@@ -123,7 +123,9 @@ void main() {
     vec3 lit = c * mix(vec3(1.0), tint, 0.4) * (1.0 + 1.3 * light * (1.0 - lum) * step(1.0, beyond));
     vec3 o = mix(dark, lit, light);
     // What shines by itself shines in the dark too.
-    float own = smoothstep(0.55, 0.85, max(c.r, max(c.g, c.b))) * (1.0 - Blink);
+    // Snow under the moon of a shader pack is bright too, but pale: only fire and strong colours count.
+    float top = max(c.r, max(c.g, c.b)), low = min(c.r, min(c.g, c.b));
+    float own = smoothstep(0.50, 0.80, top) * max(smoothstep(0.18, 0.42, (c.r - c.b) / max(top, 0.01)), smoothstep(0.45, 0.65, (top - low) / max(top, 0.01))) * (1.0 - Blink);
     o = mix(o, max(o, c), own);
 
     // The murk itself: thick air between the eye and the land. Light eats it away, so every light is a bubble in it.
