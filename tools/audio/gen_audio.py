@@ -48,6 +48,8 @@ def sounds_json():
         out[f'music.{name}'] = {'category': 'music', 'sounds': [{'name': f'fadedworld:music/{name}', 'stream': True}]}
     for f in sorted((ASSETS / 'sounds/voice/line').glob('*.ogg')):     # recorded lines, see voice_import.py
         out[f'voice.line.{f.stem}'] = {'category': 'voice', 'sounds': [{'name': f'fadedworld:voice/line/{f.stem}', 'stream': True}]}
+    for f in sorted((ASSETS / 'sounds/voice/fourth').glob('*.ogg')):     # the warnings in the mines, see fourth_import.py
+        out[f'voice.fourth{f.stem}'] = {'category': 'voice', 'sounds': [{'name': f'fadedworld:voice/fourth/{f.stem}'}]}
     for f in sorted((ASSETS / 'sounds/entity/folk').glob('*_*.ogg')):   # the Core's neighbours, see folk_import.py: talk0_1 = first take of kind 0
         event = f.stem.split('_')[0]
         out.setdefault(f'entity.folk.{event}', {'category': 'neutral', 'subtitle': 'subtitles.fadedworld.folk' + {'t': '', 'h': '_happy', 'u': '_upset'}[event[0]],

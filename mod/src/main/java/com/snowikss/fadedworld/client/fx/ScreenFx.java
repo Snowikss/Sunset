@@ -77,6 +77,8 @@ public final class ScreenFx {
             case WALL_STIR -> WallStir.add(p.pos(), p.strength());
             case CHARGE -> IgnitionFx.begin(p.pos(), p.strength());
             case FRIGHT -> FrightFx.begin();
+            case WARN -> FrightFx.warn((int) p.strength());
+            case CALM -> FrightFx.calm(p.strength());
             case RUMBLE -> addShake(p.strength() * near(dist, 32));
         }
     }

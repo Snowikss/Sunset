@@ -28,7 +28,11 @@ public record FxPacket(Kind kind, BlockPos pos, float strength) {
         /** The timer of an ignition is over: for {@code strength} ticks the Core gathers strength, then comes the LIGHT_WAVE. */
         CHARGE,
         /** The player got a fright: it goes dark before the eyes, then the breath comes back. */
-        FRIGHT
+        FRIGHT,
+        /** A voice says to turn round, in words number {@code strength}; it gets darker until it is too late. */
+        WARN,
+        /** The dark of the warning goes, {@code strength} times faster than slowly. */
+        CALM
     }
 
     public static void encode(FxPacket p, FriendlyByteBuf buf) {

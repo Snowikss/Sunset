@@ -1,11 +1,13 @@
 package com.snowikss.fadedworld.entity;
 
+import com.snowikss.fadedworld.game.Voices;
 import com.snowikss.fadedworld.network.FxPacket;
 import com.snowikss.fadedworld.network.Net;
 import com.snowikss.fadedworld.registry.ModItems;
 import com.snowikss.fadedworld.registry.ModParticles;
 import com.snowikss.fadedworld.registry.ModSounds;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -22,18 +24,26 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * SPOILERS. The Knocker: a miner's lamp far down the tunnel. Look at it, and it goes out; then something knocks behind you,
- * and then the lamp is lit again, very close. The fright costs half a heart, never the last one, and it leaves a little of what it has dug.
+ * SPOILERS. The Knocker: a miner's lamp far down the tunnel. Look at it, and it goes out; then something knocks behind you.
+ * Then somebody nobody has heard before tells you to turn round, and it gets dark. Turn round, and it stands there, the nearer
+ * the longer you waited; it looks at you and goes. Do not, and it comes by itself. The fright costs half a heart, never the last one.
+ * Either way it leaves a little of what it has dug.
  */
 public class KnockerEntity extends DarkMonster {
     private static final EntityDataAccessor<Boolean> LAMP = SynchedEntityData.defineId(KnockerEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> AWAY = SynchedEntityData.defineId(KnockerEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> LEAN = SynchedEntityData.defineId(KnockerEntity.class, EntityDataSerializers.BOOLEAN);
-    private static final int FAR = 0, GONE = 1, BEHIND = 2, FACE = 3;
+    private static final int FAR = 0, GONE = 1, BEHIND = 2, FACE = 3, WARN = 4, MET = 5;
+    /** Ticks from the first word of the warning until it is too late; {@link com.snowikss.fadedworld.client.fx.FrightFx} darkens the screen in the same time. */
+    public static final int WARNING = 130;
+    /** How many different warnings there are. */
+    public static final int WARNINGS = 4;
 
     private float lean, leanOld;        // client
     /** How it shows itself: in front (or behind the back), upside down out of the ceiling, or in the hole where a block has just been dug out. */
@@ -41,10 +51,14 @@ public class KnockerEntity extends DarkMonster {
     private static final EntityDataAccessor<Byte> WAY = SynchedEntityData.defineId(KnockerEntity.class, EntityDataSerializers.BYTE);
     /** From the feet to the face when it leans out. */
     private static final double FACE_AT = 1.65;
+    /** How many warnings a player has heard, kept with the player. */
+    public static final String HEARD = "fadedworld_warnings";
 
     private ServerPlayer prey;
     private int plan;
     private int act = FAR, time, watched;
+    private boolean warned;
+    private Vec3 ahead = Vec3.ZERO;
 
     public KnockerEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -99,6 +113,15 @@ public class KnockerEntity extends DarkMonster {
         return act == FACE;
     }
 
+    public boolean isWarning() {
+        return act == WARN;
+    }
+
+    /** The prey has turned round in time and looks at it, or is about to. */
+    public boolean isMet() {
+        return act == MET;
+    }
+
     /** It only frightens: nobody has to be defended from it. */
     @Override
     public boolean isHarmless() {
@@ -130,8 +153,8 @@ public class KnockerEntity extends DarkMonster {
         act = what;
         time = 0;
         watched = 0;
-        entityData.set(AWAY, what == GONE);
-        entityData.set(LAMP, what == FAR || what == FACE);
+        entityData.set(AWAY, what == GONE || what == WARN);
+        entityData.set(LAMP, what == FAR || what == FACE || what == MET);
         entityData.set(LEAN, what == FACE);
     }
 
@@ -165,11 +188,23 @@ public class KnockerEntity extends DarkMonster {
                     Vec3 back = prey.position().subtract(flatLook(prey).scale(1.6));
                     level().playSound(null, back.x, prey.getEyeY(), back.z, ModSounds.KNOCKER_BREATH.get(), SoundSource.HOSTILE, 0.7F, 1);
                 }
-                if (time > 205 && time % 10 == 0) {
-                    if (plan == FRONT || time > 20 * 25) comeClose();
-                    else if (plan == CEILING) hang();
-                }
-                if (time > 20 * 45) discard();
+                if (time > 205 && warned || time > 20 * 45) discard();
+                else if (time > 205 && time % 5 == 0 && Voices.hold(prey, WARNING)) warn();
+            }
+            case WARN -> {
+                setPos(prey.getX(), prey.getY(), prey.getZ());
+                if (time >= 8 && time < WARNING && flatLook(prey).dot(ahead) < 0.5) meet(Mth.clampedLerp(8.5, 2, (time - 15) / (WARNING - 15.0)));
+                else if (time >= WARNING + 100) discard();
+                else if (time >= WARNING && time % 5 == 0) tooLate();
+            }
+            case MET -> {
+                face(prey);
+                if (isLookedAtBy(prey, 14, 0.8)) watched++;
+                if (watched == 1) level().playSound(null, getX(), getEyeY(), getZ(), ModSounds.KNOCKER_BREATH.get(), SoundSource.HOSTILE, 0.8F, 0.94F);
+                if (watched == 10) entityData.set(LEAN, true);
+                if (watched == 40) entityData.set(LAMP, false);
+                if (watched >= 46 || distanceToSqr(prey) < 1.2) leave();
+                else if (watched == 0 && time > 50) tooLate();
             }
             case BEHIND -> {
                 face(prey);
@@ -188,6 +223,57 @@ public class KnockerEntity extends DarkMonster {
         }
     }
 
+    /** Everybody hears each warning once in order, the plainest first, and then any of them. */
+    private int nextWords(Player p) {
+        CompoundTag kept = p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
+        int n = kept.getInt(HEARD);
+        kept.putInt(HEARD, n + 1);
+        p.getPersistentData().put(Player.PERSISTED_NBT_TAG, kept);
+        return n < WARNINGS ? n : random.nextInt(WARNINGS);
+    }
+
+    private void warn() {
+        warned = true;
+        ahead = flatLook(prey);
+        act(WARN);
+        Net.to(prey, new FxPacket(FxPacket.Kind.WARN, prey.blockPosition(), nextWords(prey)));
+        Net.to(prey, new FxPacket(FxPacket.Kind.HUSH, prey.blockPosition(), 12));
+    }
+
+    /** It stands behind where the prey was looking: as far as that, or less if there is no room. Out of sight still, so nobody sees it appear. */
+    private void meet(double far) {
+        Vec3 best = null;
+        double most = 1.4;
+        for (float turn : new float[]{0, 0.25F, -0.25F, 0.5F, -0.5F, 0.8F, -0.8F}) for (double d = far; d > most + 0.4; d -= 0.5) {
+            Vec3 on = standing(prey.position().add(ahead.yRot(turn).scale(-d)), 2);
+            if (on == null || level().clip(new ClipContext(prey.getEyePosition(), on.add(0, FACE_AT, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, prey)).getType() != HitResult.Type.MISS) continue;
+            best = on;
+            most = d;
+            break;
+        }
+        if (best == null) return;
+        moveTo(best.x, best.y, best.z, getYRot(), 0);
+        face(prey);
+        act(MET);
+        Net.to(prey, new FxPacket(FxPacket.Kind.CALM, blockPosition(), 1));
+    }
+
+    /** Nobody turned round. */
+    private void tooLate() {
+        if (plan == CEILING) hang();
+        if (act != FACE) comeClose();
+    }
+
+    /** Ground under this place with room for it, not more than so many blocks higher or lower. */
+    private Vec3 standing(Vec3 at, int steps) {
+        for (int k = 0; k <= steps * 2; k++) {
+            Vec3 on = new Vec3(at.x, Math.floor(at.y + 0.01) + (k % 2 == 0 ? -k / 2 : k / 2 + 1), at.z);
+            BlockPos floor = BlockPos.containing(on).below();
+            if (!open(floor) && level().noCollision(this, getDimensions(getPose()).makeBoundingBox(on))) return on;
+        }
+        return null;
+    }
+
     private static Vec3 flatLook(Player p) {
         return Vec3.directionFromRotation(0, p.getYRot());
     }
@@ -196,17 +282,13 @@ public class KnockerEntity extends DarkMonster {
     private void comeClose() {
         for (double far : new double[]{1.7, 1.3}) for (float turn : new float[]{0, 0.6F, -0.6F, 3.14F, 2.5F, -2.5F}) {
             Vec3 at = prey.position().add(flatLook(prey).yRot(turn).scale(far));
-            for (double up : new double[]{0, 1, -1}) {
-                Vec3 on = new Vec3(at.x, Math.floor(at.y + 0.01) + up, at.z);
-                BlockPos floor = BlockPos.containing(on).below();
-                if (level().getBlockState(floor).getCollisionShape(level(), floor).isEmpty()) continue;
-                if (!level().noCollision(this, getDimensions(getPose()).makeBoundingBox(on))) continue;
-                moveTo(on.x, on.y, on.z, getYRot(), 0);
-                face(prey);
-                if (Math.abs(turn) < 1) show();
-                else act(BEHIND);
-                return;
-            }
+            Vec3 on = standing(at, 1);
+            if (on == null) continue;
+            moveTo(on.x, on.y, on.z, getYRot(), 0);
+            face(prey);
+            if (Math.abs(turn) < 1) show();
+            else act(BEHIND);
+            return;
         }
     }
 
@@ -240,7 +322,7 @@ public class KnockerEntity extends DarkMonster {
 
     /** The prey has dug out a block: perhaps there was somebody behind it. */
     public void dug(ServerPlayer who, BlockPos hole) {
-        if (who != prey || act != GONE || plan != HOLE || time < 160) return;
+        if (who != prey || act != WARN || plan != HOLE || time < 60) return;
         Vec3 c = Vec3.atCenterOf(hole), way = c.subtract(who.getEyePosition());
         double flat = way.horizontalDistance();
         if (Math.abs(way.y) > 1.3 || flat < 0.9 || flat > 4 || !open(hole)) return;
@@ -267,6 +349,7 @@ public class KnockerEntity extends DarkMonster {
         act(FACE);
         prey.playNotifySound(ModSounds.KNOCKER_FACE.get(), SoundSource.HOSTILE, 1, 0.95F + random.nextFloat() * 0.1F);
         Net.to(prey, new FxPacket(FxPacket.Kind.HUSH, blockPosition(), 4));
+        Net.to(prey, new FxPacket(FxPacket.Kind.CALM, blockPosition(), 3));
     }
 
     private void knock() {
@@ -313,7 +396,7 @@ public class KnockerEntity extends DarkMonster {
     @Override
     public void onLightFlash(ServerPlayer source, float damage) {
         if (act == FAR) act(GONE);
-        else if (act != GONE) leave();
+        else if (act != GONE && act != WARN) leave();
     }
 
     @Override
