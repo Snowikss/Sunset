@@ -114,6 +114,10 @@ public final class CoreCommand {
                             com.snowikss.fadedworld.game.Rays.chooseClass(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "b"));
                             return 1;
                         })))
+                        .then(Commands.literal("open").then(Commands.argument("b", StringArgumentType.word()).executes(c -> {
+                            com.snowikss.fadedworld.game.Rays.openPath(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "b"));
+                            return 1;
+                        })))
                         .then(Commands.literal("unlock").then(Commands.argument("id", StringArgumentType.word()).executes(c -> {
                             com.snowikss.fadedworld.game.Rays.unlock(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "id"));
                             return 1;
@@ -206,6 +210,8 @@ public final class CoreCommand {
                                 .then(Commands.literal("ringer").executes(c -> ok(c, com.snowikss.fadedworld.game.Beasts.call(c.getSource().getPlayerOrException(), com.snowikss.fadedworld.game.Beasts.Kind.RINGER)))))
                         .then(Commands.literal("trades").executes(c -> ok(c, com.snowikss.fadedworld.game.Trades.selfTest(c.getSource().getServer().overworld()))))
                         .then(Commands.literal("wisptree").executes(c -> ok(c, com.snowikss.fadedworld.game.WispTree.selfTest() + ". " + com.snowikss.fadedworld.game.WildBlocks.selfTest(c.getSource().getServer().overworld(), c.getSource().getServer().overworld().getSharedSpawnPos()))))
+                        .then(Commands.literal("depths").executes(c -> ok(c, com.snowikss.fadedworld.game.Depths.selfTest(c.getSource().getServer().overworld())))
+                                .then(Commands.literal("speak").executes(c -> ok(c, com.snowikss.fadedworld.game.Depths.again(c.getSource().getPlayerOrException())))))
                         .then(Commands.literal("machines").executes(c -> ok(c, com.snowikss.fadedworld.game.Machines.selfTest(c.getSource().getServer()))))
                         .then(Commands.literal("citadel").then(Commands.argument("i", IntegerArgumentType.integer(0, 2)).executes(c -> {
                             MinecraftServer server = c.getSource().getServer();
@@ -217,10 +223,13 @@ public final class CoreCommand {
                                 .then(Commands.literal("village").executes(c -> ok(c, com.snowikss.fadedworld.game.Village.test(c.getSource().getServer().overworld(), WorldState.get(c.getSource().getServer())))))
                                 .then(Commands.literal("defend").executes(c -> ok(c, com.snowikss.fadedworld.game.Settlers.testDefence(c.getSource().getServer(), WorldState.get(c.getSource().getServer()))))
                                         .then(Commands.literal("report").executes(c -> ok(c, com.snowikss.fadedworld.game.Settlers.testDefenceReport(WorldState.get(c.getSource().getServer()))))))
+                                .then(Commands.literal("talk").executes(c -> ok(c, com.snowikss.fadedworld.game.Settlers.testCoreTalk(c.getSource().getServer(), WorldState.get(c.getSource().getServer()))))
+                                        .then(Commands.literal("report").executes(c -> ok(c, com.snowikss.fadedworld.game.CoreTalk.testReport()))))
                                 .then(Commands.literal("wake").executes(c -> ok(c, com.snowikss.fadedworld.game.Settlers.testWake(c.getSource().getServer(), WorldState.get(c.getSource().getServer()))))))
                         .then(Commands.literal("blight").executes(c -> ok(c, com.snowikss.fadedworld.game.Blight.report(c.getSource().getServer())))
                                 .then(Commands.literal("test").executes(c -> ok(c, com.snowikss.fadedworld.game.Blight.selfTest(c.getSource().getServer())))))
                         .then(Commands.literal("lantern").executes(c -> ok(c, com.snowikss.fadedworld.game.DarkLanternArts.selfTest(c.getSource().getServer()))))
+                        .then(Commands.literal("materials").executes(c -> ok(c, com.snowikss.fadedworld.game.MaterialItem.selfTest(c.getSource().getServer()))))
                         .then(Commands.literal("arms").executes(c -> ok(c, com.snowikss.fadedworld.game.ShardArts.selfTest(c.getSource().getServer()))))
                         .then(Commands.literal("quiet")
                                 .then(Commands.literal("test").executes(c -> ok(c, com.snowikss.fadedworld.game.Quiet.selfTest(c.getSource().getServer()))))
@@ -250,6 +259,7 @@ public final class CoreCommand {
                             c.getSource().sendSystemMessage(Component.literal("Лучей выдано всем: " + n));
                             return 1;
                         })))
+                        .then(Commands.literal("paths").executes(c -> ok(c, com.snowikss.fadedworld.game.Rays.selfTest())))
                         .then(Commands.literal("raysreset").executes(c -> {
                             WorldState s = WorldState.get(c.getSource().getServer());
                             for (PlayerRecord r : s.players.values()) com.snowikss.fadedworld.game.Rays.reset(r);

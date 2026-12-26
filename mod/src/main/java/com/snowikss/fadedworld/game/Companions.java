@@ -73,7 +73,6 @@ public final class Companions {
         WISPS.clear();
         SENT.clear();
         SPARKS.clear();
-        CROUCH.clear();
         HURT.clear();
         RESTS.clear();
         PULLED.clear();
@@ -216,6 +215,7 @@ public final class Companions {
         }
         if (w.job.isEmpty()) target = WispMoods.apart(w, p, level, target);
         w.setFeel(WispMoods.feeling(w, p, errand));
+        w.setLow(WispMoods.low(w, p));
         w.glideTo(target, errand ? 0.25 : WispMoods.pace(w, target));
         // It notices being looked at.
         if (w.mood() == EmberWisp.CALM && lookedAt(p, w)) {
@@ -244,7 +244,7 @@ public final class Companions {
     }
 
     private static final Map<UUID, String> SENT = new HashMap<>();
-    private static final Map<UUID, Integer> SPARKS = new HashMap<>(), CROUCH = new HashMap<>(), HURT = new HashMap<>();
+    private static final Map<UUID, Integer> SPARKS = new HashMap<>(), HURT = new HashMap<>();
     /** Where the last gift was handed over. */
     private static final Map<UUID, Vec3> GIFTED_AT = new HashMap<>();
     /** Player + skill -> the second it last worked. */
@@ -355,6 +355,7 @@ public final class Companions {
         }
         if (s.is(ModItems.SMOLDERING_EMBER.get())) {
             s.shrink(1);
+            r.wispTired = Math.max(0, r.wispTired - 60);
             giveXp(p, r, 1.5, w);
             w.loopTicks = 30;
             w.chirp(1.6F);
@@ -364,6 +365,7 @@ public final class Companions {
         }
         if (s.is(net.minecraft.world.item.Items.COAL) || s.is(net.minecraft.world.item.Items.CHARCOAL)) {
             s.shrink(1);
+            r.wispTired = Math.max(0, r.wispTired - 25);
             giveXp(p, r, 0.2, w);
             w.loopTicks = 15;
             w.chirp(1.2F);
@@ -378,8 +380,10 @@ public final class Companions {
             p.displayClientMessage(Component.literal("Огонёк отворачивается. Слишком ярко.").withStyle(ChatFormatting.GRAY), true);
             return true;
         }
+        boolean mitt = s.is(ModItems.EMBER_MITT.get()) || p.getOffhandItem().is(ModItems.EMBER_MITT.get());
+        if (!s.is(ModItems.EMBER_MITT.get()) && WispPlay.offer(p, r, w, s)) return true;
         if (!s.isEdible()) {
-            WispMoods.pet(w, p);
+            stroke(p, r, w, mitt);
             return true;
         }
         // Food of people: a puff of smoke and a clear no.
@@ -390,26 +394,55 @@ public final class Companions {
         return true;
     }
 
+    /** How often it was stroked before it learned to burn low for a hand. */
+    private static final int TRUST = 3;
+
+    /** Strokes: at first too hot, then it learns to burn low, and with a mitt it need not. Each way brings them closer, once in a while. */
+    private static void stroke(ServerPlayer p, PlayerRecord r, EmberWisp w, boolean mitt) {
+        int how = mitt ? WispMoods.MITT : r.wispPets < TRUST ? WispMoods.HOT : WispMoods.SOFT;
+        if (!WispMoods.pet(w, p, how) || !ready(p, "pet", how == WispMoods.HOT ? 8 : 60)) return;
+        rest(p, "pet");
+        r.wispPets++;
+        giveXp(p, r, how == WispMoods.MITT ? 1.5 : how == WispMoods.SOFT ? 0.6 : 0.2, w);
+        if (how == WispMoods.HOT && r.wispPets == TRUST) {
+            Scheduler.later(50, () -> p.sendSystemMessage(Component.literal("Огонёк понял, что обжигает, и научился притухать, когда ты протягиваешь руку. "
+                    + "А будь у тебя толстая рукавица, ему и притухать бы не пришлось.").withStyle(ChatFormatting.GOLD)));
+        }
+    }
+
+    /** A small treat for playing with it, not more often than once a minute for each game. */
+    static void played(ServerPlayer p, PlayerRecord r, EmberWisp w, String game) {
+        if (!ready(p, "play" + game, 60)) return;
+        rest(p, "play" + game);
+        giveXp(p, r, 0.5, w);
+    }
+
+    /** 0..100. */
+    static double tired(ServerPlayer p) {
+        return rec(p).wispTired;
+    }
+
     /** Skills that work by themselves, once a second. Each use makes the skill a little better. */
     private static void wispAbilities(ServerPlayer p, PlayerRecord r, EmberWisp w, boolean beyond) {
         ServerLevel l = p.serverLevel();
         WorldState state = WorldState.get(p.server);
         boolean quick = Rays.has(r, "b5");
         int ore = WispTree.rank(r, "ore");
-        if (ore > 0 && w.mind.scent <= 0.35F && w.mood() != EmberWisp.FIGHT && w.fetchTicks == 0 && w.job.isEmpty() && w.abilityCooldown == 0 && w.pointTicks == 0) {
-            BlockPos at = findOre(p, WispTree.oreRadius(ore), Rays.has(r, "bl2"));
+        if (ore > 0 && w.mind.scent <= 0.35F && w.fetchTicks == 0 && w.job.isEmpty() && w.abilityCooldown == 0 && w.pointTicks == 0 && w.mood() == EmberWisp.CALM) {
+            BlockPos at = findOre(p, WispTree.oreRadius(ore), Rays.has(r, "bl2"), r.wispOres, w.mind.told);
             if (at != null) {
-                // Staying by the same ore teaches it nothing new.
-                if (!at.equals(w.pointAt)) WispTree.used(p, r, "ore", 1);
+                WispTree.used(p, r, "ore", 1);
+                told(w, at);
                 w.pointAt = at;
                 w.pointOre = true;
                 w.pointTicks = WispTree.oreSeconds(ore) * 20;
                 Net.to(p, new OrePointPacket(at, w.pointTicks));
-                w.abilityCooldown = 20 * 20 * (quick ? 1 : 2);
+                w.abilityCooldown = WispTree.ORE_REST * 20 / (quick ? 2 : 1);
                 w.chirp(1.8F);
             }
         }
         if (beyond && seconds % 10 == 0) WispTree.used(p, r, "ward", 1);
+        if (r.wispTired > 0 && w.job.isEmpty()) r.wispTired = Math.max(0, r.wispTired - WispTree.recovery(wispLevel(r)));
 
         // Never near the Core: things are thrown there on purpose, to be fused.
         int pull = WispTree.rank(r, "pull");
@@ -440,29 +473,6 @@ public final class Companions {
                 w.chirp(0.8F);
                 w.loopTicks = 30;
                 WispTree.used(p, r, "mark", 1);
-            }
-        }
-
-        double fromCore = Border.distToCenter(state, p);
-        int home = WispTree.rank(r, "home");
-        if (home > 0 && fromCore > CoreManager.safeRadius(state, state.radius) && p.level().dimension() == net.minecraft.world.level.Level.OVERWORLD) {
-            int still = p.isShiftKeyDown() ? CROUCH.merge(p.getUUID(), 1, Integer::sum) : 0;
-            if (still == 0) CROUCH.remove(p.getUUID());
-            if (still >= 2 && ready(p, "home", 6)) {
-                rest(p, "home");
-                Vec3 dir = Vec3.atCenterOf(state.corePos).subtract(p.position()).multiply(1, 0, 1).normalize();
-                Vec3 from = p.position().add(0, 1.0, 0);
-                int len = WispTree.homeLength(home);
-                for (int i = 2; i <= len * 2; i++) {
-                    Vec3 q = from.add(dir.scale(i * 0.5));
-                    Scheduler.later(i, () -> l.sendParticles(ParticleTypes.END_ROD, q.x, q.y, q.z, 1, 0.02, 0.02, 0.02, 0.0));
-                }
-                w.pointAt = BlockPos.containing(from.add(dir.scale(2.5)));
-                w.pointOre = false;
-                w.pointTicks = 60;
-                w.chirp(1.4F);
-                p.displayClientMessage(Component.literal("Огонёк тянется к дому: " + Math.round(fromCore) + " бл.").withStyle(ChatFormatting.GOLD), true);
-                WispTree.used(p, r, "home", 1);
             }
         }
 
@@ -552,36 +562,49 @@ public final class Companions {
             answer(p, w, "Огонёк уже занят делом.", false);
             return;
         }
+        if (what.equals("home")) {
+            showHome(p, r, w);
+            return;
+        }
         int ore = WispTree.rank(r, "ore"), fetch = WispTree.rank(r, "fetch");
         if (what.equals("find") && ore > 0) {
-            BlockPos at = findOre(p, WispTree.oreRadius(ore), Rays.has(r, "bl2"));
-            if (at == null) {
-                answer(p, w, "Огонёк принюхался: руды рядом нет.", false);
+            int wait = WispTree.FIND_REST - (seconds - RESTS.getOrDefault(p.getUUID() + "find", -1000));
+            if (wait > 0) {
+                answer(p, w, "Огонёк переводит дух, ещё " + wait + " с.", false);
                 return;
             }
+            BlockPos at = findOre(p, WispTree.oreRadius(ore), Rays.has(r, "bl2"), r.wispOres, List.of());
+            if (at == null) {
+                answer(p, w, r.wispOres.isEmpty() ? "Огонёк не знает, что искать: выбери руды в меню." : "Огонёк принюхался: нужной руды рядом нет.", false);
+                return;
+            }
+            rest(p, "find");
+            told(w, at);
             w.pointAt = at;
             w.pointOre = true;
             w.pointTicks = WispTree.oreSeconds(ore) * 20;
-            w.abilityCooldown = Math.max(w.abilityCooldown, 400);
+            w.abilityCooldown = WispTree.ORE_REST * 20 / (Rays.has(r, "b5") ? 2 : 1);
             Net.to(p, new OrePointPacket(at, w.pointTicks));
             answer(p, w, "Огонёк что-то учуял!", true);
             return;
         }
         boolean wood = what.equals("wood"), crop = what.equals("crop");
         if (fetch == 0 || !wood && !crop && !what.equals("mine")) return;
-        int wait = WispTree.orderRest(fetch) - (seconds - RESTS.getOrDefault(p.getUUID() + "order", -1000));
-        if (wait > 0) {
-            answer(p, w, "Огонёк переводит дух, ещё " + wait + " с.", false);
+        int level = wispLevel(r);
+        double cost = WispTree.errandCost(level, fetch) * (w.mind.fear > 0.3 ? 1.3 : 1);     // fear is tiring
+        if (r.wispTired + cost > 100) {
+            int wait = (int) Math.ceil((r.wispTired + cost - 100) / WispTree.recovery(level));
+            answer(p, w, "Огонёк выдохся, ещё " + wait + " с. Уголёк вернёт ему силы быстрее.", false);
             return;
         }
         List<BlockPos> blocks = crop ? WildBlocks.ripe(l, p.blockPosition(), 12, WispTree.cropLimit(fetch))
                 : wood ? WildBlocks.nearestTree(l, p.blockPosition(), 14)
-                : WildBlocks.nearestOre(l, p.blockPosition(), WispTree.oreRadius(Math.max(1, ore)), WispTree.mineLimit(fetch));
+                : WildBlocks.nearestOre(l, p.blockPosition(), WispTree.oreRadius(Math.max(1, ore)), WispTree.mineLimit(fetch), r.wispOres);
         if (blocks == null || blocks.isEmpty()) {
             answer(p, w, crop ? "Огонёк облетел округу: спелого рядом нет." : wood ? "Огонёк не нашёл рядом дикого дерева." : "Огонёк не нашёл рядом подходящей руды.", false);
             return;
         }
-        rest(p, "order");
+        r.wispTired += cost;
         w.jobWood = wood;
         w.jobCrop = crop;
         w.jobFoot = null;
@@ -591,6 +614,41 @@ public final class Companions {
         w.job.addAll(blocks.subList(0, Math.min(limit, blocks.size())));
         w.pointTicks = 0;
         answer(p, w, crop ? "Огонёк полетел на грядки." : wood ? "Огонёк полетел за деревом." : "Огонёк полетел за рудой.", true);
+    }
+
+    /** The way home, only when asked: crouching is for digging. */
+    private static void showHome(ServerPlayer p, PlayerRecord r, EmberWisp w) {
+        ServerLevel l = p.serverLevel();
+        WorldState state = WorldState.get(p.server);
+        int home = WispTree.rank(r, "home");
+        if (home == 0) {
+            answer(p, w, "Огонёк пока не умеет искать дорогу домой.", false);
+            return;
+        }
+        if (state.corePos == null || l.dimension() != net.minecraft.world.level.Level.OVERWORLD) {
+            answer(p, w, "Огонёк крутится на месте: дома он отсюда не чует.", false);
+            return;
+        }
+        double fromCore = Border.distToCenter(state, p);
+        if (fromCore <= CoreManager.safeRadius(state, state.radius)) {
+            answer(p, w, "Огонёк удивился: ты уже дома.", false);
+            return;
+        }
+        if (!ready(p, "home", WispTree.HOME_REST)) return;
+        rest(p, "home");
+        Vec3 dir = Vec3.atCenterOf(state.corePos).subtract(p.position()).multiply(1, 0, 1).normalize();
+        Vec3 from = p.position().add(0, 1.0, 0);
+        int len = WispTree.homeLength(home);
+        for (int i = 2; i <= len * 2; i++) {
+            Vec3 q = from.add(dir.scale(i * 0.5));
+            Scheduler.later(i, () -> l.sendParticles(ParticleTypes.END_ROD, q.x, q.y, q.z, 1, 0.02, 0.02, 0.02, 0.0));
+        }
+        if (w.pointTicks > 0 && w.pointOre) Net.to(p, new OrePointPacket(w.pointAt, 0));
+        w.pointAt = BlockPos.containing(from.add(dir.scale(2.5)));
+        w.pointOre = false;
+        w.pointTicks = 60;
+        answer(p, w, "Огонёк тянется к дому: " + Math.round(fromCore) + " бл.", true);
+        WispTree.used(p, r, "home", 1);
     }
 
     private static void answer(ServerPlayer p, EmberWisp w, String text, boolean yes) {
@@ -716,16 +774,21 @@ public final class Companions {
         HURT.put(p.getUUID(), seconds);
     }
 
-    private static BlockPos findOre(ServerPlayer p, int reach, boolean light) {
+    private static void told(EmberWisp w, BlockPos at) {
+        w.mind.told.addLast(at);
+        if (w.mind.told.size() > 60) w.mind.told.removeFirst();
+    }
+
+    private static BlockPos findOre(ServerPlayer p, int reach, boolean light, java.util.Collection<String> kinds, java.util.Collection<BlockPos> told) {
         BlockPos c = p.blockPosition();
         BlockPos best = null;
         double bd = Double.MAX_VALUE;
         for (BlockPos q : BlockPos.betweenClosed(c.offset(-reach, -5, -reach), c.offset(reach, 5, reach))) {
             BlockState s = p.level().getBlockState(q);
             boolean ore = s.is(Tags.Blocks.ORES) || s.is(ModBlocks.DARK_ORE.get()) || (light && s.is(ModBlocks.LIGHT_ORE.get()));
-            if (!ore) continue;
+            if (!ore || !kinds.contains(WispTree.oreKind(s))) continue;
             double d = q.distSqr(c);
-            if (d < bd) {
+            if (d < bd && told.stream().noneMatch(o -> o.distSqr(q) < 5 * 5)) {
                 bd = d;
                 best = q.immutable();
             }
@@ -935,7 +998,6 @@ public final class Companions {
     public static void onLogout(ServerPlayer p) {
         SENT.remove(p.getUUID());
         SPARKS.remove(p.getUUID());
-        CROUCH.remove(p.getUUID());
         EmberWisp w = WISPS.remove(p.getUUID());
         if (w != null) {
             spill(w);

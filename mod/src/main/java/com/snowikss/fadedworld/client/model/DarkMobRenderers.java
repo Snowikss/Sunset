@@ -327,6 +327,9 @@ public final class DarkMobRenderers {
             Vec3 face = e.faceOld.lerp(e.face, partial).normalize(), look = e.gazeOld.lerp(e.gaze, partial).normalize();
             WispFace feels = e.feelsOld.to(e.feels, partial);
             float grown = Math.max(1, e.grownOld + (e.grown - e.grownOld) * partial);
+            // turned low: for a hand held out to it, from weariness, or from fear
+            float low = e.lowOld + (e.low - e.lowOld) * partial;
+            float body = Math.max(1, grown - 1.4F * low);
             Vec3 cam = entityRenderDispatcher.camera.getPosition().subtract(at);
             boolean pale = e.isPale();
             ps.pushPose();
@@ -341,17 +344,18 @@ public final class DarkMobRenderers {
                 int base = pale ? pale(c) : c;
                 if (cold > 0.02F) base = CoreShape.mix(base, pale ? violet(c) : pale(c), cold * 0.85F);
                 if (doze > 0.02F) base = CoreShape.mix(base, 0x401810, doze * 0.3F);
+                if (low > 0.02F) base = CoreShape.mix(base, 0x7A2A14, low * 0.5F);
                 return hot > 0.02F ? CoreShape.mix(base, red(c), hot * 0.55F) : base;
             };
             GlowTypes.Painter painter = new GlowTypes.Painter(ps, buffers, LightTexture.FULL_BRIGHT, tint);
             // tilted is the flame alone, to the side of the face
-            float bow = feels.tilt(own) * WispShape.height(grown, own) * 1.1F;
+            float bow = feels.tilt(own) * WispShape.height(body, own) * 1.1F;
             float[] sway = vec(e.swayOld.lerp(e.sway, partial).add(new Vec3(-face.z, 0, face.x).normalize().scale(bow)));
-            WispShape.draw(painter, grown, e.learned(), pale, e.wear(), own, vec(face), vec(look), feels, sway, vec(cam));
+            WispShape.draw(painter, body, e.learned(), pale, e.wear(), own, vec(face), vec(look), feels, sway, vec(cam));
             painter.flush();
             if (e.wear() != 0) {
                 GlowTypes.Painter cloth = new GlowTypes.Painter(ps, buffers, LightTexture.FULL_BRIGHT, c -> c);
-                WispWear.draw(cloth, e.wear(), grown, own, vec(face), sway);
+                WispWear.draw(cloth, e.wear(), body, own, vec(face), sway);
                 cloth.flush();
             }
             ps.popPose();
