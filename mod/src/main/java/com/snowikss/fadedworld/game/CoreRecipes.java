@@ -51,6 +51,9 @@ public final class CoreRecipes {
             new Recipe("crossroads_star", () -> ModItems.CROSSROADS_STAR.get(), 3, List.of(
                     p(() -> Items.COMPASS, 1), p(() -> ModItems.LIGHT_SHARD.get(), 4), p(() -> ModItems.DARK_SHARD.get(), 4), p(() -> ModItems.DUSK_DUST.get(), 6)),
                     "ПКМ: выбери ещё одну ветку Лучей, и она откроется целиком. Твой путь и открытые узлы останутся. Лучи на узлы нужны как обычно."),
+            new Recipe("core_ember", () -> ModItems.CORE_EMBER.get(), 1, List.of(
+                    p(() -> ModItems.SMOLDERING_EMBER.get(), 3), p(() -> Items.CAULDRON, 1), p(() -> ModItems.LIGHT_SHARD.get(), 1)),
+                    "Только для Хранителя Ядра. Ставится за Стеной и горит три минуты: вокруг него можно стоять всем. Погасший зажигает другой игрок, отдав половину жизни."),
             new Recipe("star_collector", () -> ModItems.STAR_COLLECTOR.get(), 5, List.of(
                     p(() -> Items.SPYGLASS, 1), p(() -> ModItems.LUMEN_RESIN.get(), 6), p(() -> Items.AMETHYST_SHARD, 4), p(() -> Items.GOLD_BLOCK, 1)),
                     "Работает только ночью и под открытым небом. Звёздное стекло."),

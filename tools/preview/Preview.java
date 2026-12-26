@@ -151,6 +151,8 @@ public class Preview {
 
     static void face(List<Face> out, double[][] m, double[][] p, double u1, double v1, double u2, double v2, double nx, double ny, double nz) {
         if (u1 == u2 || v1 == v2) return;
+        double eu = Math.signum(u2 - u1) * 1e-3, ev = Math.signum(v2 - v1) * 1e-3;     // the last row must not show the neighbour in the texture
+        u1 += eu; u2 -= eu; v1 += ev; v2 -= ev;
         double[][] q = new double[4][];
         for (int i = 0; i < 4; i++) q[i] = apply(m, p[i][0], p[i][1], p[i][2]);
         double[] o = apply(m, 0, 0, 0);
@@ -164,7 +166,7 @@ public class Preview {
         double[][] flip = {{-k, 0, 0, 0}, {0, -k, 0, 1.501 * scale}, {0, 0, k, 0}};
         List<Face> f = new ArrayList<>();
         collect(root, mul(turn, flip), f);
-        Tex t = new Tex(ImageIO.read(new File(ASSETS + "textures/entity/" + tex + ".png")), tw, th), e = new Tex(ImageIO.read(new File(ASSETS + "textures/entity/" + tex + "_eyes.png")), tw, th);
+        Tex t = new Tex(ImageIO.read(new File(ASSETS + "textures/entity/" + tex + ".png")), tw, th), e = new Tex(new File(ASSETS + "textures/entity/" + tex + "_eyes.png").exists() ? ImageIO.read(new File(ASSETS + "textures/entity/" + tex + "_eyes.png")) : new BufferedImage(tw, th, BufferedImage.TYPE_INT_ARGB), tw, th);
         for (Face q : f) quad(q.p, q.uv, t, shade(q.n, q.p[0]), translucent ? 1 : 0);
         for (Face q : f) quad(q.p, q.uv, e, new double[]{1, 1, 1}, 2);
     }
@@ -412,6 +414,10 @@ public class Preview {
         return r;
     }
 
+    /** How far the right arm of a figure is raised, radians, and what it holds in a class portrait. */
+    static double armLift = .32;
+    static String inHand;
+
     static void knight(boolean light, String show, String hold, double x, double z, double yaw, double swing) throws Exception {
         double k = .9375, a = Math.toRadians(180 - yaw);
         double[][] body = mul(new double[][]{{Math.cos(a), 0, Math.sin(a), x}, {0, 1, 0, 0}, {-Math.sin(a), 0, Math.cos(a), z}}, new double[][]{{-k, 0, 0, 0}, {0, -k, 0, 1.501 * k}, {0, 0, k, 0}});
@@ -419,7 +425,7 @@ public class Preview {
         solid(body, -4.1, -8.1, -4.1, 4.1, -6, 4.1, 0x4A3628); solid(body, -2.9, -4.4, -4.1, -1.1, -3.4, -4, 0xE8E8F0); solid(body, 1.1, -4.4, -4.1, 2.9, -3.4, -4, 0xE8E8F0);
         solid(body, -1.9, -4.4, -4.15, -1.1, -3.4, -4, 0x3A4A7A); solid(body, 1.1, -4.4, -4.15, 1.9, -3.4, -4, 0x3A4A7A);
         double deg = 180 / Math.PI;
-        double[][] ra = mul(mul(body, move(-5 / 16.0, 2 / 16.0, 0)), turn(0, -.32 * deg)), la = mul(mul(body, move(5 / 16.0, 2 / 16.0, 0)), turn(0, swing * deg));
+        double[][] ra = mul(mul(body, move(-5 / 16.0, 2 / 16.0, 0)), turn(0, -armLift * deg)), la = mul(mul(body, move(5 / 16.0, 2 / 16.0, 0)), turn(0, swing * deg));
         double[][] rl = mul(mul(body, move(-1.9 / 16, 12 / 16.0, 0)), turn(0, swing * deg)), ll = mul(mul(body, move(1.9 / 16, 12 / 16.0, 0)), turn(0, -swing * deg));
         solid(ra, -3, -2, -2, 1, 10, 2, 0xA98A72); solid(la, -1, -2, -2, 3, 10, 2, 0xA98A72); solid(rl, -2, 0, -2, 2, 12, 2, 0x3C4250); solid(ll, -2, 0, -2, 2, 12, 2, 0x3C4250);
         entity(armor(light, show, swing), light ? "dawn_armor" : "dusk_armor", 128, 128, x, 0, z, yaw, k, false);
@@ -437,7 +443,7 @@ public class Preview {
     /** The clothes and the glow of a path. under: null for a plain figure, or the letters of the worn armour, "L" or "D" first. */
     static void garb(int path, String under, double x, double z, double yaw, double swing, float amount, float age, boolean aura) throws Exception {
         boolean light = under == null || under.charAt(0) == 'L';
-        knight(light, under == null ? "" : under.substring(1), null, x, z, yaw, swing);
+        knight(light, under == null ? "" : under.substring(1), inHand, x, z, yaw, swing);
         ModelPart r = PathGarb.MESHES.get(path).get().bakeRoot();
         PathGarb.move(r, path, under == null ? PathGarb.BARE : PathGarb.THICK, 1.2F, amount, age, false);
         if (path == 0) r.getChild("left_arm").xRot = (float) swing;
@@ -465,6 +471,108 @@ public class Preview {
         ambient = .95F; lamp = new double[]{1.4, 2.0, 2.2, .5};
         ground("gloom_grass_top", 0, 0, 4);
         garb(path, under, 0, 0, yaw, amount * .6, amount, age, true);
+        return end();
+    }
+
+    /** The coat of leaves of the Grower's key skill, as client/CallingClient puts it over a player. */
+    static BufferedImage grownShot(double yaw, double swing) throws Exception {
+        begin(560, 800, new double[]{0, 1.45, 4.6}, new double[]{0, .98, 0}, 32, 0x14121C);
+        ambient = 1.0F; lamp = new double[]{1.4, 2.0, 2.2, .5};
+        ground("gloom_grass_top", 0, 0, 4);
+        knight(true, "", null, 0, 0, yaw, swing);
+        var mesh = new net.minecraft.client.model.geom.builders.MeshDefinition();
+        var root = mesh.getRoot();
+        var fat = new net.minecraft.client.model.geom.builders.CubeDeformation(.45F);
+        java.util.function.Supplier<net.minecraft.client.model.geom.builders.CubeListBuilder> b = net.minecraft.client.model.geom.builders.CubeListBuilder::create;
+        root.addOrReplaceChild("head", b.get().texOffs(0, 0).addBox(-4, -8, -4, 8, 8, 8, fat), net.minecraft.client.model.geom.PartPose.offset(0, 0, 0));
+        root.addOrReplaceChild("body", b.get().texOffs(16, 16).addBox(-4, 0, -2, 8, 12, 4, fat), net.minecraft.client.model.geom.PartPose.offset(0, 0, 0));
+        root.addOrReplaceChild("right_arm", b.get().texOffs(40, 16).addBox(-3, -2, -2, 4, 12, 4, fat), net.minecraft.client.model.geom.PartPose.offset(-5, 2, 0));
+        root.addOrReplaceChild("left_arm", b.get().texOffs(40, 16).addBox(-1, -2, -2, 4, 12, 4, fat), net.minecraft.client.model.geom.PartPose.offset(5, 2, 0));
+        root.addOrReplaceChild("right_leg", b.get().texOffs(0, 16).addBox(-2, 0, -2, 4, 12, 4, fat), net.minecraft.client.model.geom.PartPose.offset(-1.9F, 12, 0));
+        root.addOrReplaceChild("left_leg", b.get().texOffs(0, 16).addBox(-2, 0, -2, 4, 12, 4, fat), net.minecraft.client.model.geom.PartPose.offset(1.9F, 12, 0));
+        ModelPart r = net.minecraft.client.model.geom.builders.LayerDefinition.create(mesh, 64, 32).bakeRoot();
+        r.getChild("left_arm").xRot = r.getChild("right_leg").xRot = (float) swing;
+        r.getChild("right_arm").xRot = r.getChild("left_leg").xRot = (float) -swing;
+        entity(r, "overgrown", 64, 32, 0, 0, 0, yaw, .9375, false);
+        return end();
+    }
+
+    // ---------------------------------------------------------------- portraits of the four classes for the choice screen
+
+    /** A picture standing upright and always turned to the camera, pixels of the given rows; '.' is nothing. */
+    static void sprig(double x, double z, double size, String[] rows, Map<Character, Integer> ink, double lit) {
+        int n = rows.length;
+        double k = size / n;
+        for (int j = 0; j < n; j++) for (int i = 0; i < rows[j].length(); i++) {
+            Integer c = ink.get(rows[j].charAt(i));
+            if (c == null) continue;
+            double u = (i - rows[j].length() / 2.0) * k, v = (n - 1 - j) * k;
+            double[][] p = {{x + u, v + k, z}, {x + u + k, v + k, z}, {x + u + k, v, z}, {x + u, v, z}};
+            double[] l = shade(new double[]{0, .8, .6}, p[0]);
+            for (int q = 0; q < 3; q++) l[q] += (1 - l[q]) * lit;
+            quad(p, new double[4][2], (a, b) -> 0xFF000000 | c, l, 0);
+        }
+    }
+
+    /** A soft light standing in the air, turned to the camera. */
+    static void halo(double x, double y, double z, double r, int rgb, double a) {
+        double[][] p = new double[4][];
+        int[][] c = {{-1, 1}, {1, 1}, {1, -1}, {-1, -1}};
+        double[][] uv = {{-1, 1}, {1, 1}, {1, -1}, {-1, -1}};
+        for (int i = 0; i < 4; i++) p[i] = new double[]{x + (right[0] * c[i][0] + upv[0] * c[i][1]) * r, y + (right[1] * c[i][0] + upv[1] * c[i][1]) * r, z + (right[2] * c[i][0] + upv[2] * c[i][1]) * r};
+        quad(p, uv, (u, v) -> { double d = Math.max(0, 1 - Math.sqrt(u * u + v * v)); return (int) (255 * a * d * d) << 24 | rgb; }, new double[]{1, 1, 1}, 2);
+    }
+
+    static final String[] WHEAT = {".y.y..y.", "yy.yy.yy", ".yoy.oy.", ".oyyoy..", "..go.go.", ".g.g.g..", ".g.gg.g.", ".g.g..g."},
+            FLOWER = {"..r..", ".rwr.", "..r..", "..g..", ".gg..", "..gg.", "..g.."}, TUFT = {"...g......g.", ".g.g..h...g.", ".g.hg.h.g.g.", ".h.hg.hgg.h.", "gh.hggh.ghh.", ".hgghgh.hhg."},
+            SPROUT = {"....lL....", "..lLLlll..", ".LllldlLl.", "llLldLllLl", "lLdlllLdll", ".llLldlLl.", "..dllLld..", "....bB....", "....bB....", "...bbB...."};
+
+    static BufferedImage classShot(int path) throws Exception {
+        double[][] glow = {{0xFFB050, .30}, {0x8A4CE0, .34}, {0x4FC8FF, .34}, {0x9CF070, .28}};
+        begin(480, 720, new double[]{0, 1.25, 4.7}, new double[]{0, 1.03, 0}, 33, new int[]{0x1C130F, 0x0F0A18, 0x0C141E, 0x10180F}[path]);
+        ambient = path == 1 ? .80F : .95F;
+        lamp = new double[]{path == 2 ? 1.2 : 1.4, 1.7, 1.9, path == 1 ? .25 : .5};
+        halo(0, 1.25, -2.2, 2.6, (int) glow[path][0], glow[path][1]);
+        java.util.Random r = new java.util.Random(7 + path);
+        inHand = null; armLift = .32;
+        switch (path) {
+            case 0 -> {
+                ground("sick_soil_top_1", 0, -2, 4);
+                // the clean ground runs out from under his feet
+                for (int i = 0; i < 2; i++) ground("ash_soil", 0, 1.2 - i, 1);
+                whisperer(-1.25, -2.3, 20, 40, .3F); whisperer(1.35, -2.7, -20, 90, .3F);
+                inHand = "light_lantern_full"; armLift = 1.15;
+                garb(0, null, 0, 0, 20, .28, .4F, 230, true);
+                halo(-.42, 1.02, .75, .95, 0xFFC060, .55);
+            }
+            case 1 -> {
+                ground("gloom_grass_top", 0, -1, 5);
+                double[] keep = {ambient}; ambient = .45F;
+                whisperer(1.0, -1.9, 200, 40, .3F);
+                ambient = (float) keep[0];
+                armLift = -.5;
+                garb(1, null, -.05, 0, -24, -.55, .8F, 330, true);
+                for (int i = 0; i < 26; i++) halo(-.7 + r.nextDouble() * 1.4, r.nextDouble() * .9, .45 + r.nextDouble() * .4, .16 + r.nextDouble() * .2, 0x5A2CA8, .35);
+            }
+            case 2 -> {
+                ground("gloom_grass_top", 0, -1, 5);
+                core(-1.12, 0, -1.25, 1.4F, 0F, 40);
+                halo(-1.0, 1.3, -.6, 1.2, 0xFFB860, .40);
+                armLift = 1.5;
+                garb(2, null, .22, .1, -26, .15, .2F, 262, true);
+            }
+            default -> {
+                ground("gloom_grass_top", 0, -2, 5);
+                Map<Character, Integer> w = Map.of('y', 0xE8C04C, 'o', 0xB98A2E, 'g', 0x5E8A3A), f = Map.of('r', 0xE8685A, 'w', 0xFFE9A0, 'g', 0x5FA048), t = Map.of('g', 0x4F7F3C, 'h', 0x3E6A34), l = Map.of('l', 0x4E8A40, 'L', 0x66A850, 'd', 0x386A34, 'b', 0x6A4A30, 'B', 0x523824);
+                for (int i = 0; i < 9; i++) for (int j = 0; j < 3; j++) sprig(-1.9 + i * .48 + r.nextDouble() * .1, -1.4 - j * .5, .62, WHEAT, w, .15);
+                for (int i = 0; i < 70; i++) sprig(-1.4 + r.nextDouble() * 2.8, -1.0 + r.nextDouble() * 2.3, .10 + r.nextDouble() * .09, TUFT, t, .05);
+                for (int i = 0; i < 7; i++) sprig((i % 2 == 0 ? -1 : 1) * (.42 + r.nextDouble() * .5), -.4 + r.nextDouble() * 1.3, .24, FLOWER, f, .2);
+                sprig(-.98, -.9, 1.15, SPROUT, l, .05);
+                garb(3, null, -.08, 0, 16, .3, .4F, 300, true);
+                warmling(1, 1, .80, -.35, -24, 30, 0);
+            }
+        }
+        inHand = null; armLift = .32;
         return end();
     }
 
@@ -663,6 +771,49 @@ public class Preview {
         return end();
     }
 
+    static SurveyorModel surveyor = new SurveyorModel(SurveyorModel.createBodyLayer().bakeRoot());
+    static WonderModel[] wonder = {new WonderModel(WonderModel.create(0).bakeRoot(), 0), new WonderModel(WonderModel.create(1).bakeRoot(), 1), new WonderModel(WonderModel.create(2).bakeRoot(), 2)};
+
+    static void surveyor(double x, double z, double yaw, float age, float walk, int act) throws Exception {
+        SurveyorEntity e = new SurveyorEntity(); e.act = act;
+        surveyor.prepareMobModel(e, 0, 0, 0);
+        surveyor.setupAnim(e, age * .5F, walk, age, 0, 0);
+        entity(surveyor.root(), "surveyor", 192, 96, x, 0, z, yaw, 1, false);
+    }
+
+    static void wonder(int kind, double x, double z, double yaw, int pose, float open) throws Exception {
+        WonderEntity e = new WonderEntity(); e.pose = pose; e.open = open;
+        wonder[kind].prepareMobModel(e, 0, 0, 0);
+        wonder[kind].setupAnim(e, 0, 0, 100, 0, 0);
+        entity(wonder[kind].root(), WonderEntity.NAME[kind], 128, kind == 1 ? 64 : 96, x, 0, z, yaw, 1, false);
+    }
+
+    static UmbraModel umbra = new UmbraModel(UmbraModel.createBodyLayer().bakeRoot());
+
+    static void umbra(double x, double z, double yaw, float age, int act, float look, float down) throws Exception {
+        UmbraEntity e = new UmbraEntity(); e.act = act;
+        umbra.prepareMobModel(e, 0, 0, 0);
+        umbra.setupAnim(e, 0, 0, age, look, down);
+        entity(umbra.root(), "umbra", 192, 128, x, 0, z, yaw, 1, true);
+    }
+
+    static BufferedImage umbraShot(double yaw, int act, double height, double dist, int w, int h) throws Exception {
+        begin(w, h, new double[]{0, height, dist}, new double[]{0, dist < 3 ? height : 1.3, 0}, 40, 0x10101A);
+        ambient = bright; lamp = new double[]{1.8, 2.8, 2.8, .4};
+        ground("gloom_grass_top", 0, 0, 4);
+        umbra(0, 0, yaw, 130, act, 0, 0);
+        return end();
+    }
+
+    /** kind -1 is the Surveyor. */
+    static BufferedImage outsideShot(int kind, double yaw, int pose, float open, float walk, int w, int h) throws Exception {
+        begin(w, h, new double[]{0, 1.9, kind < 0 ? 5.6 : kind == 2 ? 5.4 : 4.9}, new double[]{0, kind < 0 ? 1.6 : kind == 1 ? 1.2 : .9, 0}, 45, 0x0D0C13);
+        ambient = bright; lamp = new double[]{1.8, 2.8, 2.8, .6};
+        ground("gloom_grass_top", 0, 0, 4);
+        if (kind < 0) surveyor(0, 0, yaw, 121, walk, pose); else wonder(kind, 0, 0, yaw, pose, open);
+        return end();
+    }
+
     static MothModel moth = new MothModel(MothModel.createBodyLayer().bakeRoot());
     static RingerModel ringer = new RingerModel(RingerModel.createBodyLayer().bakeRoot());
 
@@ -696,12 +847,77 @@ public class Preview {
         return end();
     }
 
+    static BufferedImage extinctShot(int w, int h, double yaw, double[] from, double[] at, double fov) throws Exception {
+        begin(w, h, from, at, fov, 0x08070C);
+        ambient = bright; lamp = new double[]{1.8, 4.2, 4.6, .9};
+        ground("gloom_grass_top", 0, 0, 7);
+        entity(com.snowikss.fadedworld.client.model.mesh.ExtinctMesh.create().bakeRoot(), "extinct", 256, 160, 0, 0, 0, yaw, 1.7, false);
+        return end();
+    }
+
+    /** raise, both arms, daze, draw, struck. */
+    static BufferedImage extinctPose(double yaw, float age, float walk, float raise, float both, float daze, float draw, float struck) throws Exception {
+        begin(560, 760, new double[]{0, 3, 14}, new double[]{0, 3.2, 0}, 44, 0x08070C);
+        ambient = bright; lamp = new double[]{1.8, 4.2, 4.6, .9};
+        ground("gloom_grass_top", 0, 0, 7);
+        var e = new com.snowikss.fadedworld.entity.ExtinctEntity(); e.raise = raise; e.both = both; e.daze = daze; e.draw = draw; e.struck = struck;
+        var m = new com.snowikss.fadedworld.client.model.ExtinctModel(com.snowikss.fadedworld.client.model.mesh.ExtinctMesh.create().bakeRoot());
+        m.prepareMobModel(e, 0, 0, 0);
+        m.setupAnim(e, age * .5F, walk, age, 0, 0);
+        entity(m.root(), "extinct", 256, 160, 0, 0, 0, yaw, 1.7, false);
+        return end();
+    }
+
     static BufferedImage beasts() throws Exception {
         begin(1500, 1000, new double[]{0, 1.5, 9.4}, new double[]{0, 2.05, 0}, 44, 0x08070C);
         ambient = bright; lamp = new double[]{.4, 2.6, 4.2, .7};
         ground("gloom_grass_top", 0, 0, 7);
         moth(-2.2, .5, -.4, 14, 107, 0, 0, 0);
         ringer(2.6, .2, -22, 157, .25F, 0, 0, 0, 0);
+        return end();
+    }
+
+    static DustlingModel dustling = new DustlingModel(DustlingModel.createBodyLayer().bakeRoot());
+    static SkulkerModel skulker = new SkulkerModel(SkulkerModel.createBodyLayer().bakeRoot());
+    static SooterModel sooter = new SooterModel(SooterModel.createBodyLayer().bakeRoot());
+    static KnockerModel knocker = new KnockerModel(KnockerModel.createBodyLayer().bakeRoot());
+
+    /** a, b and c: open, leap, down; tense; aim, choke; lean, knock (c above zero puts the lamp out). */
+    static void horde(String kind, double x, double y, double z, double yaw, float age, float walk, float a, float b, float c) throws Exception {
+        switch (kind) {
+            case "dustling" -> {
+                DustlingEntity e = new DustlingEntity(); e.open = a; e.leap = b; e.down = c;
+                dustling.prepareMobModel(e, 0, 0, 0);
+                dustling.setupAnim(e, age * .5F, walk, age, 0, 0);
+                entity(dustling.root(), kind, 128, 64, x, y, z, yaw, 1, false);
+            }
+            case "skulker" -> {
+                SkulkerEntity e = new SkulkerEntity(); e.tense = a;
+                skulker.prepareMobModel(e, 0, 0, 0);
+                skulker.setupAnim(e, age * .5F, walk, age, 0, 0);
+                entity(skulker.root(), kind, 128, 32, x, y, z, yaw, 1, false);
+            }
+            case "sooter" -> {
+                SooterEntity e = new SooterEntity(); e.aim = a; e.choke = b;
+                sooter.prepareMobModel(e, 0, 0, 0);
+                sooter.setupAnim(e, age * .5F, walk, age, 0, 0);
+                entity(sooter.root(), kind, 128, 64, x, y, z, yaw, 1, false);
+            }
+            default -> {
+                KnockerEntity e = new KnockerEntity(); e.lean = a; e.knock = b; e.lit = c == 0;
+                knocker.prepareMobModel(e, 0, 0, 0);
+                knocker.setupAnim(e, age * .5F, walk, age, 0, 0);
+                entity(knocker.root(), kind, 128, 32, x, y, z, yaw, 1, false);
+            }
+        }
+    }
+
+    static BufferedImage hordeShot(String kind, double yaw, float age, float walk, float a, float b, float c) throws Exception {
+        double far = kind.equals("dustling") ? 5.4 : 4.2, mid = kind.equals("dustling") ? 1.45 : kind.equals("skulker") ? .75 : 1.1;
+        begin(620, 720, new double[]{0, mid + .35, far}, new double[]{0, mid, 0}, 44, 0x0D0C13);
+        ambient = bright; lamp = new double[]{1.8, 2.4, 2.8, .6};
+        ground("gloom_grass_top", 0, 0, 4);
+        horde(kind, 0, b > 0 && kind.equals("dustling") ? .5 : 0, 0, yaw, age, walk, a, b, c);
         return end();
     }
 
@@ -989,6 +1205,43 @@ public class Preview {
                 }
                 case "slumberer_side" -> row(slumberShot(0, 35, 0, 0, new double[]{-11, 5, 11}, new double[]{0, 2, 0}, 42, 760, 640), slumberShot(0, 35, 1, 1, new double[]{11, 5, 11}, new double[]{0, 2, 0}, 42, 760, 640), slumberShot(0, 35, 0, 0, new double[]{-3, 6, -17}, new double[]{0, 2, 0}, 42, 760, 640));
                 case "guide" -> { bright = 1.1F; yield row(lightShot(true, 90, 100, 0, 6, 0, 640, 800), lightShot(true, 35, 157, 1, 4, 0, 640, 800), lightShot(true, 0, 100, 0, 0, 0, 480, 800), lightShot(true, 60, 105, 0, 3, 1, 640, 800)); }
+                case "surveyor" -> { bright = 1.1F; yield row(outsideShot(-1, 20, 0, 0, 0, 560, 760), outsideShot(-1, 60, 0, 0, 1, 560, 760), outsideShot(-1, 75, 1, 0, 0, 560, 760), outsideShot(-1, 40, 2, 0, 0, 560, 760), outsideShot(-1, 10, 3, 0, 0, 560, 760), outsideShot(-1, 160, 0, 0, 0, 560, 760)); }
+                case "umbra" -> { bright = 1.1F; yield row(umbraShot(0, 0, 1.4, 4.6, 560, 860), umbraShot(35, 0, 1.4, 4.6, 560, 860), umbraShot(150, 0, 1.4, 4.6, 560, 860), umbraShot(-25, 1, 1.4, 4.6, 560, 860)); }
+                case "umbra_teaser" -> {
+                    begin(1000, 1200, new double[]{.1, 1.5, 3.9}, new double[]{0, 1.25, 0}, 40, 0x0B0B12);
+                    ambient = .92F; lamp = new double[]{1.5, 2.6, 2.4, .5};
+                    ground("gloom_grass_top", 0, 0, 7);
+                    umbra(0, 0, 24, 157, 0, -14, 2);
+                    BufferedImage whole = end();
+                    begin(1000, 1200, new double[]{.3, 1.95, 2.1}, new double[]{0, 1.72, 0}, 40, 0x0B0B12);
+                    ambient = .95F; lamp = new double[]{1.5, 2.6, 2.4, .5};
+                    umbra(0, 0, -20, 130, 1, 22, 0);
+                    yield row(whole, end());
+                }
+                case "night" -> row(buildShot("night_nook", 205), buildShot("night_pool_1", 28), buildShot("night_pool_2", 28), buildShot("night_curtain_hem", 28));
+                case "night_scene" -> {
+                    begin(1500, 860, new double[]{.1, 1.75, 5.2}, new double[]{.1, 1.0, 0}, 42, 0x0B0B12);
+                    ambient = .9F; lamp = new double[]{.4, 2.4, 2.6, .5};
+                    ground("gloom_grass_top", 0, 0, 7);
+                    block("night_nook", mul(move(-1.7, 0, .6), turn(1, 160)));
+                    block("night_pool_1", 0, 0, 1.0);
+                    block("night_pool_2", 1.3, 0, .2);
+                    for (int q = 0; q < 3; q++) { block("night_curtain", 2.0 + q, 1, -1); block("night_curtain_hem", 2.0 + q, 0, -1); }
+                    umbra(-.35, -1.2, 10, 157, 0, 0, 4);
+                    yield end();
+                }
+                case "umbra_face" -> { bright = 1.1F; yield row(umbraShot(0, 0, 1.85, 1.9, 700, 700), umbraShot(35, 2, 1.85, 1.9, 700, 700)); }
+                case "outside" -> {
+                    begin(1500, 860, new double[]{.2, 1.6, 7.6}, new double[]{.1, 1.45, 0}, 44, 0x07060B);
+                    ambient = .62F; lamp = new double[]{-.6, 2.2, 2.6, .7};
+                    ground("gloom_grass_top", 0, 0, 7);
+                    surveyor(-1.0, .9, 38, 121, 0, 3);
+                    wonder(1, 1.6, -.9, -16, 0, 0);
+                    wonder(0, -3.3, -.5, 40, 1, 0);
+                    wonder(2, 3.6, .9, -10, 0, 0);
+                    yield end();
+                }
+                case "wonders" -> { bright = 1.1F; yield row(outsideShot(0, 25, 0, 0, 0, 460, 620), outsideShot(0, 40, 1, 0, 0, 460, 620), outsideShot(0, 30, 2, 0, 0, 460, 620), outsideShot(1, 20, 0, 0, 0, 560, 620), outsideShot(1, 20, 0, .7F, 0, 560, 620), outsideShot(2, 20, 0, 0, 0, 700, 620)); }
                 case "lights" -> {
                     begin(1200, 760, new double[]{.3, 1.5, 7.9}, new double[]{.1, 2.4, 0}, 46, 0x07060B);
                     ambient = .56F; lamp = new double[]{.6, 1.9, 2.2, .8};
@@ -997,9 +1250,25 @@ public class Preview {
                     candler(2.0, 1.2, -24, 100, 0, 7, 0);
                     yield end();
                 }
+                case "extinct" -> { bright = 1.0F; double[] e = {0, 3, 13}, t = {0, 3.4, 0}; yield row(extinctShot(700, 900, 0, e, t, 44), extinctShot(700, 900, 38, e, t, 44), extinctShot(700, 900, 155, e, t, 44)); }
+                case "extinct_poses" -> { bright = 1.0F; yield row(extinctPose(20, 60, .5F, 0, 0, 0, 0, 0), extinctPose(20, 100, 0, 1, 0, 0, 0, 0), extinctPose(20, 100, 0, 1, 0, 0, 0, 1), extinctPose(20, 100, 0, 0, 1, 0, 0, 0), extinctPose(20, 100, 0, 0, 1, 0, 0, 1), extinctPose(35, 100, 0, 0, 0, 1, 0, 0), extinctPose(15, 100, 0, 0, 0, 0, 1, 0)); }
+                case "extinct_teaser" -> { bright = .75F; yield extinctShot(1200, 1300, 20, new double[]{.8, 1.3, 11}, new double[]{0, 3.7, 0}, 47); }
+                case "dustling" -> { bright = 1.1F; yield row(hordeShot(s, 0, 100, 0, 0, 0, 0), hordeShot(s, 40, 157, .5F, 0, 0, 0), hordeShot(s, 155, 100, 0, 0, 0, 0), hordeShot(s, 10, 100, 0, 1, 0, 0), hordeShot(s, 40, 100, 0, 1, 1, 0), hordeShot(s, 30, 100, 0, 1, 0, 1)); }
+                case "skulker" -> { bright = 1.1F; yield row(hordeShot(s, 0, 100, 0, 0, 0, 0), hordeShot(s, 50, 100, 0, 0, 0, 0), hordeShot(s, 90, 100, 0, 1, 0, 0), hordeShot(s, 70, 106, 1, 0, 0, 0), hordeShot(s, 150, 112, 1, 0, 0, 0)); }
+                case "sooter" -> { bright = 1.1F; yield row(hordeShot(s, 0, 100, 0, 0, 0, 0), hordeShot(s, 45, 157, .5F, 0, 0, 0), hordeShot(s, 15, 100, 0, 1, 0, 0), hordeShot(s, 40, 100, 0, 0, 1, 0), hordeShot(s, 155, 100, 0, 0, 0, 0)); }
+                case "knocker" -> { bright = 1.1F; yield row(hordeShot(s, 0, 100, 0, 0, 0, 0), hordeShot(s, 50, 157, .5F, 0, 0, 0), hordeShot(s, 80, 100, 0, 0, 1, 1), hordeShot(s, 0, 100, 0, 1, 0, 0), hordeShot(s, 155, 100, 0, 0, 0, 1)); }
+                case "horde" -> {
+                    begin(1500, 860, new double[]{0, 1.25, 7.2}, new double[]{0, 1.45, 0}, 38, 0x07060B);
+                    ambient = .60F; lamp = new double[]{.3, 1.5, 3.2, .75};
+                    ground("gloom_grass_top", 0, 0, 7);
+                    horde("dustling", -.35, 0, -.9, 6, 100, 0, 1, 0, 0);
+                    horde("skulker", -2.35, 0, .7, 48, 100, 0, 1, 0, 0);
+                    horde("sooter", 2.25, 0, .2, -24, 157, .2F, 0, 0, 0);
+                    yield end();
+                }
                 case "beasts" -> { bright = .62F; yield beasts(); }
                 case "candles" -> { BufferedImage[] r = new BufferedImage[CANDLES.length]; for (int k = 0; k < r.length; k++) r[k] = buildShot("strange_candle_" + CANDLES[k], 28); yield row(r); }
-                case "trophies" -> row(buildShot("trophy_moth", 205), buildShot("trophy_bell", 205), buildShot("lure_bowl", 28), buildShot("lure_bowl_lit", 28));
+                case "trophies" -> row(buildShot("trophy_moth", 205), buildShot("trophy_bell", 205), buildShot("trophy_sun", 205), buildShot("lure_bowl", 28), buildShot("lure_bowl_lit", 28));
                 case "strike" -> { bright = 1.1F; yield row(ringerShot(0, 100, 0, 1, 0, 0, 0), ringerShot(0, 101, 0, 1, 1, 0, 0), ringerShot(40, 100, 0, 1, 0, 0, 0)); }
                 case "moth" -> { bright = 1.1F; yield row(mothShot(0, 100, 0, 0, 0), mothShot(40, 110, 0, 0, 0), mothShot(150, 100, 0, 0, 0), mothShot(60, 104, 0, 1, 0), mothShot(35, 100, 1, 0, 0)); }
                 case "ringer" -> { bright = 1.1F; yield row(ringerShot(0, 100, 0, 0, 0, 0, 0), ringerShot(35, 157, .4F, 0, 0, 0, 0), ringerShot(15, 100, 0, 1, 0, 0, 0), ringerShot(20, 100, 0, 0, 0, 1, 0), ringerShot(150, 100, 0, 0, 0, 0, 0)); }
@@ -1031,6 +1300,8 @@ public class Preview {
                     int k = List.of(PathGarb.TEXTURES).indexOf(s);
                     yield row(garbShot(k, null, 0, 0, 200, 480, 640), garbShot(k, null, 35, .5F, 230, 480, 640), garbShot(k, null, 155, .5F, 260, 480, 640), garbShot(k, null, 180, 0, 300, 480, 640), garbShot(k, "Lclf", 20, .3F, 320, 480, 640), garbShot(k, "Lclf", 160, .3F, 320, 480, 640), garbShot(k, "Dclf", 160, .3F, 340, 480, 640));
                 }
+                case "classes" -> row(classShot(0), classShot(1), classShot(2), classShot(3));
+                case "class_things" -> row(buildShot("core_ember_lit", 28), buildShot("core_ember_out", 28), grownShot(22, .3), grownShot(150, .5));
                 case "garb_all" -> {
                     BufferedImage[] r = new BufferedImage[4];
                     for (int k = 0; k < 4; k++) {

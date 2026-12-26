@@ -23,9 +23,12 @@ import java.util.Random;
 public final class SubtitleOverlay implements IGuiOverlay {
     private static final String GLITCH = "ѫѧѬѭЖЩЮЯҖҗӜ#%&";
     private final Random random = new Random();
+    /** The Narrator's words in this frame, 0 = silent: what stands in the lower right corner makes room for them. */
+    static int top, right;
 
     @Override
     public void render(ForgeGui gui, GuiGraphics g, float partial, int w, int h) {
+        top = right = 0;
         if (ClientState.fade > 0.001F) {
             int a = (int) (Mth.clamp(ClientState.fade, 0, 1) * 255);
             g.fill(0, 0, w, h, a << 24);
@@ -43,6 +46,7 @@ public final class SubtitleOverlay implements IGuiOverlay {
                 case "core" -> drawCore(g, font, text, w, h, alpha, time);
                 case "mind" -> drawMind(g, font, text, w, h, alpha, age);
                 case "darkness" -> drawDarkness(g, font, text, w, h, alpha, s);
+                case "umbra" -> drawUmbra(g, font, text, w, h, alpha);
                 case "wisp" -> {
                     if (!WorldRenderer.captionShown) drawWisp(g, font, text, w, h, alpha, time);
                 }
@@ -63,12 +67,27 @@ public final class SubtitleOverlay implements IGuiOverlay {
         }
     }
 
+    /** The same voice with a face: it stands still and is easy to read, pale on dark, near the bottom. */
+    private void drawUmbra(GuiGraphics g, Font font, String text, int w, int h, float alpha) {
+        List<FormattedCharSequence> lines = font.split(Component.literal(text), Math.min(300, w - 40));
+        int y = h - 70 - lines.size() * 11, a = Math.max(5, (int) (alpha * 255)), box = 0;
+        for (FormattedCharSequence l : lines) box = Math.max(box, font.width(l));
+        g.fill(w / 2 - box / 2 - 7, y - 5, w / 2 + box / 2 + 7, y + lines.size() * 11 + 3, (int) (alpha * 150) << 24 | 0x080A18);
+        g.fill(w / 2 - box / 2 - 7, y - 5, w / 2 - box / 2 - 6, y + lines.size() * 11 + 3, a << 24 | 0x7F92D8);
+        for (FormattedCharSequence l : lines) {
+            g.drawString(font, l, w / 2 - font.width(l) / 2, y, a << 24 | 0xC4D0F6, false);
+            y += 11;
+        }
+    }
+
     private void drawNarrator(GuiGraphics g, Font font, String text, int w, int h, float alpha) {
         List<FormattedCharSequence> lines = font.split(Component.literal(text), Math.min(320, w - 40));
         int y = h - 64 - lines.size() * 11;
         int a = (int) (alpha * 255);
         int boxW = 0;
         for (FormattedCharSequence l : lines) boxW = Math.max(boxW, font.width(l));
+        top = y - 4;
+        right = w / 2 + boxW / 2 + 6;
         g.fill(w / 2 - boxW / 2 - 6, y - 4, w / 2 + boxW / 2 + 6, y + lines.size() * 11 + 2, ((int) (alpha * 110)) << 24);
         for (FormattedCharSequence l : lines) {
             g.drawString(font, l, w / 2 - font.width(l) / 2, y, (Math.max(a, 5) << 24) | 0xEDEDED, false);

@@ -1,0 +1,20 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "fire": "0"
+      },
+      "apply": {
+        "model": "fadedworld:block/core_ember_out"
+      }
+    },
+    {
+      "when": {
+        "fire": "1|2|3|4|5|6|7|8|9|10|11|12"
+      },
+      "apply": {
+        "model": "fadedworld:block/core_ember_lit"
+      }
+    }
+  ]
+}

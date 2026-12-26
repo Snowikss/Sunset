@@ -3,7 +3,6 @@ package com.snowikss.fadedworld.game;
 import com.snowikss.fadedworld.FadedWorld;
 import com.snowikss.fadedworld.data.WorldState;
 import com.snowikss.fadedworld.entity.DarkMonster;
-import com.snowikss.fadedworld.entity.WeeperEntity;
 import com.snowikss.fadedworld.registry.ModEntities;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -103,20 +102,20 @@ public final class Lairs {
 
     // ------------------------------------------------------------------ finding a place
 
-    /** Called on a day that has brought no new place yet. */
-    static void settle(MinecraftServer server, WorldState s, Holds.Data d) {
+    /** Called on a day that has brought no new place yet, before the smaller places are looked for. Tells whether a big building is due. */
+    static boolean settle(MinecraftServer server, WorldState s, Holds.Data d) {
         for (Kind k : Kind.values()) {
             if (pos(d, k) != null) continue;
-            if (d.sites.size() < k.after) return;
-            if (!settle(server, s, d, k, false)) return;
+            if (d.sites.size() < k.after) return false;
+            if (!settle(server, s, d, k, false)) return true;
             d.lastDay = server.overworld().getDayTime() / 24000;
             d.setDirty();
             for (ServerPlayer p : server.getPlayerList().getPlayers()) {
                 Voices.sayTo(p, "narrator", k.hint, 140);
-                p.sendSystemMessage(Holds.where(s, pos(d, k), "Во Тьме проступило что-то большое: "));
             }
-            return;
+            return true;
         }
+        return false;
     }
 
     private static boolean settle(MinecraftServer server, WorldState s, Holds.Data d, Kind k, boolean force) {
@@ -124,22 +123,25 @@ public final class Lairs {
         String what = "Lair " + k;
         BlockPos seen = force ? null : Holds.scouted(what), last = null;
         boolean looked = false;
-        double out = Holds.light(s) + k.radius + 14, more = Math.min(force ? 500 : 70, d.tries * (force ? 9 : 3)), a = RANDOM.nextDouble() * Math.PI * 2;
+        int asked = 0;          // the shape of unseen land takes a while to work out: a few spots at a time
+        double out = Holds.light(s) + k.radius + 14, more = Math.min(force ? 500 : 70, d.lairTries * (force ? 9 : 3)), a = RANDOM.nextDouble() * Math.PI * 2;
         int looks = force ? 4 : 12;
-        boolean any = force && d.tries > 5, sea = any || d.tries > Holds.SEA;
+        boolean any = force && d.lairTries > 5, sea = any || d.lairTries > Holds.SEA, waiting = seen != null;
+        int slope = any ? 24 : 6 + Math.min(8, d.lairTries);
         for (int i = 0; i < looks; i++, a += Math.PI * 2 / looks) {
             double r = out + (force ? more : RANDOM.nextDouble() * more) + RANDOM.nextInt(10);
             BlockPos at = i == 0 && seen != null ? seen : new BlockPos(Mth.floor(s.corePos.getX() + 0.5 + Math.cos(a) * r), 0, Mth.floor(s.corePos.getZ() + 0.5 + Math.sin(a) * r));
             if (!Holds.loaded(level, at, k.radius + 12, force)) {
-                last = Holds.closer(level, last, at);
+                if (!waiting && asked++ < 3 && Holds.promising(level, s, at, k.radius, slope, sea)) last = Holds.closer(level, last, at);
                 continue;
             }
             looked = true;
             if (at == seen) Holds.looked(what);
-            int y = Holds.suits(level, s, at, k.radius, any ? 24 : 6 + Math.min(8, d.tries), sea);
+            int y = Holds.suits(level, s, at, k.radius, slope, sea);
             if (y == Integer.MIN_VALUE) continue;
-            int tries = d.tries;
-            d.tries = 0;
+            int tries = d.lairTries;
+            d.lairTries = 0;
+            Holds.looked(what);
             Holds.WHY.clear();
             long started = System.nanoTime();
             BlockPos o = at.atY(y);
@@ -151,8 +153,8 @@ public final class Lairs {
             FadedWorld.LOGGER.info("Lair {} stands at {}, {} ms, after {} tries", k, o, (System.nanoTime() - started) / 1000000, tries);
             return true;
         }
-        if (looked) Holds.nothing(d, what);
-        if (!force && last != null) Holds.scout(level, what, last, k.radius + 12);
+        if (looked || !waiting && last == null) Holds.nothing(d, what, true);
+        if (!force) Holds.scout(level, what, last, k.radius + 12);
         return false;
     }
 
@@ -218,7 +220,7 @@ public final class Lairs {
         for (int i = 0; i < 20; i++) {
             BlockPos p = LairBuilds.corner(k, o, RANDOM);
             if (!free(level, p) || inside.stream().anyMatch(q -> q.distanceToSqr(p.getX() + 0.5, p.getY(), p.getZ() + 0.5) < 8 * 8)) continue;
-            WeeperEntity m = ModEntities.WEEPER.get().create(level);
+            DarkMonster m = (RANDOM.nextBoolean() ? ModEntities.WEEPER.get() : ModEntities.SKULKER.get()).create(level);
             if (m == null) return;
             m.moveTo(p.getX() + 0.5, p.getY(), p.getZ() + 0.5, RANDOM.nextFloat() * 360, 0);
             m.finalizeSpawn(level, level.getCurrentDifficultyAt(p), MobSpawnType.EVENT, null, null);

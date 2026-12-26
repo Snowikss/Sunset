@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-VOICES = ('narrator', 'core', 'darkness', 'mind', 'core_folk')     # mind: the Core inside a Keeper's head; core_folk: the Core in the language of its neighbours
+VOICES = ('narrator', 'core', 'darkness', 'umbra', 'mind', 'core_folk')     # mind: the Core inside a Keeper's head; core_folk: the Core in the language of its neighbours
 LITERAL = r'"(?:[^"\\]|\\.)*"'
 CALL = re.compile(r'\b(?:sayTo|say|speak|voice)\((?:[^;"]*?,\s*)?"(narrator|core|darkness)",\s*')
 

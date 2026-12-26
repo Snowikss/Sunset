@@ -37,6 +37,8 @@ public final class WorldRenderer {
         drawWorld(e, mc);
         GlowTypes.drawLights(mc.renderBuffers().bufferSource());
         Speech.locate(e);
+        Choices.render(e);
+        QuestHud.renderMark(e);
         OreGuide.render(e); // after the Wall, or the Wall would paint over it
     }
 
@@ -90,19 +92,21 @@ public final class WorldRenderer {
         ps.translate(-cp.x, -cp.y, -cp.z);
         float reach = reach(mc);
         if (Math.abs(edgeOf(cp)) < reach && !com.snowikss.fadedworld.client.fx.Cinema.far()) {
-            VertexConsumer gloom = buf.getBuffer(GlowTypes.GLOOM);
+            // Through our own buffer: Oculus may draw the game's one in another order, and marks of depth that come before the colours cut a net of holes in them.
+            VertexConsumer gloom = CURTAIN.getBuffer(GlowTypes.GLOOM);
             drawWall(ps.last().pose(), gloom, cp, time, reach, false);
             drawTongues(ps.last().pose(), gloom, cp, time, reach, false);
+            com.snowikss.fadedworld.client.fx.WallTear.draw(ps.last().pose(), gloom, cp, time);
             boolean light = com.snowikss.fadedworld.client.fx.WallLife.outside(cp) > 0;
             if (light) {
-                buf.endBatch(GlowTypes.GLOOM);
-                gloom = buf.getBuffer(GlowTypes.SHINE);
+                CURTAIN.endBatch(GlowTypes.GLOOM);
+                gloom = CURTAIN.getBuffer(GlowTypes.SHINE);
             }
             com.snowikss.fadedworld.client.fx.WallLife.draw(ps.last().pose(), gloom, mc, cam, time, e.getPartialTick());
-            buf.endBatch(light ? GlowTypes.SHINE : GlowTypes.GLOOM);
+            CURTAIN.endBatch(light ? GlowTypes.SHINE : GlowTypes.GLOOM);
             // The lower half of the tongues hides the clouds, which the game draws later. Too faint to see, it only marks the depth.
-            drawTongues(ps.last().pose(), buf.getBuffer(RenderType.debugQuads()), cp, time, reach, true);
-            buf.endBatch(RenderType.debugQuads());
+            drawTongues(ps.last().pose(), CURTAIN.getBuffer(RenderType.debugQuads()), cp, time, reach, true);
+            CURTAIN.endBatch(RenderType.debugQuads());
         }
         com.snowikss.fadedworld.client.fx.PartnerThread.draw(ps, buf, mc, cp, e.getPartialTick());
         com.snowikss.fadedworld.client.fx.IgnitionFx.draw(ps, buf, mc, cp, e.getPartialTick());
@@ -144,6 +148,25 @@ public final class WorldRenderer {
                 // The farther the curtain, the higher it has to stand to hide the hills behind it.
                 float h0 = (float) cp.y + Math.max(9, d0 * 0.5F), h1 = (float) cp.y + Math.max(9, d1 * 0.5F);
                 float g0 = solid ? out * com.snowikss.fadedworld.client.fx.WallSkin.glow(d0) * com.snowikss.fadedworld.client.fx.WallSkin.facing(cx, cz, x0, z0, cp.x, cp.z) : 0, g1 = solid ? out * com.snowikss.fadedworld.client.fx.WallSkin.glow(d1) * com.snowikss.fadedworld.client.fx.WallSkin.facing(cx, cz, x1, z1, cp.x, cp.z) : 0;
+                if (com.snowikss.fadedworld.client.fx.WallTear.near(a0, a1)) {
+                    // Torn here: narrow strips that hang from the edge of the opening upward.
+                    int parts = Math.max(4, (int) Math.ceil((a1 - a0) * rr / 0.25));
+                    for (int k = 0; k < parts; k++) {
+                        float p = (float) k / parts, q = (float) (k + 1) / parts;
+                        double ap = Mth.lerp(p, a0, a1), aq = Mth.lerp(q, a0, a1), rp = Mth.lerp(p, r0, r1), rq = Mth.lerp(q, r0, r1);
+                        double xp = cx + Math.cos(ap) * rp, zp = cz + Math.sin(ap) * rp, xq = cx + Math.cos(aq) * rq, zq = cz + Math.sin(aq) * rq;
+                        double lp = com.snowikss.fadedworld.client.fx.WallTear.lowest(ap), lq = com.snowikss.fadedworld.client.fx.WallTear.lowest(aq);
+                        float hp = Mth.lerp(p, h0, h1), hq = Mth.lerp(q, h0, h1);
+                        // The strip at the side starts low at its whole edge, so no gap is left beside the opening.
+                        float yp = Double.isNaN(lp) ? y0 : Math.min(hp, (float) lp), yq = Double.isNaN(lq) ? y0 : Math.min(hq, (float) lq);
+                        if (Double.isNaN(lp) != Double.isNaN(lq)) yp = yq = y0;
+                        corner(m, vc, xp, yp, zp, Mth.lerp(p, b0, b1), dark, Mth.lerp(p, f0, f1), Mth.lerp(p, al0, al1), Mth.lerp(p, g0, g1), lit);
+                        corner(m, vc, xq, yq, zq, Mth.lerp(q, b0, b1), dark, Mth.lerp(q, f0, f1), Mth.lerp(q, al0, al1), Mth.lerp(q, g0, g1), lit);
+                        corner(m, vc, xq, hq, zq, Mth.lerp(q, b0, b1), dark, Mth.lerp(q, f0, f1), Mth.lerp(q, al0, al1), Mth.lerp(q, g0, g1) * 0.7F, lit);
+                        corner(m, vc, xp, hp, zp, Mth.lerp(p, b0, b1), dark, Mth.lerp(p, f0, f1), Mth.lerp(p, al0, al1), Mth.lerp(p, g0, g1) * 0.7F, lit);
+                    }
+                    continue;
+                }
                 corner(m, vc, x0, y0, z0, b0, dark, f0, al0, g0, lit);
                 corner(m, vc, x1, y0, z1, b1, dark, f1, al1, g1, lit);
                 corner(m, vc, x1, h1, z1, b1, dark, f1, al1, g1 * 0.7F, lit);
@@ -161,9 +184,11 @@ public final class WorldRenderer {
         double edge = edgeOf(cp);
         float out = com.snowikss.fadedworld.client.fx.WallLife.outside(cp);
         float[] lit = com.snowikss.fadedworld.client.fx.WallLife.lightTint();
-        for (int layer = depth ? LAYERS.length : 0; layer <= LAYERS.length; layer++) {
+        // Colours write no depth, so from outside the far half of the circle goes first: later it would paint over the light of the near one.
+        for (int half = out > 0 ? 0 : 1; half < 2; half++) for (int layer = depth ? LAYERS.length : 0; layer <= LAYERS.length; layer++) {
             boolean last = layer == LAYERS.length;
-            double rr = r + layer * 1.4;
+            // The marks of depth stand a little behind the colours, seen from either side: in the same place the two would fight for every pixel.
+            double rr = r + layer * 1.4 + (depth ? edge > -LAYERS.length * 1.4 ? 0.3 : -0.3 : 0);
             float limit = last ? reach : Math.min(reach, 80);
             for (int i = 0; i < segs; i++) {
                 double a0 = i * Math.PI * 2 / segs, a1 = (i + 1) * Math.PI * 2 / segs;
@@ -172,6 +197,7 @@ public final class WorldRenderer {
                 double x1 = cx + Math.cos(a1) * r1, z1 = cz + Math.sin(a1) * r1;
                 float d0 = (float) Math.hypot(x0 - cp.x, z0 - cp.z), d1 = (float) Math.hypot(x1 - cp.x, z1 - cp.z);
                 if (Math.min(d0, d1) > limit) continue;
+                if (out > 0 && (Math.cos(a0) * (cp.x - x0) + Math.sin(a0) * (cp.z - z0) > 0) != (half == 1)) continue;
                 float al0 = depth ? 0.008F : last ? 1 : LAYERS[layer] * strength(i, segs, layer, time) * near(d0, limit);
                 float al1 = depth ? 0.008F : last ? 1 : LAYERS[layer] * strength(i + 1, segs, layer, time) * near(d1, limit);
                 float b0 = blue(i, segs, time) * dark, b1 = blue(i + 1, segs, time) * dark;

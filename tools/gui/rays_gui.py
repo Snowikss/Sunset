@@ -4,7 +4,7 @@
                   (disc, ring, double ring, diamond, diamond left/right edge, soft glow, star).
   rays_sky.png    512x512: the sky behind the tree. The Core is in the middle, each path has its own sky in its
                   direction (Светоносец up-left: warm rays, Теневик up-right: violet smoke, Хранитель down-right:
-                  teal crystals, Связующий down-left: green fireflies). Edges fade out.
+                  teal crystals, Озеленитель down-left: green fireflies). Edges fade out.
 
 Run: python3 tools/gui/rays_gui.py   (writes into mod/src/main/resources/assets/fadedworld/textures/gui/)
 The icon order must match RaysScreen.ICONS.
@@ -117,7 +117,7 @@ def sky():
         x, y = c + math.cos(a) * r, c + math.sin(a) * r
         s = rnd.uniform(6, 16)
         o.polygon([(x, y - s), (x + s * .5, y), (x, y + s * .7), (x - s * .5, y)], outline=(110, 230, 230, 70))
-    # Связующий: vines and fireflies.
+    # Озеленитель: vines and fireflies.
     for _ in range(6):
         a = math.radians(135 + rnd.uniform(-22, 22))
         pts = []

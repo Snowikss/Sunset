@@ -9,7 +9,6 @@ import com.snowikss.fadedworld.data.Phase;
 import com.snowikss.fadedworld.data.WorldState;
 import com.snowikss.fadedworld.entity.DarkMonster;
 import com.snowikss.fadedworld.registry.ModBlocks;
-import com.snowikss.fadedworld.registry.ModEntities;
 import com.snowikss.fadedworld.registry.ModItems;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -39,7 +38,6 @@ import java.util.Random;
  */
 public final class CoreKeys {
     private static final Random RANDOM = new Random();
-    private static final String[] DIRS = {"севере", "северо-востоке", "востоке", "юго-востоке", "юге", "юго-западе", "западе", "северо-западе"};
 
     public static int keysRequired(WorldState state) {
         int n = 0;
@@ -57,7 +55,6 @@ public final class CoreKeys {
         if (state.keySite == null) {
             chooseSite(server, state, level);
             CoreManager.sayAll(server, "key.hint", Map.of());
-            for (ServerPlayer p : server.getPlayerList().getPlayers()) sendHint(p, state);
             if (Config.DISCORD_SEALS.get()) Discord.send("🗝 Ядру нужен Ключ. Его место отмечено столбом света во Тьме.");
             state.addJournal("Ядру понадобился Ключ.");
         }
@@ -77,9 +74,8 @@ public final class CoreKeys {
                 if (p.distanceToSqr(s.getX() + 0.5, s.getY(), s.getZ() + 0.5) < 14 * 14) {
                     state.keyGuardSpawned = true;
                     state.setDirty();
-                    boolean solo = CoreManager.activePlayers(server, state).size() <= 1;
-                    spawnGuard(level, state, s, ModEntities.WEEPER.get(), 0);
-                    if (!solo) spawnGuard(level, state, s, ModEntities.WHISPERER.get(), Math.PI);
+                    var guards = Horde.band(state, Crowd.mobs(Crowd.near(level, s, 40), 2, 4, 5, 6), false);
+                    for (int i = 0; i < guards.size(); i++) spawnGuard(level, state, s, guards.get(i), i * Math.PI * 2 / guards.size());
                     level.playSound(null, s, ModSounds.AMBUSH_BURST.get(), SoundSource.HOSTILE, 1.0F, 0.8F);
                     break;
                 }
@@ -88,9 +84,8 @@ public final class CoreKeys {
     }
 
     private static void chooseSite(MinecraftServer server, WorldState state, ServerLevel level) {
-        boolean solo = CoreManager.activePlayers(server, state).size() <= 1;
         int beyond = Config.KEY_SITE_BEYOND.get();
-        if (solo) beyond = Math.max(4, beyond / 2);
+        if (Crowd.online(server) <= 1) beyond = Math.max(4, beyond / 2);
         double dist = Math.max(state.radius, state.targetRadius) + beyond;
         double a = DarknessWorldgen.hash(level.getSeed(), state.anchor().getX() + state.keysInserted * 31, 11, state.anchor().getZ()) * Math.PI * 2;
         int x = (int) Math.floor(state.corePos.getX() + 0.5 + Math.cos(a) * dist);
@@ -195,6 +190,7 @@ public final class CoreKeys {
         }
         stack.shrink(1);
         state.keysInserted++;
+        Quests.done(server, "key", "Ключ Ядра");
         state.keySite = null;
         state.keySiteBuilt = false;
         state.keyGuardSpawned = false;
@@ -226,12 +222,7 @@ public final class CoreKeys {
             p.sendSystemMessage(Component.literal("Ядру нужен Ключ.").withStyle(ChatFormatting.LIGHT_PURPLE));
             return;
         }
-        double dx = state.keySite.getX() - state.corePos.getX(), dz = state.keySite.getZ() - state.corePos.getZ();
-        double deg = Math.toDegrees(Math.atan2(dx, -dz));
-        int idx = Math.floorMod((int) Math.round(deg / 45.0), 8);
-        int dist = (int) Math.round(Math.sqrt(dx * dx + dz * dz));
-        p.sendSystemMessage(Component.literal("Ключ Ядра: на " + DIRS[idx] + ", ~" + dist + " бл. от Ядра, столб света во Тьме. "
-                + "Без Фонаря Тьмы туда не пройти. Или выкуйте Ключ в Кузне.").withStyle(ChatFormatting.LIGHT_PURPLE));
+        p.displayClientMessage(Component.literal("Ядру нужен Ключ. Где он, написано в дневнике: ").append(Component.keybind("key.fadedworld.quests")).withStyle(ChatFormatting.LIGHT_PURPLE), true);
     }
 
     private CoreKeys() {}

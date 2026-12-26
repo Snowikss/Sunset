@@ -1,5 +1,6 @@
 package com.snowikss.fadedworld.game;
 
+import com.snowikss.fadedworld.data.PlayerRecord;
 import com.snowikss.fadedworld.data.WorldState;
 import com.snowikss.fadedworld.entity.Warmling;
 import com.snowikss.fadedworld.registry.ModItems;
@@ -81,6 +82,8 @@ public final class Friends {
         CompoundTag b = bond(s, id);
         double v = b.getDouble("v"), peak = b.getDouble("peak");
         if (Rays.has(s.players.get(id), "kf1")) by *= 1.5;
+        PlayerRecord who = s.players.get(id);
+        if (who != null && who.rayClass.equals(Rays.Branch.BINDER.id)) by *= Rays.has(who, "b1") ? 1.7 : 1.4;
         // What was lost comes back twice as fast.
         v = Math.min(100, v + (v < peak ? by * 2 : by));
         b.putDouble("v", v);
@@ -145,6 +148,15 @@ public final class Friends {
 
     // ------------------------------------------------------------------ a wish
 
+    /** Who is wishing for something from this Keeper right now, or null. */
+    static Warmling askerOf(ServerPlayer p) {
+        return asker != null && !asker.isRemoved() && p.getUUID().equals(askedOf) ? asker : null;
+    }
+
+    static int askSeconds() {
+        return Math.max(1, askLeft);
+    }
+
     static void ask(ServerLevel level, WorldState s) {
         ServerPlayer p = Settlers.nearestTo(level, s.corePos, Math.max(14, CoreManager.safeRadius(s, s.radius)));
         if (p == null) return;
@@ -196,6 +208,7 @@ public final class Friends {
         if (!p.isCreative()) held.shrink(1);
         w.setIcon(ItemStack.EMPTY);
         asker = null;
+        Quests.done(p.server, "wish", Settlers.NAME[w.kind()]);
         w.errand = 3;
         w.getNavigation().stop();
         w.setMood(Warmling.JOY, 100);

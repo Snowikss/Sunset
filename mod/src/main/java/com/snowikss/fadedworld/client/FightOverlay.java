@@ -41,6 +41,8 @@ public class FightOverlay implements IGuiOverlay {
     private static int bossBottom, bossFrame, frame;
     /** Lower edge of the fight panels in the last frame, 0 = no fight. */
     public static int bottom;
+    /** Lower edge of the bars of the game in the last frame, 0 = none. */
+    static int bars;
 
     public static void onPacket(FightPacket p) {
         long now = System.currentTimeMillis();
@@ -74,6 +76,7 @@ public class FightOverlay implements IGuiOverlay {
         Minecraft mc = Minecraft.getInstance();
         int top = (bossFrame == frame ? bossBottom + 4 : 4);
         frame++;
+        bars = top > 4 ? top : 0;
         bottom = 0;
         EventBars.draw(g, mc.font, w);
         if (VIEWS.isEmpty() || mc.options.hideGui) return;

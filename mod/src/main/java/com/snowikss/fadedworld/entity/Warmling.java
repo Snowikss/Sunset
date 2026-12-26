@@ -22,7 +22,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /** One of those who live near the Core. It walks, speaks in lines above its head and reacts; what it wants is decided in Settlers. */
-public class Warmling extends PathfinderMob {
+public class Warmling extends PathfinderMob implements Speaker {
     public static final int CALM = 0, SIT = 1, JOY = 2, SULK = 3, POINT = 4, EAT = 5, COOK = 6, BUILD = 7, TEND = 8, SORRY = 9, PURR = 10, WAIT = 11, WONDER = 12;
     /** What it asks; the player answers with one of two plates (client/Choices). */
     public static final int NOTHING = 0, MAY_WE_IN = 1, FORGIVE = 2;

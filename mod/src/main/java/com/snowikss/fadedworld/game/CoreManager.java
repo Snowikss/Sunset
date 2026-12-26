@@ -476,11 +476,13 @@ public final class CoreManager {
             FearDirector.everySecond(server, state);
             Depths.everySecond(server, state);
             Shades.everySecond(server, state);
+            Horde.everySecond(server, state);
             DarknessGrowth.everySecond(server, state);
             NightEvents.everySecond(server, state);
             Happenings.everySecond(server, state);
             Tale.everySecond(server, state);
             Memory.everySecond(server, state);
+            Finale.everySecond(server, state);
             Citadels.everySecond(server, state);
             FalseLights.everySecond(server, state);
             Machines.everySecond(server, state);
@@ -489,7 +491,11 @@ public final class CoreManager {
             Settlers.everySecond(server, state);
             Quiet.everySecond(server, state);
             Scars.everySecond(server, state);
+            Passage.everySecond(server, state);
             LightFolk.everySecond(server, state);
+            Outside.everySecond(server, state);
+            Umbra.everySecond(server, state);
+            Quests.everySecond(server, state);
             Beasts.everySecond(server, state);
         }
     }
@@ -545,6 +551,7 @@ public final class CoreManager {
     }
 
     private static void tickScene(MinecraftServer server, WorldState state) {
+        if (Callings.waiting(server)) return;
         if (state.sceneTimer > 0) {
             state.sceneTimer--;
             return;
@@ -600,6 +607,7 @@ public final class CoreManager {
             // cinema:<scene>:<ticks> — a camera scene for everyone online
             case "cinema" -> film.play(new ArrayList<>(server.getPlayerList().getPlayers()), parts.length > 1 ? parts[1] : "opening",
                     state.corePos, parts.length > 2 ? Integer.parseInt(parts[2]) : 300);
+            case "choose_class" -> Callings.askAll(server);
             case "wind" -> playAll(server, ModSounds.AMBIENT_WIND.get(), 0.6F, 0.9F);
             case "heartbeat" -> playAll(server, ModSounds.PLAYER_HEARTBEAT.get(), 0.8F, 0.85F);
             default -> FadedWorld.LOGGER.warn("Unknown scene event {}", event);
@@ -727,7 +735,7 @@ public final class CoreManager {
     public static double stageCost(MinecraftServer server, WorldState state) {
         int a = Math.max(1, activePlayers(server, state).size());
         double mult = a <= 1 ? 0.6 : Math.max(0.6, 1.0 + 0.4 * (a - 2));
-        return Config.BASE_COST.get() * Math.pow(Config.COST_GROWTH.get(), state.stage) * mult;
+        return Config.BASE_COST.get() * Math.pow(Config.COST_GROWTH.get(), state.stage) * mult * (Path.deedStage(state) ? Config.DEED_COST.get() : 1.0);
     }
 
     public static double personalCap(MinecraftServer server, WorldState state) {
@@ -752,7 +760,7 @@ public final class CoreManager {
         if (pool.isEmpty()) return;
         MinecraftServer server = p.server;
         int a = Math.max(1, activePlayers(server, state).size());
-        double share = stageCost(server, state) / a * Config.MIN_SHARE_OF_EQUAL.get();
+        double share = stageCost(server, state) / a * Config.MIN_SHARE_OF_EQUAL.get() * Callings.share(r);
 
         Map<String, Integer> delta = new HashMap<>();
         int totalDelta = 0;
@@ -933,6 +941,7 @@ public final class CoreManager {
             Trades.open(p);
             return;
         }
+        if (stack.isEmpty() && Callings.ask(p)) return;
         switch (state.phase) {
             case DORMANT, COUNTDOWN -> {
                 if (!r.ready) {
@@ -952,12 +961,13 @@ public final class CoreManager {
             case QUESTIONS, FIRST_EVENING, FIRST_NIGHT -> sendQuestions(p);
             case GATHERING -> gatheringUse(p, state, r, stack);
             case IGNITING -> {
-                if (LightItems.tryRecharge(p, stack) || stoke(p, state, stack)) return;
+                if (LightItems.tryRecharge(p, stack) || stoke(p, state, stack) || stack.isEmpty() && KeeperWatch.begin(p)) return;
                 int left = (state.ignitionTotalTicks - state.ignitionTicks) / 20;
                 p.displayClientMessage(Component.literal("Ядро разгорается. Осталось " + time(left) + ". Уголь, тлеющие угольки и осколки Света ускорят его").withStyle(ChatFormatting.GOLD), true);
             }
             case CHAPTER_DONE -> {
                 if (LightItems.tryRecharge(p, stack)) return;
+                if (stack.isEmpty() && KeeperWatch.begin(p)) return;
                 sendQuestions(p);
             }
         }
@@ -971,6 +981,7 @@ public final class CoreManager {
             } else {
                 sendTaskInfo(p, state);
                 sendStatus(p, state);
+                KeeperWatch.begin(p);
             }
             return;
         }
@@ -1068,7 +1079,6 @@ public final class CoreManager {
         Long until = RETURN_BONUS.get(r.id);
         if (until != null && until > System.currentTimeMillis()) pts *= Config.RETURN_BONUS.get();
         pts *= Math.max(0.5, 1.0 + Rays.stat(r, "sparks") / 100.0);
-        if (Rays.has(r, "kl2") && server.getPlayerList().getPlayerCount() > 1) pts *= 1.1;
         state.stagePoints += pts;
         r.totalContributed += pts;
         if (countsToCap) r.stageContributed += pts;
@@ -1090,7 +1100,7 @@ public final class CoreManager {
 
     private static boolean readyAnnounced;
 
-    private static void afterChange(MinecraftServer server, WorldState state) {
+    static void afterChange(MinecraftServer server, WorldState state) {
         ServerLevel level = server.overworld();
         level.sendParticles(ParticleTypes.FLAME, state.corePos.getX() + 0.5, state.corePos.getY() + 0.8, state.corePos.getZ() + 0.5, 8, 0.2, 0.2, 0.2, 0.02);
         level.sendParticles(ModParticles.LIGHT_MOTE.get(), state.corePos.getX() + 0.5, state.corePos.getY() + 0.9, state.corePos.getZ() + 0.5, 16, 0.35, 0.3, 0.35, 0.04);
@@ -1111,7 +1121,7 @@ public final class CoreManager {
     public static boolean ignitionReady(MinecraftServer server, WorldState state) {
         if (state.phase != Phase.GATHERING) return false;
         if (state.stagePoints < stageCost(server, state) - 0.001) return false;
-        if (CoreKeys.keyNeeded(state)) return false;
+        if (CoreKeys.keyNeeded(state) || Path.citadelNeeded(state)) return false;
         for (PlayerRecord r : activePlayers(server, state)) {
             if (r.hasTask() && !r.taskComplete()) return false;
         }
@@ -1160,6 +1170,9 @@ public final class CoreManager {
                 + " · печати " + sealCount(server, state) + "/" + sealsRequired(server, state)
                 + " · свет " + Math.round(state.radius) + " бл.").withStyle(ChatFormatting.GRAY));
         CoreKeys.sendHint(p, state);
+        if (Path.citadelNeeded(state)) {
+            p.sendSystemMessage(Component.literal("Ядру нужно дело: отбейте у Тьмы одну Цитадель.").withStyle(ChatFormatting.LIGHT_PURPLE));
+        }
         for (PlayerRecord o : activePlayers(server, state)) {
             if (!o.hasTask()) continue;
             TaskPool.Entry e = TaskPool.byKey(o.taskKey);
@@ -1211,6 +1224,7 @@ public final class CoreManager {
         // Shadows that nobody is there to see do not hold the Core back.
         boolean slowed = !level.players().isEmpty() && darkMobsInside(level, state);
         if (!slowed || (slowToggle++ & 1) == 0) state.ignitionTicks++;
+        if (!slowed && state.ignitionTicks < state.ignitionTotalTicks - 1 && Callings.stokes(server, state)) state.ignitionTicks++;
         if (state.ignitionTicks % 10 == 0) {
             BlockPos c = state.corePos;
             for (ServerPlayer p : level.players()) {
@@ -1219,12 +1233,27 @@ public final class CoreManager {
                 }
             }
         }
+        if (state.ignitionTicks % 20 == 0) bites(level, state);
         if (!level.players().isEmpty()) {
             waveTimer++;
             if (waveTimer >= waveInterval(server, state)) {
                 waveTimer = 0;
                 FearDirector.ignitionWave(server, state);
             }
+        }
+    }
+
+    /** A shadow that gets to the Core during an ignition takes a little of its fire with it. */
+    private static void bites(ServerLevel level, WorldState state) {
+        BlockPos c = state.corePos;
+        for (DarkMonster m : level.getEntitiesOfClass(DarkMonster.class, new AABB(c).inflate(3.2), m -> m.isAlive() && c.equals(m.marchesTo()))) {
+            state.ignitionTicks = Math.max(0, state.ignitionTicks - 20 * 12);
+            state.setDirty();
+            level.sendParticles(ParticleTypes.SQUID_INK, m.getX(), m.getY() + 1, m.getZ(), 20, 0.3, 0.6, 0.3, 0.03);
+            level.playSound(null, c, ModSounds.CORE_HURT.get(), SoundSource.BLOCKS, 0.8F, 1.1F);
+            Ambience.fx(level, FxPacket.Kind.HURT, c, 1, 48);
+            for (ServerPlayer p : level.players()) p.displayClientMessage(Component.literal("Тень добралась до Ядра: +12 с к разжиганию").withStyle(ChatFormatting.RED), true);
+            m.discard();
         }
     }
 
@@ -1280,10 +1309,10 @@ public final class CoreManager {
         }
     }
 
-    /** Waves come a bit more often with more Keepers; solo stays as it was. */
+    /** Waves come more often with more Keepers online; solo stays as it was. */
     private static int waveInterval(MinecraftServer server, WorldState state) {
         List<? extends Double> scale = Config.WAVE_PLAYER_SCALE.get();
-        int players = Math.max(1, activePlayers(server, state).size());
+        int players = Crowd.online(server);
         double k = scale.isEmpty() ? 1.0 : scale.get(Math.min(players, scale.size()) - 1);
         return Math.max(200, (int) (Config.WAVE_INTERVAL_SECONDS.get() * 20 * k));
     }
@@ -1357,6 +1386,7 @@ public final class CoreManager {
         double r = state.radius;
         AABB box = new AABB(c).inflate(r + 2, 64, r + 2);
         for (DarkMonster m : level.getEntitiesOfClass(DarkMonster.class, box)) {
+            if (m.isHarmless()) continue;
             double dx = m.getX() - c.getX() - 0.5, dz = m.getZ() - c.getZ() - 0.5;
             if (dx * dx + dz * dz < r * r) return true;
         }
@@ -1413,7 +1443,7 @@ public final class CoreManager {
             }
         });
         if (last) {
-            Scheduler.later(460, () -> sayAll(server, "chapter.done", Map.of()));
+            Scheduler.later(460, () -> Path.milestone(server, state));
         } else {
             Scheduler.later(460, () -> assignAllTasks(server, state));
         }
@@ -1481,6 +1511,7 @@ public final class CoreManager {
             case GATHERING -> {
                 out.add("§6Искры: " + fmt(state.stagePoints) + "/" + fmt(stageCost(server, state)));
                 if (CoreKeys.keyNeeded(state)) out.add("§dНужен Ключ Ядра");
+                if (Path.citadelNeeded(state)) out.add("§dНужна отбитая Цитадель");
                 if (ignitionReady(server, state)) out.add("§eПечати: " + sealCount(server, state) + "/" + sealsRequired(server, state));
             }
             case IGNITING -> out.add("§eРазжигание: " + time((state.ignitionTotalTicks - state.ignitionTicks) / 20));
@@ -1523,6 +1554,12 @@ public final class CoreManager {
                         + (hurriedShown > 0 && hurriedShown-- > 0 ? " · −" + time(hurried) : "")
                         + (slowed ? " · Тьма внутри круга!" : "")));
                 bossBar.setProgress((float) Mth.clamp(state.ignitionTicks / (double) state.ignitionTotalTicks, 0, 1));
+            }
+            case CHAPTER_DONE -> {
+                bossBar.setVisible(true);
+                bossBar.setColor(BossEvent.BossBarColor.YELLOW);
+                bossBar.setName(Component.literal("Ядро горит в полную силу"));
+                bossBar.setProgress(1F);
             }
             default -> bossBar.setVisible(false);
         }

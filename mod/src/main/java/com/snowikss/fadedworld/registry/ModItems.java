@@ -90,6 +90,11 @@ public final class ModItems {
             () -> new com.snowikss.fadedworld.game.EventBlocks.Sphere(new Item.Properties().rarity(Rarity.EPIC).stacksTo(1).fireResistant()));
     public static final RegistryObject<Item> CROSSROADS_STAR = ITEMS.register("crossroads_star",
             () -> new com.snowikss.fadedworld.game.CrossroadsStarItem(new Item.Properties().rarity(Rarity.EPIC).stacksTo(4).fireResistant()));
+    public static final RegistryObject<Item> CORE_EMBER = ITEMS.register("core_ember",
+            () -> new com.snowikss.fadedworld.game.CoreEmbers.EmberItem(ModBlocks.CORE_EMBER.get(), new Item.Properties().rarity(Rarity.RARE).stacksTo(4).fireResistant()));
+    /** Only a look: the bow in the hands of the Keeper who hangs over the ground by the Core. Nobody ever has it in a bag. */
+    public static final RegistryObject<Item> CORE_BOW = ITEMS.register("core_bow",
+            () -> new Item(new Item.Properties().rarity(Rarity.EPIC).stacksTo(1)));
     public static final RegistryObject<Item> DUSK_DUST = ITEMS.register("dusk_dust",
             () -> new com.snowikss.fadedworld.game.MaterialItem(com.snowikss.fadedworld.game.MaterialItem.Kind.DUST, new Item.Properties()));
     public static final RegistryObject<Item> LUMEN_RESIN = ITEMS.register("lumen_resin",
@@ -202,6 +207,15 @@ public final class ModItems {
     public static final RegistryObject<Item> FOLDED_SPAWN_EGG = ITEMS.register("folded_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.FOLDED, 0x16131a, 0xc6beb2, new Item.Properties()));
 
+    public static final RegistryObject<Item> DUSTLING_SPAWN_EGG = ITEMS.register("dustling_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.DUSTLING, 0x8c8078, 0xc88a3c, new Item.Properties()));
+    public static final RegistryObject<Item> SKULKER_SPAWN_EGG = ITEMS.register("skulker_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.SKULKER, 0x1c161a, 0x8a1f22, new Item.Properties()));
+    public static final RegistryObject<Item> SOOTER_SPAWN_EGG = ITEMS.register("sooter_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.SOOTER, 0x5a3c2e, 0xff8a30, new Item.Properties()));
+    public static final RegistryObject<Item> KNOCKER_SPAWN_EGG = ITEMS.register("knocker_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.KNOCKER, 0x5c5b5e, 0xffe0a0, new Item.Properties()));
+
     public static final RegistryObject<Item> GUIDE_SPAWN_EGG = ITEMS.register("guide_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.GUIDE, 0xb6a992, 0x70241c, new Item.Properties()));
     public static final RegistryObject<Item> CANDLER_SPAWN_EGG = ITEMS.register("candler_spawn_egg",
@@ -221,8 +235,32 @@ public final class ModItems {
             () -> new BlockItem(ModBlocks.TROPHY_MOTH.get(), new Item.Properties().rarity(Rarity.EPIC)));
     public static final RegistryObject<Item> TROPHY_BELL = ITEMS.register("trophy_bell",
             () -> new BlockItem(ModBlocks.TROPHY_BELL.get(), new Item.Properties().rarity(Rarity.EPIC)));
+    public static final RegistryObject<Item> TROPHY_SUN = ITEMS.register("trophy_sun",
+            () -> new BlockItem(ModBlocks.TROPHY_SUN.get(), new Item.Properties().rarity(Rarity.EPIC)));
     public static final RegistryObject<Item> STRANGE_CANDLE = ITEMS.register("strange_candle",
             () -> new com.snowikss.fadedworld.game.StrangeCandleItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
+
+    /** The Surveyor's plumb and what is found with it beyond the Wall. */
+    public static final RegistryObject<Item> PLUMB = ITEMS.register("plumb",
+            () -> new com.snowikss.fadedworld.game.PlumbItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
+    public static final java.util.Map<com.snowikss.fadedworld.game.FindItem.Kind, RegistryObject<Item>> FINDS = new java.util.EnumMap<>(com.snowikss.fadedworld.game.FindItem.Kind.class);
+    static {
+        for (var k : com.snowikss.fadedworld.game.FindItem.Kind.values()) FINDS.put(k, ITEMS.register(k.id, () -> new com.snowikss.fadedworld.game.FindItem(k)));
+    }
+    public static final RegistryObject<Item> SURVEYOR_SPAWN_EGG = ITEMS.register("surveyor_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.SURVEYOR, 0xb8a888, 0x2c2a34, new Item.Properties()));
+
+    /** What the Darkness pays with; it exists only beyond the Wall. */
+    public static final RegistryObject<Item> MIDNIGHT = ITEMS.register("midnight",
+            () -> new com.snowikss.fadedworld.game.NightBoundItem(new Item.Properties().rarity(Rarity.UNCOMMON), "Кусочек самого тёмного часа."));
+    public static final RegistryObject<Item> HUSH_SILK = ITEMS.register("hush_silk",
+            () -> new com.snowikss.fadedworld.game.NightBoundItem(new Item.Properties().rarity(Rarity.UNCOMMON), "Ткань, которая не шуршит."));
+    public static final RegistryObject<Item> NIGHT_NOOK = ITEMS.register("night_nook",
+            () -> new com.snowikss.fadedworld.game.NightBlocks.Placed(ModBlocks.NIGHT_NOOK.get(), new Item.Properties().rarity(Rarity.UNCOMMON), "Хранит твои вещи: каждый видит только свои.", "Shift+ПКМ пустой рукой: позвать ту, что её дала."));
+    public static final RegistryObject<Item> NIGHT_POOL = ITEMS.register("night_pool",
+            () -> new com.snowikss.fadedworld.game.NightBlocks.Placed(ModBlocks.NIGHT_POOL.get(), new Item.Properties().rarity(Rarity.UNCOMMON), "Опусти простой материал и осколок полночи.", "Через несколько минут загляни снова."));
+    public static final RegistryObject<Item> NIGHT_CURTAIN = ITEMS.register("night_curtain",
+            () -> new com.snowikss.fadedworld.game.NightBlocks.Placed(ModBlocks.NIGHT_CURTAIN.get(), new Item.Properties(), "Для игроков ткань. Для остальных стена."));
 
     public static final RegistryObject<CreativeModeTab> TAB = TABS.register("main", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.fadedworld"))
@@ -277,6 +315,7 @@ public final class ModItems {
                 out.accept(SIEGE_BEACON.get());
                 out.accept(SPHERE.get());
                 out.accept(CROSSROADS_STAR.get());
+                out.accept(CORE_EMBER.get());
                 out.accept(CORE_KEY.get());
                 out.accept(RELIC_WARM_HEART.get());
                 out.accept(RELIC_DUSK_EYE.get());
@@ -291,6 +330,9 @@ public final class ModItems {
                 out.accept(WEEPER_SPAWN_EGG.get());
                 out.accept(GLUTTON_SPAWN_EGG.get());
                 out.accept(FOLDED_SPAWN_EGG.get());
+                out.accept(DUSTLING_SPAWN_EGG.get());
+                out.accept(SKULKER_SPAWN_EGG.get());
+                out.accept(SOOTER_SPAWN_EGG.get());
                 out.accept(GUIDE_SPAWN_EGG.get());
                 out.accept(CANDLER_SPAWN_EGG.get());
                 out.accept(MOTHER_MOTH_SPAWN_EGG.get());
@@ -299,7 +341,12 @@ public final class ModItems {
                 out.accept(BELL_TONGUE.get());
                 out.accept(TROPHY_MOTH.get());
                 out.accept(TROPHY_BELL.get());
+                out.accept(TROPHY_SUN.get());
                 out.accept(LURE_BOWL.get());
+                out.accept(PLUMB.get());
+                FINDS.values().forEach(f -> out.accept(f.get()));
+                out.accept(SURVEYOR_SPAWN_EGG.get());
+                for (var i : java.util.List.of(MIDNIGHT, HUSH_SILK, NIGHT_NOOK, NIGHT_POOL, NIGHT_CURTAIN)) out.accept(i.get());
             })
             .build());
 

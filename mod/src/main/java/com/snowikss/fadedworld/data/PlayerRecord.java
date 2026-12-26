@@ -55,6 +55,11 @@ public class PlayerRecord {
     /** Other paths opened in full by a Star of crossroads, and Stars used but not yet spent on a path. */
     public final java.util.Set<String> rayOpen = new java.util.LinkedHashSet<>();
     public int raySpare;
+    /** Which make of the tree the nodes belong to, see Rays.TREE. */
+    public int rayTree = com.snowikss.fadedworld.game.Rays.TREE;
+    /** Seconds a Shadow has already spent beyond the Wall on their own breath; the day the Core last thanked a Grower. */
+    public double darkSpent;
+    public long thanksDay = -1;
     /** The very first path this player chose: it never changes and gives the clothes and the glow. */
     public String firstClass = "";
     /** What of them is shown: 1 clothes, 2 glow, 3 both, 0 nothing. */
@@ -77,6 +82,9 @@ public class PlayerRecord {
     public int wispMine, wispFight, wispExplore, bladeKills;
     public float echoHp = 20;
     public long echoReturnAt;
+
+    /** The quest shown on the screen and on the compass, empty for none. */
+    public String questPin = "";
 
     /** Barter at the Core: the day of the last exchange and how often each offer was used that day. */
     public long tradeDay = -1;
@@ -131,6 +139,9 @@ public class PlayerRecord {
         t.putString("rayNodes", String.join(",", rayNodes));
         t.putString("rayOpen", String.join(",", rayOpen));
         t.putInt("raySpare", raySpare);
+        t.putInt("rayTree", rayTree);
+        t.putDouble("darkSpent", darkSpent);
+        t.putLong("thanksDay", thanksDay);
         t.putString("firstClass", firstClass);
         t.putInt("garb", garb);
         CompoundTag c = new CompoundTag();
@@ -162,6 +173,7 @@ public class PlayerRecord {
         trades.forEach(tr::putInt);
         t.put("trades", tr);
         t.putLong("tradeDay", tradeDay);
+        t.putString("questPin", questPin);
         return t;
     }
 
@@ -195,11 +207,15 @@ public class PlayerRecord {
         for (String n : t.getString("rayNodes").split(",")) if (!n.isEmpty()) r.rayNodes.add(n);
         for (String n : t.getString("rayOpen").split(",")) if (!n.isEmpty()) r.rayOpen.add(n);
         r.raySpare = t.getInt("raySpare");
+        r.rayTree = t.contains("rayTree") ? t.getInt("rayTree") : 1;
+        r.darkSpent = t.getDouble("darkSpent");
+        r.thanksDay = t.contains("thanksDay") ? t.getLong("thanksDay") : -1;
         r.firstClass = t.getString("firstClass");
         r.garb = t.contains("garb") ? t.getInt("garb") : 3;
         CompoundTag tr = t.getCompound("trades");
         for (String k : tr.getAllKeys()) r.trades.put(k, tr.getInt(k));
         r.tradeDay = t.contains("tradeDay") ? t.getLong("tradeDay") : -1;
+        r.questPin = t.getString("questPin");
         CompoundTag c = t.getCompound("companions");
         r.hasWisp = c.getBoolean("wisp");
         r.hasEcho = c.getBoolean("echo");

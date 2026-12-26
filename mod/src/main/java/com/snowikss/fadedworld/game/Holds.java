@@ -68,7 +68,6 @@ public final class Holds {
     static final int[][] PLINTHS = {{0, 8}, {-7, -4}, {7, -4}};
     /** Openings of the house, the lower block of two: x, y, z and the way out. The door is the first. */
     private static final int[][] OPENINGS = {{0, 0, 4, 0, 1}, {0, 1, -4, 0, -1}, {4, 1, 0, 1, 0}, {-4, 1, 0, -1, 0}};
-    private static final String[] DIRS = {"севере", "северо-востоке", "востоке", "юго-востоке", "юге", "юго-западе", "западе", "северо-западе"};
 
     public enum Kind {
         TOLLS("Колокольня", 10, 3, "Каждый удар бьёт по теням и зовёт новых. После третьего можно остановиться и забрать своё, после седьмого награда лучшая. Уйдёте раньше, останетесь ни с чем.",
@@ -109,6 +108,8 @@ public final class Holds {
         CompoundTag lairs = new CompoundTag();
         long lastDay = -1;
         int tries;
+        /** The big buildings count their own searches, so that neither side uses up the luck of the other. */
+        int lairTries;
         /** Ruins whose chest is known to give everyone their own loot. */
         final java.util.Set<Integer> mended = new java.util.HashSet<>();
 
@@ -118,6 +119,7 @@ public final class Holds {
             d.lairs = t.getCompound("lairs");
             d.lastDay = t.contains("lastDay") ? t.getLong("lastDay") : -1;
             d.tries = t.getInt("tries");
+            d.lairTries = t.getInt("lairTries");
             for (int i : t.getIntArray("mended")) d.mended.add(i);
             return d;
         }
@@ -128,6 +130,7 @@ public final class Holds {
             t.put("lairs", lairs);
             t.putLong("lastDay", lastDay);
             t.putInt("tries", tries);
+            t.putInt("lairTries", lairTries);
             t.putIntArray("mended", mended.stream().mapToInt(i -> i).toArray());
             return t;
         }
@@ -163,6 +166,19 @@ public final class Holds {
         for (Lairs.Kind k : Lairs.Kind.values()) {
             BlockPos o = Lairs.pos(d, k);
             if (o != null) out.add(new int[]{o.getX(), o.getZ(), k.radius});
+        }
+        return out;
+    }
+
+    /** A place to which the Wall may open: its middle, how far around it the Darkness stays open, and whether a road from the Core leads there already. */
+    record Way(int x, int z, double radius, boolean road) {}
+
+    static List<Way> ways(ServerLevel level) {
+        Data d = data(level);
+        List<Way> out = new ArrayList<>();
+        for (Kind k : Kind.values()) {
+            BlockPos o = d.pos(k);
+            if (o != null) out.add(new Way(o.getX(), o.getZ(), k.radius + 6, k == Kind.LAMPS && won(d, k)));
         }
         return out;
     }
@@ -232,10 +248,13 @@ public final class Holds {
         return AIMS.get(what);
     }
 
-    /** Has the land at a spot out of sight loaded in the background, to be looked at by a later search. */
+    /** Has the land at a spot out of sight loaded in the background, to be looked at by a later search. Null: only go on with the spot chosen before. */
     static void scout(ServerLevel level, String what, BlockPos at, int radius) {
         if (AIMS.containsKey(what) && AGE.merge(what, 1, Integer::sum) < 40) at = AIMS.get(what);       // the same spot again: new land takes its time
-        else {
+        else if (at == null) {
+            AIMS.remove(what);
+            return;
+        } else {
             AIMS.put(what, at);
             AGE.put(what, 0);
         }
@@ -254,15 +273,63 @@ public final class Holds {
         return best;
     }
 
+    private static int searches;
+
+    /** Admin: how the search for new places is going. */
+    public static String search(MinecraftServer server) {
+        ServerLevel level = server.overworld();
+        Data d = data(level);
+        StringBuilder out = new StringBuilder("Search: up " + seconds + " s, searches " + searches + ", tries " + d.tries + " and " + d.lairTries + ", day " + level.getDayTime() / 24000 + " last " + d.lastDay
+                + ", time " + level.getDayTime() % 24000 + ", tick " + (int) server.getAverageTickTime() + " ms, why " + WHY);
+        AIMS.forEach((what, at) -> {
+            int there = 0, all = 0;
+            for (int cx = at.getX() - 34 >> 4; cx <= at.getX() + 34 >> 4; cx++) for (int cz = at.getZ() - 34 >> 4; cz <= at.getZ() + 34 >> 4; cz++) {
+                all++;
+                if (level.getChunkSource().hasChunk(cx, cz)) there++;
+            }
+            out.append("; ").append(what).append(" waits for ").append(at.toShortString()).append(", ").append(there).append(" of ").append(all).append(" chunks, asked ").append(AGE.get(what)).append(" times");
+        });
+        return out.toString();
+    }
+
     static void looked(String what) {
         AIMS.remove(what);
     }
 
     /** Another search came to nothing. */
-    static void nothing(Data d, String what) {
-        d.tries++;
+    static void nothing(Data d, String what, boolean lair) {
+        int tries = lair ? ++d.lairTries : ++d.tries;
         d.setDirty();
-        if (d.tries % 4 == 0) FadedWorld.LOGGER.info("{}: no room after {} tries: {}", what, d.tries, WHY);
+        if (tries % 4 == 0) FadedWorld.LOGGER.info("{}: no room after {} tries: {}", what, tries, WHY);
+    }
+
+    /** Is a spot out of sight worth loading? Told from the shape of the land as it was made, without a single block of it. */
+    static boolean promising(ServerLevel level, WorldState s, BlockPos at, int radius, int slope, boolean water) {
+        if (taken(level, s, at, radius + 3)) return false;
+        var chunks = level.getChunkSource();
+        int low = Integer.MAX_VALUE, high = Integer.MIN_VALUE, wet = 0;
+        for (int i = 0; i < 13; i++) {
+            double a = i * Math.PI / 3, r = i == 0 ? 0 : i < 7 ? radius * 0.55 : radius + 1;
+            int y = chunks.getGenerator().getBaseHeight(at.getX() + Mth.floor(Math.cos(a) * r), at.getZ() + Mth.floor(Math.sin(a) * r), Heightmap.Types.OCEAN_FLOOR_WG, level, chunks.randomState());
+            if (y < level.getSeaLevel()) {
+                if (++wet > 1 && !water) return no("water") > 0;
+                y = level.getSeaLevel();
+            }
+            low = Math.min(low, y);
+            high = Math.max(high, y);
+        }
+        return high - low <= slope * 2 && high < 250 || no("slope") > 0;
+    }
+
+    /** Does something of the mod's own stand here or belong here? */
+    private static boolean taken(ServerLevel level, WorldState s, BlockPos at, int r) {
+        if (s.keySite != null && s.keySite.atY(0).distSqr(at.atY(0)) < (r + 10) * (r + 10)) return no("key") < 0;
+        for (int i = 0; i < Citadels.count(); i++) if (Citadels.position(level, s, i).distSqr(at.atY(0)) < (r + 14) * (r + 14)) return no("citadel") < 0;
+        for (Ruins.Site u : Ruins.sites()) if (Ruins.position(level, s, u).distSqr(at.atY(0)) < (r + 8) * (r + 8)) return no("ruin") < 0;
+        BlockPos quiet = Quiet.center(s);
+        if (quiet != null && quiet.atY(0).distSqr(at.atY(0)) < (r + Quiet.RADIUS + 6) * (r + Quiet.RADIUS + 6)) return no("grove") < 0;
+        if (near(level, at, r + 14)) return no("neighbour") < 0;
+        return false;
     }
 
     /** The height of the floor for this place, or MIN_VALUE when it does not fit here. */
@@ -273,12 +340,7 @@ public final class Holds {
     /** With water true a lake or a sea will do. */
     static int suits(ServerLevel level, WorldState s, BlockPos at, int radius, int slope, boolean water) {
         int r = radius + 3;
-        if (s.keySite != null && s.keySite.atY(0).distSqr(at.atY(0)) < (r + 10) * (r + 10)) return no("key");
-        for (int i = 0; i < Citadels.count(); i++) if (Citadels.position(level, s, i).distSqr(at.atY(0)) < (r + 14) * (r + 14)) return no("citadel");
-        for (Ruins.Site u : Ruins.sites()) if (Ruins.position(level, s, u).distSqr(at.atY(0)) < (r + 8) * (r + 8)) return no("ruin");
-        BlockPos quiet = Quiet.center(s);
-        if (quiet != null && quiet.atY(0).distSqr(at.atY(0)) < (r + Quiet.RADIUS + 6) * (r + Quiet.RADIUS + 6)) return no("grove");
-        if (near(level, at, r + 14)) return no("neighbour");
+        if (taken(level, s, at, r)) return Integer.MIN_VALUE;
         List<Integer> heights = new ArrayList<>();
         int wet = 0;
         for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) {
@@ -313,21 +375,24 @@ public final class Holds {
         double out = light(s) + kind.radius + 12, more = Math.min(force ? 400 : 60, d.tries * (force ? 7 : 3));
         BlockPos seen = force ? null : scouted(what), last = null;
         boolean looked = false;
+        int asked = 0;          // the shape of unseen land takes a while to work out: a few spots at a time
         double a = RANDOM.nextDouble() * Math.PI * 2;
         int looks = force ? 4 : 16;
-        boolean any = force && d.tries > 5, sea = any || d.tries > SEA;
+        boolean any = force && d.tries > 5, sea = any || d.tries > SEA, waiting = seen != null;
+        int slope = any ? 24 : 4 + Math.min(5, d.tries / 2);
         for (int i = 0; i < looks; i++, a += Math.PI * 2 / looks) {
             double r = out + (force ? more : RANDOM.nextDouble() * more) + RANDOM.nextInt(8);
             BlockPos at = i == 0 && seen != null ? seen : new BlockPos(Mth.floor(s.corePos.getX() + 0.5 + Math.cos(a) * r), 0, Mth.floor(s.corePos.getZ() + 0.5 + Math.sin(a) * r));
             if (!loaded(level, at, kind.radius + 8, force)) {
-                last = closer(level, last, at);
+                if (!waiting && asked++ < 3 && promising(level, s, at, kind.radius, slope, sea)) last = closer(level, last, at);
                 continue;
             }
             looked = true;
             if (at == seen) looked(what);
-            int y = suits(level, s, at, kind.radius, any ? 24 : 4 + Math.min(5, d.tries / 2), sea);
+            int y = suits(level, s, at, kind.radius, slope, sea);
             if (y == Integer.MIN_VALUE) continue;
             d.tries = 0;
+            looked(what);
             WHY.clear();
             BlockPos o = at.atY(y);
             clearing(level, o, kind.radius, 6, 22);
@@ -339,8 +404,8 @@ public final class Holds {
             FadedWorld.LOGGER.info("Hold {} stands at {}", kind, o);
             return true;
         }
-        if (looked) nothing(d, what);
-        if (!force && last != null) scout(level, what, last, kind.radius + 8);
+        if (looked || !waiting && last == null) nothing(d, what, false);
+        if (!force) scout(level, what, last, kind.radius + 8);
         return false;
     }
 
@@ -384,7 +449,11 @@ public final class Holds {
     private static final class Run {
         final Kind kind;
         final BlockPos o;
-        final boolean solo;
+        /** How many hold it now: the strength of the shadows. How long it takes is set by those who began. */
+        int keepers;
+        final int began;
+        /** Early in the Epoch fewer come. */
+        int age = 1;
         final boolean test;
         final ServerBossEvent bar;
         final List<DarkMonster> mobs = new ArrayList<>();
@@ -404,16 +473,16 @@ public final class Holds {
         boolean held;
         Display flame;
 
-        Run(Kind kind, BlockPos o, boolean solo, boolean test) {
+        Run(Kind kind, BlockPos o, int keepers, boolean test) {
             this.kind = kind;
             this.o = o;
-            this.solo = solo;
+            this.keepers = began = keepers;
             this.test = test;
             bar = new ServerBossEvent(Component.literal(kind.title), BossEvent.BossBarColor.YELLOW, BossEvent.BossBarOverlay.PROGRESS);
         }
 
         int cap() {
-            return solo ? 3 : 6;
+            return Crowd.mobs(age, keepers, 3, 7, 9, 11);
         }
     }
 
@@ -445,6 +514,7 @@ public final class Holds {
         Lairs.reset(level);
         d.lastDay = -1;
         d.tries = 0;
+        d.lairTries = 0;
         d.mended.clear();
         d.setDirty();
         clear();
@@ -475,7 +545,10 @@ public final class Holds {
         long day = level.getDayTime() / 24000, time = level.getDayTime() % 24000;
         if (seconds % 5 == 0) Ruins.mend(level, s, d);
         if (seconds % 5 == 0 && s.stage >= 1 && run == null && day != d.lastDay && time < 11000) {
-            for (Kind k : Kind.values()) {
+            searches++;
+            // a big building needs the most room, so the morning is its own; a smaller place would take the day from it
+            boolean due = Lairs.settle(server, s, d);
+            if (day != d.lastDay && !(due && time < 6000)) for (Kind k : Kind.values()) {
                 if (d.site(k) != null) continue;
                 int before = d.tries;
                 if (settle(server, s, k, false)) {
@@ -484,13 +557,11 @@ public final class Holds {
                     BlockPos o = d.pos(k);
                     for (ServerPlayer p : server.getPlayerList().getPlayers()) {
                         Voices.sayTo(p, "narrator", hint(k), 120);
-                        p.sendSystemMessage(where(s, o, "Во Тьме что-то показалось: "));
                     }
                     break;
                 }
                 if (d.tries == before || d.tries % 3 != 0) break;        // no room for this one now: the next may be luckier
             }
-            if (day != d.lastDay) Lairs.settle(server, s, d);
         }
         Lairs.second(level, s, d);
         for (Kind k : Kind.values()) {
@@ -546,10 +617,17 @@ public final class Holds {
         };
     }
 
-    static Component where(WorldState s, BlockPos o, String before) {
-        double dx = o.getX() - s.corePos.getX(), dz = o.getZ() - s.corePos.getZ();
-        int i = Math.floorMod((int) Math.round(Math.toDegrees(Math.atan2(dx, -dz)) / 45.0), 8);
-        return Component.literal(before + "на " + DIRS[i] + ", ~" + (int) Math.hypot(dx, dz) + " бл. от Ядра. Ищите искру в небе. Сама Тьма внутрь не заходит, фонарь там не тратится.").withStyle(ChatFormatting.LIGHT_PURPLE);
+    /** Places the game has told about: until they are won, or until somebody has been inside. Only the words that were said then. */
+    static void quests(List<Quests.Quest> out, ServerLevel level) {
+        Data d = data(level);
+        for (Kind k : Kind.values()) {
+            BlockPos o = d.pos(k);
+            if (o != null && !d.site(k).getBoolean("won")) Quests.place(out, "hold" + k.ordinal(), ModItems.DARK_LANTERN.get(), "Что-то во Тьме", "«" + hint(k) + "» Ищи искру в небе. Фонарь внутри не тратится.", o, 0);
+        }
+        for (Lairs.Kind k : Lairs.Kind.values()) {
+            BlockPos o = Lairs.pos(d, k);
+            if (o != null && !d.lairs.getCompound(k.name()).getBoolean("seen")) Quests.place(out, "lair" + k.ordinal(), ModItems.DARK_LANTERN.get(), "Что-то большое во Тьме", "«" + k.hint + "» Ищи искру в небе. Фонарь внутри не тратится.", o, 0);
+        }
     }
 
     // ------------------------------------------------------------------ hands
@@ -616,7 +694,7 @@ public final class Holds {
             say(p, "Сейчас держат другое место.");
             return;
         }
-        begin(level, k, p.server.getPlayerList().getPlayerCount() <= 1, false);
+        begin(level, k, Crowd.near(level, data(level).pos(k), k.radius + 20), false);
         help(level, run, pos, ItemStack.EMPTY, p);
         for (ServerPlayer o : present(level, run)) {
             o.sendSystemMessage(Component.literal(k.title + ". ").withStyle(ChatFormatting.GOLD).append(Component.literal(k.rule).withStyle(ChatFormatting.GRAY)));
@@ -667,9 +745,10 @@ public final class Holds {
         return true;
     }
 
-    private static void begin(ServerLevel level, Kind k, boolean solo, boolean test) {
+    private static void begin(ServerLevel level, Kind k, int keepers, boolean test) {
         BlockPos o = data(level).pos(k);
-        run = new Run(k, o, solo, test);
+        run = new Run(k, o, keepers, test);
+        run.age = Crowd.age(WorldState.get(level.getServer()));
         lamps(level, k, o, false);
         BlockPos chest = chest(k, o);
         // an old chest stays until the place is won again: somebody may not have opened it yet
@@ -696,7 +775,7 @@ public final class Holds {
         }
         play(level, o, ModSounds.EVENT_START.get(), 0.9F, 1.0F);
         Ambience.fx(level, FxPacket.Kind.DARK_WAVE, o, k.radius + 14, 64);
-        FadedWorld.LOGGER.info("Hold {} started, solo {}, chest {}", k, solo, chest);
+        FadedWorld.LOGGER.info("Hold {} started, keepers {}, chest {}", k, keepers, chest);
     }
 
     /** A hand on the bell or on a lamp while the place is being held. */
@@ -792,6 +871,7 @@ public final class Holds {
             fail(level, r, "Некому держать. Тени разошлись, место ждёт.");
             return;
         }
+        if (!r.test && !here.isEmpty()) r.keepers = Crowd.of(here.size());
         r.seconds++;
         for (DarkMonster m : r.mobs) if (!m.isAlive()) r.work.remove(m);
         r.mobs.removeIf(m -> !m.isAlive());
@@ -808,7 +888,7 @@ public final class Holds {
         r.bar.setProgress((float) Mth.clamp(part, 0, 1));
     }
 
-    /** Who may come: its weight in the draw, from which part of the defence on, how many of it in one defence for a lone Keeper and for a company, and whether it needs an errand. */
+    /** Who may come: its weight in the draw, from which part of the defence on, how many of it in one defence for a lone Keeper and for two (more for a bigger company), and whether it needs an errand. */
     private record Foe(java.util.function.Supplier<? extends EntityType<? extends DarkMonster>> type, int weight, double from, int solo, int company, boolean errand) {}
 
     private static final List<Foe> FOES = new ArrayList<>();
@@ -821,6 +901,9 @@ public final class Holds {
     static {
         foe(ModEntities.WEEPER, 6, 0, 99, 99, false);
         foe(ModEntities.WHISPERER, 4, 0.12, 99, 99, true);      // gone at a glance, but somebody has to look
+        foe(ModEntities.SKULKER, 5, 0, 99, 99, false);
+        foe(ModEntities.DUSTLING, 3, 0.1, 3, 6, false);
+        foe(ModEntities.SOOTER, 2, 0.35, 1, 3, false);
         foe(ModEntities.GLUTTON, 3, 0.55, 1, 3, false);
     }
 
@@ -828,7 +911,7 @@ public final class Holds {
         List<Foe> may = new ArrayList<>();
         int sum = 0;
         for (Foe f : FOES) {
-            if (part < f.from || f.errand && !errand || r.came.getOrDefault(f, 0) >= (r.solo ? f.solo : f.company)) continue;
+            if (part < f.from || f.errand && !errand || r.came.getOrDefault(f, 0) >= (r.keepers <= 1 ? f.solo : f.company * r.keepers / 2)) continue;
             may.add(f);
             sum += f.weight;
         }
@@ -886,7 +969,7 @@ public final class Holds {
     private static void tolls(ServerLevel level, WorldState s, Run r) {
         if (r.rest > 0) r.rest--;
         if (r.coming > 0 && --r.coming == 0) {
-            int n = r.solo ? new int[]{1, 1, 2, 2, 2, 3, 3}[r.tolls - 1] : new int[]{2, 2, 3, 3, 4, 5, 6}[r.tolls - 1];
+            int t = r.tolls - 1, n = Crowd.mobs(r.age, r.keepers, new int[]{1, 1, 2, 2, 2, 3, 3}[t], new int[]{2, 3, 3, 4, 5, 6, 7}[t], new int[]{3, 3, 4, 5, 6, 7, 8}[t], new int[]{4, 4, 5, 6, 7, 9, 10}[t]);
             double a = RANDOM.nextDouble() * Math.PI * 2;
             for (int i = 0; i < n && r.mobs.size() < r.cap() + 2; i++) {
                 DarkMonster m = send(level, s, r, a + i * (Math.PI * 2 / n) + RANDOM.nextDouble() * 0.5, null, r.tolls / 7.0);
@@ -907,7 +990,7 @@ public final class Holds {
     }
 
     private static void house(ServerLevel level, WorldState s, Run r) {
-        int hold = r.solo ? 200 : 260;
+        int hold = Crowd.pick(r.began, 200, 270, 285, 300);
         if (r.next > 0 && r.mobs.isEmpty() && r.seconds < 45 && !r.test) {
             r.next--;
             bar(r, "придут через " + CoreManager.time(r.next), r.next / 45.0);
@@ -920,7 +1003,7 @@ public final class Holds {
             int[] g = OPENINGS[k];
             DarkMonster m = send(level, s, r, Math.atan2(g[4], g[3]) + (RANDOM.nextDouble() - 0.5) * 0.5, r.o.offset(g[0] + g[3], 0, g[2] + g[4]), gone);
             if (m != null) r.work.get(m)[0] = k;
-            r.next = (r.solo ? 20 : 13) - (int) (gone * 6);
+            r.next = Crowd.pick(r.keepers, 20, 12, 10, 9) - (int) (gone * 6);
         }
         for (DarkMonster m : new ArrayList<>(r.mobs)) {
             int[] w = r.work.get(m);
@@ -960,7 +1043,7 @@ public final class Holds {
     }
 
     private static void lampsSecond(ServerLevel level, WorldState s, Run r) {
-        int need = r.solo ? 660 : 780;
+        int need = Crowd.pick(r.began, 660, 800, 840, 880);
         List<BlockPos> burning = new ArrayList<>();
         for (int[] g : PLINTHS) {
             BlockPos p = r.o.offset(g[0], 1, g[1]);
@@ -972,7 +1055,7 @@ public final class Holds {
             BlockPos to = burning.get(RANDOM.nextInt(burning.size()));
             double a = Math.atan2(to.getZ() - r.o.getZ(), to.getX() - r.o.getX()) + (RANDOM.nextDouble() - 0.5) * 1.2;
             send(level, s, r, a, to, r.fed / need);
-            r.next = (r.solo ? 19 : 12) - (int) (r.fed / need * 5);
+            r.next = Crowd.pick(r.keepers, 19, 11, 9, 8) - (int) (r.fed / need * 5);
         }
         for (DarkMonster m : new ArrayList<>(r.mobs)) {
             int[] w = r.work.get(m);
@@ -1010,7 +1093,7 @@ public final class Holds {
         for (ServerPlayer p : level.players()) if (!p.isSpectator() && p.isAlive() && !Rescue.isFallen(p.getUUID()) && p.position().distanceToSqr(at) < 5.5 * 5.5) led = true;
         r.held = false;
         for (DarkMonster m : r.mobs) if (m.isAlive() && Math.hypot(m.getX() - at.x, m.getZ() - at.z) < 2.6) r.held = true;
-        double step = 2 * Math.PI / (20 * (r.solo ? 170 : 210));
+        double step = 2 * Math.PI / (20 * Crowd.pick(r.began, 170, 215, 225, 235));
         if (r.held) r.angle = Math.max(r.lit == 0 ? 0 : (r.lit - 1) * Math.PI / 4, r.angle - step);
         else if (led) r.angle += step;
         else return;
@@ -1029,7 +1112,7 @@ public final class Holds {
         BlockPos to = BlockPos.containing(flamePos(r)).atY(r.o.getY());
         if (--r.next <= 0 && r.mobs.size() < r.cap() && part < 0.97) {
             send(level, s, r, r.angle + (RANDOM.nextBoolean() ? 1 : -1) * (0.7 + RANDOM.nextDouble() * 1.2), to, part);
-            r.next = (r.solo ? 19 : 12) - (int) (part * 5);
+            r.next = Crowd.pick(r.keepers, 19, 11, 9, 8) - (int) (part * 5);
         }
         for (DarkMonster m : r.mobs) if (r.work.containsKey(m)) walk(level, r, m, to);
         if (part >= 1) win(level, s, r, 0);
@@ -1176,7 +1259,7 @@ public final class Holds {
             BlockPos o = d.pos(k);
             if (o == null) return out + " " + at;
             if (run != null) stop(level);
-            begin(level, k, true, true);
+            begin(level, k, 1, true);
             Run r = run;
             boolean hurt = false, mended = false;
             switch (k) {
@@ -1266,7 +1349,7 @@ public final class Holds {
         boolean guard = wild && suits(level, s, lawn, Kind.HOUSE.radius, 4) == Integer.MIN_VALUE;
         for (BlockPos b : BlockPos.betweenClosed(lawn.offset(-n, -5, -n), lawn.offset(n, 0, n))) level.setBlock(b, Blocks.AIR.defaultBlockState(), 2 | 16);
         java.util.Set<Foe> kinds = new java.util.HashSet<>();
-        for (int i = 0; i < 400; i++) kinds.add(draw(new Run(Kind.HOUSE, lawn, true, true), 0.9, true));
+        for (int i = 0; i < 400; i++) kinds.add(draw(new Run(Kind.HOUSE, lawn, 1, true), 0.9, true));
         BlockPos tower = d.pos(Kind.LAMPS);
         Vec3 half = Vec3.atCenterOf(s.corePos).lerp(Vec3.atCenterOf(tower), 0.7);
         return out + " chests " + chests + ", own loot " + own + ", " + Ruins.chestReport(level, s) + ", hands kept " + (wild ? guard : "untested") + ", road " + open(level, s, half) + ", foes " + kinds.size();

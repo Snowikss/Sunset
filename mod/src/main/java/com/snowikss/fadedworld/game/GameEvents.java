@@ -45,6 +45,9 @@ public final class GameEvents {
     @SubscribeEvent
     public static void serverStopping(net.minecraftforge.event.server.ServerStoppingEvent e) {
         LightFolk.stopping();
+        Outside.stopping();
+        Umbra.stopping();
+        Callings.stopping(e.getServer());
     }
 
     @SubscribeEvent
@@ -60,13 +63,20 @@ public final class GameEvents {
         Happenings.clear();
         Tale.clear();
         Memory.clear();
+        Finale.clear();
         Citadels.clear();
         FalseLights.clear();
         CoreRecipes.clear();
         Settlers.clear();
         Quiet.clear();
+        Passage.clear();
+        Callings.clear();
         Shades.clear();
+        Horde.clear();
+        Crowd.clear();
         LightFolk.clear();
+        Outside.clear();
+        Umbra.clear();
         Beasts.clear();
         DarkLanternArts.clear();
         ShardArts.clear();
@@ -80,27 +90,32 @@ public final class GameEvents {
         if (Memory.isMemory(e.getEntity().level()) && !e.getSource().is(net.minecraft.world.damagesource.DamageTypes.GENERIC_KILL)) e.setCanceled(true);
     }
 
+    /** Places of our own that nobody may change. */
+    private static boolean apart(Level l) {
+        return Memory.isMemory(l) || Finale.isHere(l);
+    }
+
     @SubscribeEvent
     public static void memoryBreak(net.minecraftforge.event.level.BlockEvent.BreakEvent e) {
-        if (e.getLevel() instanceof Level l && Memory.isMemory(l)) e.setCanceled(true);
+        if (e.getLevel() instanceof Level l && apart(l)) e.setCanceled(true);
     }
 
     @SubscribeEvent
     public static void memoryPlace(net.minecraftforge.event.level.BlockEvent.EntityPlaceEvent e) {
-        if (e.getLevel() instanceof Level l && Memory.isMemory(l)) e.setCanceled(true);
+        if (e.getLevel() instanceof Level l && apart(l)) e.setCanceled(true);
     }
 
     @SubscribeEvent
     public static void memoryBucket(net.minecraftforge.event.entity.player.FillBucketEvent e) {
-        if (Memory.isMemory(e.getLevel())) e.setCanceled(true);
+        if (apart(e.getLevel())) e.setCanceled(true);
     }
 
     @SubscribeEvent
     public static void memoryUse(net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickBlock e) {
-        if (!Memory.isMemory(e.getLevel())) return;
+        if (!apart(e.getLevel())) return;
         e.setCanceled(true);
         e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
-        if (e.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND && e.getEntity() instanceof ServerPlayer sp) Memory.onUse(sp, e.getPos());
+        if (Memory.isMemory(e.getLevel()) && e.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND && e.getEntity() instanceof ServerPlayer sp) Memory.onUse(sp, e.getPos());
     }
 
     /** A fallen player cannot be hurt and cannot hit. */
@@ -134,8 +149,11 @@ public final class GameEvents {
         NightEvents.tick(e.getServer());
         Happenings.tick(e.getServer());
         Memory.tick(e.getServer());
+        Finale.tick(e.getServer());
         Settlers.tick(e.getServer());
         Quiet.tick(e.getServer());
+        Passage.tick(e.getServer());
+        Callings.tick(e.getServer());
     }
 
     @SubscribeEvent
@@ -156,6 +174,7 @@ public final class GameEvents {
         if (e.getEntity() instanceof ServerPlayer sp) {
             CoreManager.onLogin(sp);
             Rays.onLogin(sp);
+            Callings.onLogin(sp);
             NightEvents.onLogin(sp);
             Memory.onLogin(sp);
             Machines.onLogin(sp);
@@ -165,8 +184,10 @@ public final class GameEvents {
 
     @SubscribeEvent
     public static void logout(PlayerEvent.PlayerLoggedOutEvent e) {
+        Quests.forget(e.getEntity().getUUID());
         if (e.getEntity() instanceof ServerPlayer bp) Border.forget(bp);
         if (e.getEntity() instanceof ServerPlayer sp) {
+            Callings.onLogout(sp);
             CoreManager.onLogout(sp);
             Rescue.forget(sp.getUUID());
             Companions.onLogout(sp);
@@ -196,7 +217,7 @@ public final class GameEvents {
     /** Before the scene nothing hostile spawns; afterwards the lit circle is safe from natural spawns. */
     @SubscribeEvent
     public static void spawnCheck(MobSpawnEvent.PositionCheck e) {
-        if (e.getLevel() instanceof ServerLevel m && Memory.isMemory(m) && e.getSpawnType() == MobSpawnType.NATURAL) e.setResult(Event.Result.DENY);
+        if (e.getLevel() instanceof ServerLevel m && apart(m) && e.getSpawnType() == MobSpawnType.NATURAL) e.setResult(Event.Result.DENY);
         if (!(e.getLevel() instanceof ServerLevel sl) || sl.dimension() != Level.OVERWORLD) return;
         if (e.getEntity().getType().getCategory() != MobCategory.MONSTER) return;
         if (e.getSpawnType() != MobSpawnType.NATURAL && e.getSpawnType() != MobSpawnType.CHUNK_GENERATION) return;
@@ -204,6 +225,16 @@ public final class GameEvents {
         if (CoreManager.isNaturalSpawnBlocked(state, e.getX(), e.getZ(), e.getSpawnType())) {
             e.setResult(Event.Result.DENY);
         }
+    }
+
+    /** Zombies, skeletons and the like do not see through the Wall either: nobody is shot at from where one cannot strike back. */
+    @SubscribeEvent
+    public static void target(net.minecraftforge.event.entity.living.LivingChangeTargetEvent e) {
+        if (!(e.getNewTarget() instanceof ServerPlayer p) || !(e.getEntity() instanceof net.minecraft.world.entity.monster.Enemy) || e.getEntity() instanceof DarkMonster) return;
+        if (p.level().dimension() != Level.OVERWORLD || e.getEntity().level() != p.level()) return;
+        WorldState s = WorldState.get(p.server);
+        if (s.corePos == null || s.prelude) return;
+        if (Border.distToCenter(s, p.position()) <= s.radius != Border.distToCenter(s, e.getEntity().position()) <= s.radius) e.setCanceled(true);
     }
 
     @SubscribeEvent
@@ -221,20 +252,21 @@ public final class GameEvents {
         if (e.getSource().getEntity() instanceof Player p && !p.level().isClientSide) {
             if (p instanceof ServerPlayer sp) {
                 Quiet.loud(sp, 25);
+                Umbra.hit(sp);
                 if (e.getEntity() instanceof net.minecraft.world.entity.monster.Enemy) WispMoods.fight(sp, e.getEntity());
             }
             float mult = Distortion.toolFactor(p);
+            if (p instanceof ServerPlayer sp) mult *= Callings.strikes(sp, e.getEntity(), e.getSource().getDirectEntity());
             if (p instanceof ServerPlayer sp) mult *= ShardArts.strike(sp, e.getEntity(), e.getSource().getDirectEntity() == p, e.getAmount());
             if (e.getEntity() instanceof DarkMonster) {
                 mult *= Relics.damageBonus(p);
                 mult *= Math.max(0.5F, 1F + Rays.stat(p, "dmg") / 100F);
-                if (Rays.has(p, "k7") && p instanceof ServerPlayer sp) mult *= Rays.nearOther(sp, 16) ? 1.15F : 0.9F;
                 if (LightItems.holdingDarkBlade(p)) mult *= Rays.has(p, "s3") ? 2.2F : 1.75F;
             }
             e.setAmount(e.getAmount() * mult);
         }
         if (e.getEntity() instanceof ServerPlayer victim) {
-            float mult = Distortion.armorFactor(victim);
+            float mult = Distortion.armorFactor(victim) * Callings.suffers(victim, e.getSource().getEntity());
             mult *= ShardArts.suffer(victim, e.getSource().getEntity() instanceof net.minecraft.world.entity.LivingEntity l ? l : null, e.getAmount());
             if (e.getSource().getEntity() instanceof DarkMonster) {
                 mult *= Math.max(0.4F, 1F - Rays.stat(victim, "armor") / 100F);
@@ -273,7 +305,10 @@ public final class GameEvents {
 
     @SubscribeEvent
     public static void blockBroken(net.minecraftforge.event.level.BlockEvent.BreakEvent e) {
-        if (e.getPlayer() instanceof ServerPlayer sp) Quiet.loud(sp, 18);
+        if (!(e.getPlayer() instanceof ServerPlayer sp)) return;
+        Quiet.loud(sp, 18);
+        Horde.dug(sp, e.getPos());
+        if (!e.isCanceled()) Callings.reaped(sp, e.getState(), e.getPos());
     }
 
     /** Those who sneak with something in hand still reach what grows in the quiet place. */
@@ -291,6 +326,37 @@ public final class GameEvents {
     @SubscribeEvent
     public static void blockPlace(net.minecraftforge.event.level.BlockEvent.EntityPlaceEvent e) {
         if (e.getEntity() instanceof ServerPlayer sp && CoreManager.preludeLocks(sp)) e.setCanceled(true);
+    }
+
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
+    public static void planted(net.minecraftforge.event.level.BlockEvent.EntityPlaceEvent e) {
+        if (e.getEntity() instanceof ServerPlayer sp) Umbra.planted(sp, e.getPos(), e.getPlacedBlock());
+    }
+
+    @SubscribeEvent
+    public static void respawn(PlayerEvent.PlayerRespawnEvent e) {
+        if (e.getEntity() instanceof ServerPlayer sp && !e.isEndConquered()) Callings.respawned(sp);
+    }
+
+    /** How far away others see a player: a Shadow is easy to miss, and under the scarf there is nobody at all. */
+    @SubscribeEvent
+    public static void visibility(net.minecraftforge.event.entity.living.LivingEvent.LivingVisibilityEvent e) {
+        if (!(e.getEntity() instanceof ServerPlayer sp) || e.getLookingEntity() instanceof Player) return;
+        double d = Callings.noticed(sp);
+        if (d <= 0) e.modifyVisibility(0);
+        else if (d < 1000) e.modifyVisibility(Math.min(1, d / 16));
+    }
+
+    @SubscribeEvent
+    public static void veiled(net.minecraftforge.event.entity.living.LivingChangeTargetEvent e) {
+        if (e.getNewTarget() instanceof ServerPlayer sp && Callings.noticed(sp) <= 0) e.setCanceled(true);
+        else if (e.getNewTarget() != null && Callings.blinded(e.getEntity())) e.setCanceled(true);
+    }
+
+    /** Whoever has her favour is not recognised. */
+    @SubscribeEvent
+    public static void target(net.minecraftforge.event.entity.living.LivingChangeTargetEvent e) {
+        if (e.getNewTarget() instanceof ServerPlayer sp && Umbra.blind(e.getEntity(), sp)) e.setCanceled(true);
     }
 
     @SubscribeEvent
@@ -349,11 +415,13 @@ public final class GameEvents {
         if (e.getSource().getEntity() instanceof ServerPlayer slayer) ShardArts.killed(slayer, e.getEntity());
         if (e.getEntity() instanceof DarkMonster dm && e.getSource().getEntity() instanceof ServerPlayer killer) {
             CoreManager.onShadowKilled(killer, dm);
+            Umbra.shadowKilled(killer);
             Companions.onShadowKill(killer, LightItems.holdingDarkBlade(killer));
             if (LightItems.holdingDarkBlade(killer)) DarknessMind.add(WorldState.get(killer.server), "blade", 6);
         }
         if (e.getEntity() instanceof ServerPlayer sp) {
-            if (Rescue.onDeath(sp, e.getSource())) e.setCanceled(true);
+            if (Finale.onDeath(sp) || Rescue.onDeath(sp, e.getSource())) e.setCanceled(true);
+            else Callings.died(sp);
         } else if (e.getSource().getEntity() instanceof ServerPlayer killer && LightItems.holdingDarkBlade(killer)
                 && e.getEntity() instanceof DarkMonster && Rays.has(killer, "ls3") && killer.getRandom().nextFloat() < 0.25F) {
             e.getEntity().spawnAtLocation(new net.minecraft.world.item.ItemStack(com.snowikss.fadedworld.registry.ModItems.SMOLDERING_EMBER.get()));

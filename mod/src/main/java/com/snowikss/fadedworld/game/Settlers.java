@@ -53,7 +53,7 @@ import java.util.function.Predicate;
  */
 public final class Settlers {
     public static final int NAMES = 0, FLOWERS = 1, BREAD = 2, MUSIC = 3, PLAY = 4, BIRDS = 5, RAIN = 6, STARS = 7, KINDS = 8;
-    private static final String[] NAME = {"Узелок", "Росток", "Корочка", "Дудка", "Прыг", "Пух", "Капля", "Зорька"};
+    static final String[] NAME = {"Узелок", "Росток", "Корочка", "Дудка", "Прыг", "Пух", "Капля", "Зорька"};
     private static final int MAX_DEPTH = 3;
     /** How many may be awake after so many ignitions: the first one comes alone, once there is room around the Core. */
     private static final int[] ARRIVED = {0, 0, 1, 4, 8};
@@ -112,6 +112,43 @@ public final class Settlers {
 
     private static int depth(WorldState s, int kind) {
         return data(s, kind).getInt("depth");
+    }
+
+    /** The words in which this one asks for the next thing, or null when it has everything. */
+    static String riddle(WorldState s, int kind) {
+        List<Lines.Line> hints = Lines.INSTANCE.sequence("folk." + kind + ".hint");
+        int d = depth(s, kind);
+        return d < Math.min(MAX_DEPTH, hints.size()) ? hints.get(d).text() : null;
+    }
+
+    /** Has it already asked somebody for the next thing. */
+    static boolean told(WorldState s, int kind) {
+        return data(s, kind).getInt("told") > depth(s, kind);
+    }
+
+    /** Self test: how many wishes of this one get told, one after another. Leaves everything as it was. */
+    static int riddleTest(WorldState s, int kind) {
+        CompoundTag d = data(s, kind), was = d.copy();
+        int n = 0;
+        d.remove("told");
+        for (int i = 0; i < MAX_DEPTH; i++) {
+            d.putInt("depth", i);
+            boolean before = told(s, kind);
+            d.putInt("told", i + 1);
+            if (riddle(s, kind) != null && !before && told(s, kind)) n++;
+        }
+        d.putInt("depth", MAX_DEPTH);
+        if (riddle(s, kind) != null) n = -1;
+        s.settlers.put("k" + kind, was);
+        return n;
+    }
+
+    /** The one itself, or its house while it is inside. */
+    static Vec3 whereIs(WorldState s, int kind) {
+        Warmling w = ALIVE[kind];
+        if (w != null && !w.isRemoved()) return w.position();
+        BlockPos h = home(s, kind);
+        return h == null ? null : Vec3.atCenterOf(h);
     }
 
     private static BlockPos home(WorldState s, int kind) {
@@ -859,6 +896,7 @@ public final class Settlers {
                 else s.shrink(1);
             }
             data(state, kind).putInt("depth", depth + 1);
+            Quests.done(p.server, "k" + kind, NAME[kind]);
             Friends.warm(state, p.getUUID(), 8);
             state.setDirty();
             w.getNavigation().stop();
@@ -890,6 +928,14 @@ public final class Settlers {
         if (kind == NAMES && passKnots(state, w, p)) return;
         w.wander = 8;
         w.getNavigation().stop();
+        // The first talk is always about what it wants, so that the wish gets into the list.
+        String riddle = riddle(state, kind);
+        if (riddle != null && !told(state, kind)) {
+            data(state, kind).putInt("told", depth + 1);
+            state.setDirty();
+            speak(w, Voices.fill(riddle, Map.of("name", p.getGameProfile().getName())), Lines.INSTANCE.sequence("folk." + kind + ".hint").get(depth).ticks());
+            return;
+        }
         int roll = RANDOM.nextInt(4);
         if (Village.gathering(state) && RANDOM.nextInt(3) == 0) {
             say(w, Village.wish(state), 2, p);
