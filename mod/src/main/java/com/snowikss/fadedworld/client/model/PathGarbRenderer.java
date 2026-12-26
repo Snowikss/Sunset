@@ -51,7 +51,7 @@ public final class PathGarbRenderer {
     private static final String[][] BEHIND = {{}, {}, {"wheel"}, {"branch_r", "branch_l"}};
     /** What rises to the eyes: its own wearer does not see it in first person. */
     private static final String[][] TALL = {
-            {"right_arm/pauldron_r/bowl_r", "left_arm/pauldron_l/bowl_l"},
+            {},
             {"right_arm/pauldron_r/claw_r0", "right_arm/pauldron_r/claw_r1", "right_arm/pauldron_r/claw_r2",
                     "left_arm/pauldron_l/claw_l0", "left_arm/pauldron_l/claw_l1", "left_arm/pauldron_l/claw_l2"},
             {"body/wheel", "body/collar_back", "body/collar_r", "body/collar_l"},

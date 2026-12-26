@@ -30,8 +30,6 @@ public final class PathGarb {
         SPIN,
         /** Swells like breath: a = how much, b = speed. */
         PULSE,
-        /** A tongue of fire. */
-        FLAME,
         /** A panel of the skirt, goes with its own leg: a = -1 front, 0 side, 1 back; b = 0 right, 1 left. */
         SKIRT
     }
@@ -58,10 +56,6 @@ public final class PathGarb {
         l.add(new Live("body/cloak/cloak_end", Kind.SWAY, 0.3F, 1.1F));
         l.add(new Live("body/sun/sun_rays", Kind.SPIN, 0.02F, 0));
         l.add(new Live("body/sun/sun_heart", Kind.PULSE, 0.08F, 0.10F));
-        for (String n : new String[]{"r", "l"}) {
-            String arm = n.equals("r") ? "right_arm" : "left_arm";
-            for (int i = 0; i < 3; i++) l.add(new Live(arm + "/pauldron_" + n + "/bowl_" + n + "/flame_" + n + i, Kind.FLAME, 0, 0));
-        }
         return l.toArray(new Live[0]);
     }
 
@@ -145,11 +139,6 @@ public final class PathGarb {
                 }
                 case SPIN -> p.zRot += age * e.a % ((float) Math.PI * 2);
                 case PULSE -> p.xScale = p.yScale = p.zScale = 1 + e.a * sin(age * e.b + i);
-                case FLAME -> {
-                    p.yScale = 1 + 0.22F * sin(age * 0.37F + i * 2.1F) + 0.12F * sin(age * 0.83F + i);
-                    p.xScale = p.zScale = 1 - 0.10F * sin(age * 0.37F + i * 2.1F);
-                    p.zRot += 0.10F * sin(age * 0.23F + i * 1.4F);
-                }
             }
             i++;
         }

@@ -209,24 +209,13 @@ def keeper():
     m.build()
 
 
-# ==== the bearer of light: the armour of a sun knight, a long cloak, live fire on the shoulders ========
+# ==== the bearer of light: the armour of a sun knight, a long cloak, lions on the shoulders ========
 PALE_CLOTH = ((158, 134, 112), (206, 190, 166), (236, 226, 206), (255, 250, 238))
 SUN, SUN_GLOW = (250, 178, 66), (120, 66, 12)
 WHITE_GOLD = plate([(150, 136, 122), (196, 184, 168), (228, 220, 206), (246, 241, 230), (255, 253, 246)], 101, (250, 200, 104), .90, (214, 158, 70))
 SUN_GOLD = plate([(120, 72, 26), (186, 122, 44), (232, 172, 72), (252, 212, 116), (255, 240, 176)], 103, (255, 242, 184), .84, (140, 84, 30))
 LION = "0100000010 0110000110 0011111100 0111111110 1101111011 1111001111 0111111110 0010110100 0001111000 0000110000"
 SUN_SIGN = "00000100000 01000100010 00100000100 00001110000 00011111000 11011111011 00011111000 00001110000 00100000100 01000100010 00000100000"
-
-
-def flame(px):
-    """A tongue of fire, white in the heart, open at the tip."""
-    n = noise(px.p, 1.3, 105)
-    k = np.abs(px.fu - .5) * 2
-    rgb = ramp(px.fv * .85 + (1 - k) * .25 + (n - .5) * .5, (206, 62, 16), (250, 128, 30), (255, 206, 88), (255, 250, 214))
-    a = FULL(px)
-    if px.face in ('up', 'down'): a[:] = 0
-    a[k > np.clip(px.fv * 2.4 + .10 + (n - .5) * .7, 0, 1.1)] = 0
-    return rgb, a, rgb * .95
 
 
 def dawn(px):
@@ -292,12 +281,7 @@ def light():
         out(p, s, -1.8, .9, -3.5, 6.4, .7, 7.0, SUN_GOLD)
         out(p.part(f'lion_{n}', (s * 4.2, .3, 0), (0, 0, -s * 12)), s, -.3, -1.2, -2.7, .9, 5.6, 5.4, lion)
         out(p.part(f'lame_{n}', (s * 1.0, 1.5, 0), (0, 0, -s * 8)), s, -1.2, 0, -2.8, 4.4, 2.2, 5.6, SUN_GOLD)
-        # a bowl of living fire on the shoulder
-        v = p.part(f'bowl_{n}', (s * 1.7, -1.4, 0), (0, 0, -s * 9))
-        v.box(-1.3, -.7, -1.3, 2.6, .8, 2.6, SUN_GOLD).box(-1.9, -1.5, -1.9, 3.8, .9, 3.8, BRASS)
-        for i, (x, z, w, h) in enumerate(((0, 0, 2.6, 3.6), (.7, .6, 1.8, 2.5), (-.7, -.6, 1.8, 2.8))):
-            t = v.part(f'flame_{n}{i}', (x, -1.3, z), (0, i * 40, 0))
-            t.box(-w / 2, -h, 0, w, h, .02, flame).box(0, -h, -w / 2, .02, h, w, flame)
+        out(p, s, -.7, -2.1, -2.2, 4.2, .9, 4.4, SUN_GOLD)
         out(arm, s, -1.45, 5.6, -2.45, 4.9, 3.8, 4.9, WHITE_GOLD)
         out(arm, s, -1.7, 5.1, -2.7, 5.4, .8, 5.4, SUN_GOLD)
         out(arm, s, -1.7, 9.0, -2.7, 5.4, .7, 5.4, SUN_GOLD)
