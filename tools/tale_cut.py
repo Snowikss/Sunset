@@ -6,10 +6,10 @@ import sys
 import teaser_cut as cut
 from teaser_cut import COLD, title
 
-WOOD, NIGHT, DAY, WALL = 'eq=gamma=1.75:contrast=1.06:saturation=1.0', 'eq=gamma=1.3:contrast=1.08:saturation=1.1', 'eq=contrast=1.08:saturation=1.12', 'eq=gamma=1.05:contrast=1.12:saturation=1.05'
+WOOD, NIGHT, DAY, WALL = 'eq=gamma=1.5:contrast=1.14:saturation=1.0', 'eq=gamma=1.3:contrast=1.08:saturation=1.1', 'eq=contrast=1.08:saturation=1.12', 'eq=gamma=1.05:contrast=1.12:saturation=1.05'
 cut.END = 37.6
 cut.SHOTS = [
-    ('u01_cry', 0, .3, 1, WOOD), ('u02_comes', 6, 0, 1, DAY),
+    ('u01_cry', 0, .3, 1, WOOD), ('u02_comes', 6, 0, .8, DAY),
     ('u03a_core', 12, .05, 1, NIGHT), ('u03b_core', 13, .05, 1, NIGHT), ('u03c_core', 14, .05, 1, NIGHT), ('u03d_core', 15, .05, 1, NIGHT),
     ('u04a_drill', 16.5, .5, 1, DAY), ('u04b_star', 17.8, .8, 1, NIGHT), ('u04c_folk', 19.1, .7, 1, NIGHT),
     ('u05_over', 20.5, 1.2, 1, WOOD), ('u06_moth', 22.7, 1.4, 1, WOOD), ('u07_gear', 24.5, 0, 1, WOOD), ('u08_back', 28, 0, 1, WALL),
@@ -33,7 +33,7 @@ cut.SOUND = [
 def pictures():
     return {
         'cry': title(['СЛЫШИШЬ', 'ПЛАЧ?'], 124, 420, colours=COLD), 'dark': title(['ТЬМА ЖИВАЯ', 'И НАСТУПАЕТ'], 98, 380), 'core': title(['КОРМИ ЯДРО', 'СВЕТ РАСТЁТ'], 98, 270),
-        'machines': title(['МАШИНЫ'], 120, 420), 'folk': title(['СОСЕДИ'], 120, 420), 'loot': title(['ДОБЫЧА', 'ЗА СТЕНОЙ'], 110, 400, colours=COLD),
+        'machines': title(['МАШИНЫ'], 120, 420), 'folk': title(['СОСЕДИ'], 124, 300, colours=COLD), 'loot': title(['ДОБЫЧА', 'ЗА СТЕНОЙ'], 110, 400, colours=COLD),
         'beasts': title(['РЕДКИЕ', 'ТВАРИ'], 120, 1130, colours=COLD), 'gear': title(['БРОНЯ СВЕТА', 'И ТЬМЫ'], 96, 380), 'both': title(['ОДИН ИЛИ', 'С ДРУЗЬЯМИ'], 104, 330, colours=COLD),
         'logo': title(['УГАСШИЙ', 'МИР'], 132, 640, 'сборка для Minecraft 1.20.1'),
     }
