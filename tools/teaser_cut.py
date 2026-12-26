@@ -34,8 +34,12 @@ SOUND = [
     ('entity/weeper/lunge1', 16.6, 1, 1.0), ('dark/burn1', 20.6, .5, 0), ('core/special', 21.9, .7, 0), ('dark/burn2', 22.4, .5, 0),
 ]
 
+# file, at, volume, speed: the score steps back while someone speaks
+VOICES = []
+GOLD, COLD = ((255, 230, 168), (236, 134, 56), (255, 130, 40)), ((236, 240, 250), (150, 160, 190), (90, 100, 170))
 
-def title(lines, size, y, sub=None, track=6):
+
+def title(lines, size, y, sub=None, track=6, colours=GOLD):
     """Glowing letters, from pale gold down to ember."""
     font = ImageFont.truetype(SERIF, size)
     mask, colour = Image.new('L', (W, H)), np.zeros((H, 3), 'uint8')
@@ -50,12 +54,12 @@ def title(lines, size, y, sub=None, track=6):
             x += font.getlength(c) + track
         top = base - round(size * .95)
         down = np.clip((np.arange(top, base + size // 4) - (base - size * .75)) / (size * .75), 0, 1)[:, None]
-        colour[top:base + size // 4] = (1 - down) * np.array([255, 230, 168]) + down * np.array([236, 134, 56])
+        colour[top:base + size // 4] = (1 - down) * np.array(colours[0]) + down * np.array(colours[1])
     letters = Image.fromarray(np.repeat(colour[:, None], W, 1)).convert('RGBA')
     letters.putalpha(mask)
     glow = mask.resize((W // 4, H // 4)).filter(ImageFilter.GaussianBlur(8)).resize((W, H))
     out = Image.new('RGBA', (W, H))
-    for rgb, m, k in (((8, 4, 10), mask.filter(ImageFilter.GaussianBlur(9)), 1.6), ((255, 130, 40), glow, .5)):
+    for rgb, m, k in (((8, 4, 10), mask.filter(ImageFilter.GaussianBlur(9)), 1.6), (colours[2], glow, .5)):
         layer = Image.new('RGBA', (W, H), rgb)
         layer.putalpha(m.point(lambda v: min(255, int(v * k))))
         out.alpha_composite(layer)
@@ -71,6 +75,9 @@ def pictures():
         't1': title(['ТВОЙ МИР:', '9 БЛОКОВ'], 116, 400), 't2': title(['ВЕРНИ', 'ОСТАЛЬНОЕ'], 108, 400), 't3': title(['СОСЕДИ', 'УЖЕ ДОМА'], 104, 330),
         't4': title(['И ОДИН', 'ВОРИШКА'], 104, 330), 't5': title(['НЕ ОТДАЙ', 'СВЕТ'], 116, 400), 'logo': title(['УГАСШИЙ', 'МИР'], 132, 430, 'сборка для Minecraft'),
     }
+
+
+PICTURES = pictures
 
 
 def main(takes, music, out, at=None):
@@ -101,7 +108,7 @@ def main(takes, music, out, at=None):
                      f'setpts=PTS+{a}/TB[f{i}]')
         graph.append(f'[g{i}][f{i}]overlay=eof_action=pass[g{i + 1}]')
     last = f'g{len(FLASHES)}'
-    images = pictures()
+    images = PICTURES()
     for i, (name, a, b, f) in enumerate(TITLES):
         images[name].save(tmp / f'{name}.png')
         k = add('-loop', 1, '-framerate', FPS, '-t', b - a, '-i', tmp / f'{name}.png')
@@ -119,12 +126,21 @@ def main(takes, music, out, at=None):
     wide = 'aresample=48000,aformat=channel_layouts=stereo'
     k = add('-i', music)
     graph.append(f'[{k}:a]{wide},volume=.9[music]')
+    bed = '[music]'
+    if VOICES:
+        for i, (file, start, volume, speed) in enumerate(VOICES):
+            k = add('-i', file)
+            graph.append(f'[{k}:a]{wide},atempo={speed},volume={volume},adelay={round(start * 1000)}:all=1[say{i}]')
+        said = ''.join(f'[say{i}]' for i in range(len(VOICES)))
+        graph.append(f'{said}amix={len(VOICES)}:normalize=0,apad=whole_dur={END},asplit[say][key]')
+        graph.append('[music][key]sidechaincompress=threshold=.02:ratio=4:attack=60:release=400[low]')
+        bed = '[low][say]'
     for i, (name, start, volume, length) in enumerate(SOUND):
         k = add('-i', SOUNDS / f'{name}.ogg')
         cut = f'atrim=duration={length},afade=in:d=0.05,afade=out:st={length - 0.5:.3f}:d=0.5,' if length else ''
         graph.append(f'[{k}:a]{wide},{cut}volume={volume},adelay={round(start * 1000)}:all=1[n{i}]')
     noise = ''.join(f'[n{i}]' for i in range(len(SOUND)))
-    graph.append(f'[music]{noise}amix={len(SOUND) + 1}:normalize=0,apad=whole_dur={END},atrim=duration={END},afade=out:st={END - .8}:d=0.8,'
+    graph.append(f'{bed}{noise}amix={len(SOUND) + bed.count("[")}:normalize=0,apad=whole_dur={END},atrim=duration={END},afade=out:st={END - .8}:d=0.8,'
                  f'alimiter=limit=0.84:attack=3:release=120:level=0,aresample=48000[sound]')
     cmd += ['-filter_complex', ';'.join(graph), '-map', f'[{last}]', '-map', '[sound]', '-t', END, '-c:v', 'libx264', '-preset', 'medium',
             '-crf', 22, '-maxrate', '6M', '-bufsize', '12M', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', out]
