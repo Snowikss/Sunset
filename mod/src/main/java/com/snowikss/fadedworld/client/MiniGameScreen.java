@@ -329,7 +329,7 @@ public abstract class MiniGameScreen extends Screen {
 
     /** Four crystals sing one after another; touch them in the same order. Three rounds, one mistake is forgiven. */
     private static final class Lens extends MiniGameScreen {
-        private static final int SIZE = 66, FAR = 52, FIRST = 3, ROUNDS = 3;
+        private static final int SIZE = 62, FAR = 49, FIRST = 3, ROUNDS = 3;
         private static final int[][] AT = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}};
         private static final int[] COLOURS = {0xFFC24A, 0x4FD0DC, 0xE85A48, 0xA878F0};
         private static final float[] NOTES = {0.8F, 1.0F, 1.2F, 1.5F};
@@ -365,7 +365,7 @@ public abstract class MiniGameScreen extends Screen {
 
         @Override
         protected int at(double mx, double my) {
-            for (int i = 0; i < 4; i++) if (Math.hypot(mx - cx() - AT[i][0] * FAR, my - cy() + 6 - AT[i][1] * FAR) < SIZE / 2.0) return i;
+            for (int i = 0; i < 4; i++) if (Math.hypot(mx - cx() - AT[i][0] * FAR, my - cy() + 1 - AT[i][1] * FAR) < SIZE / 2.0) return i;
             return -1;
         }
 
@@ -405,7 +405,7 @@ public abstract class MiniGameScreen extends Screen {
 
         @Override
         protected void play(GuiGraphics g, float dt, int mx, int my) {
-            float x = cx(), y = cy() - 6;
+            float x = cx(), y = cy() - 1;
             if (!isOver()) {
                 clock += dt;
                 if (!listening && clock >= 0) {

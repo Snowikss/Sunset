@@ -1159,6 +1159,9 @@ public final class Shots {
 
     private static BlockPos gameBlock(ServerLevel l, ServerPlayer p, net.minecraft.world.level.block.Block block, ItemStack hand) {
         l.getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(12)).forEach(ItemEntity::discard);
+        // the platform ends here: what jumps out of the block must not fall off it
+        BlockPos floor = p.blockPosition().offset(0, -1, 2);
+        for (BlockPos q : BlockPos.betweenClosed(floor.offset(-3, 0, -3), floor.offset(3, 0, 3))) if (l.getBlockState(q).isAir()) l.setBlock(q, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
         station(l, p, p.blockPosition(), block);
         p.getInventory().clearContent();
         p.getInventory().selected = 0;
