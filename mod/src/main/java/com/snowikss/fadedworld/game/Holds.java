@@ -109,6 +109,8 @@ public final class Holds {
         CompoundTag lairs = new CompoundTag();
         long lastDay = -1;
         int tries;
+        /** The big buildings count their own searches, so that neither side uses up the luck of the other. */
+        int lairTries;
         /** Ruins whose chest is known to give everyone their own loot. */
         final java.util.Set<Integer> mended = new java.util.HashSet<>();
 
@@ -118,6 +120,7 @@ public final class Holds {
             d.lairs = t.getCompound("lairs");
             d.lastDay = t.contains("lastDay") ? t.getLong("lastDay") : -1;
             d.tries = t.getInt("tries");
+            d.lairTries = t.getInt("lairTries");
             for (int i : t.getIntArray("mended")) d.mended.add(i);
             return d;
         }
@@ -128,6 +131,7 @@ public final class Holds {
             t.put("lairs", lairs);
             t.putLong("lastDay", lastDay);
             t.putInt("tries", tries);
+            t.putInt("lairTries", lairTries);
             t.putIntArray("mended", mended.stream().mapToInt(i -> i).toArray());
             return t;
         }
@@ -232,10 +236,13 @@ public final class Holds {
         return AIMS.get(what);
     }
 
-    /** Has the land at a spot out of sight loaded in the background, to be looked at by a later search. */
+    /** Has the land at a spot out of sight loaded in the background, to be looked at by a later search. Null: only go on with the spot chosen before. */
     static void scout(ServerLevel level, String what, BlockPos at, int radius) {
         if (AIMS.containsKey(what) && AGE.merge(what, 1, Integer::sum) < 40) at = AIMS.get(what);       // the same spot again: new land takes its time
-        else {
+        else if (at == null) {
+            AIMS.remove(what);
+            return;
+        } else {
             AIMS.put(what, at);
             AGE.put(what, 0);
         }
@@ -260,7 +267,7 @@ public final class Holds {
     public static String search(MinecraftServer server) {
         ServerLevel level = server.overworld();
         Data d = data(level);
-        StringBuilder out = new StringBuilder("Search: up " + seconds + " s, searches " + searches + ", tries " + d.tries + ", day " + level.getDayTime() / 24000 + " last " + d.lastDay
+        StringBuilder out = new StringBuilder("Search: up " + seconds + " s, searches " + searches + ", tries " + d.tries + " and " + d.lairTries + ", day " + level.getDayTime() / 24000 + " last " + d.lastDay
                 + ", time " + level.getDayTime() % 24000 + ", tick " + (int) server.getAverageTickTime() + " ms, why " + WHY);
         AIMS.forEach((what, at) -> {
             int there = 0, all = 0;
@@ -278,10 +285,39 @@ public final class Holds {
     }
 
     /** Another search came to nothing. */
-    static void nothing(Data d, String what) {
-        d.tries++;
+    static void nothing(Data d, String what, boolean lair) {
+        int tries = lair ? ++d.lairTries : ++d.tries;
         d.setDirty();
-        if (d.tries % 4 == 0) FadedWorld.LOGGER.info("{}: no room after {} tries: {}", what, d.tries, WHY);
+        if (tries % 4 == 0) FadedWorld.LOGGER.info("{}: no room after {} tries: {}", what, tries, WHY);
+    }
+
+    /** Is a spot out of sight worth loading? Told from the shape of the land as it was made, without a single block of it. */
+    static boolean promising(ServerLevel level, WorldState s, BlockPos at, int radius, int slope, boolean water) {
+        if (taken(level, s, at, radius + 3)) return false;
+        var chunks = level.getChunkSource();
+        int low = Integer.MAX_VALUE, high = Integer.MIN_VALUE, wet = 0;
+        for (int i = 0; i < 13; i++) {
+            double a = i * Math.PI / 3, r = i == 0 ? 0 : i < 7 ? radius * 0.55 : radius + 1;
+            int y = chunks.getGenerator().getBaseHeight(at.getX() + Mth.floor(Math.cos(a) * r), at.getZ() + Mth.floor(Math.sin(a) * r), Heightmap.Types.OCEAN_FLOOR_WG, level, chunks.randomState());
+            if (y < level.getSeaLevel()) {
+                if (++wet > 1 && !water) return no("water") > 0;
+                y = level.getSeaLevel();
+            }
+            low = Math.min(low, y);
+            high = Math.max(high, y);
+        }
+        return high - low <= slope * 2 && high < 250 || no("slope") > 0;
+    }
+
+    /** Does something of the mod's own stand here or belong here? */
+    private static boolean taken(ServerLevel level, WorldState s, BlockPos at, int r) {
+        if (s.keySite != null && s.keySite.atY(0).distSqr(at.atY(0)) < (r + 10) * (r + 10)) return no("key") < 0;
+        for (int i = 0; i < Citadels.count(); i++) if (Citadels.position(level, s, i).distSqr(at.atY(0)) < (r + 14) * (r + 14)) return no("citadel") < 0;
+        for (Ruins.Site u : Ruins.sites()) if (Ruins.position(level, s, u).distSqr(at.atY(0)) < (r + 8) * (r + 8)) return no("ruin") < 0;
+        BlockPos quiet = Quiet.center(s);
+        if (quiet != null && quiet.atY(0).distSqr(at.atY(0)) < (r + Quiet.RADIUS + 6) * (r + Quiet.RADIUS + 6)) return no("grove") < 0;
+        if (near(level, at, r + 14)) return no("neighbour") < 0;
+        return false;
     }
 
     /** The height of the floor for this place, or MIN_VALUE when it does not fit here. */
@@ -292,12 +328,7 @@ public final class Holds {
     /** With water true a lake or a sea will do. */
     static int suits(ServerLevel level, WorldState s, BlockPos at, int radius, int slope, boolean water) {
         int r = radius + 3;
-        if (s.keySite != null && s.keySite.atY(0).distSqr(at.atY(0)) < (r + 10) * (r + 10)) return no("key");
-        for (int i = 0; i < Citadels.count(); i++) if (Citadels.position(level, s, i).distSqr(at.atY(0)) < (r + 14) * (r + 14)) return no("citadel");
-        for (Ruins.Site u : Ruins.sites()) if (Ruins.position(level, s, u).distSqr(at.atY(0)) < (r + 8) * (r + 8)) return no("ruin");
-        BlockPos quiet = Quiet.center(s);
-        if (quiet != null && quiet.atY(0).distSqr(at.atY(0)) < (r + Quiet.RADIUS + 6) * (r + Quiet.RADIUS + 6)) return no("grove");
-        if (near(level, at, r + 14)) return no("neighbour");
+        if (taken(level, s, at, r)) return Integer.MIN_VALUE;
         List<Integer> heights = new ArrayList<>();
         int wet = 0;
         for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) {
@@ -332,21 +363,24 @@ public final class Holds {
         double out = light(s) + kind.radius + 12, more = Math.min(force ? 400 : 60, d.tries * (force ? 7 : 3));
         BlockPos seen = force ? null : scouted(what), last = null;
         boolean looked = false;
+        int asked = 0;          // the shape of unseen land takes a while to work out: a few spots at a time
         double a = RANDOM.nextDouble() * Math.PI * 2;
         int looks = force ? 4 : 16;
-        boolean any = force && d.tries > 5, sea = any || d.tries > SEA;
+        boolean any = force && d.tries > 5, sea = any || d.tries > SEA, waiting = seen != null;
+        int slope = any ? 24 : 4 + Math.min(5, d.tries / 2);
         for (int i = 0; i < looks; i++, a += Math.PI * 2 / looks) {
             double r = out + (force ? more : RANDOM.nextDouble() * more) + RANDOM.nextInt(8);
             BlockPos at = i == 0 && seen != null ? seen : new BlockPos(Mth.floor(s.corePos.getX() + 0.5 + Math.cos(a) * r), 0, Mth.floor(s.corePos.getZ() + 0.5 + Math.sin(a) * r));
             if (!loaded(level, at, kind.radius + 8, force)) {
-                last = closer(level, last, at);
+                if (!waiting && asked++ < 3 && promising(level, s, at, kind.radius, slope, sea)) last = closer(level, last, at);
                 continue;
             }
             looked = true;
             if (at == seen) looked(what);
-            int y = suits(level, s, at, kind.radius, any ? 24 : 4 + Math.min(5, d.tries / 2), sea);
+            int y = suits(level, s, at, kind.radius, slope, sea);
             if (y == Integer.MIN_VALUE) continue;
             d.tries = 0;
+            looked(what);
             WHY.clear();
             BlockPos o = at.atY(y);
             clearing(level, o, kind.radius, 6, 22);
@@ -358,8 +392,8 @@ public final class Holds {
             FadedWorld.LOGGER.info("Hold {} stands at {}", kind, o);
             return true;
         }
-        if (looked) nothing(d, what);
-        if (!force && last != null) scout(level, what, last, kind.radius + 8);
+        if (looked || !waiting && last == null) nothing(d, what, false);
+        if (!force) scout(level, what, last, kind.radius + 8);
         return false;
     }
 
@@ -464,6 +498,7 @@ public final class Holds {
         Lairs.reset(level);
         d.lastDay = -1;
         d.tries = 0;
+        d.lairTries = 0;
         d.mended.clear();
         d.setDirty();
         clear();
@@ -495,7 +530,8 @@ public final class Holds {
         if (seconds % 5 == 0) Ruins.mend(level, s, d);
         if (seconds % 5 == 0 && s.stage >= 1 && run == null && day != d.lastDay && time < 11000) {
             searches++;
-            for (Kind k : Kind.values()) {
+            Lairs.settle(server, s, d);         // first, where one is due: it needs the most room
+            if (day != d.lastDay) for (Kind k : Kind.values()) {
                 if (d.site(k) != null) continue;
                 int before = d.tries;
                 if (settle(server, s, k, false)) {
@@ -510,7 +546,6 @@ public final class Holds {
                 }
                 if (d.tries == before || d.tries % 3 != 0) break;        // no room for this one now: the next may be luckier
             }
-            if (day != d.lastDay) Lairs.settle(server, s, d);
         }
         Lairs.second(level, s, d);
         for (Kind k : Kind.values()) {
