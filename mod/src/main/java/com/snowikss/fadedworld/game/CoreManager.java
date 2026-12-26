@@ -1171,7 +1171,7 @@ public final class CoreManager {
                 + " · свет " + Math.round(state.radius) + " бл.").withStyle(ChatFormatting.GRAY));
         CoreKeys.sendHint(p, state);
         if (Path.citadelNeeded(state)) {
-            p.sendSystemMessage(Component.literal("Ядру нужно дело: отбейте у Тьмы одну Цитадель.").withStyle(ChatFormatting.LIGHT_PURPLE).append(Quests.way("goal_citadel0")));
+            p.sendSystemMessage(Component.literal("Ядру нужно дело: отбейте у Тьмы одну Цитадель.").withStyle(ChatFormatting.LIGHT_PURPLE));
         }
         for (PlayerRecord o : activePlayers(server, state)) {
             if (!o.hasTask()) continue;

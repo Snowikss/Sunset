@@ -482,15 +482,16 @@ public final class Citadels {
         counterIndex = taken.get(RANDOM.nextInt(taken.size()));
         counterLeft = 180;
         Ambience.all(server, ModSounds.EVENT_START.get(), SoundSource.HOSTILE, 0.9F, 1.0F);
-        String dir = "";
-        BlockPos h = BlockPos.of(data(state, counterIndex).getLong("pos"));
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             Voices.sayTo(p, "darkness", "Вы думали, я забыла свой дом?", 100);
-            p.sendSystemMessage(Component.literal("Тьма идёт отбивать аванпост (" + h.getX() + ", " + h.getZ() + "). Будьте рядом через 3 минуты, или он снова станет Цитаделью.")
-                    .withStyle(ChatFormatting.DARK_PURPLE));
         }
         if (Config.DISCORD_IGNITION.get()) Discord.send("🌑 Ночь: Тьма контратакует аванпост.");
         return true;
+    }
+
+    static void quest(List<Quests.Quest> out, WorldState s) {
+        if (counterIndex >= 0) Quests.event(out, "counter", ModItems.SIEGE_BEACON.get(), "Контратака Тьмы", "Тьма идёт отбивать аванпост. Будьте рядом, когда время выйдет, или он снова станет Цитаделью.",
+                BlockPos.of(data(s, counterIndex).getLong("pos")), Math.max(1, counterLeft));
     }
 
     /** Returns false when the counterattack is over. */

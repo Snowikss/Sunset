@@ -112,7 +112,6 @@ public final class Lairs {
             d.setDirty();
             for (ServerPlayer p : server.getPlayerList().getPlayers()) {
                 Voices.sayTo(p, "narrator", k.hint, 140);
-                p.sendSystemMessage(Holds.where(s, pos(d, k), "Во Тьме проступило что-то большое: ").append(Quests.way("lair" + k.ordinal())));
             }
             return true;
         }

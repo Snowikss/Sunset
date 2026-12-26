@@ -193,10 +193,6 @@ public final class Happenings {
     }
 
     /** The same, and a click shows the way. */
-    private static void tellWay(MinecraftServer server, String text, ChatFormatting color, String id) {
-        for (ServerPlayer p : server.getPlayerList().getPlayers()) p.sendSystemMessage(Component.literal(text).withStyle(color).append(Quests.way(id)));
-    }
-
     private static void hint(ServerPlayer p, String text, ChatFormatting color) {
         p.displayClientMessage(Component.literal(text).withStyle(color), true);
     }
@@ -321,8 +317,6 @@ public final class Happenings {
         Ambience.fx(level, FxPacket.Kind.DARK_WAVE, p, 8, 64);
         level.playSound(null, p, ModSounds.AMBUSH_BURST.get(), SoundSource.HOSTILE, 3.0F, 0.8F);
         say(server, "narrator", "Земля снова не выдержала. Трещина небольшая. Пока.");
-        tellWay(server, "Небольшая трещина открылась с " + NightEvents.dir(state.corePos, p) + ", в " + (int) Math.sqrt(state.corePos.distSqr(p))
-                + " бл. от Ядра: над ней тонкий фиолетовый столб света. Постойте рядом " + CRACK_HOLD + " секунд, вдвоём быстрее.", ChatFormatting.AQUA, "crack");
         return true;
     }
 
@@ -387,7 +381,6 @@ public final class Happenings {
         Ambience.fx(level, FxPacket.Kind.LIGHT_RING, spot, 10, 96);
         Ambience.fx(level, FxPacket.Kind.RUMBLE, spot, 0.5F, 32);
         say(server, "core", "Искра. Ещё одна уцелела. Найдите её, пока не остыла.");
-        tellWay(server, "С неба упала искра, к " + toward(state.corePos, spot) + " от Ядра. Над ней видно свет. Она остывает.", ChatFormatting.GOLD, "star");
     }
 
     private static void starSecond(MinecraftServer server, WorldState state, ServerLevel level) {
@@ -447,7 +440,6 @@ public final class Happenings {
         height = at.y;
         left = 300;
         say(server, "core", "Там, у края, кто-то маленький. Заблудился. Приведите его ко мне.");
-        tellWay(server, "Огонёк заблудился к " + toward(state.corePos, p) + " от Ядра. Подойдите спокойно, и он пойдёт следом. Бега он боится.", ChatFormatting.YELLOW, "stray");
         return true;
     }
 
@@ -524,7 +516,6 @@ public final class Happenings {
             PATH.add(new int[]{(int) Math.round((core.x + u.x * t + side.x * sway) * 100), (int) Math.round((core.z + u.z * t + side.z * sway) * 100)});
         }
         say(server, "narrator", "Слышите? Шаги у Ядра. Но никто не встал.");
-        tellWay(server, "От Ядра к " + toward(state.corePos, p) + " тянутся чужие следы. Они ждут, пока за ними пойдут.", ChatFormatting.GRAY, "steps");
         return true;
     }
 

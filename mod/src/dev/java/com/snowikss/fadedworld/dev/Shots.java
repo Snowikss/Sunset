@@ -620,6 +620,10 @@ public final class Shots {
         }));
         SHOTS.add(new Shot("quest_screen", 40, (l, p, c) -> Minecraft.getInstance().execute(() ->
                 Minecraft.getInstance().setScreen(new com.snowikss.fadedworld.client.QuestScreen()))));
+        SHOTS.add(new Shot("quest_requests", 40, (l, p, c) -> Minecraft.getInstance().execute(() -> {
+            com.snowikss.fadedworld.client.QuestScreen.turn(1);
+            Minecraft.getInstance().setScreen(new com.snowikss.fadedworld.client.QuestScreen());
+        })));
         SHOTS.add(new Shot("quest_needs", 40, (l, p, c) -> {
             hold = () -> com.snowikss.fadedworld.client.QuestHud.onPacket(quests(c, "village"));
             Minecraft.getInstance().execute(() -> {
@@ -2446,7 +2450,9 @@ public final class Shots {
                 new com.snowikss.fadedworld.game.Quests.Quest("wish", 0, 2, none, "Корочка", "Хочет одну вещь прямо сейчас. Отдай её в руки.",
                         List.of(new com.snowikss.fadedworld.game.Quests.Need(net.minecraft.world.item.Items.APPLE, "Яблоко", 0, 1)), "", at.add(2, 0, 7), 95),
                 new com.snowikss.fadedworld.game.Quests.Quest("k4", 2, 4, none, "Прыг", "Кажется, чего-то хочет. Подойди и расспроси.", List.of(), "Сейчас дома", at.add(-4, 0, -9), 0),
-                new com.snowikss.fadedworld.game.Quests.Quest("key", 3, -1, ModItems.CORE_KEY.get(), "Ключ Ядра", "Столб света во Тьме.", List.of(), "", at.add(40, 0, -44), 0));
+                new com.snowikss.fadedworld.game.Quests.Quest("key", 3, -1, ModItems.CORE_KEY.get(), "Ключ Ядра", "Столб света во Тьме.", List.of(), "", at.add(40, 0, -44), 0),
+                new com.snowikss.fadedworld.game.Quests.Quest("star", com.snowikss.fadedworld.game.Quests.EVENT, -1, ModItems.STAR_GLASS.get(), "Упавшая искра", "Над ней видно свет. Она остывает.", List.of(), "", at.add(4, 0, 62), 214),
+                new com.snowikss.fadedworld.game.Quests.Quest("split0", com.snowikss.fadedworld.game.Quests.EVENT, -1, ModItems.DUSK_DUST.get(), "Раскол", "Ищи столб фиолетового света и иди на гул. Постой у трещины 30 секунд, пока не закроется.", List.of(), "", at.add(-37, 0, 5), 45));
         return new com.snowikss.fadedworld.network.QuestsPacket(pin, "", all);
     }
 

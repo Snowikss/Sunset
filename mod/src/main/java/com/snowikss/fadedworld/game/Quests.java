@@ -12,9 +12,7 @@ import com.snowikss.fadedworld.network.QuestsPacket;
 import com.snowikss.fadedworld.registry.ModItems;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -40,8 +38,8 @@ public final class Quests {
     public static final int PICTURE = -1, VILLAGE = 100, CANDLER = 101, GUIDE = 102;
     /** What the settlers are called, "to them". */
     public static final String TO_FOLK = "Светлячкам";
-    /** How a card looks: an ordinary request, a riddle, somebody who has not been asked yet, a place; a step of the Epoch now, ahead or behind (Path). */
-    public static final int REQUEST = 0, RIDDLE = 1, UNASKED = 2, PLACE = 3, GOAL = 4, GOAL_AHEAD = 5, GOAL_DONE = 6;
+    /** How a card looks: an ordinary request, a riddle, somebody who has not been asked yet, a place; a step of the Epoch now, ahead or behind (Path); something that goes on now and will be over. */
+    public static final int REQUEST = 0, RIDDLE = 1, UNASKED = 2, PLACE = 3, GOAL = 4, GOAL_AHEAD = 5, GOAL_DONE = 6, EVENT = -1;
 
     public record Need(Item item, String name, int have, int need) {}
 
@@ -106,11 +104,6 @@ public final class Quests {
         r.questPin = toggle && r.questPin.equals(id) ? "" : id;
         state.setDirty();
         send(p, state, true);
-    }
-
-    /** For a line in the chat that names a place: a click shows the way there. */
-    static MutableComponent way(String id) {
-        return Component.literal(" [показать путь]").withStyle(s -> s.withColor(ChatFormatting.AQUA).withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/core pin " + id)));
     }
 
     // ------------------------------------------------------------------ the list
@@ -184,20 +177,24 @@ public final class Quests {
         }
         Vec3 stray = Happenings.at(Happenings.Kind.STRAY);
         if (stray != null) {
-            out.add(new Quest("stray", REQUEST, PICTURE, ModItems.SMOLDERING_EMBER.get(), "Заблудившийся огонёк",
+            out.add(new Quest("stray", EVENT, PICTURE, ModItems.SMOLDERING_EMBER.get(), "Заблудившийся огонёк",
                     "Подойди спокойно, и он пойдёт следом. Приведи его к Ядру. Бега он боится.", List.of(), "", round(stray), Happenings.secondsLeft()));
         }
     }
 
     private static void places(List<Quest> out, WorldState s, ServerLevel level) {
         Vec3 star = Happenings.at(Happenings.Kind.STAR), crack = Happenings.at(Happenings.Kind.CRACK), steps = Happenings.at(Happenings.Kind.STEPS);
-        if (star != null) place(out, "star", ModItems.STAR_GLASS.get(), "Упавшая искра", "Над ней видно свет. Она остывает.", BlockPos.containing(star), Happenings.secondsLeft());
-        if (crack != null) place(out, "crack", ModItems.DUSK_DUST.get(), "Трещина", "Постой рядом, пока не закроется. Вдвоём быстрее.", BlockPos.containing(crack), Happenings.secondsLeft());
-        if (steps != null) place(out, "steps", Items.LEATHER_BOOTS, "Чужие следы", "Они ждут, пока за ними пойдут.", BlockPos.containing(steps), 0);
-        BlockPos root = NightEvents.rootHeart();
-        if (root != null) place(out, "root", ModItems.DARK_SHARD.get(), "Сердце Корня", "Уничтожь его, и Корень остановится. Вдоль корня Стена Тьмы пропускает.", root, 0);
+        if (star != null) event(out, "star", ModItems.STAR_GLASS.get(), "Упавшая искра", "Над ней видно свет. Она остывает.", BlockPos.containing(star), Happenings.secondsLeft());
+        if (crack != null) event(out, "crack", ModItems.DUSK_DUST.get(), "Трещина", "Постой рядом, пока не закроется. Вдвоём быстрее.", BlockPos.containing(crack), Happenings.secondsLeft());
+        if (steps != null) event(out, "steps", Items.LEATHER_BOOTS, "Чужие следы", "Они ждут, пока за ними пойдут.", BlockPos.containing(steps), 0);
+        NightEvents.quests(out, s);
         Tale.quest(out, s);
         Holds.quests(out, level);
+    }
+
+    /** Something that is going on now: where it is and what to do. Nothing of this is written into the chat, the banner and the diary tell it. */
+    static void event(List<Quest> out, String id, Item icon, String title, String text, BlockPos at, int seconds) {
+        out.add(new Quest(id, EVENT, PICTURE, icon, title, text, List.of(), "", Vec3.atCenterOf(at), seconds));
     }
 
     static void place(List<Quest> out, String id, Item icon, String title, String text, BlockPos at, int seconds) {

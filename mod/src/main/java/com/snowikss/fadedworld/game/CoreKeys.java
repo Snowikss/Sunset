@@ -38,7 +38,6 @@ import java.util.Random;
  */
 public final class CoreKeys {
     private static final Random RANDOM = new Random();
-    private static final String[] DIRS = {"севере", "северо-востоке", "востоке", "юго-востоке", "юге", "юго-западе", "западе", "северо-западе"};
 
     public static int keysRequired(WorldState state) {
         int n = 0;
@@ -56,7 +55,6 @@ public final class CoreKeys {
         if (state.keySite == null) {
             chooseSite(server, state, level);
             CoreManager.sayAll(server, "key.hint", Map.of());
-            for (ServerPlayer p : server.getPlayerList().getPlayers()) sendHint(p, state);
             if (Config.DISCORD_SEALS.get()) Discord.send("🗝 Ядру нужен Ключ. Его место отмечено столбом света во Тьме.");
             state.addJournal("Ядру понадобился Ключ.");
         }
@@ -224,12 +222,7 @@ public final class CoreKeys {
             p.sendSystemMessage(Component.literal("Ядру нужен Ключ.").withStyle(ChatFormatting.LIGHT_PURPLE));
             return;
         }
-        double dx = state.keySite.getX() - state.corePos.getX(), dz = state.keySite.getZ() - state.corePos.getZ();
-        double deg = Math.toDegrees(Math.atan2(dx, -dz));
-        int idx = Math.floorMod((int) Math.round(deg / 45.0), 8);
-        int dist = (int) Math.round(Math.sqrt(dx * dx + dz * dz));
-        p.sendSystemMessage(Component.literal("Ключ Ядра: на " + DIRS[idx] + ", ~" + dist + " бл. от Ядра, столб света во Тьме. "
-                + "Без Фонаря Тьмы туда не пройти. Или выкуйте Ключ в Кузне.").withStyle(ChatFormatting.LIGHT_PURPLE).append(Quests.way("key")));
+        p.displayClientMessage(Component.literal("Ядру нужен Ключ. Где он, написано в дневнике: ").append(Component.keybind("key.fadedworld.quests")).withStyle(ChatFormatting.LIGHT_PURPLE), true);
     }
 
     private CoreKeys() {}

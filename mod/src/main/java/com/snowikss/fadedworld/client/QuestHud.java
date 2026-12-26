@@ -31,6 +31,7 @@ import java.util.List;
 public final class QuestHud implements IGuiOverlay {
     private static final int W = 168;
     private static final String[] SIDES = {"Ю", "ЮЗ", "З", "СЗ", "С", "СВ", "В", "ЮВ"};
+    private static final String[] FROM_CORE = {"На севере", "На северо-востоке", "На востоке", "На юго-востоке", "На юге", "На юго-западе", "На западе", "На северо-западе"};
 
     public static QuestsPacket state = QuestsPacket.NONE;
     private static long pinnedAt;
@@ -89,6 +90,13 @@ public final class QuestHud implements IGuiOverlay {
     static String distance(Vec3 at) {
         Vec3 d = at.subtract(Minecraft.getInstance().player.position());
         return Math.round(Math.sqrt(d.x * d.x + d.z * d.z)) + " бл.";
+    }
+
+    /** The side of the world, seen from the Core. */
+    static String side(Vec3 at) {
+        Vec3 d = at.subtract(Vec3.atCenterOf(ClientState.core));
+        if (d.x * d.x + d.z * d.z < 6 * 6) return "У самого Ядра";
+        return FROM_CORE[Math.floorMod((int) Math.round(Math.toDegrees(Math.atan2(d.x, -d.z)) / 45), 8)] + " от Ядра";
     }
 
     static String clock(int seconds) {
