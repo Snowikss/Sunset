@@ -92,20 +92,21 @@ public final class WorldRenderer {
         ps.translate(-cp.x, -cp.y, -cp.z);
         float reach = reach(mc);
         if (Math.abs(edgeOf(cp)) < reach && !com.snowikss.fadedworld.client.fx.Cinema.far()) {
-            VertexConsumer gloom = buf.getBuffer(GlowTypes.GLOOM);
+            // Through our own buffer: Oculus may draw the game's one in another order, and marks of depth that come before the colours cut a net of holes in them.
+            VertexConsumer gloom = CURTAIN.getBuffer(GlowTypes.GLOOM);
             drawWall(ps.last().pose(), gloom, cp, time, reach, false);
             drawTongues(ps.last().pose(), gloom, cp, time, reach, false);
             com.snowikss.fadedworld.client.fx.WallTear.draw(ps.last().pose(), gloom, cp, time);
             boolean light = com.snowikss.fadedworld.client.fx.WallLife.outside(cp) > 0;
             if (light) {
-                buf.endBatch(GlowTypes.GLOOM);
-                gloom = buf.getBuffer(GlowTypes.SHINE);
+                CURTAIN.endBatch(GlowTypes.GLOOM);
+                gloom = CURTAIN.getBuffer(GlowTypes.SHINE);
             }
             com.snowikss.fadedworld.client.fx.WallLife.draw(ps.last().pose(), gloom, mc, cam, time, e.getPartialTick());
-            buf.endBatch(light ? GlowTypes.SHINE : GlowTypes.GLOOM);
+            CURTAIN.endBatch(light ? GlowTypes.SHINE : GlowTypes.GLOOM);
             // The lower half of the tongues hides the clouds, which the game draws later. Too faint to see, it only marks the depth.
-            drawTongues(ps.last().pose(), buf.getBuffer(RenderType.debugQuads()), cp, time, reach, true);
-            buf.endBatch(RenderType.debugQuads());
+            drawTongues(ps.last().pose(), CURTAIN.getBuffer(RenderType.debugQuads()), cp, time, reach, true);
+            CURTAIN.endBatch(RenderType.debugQuads());
         }
         com.snowikss.fadedworld.client.fx.PartnerThread.draw(ps, buf, mc, cp, e.getPartialTick());
         com.snowikss.fadedworld.client.fx.IgnitionFx.draw(ps, buf, mc, cp, e.getPartialTick());
@@ -183,9 +184,11 @@ public final class WorldRenderer {
         double edge = edgeOf(cp);
         float out = com.snowikss.fadedworld.client.fx.WallLife.outside(cp);
         float[] lit = com.snowikss.fadedworld.client.fx.WallLife.lightTint();
-        for (int layer = depth ? LAYERS.length : 0; layer <= LAYERS.length; layer++) {
+        // Colours write no depth, so from outside the far half of the circle goes first: later it would paint over the light of the near one.
+        for (int half = out > 0 ? 0 : 1; half < 2; half++) for (int layer = depth ? LAYERS.length : 0; layer <= LAYERS.length; layer++) {
             boolean last = layer == LAYERS.length;
-            double rr = r + layer * 1.4;
+            // The marks of depth stand a little behind the colours, seen from either side: in the same place the two would fight for every pixel.
+            double rr = r + layer * 1.4 + (depth ? edge > -LAYERS.length * 1.4 ? 0.3 : -0.3 : 0);
             float limit = last ? reach : Math.min(reach, 80);
             for (int i = 0; i < segs; i++) {
                 double a0 = i * Math.PI * 2 / segs, a1 = (i + 1) * Math.PI * 2 / segs;
@@ -194,6 +197,7 @@ public final class WorldRenderer {
                 double x1 = cx + Math.cos(a1) * r1, z1 = cz + Math.sin(a1) * r1;
                 float d0 = (float) Math.hypot(x0 - cp.x, z0 - cp.z), d1 = (float) Math.hypot(x1 - cp.x, z1 - cp.z);
                 if (Math.min(d0, d1) > limit) continue;
+                if (out > 0 && (Math.cos(a0) * (cp.x - x0) + Math.sin(a0) * (cp.z - z0) > 0) != (half == 1)) continue;
                 float al0 = depth ? 0.008F : last ? 1 : LAYERS[layer] * strength(i, segs, layer, time) * near(d0, limit);
                 float al1 = depth ? 0.008F : last ? 1 : LAYERS[layer] * strength(i + 1, segs, layer, time) * near(d1, limit);
                 float b0 = blue(i, segs, time) * dark, b1 = blue(i + 1, segs, time) * dark;
