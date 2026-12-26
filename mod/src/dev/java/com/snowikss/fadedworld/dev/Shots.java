@@ -1352,6 +1352,7 @@ public final class Shots {
         if (state.prelude) {        // these pictures may be taken alone, without the ones that open the circle
             com.snowikss.fadedworld.game.CoreManager.reveal(l.getServer(), state);
             Minecraft.getInstance().execute(com.snowikss.fadedworld.client.fx.Cinema::stop);
+            com.snowikss.fadedworld.game.Cinema.skipped(p, "prologue");        // the server's half too: no window opens during a scene
         }
         state.corePos = c;
         state.radius = Math.max(state.targetRadius, 40);
