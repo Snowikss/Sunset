@@ -45,7 +45,7 @@ public final class LightItems {
 
     /** Points for special resources that the Core takes outside the cap. 0 = not special. */
     public static double specialValue(ItemStack s) {
-        if (s.is(ModItems.SMOLDERING_EMBER.get())) return Config.SPECIAL_EMBER_VALUE.get();
+        if (s.is(ModItems.SMOLDERING_EMBER.get()) || s.is(ModItems.DUSK_DUST.get())) return Config.SPECIAL_EMBER_VALUE.get();
         if (s.is(ModItems.DARK_SHARD.get())) return Config.SPECIAL_EMBER_VALUE.get() * 5 / 3;
         if (s.is(ModItems.LUMEN_RESIN.get()) || s.is(ModItems.ASH_THREAD.get())) return Config.SPECIAL_EMBER_VALUE.get() * 2;
         if (s.is(ModItems.STAR_GLASS.get())) return Config.SPECIAL_EMBER_VALUE.get() * 12;

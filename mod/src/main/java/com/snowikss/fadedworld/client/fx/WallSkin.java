@@ -43,6 +43,12 @@ public final class WallSkin {
         return (float) (k * k);
     }
 
+    /** The light melts away where the Wall turns its side to the eyes, so the round of it has no hard edge. */
+    public static float facing(double cx, double cz, double x, double z, double eyeX, double eyeZ) {
+        double nx = x - cx, nz = z - cz, dx = eyeX - x, dz = eyeZ - z;
+        return (float) ease(clamp((nx * dx + nz * dz) / Math.max(0.01, Math.hypot(nx, nz) * Math.hypot(dx, dz)) * 1.15));
+    }
+
     public static int sheets() {
         return SHEETS.length;
     }
@@ -72,6 +78,7 @@ public final class WallSkin {
             }
             Row row = new Row(rows + 1);
             double sides = clamp((sheet[2] - Math.abs(side)) / (sheet[2] * 0.5)), bent = light ? 0 : bend.at(a);
+            if (light) sides *= facing(v.cx, v.cz, wx, wz, v.x, v.z);
             for (int k = 0; k <= rows; k++) {
                 double y = (bottom + k) * sheet[1], up = y - v.y;
                 double far = Math.sqrt(side * side + up * up);
