@@ -1,9 +1,9 @@
 package com.snowikss.fadedworld.client.model;
 
 /**
- * The small light: a living tongue of flame with a coal at its heart and two eyes. One smooth body whose tip lags behind
- * and curls, smaller tongues that lick around it, a soft edge of light. Growth is in the shape: a spark on a pebble becomes
- * a tall flame with a crown. What it has learned shows too: gold sparks (Sense), swept red horns (Fervor), a blue hem (Ward).
+ * The small light: a spirit of flame. Its head is one smooth tongue whose tip lags behind and curls, with smaller tongues
+ * that lick around it and a soft edge of light; under it hangs {@link WispBody}. Growth is in the shape: a short spark becomes
+ * a tall flame with a crown. What it has learned shows too: gold sparks (Sense), swept red horns (Fervor), a blue end of the tail (Ward).
  */
 public final class WispShape {
     private static final int RED = 0xC8330C, ORANGE = 0xF2741A, AMBER = 0xFFA834, YELLOW = 0xFFD564, WHITE = 0xFFF6CF;
@@ -57,7 +57,7 @@ public final class WispShape {
             float a = front + (i % 2 == 0 ? 1 : -1) * (1.45F + 1.5F * (i / 2) / Math.max(1, (side - 1) / 2F)) + 0.10F * (float) Math.sin(time * 0.07F + i), k = 0.75F + 0.25F * (float) Math.sin(time * 0.16F + i * 1.9F);
             float cx = (float) Math.cos(a), cz = (float) Math.sin(a), far = r * (0.62F + 0.05F * (i % 3));
             flame(out, new float[]{cx * far, r * (-0.25F + 0.28F * (i % 3)), cz * far}, r * (0.40F + 0.05F * (i % 2)), r * (1.15F + 0.85F * grown) * k,
-                    new float[]{cx * r * 0.42F + sway[0] * 0.45F, sway[1] * 0.4F, cz * r * 0.42F + sway[2] * 0.45F}, time + i * 17, 0.60F, blue * 0.6F, view, 10, 9, 1);
+                    new float[]{cx * r * 0.42F + sway[0] * 0.45F, sway[1] * 0.4F, cz * r * 0.42F + sway[2] * 0.45F}, time + i * 17, 0.60F, 0, view, 10, 9, 1);
         }
         // horns of the Fervor, swept back from the face
         float[] s = unit(-face[2], 0, face[0]);
@@ -66,8 +66,8 @@ public final class WispShape {
             flame(out, new float[]{s[0] * e * r * 0.55F, r * 0.52F, s[2] * e * r * 0.55F}, r * (0.36F + 0.02F * fervor), f * 1.35F,
                     new float[]{s[0] * e * f * 0.62F - face[0] * r * 0.4F + sway[0], sway[1] * 0.4F, s[2] * e * f * 0.62F - face[2] * r * 0.4F + sway[2]}, time + 40 * e, 0.42F, 0, view, 14, 12, 1);
         }
-        coal(out, r, level, blue, time, view);
-        flame(out, new float[3], r, high, sway, time, 0.88F + 0.12F * grown, blue, view, 28, 26, hat ? 0.62F : 1);
+        WispBody.draw(out, r, grown, blue, time, face, feels, sway, view);
+        flame(out, new float[3], r, high, sway, time, 0.88F + 0.12F * grown, 0, view, 28, 26, hat ? 0.62F : 1);
         // the face is turned to one side, the eyes go further, to what it looks at
         float off = (float) Math.IEEEremainder(Math.atan2(look[2], look[0]) - front, 2 * Math.PI);
         feels.draw(out, r, high, time, front, eyes(face), Math.max(-1, Math.min(1, off * 1.1F)), Math.max(-1, Math.min(1, (look[1] - face[1]) * 1.6F)));
@@ -86,13 +86,13 @@ public final class WispShape {
             glint(out, (float) Math.cos(a) * d + sway[0] * life, r * (-0.9F + 3.6F * life), (float) Math.sin(a) * d + sway[2] * life,
                     r * 0.15F * (float) Math.sin(life * Math.PI), 0xFFD070, 1, view);
         }
-        // from the third step on it has little fires of its own: they circle round the coal, below the face
+        // from the third step on it has little fires of its own: they circle round its tail, below the arms
         int all = (int) Math.ceil(level) - 2;
         for (int i = 0; i < all; i++) {
-            float k = Math.max(0, Math.min(1, level - 2 - i)), a = time * 0.045F + i * 6.2831853F / all, d = r * 1.75F, s1 = r * 0.26F * k;
+            float k = Math.max(0, Math.min(1, level - 2 - i)), a = time * 0.045F + i * 6.2831853F / all, d = r * 1.30F, s1 = r * 0.22F * k;
             if (k < 0.05F) continue;
             float x = (float) Math.cos(a) * d + sway[0] * 0.2F, z = (float) Math.sin(a) * d + sway[2] * 0.2F;
-            flame(out, new float[]{x, -r * (0.80F - 0.16F * (float) Math.sin(time * 0.08F + i * 2.1F)), z}, s1, s1 * 2.3F,
+            flame(out, new float[]{x, -r * (2.55F + 0.25F * grown - 0.16F * (float) Math.sin(time * 0.08F + i * 2.1F)), z}, s1, s1 * 2.3F,
                     new float[]{(float) Math.sin(a) * r * 0.45F, 0, -(float) Math.cos(a) * r * 0.45F}, time + i * 23, 0.85F, blue * 0.5F, view, 8, 8, 1);
         }
         CoreShape.halo(out, r * 1.15F, pale ? 0.5F : 0.22F + 0.05F * level, 0.6F, cam, time, 0);
@@ -124,7 +124,7 @@ public final class WispShape {
     }
 
     /** @param heat 0..1, how hot its middle is; @param blue how strongly the bottom burns blue; @param cut nothing is drawn above this height */
-    private static void flame(CoreShape.Sink out, float[] at, float r, float high, float[] lean, float time, float heat, float blue, float[] view, int rings, int segs, float cut) {
+    static void flame(CoreShape.Sink out, float[] at, float r, float high, float[] lean, float time, float heat, float blue, float[] view, int rings, int segs, float cut) {
         int low = rings / 4;
         float[][][] p = new float[rings + 1][segs][3];
         float[] qs = new float[rings + 1];
@@ -187,33 +187,10 @@ public final class WispShape {
         }
     }
 
-    private static int ramp(float k) {
+    static int ramp(float k) {
         int[] c = {0x9A2408, RED, ORANGE, AMBER, YELLOW, WHITE};
         k = Math.max(0, Math.min(0.999F, k)) * (c.length - 1);
         return CoreShape.mix(c[(int) k], c[(int) k + 1], k - (int) k);
-    }
-
-    // ------------------------------------------------------------------ the coal
-
-    /** The coal it was born from: dark crust, glowing cracks. The flame sits on it like on a wick. */
-    private static void coal(CoreShape.Sink out, float r, float level, float blue, float time, float[] view) {
-        int rings = 9, segs = 14;
-        float d = r * 0.80F, y0 = -r * 0.72F, beat = 0.5F + 0.5F * (float) Math.sin(time * 0.09F);
-        for (int j = 0; j < rings; j++) for (int i = 0; i < segs; i++) {
-            float[][] q = new float[4][];
-            for (int k = 0; k < 4; k++) {
-                int jj = j + (k > 1 ? 1 : 0), ii = (i + (k == 1 || k == 2 ? 1 : 0)) % segs;
-                float b = (float) (jj * Math.PI / rings), a = ii * 6.2831853F / segs;
-                float lump = 0.92F + 0.10F * (float) Math.sin(ii * 2.1F + jj * 1.3F) + 0.06F * (float) Math.sin(ii * 4.7F - jj * 2.9F);
-                if (jj == 0 || jj == rings) lump = 0.95F;
-                q[k] = new float[]{(float) (Math.cos(a) * Math.sin(b)) * d * lump, y0 - (float) Math.cos(b) * d * 0.62F * lump, (float) (Math.sin(a) * Math.sin(b)) * d * lump};
-            }
-            int h = (i * 7 + j * 13 + i * j * 5) % 11;
-            boolean crack = h < 3;
-            int c = crack ? CoreShape.mix(0xE8601A, 0xFFC24E, beat * (h + 1) / 3F) : CoreShape.mix(0x2A1814, 0x5E3426, h / 11F);
-            if (crack && h < 3 * blue) c = CoreShape.mix(c, 0x5CD0F8, 0.85F);
-            out.solid(join(q[0], q[1], q[2], q[3]), 0, 1, 0, c, crack ? 1 : 0.75F);
-        }
     }
 
     // ------------------------------------------------------------------ the skin

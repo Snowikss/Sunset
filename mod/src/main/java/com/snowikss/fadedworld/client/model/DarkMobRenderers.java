@@ -466,6 +466,8 @@ public final class DarkMobRenderers {
             // tilted is the flame alone, to the side of the face
             float bow = feels.tilt(own) * WispShape.height(body, own) * 1.1F;
             float[] sway = vec(e.swayOld.lerp(e.sway, partial).add(new Vec3(-face.z, 0, face.x).normalize().scale(bow)));
+            // what it brings lies in its palms
+            if (!e.carried().isEmpty()) feels = feels.holding();
             WispShape.draw(painter, body, e.learned(), pale, e.wear(), own, vec(face), vec(look), feels, sway, vec(cam));
             painter.flush();
             if (e.wear() != 0) {
@@ -476,7 +478,9 @@ public final class DarkMobRenderers {
             ps.popPose();
             if (!e.carried().isEmpty()) {
                 ps.pushPose();
-                ps.translate(0, -0.42 + 0.03 * Math.sin(time * 0.15), 0);
+                float r = WispShape.size(body);
+                Vec3 fore = new Vec3(face.x, 0, face.z).normalize().scale(r * 1.15);
+                ps.translate(fore.x, 0.15 - r * 1.25 + 0.01 * Math.sin(time * 0.15), fore.z);
                 ps.mulPose(com.mojang.math.Axis.YP.rotation(time * 0.06F));
                 net.minecraft.client.Minecraft.getInstance().getItemRenderer().renderStatic(e.carried(), net.minecraft.world.item.ItemDisplayContext.GROUND,
                         LightTexture.FULL_BRIGHT, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, ps, buffers, e.level(), e.getId());

@@ -353,7 +353,7 @@ public class Preview {
 
     /** fly: how fast it moves to the right, in blocks a tick. */
     static BufferedImage wispShot(float level, int learned, float time, double yaw, double fly, int w, int h) {
-        begin(w, h, new double[]{.12, .22, 1.35}, new double[]{0, .10, 0}, 34, 0x14121C);
+        begin(w, h, new double[]{.12, .22, 1.35}, new double[]{0, -.05, 0}, 42, 0x14121C);
         double a = Math.toRadians(yaw);
         WispShape.draw(sink(new double[3], 1), level, learned, false, time, new float[]{(float) Math.sin(a), .1F, (float) Math.cos(a)}, new float[]{(float) -fly * 2, 0, 0}, new float[]{.12F, .22F, 1.35F});
         return end();
@@ -361,7 +361,7 @@ public class Preview {
 
     /** One feeling: the camera a little above, the face three quarters to it, the eyes on something at its side. */
     static BufferedImage feelShot(int feel, float time, double yaw, double eyes, double down, int wear, int w, int h) {
-        begin(w, h, new double[]{.12, .22, 1.35}, new double[]{0, .13, 0}, 30, 0x14121C);
+        begin(w, h, new double[]{.12, .22, 1.35}, new double[]{0, -.03, 0}, 38, 0x14121C);
         double a = Math.toRadians(yaw), b = Math.toRadians(eyes);
         float[] f = {(float) Math.sin(a), .06F, (float) Math.cos(a)}, look = {(float) Math.sin(b), (float) down, (float) Math.cos(b)}, sway = {-.03F, 0, 0};
         if (feel == WispFace.DREAD) sway[0] = -.16F;
@@ -394,7 +394,7 @@ public class Preview {
     }
 
     static BufferedImage wearShot(int kind, float level, int learned, float time, double yaw, int w, int h) {
-        begin(w, h, new double[]{.12, .22, 1.35}, new double[]{0, .13, 0}, 27, 0x14121C);
+        begin(w, h, new double[]{.12, .22, 1.35}, new double[]{0, -.03, 0}, 36, 0x14121C);
         double a = Math.toRadians(yaw);
         float[] f = {(float) Math.sin(a), .06F, (float) Math.cos(a)}, sway = {-.03F, 0, 0};
         WispShape.draw(sink(new double[3], 1), level, learned, false, kind, time, f, sway, new float[]{.12F, .22F, 1.35F});

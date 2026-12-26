@@ -26,7 +26,7 @@ public final class WispPortrait {
         }
     }
 
-    /** @param r radius of its body in pixels; x, y is the middle of the body */
+    /** @param r radius of its body in pixels; x, y is the middle of the head, the body hangs four times that far below */
     public static void draw(GuiGraphics g, float x, float y, float r, int level, int learned, int wear, float time) {
         List<Quad> body = new ArrayList<>(), light = new ArrayList<>();
         boolean pale = level >= 6;

@@ -210,7 +210,7 @@ public class WispTreeScreen extends Screen {
     private void drawLight(GuiGraphics g, float t) {
         int lvl = Math.max(1, ClientState.wispLevel);
         RaysScreen.sprite(g, RaysScreen.GLOW, ox, oy, (int) (56 + lvl * 8 + 8 * Mth.sin(t * 0.12F)), 0xFFFF9438, true);
-        com.snowikss.fadedworld.client.model.WispPortrait.draw(g, ox, oy + 5 + Mth.sin(t * 0.09F) * 1.5F, 7 + lvl * 0.8F, lvl,
+        com.snowikss.fadedworld.client.model.WispPortrait.draw(g, ox, oy - 1 - lvl * 1.3F + Mth.sin(t * 0.09F) * 1.5F, 5.5F + lvl * 0.5F, lvl,
                 com.snowikss.fadedworld.entity.EmberWisp.learned(ClientState.wispNodes), ClientState.wispWear, t);
     }
 
