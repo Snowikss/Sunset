@@ -299,7 +299,10 @@ public final class Shots {
         SHOTS.add(new Shot("knocker_hole", 330, (l, p, c) -> knocker(l, p, c, 2)));
         SHOTS.add(new Shot("knocker_face", 420, (l, p, c) -> knocker(l, p, c, 0)));
         SHOTS.add(new Shot("knocker_fright", 56, (l, p, c) -> fright(p)));
-        SHOTS.add(new Shot("glutton", 40, (l, p, c) -> mob(l, p, c, ModEntities.GLUTTON.get())));
+        SHOTS.add(new Shot("glutton", 40, (l, p, c) -> {
+            mob(l, p, c, ModEntities.GLUTTON.get());
+            Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true);
+        }));
         SHOTS.add(new Shot("glutton_slam", 330, Shots::slam));
         SHOTS.add(new Shot("folded_behind", 330, Shots::stalk));
         SHOTS.add(new Shot("folded_gone", 70, Shots::stalked));
@@ -309,7 +312,7 @@ public final class Shots {
             p.connection.teleport(c.getX() + 3.0, c.getY() + 1.2, c.getZ() + 12.5, 160, -4);
         }));
         SHOTS.add(new Shot("candler", 40, (l, p, c) -> ((com.snowikss.fadedworld.entity.CandlerEntity) mob(l, p, c, ModEntities.CANDLER.get())).offer(true)));
-        SHOTS.add(new Shot("guide_walk", 900, Shots::follow));
+        SHOTS.add(new Shot("guide_walk", 1050, Shots::follow));
         SHOTS.add(new Shot("beast_card", 90, (l, p, c) -> {
             Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = false);
             enter(l, p, c, com.snowikss.fadedworld.game.Beasts.Kind.MOTH, 10, 10, 12, g -> l.setBlock(g.offset(6, 0, -4), ModBlocks.LURE_BOWL.get().defaultBlockState(), 3));
@@ -1590,6 +1593,7 @@ public final class Shots {
     /** What the player sees a second and a half after the face is gone. */
     private static void fright(ServerPlayer p) {
         guest.setNoAi(false);
+        Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = false);      // the dark before the eyes is drawn with the HUD
         com.snowikss.fadedworld.game.Scheduler.later(50, () -> FadedWorld.LOGGER.info("Knocker test: gone {}", guest.isRemoved()));
     }
 
@@ -1778,7 +1782,9 @@ public final class Shots {
         double cx = s.corePos.getX() + 0.5, cz = s.corePos.getZ() + 0.5;
         var g = ModEntities.GUIDE.get().create(l);
         p.connection.teleport(cx + 14, l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) cx + 14, (int) cz), cz, 0, 0);
-        com.snowikss.fadedworld.game.Scheduler.later(20, () -> {
+        // The candle comes first: the Candler takes fifteen seconds to notice it, and the way out may be shorter.
+        com.snowikss.fadedworld.game.Scheduler.later(5, () -> p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, new ItemStack(ModItems.STRANGE_CANDLE.get())));
+        com.snowikss.fadedworld.game.Scheduler.later(160, () -> {
             g.moveTo(cx + 15, p.getY(), cz, 0, 0);
             l.addFreshEntity(g);
             com.snowikss.fadedworld.game.LightFolk.use(g);
@@ -1815,8 +1821,7 @@ public final class Shots {
         com.snowikss.fadedworld.game.Scheduler.later(10, () -> {
             noteHurt(p);
             double out = com.snowikss.fadedworld.game.Border.distToCenter(s, p.position()) - s.radius;
-            // At least fifteen seconds: that is how long the Candler takes to notice his candle.
-            if ((out < 9 || t < 300) && t < 640 && !g.isRemoved()) {
+            if (out < 9 && t < 640 && !g.isRemoved()) {
                 var back = g.position().subtract(net.minecraft.world.phys.Vec3.atCenterOf(s.corePos)).multiply(1, 0, 1).normalize().scale(-3);
                 int x = (int) Math.floor(g.getX() + back.x), z = (int) Math.floor(g.getZ() + back.z);
                 p.connection.teleport(x + 0.5, l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z + 0.5, 0, 0);

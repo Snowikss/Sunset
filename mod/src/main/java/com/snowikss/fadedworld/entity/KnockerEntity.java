@@ -228,7 +228,7 @@ public class KnockerEntity extends DarkMonster {
             if (!open(head)) continue;
             for (int up = 1; up <= 2; up++) {
                 if (open(head.above(up))) continue;
-                stick(CEILING, new Vec3(at.x, eyes - 0.35, at.z));
+                stick(CEILING, new Vec3(at.x, eyes, at.z));
                 return;
             }
         }
