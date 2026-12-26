@@ -112,6 +112,13 @@ public final class Voices {
         }
     }
 
+    /** Somebody else is about to speak to this player: false while a line is still being said, otherwise all lines wait so long. */
+    public static boolean hold(ServerPlayer p, int ticks) {
+        if (now < BUSY_UNTIL.getOrDefault(p.getUUID(), 0L)) return false;
+        BUSY_UNTIL.put(p.getUUID(), now + ticks + GAP);
+        return true;
+    }
+
     private static boolean minor(String voice) {
         return !voice.equals("core") && !voice.equals("mind") && !voice.equals("narrator") && !voice.equals("darkness") && !voice.equals("umbra");
     }

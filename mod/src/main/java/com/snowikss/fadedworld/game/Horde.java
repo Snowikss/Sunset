@@ -240,6 +240,8 @@ public final class Horde {
             Scheduler.later(30, () -> {
                 if (in != null) kept[0] = Border.distToCenter(state, in.position()) < state.radius + 0.3;
                 FadedWorld.LOGGER.info("Horde: {} sent, {} came in, kept in {}, kinds {}", sent, came, kept[0], new java.util.HashSet<>(band).size());
+                for (DarkMonster m : all) FadedWorld.LOGGER.info("Horde at the end: {} {} from the light, alive {}, in water {}, at {}", m.getType().toShortString(),
+                        Math.round(Border.distToCenter(state, m.position()) - state.radius), m.isAlive(), m.isInWater(), m.blockPosition().toShortString());
                 all.forEach(LivingEntity::discard);
             });
         });

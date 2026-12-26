@@ -111,7 +111,18 @@ def mind(path):
     return np.stack([left, right], 1)
 
 
-VOICES = {'narrator': narrator, 'core': core, 'darkness': darkness, 'umbra': umbra, 'mind': mind, 'core_folk': core}
+def fourth(path):
+    """Somebody living, right at one's shoulder: hardly any room, only a thin cold trail of the same words behind them."""
+    x = level(load(path), .5)
+    n = len(x) + n_of(.9)
+    x, = fit(n, x + .25 * hp(x, 3000))
+    trail = mono(reverb(breathy(x), 1.5, 1.0, 3200))[:n]
+    d = n_of(.011)
+    near, far = x, np.concatenate([np.zeros(d), x[:-d]])
+    return np.stack([near * .8 + trail * .10, lp(far, 5200) * .95 + np.roll(trail, d) * .14], 1)
+
+
+VOICES = {'fourth': fourth, 'narrator': narrator, 'core': core, 'darkness': darkness, 'umbra': umbra, 'mind': mind, 'core_folk': core}
 
 if __name__ == '__main__':
     voice, src, dst = sys.argv[1:4]

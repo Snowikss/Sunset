@@ -13,9 +13,10 @@ grep -q "Prelude test: prelude true, radius 1.6" client.out || { echo "=== new w
 if grep -E "Exception|Caused by|ERROR" client.out | grep -iE "fadedworld|snowikss"; then echo "=== mod errors found"; FAIL=1; fi
 grep -E "Unable to (load|resolve|bake)|Missing textures|FileNotFound" client.out | grep -i fadedworld && FAIL=1
 grep -o "Walk test: .*" client.out
-grep -oE "(Horde fight|Knocker test): .*" client.out
+grep -oE "(Horde fight|Knocker test|Knocker met): .*" client.out
 [ "$(grep -cE "Horde fight: [a-z]+ hurt true after ([2-9][0-9]|[12][0-9][0-9]) ticks" client.out)" = 3 ] || { echo "=== a new mob does not fight"; FAIL=1; }
-grep -q "Knocker test: way 0, face true, health 20.0 then 19.0" client.out && grep -q "Knocker test: way 1, face true, health 1.0 then 1.0" client.out && grep -q "Knocker test: way 2, face true, health 20.0 then 19.0" client.out && grep -q "Knocker test: gone true" client.out || { echo "=== the guest of the mines does not come"; FAIL=1; }
+grep -q "Knocker test: way 0, face true, health 20.0 then 19.0, on the screen true" client.out && grep -q "Knocker test: way 1, face true, health 1.0 then 1.0, on the screen true" client.out && grep -q "Knocker test: way 2, face true, health 20.0 then 19.0, on the screen true" client.out && grep -q "Knocker test: gone true" client.out || { echo "=== the guest of the mines does not come"; FAIL=1; }
+grep -qE "Knocker met: turned after 12, [56]\.[0-9] blocks away, gone true, unhurt true" client.out && grep -qE "Knocker met: turned after 105, [23]\.[0-9] blocks away, gone true, unhurt true" client.out || { echo "=== whoever turns round does not meet the guest"; FAIL=1; }
 grep -qE "Walk test: came true, ticks [0-9]+, longest stand [0-4], longest step 0\.[0-4]" client.out || { echo "=== the Weeper stumbles or leaps"; FAIL=1; }
 grep -oE "(Glutton|Folded) test: .*" client.out
 grep -qE "Glutton test: hurt true, warned (1[5-9]|2[0-9]|3[0-9]) ticks before, health left (9|1[0-9])" client.out || { echo "=== the Glutton does not strike as it should"; FAIL=1; }

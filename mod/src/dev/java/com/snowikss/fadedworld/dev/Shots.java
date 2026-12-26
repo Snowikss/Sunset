@@ -296,10 +296,13 @@ public final class Shots {
         SHOTS.add(new Shot("sooter_shot", 330, (l, p, c) -> fights(l, p, c, ModEntities.SOOTER.get(), 12)));
         SHOTS.add(new Shot("knocker_poster", 70, Shots::knockerPoster));
         SHOTS.add(new Shot("siege_poster", 90, Shots::siegePoster));
-        SHOTS.add(new Shot("knocker_ceiling", 330, (l, p, c) -> knocker(l, p, c, 1)));
-        SHOTS.add(new Shot("knocker_hole", 330, (l, p, c) -> knocker(l, p, c, 2)));
-        SHOTS.add(new Shot("knocker_face", 420, (l, p, c) -> knocker(l, p, c, 0)));
-        SHOTS.add(new Shot("knocker_fright", 56, (l, p, c) -> fright(p)));
+        SHOTS.add(new Shot("knocker_met_early", 330, (l, p, c) -> knockerMet(l, p, c, 12)));
+        SHOTS.add(new Shot("knocker_warning", 325, (l, p, c) -> knockerMet(l, p, c, 105)));
+        SHOTS.add(new Shot("knocker_met_late", 70, (l, p, c) -> { }));
+        SHOTS.add(new Shot("knocker_ceiling", 520, (l, p, c) -> knocker(l, p, c, 1)));
+        SHOTS.add(new Shot("knocker_hole", 400, (l, p, c) -> knocker(l, p, c, 2)));
+        SHOTS.add(new Shot("knocker_face", 680, (l, p, c) -> knocker(l, p, c, 0)));
+        SHOTS.add(new Shot("knocker_fright", 100, (l, p, c) -> fright(p)));
         SHOTS.add(new Shot("glutton", 40, (l, p, c) -> {
             mob(l, p, c, ModEntities.GLUTTON.get());
             Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true);
@@ -1894,28 +1897,45 @@ public final class Shots {
         BlockPos g = c.above(100);
         for (BlockPos q : BlockPos.betweenClosed(g.offset(-3, 0, -2), g.offset(3, 5, 4))) l.removeBlock(q, false);
         meet(l, p, c, ModEntities.KNOCKER.get(), 14, 0, m -> {
-            var rock = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
-            if (way == com.snowikss.fadedworld.entity.KnockerEntity.CEILING) for (BlockPos q : BlockPos.betweenClosed(g.offset(-3, 2, -2), g.offset(3, 4, 4))) l.setBlock(q, rock, 2);
-            if (way == com.snowikss.fadedworld.entity.KnockerEntity.HOLE) for (BlockPos q : BlockPos.betweenClosed(g.offset(-3, 0, 2), g.offset(3, 3, 4))) l.setBlock(q, rock, 2);
+            if (way == com.snowikss.fadedworld.entity.KnockerEntity.HOLE) l.setBlock(g.offset(0, 1, 2), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
             guest = (com.snowikss.fadedworld.entity.KnockerEntity) m;
+            Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = false);
             guest.haunt(p, way != 0, way);
-            if (way == com.snowikss.fadedworld.entity.KnockerEntity.HOLE) com.snowikss.fadedworld.game.Scheduler.later(220, () -> p.gameMode.destroyBlock(g.offset(0, 1, 2)));
-            until(() -> guest.isFacing() || guest.isRemoved(), 380, () -> {
+            if (way == com.snowikss.fadedworld.entity.KnockerEntity.HOLE) com.snowikss.fadedworld.game.Scheduler.later(290, () -> p.gameMode.destroyBlock(g.offset(0, 1, 2)));
+            until(() -> guest.isFacing() || guest.isRemoved(), 640, () -> {
                 float before = way == com.snowikss.fadedworld.entity.KnockerEntity.CEILING ? 1 : p.getMaxHealth();
                 p.setHealth(before);
-                com.snowikss.fadedworld.game.Scheduler.later(7, () -> {
-                    FadedWorld.LOGGER.info("Knocker test: way {}, face {}, health {} then {}, {} blocks away", way, guest.isFacing(), before, p.getHealth(), String.format(java.util.Locale.ROOT, "%.1f", guest.distanceTo(p)));
-                    guest.setNoAi(true);
+                com.snowikss.fadedworld.game.Scheduler.later(12, () -> {
+                    FadedWorld.LOGGER.info("Knocker test: way {}, face {}, health {} then {}, on the screen {}", way, guest.isFacing(), before, p.getHealth(), com.snowikss.fadedworld.client.fx.FrightFx.faced());
                 });
             });
         });
     }
 
+    /** The player turns round so many ticks after the first word: the guest stands there, the nearer the later, takes nothing and goes. */
+    private static void knockerMet(ServerLevel l, ServerPlayer p, BlockPos c, int late) {
+        for (BlockPos q : BlockPos.betweenClosed(c.offset(-6, 26, -4), c.offset(6, 37, 26))) l.setBlock(q, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+        Minecraft.getInstance().execute(() -> {
+            Minecraft.getInstance().getWindow().setWindowed(854, 480);
+            Minecraft.getInstance().options.hideGui = false;       // the words are drawn with the HUD
+        });
+        meet(l, p, c, ModEntities.KNOCKER.get(), 14, 180, m -> {
+            var k = (com.snowikss.fadedworld.entity.KnockerEntity) m;
+            k.haunt(p, true, 0);
+            until(() -> k.isWarning() || k.isRemoved(), 500, () -> com.snowikss.fadedworld.game.Scheduler.later(late, () -> {
+                float before = p.getHealth();
+                p.connection.teleport(p.getX(), p.getY(), p.getZ(), 0, 0);
+                until(() -> k.isMet() || k.isRemoved(), 60, () -> {
+                    String far = String.format(java.util.Locale.ROOT, "%.1f", k.distanceTo(p));
+                    until(k::isRemoved, 120, () -> FadedWorld.LOGGER.info("Knocker met: turned after {}, {} blocks away, gone {}, unhurt {}", late, far, k.isRemoved(), p.getHealth() == before));
+                });
+            }));
+        });
+    }
+
     /** What the player sees a second and a half after the face is gone. */
     private static void fright(ServerPlayer p) {
-        guest.setNoAi(false);
-        Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = false);      // the dark before the eyes is drawn with the HUD
-        com.snowikss.fadedworld.game.Scheduler.later(50, () -> FadedWorld.LOGGER.info("Knocker test: gone {}", guest.isRemoved()));
+        com.snowikss.fadedworld.game.Scheduler.later(90, () -> FadedWorld.LOGGER.info("Knocker test: gone {}", guest.isRemoved()));
     }
 
     /** The Glutton walks up and comes down on the player: the blow must land once and be survivable, then its belly stays open for the picture. */

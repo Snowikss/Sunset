@@ -790,18 +790,45 @@ def knocker_knock(i):
 
 
 def knocker_face():
-    """The lamp lights right in front of you. In, sharply; then a long, toneless breath out over the teeth."""
+    """The one loud sound of the mines, after complete silence: everything at once and from the first sample. Torn metal, a throat, a blow in the chest.
+    It is over in a second and a bit, cut off and not faded; the ears ring in the black."""
     seed(3800)
-    m = Mix(2.6)
-    t = tl(.12)
-    m.add(bp(noise(.12), 1800, 6000) * np.exp(-t * 80), 0, .3)
-    gasp = varfilter_noise(.5, points(.5, [(0, 500), (.5, 2300)]), 2) * points(.5, [(0, 0), (.42, 1), (.5, 0)])
-    m.add(gasp / np.max(np.abs(gasp)) * .7, .02)
-    out = _breath(1.7, 'oua', .62)
-    m.add(out / np.std(out) * .26 * points(1.7, [(0, 0), (.08, 1), (1.7, 0)]) * (.7 + .3 * np.sin(2 * np.pi * 17 * tl(1.7))), .56)
-    sub = sine(points(2.2, [(0, 64), (2.2, 34)]), 2.2) * env(2.2, .02, 1.8)
-    m.add(sub * .6, .5)
-    return finish(_wet(mono(m.buf), .5, .1, 4200), .75)
+    d, total = .86, 2.4
+    n, t = n_of(d), tl(d)
+    # strings of steel, a semitone and less apart, sliding up; nothing in them agrees with anything
+    rise = 1 + .10 * (t / d) ** 2
+    steel = np.zeros(n)
+    for f in (587, 622, 661, 933, 988, 1319, 1402, 1976, 2093, 2794):
+        rate = f * rng.uniform(.985, 1.015) * rise * (1 + .02 * np.sin(2 * np.pi * rng.uniform(17, 29) * t + rng.uniform(0, 6)))
+        ph = 2 * np.pi * np.cumsum(rate) / SR
+        steel += np.tanh(2.5 * np.sin(ph + 1.4 * np.sin(ph * 1.414))) / (1 + f / 2600)
+    # a throat: a rough falling cry through an open mouth, two of them, one lower than a man can
+    cry = np.zeros(n)
+    for f0, amount in ((410, 1), (148, .9)):
+        rate = f0 * (1.25 - .45 * t / d) * (1 + .09 * lp(noise(d), 45) / (np.std(lp(noise(d), 45)) + 1e-9))
+        ph = np.cumsum(rate) / SR
+        x = 2 * (ph % 1) - 1 + .5 * noise(d)
+        cry += amount * sum(g * bp(x, c * .86, c * 1.16) for c, g in ((820, 1.2), (1350, 1), (2700, .8), (3500, .5)))
+    scrape = bp(noise(d), 1500, 7000) * (.55 + .45 * np.sign(np.sin(2 * np.pi * 41 * t)))
+    blow = np.sin(2 * np.pi * np.cumsum(38 + 95 * np.exp(-t * 16)) / SR) * np.exp(-t * 3.2)
+    unit = lambda x: x / (np.std(x) + 1e-9)
+    body = .30 * unit(steel) + .34 * unit(cry) + .16 * unit(scrape) + .34 * unit(blow)
+    body = np.tanh(body * 1.7)
+    edge = np.ones(n)
+    edge[:n_of(.002)] = np.linspace(0, 1, n_of(.002))
+    edge[-n_of(.012):] = np.linspace(1, 0, n_of(.012))
+    body = body * edge * np.interp(t, [0, .12, .5, d], [1, .86, .80, .95])
+    out = np.zeros((n_of(total), 2))
+    shift = n_of(.0006)
+    out[:n, 0] += body
+    out[shift:n + shift, 1] += body
+    side = unit(steel) * .07 * edge
+    out[:n, 0] += side
+    out[:n, 1] -= side
+    r = tl(total - d)
+    ring = (np.sin(2 * np.pi * 5230 * r) + .6 * np.sin(2 * np.pi * 5266 * r)) * np.exp(-r * 2.6) * .022 * np.minimum(1, r / .05)
+    out[n:n + len(ring)] += ring[:len(out) - n, None]
+    return lp(out[:, 0], 9500), lp(out[:, 1], 9500)
 
 
 def moth_flutter(i):
@@ -1548,20 +1575,57 @@ def heartbeat():
 PANT = (.72, .76, .84, .96, 1.14, 1.4, 1.7)       # the same breaths move the camera in client/fx/FrightFx
 
 
-def pant():
-    """The Keeper catches their breath after a fright: fast and high in the chest, then slower and deeper. Only air, no voice."""
-    seed(3811)
-    m = Mix(sum(PANT) + .6)
+def knocker_breath(i):
+    """Its own breath, close behind one's back: air over the teeth, slow and a little hoarse, not in need of anything."""
+    seed(3811 + i)
+    breaths = ((1.15, 1.25, 1.35, 1.5), (1.3, 1.2, 1.45, 1.4))[i]
+    m = Mix(sum(breaths) + .8)
     at = .05
-    for k, d in enumerate(PANT):
-        g = (1, 1, .92, .8, .66, .52, .38)[k]
+    for k, d in enumerate(breaths):
+        g = (.8, 1, .95, .7)[k]
         a, b = d * .40, d * .50
-        x = _breath(a, 'ea', 1.12) * points(a, [(0, 0), (a * .7, 1), (a, 0)])
+        x = _breath(a, 'ea', .98) * points(a, [(0, 0), (a * .7, 1), (a, 0)])
         m.add(x / np.max(np.abs(x)) * .62 * g, at)
-        y = _breath(b, 'ao', .92) * points(b, [(0, 0), (b * .16, 1), (b * .5, .45), (b, 0)])
+        y = _breath(b, 'ao', .80) * points(b, [(0, 0), (b * .16, 1), (b * .5, .45), (b, 0)])
         m.add(y / np.max(np.abs(y)) * g, at + a + d * .04)
         at += d
-    return finish(lp(hp(mono(m.buf), 160), 5600), .55)
+    return finish(_wet(lp(hp(mono(m.buf), 130), 4600), .7, .16, 2600), .55)
+
+
+def _air(d, shape, throat, hiss):
+    """Breath of a living person: the whole mouth is open, so the air is broad and soft, with only a hint of a vowel in it."""
+    src = noise(d)
+    x = .55 * lp(hp(src, 260), 2400) + hiss * lp(hp(src, 2400), 7500)
+    for F, wide, g in throat:
+        x += bp(src, F - wide, F + wide) * g
+    x = x / np.std(x) * points(d, shape)
+    return x * (1 + .22 * lp(noise(d), 11) / .1 * .1)
+
+
+def pant():
+    """The Keeper catches their breath after a fright: a gulp of air, quick shaky breaths with a thread of voice in the first ones, then a long sigh."""
+    seed(3841)
+    m = Mix(sum(PANT) + .9)
+    at = .05
+    for k, d in enumerate(PANT):
+        g = (1, .94, .86, .74, .6, .5, .46)[k] * rng.uniform(.93, 1.05)
+        a, b = d * .36, d * (.52 if k < 6 else .66)
+        # In: thin and bright, it rises and is cut off at the top.
+        m.add(_air(a, [(0, 0), (a * .55, .7), (a * .9, 1), (a, 0)], [(900, 250, .25), (1900, 420, .45)], .55) * .085 * g, at)
+        # Out: falls from the chest, warm and low.
+        out = _air(b, [(0, 0), (.035, 1), (b * .35, .55), (b, 0)], [(560, 200, .9), (1150, 260, .55), (2500, 420, .25)], .22) * .16 * g
+        voice = (.34, .26, .16, .08, 0, 0, .07)[k]
+        if voice:
+            t = tl(b)
+            f = 128 * points(b, [(0, 1.12), (b, .80)]) * (1 + wander(b, 9, .02))
+            ph = 2 * np.pi * np.cumsum(f) / SR
+            buzz = sum(np.sin(n * ph) / n ** 1.1 for n in range(1, 16))
+            throat = bp(buzz, 420, 760) + .5 * bp(buzz, 980, 1350) + .35 * lp(buzz, 260)
+            throat = throat / np.std(throat) * (.7 + .3 * lp(np.abs(noise(b)), 25) / .1 * .1)
+            out = out + throat * voice * .16 * g * points(b, [(0, 0), (.04, 1), (b * .3, .3), (b * .55, 0), (b, 0)])
+        m.add(out, at + a + d * .03)
+        at += d
+    return finish(lp(hp(mono(m.buf), 90), 7800), .55)
 
 
 def rescue():
@@ -1798,7 +1862,8 @@ EFFECTS = {
     'entity.sooter.hurt': ('hostile', 'sooter_hurt', takes(sooter_hurt, 2), {}),
     'entity.sooter.death': ('hostile', 'sooter_death', [sooter_death], {}),
     'entity.knocker.knock': ('hostile', 'knocker', takes(knocker_knock, 2), {'range': 32}),
-    'entity.knocker.face': ('hostile', 'knocker_face', [knocker_face], {}),
+    'entity.knocker.breath': ('hostile', 'knocker_face', takes(knocker_breath, 2), {'range': 14}),
+    'entity.knocker.face': ('hostile', 'knocker_face', [lambda: np.stack(knocker_face(), 1) * .48], {}),
     'entity.moth.flutter': ('hostile', 'moth', takes(moth_flutter, 3), {'range': 28}),
     'entity.moth.tell': ('hostile', 'moth_tell', takes(moth_tell, 2), {'range': 32}),
     'entity.moth.dive': ('hostile', 'moth', [moth_dive], {'range': 32}),
