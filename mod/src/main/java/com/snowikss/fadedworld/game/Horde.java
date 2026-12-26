@@ -175,6 +175,15 @@ public final class Horde {
 
     /** The lamp at the far end: where the player can see it if there is such a place, or else only near enough to be heard. */
     public static KnockerEntity knock(ServerLevel level, ServerPlayer p) {
+        return knock(level, p, RANDOM.nextInt(3));
+    }
+
+    /** Somebody has dug out a block: the guest of the mines may have waited behind it. */
+    public static void dug(ServerPlayer p, BlockPos hole) {
+        if (p.level() == p.server.overworld()) Scheduler.later(2, () -> p.serverLevel().getEntitiesOfClass(KnockerEntity.class, p.getBoundingBox().inflate(4)).forEach(k -> k.dug(p, hole)));
+    }
+
+    public static KnockerEntity knock(ServerLevel level, ServerPlayer p, int way) {
         BlockPos best = null;
         for (int i = 0; i < 60; i++) {
             double a = RANDOM.nextDouble() * Math.PI * 2, d = 10 + RANDOM.nextInt(17);
@@ -191,7 +200,7 @@ public final class Horde {
         // In a tunnel with no caves about it is only heard: it starts from where the player is, and shows itself later.
         if (best == null) m.moveTo(p.getX(), p.getY(), p.getZ(), 0, 0);
         else m.moveTo(best.getX() + 0.5, best.getY(), best.getZ() + 0.5, 0, 0);
-        m.haunt(p, best == null);
+        m.haunt(p, best == null, way);
         level.addFreshEntity(m);
         return m;
     }

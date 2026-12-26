@@ -1303,6 +1303,25 @@ def heartbeat():
     return finish(x, .85)
 
 
+PANT = (.72, .76, .84, .96, 1.14, 1.4, 1.7)       # the same breaths move the camera in client/fx/FrightFx
+
+
+def pant():
+    """The Keeper catches their breath after a fright: fast and high in the chest, then slower and deeper. Only air, no voice."""
+    seed(3811)
+    m = Mix(sum(PANT) + .6)
+    at = .05
+    for k, d in enumerate(PANT):
+        g = (1, 1, .92, .8, .66, .52, .38)[k]
+        a, b = d * .40, d * .50
+        x = _breath(a, 'ea', 1.12) * points(a, [(0, 0), (a * .7, 1), (a, 0)])
+        m.add(x / np.max(np.abs(x)) * .62 * g, at)
+        y = _breath(b, 'ao', .92) * points(b, [(0, 0), (b * .16, 1), (b * .5, .45), (b, 0)])
+        m.add(y / np.max(np.abs(y)) * g, at + a + d * .04)
+        at += d
+    return finish(lp(hp(mono(m.buf), 160), 5600), .55)
+
+
 def rescue():
     m = Mix(4)
     b = lp(noise(1.0), 1800) * env(1.0, .6, .3)
@@ -1560,6 +1579,7 @@ EFFECTS = {
     'item.beacon': ('block', 'beacon', [beacon_place], {}),
     'item.relic': ('player', None, [relic], {}),
     'player.heartbeat': ('player', None, [heartbeat], {}),
+    'player.pant': ('player', 'pant', [pant], {'range': 12}),
     'player.fall': ('player', 'fall', [fall], {'range': 32}),
     'player.rescue': ('player', 'rescue', [rescue], {'range': 32}),
     'ui.rays_loop': ('master', None, [rays_loop], {'stream': True, 'quality': 3}),

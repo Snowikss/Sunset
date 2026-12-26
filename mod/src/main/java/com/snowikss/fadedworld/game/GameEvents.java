@@ -284,7 +284,9 @@ public final class GameEvents {
 
     @SubscribeEvent
     public static void blockBroken(net.minecraftforge.event.level.BlockEvent.BreakEvent e) {
-        if (e.getPlayer() instanceof ServerPlayer sp) Quiet.loud(sp, 18);
+        if (!(e.getPlayer() instanceof ServerPlayer sp)) return;
+        Quiet.loud(sp, 18);
+        Horde.dug(sp, e.getPos());
     }
 
     /** Those who sneak with something in hand still reach what grows in the quiet place. */

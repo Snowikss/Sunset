@@ -247,8 +247,8 @@ public final class Config {
         WILD_SHADOWS_NIGHT = b.comment("Average seconds between them out there at night. Alone it takes a quarter longer.")
                 .defineInRange("wildShadowsNightEvery", 65, 10, 100000);
         WILD_SHADOWS_DAY = b.comment("The same by day.").defineInRange("wildShadowsDayEvery", 120, 10, 100000);
-        MINE_GUEST = b.comment("Minutes spent deep underground between two meetings that frighten but never hurt. 0 turns them off.")
-                .defineInRange("mineGuestMinutes", 9, 0, 1000);
+        MINE_GUEST = b.comment("Minutes spent deep underground between two meetings that frighten and take half a heart at most, never the last one. 0 turns them off.")
+                .defineInRange("mineGuestMinutes", 12, 0, 1000);
         b.pop();
 
         b.push("life");

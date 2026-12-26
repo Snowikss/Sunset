@@ -117,6 +117,7 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> ITEM_RECHARGE = reg("item.recharge");
     public static final RegistryObject<SoundEvent> ITEM_BEACON = reg("item.beacon");
     public static final RegistryObject<SoundEvent> ITEM_RELIC = reg("item.relic");
+    public static final RegistryObject<SoundEvent> PLAYER_PANT = reg("player.pant");
     public static final RegistryObject<SoundEvent> PLAYER_HEARTBEAT = reg("player.heartbeat");
     public static final RegistryObject<SoundEvent> PLAYER_FALL = reg("player.fall");
     public static final RegistryObject<SoundEvent> PLAYER_RESCUE = reg("player.rescue");

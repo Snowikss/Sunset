@@ -192,6 +192,14 @@ public final class DarkMobRenderers {
         }
 
         @Override
+        protected void setupRotations(com.snowikss.fadedworld.entity.KnockerEntity e, com.mojang.blaze3d.vertex.PoseStack ps, float age, float yaw, float pt) {
+            super.setupRotations(e, ps, age, yaw, pt);
+            if (!e.isUpsideDown()) return;
+            ps.translate(0, e.getBbHeight() + 0.1F, 0);
+            ps.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(180));
+        }
+
+        @Override
         public ResourceLocation getTextureLocation(com.snowikss.fadedworld.entity.KnockerEntity e) {
             return TEX;
         }

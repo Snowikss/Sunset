@@ -14,8 +14,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -29,7 +27,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * SPOILERS. The Knocker: a miner's lamp far down the tunnel. Look at it, and it goes out; then something knocks behind you,
- * and then the lamp is lit again, very close. It never hurts anybody, and it leaves a little of what it has dug.
+ * and then the lamp is lit again, very close. The fright costs half a heart, never the last one, and it leaves a little of what it has dug.
  */
 public class KnockerEntity extends DarkMonster {
     private static final EntityDataAccessor<Boolean> LAMP = SynchedEntityData.defineId(KnockerEntity.class, EntityDataSerializers.BOOLEAN);
@@ -38,7 +36,14 @@ public class KnockerEntity extends DarkMonster {
     private static final int FAR = 0, GONE = 1, BEHIND = 2, FACE = 3;
 
     private float lean, leanOld;        // client
+    /** How it shows itself: in front (or behind the back), upside down out of the ceiling, or in the hole where a block has just been dug out. */
+    public static final int FRONT = 0, CEILING = 1, HOLE = 2;
+    private static final EntityDataAccessor<Byte> WAY = SynchedEntityData.defineId(KnockerEntity.class, EntityDataSerializers.BYTE);
+    /** From the feet to the face when it leans out. */
+    private static final double FACE_AT = 1.65;
+
     private ServerPlayer prey;
+    private int plan;
     private int act = FAR, time, watched;
 
     public KnockerEntity(EntityType<? extends Monster> type, Level level) {
@@ -59,11 +64,13 @@ public class KnockerEntity extends DarkMonster {
         entityData.define(LAMP, true);
         entityData.define(AWAY, false);
         entityData.define(LEAN, false);
+        entityData.define(WAY, (byte) FRONT);
     }
 
     /** hidden: there was no place to show itself from afar, so it begins with the knocking. */
-    public void haunt(ServerPlayer p, boolean hidden) {
+    public void haunt(ServerPlayer p, boolean hidden, int way) {
         prey = p;
+        plan = way;
         if (hidden) act(GONE);
         face(p);
     }
@@ -75,6 +82,17 @@ public class KnockerEntity extends DarkMonster {
     /** Neither here nor there: nothing of it is drawn. */
     public boolean isAway() {
         return entityData.get(AWAY);
+    }
+
+    public boolean isUpsideDown() {
+        return entityData.get(WAY) == CEILING;
+    }
+
+    /** Most of it is inside the rock then: it is lit like its face. */
+    @Override
+    public Vec3 getLightProbePosition(float partial) {
+        byte way = entityData.get(WAY);
+        return way == FRONT ? super.getLightProbePosition(partial) : getPosition(partial).add(0, way == CEILING ? 0.35 : FACE_AT, 0);
     }
 
     public boolean isFacing() {
@@ -92,7 +110,7 @@ public class KnockerEntity extends DarkMonster {
         super.tick();
         if (!level().isClientSide) return;
         leanOld = lean;
-        lean = Mth.clamp(lean + (entityData.get(LEAN) ? 0.2F : -0.2F), 0, 1);
+        lean = Mth.clamp(lean + (entityData.get(LEAN) ? 0.34F : -0.2F), 0, 1);
     }
 
     public float leanAmount(float partial) {
@@ -125,7 +143,7 @@ public class KnockerEntity extends DarkMonster {
             discard();
             return;
         }
-        setDeltaMovement(0, Math.min(0, getDeltaMovement().y), 0);
+        setDeltaMovement(0, noPhysics ? 0 : Math.min(0, getDeltaMovement().y), 0);
         switch (act) {
             case FAR -> {
                 face(prey);
@@ -138,12 +156,16 @@ public class KnockerEntity extends DarkMonster {
             }
             case GONE -> {
                 setPos(prey.getX(), prey.getY(), prey.getZ());      // so that it stays loaded and near
+                if (time == 45) Net.to(prey, new FxPacket(FxPacket.Kind.HUSH, blockPosition(), 10));       // first of all it gets quiet
                 if (time == 70 || time == 150) {
                     Vec3 back = prey.position().subtract(flatLook(prey).scale(time == 70 ? 9 : 4));
                     level().playSound(null, back.x, back.y + 1, back.z, ModSounds.KNOCKER_KNOCK.get(), SoundSource.HOSTILE, time == 70 ? 0.8F : 1.1F, time == 70 ? 0.95F : 0.85F);
                 }
-                if (time > 205 && time % 10 == 0) comeClose();
-                if (time > 20 * 30) discard();
+                if (time > 205 && time % 10 == 0) {
+                    if (plan == FRONT || time > 20 * 25) comeClose();
+                    else if (plan == CEILING) hang();
+                }
+                if (time > 20 * 45) discard();
             }
             case BEHIND -> {
                 face(prey);
@@ -155,7 +177,8 @@ public class KnockerEntity extends DarkMonster {
             }
             default -> {
                 face(prey);
-                if (time == 26) prey.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 50, 0));
+                if (time == 5) sting();
+                if (time == 24) fright();
                 if (time >= 34) leave();
             }
         }
@@ -181,6 +204,59 @@ public class KnockerEntity extends DarkMonster {
                 return;
             }
         }
+    }
+
+    /** Half a heart, and never the last one: a fright does not kill. */
+    private void sting() {
+        if (prey.getAbilities().invulnerable || prey.getHealth() <= 1) return;
+        prey.setHealth(Math.max(1, prey.getHealth() - 1));
+        level().broadcastDamageEvent(prey, damageSources().mobAttack(this));
+    }
+
+    /** It goes dark before the eyes, and then one has to catch one's breath. Whoever stands near hears that too. */
+    private void fright() {
+        Net.to(prey, new FxPacket(FxPacket.Kind.FRIGHT, prey.blockPosition(), 1));
+        level().playSound(null, prey, ModSounds.PLAYER_PANT.get(), SoundSource.PLAYERS, 0.8F, 1);
+    }
+
+    /** Out of the ceiling right before the eyes, head down. */
+    private void hang() {
+        double eyes = prey.getEyeY();
+        for (double far : new double[]{1.5, 1.2}) for (float turn : new float[]{0, 0.4F, -0.4F}) {
+            Vec3 at = prey.position().add(flatLook(prey).yRot(turn).scale(far));
+            BlockPos head = BlockPos.containing(at.x, eyes, at.z);
+            if (!open(head)) continue;
+            for (int up = 1; up <= 2; up++) {
+                if (open(head.above(up))) continue;
+                stick(CEILING, new Vec3(at.x, eyes - 0.35, at.z));
+                return;
+            }
+        }
+    }
+
+    /** The prey has dug out a block: perhaps there was somebody behind it. */
+    public void dug(ServerPlayer who, BlockPos hole) {
+        if (who != prey || act != GONE || plan != HOLE || time < 160) return;
+        Vec3 c = Vec3.atCenterOf(hole), way = c.subtract(who.getEyePosition());
+        double flat = way.horizontalDistance();
+        if (Math.abs(way.y) > 1.3 || flat < 0.9 || flat > 4 || !open(hole)) return;
+        Vec3 back = way.multiply(1, 0, 1).normalize();
+        if (open(BlockPos.containing(c.add(back))) || open(hole.below())) return;      // it needs rock to stand in
+        stick(HOLE, new Vec3(c.x + back.x * 0.35, c.y - FACE_AT, c.z + back.z * 0.35));
+    }
+
+    private boolean open(BlockPos p) {
+        return level().getBlockState(p).getCollisionShape(level(), p).isEmpty();
+    }
+
+    /** Stays there although there is rock around it. */
+    private void stick(int way, Vec3 at) {
+        noPhysics = true;
+        setNoGravity(true);
+        entityData.set(WAY, (byte) way);
+        moveTo(at.x, at.y, at.z, getYRot(), 0);
+        face(prey);
+        show();
     }
 
     private void show() {

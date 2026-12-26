@@ -294,7 +294,10 @@ public final class Shots {
         SHOTS.add(new Shot("dustling_leap", 330, (l, p, c) -> fights(l, p, c, ModEntities.DUSTLING.get(), 9)));
         SHOTS.add(new Shot("skulker_bite", 330, (l, p, c) -> fights(l, p, c, ModEntities.SKULKER.get(), 9)));
         SHOTS.add(new Shot("sooter_shot", 330, (l, p, c) -> fights(l, p, c, ModEntities.SOOTER.get(), 12)));
-        SHOTS.add(new Shot("knocker_face", 420, Shots::knocker));
+        SHOTS.add(new Shot("knocker_ceiling", 330, (l, p, c) -> knocker(l, p, c, 1)));
+        SHOTS.add(new Shot("knocker_hole", 330, (l, p, c) -> knocker(l, p, c, 2)));
+        SHOTS.add(new Shot("knocker_face", 420, (l, p, c) -> knocker(l, p, c, 0)));
+        SHOTS.add(new Shot("knocker_fright", 56, (l, p, c) -> fright(p)));
         SHOTS.add(new Shot("glutton", 40, (l, p, c) -> mob(l, p, c, ModEntities.GLUTTON.get())));
         SHOTS.add(new Shot("glutton_slam", 330, Shots::slam));
         SHOTS.add(new Shot("folded_behind", 330, Shots::stalk));
@@ -1520,16 +1523,34 @@ public final class Shots {
         });
     }
 
-    /** The guest of the mines: seen from afar, then right in front, and not a scratch. */
-    private static void knocker(ServerLevel l, ServerPlayer p, BlockPos c) {
+    private static com.snowikss.fadedworld.entity.KnockerEntity guest;
+
+    /** The guest of the mines, all three ways to show itself: right before the eyes, for half a heart; and when half a heart is all there is, for nothing. */
+    private static void knocker(ServerLevel l, ServerPlayer p, BlockPos c, int way) {
+        BlockPos g = c.above(100);
+        for (BlockPos q : BlockPos.betweenClosed(g.offset(-3, 0, -2), g.offset(3, 5, 4))) l.removeBlock(q, false);
         meet(l, p, c, ModEntities.KNOCKER.get(), 14, 0, m -> {
-            var k = (com.snowikss.fadedworld.entity.KnockerEntity) m;
-            k.haunt(p, false);
-            until(() -> k.isFacing() || k.isRemoved(), 380, () -> com.snowikss.fadedworld.game.Scheduler.later(8, () -> {
-                FadedWorld.LOGGER.info("Knocker test: face {}, unhurt {}, {} blocks away", k.isFacing(), p.getHealth() >= p.getMaxHealth(), String.format(java.util.Locale.ROOT, "%.1f", k.distanceTo(p)));
-                k.setNoAi(true);
-            }));
+            var rock = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+            if (way == com.snowikss.fadedworld.entity.KnockerEntity.CEILING) for (BlockPos q : BlockPos.betweenClosed(g.offset(-3, 2, -2), g.offset(3, 4, 4))) l.setBlock(q, rock, 2);
+            if (way == com.snowikss.fadedworld.entity.KnockerEntity.HOLE) for (BlockPos q : BlockPos.betweenClosed(g.offset(-3, 0, 2), g.offset(3, 3, 4))) l.setBlock(q, rock, 2);
+            guest = (com.snowikss.fadedworld.entity.KnockerEntity) m;
+            guest.haunt(p, way != 0, way);
+            if (way == com.snowikss.fadedworld.entity.KnockerEntity.HOLE) com.snowikss.fadedworld.game.Scheduler.later(220, () -> p.gameMode.destroyBlock(g.offset(0, 1, 2)));
+            until(() -> guest.isFacing() || guest.isRemoved(), 380, () -> {
+                float before = way == com.snowikss.fadedworld.entity.KnockerEntity.CEILING ? 1 : p.getMaxHealth();
+                p.setHealth(before);
+                com.snowikss.fadedworld.game.Scheduler.later(7, () -> {
+                    FadedWorld.LOGGER.info("Knocker test: way {}, face {}, health {} then {}, {} blocks away", way, guest.isFacing(), before, p.getHealth(), String.format(java.util.Locale.ROOT, "%.1f", guest.distanceTo(p)));
+                    guest.setNoAi(true);
+                });
+            });
         });
+    }
+
+    /** What the player sees a second and a half after the face is gone. */
+    private static void fright(ServerPlayer p) {
+        guest.setNoAi(false);
+        com.snowikss.fadedworld.game.Scheduler.later(50, () -> FadedWorld.LOGGER.info("Knocker test: gone {}", guest.isRemoved()));
     }
 
     /** The Glutton walks up and comes down on the player: the blow must land once and be survivable, then its belly stays open for the picture. */

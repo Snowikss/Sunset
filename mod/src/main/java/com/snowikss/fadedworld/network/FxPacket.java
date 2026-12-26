@@ -26,7 +26,9 @@ public record FxPacket(Kind kind, BlockPos pos, float strength) {
         /** The Wall moves at this place for {@code strength} seconds: somebody is about to step out of it. */
         WALL_STIR,
         /** The timer of an ignition is over: for {@code strength} ticks the Core gathers strength, then comes the LIGHT_WAVE. */
-        CHARGE
+        CHARGE,
+        /** The player got a fright: it goes dark before the eyes, then the breath comes back. */
+        FRIGHT
     }
 
     public static void encode(FxPacket p, FriendlyByteBuf buf) {

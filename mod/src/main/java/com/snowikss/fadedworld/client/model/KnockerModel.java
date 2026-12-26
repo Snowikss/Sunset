@@ -68,7 +68,7 @@ public class KnockerModel extends HierarchicalModel<KnockerEntity> {
             float s = i == 0 ? -1 : 1, step = Mth.cos(limbSwing * 0.6F) * s;
             leg[i].xRot += step * 0.6F * walk;
             shin[i].xRot += Math.max(0, Mth.sin(limbSwing * 0.6F) * s) * 0.6F * walk;
-            arm[i].xRot += -step * 0.25F * walk + 0.03F * Mth.sin(t * 0.06F + i * 2) - (i == 0 ? knock * 1.3F : 0) + (i == 1 ? -lean * 0.9F : lean * 0.3F);
+            arm[i].xRot += -step * 0.25F * walk + 0.03F * Mth.sin(t * 0.06F + i * 2) - (i == 0 ? knock * 1.3F : 0) + (i == 1 ? -lean * 0.5F : lean * 0.3F);
             fore[i].xRot += -(i == 0 ? knock * 0.5F : 0) - (i == 1 ? lean * 0.35F : 0);
             hand[i].xRot += i == 0 ? knock * 0.5F : -lean * 0.6F;
         }

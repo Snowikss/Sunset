@@ -1298,6 +1298,16 @@
       }
     ]
   },
+  "player.pant": {
+    "category": "player",
+    "subtitle": "subtitles.fadedworld.pant",
+    "sounds": [
+      {
+        "name": "fadedworld:player/pant",
+        "attenuation_distance": 12
+      }
+    ]
+  },
   "player.fall": {
     "category": "player",
     "subtitle": "subtitles.fadedworld.fall",
