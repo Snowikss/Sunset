@@ -1,0 +1,99 @@
+#version 150
+
+// Beyond the Wall there is no sun. The finished picture is taken apart again: what no light reaches sinks into the dark,
+// what a torch, a lantern, a creature or the Wall itself lights stays. Works on top of any shader pack and without one.
+
+uniform sampler2D Scene;
+uniform sampler2D Depth;
+uniform sampler2D Lights;    // block light around the player: layers of 80x80 blocks laid out 8 in a row, 64 of them
+uniform mat4 Back;           // from the screen to blocks around the camera
+uniform vec3 Eye;            // the camera inside the box of Lights
+uniform vec3 Wall;           // the Core seen from the camera (x, z) and how far from it the Wall stands
+uniform float Power;
+uniform float Sight;         // 0: eyes blinded by light, 1: used to the dark
+uniform float Quiet;
+uniform float Blink;
+uniform float Far;
+uniform float Time;
+uniform int LampCount;
+uniform vec4 LampAt[24];     // place, reach
+uniform vec4 LampColor[24];  // colour, strength
+
+in vec2 uv;
+out vec4 fragColor;
+
+const vec3 BOX = vec3(80.0, 64.0, 80.0);
+
+vec3 place(vec2 at) {
+    vec4 p = Back * vec4(vec3(at, texture(Depth, at).r) * 2.0 - 1.0, 1.0);
+    return p.xyz / p.w;
+}
+
+float layer(vec2 xz, float y) {
+    vec2 tile = vec2(mod(y, 8.0), floor(y / 8.0));
+    return texture(Lights, (tile * 80.0 + clamp(xz, 0.5, 79.5)) / 640.0).r;
+}
+
+float blockLight(vec3 p) {
+    vec3 q = p + Eye;
+    vec3 side = min(q, BOX - q);
+    float inside = clamp(min(side.x, min(side.y, side.z)) / 6.0, 0.0, 1.0);
+    if (inside <= 0.0) return 0.0;
+    float y = clamp(q.y - 0.5, 0.0, 62.999);
+    return mix(layer(q.xz, floor(y)), layer(q.xz, floor(y) + 1.0), fract(y)) * inside;
+}
+
+float hash(vec2 p) {
+    return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
+}
+
+void main() {
+    vec3 c = texture(Scene, uv).rgb;
+    vec2 px = 1.0 / vec2(textureSize(Depth, 0));
+    vec3 p = place(uv);
+    // The side of the block that is seen: the smaller step of the two on each axis stays on the same block.
+    vec3 r = place(uv + vec2(px.x, 0.0)) - p, l = p - place(uv - vec2(px.x, 0.0));
+    vec3 u = place(uv + vec2(0.0, px.y)) - p, d = p - place(uv - vec2(0.0, px.y));
+    vec3 n = cross(dot(r, r) < dot(l, l) ? r : l, dot(u, u) < dot(d, d) ? u : d);
+    float nl = length(n), dist = length(p);
+    n = nl > 1e-9 ? n / nl : -p / max(dist, 0.001);
+    if (dot(n, p) > 0.0) n = -n;
+
+    float lum = dot(c, vec3(0.299, 0.587, 0.114));
+    float sky = smoothstep(Far * 1.15, Far * 1.4, dist);
+
+    // The edge of any light is not a line: the dark licks at it.
+    vec3 w = p + Eye;
+    float lick = sin(w.x * 0.9 + Time * 0.031) * sin(w.z * 1.1 - Time * 0.023) + 0.6 * sin((w.x - w.z) * 1.9 + w.y * 1.3 + Time * 0.047);
+    float torch = clamp(blockLight(p + n * 0.5) + lick * 0.018, 0.0, 1.0);
+    torch = clamp(torch / (4.0 - 3.0 * torch) * 1.35, 0.0, 1.0);
+    float light = torch;
+    vec3 tint = vec3(1.0, 0.88, 0.70) * torch;
+    for (int i = 0; i < LampCount; i++) {
+        vec3 to = LampAt[i].xyz - p;
+        float far = length(to), a = 1.0 - far / LampAt[i].w + lick * 0.03;
+        if (a <= 0.0) continue;
+        a = a * a * (3.0 - 2.0 * a) * LampColor[i].w * (0.6 + 0.4 * max(0.0, dot(n, to / max(far, 0.01))));
+        light = 1.0 - (1.0 - light) * (1.0 - a);
+        tint += LampColor[i].rgb * a;
+    }
+    float beyond = length(p.xz - Wall.xy) - Wall.z;
+    float shine = exp(-max(beyond - 1.0, 0.0) / 8.0) * 0.85;
+    light = 1.0 - (1.0 - light) * (1.0 - shine);
+    tint += vec3(1.0, 0.84, 0.58) * shine;
+    tint /= max(max(tint.r, max(tint.g, tint.b)), 0.001);
+    if (beyond < 1.0) light = 1.0, tint = vec3(1.0);
+
+    // Without light nothing is brighter than the cap, however white it is; what was dark already hardly changes.
+    float cap = mix(mix(0.045, 0.105, Sight), 0.30, Quiet);
+    vec3 dark = mix(c, lum * vec3(0.84, 0.92, 1.12), 0.55) * cap / (cap + lum);
+    // The air is a little lighter than the land: hills and trees stand out against it.
+    dark = mix(dark, c * mix(0.62, 0.95, Sight), max(sky, smoothstep(0.0, 1.0, dist / Far) * 0.35));
+    vec3 lit = c * mix(vec3(1.0), tint, 0.4) * (1.0 + 1.3 * light * (1.0 - lum) * step(1.0, beyond));
+    vec3 o = mix(dark, lit, light);
+    // What shines by itself shines in the dark too.
+    o = mix(o, max(o, c), smoothstep(0.55, 0.85, max(c.r, max(c.g, c.b))) * (1.0 - Blink));
+    o *= 1.0 - 0.85 * Blink * smoothstep(-2.0, 1.0, beyond);
+    o += (hash(gl_FragCoord.xy + fract(Time) * 61.0) - 0.5) / 255.0;
+    fragColor = vec4(mix(c, o, Power), 1.0);
+}

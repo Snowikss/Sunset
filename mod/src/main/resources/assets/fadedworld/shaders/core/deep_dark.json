@@ -1,0 +1,18 @@
+{
+  "blend": {"func": "add", "srcrgb": "one", "dstrgb": "zero"},
+  "vertex": "fadedworld:deep_dark",
+  "fragment": "fadedworld:deep_dark",
+  "attributes": ["Position"],
+  "samplers": [{"name": "Scene"}, {"name": "Depth"}, {"name": "Lights"}],
+  "uniforms": [
+    {"name": "Back", "type": "matrix4x4", "count": 16, "values": [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]},
+    {"name": "Eye", "type": "float", "count": 3, "values": [0, 0, 0]},
+    {"name": "Wall", "type": "float", "count": 3, "values": [0, 0, 1000]},
+    {"name": "Power", "type": "float", "count": 1, "values": [0]},
+    {"name": "Sight", "type": "float", "count": 1, "values": [0]},
+    {"name": "Quiet", "type": "float", "count": 1, "values": [0]},
+    {"name": "Blink", "type": "float", "count": 1, "values": [0]},
+    {"name": "Far", "type": "float", "count": 1, "values": [160]},
+    {"name": "Time", "type": "float", "count": 1, "values": [0]}
+  ]
+}
