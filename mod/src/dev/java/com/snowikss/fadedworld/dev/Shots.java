@@ -2678,6 +2678,55 @@ public final class Shots {
         mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
     }
 
+    private static FadedTitleScreen menu;
+    private static int menuButton = -1, menuTicks;
+
+    /** Before any world: the main menu is photographed, its four buttons are pressed one by one, then it is broken on purpose. */
+    private static boolean menuStep(Minecraft mc) {
+        if (menuButton > 4 || !(ONLY.equals("true") || ONLY.equals("menu"))) return false;
+        if (menu == null) {
+            if (!(mc.screen instanceof FadedTitleScreen s)) return true;
+            menu = s;
+        }
+        menuTicks++;
+        if (menuButton < 0) {
+            if (menuTicks < 80) return true;
+            photo(mc, "menu");
+        } else if (menuButton < 4) {
+            if (menuTicks == 1) menu.button(menuButton).onPress();
+            if (menuTicks == 7 && mc.screen == menu) photo(mc, "menu_press" + menuButton);
+            if (mc.screen == menu && menuTicks < 200) return true;
+            // a list of worlds needs a moment, and an empty one opens the creation of a new world at once
+            if (menuTicks < 30) return true;
+            FadedWorld.LOGGER.info("Menu test: button {} opened {}, broken {}", menuButton, mc.screen == menu ? "nothing" : "a screen", FadedTitleScreen.isBroken());
+            if (menuButton == 3) photo(mc, "menu_options");
+            mc.setScreen(menu);
+        } else {
+            if (menuTicks == 1) FadedTitleScreen.testFail(true);
+            if (menuTicks == 12) {
+                photo(mc, "menu_old");
+                menu.button(3).onPress();
+                FadedWorld.LOGGER.info("Menu test: old menu {}, its button works {}", FadedTitleScreen.isBroken(), mc.screen != menu);
+                FadedTitleScreen.testFail(false);
+                mc.setScreen(menu);
+            }
+            if (menuTicks < 40) return true;
+        }
+        menuButton++;
+        menuTicks = 0;
+        return true;
+    }
+
+    private static void photo(Minecraft mc, String name) {
+        File dir = new File(mc.gameDirectory, "shots");
+        dir.mkdirs();
+        try (var image = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
+            image.writeToFile(new File(dir, name + ".png"));
+        } catch (java.io.IOException ex) {
+            throw new java.io.UncheckedIOException(ex);
+        }
+    }
+
     /** The server's tick in which the action of this shot was run. */
     private static volatile int begun;
 
@@ -2687,8 +2736,14 @@ public final class Shots {
         Minecraft mc = Minecraft.getInstance();
         mineStep(mc);
         if (!opened) {
+            if (menuStep(mc)) return;
             if (!(mc.screen instanceof TitleScreen || mc.screen instanceof FadedTitleScreen)) return;
             opened = true;
+            if (ONLY.equals("menu")) { // nothing else is wanted, no world is needed
+                FadedWorld.LOGGER.info("All shots saved");
+                mc.stop();
+                return;
+            }
             mc.createWorldOpenFlows().createFreshLevel("shots", new LevelSettings("shots", GameType.CREATIVE, false, Difficulty.NORMAL, true,
                     new GameRules(), WorldDataConfiguration.DEFAULT), WorldOptions.defaultWithRandomSeed(), WorldPresets::createNormalWorldDimensions);
             return;
