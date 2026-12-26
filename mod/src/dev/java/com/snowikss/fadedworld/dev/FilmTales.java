@@ -37,7 +37,7 @@ final class FilmTales {
         FilmScenes.bleak(l);
         if (!HOME.need("dead wood")) return;
         BlockState log = Blocks.DARK_OAK_LOG.defaultBlockState(), side = Blocks.DARK_OAK_WOOD.defaultBlockState();
-        int[][] trunks = {{-15, -4}, {-13, 5}, {-7, -5}, {-4, 4}, {0, -4}, {3, 5}, {6, -6}, {8, 4}, {11, -5}, {13, 6}, {17, -3}, {18, 5}, {21, -7}, {-9, 9}, {-2, -10}, {5, 10}, {12, -11}, {22, 2}, {16, 11}, {-18, -9}, {-11, -12}, {1, 13}};
+        int[][] trunks = {{-15, -4}, {-7, -5}, {-4, 4}, {0, -4}, {3, 5}, {6, -6}, {8, 4}, {11, -5}, {13, 6}, {17, -3}, {18, 5}, {21, -7}, {-9, 9}, {-2, -10}, {5, 10}, {12, -11}, {22, 2}, {16, 11}, {-18, -9}, {-11, -12}, {1, 13}};
         for (int[] t : trunks) {
             int h = 8 + Math.floorMod(t[0] * 5 + t[1] * 3, 6);
             for (int y = 0; y < h; y++) HOME.set(l, t[0], y, t[1], log);
@@ -232,20 +232,27 @@ final class FilmTales {
             }
         });
 
-        // The Darkness comes up to the house.
-        s.add(new Film.Scene("u02_house", 6, new double[]{0, 13.5, 2.2, 9.5, 24, 6.0, -10, 76}, new double[]{6, 14.6, 1.8, 8.4, 24, 5.4, -10, 70}) {
+        // The Darkness comes: it takes the lanterns along the path one by one.
+        s.add(new Film.Scene("u02_comes", 6, new double[]{0, 0.5, 1.7, -2.5, 0.5, 3.0, -20, 72}, new double[]{4.4, 0.5, 1.65, -2.0, 0.5, 3.2, -20, 70}, new double[]{6, 0.5, 1.6, 0.5, 0.5, 3.4, -20, 72}) {
             { at = HOME; }
 
             @Override
             void build(ServerLevel l) {
-                FilmScenes.house(l);
+                FilmScenes.green(l);
                 FilmScenes.core(l, 3);
+                HOME.mow(l, -10, -34, 10, -1);
+                for (int i = 0; i < 5; i++) {
+                    int x = i % 2 == 0 ? -1 : 2, z = -9 - i * 5;
+                    HOME.fill(l, x, 0, z, x, 1, z, Blocks.SPRUCE_FENCE.defaultBlockState());
+                    HOME.set(l, x, 2, z, Blocks.LANTERN.defaultBlockState());
+                }
+                HOME.fill(l, 0, -1, -34, 1, -1, 0, Blocks.DIRT_PATH.defaultBlockState());
             }
 
             @Override
             void frame(double t) {
-                Film.day(7000 + 700 * t);
-                FilmScenes.light(HOME, 0, 0, 62 - 28 * FilmScenes.ease(t, 0.2, 5.6), 3, false);
+                Film.day(12300 + 130 * t);
+                FilmScenes.light(HOME, 0, 0, 36 - 27 * FilmScenes.ease(t, -1.5, 6.4), 3, false);
             }
         });
 
@@ -290,18 +297,35 @@ final class FilmTales {
         s.add(new FilmTall.Again(s, "b3_drill", "u04a_drill", 2.6, new double[]{0, -24.8, 0.7, 1.4, -27.5, 1.7, -2.5, 62}, new double[]{2.6, -28.2, 1.2, 1.7, -27.5, 1.7, -2.5, 60}));
         s.add(new FilmTall.Again(s, "b5_star", "u04b_star", 2.6, new double[]{0, -15.4, 0.6, 1.0, -17.5, 2.0, -2.5, 66}, new double[]{2.6, -18.2, 0.9, 1.4, -17.5, 2.0, -2.5, 64}));
 
-        // An evening by the fire.
-        s.add(new FilmTall.Again(s, "b1_village", "u04c_fire", 3, new double[]{0, 4.4, 0.9, 27.0, 0.2, 0.8, 25.2, 62}, new double[]{3, 3.8, 0.8, 26.2, 0.2, 0.85, 25.2, 60}) {
+        // The neighbours, all at once.
+        s.add(new Film.Scene("u04c_folk", 3, new double[]{0, 0.9, 0.75, 13.6, 0.5, 0.95, 10, 58}, new double[]{3, 0.3, 0.7, 13.0, 0.5, 0.95, 10, 56}) {
+            { at = HOME; }
+
             @Override
-            void frame(double t) {
-                super.frame(t);
-                Film.day(17000);
+            void build(ServerLevel l) {
+                FilmScenes.green(l);
+                FilmScenes.core(l, 4);
+                HOME.fill(l, -3, 0, 8, 4, 0, 14, Blocks.AIR.defaultBlockState());
+                FilmScenes.lamp(l, HOME, 1, 3, 12, 11);
+            }
+
+            @Override
+            void begin() {
+                FilmScenes.coreNow(4);
+                double[][] who = {{1, -0.55, 10.2, 10}, {3, 0.5, 10.7, 0}, {5, 1.5, 10.1, -12}, {6, 0.0, 9.1, 6}, {7, 1.1, 9.0, -6}};
+                for (double[] w : who) FilmActors.folk(HOME, (int) w[0], w[1], 0, w[2], w[3], Warmling.CALM);
             }
 
             @Override
             void tick(double t) {
-                super.tick(t);
-                if (FilmScenes.at(t, 0.6)) for (Actor a : FilmActors.ALL) if (a.body instanceof Warmling && Math.floorMod(a.body.getId(), 3) == 0) a.folk().setMood(Warmling.JOY, 100000);
+                for (int i = 0; i < FilmActors.ALL.size(); i++) if (FilmScenes.at(t, 0.5 + 0.2 * i)) FilmActors.ALL.get(i).folk().setMood(Warmling.JOY, 100000);
+                FilmScenes.embers(1, 6);
+            }
+
+            @Override
+            void frame(double t) {
+                Film.day(13200);
+                FilmScenes.light(HOME, 0, 0, 120, 4, false);
             }
         });
     }
