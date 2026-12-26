@@ -795,7 +795,11 @@ public final class Shots {
             for (int i = 0; i < 6; i++) {
                 BlockPos bed = c.offset(4 + i % 3, 0, 6 + i / 3 * 2);
                 l.setBlock(bed.below(), net.minecraft.world.level.block.Blocks.FARMLAND.defaultBlockState().setValue(net.minecraft.world.level.block.FarmBlock.MOISTURE, 7), 2);
-                l.setBlock(bed, wheat.getStateForAge(i == 5 ? 3 : wheat.getMaxAge()), 2);
+                // The big halls of the other shots hang above and shade this place: without a lamp of its own a bed stands on the
+                // edge of the light a crop needs and drops out as soon as its neighbour changes. The lamp shines a moment later,
+                // so the beds are put down without asking the neighbours (16).
+                l.setBlock(bed.above(3), net.minecraft.world.level.block.Blocks.LIGHT.defaultBlockState(), 2);
+                l.setBlock(bed, wheat.getStateForAge(i == 5 ? 3 : wheat.getMaxAge()), 2 | 16);
             }
             var r = com.snowikss.fadedworld.data.WorldState.get(l.getServer()).player(p.getUUID());
             r.hasWisp = true;
@@ -1375,6 +1379,7 @@ public final class Shots {
                 if (crop.getAge(s) <= 1) young++;
                 if (i == 5 && crop.getAge(s) >= 3) left++;
             }
+            l.setBlock(bed.above(3), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
             l.setBlock(bed, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
             l.setBlock(bed.below(), ModBlocks.GLOOM_GRASS.get().defaultBlockState(), 2);
         }
