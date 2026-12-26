@@ -37,6 +37,7 @@ public final class LoadingDecor {
     /** Drawn before the screen: replaces the dirt with our sky. */
     public static void background(GuiGraphics g, Screen s) {
         int w = s.width, h = s.height;
+        if (FadedTitleScreen.backdrop(g, w, h, 0x9C080510)) return;
         g.fillGradient(0, 0, w, h, 0xFF050308, 0xFF1C1022);
     }
 
@@ -46,9 +47,11 @@ public final class LoadingDecor {
         float time = (System.currentTimeMillis() % 100000L) / 1000F;
         float breath = 0.7F + 0.3F * Mth.sin(time * 1.6F);
         int cx = w / 2, cy = h / 2 - 50;
-        UiTheme.glow(g, cx, cy, 46, 0xFF9A40, breath);
-        UiTheme.disc(g, cx, cy, 7, 0xFF8A3A14);
-        UiTheme.disc(g, cx - 2, cy - 2, 3, (int) (0xB0 * breath) << 24 | 0xFFD090);
+        if (FadedTitleScreen.isBroken()) { // the valley has its own sun
+            UiTheme.glow(g, cx, cy, 46, 0xFF9A40, breath);
+            UiTheme.disc(g, cx, cy, 7, 0xFF8A3A14);
+            UiTheme.disc(g, cx - 2, cy - 2, 3, (int) (0xB0 * breath) << 24 | 0xFFD090);
+        }
         if (hint < 0) hint = (int) (Math.random() * HINTS.length);
         var font = Minecraft.getInstance().font;
         g.drawCenteredString(font, HINTS[hint], s.width / 2, s.height - 30, 0xFFB8A88C);

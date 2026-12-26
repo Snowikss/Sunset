@@ -11,6 +11,10 @@ FAIL=0
 for want in "Pack test: open true, inside 8" "Pack test: off true, things in it 8" "bag warps 10 5 false 0 0"; do
   [ "$ONLY" != pack ] || grep -q "$want" client.out || { echo "=== missing: $want"; FAIL=1; }
 done
+if [ "$ONLY" = menu ]; then
+  grep -oE "Menu test: .*" client.out
+  [ "$(grep -cE "Menu test: button [0-3] opened a screen, broken false" client.out)" = 4 ] && grep -q "Menu test: old menu true, its button works true" client.out || { echo "=== the main menu does not work"; FAIL=1; }
+fi
 grep -q "All shots saved" client.out || { echo "=== the client did not finish"; grep -E "error:|\.java:[0-9]+" client.out | head -60; grep -m1 -A45 -E "^Description:|Preparing crash report" client.out; tail -40 client.out; FAIL=1; }
 grep -E "Exception|Caused by|ERROR|Unable to|Missing textures|FileNotFound" client.out | grep -iE "fadedworld|snowikss" | head -30
 grep -oE "(Pack|Pack test|Waking|Border): .*" client.out
