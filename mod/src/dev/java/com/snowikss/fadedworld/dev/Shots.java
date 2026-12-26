@@ -546,11 +546,29 @@ public final class Shots {
             com.snowikss.fadedworld.client.RaysScreen.rayClass = "light";
             com.snowikss.fadedworld.client.RaysScreen.NODES.clear();
             com.snowikss.fadedworld.client.RaysScreen.NODES.addAll(List.of("l1", "lm20", "l2", "lm31", "k1", "km20", "k2"));
+            com.snowikss.fadedworld.client.RaysScreen.first = "light";
+            com.snowikss.fadedworld.client.RaysScreen.garb = 3;
             mc.setScreen(new com.snowikss.fadedworld.client.RaysScreen().select("lm30"));
         })));
         SHOTS.add(new Shot("rays_near", 20, (l, p, c) -> Minecraft.getInstance().execute(() -> {
             // The same tree zoomed in, as a player sees it with the wheel.
             if (Minecraft.getInstance().screen instanceof com.snowikss.fadedworld.client.RaysScreen r) for (int i = 0; i < 5; i++) r.mouseScrolled(r.width * 0.36, r.height * 0.5, 1);
+        })));
+        // A Star has been used and waits for a path; then the path is open and its far nodes are not locked any more.
+        SHOTS.add(new Shot("rays_star", 20, (l, p, c) -> Minecraft.getInstance().execute(() -> {
+            com.snowikss.fadedworld.client.RaysScreen.spare = 1;
+            Minecraft.getInstance().setScreen(new com.snowikss.fadedworld.client.RaysScreen().select("s4"));
+        })));
+        SHOTS.add(new Shot("rays_open", 20, (l, p, c) -> Minecraft.getInstance().execute(() -> {
+            com.snowikss.fadedworld.client.RaysScreen.spare = 0;
+            com.snowikss.fadedworld.client.RaysScreen.OPENED.add("shadow");
+            Minecraft.getInstance().setScreen(new com.snowikss.fadedworld.client.RaysScreen());
+        })));
+        SHOTS.add(new Shot("rays_first", 20, (l, p, c) -> Minecraft.getInstance().execute(() -> {
+            com.snowikss.fadedworld.client.RaysScreen.OPENED.clear();
+            com.snowikss.fadedworld.client.RaysScreen.NODES.clear();
+            com.snowikss.fadedworld.client.RaysScreen.first = com.snowikss.fadedworld.client.RaysScreen.rayClass = "";
+            Minecraft.getInstance().setScreen(new com.snowikss.fadedworld.client.RaysScreen());
         })));
         SHOTS.add(new Shot("ore_guide", 30, (l, p, c) -> oreScene(l, p, c, 180)));
         SHOTS.add(new Shot("ore_arrow", 20, (l, p, c) -> oreScene(l, p, c, 70)));
@@ -850,6 +868,14 @@ public final class Shots {
         SHOTS.add(new Shot("warp_tool", 50, (l, p, c) -> warped(l, p, c, net.minecraft.world.item.Items.IRON_PICKAXE, 46, 63, 1280, 720)));
         SHOTS.add(new Shot("warp_small", 50, (l, p, c) -> warped(l, p, c, net.minecraft.world.item.Items.IRON_SWORD, 94, 100, 640, 480)));
         SHOTS.add(new Shot("warp_none", 20, (l, p, c) -> warped(l, p, c, net.minecraft.world.item.Items.IRON_SWORD, 0, 0, 854, 480)));
+        // The clothes and the glow of the first path: four in a row from both sides, over armour, on the own body and in the bag.
+        SHOTS.add(new Shot("garb_front", 80, (l, p, c) -> garb(l, p, c, 0)));
+        SHOTS.add(new Shot("garb_back", 40, (l, p, c) -> garb(l, p, c, 1)));
+        SHOTS.add(new Shot("garb_armour", 40, (l, p, c) -> garb(l, p, c, 2)));
+        SHOTS.add(new Shot("garb_armour_back", 40, (l, p, c) -> garb(l, p, c, 3)));
+        SHOTS.add(new Shot("garb_night", 40, (l, p, c) -> garb(l, p, c, 4)));
+        SHOTS.add(new Shot("garb_bag", 40, (l, p, c) -> garb(l, p, c, 5)));
+        SHOTS.add(new Shot("garb_book", 30, (l, p, c) -> garb(l, p, c, 6)));
         SHOTS.add(new Shot("buildings", 90, Shots::buildings));
         SHOTS.add(new Shot("ores", 90, (l, p, c) -> ores(l, p, c, false)));
         SHOTS.add(new Shot("gear", 40, (l, p, c) -> ores(l, p, c, true)));
@@ -980,6 +1006,47 @@ public final class Shots {
             mc.options.setCameraType(view == 1 ? net.minecraft.client.CameraType.THIRD_PERSON_FRONT : view == 2 ? net.minecraft.client.CameraType.THIRD_PERSON_BACK : net.minecraft.client.CameraType.FIRST_PERSON);
             if (mc.player != null) mc.player.getInventory().selected = 0;
             mc.setScreen(view == 3 ? new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player) : null);
+        });
+    }
+
+    private static final List<net.minecraft.client.player.RemotePlayer> WEARERS = new ArrayList<>();
+
+    private static void garb(ServerLevel l, ServerPlayer p, BlockPos c, int view) {
+        shardGear(l, p, c, 0, 0);
+        p.getInventory().clearContent();
+        p.getInventory().setItem(0, new ItemStack(ModItems.CROSSROADS_STAR.get()));
+        BlockPos g = c.above(60);
+        l.setDayTime(view == 4 ? 18000 : 6000);
+        p.connection.teleport(g.getX() + 0.5, g.getY(), g.getZ() + 3.4, 180, 8);
+        if (view == 5) p.setGameMode(GameType.SURVIVAL);
+        Minecraft.getInstance().execute(() -> {
+            Minecraft mc = Minecraft.getInstance();
+            mc.options.hideGui = view < 5;
+            WEARERS.forEach(net.minecraft.world.entity.Entity::discard);
+            WEARERS.clear();
+            java.util.Map<java.util.UUID, Integer> looks = new java.util.HashMap<>();
+            for (int k = 0; k < 4 && view < 5; k++) {
+                var id = new java.util.UUID(7, k);
+                looks.put(id, k | 12);
+                var a = new net.minecraft.client.player.RemotePlayer(mc.level, new com.mojang.authlib.GameProfile(id, "Keeper" + k));
+                a.setCustomNameVisible(false);
+                float yaw = (view & 1) == 1 ? 180 + (k - 1.5F) * 8 : (1.5F - k) * 8;
+                a.moveTo(g.getX() + 0.5 + (k - 1.5) * 1.55, g.getY(), g.getZ() + 0.2, yaw, 0);
+                a.yBodyRot = a.yBodyRotO = a.yHeadRot = a.yHeadRotO = yaw;
+                a.setOldPosAndRot();
+                if (view == 2 || view == 3) {
+                    Item[] chest = {ModItems.armor(com.snowikss.fadedworld.game.ShardArmorItem.Side.DAWN, net.minecraft.world.item.ArmorItem.Type.CHESTPLATE), net.minecraft.world.item.Items.IRON_CHESTPLATE,
+                            net.minecraft.world.item.Items.DIAMOND_CHESTPLATE, ModItems.armor(com.snowikss.fadedworld.game.ShardArmorItem.Side.DUSK, net.minecraft.world.item.ArmorItem.Type.CHESTPLATE)};
+                    a.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new ItemStack(chest[k]));
+                }
+                mc.level.addPlayer(-90 - k, a);
+                WEARERS.add(a);
+            }
+            if (mc.player != null) looks.put(mc.player.getUUID(), view >= 5 ? 2 | 12 : -1);
+            com.snowikss.fadedworld.client.model.PathGarbRenderer.onPacket(new com.snowikss.fadedworld.network.GarbPacket(true, looks));
+            com.snowikss.fadedworld.client.ClientState.stage = 5;
+            if (view == 5) mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+            if (view == 6) mc.setScreen(new com.snowikss.fadedworld.client.KeeperBookScreen().open(ModItems.CROSSROADS_STAR.get()));
         });
     }
 

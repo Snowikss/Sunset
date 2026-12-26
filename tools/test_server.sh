@@ -33,6 +33,7 @@ send "core admin keysite" 5
 send "core admin keys 1" 2
 send "core admin rays 3" 2
 send "core admin raysreset" 2
+send "core admin paths" 1
 send "forceload add 0 0" 1
 send "time set 1000" 1
 send "core admin lights" 1
@@ -90,6 +91,7 @@ fi
 grep -q "Loaded .* voice line groups" server.out || { echo "=== voice lines not loaded"; FAIL=1; }
 grep -q "Разжигание завершено" server.out || { echo "=== console commands did not run"; FAIL=1; }
 grep -q "Лучей выдано" server.out || { echo "=== rays command failed"; FAIL=1; }
+grep -q "Paths: before false, early false, own false, can true, after true, other locked true, saved true, reset gives back 1, first light, old record garb 3" server.out || { echo "=== the Star of crossroads does not open a path"; grep "Paths:" server.out; FAIL=1; }
 grep -q "Built Key site" server.out || { echo "=== key site was not built"; FAIL=1; }
 grep -q "Machine test: [1-9][0-9]* items in 1 h, machines left: 0" server.out || { echo "=== machines did not work"; FAIL=1; }
 grep -q "Materials: distortion 50, light 130, worn 121, left 3, spared 2, seen true 1, home true" server.out || { echo "=== the materials do not work in hand"; grep "Materials:" server.out; FAIL=1; }

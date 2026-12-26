@@ -88,6 +88,8 @@ public final class ModItems {
             () -> new Item(new Item.Properties().rarity(Rarity.RARE).stacksTo(4)));
     public static final RegistryObject<Item> SPHERE = ITEMS.register("sphere",
             () -> new com.snowikss.fadedworld.game.EventBlocks.Sphere(new Item.Properties().rarity(Rarity.EPIC).stacksTo(1).fireResistant()));
+    public static final RegistryObject<Item> CROSSROADS_STAR = ITEMS.register("crossroads_star",
+            () -> new com.snowikss.fadedworld.game.CrossroadsStarItem(new Item.Properties().rarity(Rarity.EPIC).stacksTo(4).fireResistant()));
     public static final RegistryObject<Item> DUSK_DUST = ITEMS.register("dusk_dust",
             () -> new com.snowikss.fadedworld.game.MaterialItem(com.snowikss.fadedworld.game.MaterialItem.Kind.DUST, new Item.Properties()));
     public static final RegistryObject<Item> LUMEN_RESIN = ITEMS.register("lumen_resin",
@@ -267,6 +269,7 @@ public final class ModItems {
                 out.accept(LIGHT_WARDEN.get());
                 out.accept(SIEGE_BEACON.get());
                 out.accept(SPHERE.get());
+                out.accept(CROSSROADS_STAR.get());
                 out.accept(CORE_KEY.get());
                 out.accept(RELIC_WARM_HEART.get());
                 out.accept(RELIC_DUSK_EYE.get());

@@ -114,6 +114,10 @@ public final class CoreCommand {
                             com.snowikss.fadedworld.game.Rays.chooseClass(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "b"));
                             return 1;
                         })))
+                        .then(Commands.literal("open").then(Commands.argument("b", StringArgumentType.word()).executes(c -> {
+                            com.snowikss.fadedworld.game.Rays.openPath(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "b"));
+                            return 1;
+                        })))
                         .then(Commands.literal("unlock").then(Commands.argument("id", StringArgumentType.word()).executes(c -> {
                             com.snowikss.fadedworld.game.Rays.unlock(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "id"));
                             return 1;
@@ -251,6 +255,7 @@ public final class CoreCommand {
                             c.getSource().sendSystemMessage(Component.literal("Лучей выдано всем: " + n));
                             return 1;
                         })))
+                        .then(Commands.literal("paths").executes(c -> ok(c, com.snowikss.fadedworld.game.Rays.selfTest())))
                         .then(Commands.literal("raysreset").executes(c -> {
                             WorldState s = WorldState.get(c.getSource().getServer());
                             for (PlayerRecord r : s.players.values()) com.snowikss.fadedworld.game.Rays.reset(r);

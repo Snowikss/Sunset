@@ -155,7 +155,7 @@ public final class GameEvents {
     public static void login(PlayerEvent.PlayerLoggedInEvent e) {
         if (e.getEntity() instanceof ServerPlayer sp) {
             CoreManager.onLogin(sp);
-            Rays.sync(sp, false);
+            Rays.onLogin(sp);
             NightEvents.onLogin(sp);
             Memory.onLogin(sp);
             Machines.onLogin(sp);
