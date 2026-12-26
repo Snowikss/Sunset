@@ -47,6 +47,8 @@ public final class WallTear {
 
     private static final List<Tear> TEARS = new ArrayList<>();
     private static int ticks;
+    /** 0 to 1, how much the player walks on a way through the Wall: the murk is thinner there. Changes slowly. */
+    public static float way;
 
     static {
         WallSkin.hole = WallTear::hole;
@@ -68,8 +70,10 @@ public final class WallTear {
 
     @SubscribeEvent
     public static void tick(TickEvent.ClientTickEvent e) {
-        if (e.phase != TickEvent.Phase.END || TEARS.isEmpty()) return;
+        if (e.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
+        way += Mth.clamp((mc.player != null && walks(mc.player.position()) ? 1 : 0) - way, -0.02F, 0.04F);
+        if (TEARS.isEmpty()) return;
         if (mc.level == null || mc.player == null || !ClientState.hasCore || mc.isPaused() || mc.level.dimension() != Level.OVERWORLD) return;
         ticks++;
         TEARS.removeIf(t -> t.gone && t.grow <= 0);
@@ -111,6 +115,15 @@ public final class WallTear {
                 mc.level.addParticle(PALE, x, y, z, 0, 0.01, 0);
             }
         }
+    }
+
+    private static boolean walks(Vec3 p) {
+        double cx = ClientState.core.getX() + 0.5, cz = ClientState.core.getZ() + 0.5;
+        for (Tear t : TEARS) {
+            double dx = t.place.x() - cx, dz = t.place.z() - cz, d = Math.hypot(dx, dz), along = ((p.x - cx) * dx + (p.z - cz) * dz) / d;
+            if (t.grow > 0.5F && along > ClientState.shownRadius && along < d - t.place.radius() + 2 && Math.abs((p.x - cx) * dz - (p.z - cz) * dx) / d < t.place.half() + 1) return true;
+        }
+        return false;
     }
 
     /** The ground one could walk on near the player: not the treetops, and not a roof or an island high above the head. */

@@ -307,7 +307,7 @@ public final class DeepDark {
         shader.safeGetUniform("Power").set(look == 1 ? -1 : k);
         shader.safeGetUniform("Sight").set(Mth.lerp(pt, sightO, sight));
         shader.safeGetUniform("Reach").set(DarkSight.reach(mc.player) * Mth.lerp(Mth.lerp(pt, sightO, sight), 0.8F, 1.1F));
-        shader.safeGetUniform("Quiet").set(QuietView.inside);
+        shader.safeGetUniform("Quiet").set(Math.max(QuietView.inside, WallTear.way * 0.8F));
         shader.safeGetUniform("Blink").set(Mth.lerp(pt, blinkO, blink));
         shader.safeGetUniform("Far").set(mc.options.getEffectiveRenderDistance() * 16F);
         shader.safeGetUniform("Time").set(mc.level.getGameTime() % 24000 + pt);
