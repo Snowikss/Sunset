@@ -34,37 +34,58 @@ def portrait():
     soft(dark, .60, .35, [(12.8, 14), (13.4, 14.4), (13.9, 20.4), (13, 20.8)])
     soft((92, 88, 114), .85, .28, [(10.6, 21.2), (13.6, 21.2), (12.9, 21.9), (11.2, 21.9)])          # under its tip
     soft(dark, .45, .4, [(11.5, 22.3), (12.5, 22.3), (12.6, 23.4), (11.4, 23.4)])
-    soft((84, 58, 84), .95, .16, [(9.7, 24.7), (11.3, 24), (12, 24.3), (12.7, 24), (14.3, 24.7), (12, 25.1)])     # lips
-    soft((134, 100, 124), .95, .2, [(9.9, 24.9), (12, 25.2), (14.1, 24.9), (13, 26.3), (11, 26.3)])
-    soft((44, 32, 52), .95, .1, [(9.6, 24.6), (12, 24.95), (14.4, 24.6), (12, 25.3)])
     soft(dark, .65, .35, [(10.8, 26.9), (13.2, 26.9), (12.8, 27.6), (11.2, 27.6)])
     soft(light, .50, .5, [(11, 28.2), (13, 28.2), (12.6, 29.6), (11.4, 29.6)])                       # chin
-    glow = Image.new('RGB', im.size)
-    for side in (0, 1):
-        q = lambda p: pts(*both(p)[side])
-        d = ImageDraw.Draw(im)
-        d.polygon(q([(5.2, 15.6), (6.6, 14.7), (8.4, 14.8), (9.7, 16.2), (8.4, 17), (6.4, 16.9)]), fill=(150, 154, 176))
-        iris = q([(6.5, 14.8), (8.5, 14.8), (8.5, 17), (6.5, 17)])
-        d.polygon(iris, fill=(132, 150, 196)); ImageDraw.Draw(glow).polygon(iris, fill=(40, 50, 80))
-        pupil = q([(7.1, 14.8), (8, 14.8), (8, 16.4), (7.1, 16.4)])
-        d.polygon(pupil, fill=(16, 17, 30)); ImageDraw.Draw(glow).polygon(pupil, fill=(0, 0, 0))
-        d.polygon(q([(4.2, 14.6), (6.4, 13.9), (8.6, 14), (10, 16), (8.5, 15), (6.6, 14.95), (5.2, 15.7)]), fill=(20, 19, 31))     # heavy lids
-        d.polygon(q([(4.2, 11.6), (6.6, 10.5), (10, 11.6), (10, 12.2), (6.6, 11.4), (4.4, 12.2)]), fill=(46, 45, 64))               # brows
     out = Image.new('L', im.size)
     ImageDraw.Draw(out).polygon(pts((2.2, 0), (21.8, 0), (21.9, 15), (21, 20), (18.7, 25), (15.4, 29.6), (13.4, 31), (10.6, 31), (8.6, 29.6), (5.3, 25), (3, 20), (2.1, 15)), fill=255)
-    small = lambda i: np.asarray(i.resize((FW, FH), Image.BOX), float)
-    return small(im), np.where(small(out) > 127, 255., 0.), small(glow)
+    small = lambda i: np.asarray(i.resize((FW, FH), Image.BOX), float).copy()
+    rgb, a, glow = small(im), np.where(small(out) > 127, 255., 0.), np.zeros((FH, FW, 3))
+    # Eyes, brows and lips are set pixel by pixel, the left half; the right one mirrors it. '.' keeps the skin.
+    top, left = 11, 4
+    for y, line in enumerate(DETAIL):
+        for x, c in enumerate(line):
+            if c == '.': continue
+            for q in (left + x, FW - 1 - left - x):
+                k = SKIN[c]
+                rgb[top + y, q] = rgb[top + y, q] * (1 - k[3]) + np.array(k[:3], float) * k[3]
+                if c in 'iI': glow[top + y, q] = (34, 44, 74) if c == 'i' else (56, 70, 108)
+    return rgb, a, glow
 
 
+# columns 4 to 11 of the face, from row 11 down
+DETAIL = ['''
+........
+.bbbb...
+bb..BBB.
+........
+.LLLLL..
+LLipiL..
+.wIpIw..
+..uuu...
+........
+........
+........
+........
+........
+......mm
+....mMMM
+.....nnn
+......nn'''.split()][0]
+SKIN = {'b': (58, 56, 78, .75), 'B': (50, 48, 68, .85), 'L': (22, 20, 33, .95), 'w': (158, 162, 184, 1), 'i': (104, 122, 172, 1), 'I': (150, 170, 216, 1), 'p': (14, 14, 26, 1),
+        'u': (112, 104, 134, .55), 'm': (110, 84, 110, .7), 'M': (72, 50, 74, .9), 'n': (136, 104, 128, .7)}
 FACE = portrait()
 
 
 def face(px):
     n = len(px.p)
-    if px.face != 'north': return Z3(n), np.zeros(n)
-    c, r = np.minimum((px.u * 2).astype(int), FW - 1), np.minimum((px.v * 2).astype(int), FH - 1)
+    nose = px.box.s[0] < 12
+    if px.face != 'north' and not nose: return Z3(n), np.zeros(n)
+    c = np.clip(((px.local[:, 0] + 6) * 2).astype(int), 0, FW - 1)
+    if px.face in ('east', 'west'): c[:] = 11
+    r = np.clip(((px.local[:, 1] + 15) * 2).astype(int), 0, FH - 1)
     rgb = FACE[0][r, c] + speck(px, 702, 3)
-    rgb *= (.66 + .34 * np.clip(px.fv / .34, 0, 1))[:, None]          # the shade of the hair
+    rgb *= (.66 + .34 * np.clip(r / 11, 0, 1))[:, None]          # the shade of the hair
+    if nose: rgb *= {'north': 1, 'up': .55, 'down': 1}.get(px.face, .84)
     return rgb / (.42 + .58 * px.ao)[:, None], FACE[1][r, c], FACE[2][r, c]
 
 
@@ -76,7 +97,7 @@ def flesh(px):
 def neck(px): return (flesh(px) * .84,)
 
 
-def flesh1(px): return (flesh(px) * .8,)
+def cheek(px): return (flesh(px) * .78 / (.42 + .58 * np.maximum(px.ao, .55))[:, None],)
 
 
 def palm(px):
@@ -136,7 +157,7 @@ def fringe(px):
     """Parted in the middle, drawn aside like a curtain."""
     rgb, a = hair(px)
     x, y = np.abs(px.local[:, 0]), px.v
-    a[y > .5 + (x / 3.3) ** 2.4 * 5] = 0
+    a[y > 1.5 + (x / 3.3) ** 2 * 4.2] = 0
     if px.face == 'up': a[:] = 0
     return rgb, a
 
@@ -169,8 +190,9 @@ def umbra():
     nk = chest.part('neck', (0, -8.4, 0))
     nk.box(-1.15, -2.4, -1.15, 2.3, 2.8, 2.3, neck).box(-1.6, -1.5, -1.5, 3.2, 1.8, 3, bodice).box(-1.7, -1.7, -1.6, 3.4, .5, 3.2, silver)
     h = nk.part('head', (0, -2.1, 0))
-    h.box(-2.5, -7.5, -3, 5, 5, 6, flesh1).box(-2, -2.5, -3, 4, 1.5, 5.5, flesh1).box(-1, -1, -3, 2, 1, 4, flesh1)
-    h.part('face', (0, 0, -3.15)).box(-6, -15, 0, 12, 16, 1, face)       # UmbraModel draws it at half size
+    for y, h1, w, d in ((-7.5, 4, 5, 6), (-3.5, 1, 4.5, 6), (-2.5, 1, 3.5, 5), (-1.5, 1, 2.5, 4), (-.5, .5, 1.5, 3)): h.box(-w / 2, y, -3, w, h1, d, cheek)
+    f = h.part('face', (0, 0, -3.15)).box(-6, -15, 0, 12, 16, .5, face)       # UmbraModel draws it at half size
+    f.box(-.5, -7.5, -.5, 1, 1.5, .5, face).box(-.5, -6, -1, 1, 1.5, 1, face)
     h.box(-3.3, -7.9, -2.7, 6.6, 5.5, 6.1, hair).box(-3.15, -3, -.6, 6.3, 3.2, 3.9, hair).box(-2.7, -8.4, -2.3, 5.4, .8, 5.2, hair)
     h.part('fringe', (0, -7.9, -3.3)).box(-3.5, 0, 0, 7, 5, .5, fringe)
     for i, (x, z, a, w, l) in enumerate(((-3.25, -1.6, 82, 2.4, 9), (-3.3, 1.2, 96, 3, 13), (-2.4, 3.4, 160, 3, 15), (-.8, 3.6, 176, 3, 17), (.8, 3.65, -176, 3, 16), (2.4, 3.4, -160, 3, 15), (3.3, 1.2, -96, 3, 13), (3.25, -1.6, -82, 2.4, 9))):
