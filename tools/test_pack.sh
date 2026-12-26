@@ -241,7 +241,9 @@ if join; then
   send "time set 14000"
   send "core admin tale fire" 2
   FIRE=$(grep -oE "Tale: fire at [-0-9 ]+" server/server.out | tail -1 | grep -oE -- "-?[0-9]+" | tr '\n' ' '); read -r FX FY FZ <<< "$FIRE"
-  send "execute in minecraft:overworld run tp Keeper $((FX + 1)) $((FY + 1)) $((FZ - 4)) facing $((FX - 2)) $((FY + 1)) $((FZ - 1))"
+  send "execute in minecraft:overworld run setblock $((FX + 1)) $((FY - 1)) $((FZ - 4)) minecraft:stone"     # may be water
+  send "execute in minecraft:overworld run fill $((FX + 1)) $FY $((FZ - 4)) $((FX + 1)) $((FY + 2)) $((FZ - 4)) minecraft:air"
+  send "execute in minecraft:overworld run tp Keeper $((FX + 1)) $FY $((FZ - 4)) facing $((FX - 2)) $((FY + 1)) $((FZ - 1))"
   send "give Keeper minecraft:bread 1" 72
   shot tale
   send "execute as Keeper run core camp share" 2
@@ -260,7 +262,9 @@ if join; then
   send "execute in minecraft:overworld positioned $X 0 $((Z + 4)) positioned over motion_blocking_no_leaves run tp Keeper ~ ~6 ~ facing $RX $((RY + 9)) $RZ" 3
   shot rift_far
   send "gamemode creative Keeper"
-  send "execute in minecraft:overworld run tp Keeper $((RX + 2)) $((RY + 1)) $((RZ + 2)) facing $RX $((RY + 2)) $RZ" 21
+  send "execute in minecraft:overworld run setblock $((RX + 2)) $((RY - 1)) $((RZ + 2)) minecraft:stone"     # may be a slope
+  send "execute in minecraft:overworld run fill $((RX + 2)) $RY $((RZ + 2)) $((RX + 2)) $((RY + 2)) $((RZ + 2)) minecraft:air"
+  send "execute in minecraft:overworld run tp Keeper $((RX + 2)) $RY $((RZ + 2)) facing $RX $((RY + 2)) $RZ" 21
   shot rift_sealing
   sleep 13
   grep -rqh "Трещина закрыта" game/logs/latest.log && grep -q "Split sealed" server/server.out || { echo "=== the tear did not close"; FAIL=1; }
@@ -290,15 +294,15 @@ if join; then
   wall shaders_wall
   # the lantern of Light eats the dark ground around the player
   stand 4 9 0.1 2
-  send "execute at Keeper run fill ~-6 ~-2 ~-6 ~6 ~-1 ~6 fadedworld:gloom_grass replace #minecraft:dirt"
+  send "execute at Keeper run fill ~-6 ~-1 ~-6 ~6 ~-1 ~6 fadedworld:gloom_grass"
   send "execute as Keeper at @s run tp @s ~ ~ ~ ~ 38" 1
   send "item replace entity Keeper weapon.mainhand with fadedworld:light_lantern{Charge:300}" 0.9
   shot burn1; sleep 0.4; shot burn2; sleep 1; shot burn3
   send "clear Keeper"
   send "time set 18000"
   send "gamemode spectator Keeper"
-  send "execute in minecraft:overworld positioned $X 0 $((Z + 40)) positioned over motion_blocking_no_leaves run tp Keeper ~ ~1 ~ 180 -4" 12; shot shaders_wall_night_light
   R=$(grep -oE "свет: [0-9]+" server/server.out | tail -1 | grep -oE "[0-9]+")
+  send "execute in minecraft:overworld positioned $X 0 $((Z + R + 13)) positioned over motion_blocking_no_leaves run tp Keeper ~ ~1 ~ 180 -4" 12; shot shaders_wall_night_light
   send "execute in minecraft:overworld positioned $X 0 $((Z + R - 6)) positioned over motion_blocking_no_leaves run tp Keeper ~ ~0.1 ~ 20 -4" 6; shot shaders_wall_night
   send "gamemode spectator Keeper"
   stand 1 46 14 1

@@ -43,7 +43,7 @@ import java.util.Random;
  */
 public final class Village {
     static final int FIRE = 0, WELL = 1, TABLE = 2, FORGE = 3, KITCHEN = 4, MARKET = 5, GARDEN = 6, BIRDS = 7, LAUNDRY = 8, NOOK = 9, FIGURE = 10;
-    private static final String[] ROLE = {"камень", "доски", "брёвна", "шерсть", "факелы"};
+    private static final String[] ROLE = {"булыжник", "доски", "брёвна", "шерсть", "факелы"};
     private static final int STONE = 0, WOOD = 1, LOG = 2, CLOTH = 3, LIGHT = 4, ROLES = 5;
     /** How much of each they can keep. */
     private static final int[] STORE = {64, 64, 32, 16, 16};
@@ -236,6 +236,42 @@ public final class Village {
     /** Do they still have something to dream of. */
     static boolean gathering(WorldState s) {
         return !building(s) && open(s) && dream(s) >= 0;
+    }
+
+    /** What the next thing still needs, as a request to every Keeper. */
+    static void quest(List<Quests.Quest> out, ServerPlayer p, WorldState s) {
+        if (plan(s) >= 0 || !gathering(s)) return;
+        int dream = dream(s);
+        List<Quests.Need> needs = needs(s, dream, p);
+        if (needs.isEmpty()) return;
+        Warmling near = null;
+        for (Warmling w : Settlers.ALIVE) if (w != null && !w.isRemoved() && (near == null || w.distanceToSqr(p) < near.distanceToSqr(p))) near = w;
+        BlockPos at = near == null ? s.corePos : near.blockPosition();
+        out.add(new Quests.Quest("village", Quests.REQUEST, Quests.VILLAGE, Items.AIR, "Мечтают: " + PLANS[dream].name, "Отдай любому из них, что найдётся.", needs,
+                near == null ? "Сейчас все по домам" : "", Vec3.atCenterOf(at), 0));
+    }
+
+    private static List<Quests.Need> needs(WorldState s, int plan, Player p) {
+        net.minecraft.world.item.Item[] look = {Items.COBBLESTONE, Items.OAK_PLANKS, Items.OAK_LOG, Items.WHITE_WOOL, Items.TORCH};
+        int[] c = PLANS[plan].cost(), bag = new int[ROLES];
+        if (p != null) for (ItemStack i : p.getInventory().items) if (roleOf(i) >= 0) bag[roleOf(i)] += i.getCount();
+        List<Quests.Need> out = new ArrayList<>();
+        for (int r = 0; r < ROLES; r++) {
+            int lack = c[r] - stock(s, r).size();
+            if (lack > 0) out.add(new Quests.Need(look[r], ROLE[r], bag[r], lack));
+        }
+        return out;
+    }
+
+    /** Every plan asks for something nameable. */
+    static String questTest(WorldState s) {
+        int n = 0;
+        for (Plan plan : PLANS) {
+            int sum = 0;
+            for (int c : plan.cost()) sum += c;
+            if (sum > 0) n++;
+        }
+        return "plans " + n;
     }
 
     /** The line somebody says when they think of what the village lacks. */
@@ -591,7 +627,6 @@ public final class Village {
         d.putLong("think", level.getGameTime() + 4000);
         s.setDirty();
         level.sendParticles(ParticleTypes.HAPPY_VILLAGER, at.getX() + 0.5, at.getY() + 1.5, at.getZ() + 0.5, 40, 2, 1.5, 2, 0);
-        level.playSound(null, at, SettlerSounds.happy(), SoundSource.NEUTRAL, 1.0F, 1.0F);
         Settlers.cheer("folk.v" + i + ".done", Vec3.atCenterOf(at));
         s.addJournal("У Ядра построено: " + PLANS[i].name + ".");
     }

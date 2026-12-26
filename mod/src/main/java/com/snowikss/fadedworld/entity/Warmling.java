@@ -75,6 +75,9 @@ public class Warmling extends PathfinderMob {
         goalSelector.addGoal(0, new FloatGoal(this));
     }
 
+    /** Game time until which its last sound goes on. Server only. */
+    public long voiceUntil;
+
     public int kind() {
         return entityData.get(KIND);
     }

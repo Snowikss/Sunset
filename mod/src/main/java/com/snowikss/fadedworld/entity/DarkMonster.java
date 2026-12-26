@@ -46,6 +46,49 @@ public abstract class DarkMonster extends Monster {
         }
     }
 
+    /** It has been in the light: until it leaves by itself, nothing throws it back through the Wall, where nobody could reach it. */
+    private boolean cameIn;
+    private net.minecraft.core.BlockPos march;
+
+    /** Goes there by itself, whatever is on the way, as long as nobody distracts it. */
+    public void march(net.minecraft.core.BlockPos to) {
+        march = to;
+        errand = to;
+    }
+
+    public net.minecraft.core.BlockPos marchesTo() {
+        return march;
+    }
+
+    /** It only frightens. Such a one is no fight: it holds nothing up and nobody arms against it. */
+    public boolean isHarmless() {
+        return false;
+    }
+
+    /** How near a Keeper has to be to distract it from its errand. */
+    protected double noticesOnErrand() {
+        return 4.5;
+    }
+
+    /** The Wall is between them: they can neither see nor reach each other. */
+    private static boolean across(WorldState s, LivingEntity a, LivingEntity b) {
+        return Border.distToCenter(s, a.position()) <= s.radius + 1 != Border.distToCenter(s, b.position()) <= s.radius + 1;
+    }
+
+    /** Every tick, cheap: keeps a fight on one side of the Wall. */
+    private void keepSide(WorldState s) {
+        double d = Border.distToCenter(s, position());
+        if (d < s.radius - 1.5) cameIn = true;
+        if (!cameIn || d < s.radius - 0.5) return;
+        if (d > s.radius + 12 || wary && getTarget() == null && idle > 700) {      // the light has shrunk away from it, or it goes home
+            cameIn = false;
+            return;
+        }
+        double dx = (s.corePos.getX() + 0.5 - getX()) / d, dz = (s.corePos.getZ() + 0.5 - getZ()) / d;
+        setDeltaMovement(dx * 0.3, Math.min(getDeltaMovement().y, 0.2), dz * 0.3);
+        if (tickCount % 10 == 0) getNavigation().stop();
+    }
+
     public void setErrand(net.minecraft.core.BlockPos to) {
         errand = to;
     }
@@ -69,9 +112,12 @@ public abstract class DarkMonster extends Monster {
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
-        if (!wary || tickCount % 20 != 0) return;
         WorldState s = WorldState.get(level().getServer());
         if (s.corePos == null || level() != level().getServer().overworld()) return;
+        if (!isHarmless()) keepSide(s);
+        if (tickCount % 20 != 0) return;
+        if (march != null && getTarget() == null) getNavigation().moveTo(march.getX() + 0.5, march.getY(), march.getZ() + 0.5, 1.0);
+        if (!wary) return;
         if (getTarget() != null) {
             idle = 0;
             return;
@@ -88,17 +134,18 @@ public abstract class DarkMonster extends Monster {
 
     public abstract void onLightFlash(ServerPlayer source, float damage);
 
-    /** A Darkness lantern hides its holder: shadows notice them only within ~4 blocks. */
+    /** A Darkness lantern hides its holder: shadows notice them only within ~8 blocks. */
     @Override
     public boolean canAttack(LivingEntity target) {
-        if (target instanceof Player p && LightItems.holdingDarkLantern(p) && distanceToSqr(p) > 4.5 * 4.5) return false;
+        if (target instanceof Player p && LightItems.holdingDarkLantern(p) && distanceToSqr(p) > 8 * 8) return false;
         if (target instanceof ServerPlayer p && com.snowikss.fadedworld.game.DarkLanternArts.hidden(p)) return false;
         if (target instanceof ServerPlayer p && com.snowikss.fadedworld.game.Quiet.hides(p, position())) return false;
-        if (wary && level().getServer() != null) {
+        if (level().getServer() != null && level() == level().getServer().overworld()) {
             WorldState s = WorldState.get(level().getServer());
-            if (s.corePos != null && level() == level().getServer().overworld() && Border.distToCenter(s, target.position()) < CoreManager.safeRadius(s, s.radius)) return false;
+            if (s.corePos != null && target instanceof Player && across(s, this, target)) return false;
+            if (wary && s.corePos != null && Border.distToCenter(s, target.position()) < CoreManager.safeRadius(s, s.radius)) return false;
         }
-        if (errand != null && target != getLastHurtByMob() && distanceToSqr(target) > 4.5 * 4.5) return false;
+        if (errand != null && target != getLastHurtByMob() && distanceToSqr(target) > noticesOnErrand() * noticesOnErrand()) return false;
         return super.canAttack(target);
     }
 

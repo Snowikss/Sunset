@@ -53,7 +53,7 @@ import java.util.function.Predicate;
  */
 public final class Settlers {
     public static final int NAMES = 0, FLOWERS = 1, BREAD = 2, MUSIC = 3, PLAY = 4, BIRDS = 5, RAIN = 6, STARS = 7, KINDS = 8;
-    private static final String[] NAME = {"Узелок", "Росток", "Корочка", "Дудка", "Прыг", "Пух", "Капля", "Зорька"};
+    static final String[] NAME = {"Узелок", "Росток", "Корочка", "Дудка", "Прыг", "Пух", "Капля", "Зорька"};
     private static final int MAX_DEPTH = 3;
     /** How many may be awake after so many ignitions: the first one comes alone, once there is room around the Core. */
     private static final int[] ARRIVED = {0, 0, 1, 4, 8};
@@ -95,6 +95,7 @@ public final class Settlers {
         Hunt.clear();
         Mischief.clear();
         Guests.clear();
+        CoreTalk.clear();
     }
 
     // ------------------------------------------------------------------ what is remembered
@@ -111,6 +112,43 @@ public final class Settlers {
 
     private static int depth(WorldState s, int kind) {
         return data(s, kind).getInt("depth");
+    }
+
+    /** The words in which this one asks for the next thing, or null when it has everything. */
+    static String riddle(WorldState s, int kind) {
+        List<Lines.Line> hints = Lines.INSTANCE.sequence("folk." + kind + ".hint");
+        int d = depth(s, kind);
+        return d < Math.min(MAX_DEPTH, hints.size()) ? hints.get(d).text() : null;
+    }
+
+    /** Has it already asked somebody for the next thing. */
+    static boolean told(WorldState s, int kind) {
+        return data(s, kind).getInt("told") > depth(s, kind);
+    }
+
+    /** Self test: how many wishes of this one get told, one after another. Leaves everything as it was. */
+    static int riddleTest(WorldState s, int kind) {
+        CompoundTag d = data(s, kind), was = d.copy();
+        int n = 0;
+        d.remove("told");
+        for (int i = 0; i < MAX_DEPTH; i++) {
+            d.putInt("depth", i);
+            boolean before = told(s, kind);
+            d.putInt("told", i + 1);
+            if (riddle(s, kind) != null && !before && told(s, kind)) n++;
+        }
+        d.putInt("depth", MAX_DEPTH);
+        if (riddle(s, kind) != null) n = -1;
+        s.settlers.put("k" + kind, was);
+        return n;
+    }
+
+    /** The one itself, or its house while it is inside. */
+    static Vec3 whereIs(WorldState s, int kind) {
+        Warmling w = ALIVE[kind];
+        if (w != null && !w.isRemoved()) return w.position();
+        BlockPos h = home(s, kind);
+        return h == null ? null : Vec3.atCenterOf(h);
     }
 
     private static BlockPos home(WorldState s, int kind) {
@@ -198,6 +236,7 @@ public final class Settlers {
         if (awake(state, FLOWERS) && seconds % 25 == 0) plant(level, state);
         flock(level, state, t, loud);
         boolean calm = !loud && circle == null && (t < 12000 || t > 23600) && state.phase != Phase.IGNITING;
+        CoreTalk.everySecond(level, state, calm, circle != null && circle.equals(state.corePos));
         Household.everySecond(level, state, t, calm);
         Hunt.everySecond(level, state, t, calm);
         Mischief.everySecond(level, state, t, calm);
@@ -720,7 +759,7 @@ public final class Settlers {
         }
     }
 
-    private static void sitAround(Warmling w, BlockPos c, double r, int kind) {
+    static void sitAround(Warmling w, BlockPos c, double r, int kind) {
         double a = kind / (double) KINDS * Math.PI * 2 + 0.3;
         Vec3 seat = new Vec3(c.getX() + 0.5 + Math.cos(a) * r, c.getY(), c.getZ() + 0.5 + Math.sin(a) * r);
         double dx = seat.x - w.getX(), dz = seat.z - w.getZ();
@@ -766,11 +805,11 @@ public final class Settlers {
         speak(w, Voices.fill(l.text(), Map.of("name", to == null ? "Хранитель" : to.getGameProfile().getName())), l.ticks());
     }
 
-    private static void speak(Warmling w, String text, int ticks) {
+    static void speak(Warmling w, String text, int ticks) {
         if (w.isRemoved()) return;
         w.setSpeech(text, ticks);
         w.quiet = 400 + RANDOM.nextInt(300);
-        w.level().playSound(null, w.blockPosition(), SettlerSounds.talk(), SoundSource.NEUTRAL, 0.5F, 1.25F + w.kind() * 0.07F);
+        SettlerSounds.talk(w, 0.5F);
     }
 
     // ------------------------------------------------------------------ what a Keeper can do with them
@@ -821,7 +860,7 @@ public final class Settlers {
         e.setDeltaMovement(d.x, 0.22, d.z);
         e.setPickUpDelay(12);
         level.addFreshEntity(e);
-        level.playSound(null, w.blockPosition(), SettlerSounds.happy(), SoundSource.NEUTRAL, 0.6F, 1.3F);
+        SettlerSounds.happy(w, 0.6F);
     }
 
     public static void onUse(ServerPlayer p, Warmling w) {
@@ -857,13 +896,14 @@ public final class Settlers {
                 else s.shrink(1);
             }
             data(state, kind).putInt("depth", depth + 1);
+            Quests.done(p.server, "k" + kind, NAME[kind]);
             Friends.warm(state, p.getUUID(), 8);
             state.setDirty();
             w.getNavigation().stop();
             w.setMood(Warmling.JOY, 120);
             w.wander = 10;
             level.sendParticles(ParticleTypes.END_ROD, w.getX(), w.getY() + 1, w.getZ(), 20, 0.3, 0.3, 0.3, 0.04);
-            level.playSound(null, w.blockPosition(), SettlerSounds.happy(), SoundSource.NEUTRAL, 0.8F, 1.0F);
+            SettlerSounds.happy(w, 0.8F);
             List<Lines.Line> got = Lines.INSTANCE.sequence("folk." + kind + ".got");
             if (depth < got.size()) speak(w, Voices.fill(got.get(depth).text(), Map.of("name", p.getGameProfile().getName())), got.get(depth).ticks() + 30);
             return;
@@ -888,6 +928,15 @@ public final class Settlers {
         if (kind == NAMES && passKnots(state, w, p)) return;
         w.wander = 8;
         w.getNavigation().stop();
+        // The first talk is always about what it wants, so that the wish gets into the list.
+        String riddle = riddle(state, kind);
+        if (riddle != null && !told(state, kind)) {
+            data(state, kind).putInt("told", depth + 1);
+            state.setDirty();
+            speak(w, Voices.fill(riddle, Map.of("name", p.getGameProfile().getName())), Lines.INSTANCE.sequence("folk." + kind + ".hint").get(depth).ticks());
+            Quests.heard(p);
+            return;
+        }
         int roll = RANDOM.nextInt(4);
         if (Village.gathering(state) && RANDOM.nextInt(3) == 0) {
             say(w, Village.wish(state), 2, p);
@@ -916,7 +965,7 @@ public final class Settlers {
             return;
         }
         p.serverLevel().sendParticles(ParticleTypes.WHITE_ASH, w.getX(), w.getY() + 0.5, w.getZ(), 25, 0.25, 0.3, 0.25, 0.03);
-        p.serverLevel().playSound(null, w.blockPosition(), SettlerSounds.upset(), SoundSource.NEUTRAL, 0.5F, 1.4F);
+        SettlerSounds.upset(w, 0.5F);
         w.getNavigation().stop();
         w.sulk = 30;
         w.setMood(Warmling.SULK, 600);
@@ -927,6 +976,7 @@ public final class Settlers {
         w.quiet = 0;
         w.speechLeft = 0;
         say(w, "folk.hit", 2, p);
+        CoreTalk.onHit(p.serverLevel(), WorldState.get(p.server));
     }
 
     private static void startTag(Warmling w, ServerPlayer p) {
@@ -941,7 +991,7 @@ public final class Settlers {
         w.setMood(Warmling.JOY, 100);
         w.wander = 8;
         level.sendParticles(ParticleTypes.HAPPY_VILLAGER, w.getX(), w.getY() + 0.7, w.getZ(), 14, 0.4, 0.4, 0.4, 0);
-        level.playSound(null, w.blockPosition(), SettlerSounds.happy(), SoundSource.NEUTRAL, 0.8F, 1.5F);
+        SettlerSounds.happy(w, 0.8F);
         Friends.warm(WorldState.get(level.getServer()), p.getUUID(), 1.5);
         say(w, "folk.4.caught", 2, p);
     }
@@ -1037,6 +1087,7 @@ public final class Settlers {
             beat = 0;
             return;
         }
+        if (CoreTalk.speaking(server.overworld())) return;
         if (server.getTickCount() % 5 == 0) song(server.overworld(), WorldState.get(server));
     }
 
@@ -1299,7 +1350,14 @@ public final class Settlers {
     }
 
     static void cheer(String key, Vec3 at) {
-        for (Warmling w : ALIVE) if (w != null && !w.isRemoved() && w.sulk == 0) w.setMood(Warmling.JOY, 160);
+        int glad = 0;
+        for (Warmling w : ALIVE) if (w != null && !w.isRemoved() && w.sulk == 0) {
+            w.setMood(Warmling.JOY, 160);
+            // Three of those who stand near cry out, one after another.
+            if (glad < 3 && w.position().distanceToSqr(at) < 24 * 24) Scheduler.later(4 + 9 * glad++, () -> {
+                if (!w.isRemoved()) SettlerSounds.happy(w, 0.7F);
+            });
+        }
         announce(key, at);
     }
 
@@ -1340,6 +1398,11 @@ public final class Settlers {
     }
 
     /** A shadow by the Core; ask again in a while with testDefenceReport. */
+    public static String testCoreTalk(MinecraftServer server, WorldState state) {
+        testSeconds = Math.max(testSeconds, 90);
+        return CoreTalk.test(state);
+    }
+
     public static String testDefence(MinecraftServer server, WorldState state) {
         testSeconds = 120;
         return Defence.test(server.overworld(), state);

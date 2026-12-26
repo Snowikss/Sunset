@@ -76,6 +76,7 @@ public final class ScreenFx {
             case HUSH -> Soundscape.hush((int) (p.strength() * 20));
             case WALL_STIR -> WallStir.add(p.pos(), p.strength());
             case CHARGE -> IgnitionFx.begin(p.pos(), p.strength());
+            case FRIGHT -> FrightFx.begin();
             case RUMBLE -> addShake(p.strength() * near(dist, 32));
         }
     }
@@ -105,10 +106,12 @@ public final class ScreenFx {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) {
             WAVES.clear();
+            FrightFx.stop();
             shake = flash = cold = coldO = danger = dangerO = 0;
             return;
         }
         if (mc.isPaused()) return;
+        FrightFx.tick();
         shake *= 0.9F;
         flash = Math.max(0, flash - flashFade);
         for (Wave w : WAVES) w.age++;
@@ -140,6 +143,7 @@ public final class ScreenFx {
     public static void draw(GuiGraphics g, float pt, int w, int h) {
         float k = (float) (double) ClientConfig.SCREEN_TINT.get();
         if (k > 0) tint(g, pt, w, h, k);
+        FrightFx.draw(g, pt, w, h);
         Cinema.draw(g, pt, w, h);
     }
 

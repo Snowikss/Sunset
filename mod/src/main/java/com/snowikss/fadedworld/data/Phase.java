@@ -18,5 +18,10 @@ public enum Phase {
     /** Timed ignition is running. */
     IGNITING,
     /** All chapter 1 ignitions are done. */
-    CHAPTER_DONE
+    CHAPTER_DONE;
+
+    /** Ordinary life between ignitions; it goes on after the last one too. */
+    public boolean calm() {
+        return this == GATHERING || this == CHAPTER_DONE;
+    }
 }

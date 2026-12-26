@@ -48,7 +48,7 @@ public final class FearDirector {
                 COOLDOWN.put(id, cd - 1);
                 continue;
             }
-            if (Quiet.calm(state, p)) continue;
+            if (Horde.busy(state, p)) continue;
             double edge = state.radius - Border.distToCenter(state, p.position());
             double t = TENSION.getOrDefault(id, 0.0);
             if (edge < 10) {
@@ -88,14 +88,20 @@ public final class FearDirector {
         ServerLevel level = server.overworld();
         level.playSound(null, p.blockPosition(), ModSounds.WHISPER.get(), SoundSource.HOSTILE, 0.5F, 0.5F + RANDOM.nextFloat() * 0.3F);
         if (night && RANDOM.nextDouble() < 0.4) {
-            wary(spawnNear(level, state, p, ModEntities.WEEPER.get(), 6, 1.2));
+            meet(level, state, p, Horde.one(state), 1.2);
         } else {
             EntityType<? extends DarkMonster> type = RANDOM.nextInt(3) == 0 ? ModEntities.FOLDED.get() : ModEntities.WHISPERER.get();
-            wary(spawnNear(level, state, p, type, 3, 0.6));
+            meet(level, state, p, type, 0.6);
         }
         if (RANDOM.nextDouble() < 0.35) {
             Voices.say(server, Lines.INSTANCE.pick("whisper.edge"), List.of(p), Map.of("name", p.getGameProfile().getName()));
         }
+    }
+
+    /** At the edge of the light it steps out of the Wall; to those who are far beyond it, it comes from the dark around them. */
+    private static void meet(ServerLevel level, WorldState state, ServerPlayer p, EntityType<? extends DarkMonster> type, double spread) {
+        if (Border.distToCenter(state, p.position()) > state.radius + 8) Horde.stalk(level, state, p, type);
+        else wary(spawnNear(level, state, p, type, 3, spread));
     }
 
     /** An ordinary meeting stays out of the safe zone. */
@@ -106,13 +112,19 @@ public final class FearDirector {
     public static void ignitionWave(MinecraftServer server, WorldState state) {
         ServerLevel level = server.overworld();
         int stage = DarknessGrowth.stage(state);
-        // Never more than 4 living shadows per player in a wave (2 when alone), counting those still around.
-        int cap = level.players().size() <= 1 ? 2 : 4;
+        // Never more than 5 living shadows per player in a wave (3 when alone), counting those still around.
+        int keepers = Crowd.online(server), cap = Crowd.mobs(keepers, 3, 5, 5, 5);
+        boolean heavy = keepers > 1 && state.stage >= 2 && RANDOM.nextInt(3) == 0;       // one for all of them
         for (ServerPlayer p : level.players()) {
             if (p.isSpectator()) continue;
-            int room = cap - level.getEntitiesOfClass(DarkMonster.class, p.getBoundingBox().inflate(48)).size();
-            int n = Math.min(room, 1 + (stage >= 2 && RANDOM.nextBoolean() ? 1 : 0) + (DarknessMind.knows(state, "pair") && RANDOM.nextBoolean() ? 1 : 0));
-            for (int i = 0; i < n; i++) spawnNear(level, state, p, ModEntities.WEEPER.get(), 4 + RANDOM.nextInt(6), 1.0);
+            int room = cap - Horde.around(level, p, 48);
+            int n = Math.min(room, 1 + (state.stage >= 1 ? 1 : 0) + (stage >= 2 && RANDOM.nextBoolean() ? 1 : 0) + (DarknessMind.knows(state, "pair") && RANDOM.nextBoolean() ? 1 : 0));
+            int i = 0;
+            for (EntityType<? extends DarkMonster> type : Horde.band(state, n, heavy)) {
+                heavy = false;
+                DarkMonster m = spawnNear(level, state, p, type, 4 + RANDOM.nextInt(6), 1.0);
+                if (m != null && i++ % 2 == 1) m.march(state.corePos);       // every second one comes for the Core, not for the Keepers
+            }
             if (room - Math.max(0, n) > 0 && RANDOM.nextBoolean()) spawnNear(level, state, p, ModEntities.WHISPERER.get(), 3, 1.2);
         }
         if (RANDOM.nextDouble() < 0.5) CoreManager.sayAll(server, "ignite.wave", Map.of());
