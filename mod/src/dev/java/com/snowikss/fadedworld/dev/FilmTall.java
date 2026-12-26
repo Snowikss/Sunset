@@ -93,7 +93,7 @@ final class FilmTall {
     static void add(List<Film.Scene> s) {
         s.add(new Again(s, "a4_wave", "t03_wave", 7.4, new double[]{0, 0.5, 1.6, 12.4, 0.5, 4.2, 0.5, 80}, new double[]{1.6, 0.6, 3.4, 14, 0.5, 4.4, -3, 82}, new double[]{3.6, 0.5, 11, 17.5, 0.5, 3.0, -3, 84}, new double[]{5, 0.5, 14, 19, 0.5, 4, -10, 84}, new double[]{7.4, 0.5, 17.5, 24, 0.5, 5, -24, 82}));
 
-        s.add(new Film.Scene("t01_nine", 3.2, new double[]{0, 3.2, 7.4, 5.4, 0.5, 0.1, 0.5, 52}, new double[]{3.2, 2.7, 5.6, 4.6, 0.5, 0.2, 0.5, 50}) {
+        s.add(new Film.Scene("t01_nine", 3.2, new double[]{0, 6.4, 7.0, 2.4, 0.5, 0.1, 0.6, 54}, new double[]{3.2, 5.6, 5.6, 2.2, 0.5, 0.2, 0.6, 54}) {
             Actor k;
 
             { at = HOME; }
@@ -122,7 +122,7 @@ final class FilmTall {
             }
         });
 
-        s.add(new Film.Scene("t02_touch", 3, new double[]{0, 3.3, 1.5, 2.9, 0.5, 0.95, 1.0, 58}, new double[]{3, 2.5, 1.25, 2.5, 0.5, 0.8, 0.8, 52}) {
+        s.add(new Film.Scene("t02_touch", 3, new double[]{0, 3.3, 1.5, 2.9, 0.5, 0.95, 1.15, 60}, new double[]{3, 2.8, 1.3, 2.6, 0.5, 0.85, 1.1, 58}) {
             Actor k;
 
             { at = HOME; }
@@ -157,7 +157,7 @@ final class FilmTall {
             }
         });
 
-        s.add(new Again(s, "b1_village", "t04_village", 4, new double[]{0, -2.6, 0.9, 31.4, 0, 1.6, 20, 74}, new double[]{4, 1.6, 1.2, 30.8, -0.2, 2.2, 14, 72}));
+        s.add(new Again(s, "b1_village", "t04_village", 4, new double[]{0, -1.4, 0.9, 30.2, 0.2, 1.5, 20, 62}, new double[]{4, 1.6, 1.1, 29.4, 0.2, 1.8, 20, 60}));
         s.add(new Again(s, "b2_hello", "t05_hello", 3, new double[]{0, 2.7, 0.62, 30.2, 1.9, 0.7, 27.8, 56}, new double[]{3, 2.3, 0.6, 29.7, 1.9, 0.72, 27.8, 52}));
 
         // The edge of the light, the moon over it. The circle stands to the west, so the Wall is between the camera and the rising moon.
@@ -194,7 +194,36 @@ final class FilmTall {
             }
         });
 
-        s.add(new Again(s, "c3_rush", "t08_rush", 2, new double[]{0, 0.5, 1.6, 6.0, 0.5, 1.8, -7, 60}, new double[]{2, 0.5, 1.7, 6.6, 0.5, 2.0, -7, 74}));
+        // The same night, through the eyes of the one with the lantern.
+        s.add(new Film.Scene("t08_rush", 2, new double[]{0, -27.5, 1.6, 0.4, -14, 2.2, 1.2, 60}, new double[]{2, -27.7, 1.7, 0.4, -14, 2.4, 1.2, 76}) {
+            Actor w;
+
+            { at = HOME; }
+
+            @Override
+            void build(ServerLevel l) {
+                FilmScenes.green(l);
+                HOME.mow(l, -30, -6, -10, 7);
+                FilmScenes.lamp(l, HOME, -19, 4, 2, 9);
+                FilmScenes.lamp(l, HOME, -25, 3, 2, 9);
+            }
+
+            @Override
+            void begin() {
+                w = FilmActors.mob(HOME, ModEntities.WEEPER.get(), -16.4, 0, 1.5, 90);
+            }
+
+            @Override
+            void tick(double t) {
+                w.walk(t, 0, new double[]{0.35, -16.4, 1.5}, new double[]{0.75, -20.4, 1.0}, new double[]{0.95, -20.4, 1.0}, new double[]{1.65, -27.0, 0.5});
+            }
+
+            @Override
+            void frame(double t) {
+                Film.day(15700);
+                FilmScenes.light(HOME, -34, 0, 20, 2, false);
+            }
+        });
 
         s.add(new Film.Scene("t09_gear", 3, new double[]{0, 1.5, 0.35, 11.0, 0.5, 0.9, 7.4, 62}, new double[]{3, -0.3, 1.5, 11.2, 0.5, 1.35, 7.4, 58}) {
             { at = HOME; }
@@ -203,7 +232,7 @@ final class FilmTall {
             void build(ServerLevel l) {
                 FilmScenes.green(l);
                 FilmScenes.core(l, 4);
-                HOME.mow(l, -8, 4, 8, 18);
+                HOME.fill(l, -3, 0, 8, 4, 1, 13, Blocks.AIR.defaultBlockState());
                 FilmScenes.lamp(l, HOME, 1, 3, 10, 12);
             }
 
@@ -228,7 +257,7 @@ final class FilmTall {
             }
         });
 
-        s.add(new Again(s, "d2_horde", "t10_horde", 3.4, new double[]{0, 1.5, 0.9, -13, -1, 2.6, -30, 72}, new double[]{3.4, 0.6, 0.8, -10, -1, 2.6, -24, 78}));
+        s.add(new Again(s, "d2_horde", "t10_horde", 4, new double[]{0, 1.5, 0.9, -12, 1.5, 3.4, -30, 60}, new double[]{4, 1.2, 0.8, -10.5, 1.2, 3.2, -24, 64}));
         s.add(new Again(s, "d3_fight", "t11_fight", 5, new double[]{0, 3.8, 1.2, 10.6, -0.2, 1.6, 5.2, 72}, new double[]{5, 1.4, 1.0, 10.9, 0.1, 1.7, 5.0, 74}) {
             @Override
             void begin() {
@@ -239,7 +268,7 @@ final class FilmTall {
         s.add(new Again(s, "d4_answer", "t12_answer", 4, new double[]{0, 1.0, 0.7, 17.5, 0.5, 4.0, 0.5, 80}, new double[]{4, 0.7, 0.8, 19.0, 0.5, 4.4, 0.5, 84}));
         s.add(new Again(s, "e1_together", "t13_together", 4, new double[]{0, 0.6, 0.9, 14.8, 0.5, 3.6, 0.5, 72}, new double[]{4, 0.5, 1.4, 16.8, 0.5, 4.4, 0.5, 72}));
 
-        s.add(new Again(s, "b8_thief", "t06_thief", 5, new double[]{0, 14.6, 0.75, 13.6, 18.4, 0.6, 9.4, 64}, new double[]{2.4, 15.2, 0.7, 13.2, 18.2, 0.65, 9.4, 58}, new double[]{3.4, 15.0, 0.75, 14.0, 17.0, 0.9, 10.8, 66}, new double[]{5, 14.4, 0.9, 14.8, 16.0, 1.1, 11.4, 72}));
+        s.add(new Again(s, "b8_thief", "t06_thief", 5, new double[]{0, 13.6, 0.75, 14.6, 18.5, 0.75, 11.1, 56}, new double[]{2.5, 13.8, 0.75, 14.5, 18.4, 0.75, 11.2, 54}, new double[]{3.5, 13.6, 0.8, 14.8, 14.9, 0.85, 11.7, 60}, new double[]{5, 13.4, 0.9, 15.4, 12.6, 1.0, 11.9, 66}));
     }
 
     private FilmTall() {}

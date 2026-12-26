@@ -13,13 +13,13 @@ W, H, FPS, END = 1080, 1920, 30, 26.0
 SOUNDS = pathlib.Path(__file__).parent.parent / 'mod/src/main/resources/assets/fadedworld/sounds'
 SERIF = '/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf'
 ITALIC = '/usr/share/fonts/truetype/liberation/LiberationSerif-Italic.ttf'
-NIGHT, DAY, FOREST, DEEP = 'eq=gamma=1.35:contrast=1.05:saturation=1.1', 'eq=contrast=1.06:saturation=1.12', 'eq=gamma=1.22:contrast=1.14', 'eq=gamma=1.45:contrast=1.12'
+NIGHT, DAY, DEEP = 'eq=gamma=1.35:contrast=1.05:saturation=1.1', 'eq=contrast=1.06:saturation=1.12', 'eq=gamma=1.45:contrast=1.12'
 # take, start in the teaser, start in the take, speed, grade. A shot lasts until the next one starts.
 SHOTS = [
     ('t01_nine', 0, .2, 1, DEEP), ('t02_touch', 2.5, .1, 1, DEEP), ('t03_wave', 4.5, .95, 1, DAY), ('t03_wave', 6.5, 3.7, 1.8, DAY),
     ('t04_village', 8.5, .8, 1, DAY), ('t05_hello', 10, .8, 1, DAY), ('t06_thief', 11, 1.5, 1, DAY),
-    ('t07_edge', 13, 1.6, 1, NIGHT), ('t08_rush', 16.6, .75, 1, FOREST), (None, 17.4, 0, 1, ''),
-    ('t09_gear', 17.5, .4, 1, NIGHT), ('t10_horde', 19, 1.2, 1, NIGHT), ('t11_fight', 20, .95, 1, NIGHT),
+    ('t07_edge', 13, 1.6, 1, NIGHT), ('t08_rush', 16.6, .85, 1, NIGHT), (None, 17.4, 0, 1, ''),
+    ('t09_gear', 17.5, .4, 1, NIGHT), ('t10_horde', 19, 2.7, 1, NIGHT), ('t11_fight', 20, .95, 1, NIGHT),
     ('t12_answer', 21.5, .8, 1, NIGHT), ('t13_together', 23.5, 0, 1, DAY),
 ]
 # title, from, to, seconds to fade in and out. The first one is there at once: people decide in the first second.

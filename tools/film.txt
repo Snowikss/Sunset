@@ -1,3 +1,4 @@
-draft-tall
-t03,t01,t02,t07,t09,t10,t11,t12,t13
-t08,t04,t05,t06
+full-tall
+t03,t01,t02,t07
+t08,t09,t10,t11
+t12,t13,t04,t05,t06

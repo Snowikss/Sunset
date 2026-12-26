@@ -9,7 +9,7 @@ D=6; [[ "$MODE" = full* ]] && D=12
 printf "onboardAccessibility:false\ntutorialStep:none\npauseOnLostFocus:false\nrenderDistance:$D\nsimulationDistance:5\nentityDistanceScaling:3.0\nmaxFps:260\nenableVsync:false\nbiomeBlendRadius:3\nmipmapLevels:4\nao:true\ngraphicsMode:1\nrenderClouds:\"true\"\nsoundCategory_master:0.0\n" > run/options.txt
 # The land around the set stays green: the scenes bring the Darkness themselves
 mkdir -p run/defaultconfigs
-printf '[darkness]\n\tdensity = ["20:0.0", "1024:0.0"]\n' > run/defaultconfigs/fadedworld-server.toml
+printf '[darkness]\n\tdensity = ["20:0.0", "1024:0.0"]\n[fear]\n\tsickLand = false\n' > run/defaultconfigs/fadedworld-server.toml
 LIBGL_ALWAYS_SOFTWARE=1 timeout 5400 xvfb-run -a -s '-screen 0 1920x1920x24' ./gradlew runClient -Pfilm="$MODE" -PfilmOnly="$ONLY" ${SCOUT:+-PfilmScout} --no-daemon > client.out 2>&1
 grep -E "Scene |Rolling|Film set|film is finished" client.out
 FAIL=0
