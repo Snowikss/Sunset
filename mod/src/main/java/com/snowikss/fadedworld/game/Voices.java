@@ -36,7 +36,7 @@ public final class Voices {
             sayTo(p, line.voice(), text, line.ticks());
         }
         WorldState state = WorldState.get(server);
-        if ("darkness".equals(line.voice())) {
+        if ("darkness".equals(line.voice()) || "umbra".equals(line.voice())) {
             for (ServerPlayer p : to) {
                 List<String> w = state.player(p.getUUID()).whispers;
                 w.add(text);
@@ -113,7 +113,7 @@ public final class Voices {
     }
 
     private static boolean minor(String voice) {
-        return !voice.equals("core") && !voice.equals("mind") && !voice.equals("narrator") && !voice.equals("darkness");
+        return !voice.equals("core") && !voice.equals("mind") && !voice.equals("narrator") && !voice.equals("darkness") && !voice.equals("umbra");
     }
 
     /** Plays the line now; returns how long it lasts in ticks. */
@@ -138,7 +138,7 @@ public final class Voices {
         return switch (voice) {
             case "core", "mind" -> "Ядро";
             case "narrator" -> "Рассказчик";
-            case "darkness" -> "Тьма";
+            case "darkness", "umbra" -> "Тьма";
             case "wisp" -> "Огонёк";
             default -> voice;
         };

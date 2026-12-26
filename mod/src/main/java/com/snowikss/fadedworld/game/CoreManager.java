@@ -490,6 +490,7 @@ public final class CoreManager {
             Quiet.everySecond(server, state);
             LightFolk.everySecond(server, state);
             Outside.everySecond(server, state);
+            Umbra.everySecond(server, state);
             Beasts.everySecond(server, state);
         }
     }

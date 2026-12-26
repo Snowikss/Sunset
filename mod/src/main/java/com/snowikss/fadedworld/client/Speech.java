@@ -171,7 +171,7 @@ public final class Speech implements IGuiOverlay {
             g.pose().pushPose();
             g.pose().translate(cx - half, cy - half, 0);
             g.pose().scale(half / 12, half / 12, 1);
-            g.blit(SIGNS, 0, 0, Choices.SIGN[question][i] * 24, on ? 24 : 0, 24, 24, 144, 48);
+            g.blit(SIGNS, 0, 0, Choices.SIGN[question][i] * 24, on ? 24 : 0, 24, 24, 192, 48);
             g.pose().popPose();
             if (!on) continue;
             String word = Choices.WORD[question][i];

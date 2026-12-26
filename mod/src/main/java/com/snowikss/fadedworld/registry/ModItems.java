@@ -225,6 +225,18 @@ public final class ModItems {
     public static final RegistryObject<Item> SURVEYOR_SPAWN_EGG = ITEMS.register("surveyor_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.SURVEYOR, 0xb8a888, 0x2c2a34, new Item.Properties()));
 
+    /** What the Darkness pays with; it exists only beyond the Wall. */
+    public static final RegistryObject<Item> MIDNIGHT = ITEMS.register("midnight",
+            () -> new com.snowikss.fadedworld.game.NightBoundItem(new Item.Properties().rarity(Rarity.UNCOMMON), "Кусочек самого тёмного часа."));
+    public static final RegistryObject<Item> HUSH_SILK = ITEMS.register("hush_silk",
+            () -> new com.snowikss.fadedworld.game.NightBoundItem(new Item.Properties().rarity(Rarity.UNCOMMON), "Ткань, которая не шуршит."));
+    public static final RegistryObject<Item> NIGHT_NOOK = ITEMS.register("night_nook",
+            () -> new com.snowikss.fadedworld.game.NightBlocks.Placed(ModBlocks.NIGHT_NOOK.get(), new Item.Properties().rarity(Rarity.UNCOMMON), "Хранит твои вещи: каждый видит только свои.", "Shift+ПКМ пустой рукой: позвать ту, что её дала."));
+    public static final RegistryObject<Item> NIGHT_POOL = ITEMS.register("night_pool",
+            () -> new com.snowikss.fadedworld.game.NightBlocks.Placed(ModBlocks.NIGHT_POOL.get(), new Item.Properties().rarity(Rarity.UNCOMMON), "Опусти простой материал и осколок полночи.", "Через несколько минут загляни снова."));
+    public static final RegistryObject<Item> NIGHT_CURTAIN = ITEMS.register("night_curtain",
+            () -> new com.snowikss.fadedworld.game.NightBlocks.Placed(ModBlocks.NIGHT_CURTAIN.get(), new Item.Properties(), "Для игроков ткань. Для остальных стена."));
+
     public static final RegistryObject<CreativeModeTab> TAB = TABS.register("main", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.fadedworld"))
             .icon(() -> new ItemStack(SMOLDERING_EMBER.get()))
@@ -302,6 +314,7 @@ public final class ModItems {
                 out.accept(PLUMB.get());
                 FINDS.values().forEach(f -> out.accept(f.get()));
                 out.accept(SURVEYOR_SPAWN_EGG.get());
+                for (var i : java.util.List.of(MIDNIGHT, HUSH_SILK, NIGHT_NOOK, NIGHT_POOL, NIGHT_CURTAIN)) out.accept(i.get());
             })
             .build());
 

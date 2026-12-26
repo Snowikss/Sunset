@@ -10,6 +10,9 @@ public interface Speaker {
     /** Which question it asks, 0 for none: a row of Choices.SIGN and Choices.WORD. */
     int choice();
 
+    /** One of the two answers was given. */
+    default void answer(net.minecraft.server.level.ServerPlayer p, boolean first) {}
+
     /** A thing shown over the head: the words are drawn above it. */
     default ItemStack icon() {
         return ItemStack.EMPTY;

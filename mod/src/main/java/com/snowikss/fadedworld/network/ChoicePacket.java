@@ -25,6 +25,6 @@ public record ChoicePacket(int entity, boolean first) {
         var who = sp.level().getEntity(p.entity);
         if (who == null || who.distanceToSqr(sp) > 18 * 18) return;
         if (who instanceof Warmling w) Settlers.onChoice(sp, w, p.first);
-        else if (who instanceof com.snowikss.fadedworld.entity.SurveyorEntity s) s.answer(sp, p.first);
+        else if (who instanceof com.snowikss.fadedworld.entity.Speaker s) s.answer(sp, p.first);
     }
 }

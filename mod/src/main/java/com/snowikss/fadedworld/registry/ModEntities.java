@@ -99,6 +99,13 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .build("surveyor"));
 
+    public static final RegistryObject<EntityType<com.snowikss.fadedworld.entity.UmbraEntity>> UMBRA = ENTITIES.register("umbra",
+            () -> EntityType.Builder.of(com.snowikss.fadedworld.entity.UmbraEntity::new, MobCategory.MISC)
+                    .sized(0.7F, 2.2F)
+                    .fireImmune()
+                    .clientTrackingRange(10)
+                    .build("umbra"));
+
     /** By WonderEntity kind: a cast, a door, a well. */
     public static final java.util.List<RegistryObject<EntityType<com.snowikss.fadedworld.entity.WonderEntity>>> WONDERS = java.util.List.of(
             wonder(0, 0.8F, 1.9F), wonder(1, 1.2F, 2.35F), wonder(2, 1.4F, 0.7F));
@@ -141,6 +148,7 @@ public final class ModEntities {
         event.put(GLUTTON.get(), com.snowikss.fadedworld.entity.GluttonEntity.createAttributes().build());
         event.put(FOLDED.get(), com.snowikss.fadedworld.entity.FoldedEntity.createAttributes().build());
         event.put(GUIDE.get(), com.snowikss.fadedworld.entity.GuideEntity.createAttributes().build());
+        event.put(UMBRA.get(), com.snowikss.fadedworld.entity.UmbraEntity.createAttributes().build());
         event.put(SURVEYOR.get(), com.snowikss.fadedworld.entity.SurveyorEntity.createAttributes().build());
         WONDERS.forEach(w -> event.put(w.get(), com.snowikss.fadedworld.entity.WonderEntity.createAttributes().build()));
         event.put(CANDLER.get(), com.snowikss.fadedworld.entity.CandlerEntity.createAttributes().build());

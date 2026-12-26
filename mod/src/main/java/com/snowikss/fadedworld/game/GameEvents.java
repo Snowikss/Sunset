@@ -46,6 +46,7 @@ public final class GameEvents {
     public static void serverStopping(net.minecraftforge.event.server.ServerStoppingEvent e) {
         LightFolk.stopping();
         Outside.stopping();
+        Umbra.stopping();
     }
 
     @SubscribeEvent
@@ -69,6 +70,7 @@ public final class GameEvents {
         Shades.clear();
         LightFolk.clear();
         Outside.clear();
+        Umbra.clear();
         Beasts.clear();
         DarkLanternArts.clear();
         ShardArts.clear();
@@ -223,6 +225,7 @@ public final class GameEvents {
         if (e.getSource().getEntity() instanceof Player p && !p.level().isClientSide) {
             if (p instanceof ServerPlayer sp) {
                 Quiet.loud(sp, 25);
+                Umbra.hit(sp);
                 if (e.getEntity() instanceof net.minecraft.world.entity.monster.Enemy) WispMoods.fight(sp, e.getEntity());
             }
             float mult = Distortion.toolFactor(p);
@@ -295,6 +298,17 @@ public final class GameEvents {
         if (e.getEntity() instanceof ServerPlayer sp && CoreManager.preludeLocks(sp)) e.setCanceled(true);
     }
 
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
+    public static void planted(net.minecraftforge.event.level.BlockEvent.EntityPlaceEvent e) {
+        if (e.getEntity() instanceof ServerPlayer sp) Umbra.planted(sp, e.getPos(), e.getPlacedBlock());
+    }
+
+    /** Whoever has her favour is not recognised. */
+    @SubscribeEvent
+    public static void target(net.minecraftforge.event.entity.living.LivingChangeTargetEvent e) {
+        if (e.getNewTarget() instanceof ServerPlayer sp && Umbra.blind(e.getEntity(), sp)) e.setCanceled(true);
+    }
+
     @SubscribeEvent
     public static void breakSpeed(net.minecraftforge.event.entity.player.PlayerEvent.BreakSpeed e) {
         float f = Distortion.get(e.getEntity().getMainHandItem());
@@ -351,6 +365,7 @@ public final class GameEvents {
         if (e.getSource().getEntity() instanceof ServerPlayer slayer) ShardArts.killed(slayer, e.getEntity());
         if (e.getEntity() instanceof DarkMonster dm && e.getSource().getEntity() instanceof ServerPlayer killer) {
             CoreManager.onShadowKilled(killer, dm);
+            Umbra.shadowKilled(killer);
             Companions.onShadowKill(killer, LightItems.holdingDarkBlade(killer));
             if (LightItems.holdingDarkBlade(killer)) DarknessMind.add(WorldState.get(killer.server), "blade", 6);
         }

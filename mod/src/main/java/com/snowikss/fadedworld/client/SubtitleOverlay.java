@@ -43,6 +43,7 @@ public final class SubtitleOverlay implements IGuiOverlay {
                 case "core" -> drawCore(g, font, text, w, h, alpha, time);
                 case "mind" -> drawMind(g, font, text, w, h, alpha, age);
                 case "darkness" -> drawDarkness(g, font, text, w, h, alpha, s);
+                case "umbra" -> drawUmbra(g, font, text, w, h, alpha);
                 case "wisp" -> {
                     if (!WorldRenderer.captionShown) drawWisp(g, font, text, w, h, alpha, time);
                 }
@@ -59,6 +60,19 @@ public final class SubtitleOverlay implements IGuiOverlay {
             float flick = 0.8F + 0.2F * (float) Math.sin(time * 0.02 + y);
             int a = Math.max(5, (int) (alpha * flick * 255));
             g.drawString(font, l, w / 2 - font.width(l) / 2, y, (a << 24) | 0xFFC878, false);
+            y += 11;
+        }
+    }
+
+    /** The same voice with a face: it stands still and is easy to read, pale on dark, near the bottom. */
+    private void drawUmbra(GuiGraphics g, Font font, String text, int w, int h, float alpha) {
+        List<FormattedCharSequence> lines = font.split(Component.literal(text), Math.min(300, w - 40));
+        int y = h - 70 - lines.size() * 11, a = Math.max(5, (int) (alpha * 255)), box = 0;
+        for (FormattedCharSequence l : lines) box = Math.max(box, font.width(l));
+        g.fill(w / 2 - box / 2 - 7, y - 5, w / 2 + box / 2 + 7, y + lines.size() * 11 + 3, (int) (alpha * 150) << 24 | 0x080A18);
+        g.fill(w / 2 - box / 2 - 7, y - 5, w / 2 - box / 2 - 6, y + lines.size() * 11 + 3, a << 24 | 0x7F92D8);
+        for (FormattedCharSequence l : lines) {
+            g.drawString(font, l, w / 2 - font.width(l) / 2, y, a << 24 | 0xC4D0F6, false);
             y += 11;
         }
     }

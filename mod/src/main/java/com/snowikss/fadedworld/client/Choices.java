@@ -16,8 +16,8 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = FadedWorld.MODID, value = Dist.CLIENT)
 public final class Choices {
     /** By Speaker.choice(): columns of the picture and words. */
-    static final int[][] SIGN = {{}, {0, 1}, {2, 3}, {4, 5}, {4, 5}, {4, 5}};
-    static final String[][] WORD = {{}, {"Входите!", "Не сейчас"}, {"Отругать", "Простить"}, {"Там, где свет", "Там, где темно"}, {"Держит свет", "Держит Тьму"}, {"Да", "Не знаю"}};
+    static final int[][] SIGN = {{}, {0, 1}, {2, 3}, {4, 5}, {4, 5}, {4, 5}, {0, 1}, {6, 7}};
+    static final String[][] WORD = {{}, {"Входите!", "Не сейчас"}, {"Отругать", "Простить"}, {"Там, где свет", "Там, где темно"}, {"Держит свет", "Держит Тьму"}, {"Да", "Не знаю"}, {"Возьмусь", "Не сегодня"}, {"Милость", "Вещи"}};
     static final double REACH = 16;
     private static int hovered = -1;
     private static boolean hoveredFirst;

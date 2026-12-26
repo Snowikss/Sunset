@@ -77,6 +77,20 @@ def darkness(path):
     return reverb(dry + back * .35, 2.6, .27, 2800)
 
 
+def umbra(path):
+    """The Darkness with a face: one mouth, near. A lower self goes along under it, and the space behind her has no walls."""
+    a, b = load(path, -1.0), load(path, -8.0)
+    n = max(len(a), len(b)) + n_of(.9)
+    a, b = fit(n, level(a, .7), level(b, .7))
+    w = breathy(a)
+    m = Mix(n / SR)
+    m.add(a, 0, .8, 0)
+    m.add(lp(b, 900), 0, .22, 0)
+    m.add(w, .02, .22, .6)
+    m.add(w, .03, .22, -.6)
+    dry = m.buf[:n]
+    return reverb(dry, 1.8, .13, 2400)
+
 
 def mind(path):
     """The Core inside a Keeper's head: no room around the words, only their body, as if heard through a wall of bone. The words stay clear."""
@@ -97,7 +111,7 @@ def mind(path):
     return np.stack([left, right], 1)
 
 
-VOICES = {'narrator': narrator, 'core': core, 'darkness': darkness, 'mind': mind}
+VOICES = {'narrator': narrator, 'core': core, 'darkness': darkness, 'umbra': umbra, 'mind': mind}
 
 if __name__ == '__main__':
     voice, src, dst = sys.argv[1:4]

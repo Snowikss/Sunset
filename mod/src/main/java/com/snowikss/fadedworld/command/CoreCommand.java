@@ -200,6 +200,8 @@ public final class CoreCommand {
                         .then(Commands.literal("lights").executes(c -> ok(c, com.snowikss.fadedworld.game.LightFolk.selfTest(c.getSource().getServer())))
                                 .then(Commands.literal("guide").executes(c -> ok(c, com.snowikss.fadedworld.game.LightFolk.call(c.getSource().getPlayerOrException(), true))))
                                 .then(Commands.literal("candler").executes(c -> ok(c, com.snowikss.fadedworld.game.LightFolk.call(c.getSource().getPlayerOrException(), false)))))
+                        .then(Commands.literal("umbra").executes(c -> ok(c, com.snowikss.fadedworld.game.Umbra.selfTest(c.getSource().getServer())))
+                                .then(Commands.literal("call").executes(c -> ok(c, com.snowikss.fadedworld.game.Umbra.call(c.getSource().getPlayerOrException())))))
                         .then(Commands.literal("outside").executes(c -> ok(c, com.snowikss.fadedworld.game.Outside.selfTest(c.getSource().getServer())))
                                 .then(Commands.literal("surveyor").executes(c -> ok(c, com.snowikss.fadedworld.game.Outside.call(c.getSource().getPlayerOrException(), -1))))
                                 .then(Commands.literal("cast").executes(c -> ok(c, com.snowikss.fadedworld.game.Outside.call(c.getSource().getPlayerOrException(), 0))))

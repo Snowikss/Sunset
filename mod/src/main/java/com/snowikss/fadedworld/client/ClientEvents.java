@@ -107,6 +107,7 @@ public final class ClientEvents {
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.MothModel.LAYER, com.snowikss.fadedworld.client.model.MothModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.RingerModel.LAYER, com.snowikss.fadedworld.client.model.RingerModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.SurveyorModel.LAYER, com.snowikss.fadedworld.client.model.SurveyorModel::createBodyLayer);
+            e.registerLayerDefinition(com.snowikss.fadedworld.client.model.UmbraModel.LAYER, com.snowikss.fadedworld.client.model.UmbraModel::createBodyLayer);
             for (int k = 0; k < com.snowikss.fadedworld.entity.WonderEntity.KINDS; k++) {
                 int kind = k;
                 e.registerLayerDefinition(com.snowikss.fadedworld.client.model.WonderModel.LAYER[k], () -> com.snowikss.fadedworld.client.model.WonderModel.create(kind));
@@ -137,6 +138,7 @@ public final class ClientEvents {
             e.registerEntityRenderer(ModEntities.MOTHER_MOTH.get(), DarkMobRenderers.Moth::new);
             e.registerEntityRenderer(ModEntities.DEAF_RINGER.get(), DarkMobRenderers.Ringer::new);
             e.registerEntityRenderer(ModEntities.SURVEYOR.get(), DarkMobRenderers.Surveyor::new);
+            e.registerEntityRenderer(ModEntities.UMBRA.get(), DarkMobRenderers.Umbra::new);
             for (int k = 0; k < com.snowikss.fadedworld.entity.WonderEntity.KINDS; k++) {
                 int kind = k;
                 e.registerEntityRenderer(ModEntities.WONDERS.get(k).get(), ctx -> new DarkMobRenderers.Wonder(ctx, kind));

@@ -932,6 +932,18 @@ public class Preview {
                     umbra(0, 0, -20, 130, 1, 22, 0);
                     yield row(whole, end());
                 }
+                case "night" -> row(buildShot("night_nook", 205), buildShot("night_pool_1", 28), buildShot("night_pool_2", 28), buildShot("night_curtain_hem", 28));
+                case "night_scene" -> {
+                    begin(1500, 860, new double[]{.1, 1.75, 5.2}, new double[]{.1, 1.0, 0}, 42, 0x0B0B12);
+                    ambient = .9F; lamp = new double[]{.4, 2.4, 2.6, .5};
+                    ground("gloom_grass_top", 0, 0, 7);
+                    block("night_nook", mul(move(-1.7, 0, .6), turn(1, 160)));
+                    block("night_pool_1", 0, 0, 1.0);
+                    block("night_pool_2", 1.3, 0, .2);
+                    for (int q = 0; q < 3; q++) { block("night_curtain", 2.0 + q, 1, -1); block("night_curtain_hem", 2.0 + q, 0, -1); }
+                    umbra(-.35, -1.2, 10, 157, 0, 0, 4);
+                    yield end();
+                }
                 case "umbra_face" -> { bright = 1.1F; yield row(umbraShot(0, 0, 1.85, 1.9, 700, 700), umbraShot(35, 2, 1.85, 1.9, 700, 700)); }
                 case "outside" -> {
                     begin(1500, 860, new double[]{.2, 1.6, 7.6}, new double[]{.1, 1.45, 0}, 44, 0x07060B);

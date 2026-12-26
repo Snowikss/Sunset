@@ -243,5 +243,14 @@
   "subtitles.fadedworld.cast_hum": "Далёкий голос",
   "subtitles.fadedworld.cast_break": "Осыпается пепел",
   "subtitles.fadedworld.plumb_found": "Земля что-то отдаёт",
-  "subtitles.fadedworld.mute_bell": "Тишина"
+  "subtitles.fadedworld.mute_bell": "Тишина",
+  "entity.fadedworld.umbra": "Тьма",
+  "item.fadedworld.midnight": "Полночь",
+  "item.fadedworld.hush_silk": "Тихий шёлк",
+  "block.fadedworld.night_nook": "Ниша",
+  "block.fadedworld.night_pool": "Омут",
+  "block.fadedworld.night_curtain": "Полог",
+  "effect.fadedworld.unseen": "Неузнанный",
+  "effect.fadedworld.untwisted": "Неискажённый",
+  "effect.fadedworld.her_eyes": "Её глаза"
 }

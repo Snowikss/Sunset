@@ -19,7 +19,7 @@ from lines import ROOT, spoken
 
 REFERENCE = {'narrator': 'Ночь прошла. Угли ещё тёплые, и это уже хорошо.', 'core': 'Подойди ближе. Я чувствую тепло твоих рук.',
              'darkness': 'Тише. Я слышу, как ты дышишь.'}
-SAME = {'mind': 'core'}          # spoken by the same throat, only the effects differ
+SAME = {'mind': 'core', 'umbra': 'darkness'}          # spoken by the same throat, only the effects differ
 DONE = ROOT / 'mod/src/main/resources/assets/fadedworld/sounds/voice/line'
 
 

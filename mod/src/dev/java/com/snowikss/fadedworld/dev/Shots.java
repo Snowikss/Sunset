@@ -1575,6 +1575,33 @@ public final class Shots {
         Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = view != 1);
     }
 
+    /** The Darkness in person with what she pays with, then a whole deal with her. */
+    private static void umbra(ServerLevel l, ServerPlayer p, BlockPos c, int view) {
+        var s = com.snowikss.fadedworld.data.WorldState.get(l.getServer());
+        if (s.corePos == null) s.corePos = c;
+        BlockPos g = BlockPos.containing(s.corePos.getX() + s.radius + 60, 190, s.corePos.getZ());
+        for (BlockPos q : BlockPos.betweenClosed(g.offset(-12, -1, -12), g.offset(12, -1, 12))) l.setBlock(q, ModBlocks.GLOOM_GRASS.get().defaultBlockState(), 2);
+        l.setDayTime(12800);
+        p.setGameMode(GameType.CREATIVE);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        Vec3 o = Vec3.atBottomCenterOf(g);
+        l.getEntitiesOfClass(com.snowikss.fadedworld.entity.UmbraEntity.class, new net.minecraft.world.phys.AABB(g).inflate(30)).forEach(net.minecraft.world.entity.Entity::discard);
+        if (view == 0) {
+            l.setBlock(g.offset(-2, 0, 0), ModBlocks.NIGHT_NOOK.get().defaultBlockState().setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, net.minecraft.core.Direction.SOUTH), 2);
+            for (int k = 0; k < 2; k++) l.setBlock(g.offset(2 + k, 0, 0), ModBlocks.NIGHT_POOL.get().defaultBlockState().setValue(com.snowikss.fadedworld.game.NightBlocks.Pool.FILL, 1 + k), 2);
+            for (int x = -4; x <= 4; x++) for (int y = 0; y < 3; y++) l.setBlock(g.offset(x, y, -3), ModBlocks.NIGHT_CURTAIN.get().defaultBlockState().setValue(com.snowikss.fadedworld.game.NightBlocks.Curtain.HEM, y == 0), 2);
+            var e = ModEntities.UMBRA.get().create(l);
+            e.moveTo(o.x, o.y, o.z, 0, 0);
+            e.comeTo(p);
+            l.addFreshEntity(e);
+            e.act(com.snowikss.fadedworld.entity.UmbraEntity.GIVE, 100000);
+            e.ask(7);
+        }
+        p.connection.teleport(o.x, o.y, o.z + 4.2, 180, 2);
+        Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = false);
+        if (view == 1) com.snowikss.fadedworld.game.Scheduler.later(20, () -> com.snowikss.fadedworld.game.Umbra.playTest(p, t -> FadedWorld.LOGGER.info(t)));
+    }
+
     private static com.snowikss.fadedworld.entity.WonderEntity shell;
     private static int gifts;
 

@@ -172,6 +172,33 @@ public final class DarkMobRenderers {
         }
     }
 
+    /** Comes out of the dark and goes back into it: smaller, thinner, gone. */
+    public static final class Umbra extends MobRenderer<com.snowikss.fadedworld.entity.UmbraEntity, UmbraModel> {
+        private static final ResourceLocation TEX = FadedWorld.id("textures/entity/umbra.png");
+        private static final RenderType EYES = RenderType.eyes(FadedWorld.id("textures/entity/umbra_eyes.png"));
+
+        public Umbra(EntityRendererProvider.Context ctx) {
+            super(ctx, new UmbraModel(ctx.bakeLayer(UmbraModel.LAYER)), 0.4F);
+            addLayer(new EyesLayer<>(this) {
+                @Override
+                public RenderType renderType() {
+                    return EYES;
+                }
+            });
+        }
+
+        @Override
+        protected void scale(com.snowikss.fadedworld.entity.UmbraEntity e, com.mojang.blaze3d.vertex.PoseStack pose, float partial) {
+            float g = e.gone(partial), k = g * g * (3 - 2 * g);
+            pose.scale(1 - k * 0.98F, 1 - k * 0.35F, 1 - k * 0.98F);
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(com.snowikss.fadedworld.entity.UmbraEntity e) {
+            return TEX;
+        }
+    }
+
     /** What stands beyond the Wall. Both sides of a piece are drawn: a player may look at the cast from within. */
     public static final class Wonder extends MobRenderer<com.snowikss.fadedworld.entity.WonderEntity, WonderModel> {
         private final ResourceLocation tex;

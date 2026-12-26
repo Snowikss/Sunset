@@ -127,7 +127,7 @@ public final class Outside {
     }
 
     /** The top of a column if one can stand there: loaded, dry, not the roof of something built. */
-    private static Vec3 ground(ServerLevel level, double x, double z) {
+    static Vec3 ground(ServerLevel level, double x, double z) {
         BlockPos c = BlockPos.containing(x, 64, z);
         if (!level.hasChunkAt(c)) return null;
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, c.getX(), c.getZ());

@@ -29,6 +29,7 @@ public class FadedWorld {
         ModItems.ITEMS.register(modBus);
         ModItems.TABS.register(modBus);
         ModEntities.ENTITIES.register(modBus);
+        com.snowikss.fadedworld.registry.ModEffects.EFFECTS.register(modBus);
         ModSounds.SOUNDS.register(modBus);
         ModParticles.PARTICLES.register(modBus);
         modBus.addListener(this::commonSetup);
