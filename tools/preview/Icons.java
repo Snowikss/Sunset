@@ -350,6 +350,13 @@ public class Icons {
                 place();
                 if (d) blight(new double[][]{{-.70, .70, 26}, {.26, .22, -30}, {.72, .66, -24}, {-.30, -.12, 40}, {.12, -.60, -20}, {-.46, -.62, 50}}); }
             // ---- «Лучи»
+            case "mitt" -> {
+                place(turn(2, 14), turn(1, -16));
+                box(-.44, -1.02, -.30, .46, -.62, .30, 0xB8502C); box(-.48, -.70, -.34, .50, -.58, .34, BRASS);
+                double[][] was = at; at = Preview.mul(at, new double[][]{{.52, 0, 0, .02}, {0, .84, 0, .12}, {0, 0, .36, 0}}); ball(0, 0, 0, 1, 14, 0x8A5234, .04, .2);
+                at = Preview.mul(was, Preview.mul(move(.56, -.02, .04), Preview.mul(turn(2, -38), new double[][]{{.20, 0, 0, 0}, {0, .42, 0, 0}, {0, 0, .24, 0}}))); ball(0, 0, 0, 1, 12, 0x9A5E3C, .04, .2);
+                at = Preview.mul(was, move(.13, .06, 0)); plate(heart(.30), .30, .30, .36, .44, 0xD8642C, 0xFFB454, .5, .9); place();
+            }
             case "r_spark" -> {
                 double[][] o = new double[16][]; for (int i = 0; i < 16; i++) { double a = i * Math.PI / 8 + Math.PI / 2, k = i % 4 == 0 ? 1.08 : i % 4 == 2 ? .52 : .26; o[i] = new double[]{Math.cos(a) * k, Math.sin(a) * k}; }
                 glow(0, 0, -.6, 1.4, GOLD, .7); place(turn(1, -16)); plate(o, -.1, .06, .22, .42, 0xFFB43C, 0xFFE28A, .25, .8); place(); spark(-.62, .62, .8, .16, 0xFFF3C8); spark(.66, -.62, .8, .13, 0xFFF3C8);
@@ -487,6 +494,12 @@ public class Icons {
             BufferedImage f = Preview.cut(Preview.end());
             ImageIO.write(f, "png", new File(out, "frame" + k + ".png"));
         }
+        // A thing for the bag, cut out: tools/models/wear.py makes a small picture of it.
+        rim = 0xFFD9A0;
+        Preview.begin(512, 512, new double[]{0, 0, 6}, new double[]{0, 0, 0}, 25, 0);
+        Preview.ambient = 1.0F;
+        draw("mitt");
+        ImageIO.write(Preview.cut(Preview.end()), "png", new File(out, "ember_mitt.png"));
         // «Лучи»: frames of plain light metal, the screen gives them the colour of the path.
         for (int k = 0; k < 3; k++) {
             rim = 0xFFFFFF;

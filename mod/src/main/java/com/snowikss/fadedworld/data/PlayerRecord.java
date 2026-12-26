@@ -68,6 +68,11 @@ public class PlayerRecord {
     public final Map<String, Double> wispUse = new HashMap<>();
     /** What the small light wears, 0 for nothing. */
     public int wispWear;
+    /** Times it was stroked, and how tired it is, 0..100. */
+    public int wispPets;
+    public double wispTired;
+    /** Kinds of ore the small light shows and brings, see WispTree.ORES. */
+    public final java.util.Set<String> wispOres = new java.util.LinkedHashSet<>(com.snowikss.fadedworld.game.WispTree.ORES_FIRST);
     public double wispXp, echoGrowth;
     public int wispMine, wispFight, wispExplore, bladeKills;
     public float echoHp = 20;
@@ -141,6 +146,9 @@ public class PlayerRecord {
         wispUse.forEach(use::putDouble);
         c.put("wispUse", use);
         c.putInt("wispWear", wispWear);
+        c.putInt("wispPets", wispPets);
+        c.putDouble("wispTired", wispTired);
+        c.putString("wispOres", String.join(",", wispOres));
         c.putDouble("wispXp", wispXp);
         c.putDouble("echoGrowth", echoGrowth);
         c.putInt("mine", wispMine);
@@ -204,6 +212,12 @@ public class PlayerRecord {
         CompoundTag use = c.getCompound("wispUse");
         for (String k : use.getAllKeys()) r.wispUse.put(k, use.getDouble(k));
         r.wispWear = c.getInt("wispWear");
+        r.wispPets = c.getInt("wispPets");
+        r.wispTired = c.getDouble("wispTired");
+        if (c.contains("wispOres")) {
+            r.wispOres.clear();
+            for (String n : c.getString("wispOres").split(",")) if (!n.isEmpty()) r.wispOres.add(n);
+        }
         r.wispXp = c.getDouble("wispXp");
         r.echoGrowth = c.getDouble("echoGrowth");
         r.wispMine = c.getInt("mine");

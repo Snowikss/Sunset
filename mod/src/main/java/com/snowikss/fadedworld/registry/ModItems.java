@@ -138,6 +138,13 @@ public final class ModItems {
             () -> new WispWearItem(WispWearItem.CROWN, "Кому-то он был мал. А тут в самый раз.", new Item.Properties().rarity(Rarity.RARE)));
     public static final RegistryObject<Item> WISP_SNUFFER = ITEMS.register("wisp_snuffer",
             () -> new WispWearItem(WispWearItem.SNUFFER, "Им гасили свечи. Этого не погасишь.", new Item.Properties().rarity(Rarity.UNCOMMON)));
+    public static final RegistryObject<Item> EMBER_MITT = ITEMS.register("ember_mitt", () -> new Item(new Item.Properties().stacksTo(1).fireResistant()) {
+        @Override
+        public void appendHoverText(net.minecraft.world.item.ItemStack s, @javax.annotation.Nullable net.minecraft.world.level.Level l, java.util.List<net.minecraft.network.chat.Component> tip, net.minecraft.world.item.TooltipFlag f) {
+            tip.add(net.minecraft.network.chat.Component.literal("Толстая, прокопчённая. Огонь через неё только греет.").withStyle(net.minecraft.ChatFormatting.GRAY));
+            tip.add(net.minecraft.network.chat.Component.literal("Возьми в руку и погладь Огонька").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+        }
+    });
     public static final RegistryObject<Item> RELIC_ASH_FEATHER = ITEMS.register("relic_ash_feather",
             () -> new RelicItem(Relics.Kind.ASH_FEATHER, new Item.Properties().rarity(Rarity.RARE).stacksTo(1)));
     public static final RegistryObject<Item> DARK_SHARD = ITEMS.register("dark_shard",
@@ -275,6 +282,7 @@ public final class ModItems {
                 out.accept(RELIC_DUSK_EYE.get());
                 out.accept(RELIC_DAWN_SHARD.get());
                 out.accept(RELIC_ASH_FEATHER.get());
+                out.accept(EMBER_MITT.get());
                 out.accept(WISP_SCARF.get());
                 out.accept(WISP_GOGGLES.get());
                 out.accept(WISP_CROWN.get());

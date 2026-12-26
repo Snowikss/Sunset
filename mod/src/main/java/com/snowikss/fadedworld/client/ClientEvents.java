@@ -38,6 +38,8 @@ public final class ClientEvents {
             "key.fadedworld.wisp", com.mojang.blaze3d.platform.InputConstants.KEY_U, "key.categories.fadedworld");
     public static final net.minecraft.client.KeyMapping WISP_MENU_KEY = new net.minecraft.client.KeyMapping(
             "key.fadedworld.wisp_menu", com.mojang.blaze3d.platform.InputConstants.KEY_R, "key.categories.fadedworld");
+    public static final net.minecraft.client.KeyMapping WISP_HOME_KEY = new net.minecraft.client.KeyMapping(
+            "key.fadedworld.wisp_home", com.mojang.blaze3d.platform.InputConstants.KEY_B, "key.categories.fadedworld");
 
     @Mod.EventBusSubscriber(modid = FadedWorld.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static final class ModBus {
@@ -64,6 +66,7 @@ public final class ClientEvents {
             e.register(TASK_KEY);
             e.register(WISP_KEY);
             e.register(WISP_MENU_KEY);
+            e.register(WISP_HOME_KEY);
         }
 
         @SubscribeEvent
@@ -157,6 +160,11 @@ public final class ClientEvents {
             while (WISP_MENU_KEY.consumeClick()) {
                 if (Minecraft.getInstance().player != null && Minecraft.getInstance().screen == null) {
                     com.snowikss.fadedworld.network.Net.CHANNEL.sendToServer(new com.snowikss.fadedworld.network.WispActionPacket("menu", ""));
+                }
+            }
+            while (WISP_HOME_KEY.consumeClick()) {
+                if (Minecraft.getInstance().player != null && Minecraft.getInstance().screen == null) {
+                    com.snowikss.fadedworld.network.Net.CHANNEL.sendToServer(new com.snowikss.fadedworld.network.WispActionPacket("order", "home"));
                 }
             }
             while (WISP_KEY.consumeClick()) {
