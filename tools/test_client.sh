@@ -35,6 +35,8 @@ grep -qE "Beast test: moth down true, after [0-9]+ ticks, bite closed [1-9][0-9]
 grep -q "Beast test: glaive true, wings left 1, blade true, tongues left 0" client.out || { echo "=== the Forge does not take the parts of the beasts"; FAIL=1; }
 grep -qE "Beast test: ringer down true, after [0-9]+ ticks, bite open 1[0-9][0-9]," client.out && grep -qE "Beast test: toll behind a column 0, in the open [1-9]" client.out || { echo "=== the ringer misbehaves"; FAIL=1; }
 grep -q "Echo test: near true, spent 1" client.out || { echo "=== the Echo crystal does not bring its holder home"; grep "Echo test" client.out; FAIL=1; }
+grep -oE "Depths test: .*" client.out
+grep -q "Depths test: stone overhead 1.0" client.out || { echo "=== a mine does not sound like a mine"; FAIL=1; }
 grep -oE "Wall test: .*" client.out
 grep -qE "Wall test: somebody seen (1\.0|0\.[5-9])" client.out || { echo "=== nobody in the Wall"; FAIL=1; }
 grep -oE "Cinema test: .*" client.out

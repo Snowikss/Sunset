@@ -150,7 +150,7 @@ public final class Rays {
             case KEEPER -> ring == 2 ? new Special("kb2", "Верный след", "Когда у тебя мало здоровья, спутник понемногу лечит тебя", st())
                     : ring == 3 ? new Special("kb3", "Дом зовёт", "+2 к здоровью, спутники растут на 15% быстрее", st("hp", 2, "bond", 15)) : null;
             case BINDER -> ring == 2 ? new Special("bl2", "Отблеск", "Спутник раньше учится искать руду и замечает руду Света", st())
-                    : ring == 3 ? new Special("bl3", "Светлячки", "+5% искр, спутники растут на 10% быстрее", st("sparks", 5, "bond", 10)) : null;
+                    : ring == 3 ? new Special("bl3", "Искристый рой", "+5% искр, спутники растут на 10% быстрее", st("sparks", 5, "bond", 10)) : null;
         };
     }
 
@@ -202,7 +202,7 @@ public final class Rays {
         double k = Branch.KEEPER.angle;
         out.add(new Node("kf1", Branch.KEEPER, null, 2, 1, "Доброе слово", "Жители у Ядра быстрее к тебе привыкают", st(), k, false));
         out.add(new Node("kf2", Branch.KEEPER, null, 3, 1, "Открытая дверь", "Жители чаще заглядывают к тебе в гости", st(), k - 12, false));
-        out.add(new Node("kf3", Branch.KEEPER, null, 3, 1, "Полный дом", "В гости приходит больше жителей, и сидят они дольше", st(), k + 12, false));
+        out.add(new Node("kf3", Branch.KEEPER, null, 3, 1, "Полный дом", "В гости приходит больше Светлячков, и сидят они дольше", st(), k + 12, false));
         out.add(new Node("kf4", Branch.KEEPER, null, 4, 1, "Долгая память", "Жители почти не остывают к тебе, даже если ты надолго ушёл во Тьму", st(), k, false));
         // The same for those who do not only fight on the other side.
         double q = Branch.SHADOW.angle;

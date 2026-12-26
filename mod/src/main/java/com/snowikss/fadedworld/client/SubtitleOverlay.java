@@ -41,6 +41,7 @@ public final class SubtitleOverlay implements IGuiOverlay {
             String text = s.text.substring(0, shown);
             switch (s.voice) {
                 case "core" -> drawCore(g, font, text, w, h, alpha, time);
+                case "mind" -> drawMind(g, font, text, w, h, alpha, age);
                 case "darkness" -> drawDarkness(g, font, text, w, h, alpha, s);
                 case "wisp" -> {
                     if (!WorldRenderer.captionShown) drawWisp(g, font, text, w, h, alpha, time);
@@ -96,6 +97,25 @@ public final class SubtitleOverlay implements IGuiOverlay {
                 cx += font.width(ch);
             }
             y += 11;
+        }
+    }
+
+    /** The Core heard inside the head: the words swim and are seen double, with no light of their own. */
+    private void drawMind(GuiGraphics g, Font font, String text, int w, int h, float alpha, float age) {
+        List<FormattedCharSequence> lines = font.split(Component.literal(text), Math.min(260, w - 60));
+        int y = (int) (h * 0.62F);
+        float swim = 1.5F + 1.2F * Mth.sin(age * 0.09F);
+        int ghost = Math.max(5, (int) (alpha * 60)), a = Math.max(5, (int) (alpha * (0.72F + 0.12F * Mth.sin(age * 0.17F)) * 255));
+        for (FormattedCharSequence l : lines) {
+            float x = w / 2F - font.width(l) / 2F;
+            for (int side = -1; side <= 1; side += 2) {
+                g.pose().pushPose();
+                g.pose().translate(x + side * swim, y + side * 0.5F, 0);
+                g.drawString(font, l, 0, 0, (ghost << 24) | 0xC98A4B, false);
+                g.pose().popPose();
+            }
+            g.drawString(font, l, (int) x, y, (a << 24) | 0xE2C49A, false);
+            y += 12;
         }
     }
 

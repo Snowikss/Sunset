@@ -21,6 +21,8 @@ public class PlayerRecord {
     public boolean heardPrologue;
     /** Got the Core's first gift: a little food and wood (once per player). */
     public boolean gotStarter;
+    /** The Core has already spoken to this player on their first way under the ground, and on the first way below the old stone. */
+    public boolean mineFirst, mineDeep;
     /** Scenes with a flying camera this player has already seen in full. */
     public final java.util.Set<String> seenScenes = new java.util.LinkedHashSet<>();
 
@@ -100,6 +102,8 @@ public class PlayerRecord {
         t.putBoolean("heardIntro", heardIntro);
         t.putBoolean("heardPrologue", heardPrologue);
         t.putBoolean("gotStarter", gotStarter);
+        t.putBoolean("mineFirst", mineFirst);
+        t.putBoolean("mineDeep", mineDeep);
         t.putString("seenScenes", String.join(",", seenScenes));
         t.putDouble("total", totalContributed);
         t.putDouble("stage", stageContributed);
@@ -161,6 +165,8 @@ public class PlayerRecord {
         r.heardIntro = t.getBoolean("heardIntro");
         r.heardPrologue = t.getBoolean("heardPrologue");
         r.gotStarter = t.getBoolean("gotStarter");
+        r.mineFirst = t.getBoolean("mineFirst");
+        r.mineDeep = t.getBoolean("mineDeep");
         for (String n : t.getString("seenScenes").split(",")) if (!n.isEmpty()) r.seenScenes.add(n);
         r.totalContributed = t.getDouble("total");
         r.stageContributed = t.getDouble("stage");

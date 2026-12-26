@@ -77,7 +77,27 @@ def darkness(path):
     return reverb(dry + back * .35, 2.6, .27, 2800)
 
 
-VOICES = {'narrator': narrator, 'core': core, 'darkness': darkness}
+
+def mind(path):
+    """The Core inside a Keeper's head: no room around the words, only their body, as if heard through a wall of bone. The words stay clear."""
+    a, b = load(path), load(path, -3.0)
+    lead = n_of(.7)
+    n = lead + max(len(a), len(b)) + n_of(.8)
+    a, b = fit(n, np.concatenate([np.zeros(lead), level(a, .7)]), np.concatenate([np.zeros(lead), level(b, .7)]))
+    dull = lp(a, 1900) * .8 + .9 * bp(a, 450, 1700) + .3 * bp(a, 1700, 3400)      # dark, but every word can be told
+    twin = lp(b, 700) * .35
+    swell = mono(reverb((dull + twin)[::-1], .9, 1.0, 1300))[::-1][-n:]          # each word is felt a moment before it is heard
+    t = np.arange(n) / SR
+    pulse = 1 + .10 * np.sin(2 * np.pi * 1.1 * t)
+    ring = (np.sin(2 * np.pi * 293.7 * t) + .6 * np.sin(2 * np.pi * 440.6 * t)) * points(n / SR, [(0, 0), (.6, 1), (1.6, .25), (n / SR - .8, .2), (n / SR, 0)])[:n] * .02
+    d = n_of(.009)
+    mid = (dull + twin) * pulse
+    side = swell * .30
+    left, right = mid + side + ring, mid + np.concatenate([np.zeros(d), side[:-d]]) * -.8 + ring
+    return np.stack([left, right], 1)
+
+
+VOICES = {'narrator': narrator, 'core': core, 'darkness': darkness, 'mind': mind, 'core_folk': core}
 
 if __name__ == '__main__':
     voice, src, dst = sys.argv[1:4]
