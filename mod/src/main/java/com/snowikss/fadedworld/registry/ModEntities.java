@@ -42,19 +42,19 @@ public final class ModEntities {
 
     public static final RegistryObject<EntityType<com.snowikss.fadedworld.entity.DustlingEntity>> DUSTLING = ENTITIES.register("dustling",
             () -> EntityType.Builder.of(com.snowikss.fadedworld.entity.DustlingEntity::new, MobCategory.MONSTER)
-                    .sized(0.8F, 2.7F)
+                    .sized(0.7F, 2.7F)
                     .clientTrackingRange(10)
                     .build("dustling"));
 
     public static final RegistryObject<EntityType<com.snowikss.fadedworld.entity.SkulkerEntity>> SKULKER = ENTITIES.register("skulker",
             () -> EntityType.Builder.of(com.snowikss.fadedworld.entity.SkulkerEntity::new, MobCategory.MONSTER)
-                    .sized(0.95F, 1.15F)
+                    .sized(0.7F, 1.15F)       // not 0.76-1: with such a width Forge never counts the first step of a path as done and the mob stands still
                     .clientTrackingRange(10)
                     .build("skulker"));
 
     public static final RegistryObject<EntityType<com.snowikss.fadedworld.entity.SooterEntity>> SOOTER = ENTITIES.register("sooter",
             () -> EntityType.Builder.of(com.snowikss.fadedworld.entity.SooterEntity::new, MobCategory.MONSTER)
-                    .sized(0.75F, 2.4F)
+                    .sized(0.7F, 2.4F)
                     .clientTrackingRange(10)
                     .build("sooter"));
 
