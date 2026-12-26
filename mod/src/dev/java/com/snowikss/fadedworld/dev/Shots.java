@@ -49,6 +49,10 @@ public final class Shots {
         void run(ServerLevel level, ServerPlayer player, BlockPos core);
     }
 
+    private static void book(Item page) {
+        Minecraft.getInstance().execute(() -> Minecraft.getInstance().setScreen(new com.snowikss.fadedworld.client.KeeperBookScreen(page)));
+    }
+
     /** A row of frames instead of one picture: name -> what to do before each. Two ticks of the scene per frame. */
     private static final int FRAMES = 32;
     private static int frame;
@@ -438,6 +442,23 @@ public final class Shots {
         }));
         SHOTS.add(new Shot("task_book", 20, (l, p, c) -> Minecraft.getInstance().execute(() ->
                 Minecraft.getInstance().setScreen(new com.snowikss.fadedworld.client.KeeperBookScreen()))));
+        // The pages of the materials; on the way the Echo crystal carries a real player home.
+        SHOTS.add(new Shot("book_dust", 20, (l, p, c) -> {
+            var core = com.snowikss.fadedworld.data.WorldState.get(p.server).corePos;
+            Vec3 was = p.position();
+            p.teleportTo(core.getX() + 14.5, core.getY() + 12, core.getZ() + 0.5);
+            GameType mode = p.gameMode.getGameModeForPlayer();
+            p.setGameMode(GameType.SURVIVAL);
+            ItemStack echo = new ItemStack(ModItems.ECHO_CRYSTAL.get(), 2);
+            echo.getItem().finishUsingItem(echo, l, p);
+            FadedWorld.LOGGER.info("Echo test: near {}, spent {}", p.position().distanceTo(Vec3.atCenterOf(core)) < 9, 2 - echo.getCount());
+            p.setGameMode(mode);
+            p.teleportTo(was.x, was.y, was.z);
+            book(ModItems.DUSK_DUST.get());
+        }));
+        SHOTS.add(new Shot("book_light", 20, (l, p, c) -> book(ModItems.LIGHT_SHARD.get())));
+        SHOTS.add(new Shot("book_glass", 20, (l, p, c) -> book(ModItems.STAR_GLASS.get())));
+        SHOTS.add(new Shot("book_lens", 20, (l, p, c) -> book(ModItems.CORE_LENS.get())));
         SHOTS.add(new Shot("task_small", 60, (l, p, c) -> {
             hold = () -> com.snowikss.fadedworld.client.FightOverlay.demo("Осада Цитадели", 7, 12, false, 0);
             Minecraft.getInstance().execute(() -> {
