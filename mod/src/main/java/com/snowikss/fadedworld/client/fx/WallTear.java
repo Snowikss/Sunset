@@ -113,14 +113,24 @@ public final class WallTear {
         }
     }
 
-    /** The ground under the trees; the client is not told the height without leaves. */
+    /** The ground one could walk on near the player: not the treetops, and not a roof or an island high above the head. */
     private static int ground(Level level, int x, int z) {
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - 1, z);
-        for (int i = 0; i < 40; i++, at.move(0, -1, 0)) {
-            BlockState b = level.getBlockState(at);
-            if (!b.getFluidState().isEmpty() || b.blocksMotion() && !b.is(BlockTags.LEAVES) && !b.is(BlockTags.LOGS)) break;
-        }
+        int top = down(level, at), head = Mth.floor(Minecraft.getInstance().player.getY()) + 8;
+        if (top <= head || solid(level, at.setY(head))) return top;
+        // Something hangs overhead, look below it; over an abyss the high one is the only ground there is.
+        int low = down(level, at);
+        return low > head - 48 ? low : top;
+    }
+
+    private static int down(Level level, BlockPos.MutableBlockPos at) {
+        for (int i = 0; i < 56 && !solid(level, at); i++) at.move(0, -1, 0);
         return at.getY() + 1;
+    }
+
+    private static boolean solid(Level level, BlockPos at) {
+        BlockState b = level.getBlockState(at);
+        return !b.getFluidState().isEmpty() || b.blocksMotion() && !b.is(BlockTags.LEAVES) && !b.is(BlockTags.LOGS);
     }
 
     private static float grown(Tear t) {
