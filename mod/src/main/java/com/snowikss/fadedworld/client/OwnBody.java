@@ -45,7 +45,12 @@ public final class OwnBody {
 
     /** Looking down or swimming, that mod puts the hands of the game away and shows those of the body; ours have to go with them. */
     static boolean hidesHands(LocalPlayer p, float pitch) {
-        if (enabled == null || pitch <= 35 && !p.isSwimming()) return false;
+        return (pitch > 35 || p.isSwimming()) && on();
+    }
+
+    /** That mod is here and not switched off by its key (F6). */
+    static boolean on() {
+        if (enabled == null) return false;
         try {
             return (boolean) enabled.invoke(null);
         } catch (ReflectiveOperationException ex) {
