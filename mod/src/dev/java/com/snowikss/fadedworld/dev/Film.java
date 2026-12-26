@@ -73,8 +73,8 @@ public final class Film {
     }
 
     private static final String MODE = System.getProperty("fadedworld.film", "");
-    private static final boolean ON = !MODE.isEmpty(), DRAFT = MODE.equals("draft");
-    private static final int FPS = DRAFT ? 4 : 30, W = DRAFT ? 960 : 1920, H = DRAFT ? 540 : 1080;
+    private static final boolean ON = !MODE.isEmpty(), DRAFT = MODE.startsWith("draft"), TALL = MODE.endsWith("-tall");
+    private static final int FPS = DRAFT ? 4 : 30, LONG = DRAFT ? 960 : 1920, SHORT = DRAFT ? 540 : 1080, W = TALL ? SHORT : LONG, H = TALL ? LONG : SHORT;
     private static final long SEED = 20261222L;
 
     private static final class FilmTimer extends Timer {
@@ -259,10 +259,24 @@ public final class Film {
         });
     }
 
+    /** What the Wall may do by itself is for the player to see, not for the film. */
+    private static void quietWall() {
+        try {
+            for (String n : new String[]{"rest", "left"}) {
+                Field f = com.snowikss.fadedworld.client.fx.WallLife.class.getDeclaredField(n);
+                f.setAccessible(true);
+                f.setInt(null, n.equals("rest") ? 1000000 : 0);
+            }
+        } catch (ReflectiveOperationException ex) {
+            throw new IllegalStateException(ex);
+        }
+    }
+
     private static void roll(Minecraft mc) {
         Scene s = now();
         // Start clean: whatever the actors did while the land was loading is forgotten.
         FilmActors.clear();
+        quietWall();
         s.begin();
         frame = ticks = 0;
         gameTime = 24000L * 40 + index * 4000L;

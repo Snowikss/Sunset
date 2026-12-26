@@ -27,7 +27,7 @@ final class FilmActors {
     private static int nextId = -1000;
 
     /** A Keeper: a player nobody controls. */
-    private static final class Keeper extends RemotePlayer {
+    static final class Keeper extends RemotePlayer {
         Keeper(ClientLevel level, int skin) {
             super(level, new GameProfile(new UUID(skin, 0), "Keeper"));
         }

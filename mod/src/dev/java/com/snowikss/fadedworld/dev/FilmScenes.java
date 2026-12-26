@@ -52,7 +52,7 @@ import java.util.Random;
 /** The storyboard of the trailer. Nothing here tells the story or shows what the player should find alone. */
 final class FilmScenes {
     /** The home of the Core, the village and the house. */
-    private static final FilmSet HOME = new FilmSet(Rotation.NONE, 0, 42, 26, List.of(Biomes.MEADOW, Biomes.FLOWER_FOREST));
+    static final FilmSet HOME = new FilmSet(Rotation.NONE, 0, 42, 26, List.of(Biomes.MEADOW, Biomes.FLOWER_FOREST));
     /** The forest where it is dark. */
     private static final FilmSet WOOD = new FilmSet(Rotation.NONE, 1, 7, 9, List.of(Biomes.OLD_GROWTH_SPRUCE_TAIGA, Biomes.OLD_GROWTH_PINE_TAIGA, Biomes.DARK_FOREST));
     private static final Random RANDOM = new Random(3);
@@ -64,12 +64,12 @@ final class FilmScenes {
         return Minecraft.getInstance();
     }
 
-    private static double ease(double t, double from, double to) {
+    static double ease(double t, double from, double to) {
         double k = Mth.clamp((t - from) / (to - from), 0, 1);
         return k * k * (3 - 2 * k);
     }
 
-    private static void light(FilmSet s, double x, double z, double radius, int stage, boolean igniting) {
+    static void light(FilmSet s, double x, double z, double radius, int stage, boolean igniting) {
         ClientState.hasCore = true;
         ClientState.core = s.block((int) x, 0, (int) z);
         ClientState.stage = stage;
@@ -78,11 +78,11 @@ final class FilmScenes {
         ClientState.label = List.of();
     }
 
-    private static void core(ServerLevel l, int glow) {
+    static void core(ServerLevel l, int glow) {
         HOME.set(l, 0, 0, 0, ModBlocks.CORE.get().defaultBlockState().setValue(CoreBlock.GLOW, glow));
     }
 
-    private static void coreNow(int glow) {
+    static void coreNow(int glow) {
         BlockPos p = HOME.block(0, 0, 0);
         mc().level.setBlock(p, ModBlocks.CORE.get().defaultBlockState().setValue(CoreBlock.GLOW, glow), 3);
     }
@@ -91,33 +91,33 @@ final class FilmScenes {
         mc().level.setBlock(s.block(x, y, z), b, 3);
     }
 
-    private static void lamp(ServerLevel l, FilmSet s, int x, int y, int z, int power) {
+    static void lamp(ServerLevel l, FilmSet s, int x, int y, int z, int power) {
         s.set(l, x, y, z, Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, power));
     }
 
-    private static void fx(FilmSet s, FxPacket.Kind kind, double x, double y, double z, double strength) {
+    static void fx(FilmSet s, FxPacket.Kind kind, double x, double y, double z, double strength) {
         ScreenFx.onFx(new FxPacket(kind, BlockPos.containing(s.at(x, y, z)), (float) strength));
     }
 
-    private static void puff(FilmSet s, ParticleOptions what, int n, double x, double y, double z, double spread, double up) {
+    static void puff(FilmSet s, ParticleOptions what, int n, double x, double y, double z, double spread, double up) {
         Vec3 p = s.at(x, y, z);
         for (int i = 0; i < n; i++) mc().level.addParticle(what, p.x + (RANDOM.nextDouble() - 0.5) * spread, p.y + (RANDOM.nextDouble() - 0.5) * spread * 0.6, p.z + (RANDOM.nextDouble() - 0.5) * spread,
                 (RANDOM.nextDouble() - 0.5) * 0.02, up * RANDOM.nextDouble(), (RANDOM.nextDouble() - 0.5) * 0.02);
     }
 
     /** Sparks that rise around the Core. */
-    private static void embers(int n, double around) {
+    static void embers(int n, double around) {
         for (int i = 0; i < n; i++) {
             double a = RANDOM.nextDouble() * Math.PI * 2, d = 0.6 + RANDOM.nextDouble() * around;
             puff(HOME, ModParticles.LIGHT_MOTE.get(), 1, 0.5 + Math.cos(a) * d, 0.3 + RANDOM.nextDouble(), 0.5 + Math.sin(a) * d, 0.1, 0.05);
         }
     }
 
-    private static void hold(Actor a, Item item) {
+    static void hold(Actor a, Item item) {
         a.body.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
     }
 
-    private static boolean at(double t, double moment) {
+    static boolean at(double t, double moment) {
         return t >= moment && t < moment + 0.0499;
     }
 
@@ -127,7 +127,7 @@ final class FilmScenes {
 
     // ------------------------------------------------------------------ sets
 
-    private static final Map<BlockPos, BlockState> GREEN = new HashMap<>();
+    static final Map<BlockPos, BlockState> GREEN = new HashMap<>();
 
     /** The land around the Core before the light: grey and bare. What was there is remembered. */
     private static void bleak(ServerLevel l) {
@@ -149,7 +149,7 @@ final class FilmScenes {
         }
     }
 
-    private static void green(ServerLevel l) {
+    static void green(ServerLevel l) {
         GREEN.forEach((p, s) -> l.setBlock(p, s, 2 | 16));
         GREEN.clear();
     }
@@ -1029,6 +1029,7 @@ final class FilmScenes {
                 light(HOME, 0, 0, 120, 4, false);
             }
         });
+        FilmTall.add(s);
         return s;
     }
 
