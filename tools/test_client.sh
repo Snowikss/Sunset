@@ -5,7 +5,7 @@ set -uo pipefail
 cd "$(dirname "$0")/../mod"
 mkdir -p run
 printf 'onboardAccessibility:false\ntutorialStep:none\npauseOnLostFocus:false\nrenderDistance:4\nmaxFps:30\nsoundCategory_master:0.0\n' > run/options.txt
-LIBGL_ALWAYS_SOFTWARE=1 timeout 1500 xvfb-run -a -s '-screen 0 1280x800x24' ./gradlew runClient -Pshots --no-daemon > client.out 2>&1
+LIBGL_ALWAYS_SOFTWARE=1 timeout 1500 xvfb-run -a -s '-screen 0 1920x1080x24' ./gradlew runClient -Pshots --no-daemon > client.out 2>&1
 FAIL=0
 grep -q "All shots saved" client.out || { echo "=== the client did not finish"; grep -m1 -A45 -E "^Description:|Preparing crash report" client.out; tail -40 client.out; FAIL=1; }
 grep -q "Mine test: broke the block beyond the Wall" client.out || { echo "=== digging beyond the Wall failed"; grep "Mine test" client.out; FAIL=1; }

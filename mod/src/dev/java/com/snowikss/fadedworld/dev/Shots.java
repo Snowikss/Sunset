@@ -294,6 +294,7 @@ public final class Shots {
         SHOTS.add(new Shot("dustling_leap", 330, (l, p, c) -> fights(l, p, c, ModEntities.DUSTLING.get(), 9)));
         SHOTS.add(new Shot("skulker_bite", 330, (l, p, c) -> fights(l, p, c, ModEntities.SKULKER.get(), 9)));
         SHOTS.add(new Shot("sooter_shot", 330, (l, p, c) -> fights(l, p, c, ModEntities.SOOTER.get(), 12)));
+        SHOTS.add(new Shot("knocker_poster", 70, Shots::knockerPoster));
         SHOTS.add(new Shot("knocker_ceiling", 330, (l, p, c) -> knocker(l, p, c, 1)));
         SHOTS.add(new Shot("knocker_hole", 330, (l, p, c) -> knocker(l, p, c, 2)));
         SHOTS.add(new Shot("knocker_face", 420, (l, p, c) -> knocker(l, p, c, 0)));
@@ -1525,8 +1526,47 @@ public final class Shots {
 
     private static com.snowikss.fadedworld.entity.KnockerEntity guest;
 
+    /** A picture to be shown to people: an old tunnel, a big window, nothing of the test in sight. */
+    private static void knockerPoster(ServerLevel l, ServerPlayer p, BlockPos c) {
+        var B = new Object() {
+            final net.minecraft.world.level.block.state.BlockState stone = net.minecraft.world.level.block.Blocks.DEEPSLATE.defaultBlockState(), rubble = net.minecraft.world.level.block.Blocks.COBBLED_DEEPSLATE.defaultBlockState(),
+                    tuff = net.minecraft.world.level.block.Blocks.TUFF.defaultBlockState(), iron = net.minecraft.world.level.block.Blocks.DEEPSLATE_IRON_ORE.defaultBlockState(),
+                    log = net.minecraft.world.level.block.Blocks.OAK_FENCE.defaultBlockState(), beam = net.minecraft.world.level.block.Blocks.OAK_PLANKS.defaultBlockState();
+        };
+        l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(40)).forEach(Mob::discard);
+        BlockPos g = c.above(30);
+        var random = new java.util.Random(7);
+        for (BlockPos q : BlockPos.betweenClosed(g.offset(-6, -4, -4), g.offset(6, 7, 26))) {
+            int r = random.nextInt(24);
+            l.setBlock(q, r == 0 ? B.iron : r < 5 ? B.tuff : r < 9 ? B.rubble : B.stone, 2);
+        }
+        for (int z = -2; z < 24; z++) for (int x = -2; x <= 2; x++) for (int y = 0; y < 4; y++) {
+            boolean edge = Math.abs(x) == 2 || y == 3;
+            if (!edge || random.nextInt(3) == 0 && !(Math.abs(x) == 2 && y == 3)) l.removeBlock(g.offset(x, y, z), false);
+        }
+        for (int z = 1; z < 24; z++) if (z % 7 != 5) l.setBlock(g.offset(0, 0, z), net.minecraft.world.level.block.Blocks.RAIL.defaultBlockState(), 2);
+        for (int z = 6; z < 24; z += 6) {
+            for (int y = 0; y < 3; y++) for (int x = -1; x <= 1; x += 2) l.setBlock(g.offset(x, y, z), y == 2 ? B.beam : B.log, 2);
+            l.setBlock(g.offset(0, 2, z), B.beam, 2);
+        }
+        l.setBlock(g.offset(1, 0, 9), net.minecraft.world.level.block.Blocks.LANTERN.defaultBlockState(), 3);
+        l.setBlock(g.offset(1, 0, -2), net.minecraft.world.level.block.Blocks.TORCH.defaultBlockState(), 3);
+        guest = ModEntities.KNOCKER.get().create(l);
+        guest.setNoAi(true);
+        guest.setPersistenceRequired();
+        guest.moveTo(g.getX() + 0.35, g.getY(), g.getZ() + 3.6, 172, 0);
+        guest.setYBodyRot(172);
+        guest.setYHeadRot(176);
+        l.addFreshEntity(guest);
+        p.setGameMode(GameType.SPECTATOR);
+        p.connection.teleport(g.getX() + 0.6, g.getY() - 0.1, g.getZ() + 0.6, 3, -2);
+        Minecraft.getInstance().execute(() -> Minecraft.getInstance().getWindow().setWindowed(1920, 1080));
+    }
+
     /** The guest of the mines, all three ways to show itself: right before the eyes, for half a heart; and when half a heart is all there is, for nothing. */
     private static void knocker(ServerLevel l, ServerPlayer p, BlockPos c, int way) {
+        for (BlockPos q : BlockPos.betweenClosed(c.offset(-6, 26, -4), c.offset(6, 37, 26))) l.setBlock(q, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+        Minecraft.getInstance().execute(() -> Minecraft.getInstance().getWindow().setWindowed(854, 480));
         BlockPos g = c.above(100);
         for (BlockPos q : BlockPos.betweenClosed(g.offset(-3, 0, -2), g.offset(3, 5, 4))) l.removeBlock(q, false);
         meet(l, p, c, ModEntities.KNOCKER.get(), 14, 0, m -> {
