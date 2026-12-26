@@ -1,6 +1,7 @@
 """Pictures of the small light's screens: textures/gui/wisp_atlas.png (1024x1408, cells of 128) and wisp_panel.png.
 
-First the pictures in brass frames (open), then the same, asleep, in iron, then a bright empty frame.
+First the pictures in brass frames (open), then the same, asleep, in iron, then a bright empty frame,
+then the same frame without colour (the game paints it as the small light of the class) and its white shine.
 The pictures are small models drawn by tools/preview/Icons.java. The order must match client/WispArt.ORDER.
 
 Run: python3 tools/gui/wisp_icons.py [folder with drawn pictures]
@@ -48,6 +49,17 @@ def medal(pic, frame, asleep):
     return Image.alpha_composite(out, frame)
 
 
+def bare(frame):
+    """The frame in grey, to be multiplied by a colour, and the shine that stays white over any colour."""
+    a = np.asarray(frame, np.float32)
+    grey = a[..., :3].max(-1) / 255
+    paint = np.clip(.30 + (grey - .45) * 1.35, .12, 1) * 255
+    shine = np.clip((grey - .90) / .10, 0, 1) * .55 * a[..., 3]
+    white = np.full_like(grey, 255)
+    return (Image.fromarray(np.stack([paint, paint, paint, a[..., 3]], -1).astype("uint8")),
+            Image.fromarray(np.stack([white, white, white, shine], -1).astype("uint8")))
+
+
 def panel():
     """The plate behind the orders: night, a brass edge, bosses at the corners."""
     w, h, s = 512, 256, 2
@@ -89,6 +101,8 @@ def main():
         put(medal(load(n), brass, False), i)
         put(medal(load(n), iron, True), len(ORDER) + i)
     put(gold, 2 * len(ORDER))
+    for i, im in enumerate(bare(gold)):
+        put(im, 2 * len(ORDER) + 1 + i)
     os.makedirs(OUT, exist_ok=True)
     atlas.save(os.path.join(OUT, "wisp_atlas.png"))
     panel().save(os.path.join(OUT, "wisp_panel.png"))

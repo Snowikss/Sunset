@@ -104,8 +104,21 @@ public class WispTreeScreen extends Screen {
         return WispTree.tree(ClientState.wispKind);
     }
 
+    /** Everything in the tree of a class has the colour of its small light; without a class each path has its own. */
     private static int color(WispTree.Skill s) {
-        return isKey(s) ? 0xFF000000 | WispHue.main(WispTree.hue(ClientState.wispKind)) : tree().color(s.path());
+        return ClientState.wispKind.isEmpty() ? s.path().color : 0xFF000000 | WispHue.main(WispTree.hue(ClientState.wispKind));
+    }
+
+    /** A picture with its frame in the colour of the small light: dim while the skill sleeps, brighter when lit up. Without a class it stays brass. */
+    private static void picture(GuiGraphics g, WispTree.Skill s, int x, int y, int size, boolean awake, float light) {
+        WispArt.picture(g, s.id(), x, y, size, awake);
+        if (ClientState.wispKind.isEmpty()) {
+            if (light > 0) WispArt.frame(g, x, y, size, light);
+            return;
+        }
+        int c = color(s);
+        WispArt.paint(g, x, y, size, awake ? c : RaysScreen.blend(c, 0xFF1A1820, 0.45F), awake ? 1 : 0.8F);
+        if (light > 0) WispArt.paint(g, x, y, size, RaysScreen.blend(c, 0xFFFFFFFF, 0.45F), light);
     }
 
     private static boolean isKey(WispTree.Skill s) {
@@ -229,8 +242,7 @@ public class WispTreeScreen extends Screen {
         if (key != null) {
             int d = (half + (key == hovered ? 1 : 0)) * 2;
             RaysScreen.sprite(g, RaysScreen.GLOW, nodeX(key), nodeY(key), d * 2, RaysScreen.alpha(color(key), 0.6F), true);
-            WispArt.picture(g, key.id(), nodeX(key), nodeY(key), d, true);
-            if (key == hovered || key == selected) WispArt.frame(g, nodeX(key), nodeY(key), d, 0.7F);
+            picture(g, key, nodeX(key), nodeY(key), d, true, key == hovered || key == selected ? 0.7F : 0);
         }
         for (WispTree.Skill s : tree().skills()) {
             int x = nodeX(s), y = nodeY(s), c = color(s);
@@ -238,9 +250,7 @@ public class WispTreeScreen extends Screen {
             int d = (half + (s == hovered ? 1 : 0)) * 2;
             if (got) RaysScreen.sprite(g, RaysScreen.GLOW, x, y, d * 2, RaysScreen.alpha(c, 0.55F), true);
             else if (ready) RaysScreen.sprite(g, RaysScreen.GLOW, x, y, d * 2, RaysScreen.alpha(c, 0.25F + 0.3F * pulse), true);
-            WispArt.picture(g, s.id(), x, y, d, got);
-            if (ready) WispArt.frame(g, x, y, d, 0.35F + 0.65F * pulse);
-            else if (s == hovered || s == selected) WispArt.frame(g, x, y, d, 0.7F);
+            picture(g, s, x, y, d, got, ready ? 0.35F + 0.65F * pulse : s == hovered || s == selected ? 0.7F : 0);
         }
     }
 
@@ -249,7 +259,7 @@ public class WispTreeScreen extends Screen {
         for (WispTree.Skill s : tree().skills()) {
             if (!open(s)) continue;
             int x = nodeX(s), y = nodeY(s), rank = WispTree.rank(s, uses(s));
-            int bright = RaysScreen.blend(color(s), 0xFFFFFFFF, 0.35F);
+            int bright = RaysScreen.blend(color(s), 0xFFFFFFFF, 0.6F);
             int steps = 60, full = Math.round(steps * WispTree.rankProgress(s, uses(s)));
             for (int i = 0; i < full; i++) {
                 double a = -Math.PI / 2 + i * Math.PI * 2 / steps;
@@ -304,7 +314,7 @@ public class WispTreeScreen extends Screen {
         if (rank < WispTree.MAX_RANK) rows += lines(WispTree.roman(rank + 1) + ": " + WispTree.effect(s.id(), rank + 1), tw, false) + lines("Крепнет, когда " + s.grows() + ".", tw, false) + 1;
         int c = color(s), big = Mth.clamp(y1 - 11 - 16 - 4 - y - rows * 10 - 13, 28, 64), my = y + big / 2 - 2;
         RaysScreen.sprite(g, RaysScreen.GLOW, x + tw / 2, my, big * 3 / 2, RaysScreen.alpha(c, got ? 0.5F : 0.25F), true);
-        WispArt.picture(g, s.id(), x + tw / 2, my, big, got);
+        picture(g, s, x + tw / 2, my, big, got, 0);
         int ty = text(g, s.title(), x, y + big + 2, tw, RaysScreen.blend(c, 0xFFFFFFFF, 0.35F), true);
         ty = text(g, got ? "Ступень " + WispTree.roman(rank) : isKey(s) ? "Ключевой навык" : tree().title(s.path()), x, ty, tw, 0xFF9C8A6E, false);
         y = ty + 3;
@@ -340,7 +350,7 @@ public class WispTreeScreen extends Screen {
         int rows = lines(s.title(), tw, true) + lines(s.desc(), tw, false) + lines(WispTree.effect(s.id(), 1), tw, false) + 1;
         int big = Mth.clamp(y1 - 11 - 14 - y - rows * 10 - 13, 28, 64), my = y + big / 2 - 2, c = color(s);
         RaysScreen.sprite(g, RaysScreen.GLOW, x + tw / 2, my, big * 3 / 2, RaysScreen.alpha(c, 0.5F), true);
-        WispArt.picture(g, s.id(), x + tw / 2, my, big, true);
+        picture(g, s, x + tw / 2, my, big, true, 0);
         y = text(g, s.title(), x, y + big + 2, tw, RaysScreen.blend(c, 0xFFFFFFFF, 0.35F), true);
         y = text(g, "Ключевой навык", x, y, tw, 0xFF9C8A6E, false) + 3;
         y = text(g, s.desc(), x, y, tw, 0xFFE6DECC, false) + 4;

@@ -27,10 +27,20 @@ final class WispArt {
         cell(g, ORDER.size() * 2, x, y, size, alpha);
     }
 
+    /** The frame of a picture painted in a colour, over the brass or the iron one. */
+    static void paint(GuiGraphics g, int x, int y, int size, int rgb, float alpha) {
+        cell(g, ORDER.size() * 2 + 1, x, y, size, rgb, alpha);
+        cell(g, ORDER.size() * 2 + 2, x, y, size, alpha);
+    }
+
     private static void cell(GuiGraphics g, int cell, int x, int y, int size, float alpha) {
+        cell(g, cell, x, y, size, 0xFFFFFF, alpha);
+    }
+
+    private static void cell(GuiGraphics g, int cell, int x, int y, int size, int rgb, float alpha) {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
-        g.setColor(1, 1, 1, alpha);
+        g.setColor((rgb >> 16 & 255) / 255F, (rgb >> 8 & 255) / 255F, (rgb & 255) / 255F, alpha);
         g.blit(ATLAS, x - size / 2, y - size / 2, size, size, cell % 8 * 128, cell / 8 * 128, 128, 128, 1024, 1408);
         g.setColor(1, 1, 1, 1);
     }

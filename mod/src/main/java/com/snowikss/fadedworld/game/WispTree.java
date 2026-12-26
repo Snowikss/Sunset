@@ -67,15 +67,6 @@ public final class WispTree {
         public String title(Path p) {
             return titles.get(p.ordinal());
         }
-
-        public int color(Path p) {
-            return switch (kind) {
-                case "shadow" -> p == Path.WARD ? 0xFFA878F0 : p.color;
-                case "binder" -> p == Path.BLAZE ? 0xFF6CCF5A : p == Path.FERVOR ? 0xFFA6BE4A : p.color;
-                case "light" -> p == Path.FERVOR ? 0xFFFFD25C : p.color;
-                default -> p.color;
-            };
-        }
     }
 
     public static final int MAX_RANK = 7;
