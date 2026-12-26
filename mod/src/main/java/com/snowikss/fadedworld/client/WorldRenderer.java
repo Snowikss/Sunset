@@ -306,14 +306,14 @@ public final class WorldRenderer {
         if (alpha <= 0.05F) return;
         Vec3 pos = wisp.getPosition(pt).add(0, 0.55, 0);
         Font font = mc.font;
-        var lines = font.split(net.minecraft.network.chat.Component.literal(sub.text.substring(0, shown)), 130);
+        var lines = SubtitleOverlay.lay(font, sub.text, shown, 130);
         ps.pushPose();
         ps.translate(pos.x - cp.x, pos.y - cp.y, pos.z - cp.z);
         ps.mulPose(mc.getEntityRenderDispatcher().cameraOrientation());
         ps.scale(-0.012F, -0.012F, 0.012F);
         int y = -lines.size() * 10;
         for (var line : lines) {
-            font.drawInBatch(line, -font.width(line) / 2F, y, (int) (alpha * 255) << 24 | 0xFFD79A, false, ps.last().pose(), buf, Font.DisplayMode.SEE_THROUGH,
+            font.drawInBatch(line.spoken(), -line.width() / 2F, y, (int) (alpha * 255) << 24 | 0xFFD79A, false, ps.last().pose(), buf, Font.DisplayMode.SEE_THROUGH,
                     (int) (alpha * 90) << 24, LightTexture.FULL_BRIGHT);
             y += 10;
         }
