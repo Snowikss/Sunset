@@ -323,6 +323,12 @@ if join; then
   send "$out" 1.6; for k in 1 2 3 4 5; do shot "waking$k"; sleep 1; done
   sleep 6; send "$out" 2; shot waking_again
   [ "$(grep -c 'Waking: Keeper waking.*in full true' server/server.out)" = 1 ] && [ "$(grep -c 'Waking: Keeper' server/server.out)" = 1 ] || { echo "=== the waking at the Wall went wrong"; grep "Waking:" server/server.out; FAIL=1; }
+  # a bed far away does not matter: whoever dies alone comes back at the Core
+  send "gamerule doImmediateRespawn true"
+  send "execute in minecraft:overworld positioned $((X + 20)) 0 $((Z + 3)) positioned over motion_blocking_no_leaves run spawnpoint Keeper ~ ~ ~"
+  send "kill Keeper" 5
+  send "execute in minecraft:overworld positioned $X $Y $Z if entity @a[name=Keeper,distance=..7] run say back at the Core" 2
+  grep -q "back at the Core" server/server.out || { echo "=== a dead player does not come back at the Core"; FAIL=1; }
   send "gamemode creative Keeper"
   send "time set 18000"
   send "gamemode spectator Keeper"

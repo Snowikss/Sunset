@@ -337,9 +337,15 @@ public final class GameEvents {
         if (e.getEntity() instanceof ServerPlayer sp) Umbra.planted(sp, e.getPos(), e.getPlacedBlock());
     }
 
+    /** Everybody comes back at the Core, whatever bed they slept in. A tick later: until then the connection still holds the dead one. */
     @SubscribeEvent
     public static void respawn(PlayerEvent.PlayerRespawnEvent e) {
-        if (e.getEntity() instanceof ServerPlayer sp && !e.isEndConquered()) Callings.respawned(sp);
+        if (!(e.getEntity() instanceof ServerPlayer sp) || e.isEndConquered()) return;
+        Scheduler.later(1, () -> {
+            if (sp.isRemoved() || sp.hasDisconnected()) return;
+            if (WorldState.get(sp.server).corePos != null) Rescue.toCore(sp);
+            Callings.respawned(sp);
+        });
     }
 
     /** How far away others see a player: a Shadow is easy to miss, and under the scarf there is nobody at all. */

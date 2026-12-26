@@ -229,13 +229,20 @@ public final class Rescue {
         p.displayClientMessage(Component.literal("Тебя подняли. Руки были маленькие, но их хватило.").withStyle(ChatFormatting.GOLD), false);
     }
 
+    /** To the place beside the Core, or right above it when somebody has built there. */
+    static void toCore(ServerPlayer p) {
+        ServerLevel level = p.server.overworld();
+        BlockPos at = level.getSharedSpawnPos();
+        for (int i = 0; i < 12 && !level.noCollision(p.getType().getAABB(at.getX() + 0.5, at.getY(), at.getZ() + 0.5)); i++) at = at.above();
+        p.teleportTo(level, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, p.getYRot(), 0);
+    }
+
     private static void wakeAtCore(ServerPlayer p) {
         clearFallEffects(p);
         WorldState state = WorldState.get(p.server);
         boolean dark = state.corePos != null && Border.distToCenter(state, p) > state.radius;
         ServerLevel level = p.server.overworld();
-        BlockPos spawn = level.getSharedSpawnPos();
-        p.teleportTo(level, spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5, p.getYRot(), 0);
+        toCore(p);
         p.setHealth(p.getMaxHealth());
         p.getFoodData().setFoodLevel(Math.max(p.getFoodData().getFoodLevel(), 14));
         p.displayClientMessage(Component.literal("Ты очнулся у Ядра. Тьма запомнила тебя.").withStyle(ChatFormatting.DARK_GRAY), false);
