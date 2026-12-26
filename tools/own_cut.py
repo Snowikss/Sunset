@@ -6,10 +6,13 @@ import sys
 import teaser_cut as cut
 from teaser_cut import COLD, title
 
+# the eyes get used to the dark after the lantern: black stays black, everything above it grows
+LIFT = '1.6+1.5*clip((t-4.6)/2.2,0,1)'
+LOST = f"eq=eval=frame:contrast='{LIFT}':brightness='({LIFT})*.475-.5':saturation=1.35"
 DARK, NEAR, DAWN = 'eq=gamma=1.3:contrast=1.08:saturation=1.1', 'eq=gamma=1.2:contrast=1.08:saturation=1.12', 'eq=contrast=1.06:saturation=1.12'
 cut.END = 35.0
 cut.SHOTS = [
-    ('v1_out', 0, .1, 1, DARK), ('v2_lights', 8.9, .4, 1, DARK),
+    ('v1_out', 0, .1, 1, LOST), ('v2_lights', 8.9, .4, 1, DARK),
     ('v3a_friend', 14.4, .3, 1, NEAR), ('v3b_friend', 15.65, .3, 1, NEAR), ('v3c_friend', 16.9, .3, 1, NEAR), ('v3d_friend', 18.15, .3, 1, NEAR),
     ('v4_circle', 19.4, .25, 1, NEAR), ('v5_home', 23.15, .05, .97, NEAR), ('v6_morning', 27.15, 0, 1, DAWN),
 ]
@@ -28,7 +31,7 @@ cut.SOUND = [
 def pictures():
     return {
         'far': title(['ТЫ ЗАШЁЛ', 'СЛИШКОМ ДАЛЕКО'], 84, 420, colours=COLD), 'own': title(['НО СВОИ', 'НЕ БРОСАЮТ'], 96, 420),
-        'light': title(['СВЕТОНОСЕЦ'], 92, 330), 'shadow': title(['ТЕНЕВИК'], 92, 330, colours=COLD), 'keeper': title(['ХРАНИТЕЛЬ ЯДРА'], 92, 330), 'green': title(['ОЗЕЛЕНИТЕЛЬ'], 92, 330),
+        'light': title(['СВЕТОНОСЕЦ'], 80, 255), 'shadow': title(['ТЕНЕВИК'], 80, 255, colours=COLD), 'keeper': title(['ХРАНИТЕЛЬ ЯДРА'], 80, 255), 'green': title(['ОЗЕЛЕНИТЕЛЬ'], 80, 255),
         'alone': title(['НЕ ХОДИ', 'ОДИН'], 116, 380), 'logo': title(['УГАСШИЙ', 'МИР'], 132, 430, 'Minecraft 1.20.1'),
     }
 
