@@ -131,7 +131,7 @@ public final class Lairs {
             double r = out + (force ? more : RANDOM.nextDouble() * more) + RANDOM.nextInt(10);
             BlockPos at = i == 0 && seen != null ? seen : new BlockPos(Mth.floor(s.corePos.getX() + 0.5 + Math.cos(a) * r), 0, Mth.floor(s.corePos.getZ() + 0.5 + Math.sin(a) * r));
             if (!Holds.loaded(level, at, k.radius + 12, force)) {
-                last = at;
+                last = Holds.closer(level, last, at);
                 continue;
             }
             looked = true;
