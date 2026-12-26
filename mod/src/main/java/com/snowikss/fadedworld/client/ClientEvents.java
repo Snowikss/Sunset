@@ -254,6 +254,11 @@ public final class ClientEvents {
         }
 
         @SubscribeEvent
+        public static void beforeMob(net.minecraftforge.client.event.RenderLivingEvent.Pre<?, ?> e) {
+            WorldRenderer.beforeMob(e.getPartialTick());
+        }
+
+        @SubscribeEvent
         public static void renderLevel(RenderLevelStageEvent e) {
             WorldRenderer.render(e);
         }

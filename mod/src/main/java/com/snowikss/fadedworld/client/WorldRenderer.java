@@ -25,9 +25,13 @@ public final class WorldRenderer {
 
     public static void render(RenderLevelStageEvent e) {
         if (e.getProjectionMatrix().m23() == 0) return; // the map of shadows of a shader pack, not what the player sees
-        // Before the land, so that nothing half-transparent can come earlier: the words over somebody's head are drawn together with the mobs.
-        // And once more over the same place, because a shader pack may paint what comes right after the sky in its own colours.
-        if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY || e.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES) curtainFirst(e, Minecraft.getInstance());
+        // Before the land, so that nothing half-transparent can come earlier and keep the curtain out of its outline.
+        if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) {
+            view = new Matrix4f(e.getPoseStack().last().pose());
+            repainted = false;
+            curtain(Minecraft.getInstance(), e.getCamera(), e.getPartialTick());
+        }
+        if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES) curtain(Minecraft.getInstance(), e.getCamera(), e.getPartialTick());
         if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) return;
         Minecraft mc = Minecraft.getInstance();
         drawWorld(e, mc);
@@ -41,23 +45,35 @@ public final class WorldRenderer {
         return mc.options.getEffectiveRenderDistance() * 16 + 24;
     }
 
+    /** The turn of the camera in this frame, and whether the curtain already has its own colours. */
+    private static Matrix4f view;
+    private static boolean repainted;
+    private static final MultiBufferSource.BufferSource CURTAIN = MultiBufferSource.immediate(new com.mojang.blaze3d.vertex.BufferBuilder(4096));
+
+    /**
+     * What is painted right after the sky gets the colours of the sky from a shader pack. The words over somebody's head are half-transparent
+     * and drawn together with the mobs, so the curtain is painted over once more before the first of them.
+     */
+    public static void beforeMob(float partial) {
+        if (repainted || view == null || com.mojang.blaze3d.systems.RenderSystem.getProjectionMatrix().m23() == 0) return; // screens and maps of shadows
+        repainted = true;
+        Minecraft mc = Minecraft.getInstance();
+        curtain(mc, mc.gameRenderer.getMainCamera(), partial);
+    }
+
     /**
      * The solid curtain is drawn before the land, mobs, water and particles. Whatever half-transparent comes before it
      * keeps it out of its own outline: a puff of smoke near the eyes or the back of a caption was a hole in the Wall.
      */
-    private static void curtainFirst(RenderLevelStageEvent e, Minecraft mc) {
-        if (mc.level == null || mc.player == null || !ClientState.hasCore) return;
+    private static void curtain(Minecraft mc, Camera cam, float partial) {
+        if (view == null || mc.level == null || mc.player == null || !ClientState.hasCore) return;
         if (mc.level.dimension() != net.minecraft.world.level.Level.OVERWORLD) return;
-        Vec3 cp = e.getCamera().getPosition();
+        Vec3 cp = cam.getPosition();
         float reach = reach(mc);
         if (Math.abs(edgeOf(cp)) >= reach || com.snowikss.fadedworld.client.fx.Cinema.far()) return;
-        PoseStack ps = e.getPoseStack();
-        MultiBufferSource.BufferSource buf = mc.renderBuffers().bufferSource();
-        ps.pushPose();
-        ps.translate(-cp.x, -cp.y, -cp.z);
-        drawWall(ps.last().pose(), buf.getBuffer(RenderType.debugQuads()), cp, (mc.level.getGameTime() % 100000) + e.getPartialTick(), reach, true);
-        buf.endBatch(RenderType.debugQuads());
-        ps.popPose();
+        Matrix4f m = new Matrix4f(view).translate((float) -cp.x, (float) -cp.y, (float) -cp.z);
+        drawWall(m, CURTAIN.getBuffer(RenderType.debugQuads()), cp, (mc.level.getGameTime() % 100000) + partial, reach, true);
+        CURTAIN.endBatch(RenderType.debugQuads());
     }
 
     private static void drawWorld(RenderLevelStageEvent e, Minecraft mc) {

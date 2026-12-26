@@ -35,7 +35,7 @@ public final class SkyFx {
     private static final net.minecraft.resources.ResourceLocation MOON = new net.minecraft.resources.ResourceLocation("textures/environment/moon_phases.png");
     private static float dome;
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.HIGH) // our sky covers everything, so the Wall comes after it
     public static void render(RenderLevelStageEvent e) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null || !ClientState.hasCore || mc.level.dimension() != Level.OVERWORLD) return;
