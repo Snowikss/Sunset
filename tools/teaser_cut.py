@@ -13,17 +13,17 @@ W, H, FPS, END = 1080, 1920, 30, 26.0
 SOUNDS = pathlib.Path(__file__).parent.parent / 'mod/src/main/resources/assets/fadedworld/sounds'
 SERIF = '/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf'
 ITALIC = '/usr/share/fonts/truetype/liberation/LiberationSerif-Italic.ttf'
-NIGHT, DAY, DEEP = 'eq=gamma=1.35:contrast=1.05:saturation=1.1', 'eq=contrast=1.06:saturation=1.12', 'eq=gamma=1.45:contrast=1.12'
+NIGHT, DAY, DEEP, MOON = 'eq=gamma=1.35:contrast=1.05:saturation=1.1', 'eq=contrast=1.06:saturation=1.12', 'eq=gamma=1.45:contrast=1.12', 'eq=gamma=1.35:contrast=1.15:saturation=1.1'
 # take, start in the teaser, start in the take, speed, grade. A shot lasts until the next one starts.
 SHOTS = [
     ('t01_nine', 0, .2, 1, DEEP), ('t02_touch', 2.5, .1, 1, DEEP), ('t03_wave', 4.5, .95, 1, DAY), ('t03_wave', 6.5, 3.7, 1.8, DAY),
     ('t04_village', 8.5, .8, 1, DAY), ('t05_hello', 10, .8, 1, DAY), ('t06_thief', 11, 1.5, 1, DAY),
-    ('t07_edge', 13, 1.6, 1, NIGHT), ('t08_rush', 16.6, .85, 1, NIGHT), (None, 17.4, 0, 1, ''),
+    ('t07_edge', 13, 1.6, 1, MOON), ('t08_rush', 16.6, .85, 1, MOON), (None, 17.4, 0, 1, ''),
     ('t09_gear', 17.5, .4, 1, NIGHT), ('t10_horde', 19, 2.7, 1, NIGHT), ('t11_fight', 20, .95, 1, NIGHT),
     ('t12_answer', 21.5, .8, 1, NIGHT), ('t13_together', 23.5, 0, 1, DAY),
 ]
 # title, from, to, seconds to fade in and out. The first one is there at once: people decide in the first second.
-TITLES = [('t1', 0, 2.4, .1), ('t2', 5.2, 8.2, .25), ('t3', 8.7, 10.9, .2), ('t4', 11.2, 12.9, .15), ('t5', 19.0, 21.4, .15), ('logo', 23.6, 25.9, .4)]
+TITLES = [('t1', 0, 2.4, .1), ('t2', 5.2, 8.2, .25), ('t3', 8.6, 10.0, .15), ('t4', 11.2, 12.9, .15), ('t5', 19.0, 21.4, .15), ('logo', 23.6, 25.9, .4)]
 # at, seconds, strength: the screen is gold for a moment when the wave of light passes the camera
 FLASHES = [(4.4, .6, .8), (22.05, .5, .55)]
 # sound, at, volume, seconds (0: all of it)
@@ -68,8 +68,8 @@ def title(lines, size, y, sub=None, track=6):
 
 def pictures():
     return {
-        't1': title(['ТВОЙ МИР:', '9 БЛОКОВ'], 116, 400), 't2': title(['ВЕРНИ', 'ОСТАЛЬНОЕ'], 108, 400), 't3': title(['СОСЕДИ', 'УЖЕ ДОМА'], 104, 400),
-        't4': title(['И ОДИН', 'ВОРИШКА'], 104, 400), 't5': title(['НЕ ОТДАЙ', 'СВЕТ'], 116, 400), 'logo': title(['УГАСШИЙ', 'МИР'], 132, 430, 'сборка для Minecraft'),
+        't1': title(['ТВОЙ МИР:', '9 БЛОКОВ'], 116, 400), 't2': title(['ВЕРНИ', 'ОСТАЛЬНОЕ'], 108, 400), 't3': title(['СОСЕДИ', 'УЖЕ ДОМА'], 104, 330),
+        't4': title(['И ОДИН', 'ВОРИШКА'], 104, 330), 't5': title(['НЕ ОТДАЙ', 'СВЕТ'], 116, 400), 'logo': title(['УГАСШИЙ', 'МИР'], 132, 430, 'сборка для Minecraft'),
     }
 
 
@@ -127,7 +127,7 @@ def main(takes, music, out, at=None):
     graph.append(f'[music]{noise}amix={len(SOUND) + 1}:normalize=0,apad=whole_dur={END},atrim=duration={END},afade=out:st={END - .8}:d=0.8,'
                  f'alimiter=limit=0.84:attack=3:release=120:level=0,aresample=48000[sound]')
     cmd += ['-filter_complex', ';'.join(graph), '-map', f'[{last}]', '-map', '[sound]', '-t', END, '-c:v', 'libx264', '-preset', 'medium',
-            '-crf', 21, '-maxrate', '6M', '-bufsize', '12M', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', out]
+            '-crf', 22, '-maxrate', '6M', '-bufsize', '12M', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', out]
     sys.exit(subprocess.run(list(map(str, cmd))).returncode)
 
 
