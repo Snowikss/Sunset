@@ -27,6 +27,9 @@ public final class FadeParticles extends TextureSheetParticle {
         @Override
         public void begin(BufferBuilder builder, TextureManager textures) {
             ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT.begin(builder, textures);
+            // Our kind is drawn after the game's own ones, and a thing that flies into the bag leaves the depth test off: for that moment everything shone through stone.
+            RenderSystem.enableDepthTest();
+            RenderSystem.depthFunc(515);
             RenderSystem.depthMask(false);
         }
 
@@ -44,6 +47,8 @@ public final class FadeParticles extends TextureSheetParticle {
 
     private final Style style;
     private final float baseSize, maxAlpha, spin, phase;
+    /** Drifted into a solid block: its edges would stick out of the stone and blink there. */
+    private boolean buried;
 
     private FadeParticles(ClientLevel level, double x, double y, double z, double dx, double dy, double dz, SpriteSet sprites, Style style) {
         super(level, x, y, z);
@@ -140,6 +145,10 @@ public final class FadeParticles extends TextureSheetParticle {
             default -> { }
         }
         move(xd, yd, zd);
+        if (style != Style.LEAF) {
+            BlockPos at = BlockPos.containing(x, y, z);
+            buried = level.getBlockState(at).isSolidRender(level, at);
+        }
         xd *= friction;
         zd *= friction;
         if (style != Style.LEAF) yd *= friction;
@@ -156,6 +165,7 @@ public final class FadeParticles extends TextureSheetParticle {
     /** A puff close to the eyes would fill the screen with squares, so it melts there. */
     @Override
     public void render(VertexConsumer vc, Camera camera, float pt) {
+        if (buried) return;
         if (style != Style.DARK && style != Style.MIST) {
             super.render(vc, camera, pt);
             return;

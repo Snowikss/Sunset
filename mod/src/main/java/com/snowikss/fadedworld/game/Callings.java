@@ -585,16 +585,19 @@ public final class Callings {
     private static void growth(ServerPlayer p, WorldState s, int t) {
         ServerLevel level = p.serverLevel();
         int r = Rays.has(p, "bg") ? 9 : 6;
-        // The game itself looks at three blocks of every 4096 in a tick; as many again around the Grower make it twice.
-        float n = (2 * r + 1) * (2 * r + 1) * 5 * Math.max(0, level.getGameRules().getInt(net.minecraft.world.level.GameRules.RULE_RANDOMTICKING)) / 4096F;
+        // The game itself looks at three blocks of every 4096 in a tick; three times as many more around the Grower make it four times faster.
+        float n = 3F * (2 * r + 1) * (2 * r + 1) * 5 * Math.max(0, level.getGameRules().getInt(net.minecraft.world.level.GameRules.RULE_RANDOMTICKING)) / 4096F;
         RandomSource random = level.random;
         for (; n > 0; n--) {
             if (n < 1 && random.nextFloat() >= n) break;
             BlockPos q = p.blockPosition().offset(random.nextInt(2 * r + 1) - r, random.nextInt(5) - 2, random.nextInt(2 * r + 1) - r);
             BlockState b = level.getBlockState(q);
             if (grows(b) && b.isRandomlyTicking()) {
+                BlockPos over = q.above();
+                BlockState top = level.getBlockState(over);
                 b.randomTick(level, q, random);
-                if (random.nextInt(3) == 0) level.sendParticles(ParticleTypes.HAPPY_VILLAGER, q.getX() + 0.5, q.getY() + 0.5, q.getZ() + 0.5, 2, 0.3, 0.3, 0.3, 0);
+                BlockState now = level.getBlockState(q);
+                if (now != b || level.getBlockState(over) != top) grown(level, q, now);
             }
         }
         // Where they walk in the dark, the ground remembers for a moment what it was.
@@ -606,6 +609,16 @@ public final class Callings {
                 revive(level, on, 25);
             }
         }
+    }
+
+    /** The Grower has to see whose work it is: green sparks with every step, light and a sound when the plant is ready. */
+    private static void grown(ServerLevel level, BlockPos q, BlockState now) {
+        double x = q.getX() + 0.5, y = q.getY() + 0.5, z = q.getZ() + 0.5;
+        level.sendParticles(ParticleTypes.HAPPY_VILLAGER, x, y, z, 9, 0.3, 0.35, 0.3, 0);
+        boolean ready = now.getBlock() instanceof CropBlock crop ? crop.isMaxAge(now) : now.is(BlockTags.LOGS);
+        if (!ready) return;
+        level.sendParticles(ModParticles.LIGHT_MOTE.get(), x, y + 0.2, z, 12, 0.25, 0.3, 0.25, 0.02);
+        level.playSound(null, q, SoundEvents.BONE_MEAL_USE, SoundSource.BLOCKS, 0.6F, 1.2F);
     }
 
     private static boolean grows(BlockState b) {
