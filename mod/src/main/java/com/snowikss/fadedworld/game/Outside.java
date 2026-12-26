@@ -416,8 +416,7 @@ public final class Outside {
             s.discard();
             for (WonderEntity x : w) x.discard();
             glass.forEach(g -> level.removeBlock(g, false));
-            boolean light = false;
-            for (BlockPos q : BlockPos.betweenClosed(at.offset(-6, -4, -6), at.offset(6, 6, 6))) if (level.getBlockState(q).is(net.minecraft.world.level.block.Blocks.LIGHT)) light = true;
+            boolean light = com.snowikss.fadedworld.entity.LightDweller.leftover(level, at);
             FadedWorld.LOGGER.info("Outside: surveyor alive {}, did {} kinds, outside {}, inside {}, door opened after {} answers, well gave {}, light left behind {}", lived, kinds, s.wasOut, s.wasIn, seen[1], seen[2], light);
         });
     }

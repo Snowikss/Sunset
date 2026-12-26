@@ -2174,8 +2174,21 @@ public final class Shots {
         }
         boolean tooSoon = early;
         com.snowikss.fadedworld.game.Scheduler.later(5, () -> {
-            boolean digs = s.use(l, p, net.minecraft.world.InteractionHand.MAIN_HAND).getResult().consumesAction();
-            com.snowikss.fadedworld.game.Scheduler.later(50, () -> FadedWorld.LOGGER.info("Outside test: plumb pulls {}, from afar {}, digs {}, gave {}", at != null, tooSoon, digs, count(l, p)));
+            // The button is held for real: without it the client lets the plumb go in the next tick.
+            hold(true);
+            boolean[] digs = new boolean[1];
+            com.snowikss.fadedworld.game.Scheduler.later(10, () -> digs[0] = p.isUsingItem());
+            com.snowikss.fadedworld.game.Scheduler.later(58, () -> {
+                hold(false);
+                FadedWorld.LOGGER.info("Outside test: plumb pulls {}, from afar {}, digs {}, gave {}", at != null, tooSoon, digs[0], count(l, p));
+            });
+        });
+    }
+
+    private static void hold(boolean down) {
+        Minecraft.getInstance().execute(() -> {
+            if (down) Minecraft.getInstance().setScreen(null);
+            Minecraft.getInstance().options.keyUse.setDown(down);
         });
     }
 

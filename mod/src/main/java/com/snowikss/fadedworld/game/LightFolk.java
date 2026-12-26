@@ -399,8 +399,7 @@ public final class LightFolk {
         BlockPos at = g.blockPosition();
         ServerLevel level = (ServerLevel) g.level();
         g.discard();
-        for (BlockPos p : BlockPos.betweenClosed(at.offset(-6, -4, -6), at.offset(6, 6, 6))) if (level.getBlockState(p).is(Blocks.LIGHT)) return true;
-        return false;
+        return com.snowikss.fadedworld.entity.LightDweller.leftover(level, at);     // the Surveyor may stand near with a light of its own
     }
 
     /** For tests: this one is the Guide whose light counts. */
