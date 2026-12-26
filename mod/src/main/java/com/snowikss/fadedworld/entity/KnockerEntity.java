@@ -198,7 +198,7 @@ public class KnockerEntity extends DarkMonster {
             }
             case WARN -> {
                 setPos(prey.getX(), prey.getY(), prey.getZ());
-                if (time >= 8 && time < WARNING && flatLook(prey).dot(ahead) < 0.5) meet(Mth.clampedLerp(8.5, 2, (time - 15) / (WARNING - 15.0)));
+                if (time >= 8 && time < WARNING && flatLook(prey).dot(ahead) < 0.5) meet(Mth.clampedLerp(6.5, 2, (time - 15) / (WARNING - 15.0)));
                 else if (time >= WARNING + 100) discard();
                 else if (time >= WARNING && time % 5 == 0) tooLate();
             }
