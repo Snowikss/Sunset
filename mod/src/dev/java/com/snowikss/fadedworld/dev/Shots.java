@@ -1575,17 +1575,18 @@ public final class Shots {
         l.setDayTime(13400);
         for (BlockPos q : BlockPos.betweenClosed(g.offset(-24, -1, -26), g.offset(24, 14, 12))) {
             var b = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
-            if (q.getY() < g.getY()) b = (q.getZ() < g.getZ() - 9 - random.nextInt(4) ? ModBlocks.ASH_SOIL.get() : random.nextInt(9) == 0 ? net.minecraft.world.level.block.Blocks.COARSE_DIRT : net.minecraft.world.level.block.Blocks.GRASS_BLOCK).defaultBlockState();
+            if (q.getY() < g.getY()) b = (q.getZ() < g.getZ() - 9 - random.nextInt(4) ? ModBlocks.ASH_SOIL.get() : random.nextInt(5) == 0 ? net.minecraft.world.level.block.Blocks.COARSE_DIRT : random.nextInt(3) == 0 ? net.minecraft.world.level.block.Blocks.PODZOL : net.minecraft.world.level.block.Blocks.GRASS_BLOCK).defaultBlockState();
+            else if (q.getY() == g.getY() && q.distSqr(g) > 12 && q.getZ() < g.getZ() + 5 && random.nextInt(4) == 0) b = (q.getZ() < g.getZ() - 9 ? net.minecraft.world.level.block.Blocks.DEAD_BUSH : net.minecraft.world.level.block.Blocks.GRASS).defaultBlockState();
             l.setBlock(q, b, 2);
         }
         l.setBlock(g, ModBlocks.CORE.get().defaultBlockState().setValue(CoreBlock.GLOW, 3), 3);
-        for (int[] t : new int[][]{{-6, -5}, {6, -5}, {-3, -8}, {4, -8}}) l.setBlock(g.offset(t[0], 0, t[1]), net.minecraft.world.level.block.Blocks.TORCH.defaultBlockState(), 3);
+        for (int[] t : new int[][]{{-4, -2}, {4, -2}, {9, -4}, {-1, -5}}) l.setBlock(g.offset(t[0], 0, t[1]), net.minecraft.world.level.block.Blocks.TORCH.defaultBlockState(), 3);
         List<EntityType<? extends Mob>> kinds = List.of(ModEntities.SKULKER.get(), ModEntities.WEEPER.get(), ModEntities.DUSTLING.get(), ModEntities.SOOTER.get(), ModEntities.SKULKER.get(), ModEntities.WEEPER.get());
         for (int i = 0; i < 12; i++) {
             Mob m = (i == 9 ? ModEntities.GLUTTON.get() : kinds.get(i % 6)).create(l);
             if (m == null) continue;
-            int side = i % 2 == 0 ? -1 : 1;
-            double x = side * (3.2 + i / 2 * 1.5 + random.nextDouble()), z = -5.5 - i / 2 * 1.3 - random.nextDouble() * 1.5;
+            double[] at = {-7, -4, -4.5, -6, -2, -4.5, 0.5, -6.5, 2.5, -3.5, 4.6, -5.5, 6.6, -3, 8.6, -5.5, 11, -4, 12, -8, 7, -9, 3, -9.5};
+            double x = at[i * 2], z = at[i * 2 + 1];
             float yaw = (float) Math.toDegrees(Math.atan2(-z, -x)) - 90;
             m.setNoAi(true);
             m.setPersistenceRequired();
@@ -1595,7 +1596,7 @@ public final class Shots {
             l.addFreshEntity(m);
         }
         p.setGameMode(GameType.SPECTATOR);
-        p.connection.teleport(g.getX() + 0.5, g.getY() + 1.4, g.getZ() + 8.5, 180, 4);
+        p.connection.teleport(g.getX() + 5.5, g.getY() - 0.4, g.getZ() + 6.5, 176, -5);
         Minecraft mc = Minecraft.getInstance();
         mc.execute(() -> {
             mc.options.hideGui = true;
