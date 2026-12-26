@@ -235,12 +235,6 @@ public final class SkyFx {
         // Low over the land it is large and copper, high up it is clean silver.
         float low = 1 - ease(height / 0.45F);
         float red = 1, green = 1 - 0.20F * low, blue = 1 - 0.42F * low;
-        // The night of the shader pack turns silver into cream.
-        if (shaders) {
-            red *= Mth.lerp(low, 0.55F, 1);
-            green *= Mth.lerp(low, 0.80F, 1);
-            blue *= Mth.lerp(low, 1.15F, 1);
-        }
         ps.pushPose();
         ps.scale(scale, scale, scale);
         Matrix4f m = turnSky(ps, mc, pt, tilt);
@@ -270,6 +264,12 @@ public final class SkyFx {
             b.vertex(m, x, y, z + size).color(0.86F, 0.92F, 1F, al).endVertex();
         }
         BufferUploader.drawWithShader(b.end());
+        // The night of the shader pack turns silver into cream; the glow around it needs no help.
+        if (shaders) {
+            red *= Mth.lerp(low, 0.55F, 1);
+            green *= Mth.lerp(low, 0.80F, 1);
+            blue *= Mth.lerp(low, 1.15F, 1);
+        }
         // Drawn pixel by pixel as plain colour, like the sun. It is solid: no star shines through its dark side.
         RenderSystem.defaultBlendFunc();
         b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
