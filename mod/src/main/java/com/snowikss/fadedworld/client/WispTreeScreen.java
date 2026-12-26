@@ -354,8 +354,8 @@ public class WispTreeScreen extends Screen {
         y = text(g, s.title(), x, y + big + 2, tw, RaysScreen.blend(c, 0xFFFFFFFF, 0.35F), true);
         y = text(g, "Ключевой навык", x, y, tw, 0xFF9C8A6E, false) + 3;
         y = text(g, s.desc(), x, y, tw, 0xFFE6DECC, false) + 4;
-        text(g, WispTree.effect(s.id(), 1), x, y, tw, 0xFFF0C060, false);
-        text(g, "Есть с рождения", x, y1 - 11 - 9, tw, 0xFF7AD46A, false);
+        y = text(g, WispTree.effect(s.id(), 1), x, y, tw, 0xFFF0C060, false);
+        if (y <= y1 - 11 - 9) text(g, "Есть с рождения", x, y1 - 11 - 9, tw, 0xFF7AD46A, false); // a long card has no room for it
     }
 
     private int lines(String s, int w, boolean bold) {

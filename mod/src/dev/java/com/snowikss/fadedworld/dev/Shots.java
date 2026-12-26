@@ -1141,7 +1141,7 @@ public final class Shots {
             FadedWorld.LOGGER.info("Class test: lifted {}, height {}", com.snowikss.fadedworld.game.Callings.shows(p, com.snowikss.fadedworld.game.Callings.LIFTED), Math.round(p.getY() - c.getY()));
             Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
         }));
-        SHOTS.add(new Shot("class_grown", 40, (l, p, c) -> {
+        SHOTS.add(new Shot("class_grown", 90, (l, p, c) -> {
             for (int i = -2; i <= 2; i++) {
                 l.setBlock(c.offset(i * 2, -1, 3), net.minecraft.world.level.block.Blocks.FARMLAND.defaultBlockState(), 2);
                 l.setBlock(c.offset(i * 2, 0, 3), net.minecraft.world.level.block.Blocks.WHEAT.defaultBlockState(), 2);
@@ -1149,18 +1149,20 @@ public final class Shots {
             calling(l, p, c, "binder", true);
         }));
         SHOTS.add(new Shot("class_veil", 40, (l, p, c) -> {
-            FadedWorld.LOGGER.info("Class test: wheat stands {}", l.getBlockState(c.offset(2, 0, 3)).getOptionalValue(net.minecraft.world.level.block.CropBlock.AGE).orElse(-1));
+            int tallest = -1; // it feeds places at random, one bed may be passed over
+            for (int i = -2; i <= 2; i++) tallest = Math.max(tallest, l.getBlockState(c.offset(i * 2, 0, 3)).getOptionalValue(net.minecraft.world.level.block.CropBlock.AGE).orElse(-1));
+            FadedWorld.LOGGER.info("Class test: wheat stands {}", tallest);
             calling(l, p, c, "shadow", true);
         }));
         SHOTS.add(new Shot("class_flare", 24, (l, p, c) -> {
             FadedWorld.LOGGER.info("Class test: veiled {}, seen {}", com.snowikss.fadedworld.game.Callings.shows(p, com.snowikss.fadedworld.game.Callings.VEILED), !p.isInvisible());
+            calling(l, p, c, "light", false); // first, it clears the mobs away
             Mob foe = ModEntities.WEEPER.get().create(l);
             foe.setNoAi(true);
             foe.moveTo(c.getX() + 2.5, c.getY(), c.getZ() + 3.5, 0, 0);
             l.addFreshEntity(foe);
             float had = foe.getHealth();
             com.snowikss.fadedworld.game.Scheduler.later(60, () -> FadedWorld.LOGGER.info("Class test: flare hurt {}", foe.getHealth() < had));
-            calling(l, p, c, "light", false);
         }));
         SHOTS.add(new Shot("class_flare_after", 50, (l, p, c) -> { }));
         SHOTS.add(new Shot("class_ember", 40, (l, p, c) -> {
@@ -2603,6 +2605,7 @@ public final class Shots {
         var server = mc.getSingleplayerServer();
         if (mc.level == null || mc.player == null || server == null) return;
         hold.run();
+        mc.getToasts().clear(); // "new recipes" over the pictures
         if (index >= 0 && film(SHOTS.get(index).name) && frame > 0) {
             com.snowikss.fadedworld.client.Gestures.frozen = frame * 2;
             for (var e2 : mc.level.entitiesForRendering()) if (e2 instanceof com.snowikss.fadedworld.entity.Warmling) e2.tickCount = 200 + frame * 2;
