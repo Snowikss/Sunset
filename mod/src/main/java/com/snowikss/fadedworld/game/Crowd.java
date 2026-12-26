@@ -1,6 +1,7 @@
 package com.snowikss.fadedworld.game;
 
 import com.snowikss.fadedworld.Config;
+import com.snowikss.fadedworld.data.WorldState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -60,19 +61,44 @@ public final class Crowd {
         return keepers <= 1 ? n : Math.max(1, (int) Math.round(n * Config.COMPANY_STRENGTH.get()));
     }
 
+    // ------------------------------------------------------------------ early nights and late ones
+
+    /** How far the Epoch has come: 1 after the first ignition (and before it), 2 after the second, 3 later. Full strength only comes at 3. */
+    static int age(WorldState state) {
+        return Math.max(1, Math.min(3, state.stage));
+    }
+
+    /** How many shadows at this time of the Epoch: a company starts with about two thirds, but never with less than one Keeper alone. */
+    static int mobs(int age, int keepers, int one, int two, int three, int four) {
+        int n = mobs(keepers, one, two, three, four);
+        return keepers <= 1 ? n : Math.max(one, (int) Math.round(n * (age <= 1 ? 0.65 : age == 2 ? 0.85 : 1)));
+    }
+
     // ------------------------------------------------------------------ the siege of the Core
 
-    static int siegeWaves(int keepers) {
-        return pick(keepers, 4, 6, 7, 7);
+    /** The first siege of a world is always a small one, the second is not the biggest yet, however many ignitions there were. */
+    static int siegeAge(WorldState state) {
+        return Math.min(age(state), state.sieges + 1);
     }
 
-    static int siegeBand(int keepers, int wave) {
-        return mobs(keepers, 3 + wave / 2, 5 + wave / 2, 6 + wave / 2, 8 + wave / 2);
+    static int siegeWaves(int age, int keepers) {
+        return age <= 1 ? 3 : age == 2 ? pick(keepers, 4, 5, 5, 5) : pick(keepers, 4, 6, 7, 7);
     }
 
-    /** From how many sides a wave comes. The first one always comes from one side. */
-    static int siegeSides(int keepers, int wave) {
-        return wave <= 1 ? 1 : pick(keepers, 1, 2, 2, 3);
+    static int siegeBand(int age, int keepers, int wave) {
+        int more = wave / 2;
+        return age <= 1 ? mobs(keepers, 2 + more, 3 + more, 4 + more, 5 + more)
+                : age == 2 ? mobs(keepers, 2 + more, 4 + more, 5 + more, 7 + more) : mobs(keepers, 3 + more, 5 + more, 6 + more, 8 + more);
+    }
+
+    /** From how many sides a wave comes. The first one always comes from one side, and so does the whole first siege. */
+    static int siegeSides(int age, int keepers, int wave) {
+        return wave <= 1 || age <= 1 ? 1 : Math.min(age, pick(keepers, 1, 2, 2, 3));
+    }
+
+    /** Whether somebody heavy walks in this wave. */
+    static boolean siegeHeavy(int age, int keepers, int wave, int waves) {
+        return age >= 2 && (wave == waves || age >= 3 && keepers > 1 && wave % 3 == 0);
     }
 
     // ------------------------------------------------------------------ the siege of a Citadel
@@ -88,8 +114,8 @@ public final class Crowd {
     // ------------------------------------------------------------------ the Root
 
     /** Ticks for one block of the Root. */
-    static int rootStep(int keepers) {
-        return pick(keepers, 70, 36, 30, 26);
+    static int rootStep(int age, int keepers) {
+        return age <= 1 ? pick(keepers, 85, 44, 37, 32) : pick(keepers, 70, 36, 30, 26);
     }
 
     // ------------------------------------------------------------------ admin / CI
@@ -99,14 +125,19 @@ public final class Crowd {
         return n == 0 ? "Сила врагов: по тем, кто на месте." : "Сила врагов: как на " + n + " игр.";
     }
 
-    /** One line for each number of Keepers: all shadows of both sieges and the pace of the Root. */
+    /** One line for each number of Keepers: all shadows of a siege of the Core early, in the middle and late, of a Citadel, and the pace of the Root early and late. */
     public static String table() {
         StringBuilder out = new StringBuilder("Crowd:");
         for (int k = 1; k <= MOST; k++) {
-            int siege = 0, citadel = 0;
-            for (int w = 1; w <= siegeWaves(k); w++) siege += siegeBand(k, w);
+            out.append(' ').append(k).append(" siege");
+            for (int age = 1; age <= 3; age++) {
+                int siege = 0;
+                for (int w = 1; w <= siegeWaves(age, k); w++) siege += siegeBand(age, k, w);
+                out.append(age == 1 ? " " : "/").append(siege);
+            }
+            int citadel = 0;
             for (int w = 1; w <= citadelWaves(k); w++) citadel += citadelBand(k, w);
-            out.append(' ').append(k).append(" siege ").append(siege).append(" citadel ").append(citadel).append(" root ").append(rootStep(k)).append(';');
+            out.append(" citadel ").append(citadel).append(" root ").append(rootStep(1, k)).append('/').append(rootStep(3, k)).append(';');
         }
         return out.toString();
     }

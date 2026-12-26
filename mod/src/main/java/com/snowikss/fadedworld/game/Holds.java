@@ -440,6 +440,8 @@ public final class Holds {
         /** How many hold it now: the strength of the shadows. How long it takes is set by those who began. */
         int keepers;
         final int began;
+        /** Early in the Epoch fewer come. */
+        int age = 1;
         final boolean test;
         final ServerBossEvent bar;
         final List<DarkMonster> mobs = new ArrayList<>();
@@ -468,7 +470,7 @@ public final class Holds {
         }
 
         int cap() {
-            return Crowd.mobs(keepers, 3, 7, 9, 11);
+            return Crowd.mobs(age, keepers, 3, 7, 9, 11);
         }
     }
 
@@ -728,6 +730,7 @@ public final class Holds {
     private static void begin(ServerLevel level, Kind k, int keepers, boolean test) {
         BlockPos o = data(level).pos(k);
         run = new Run(k, o, keepers, test);
+        run.age = Crowd.age(WorldState.get(level.getServer()));
         lamps(level, k, o, false);
         BlockPos chest = chest(k, o);
         // an old chest stays until the place is won again: somebody may not have opened it yet
@@ -948,7 +951,7 @@ public final class Holds {
     private static void tolls(ServerLevel level, WorldState s, Run r) {
         if (r.rest > 0) r.rest--;
         if (r.coming > 0 && --r.coming == 0) {
-            int t = r.tolls - 1, n = Crowd.mobs(r.keepers, new int[]{1, 1, 2, 2, 2, 3, 3}[t], new int[]{2, 3, 3, 4, 5, 6, 7}[t], new int[]{3, 3, 4, 5, 6, 7, 8}[t], new int[]{4, 4, 5, 6, 7, 9, 10}[t]);
+            int t = r.tolls - 1, n = Crowd.mobs(r.age, r.keepers, new int[]{1, 1, 2, 2, 2, 3, 3}[t], new int[]{2, 3, 3, 4, 5, 6, 7}[t], new int[]{3, 3, 4, 5, 6, 7, 8}[t], new int[]{4, 4, 5, 6, 7, 9, 10}[t]);
             double a = RANDOM.nextDouble() * Math.PI * 2;
             for (int i = 0; i < n && r.mobs.size() < r.cap() + 2; i++) {
                 DarkMonster m = send(level, s, r, a + i * (Math.PI * 2 / n) + RANDOM.nextDouble() * 0.5, null, r.tolls / 7.0);

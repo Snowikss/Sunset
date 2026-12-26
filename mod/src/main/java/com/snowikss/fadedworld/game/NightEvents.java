@@ -52,6 +52,8 @@ public final class NightEvents {
     /** Keepers online, looked at every second: whoever leaves takes their share of the shadows along. */
     private static int keepers = 1;
     private static boolean guarded;
+    /** How grown up the running siege is, 1 to 3. */
+    private static int siegeAge = 1;
     private static final List<Kind> DECK = new ArrayList<>();
 
     // Root
@@ -213,7 +215,11 @@ public final class NightEvents {
         keepers = Crowd.online(server);
         switch (draw(state)) {
             case ROOT -> startRoot(server, state, level);
-            case SIEGE -> startSiege(server, state);
+            case SIEGE -> {
+                startSiege(server, state, Crowd.siegeAge(state));
+                state.sieges++;
+                state.setDirty();
+            }
             case SPLIT -> startSplit(server, state, level);
             case COUNTER -> {
                 if (Citadels.startCounterattack(server, state)) active = Kind.COUNTER;
@@ -292,7 +298,7 @@ public final class NightEvents {
             return;
         }
         if (annoyed > 0 && annoyed-- % 4 == 0) return;
-        if (++stepTimer < Crowd.rootStep(keepers)) return;
+        if (++stepTimer < Crowd.rootStep(Crowd.age(state), keepers)) return;
         stepTimer = 0;
         int next = PLACED.size();
         if (next >= PATH.size()) {
@@ -380,7 +386,7 @@ public final class NightEvents {
     private static void guards(ServerLevel level, WorldState state) {
         if (guarded || keepers <= 1 || level.players().stream().noneMatch(p -> !p.isSpectator() && p.distanceToSqr(Vec3.atCenterOf(heart)) < 24 * 24)) return;
         guarded = true;
-        List<EntityType<? extends DarkMonster>> band = Horde.band(state, Crowd.mobs(keepers, 0, 3, 4, 6), keepers >= 3 && state.stage >= 1);
+        List<EntityType<? extends DarkMonster>> band = Horde.band(state, Crowd.mobs(Crowd.age(state), keepers, 0, 3, 4, 6), keepers >= 3 && state.stage >= 2);
         for (int i = 0; i < band.size(); i++) {
             double a = i * Math.PI * 2 / band.size();
             DarkMonster m = spawnAtPos(level, state, band.get(i), (int) Math.floor(heart.getX() + 0.5 + Math.cos(a) * 5), (int) Math.floor(heart.getZ() + 0.5 + Math.sin(a) * 5));
@@ -498,8 +504,9 @@ public final class NightEvents {
 
     // ------------------------------------------------------------------ Siege
 
-    private static void startSiege(MinecraftServer server, WorldState state) {
-        waves = Crowd.siegeWaves(keepers);
+    private static void startSiege(MinecraftServer server, WorldState state, int age) {
+        siegeAge = age;
+        waves = Crowd.siegeWaves(siegeAge, keepers);
         wave = 0;
         waveTimer = 15;
         afterLast = 0;
@@ -535,9 +542,9 @@ public final class NightEvents {
                 waveTimer = 35;
                 double a = RANDOM.nextDouble() * Math.PI * 2;
                 // Whoever has not been killed yet leaves less room for the next ones.
-                int n = Math.min(Crowd.siegeBand(keepers, wave), Crowd.pick(keepers, 12, 20, 26, 32) - MOBS.size());
-                int sides = Crowd.siegeSides(keepers, wave), i = 0, came = 0;
-                boolean heavy = state.stage >= 1 && (wave == waves || keepers > 1 && wave % 3 == 0);
+                int n = Math.min(Crowd.siegeBand(siegeAge, keepers, wave), Crowd.pick(keepers, 12, 20, 26, 32) - MOBS.size());
+                int sides = Crowd.siegeSides(siegeAge, keepers, wave), i = 0, came = 0;
+                boolean heavy = Crowd.siegeHeavy(siegeAge, keepers, wave, waves);
                 for (EntityType<? extends DarkMonster> type : Horde.band(state, n, heavy)) {
                     DarkMonster m = spawnAt(level, state, type, a + i++ % sides * Math.PI * 2 / sides + (RANDOM.nextDouble() - 0.5) * 0.6, state.radius + 3);
                     if (m == null) continue;
@@ -601,7 +608,7 @@ public final class NightEvents {
         RIFTS.clear();
         RIFT_PROGRESS.clear();
         double a = RANDOM.nextDouble() * Math.PI * 2;
-        int count = Crowd.pick(keepers, 1, 2, 2, 3);
+        int count = Crowd.pick(keepers, 1, 2, 2, Crowd.age(state) <= 1 ? 2 : 3);
         for (int i = 0; i < count; i++) {
             double ang = a + i * Math.PI * 2 / count;
             double d = Math.max(6, state.radius * 0.75);
@@ -686,7 +693,7 @@ public final class NightEvents {
                     double a = Math.atan2(r.getZ() - state.corePos.getZ(), r.getX() - state.corePos.getX());
                     FightBar.add("split" + i, "Трещина", spawnAt(level, state, ModEntities.WHISPERER.get(), a + (RANDOM.nextDouble() - 0.5) * 0.3, state.radius + 2), r);
                     // A company does not only have to stand there.
-                    if (prog % 16 == 8 && keepers > 1) for (EntityType<? extends DarkMonster> type : Horde.band(state, Crowd.mobs(keepers, 0, 1, 2, 2), false)) {
+                    if (prog % 16 == 8 && keepers > 1) for (EntityType<? extends DarkMonster> type : Horde.band(state, Crowd.mobs(Crowd.age(state), keepers, 0, 1, 2, 2), false)) {
                         DarkMonster m = spawnAt(level, state, type, a + (RANDOM.nextDouble() - 0.5) * 0.5, state.radius + 2);
                         if (m != null) FightBar.add("split" + i, "Трещина", m, r);
                     }
@@ -762,7 +769,8 @@ public final class NightEvents {
         keepers = Crowd.online(server);
         switch (kind) {
             case "root" -> startRoot(server, state, server.overworld());
-            case "siege" -> startSiege(server, state);
+            case "siege" -> startSiege(server, state, Crowd.siegeAge(state));
+            case "siege1", "siege2", "siege3" -> startSiege(server, state, kind.charAt(5) - '0');
             case "split" -> startSplit(server, state, server.overworld());
             case "counter" -> {
                 if (Citadels.startCounterattack(server, state)) active = Kind.COUNTER;

@@ -114,7 +114,7 @@ public final class FearDirector {
         int stage = DarknessGrowth.stage(state);
         // Never more than 5 living shadows per player in a wave (3 when alone), counting those still around.
         int keepers = Crowd.online(server), cap = Crowd.mobs(keepers, 3, 5, 5, 5);
-        boolean heavy = keepers > 1 && state.stage >= 1 && RANDOM.nextInt(3) == 0;       // one for all of them
+        boolean heavy = keepers > 1 && state.stage >= 2 && RANDOM.nextInt(3) == 0;       // one for all of them
         for (ServerPlayer p : level.players()) {
             if (p.isSpectator()) continue;
             int room = cap - Horde.around(level, p, 48);

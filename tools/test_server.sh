@@ -82,7 +82,9 @@ send "core admin night end" 2
 wait_for "Lights: guide went" 60 || true
 send "core admin crowd" 1
 send "core admin crowd 4" 1
-send "core admin night siege" 20
+send "core admin night siege1" 20
+send "core admin night end" 2
+send "core admin night siege3" 20
 send "core admin night end" 2
 send "core admin night split" 4
 send "core admin night end" 2
@@ -141,9 +143,9 @@ grep -q "Built Citadel" server.out || { echo "=== citadel was not built"; FAIL=1
 grep -q "Citadel garrison: [2-5] placed, [2-5] alive" server.out || { echo "=== citadel had no guards"; grep "Citadel garrison" server.out; FAIL=1; }
 grep -q "Depths: open sky 0, mine true, words 5, recorded 5" server.out || { echo "=== the Core does not notice who goes under the ground"; grep "Depths:" server.out; FAIL=1; }
 grep -q "Night event started: root" server.out || { echo "=== root night did not start"; FAIL=1; }
-grep -q "Crowd: 1 siege 16 citadel 12 root 70; 2 siege 39 citadel 30 root 36; 3 siege 54 citadel 45 root 30; 4 siege 68 citadel 57 root 26;" server.out || { echo "=== the strength for 1 to 4 Keepers is off"; grep "Crowd:" server.out; FAIL=1; }
-grep -qE "Siege wave 1 of 7 for 4: 8 sent, [4-8] came, sides 1" server.out || { echo "=== the siege for four did not come"; grep "Siege wave" server.out; FAIL=1; }
-[ "$(grep -c "Split at" server.out)" -ge 4 ] || { echo "=== no three tears for four"; grep "Split at" server.out; FAIL=1; }
+grep -q "Crowd: 1 siege 8/12/16 citadel 12 root 85/70; 2 siege 11/26/39 citadel 30 root 44/36; 3 siege 14/31/54 citadel 45 root 37/30; 4 siege 17/41/68 citadel 57 root 32/26;" server.out || { echo "=== the strength for 1 to 4 Keepers is off"; grep "Crowd:" server.out; FAIL=1; }
+grep -qE "Siege wave 1 of 3 for 4: 5 sent, [2-5] came, sides 1" server.out && grep -qE "Siege wave 1 of 7 for 4: 8 sent, [4-8] came, sides 1" server.out || { echo "=== the siege for four did not come"; grep "Siege wave" server.out; FAIL=1; }
+[ "$(grep -c "Split at" server.out)" -ge 3 ] || { echo "=== no more than one tear for four"; grep "Split at" server.out; FAIL=1; }
 grep -q "Night event started: siege" server.out || { echo "=== siege night did not start"; FAIL=1; }
 grep -q "фаза: GATHERING" server.out || { echo "=== chapter did not reach the tasks phase"; FAIL=1; }
 exit $FAIL

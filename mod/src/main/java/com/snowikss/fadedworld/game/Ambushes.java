@@ -179,7 +179,7 @@ public final class Ambushes {
         Vec3 c = Vec3.atCenterOf(a.pos);
         level.sendParticles(ModParticles.DARK_WISP.get(), c.x, c.y + 0.5, c.z, 40, 1.2, 0.8, 1.2, 0.05);
         level.sendParticles(ParticleTypes.LARGE_SMOKE, c.x, c.y, c.z, 40, 0.6, 0.6, 0.6, 0.05);
-        for (EntityType<? extends DarkMonster> type : Horde.band(state, Crowd.mobs(Crowd.near(level, a.pos, 32), 1, 2, 3, 4), false)) spawn(level, state, a.pos, type);
+        for (EntityType<? extends DarkMonster> type : Horde.band(state, Crowd.mobs(Crowd.age(state), Crowd.near(level, a.pos, 32), 1, 2, 3, 4), false)) spawn(level, state, a.pos, type);
         if (RANDOM.nextInt(3) == 0) spawn(level, state, a.pos, ModEntities.SKULKER.get());
     }
 

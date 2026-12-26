@@ -102,19 +102,19 @@ public final class Horde {
         if (left > 0) return;
         long company = level.players().stream().filter(o -> !o.isSpectator() && o.distanceToSqr(p) < 32 * 32).count();
         // Alone on the server nothing changes; with friends online the dark is dangerous also for the one who walks there without them.
-        int keepers = Crowd.online(level.getServer()), beside = Crowd.of((int) company);
-        int cap = keepers <= 1 ? 3 : Crowd.mobs(Math.max(2, beside), 3, beside <= 1 ? 4 : 7, 9, 11);
+        int keepers = Crowd.online(level.getServer()), beside = Crowd.of((int) company), age = Crowd.age(state);
+        int cap = keepers <= 1 ? 3 : Crowd.mobs(age, Math.max(2, beside), 3, beside <= 1 ? 4 : 7, 9, 11);
         int there = around(level, p, 40);
         if (busy(state, p) || there >= cap) {
             WILD.put(p.getUUID(), 15.0);
             return;
         }
-        int n = Math.min(cap - there, 1 + (RANDOM.nextInt(level.isNight() ? 2 : 3) == 0 ? 1 : 0) + Math.min(2, beside - 1));
-        boolean heavy = level.isNight() && state.stage >= 1 && RANDOM.nextInt(keepers <= 1 ? 7 : 5) == 0 && level.getEntities(ModEntities.GLUTTON.get(), p.getBoundingBox().inflate(64), DarkMonster::isAlive).isEmpty();
+        int n = Math.min(cap - there, 1 + (RANDOM.nextInt(level.isNight() ? 2 : 3) == 0 ? 1 : 0) + Math.min(age <= 1 ? 1 : 2, beside - 1));
+        boolean heavy = level.isNight() && state.stage >= 1 && RANDOM.nextInt(keepers <= 1 || age < 3 ? 7 : 5) == 0 && level.getEntities(ModEntities.GLUTTON.get(), p.getBoundingBox().inflate(64), DarkMonster::isAlive).isEmpty();
         int came = 0;
         for (EntityType<? extends DarkMonster> t : band(state, n, heavy)) if (stalk(level, state, p, t) != null) came++;
         double wait = (level.isNight() ? Config.WILD_SHADOWS_NIGHT.get() : Config.WILD_SHADOWS_DAY.get()) * (0.7 + RANDOM.nextDouble() * 0.6);
-        WILD.put(p.getUUID(), came == 0 ? 10.0 : wait * Crowd.pick(keepers, 125, 60, 55, 50) / 100);
+        WILD.put(p.getUUID(), came == 0 ? 10.0 : wait * (age <= 1 ? Crowd.pick(keepers, 125, 90, 82, 75) : age == 2 ? Crowd.pick(keepers, 125, 75, 68, 62) : Crowd.pick(keepers, 125, 60, 55, 50)) / 100);
         if (came > 0) FadedWorld.LOGGER.debug("Horde: {} after {}", came, p.getGameProfile().getName());
     }
 
