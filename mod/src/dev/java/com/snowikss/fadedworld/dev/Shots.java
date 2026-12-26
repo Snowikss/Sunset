@@ -49,6 +49,10 @@ public final class Shots {
         void run(ServerLevel level, ServerPlayer player, BlockPos core);
     }
 
+    private static void book(Item page) {
+        Minecraft.getInstance().execute(() -> Minecraft.getInstance().setScreen(new com.snowikss.fadedworld.client.KeeperBookScreen(page)));
+    }
+
     /** A row of frames instead of one picture: name -> what to do before each. Two ticks of the scene per frame. */
     private static final int FRAMES = 32;
     private static int frame;
@@ -138,10 +142,44 @@ public final class Shots {
             w.setYHeadRot(0);
             l.addFreshEntity(w);
         }
+        hold = () -> { };
         p.setGameMode(GameType.CREATIVE);
         double[][] from = {{0, 1.7, 28}, {0, 9, 4}, {0, 4, 14}, {0.25, 2.5, 5}};
         p.connection.teleport(g.getX() + 0.5 + from[view][0], g.getY(), g.getZ() + 0.5 + from[view][1], 180, (float) from[view][2]);
         Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = false);
+    }
+
+    /** The Core and its neighbours talk in their language. */
+    private static void coreTalk(ServerLevel l, ServerPlayer p, BlockPos c) {
+        l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(120)).forEach(Mob::discard);
+        for (BlockPos q : BlockPos.betweenClosed(c.offset(-8, -1, -8), c.offset(8, 9, 10)))
+            if (!q.equals(c)) l.setBlock(q, (q.getY() < c.getY() ? net.minecraft.world.level.block.Blocks.GRASS_BLOCK : net.minecraft.world.level.block.Blocks.AIR).defaultBlockState(), 2);
+        l.setBlock(c, ModBlocks.CORE.get().defaultBlockState().setValue(CoreBlock.GLOW, 2), 3);
+        for (int i = 0; i < 4; i++) {
+            var w = ModEntities.WARMLING.get().create(l);
+            w.setNoAi(true);
+            w.setKind(i);
+            w.setMood(com.snowikss.fadedworld.entity.Warmling.SIT, 100000);
+            if (i == 1) w.setSpeech("Ту ми эм?", 100000);
+            double a = Math.PI * (0.05 + i * 0.3), x = Math.cos(a) * 3.4, z = Math.sin(a) * 3.4;
+            float yaw = (float) Math.toDegrees(Math.atan2(-z, -x)) - 90;
+            w.moveTo(c.getX() + 0.5 + x, c.getY(), c.getZ() + 0.5 + z, yaw, 0);
+            w.setYBodyRot(yaw);
+            w.setYHeadRot(yaw);
+            l.addFreshEntity(w);
+        }
+        p.setGameMode(GameType.CREATIVE);
+        p.connection.teleport(c.getX() + 0.5, c.getY(), c.getZ() + 9.0, 180, 2);
+        Minecraft mc = Minecraft.getInstance();
+        mc.execute(() -> {
+            mc.options.hideGui = false;
+            hold = () -> {
+                // The pictures have a Core of their own, high above the real one.
+                ClientState.hasCore = true;
+                ClientState.core = c;
+            };
+            com.snowikss.fadedworld.client.ClientState.onSubtitle(new com.snowikss.fadedworld.network.SubtitlePacket(com.snowikss.fadedworld.game.CoreTalk.VOICE, "Ми ту-ту эм.", 390, ""));
+        });
     }
 
     private static net.minecraft.client.player.RemotePlayer actor;
@@ -389,6 +427,22 @@ public final class Shots {
             l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(30)).forEach(Mob::discard);
             Minecraft.getInstance().execute(() -> com.snowikss.fadedworld.client.FightOverlay.demo("Осада Цитадели", 0, 12, false, 1));
         }));
+        SHOTS.add(new Shot("mine_words", 90, (l, p, c) -> {
+            BlockPos m = c.below(40);
+            for (BlockPos q : BlockPos.betweenClosed(m.offset(-2, -1, -9), m.offset(2, 3, 2))) {
+                boolean in = Math.abs(q.getX() - m.getX()) < 2 && q.getY() >= m.getY() && q.getY() < m.getY() + 3 && q.getZ() < m.getZ() + 2 && q.getZ() > m.getZ() - 9;
+                l.setBlock(q, (in ? net.minecraft.world.level.block.Blocks.AIR : net.minecraft.world.level.block.Blocks.STONE).defaultBlockState(), 2);
+            }
+            // This world has no hills: a stone far overhead, here and on four sides, stands for the ground.
+            for (int[] o : new int[][]{{0, 0}, {16, 0}, {-16, 0}, {0, 16}, {0, -16}}) for (int x = -1; x < 2; x++) for (int z = -1; z < 2; z++)
+                l.setBlock(m.offset(o[0] + x, 30, o[1] + z), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
+            l.setBlock(m.offset(1, 0, -4), net.minecraft.world.level.block.Blocks.TORCH.defaultBlockState(), 2);
+            p.setGameMode(GameType.CREATIVE);
+            p.connection.teleport(m.getX() + 0.5, m.getY(), m.getZ() + 0.5, 180, 4);
+            com.snowikss.fadedworld.game.Scheduler.later(25, () -> com.snowikss.fadedworld.game.Depths.again(p));
+            com.snowikss.fadedworld.game.Scheduler.later(70, () -> Minecraft.getInstance().execute(() ->
+                    FadedWorld.LOGGER.info("Depths test: stone overhead {}", com.snowikss.fadedworld.client.fx.Soundscape.under())));
+        }));
         SHOTS.add(new Shot("ui_brewing", 30, (l, p, c) -> station(l, p, c.offset(6, 0, 7), net.minecraft.world.level.block.Blocks.BREWING_STAND)));
         SHOTS.add(new Shot("ui_hopper", 30, (l, p, c) -> station(l, p, c.offset(8, 0, 7), net.minecraft.world.level.block.Blocks.HOPPER)));
         SHOTS.add(new Shot("ui_anvil", 30, (l, p, c) -> station(l, p, c.offset(10, 0, 7), net.minecraft.world.level.block.Blocks.ANVIL)));
@@ -466,6 +520,23 @@ public final class Shots {
         }));
         SHOTS.add(new Shot("task_book", 20, (l, p, c) -> Minecraft.getInstance().execute(() ->
                 Minecraft.getInstance().setScreen(new com.snowikss.fadedworld.client.KeeperBookScreen()))));
+        // The pages of the materials; on the way the Echo crystal carries a real player home.
+        SHOTS.add(new Shot("book_dust", 20, (l, p, c) -> {
+            var core = com.snowikss.fadedworld.data.WorldState.get(p.server).corePos;
+            Vec3 was = p.position();
+            p.teleportTo(core.getX() + 14.5, core.getY() + 12, core.getZ() + 0.5);
+            GameType mode = p.gameMode.getGameModeForPlayer();
+            p.setGameMode(GameType.SURVIVAL);
+            ItemStack echo = new ItemStack(ModItems.ECHO_CRYSTAL.get(), 2);
+            echo.getItem().finishUsingItem(echo, l, p);
+            FadedWorld.LOGGER.info("Echo test: near {}, spent {}", p.position().distanceTo(Vec3.atCenterOf(core)) < 9, 2 - echo.getCount());
+            p.setGameMode(mode);
+            p.teleportTo(was.x, was.y, was.z);
+            book(ModItems.DUSK_DUST.get());
+        }));
+        SHOTS.add(new Shot("book_light", 20, (l, p, c) -> book(ModItems.LIGHT_SHARD.get())));
+        SHOTS.add(new Shot("book_glass", 20, (l, p, c) -> book(ModItems.STAR_GLASS.get())));
+        SHOTS.add(new Shot("book_lens", 20, (l, p, c) -> book(ModItems.CORE_LENS.get())));
         SHOTS.add(new Shot("task_small", 60, (l, p, c) -> {
             hold = () -> com.snowikss.fadedworld.client.FightOverlay.demo("Осада Цитадели", 7, 12, false, 0);
             Minecraft.getInstance().execute(() -> {
@@ -553,11 +624,29 @@ public final class Shots {
             com.snowikss.fadedworld.client.RaysScreen.rayClass = "light";
             com.snowikss.fadedworld.client.RaysScreen.NODES.clear();
             com.snowikss.fadedworld.client.RaysScreen.NODES.addAll(List.of("l1", "lm20", "l2", "lm31", "k1", "km20", "k2"));
+            com.snowikss.fadedworld.client.RaysScreen.first = "light";
+            com.snowikss.fadedworld.client.RaysScreen.garb = 3;
             mc.setScreen(new com.snowikss.fadedworld.client.RaysScreen().select("lm30"));
         })));
         SHOTS.add(new Shot("rays_near", 20, (l, p, c) -> Minecraft.getInstance().execute(() -> {
             // The same tree zoomed in, as a player sees it with the wheel.
             if (Minecraft.getInstance().screen instanceof com.snowikss.fadedworld.client.RaysScreen r) for (int i = 0; i < 5; i++) r.mouseScrolled(r.width * 0.36, r.height * 0.5, 1);
+        })));
+        // A Star has been used and waits for a path; then the path is open and its far nodes are not locked any more.
+        SHOTS.add(new Shot("rays_star", 20, (l, p, c) -> Minecraft.getInstance().execute(() -> {
+            com.snowikss.fadedworld.client.RaysScreen.spare = 1;
+            Minecraft.getInstance().setScreen(new com.snowikss.fadedworld.client.RaysScreen().select("s4"));
+        })));
+        SHOTS.add(new Shot("rays_open", 20, (l, p, c) -> Minecraft.getInstance().execute(() -> {
+            com.snowikss.fadedworld.client.RaysScreen.spare = 0;
+            com.snowikss.fadedworld.client.RaysScreen.OPENED.add("shadow");
+            Minecraft.getInstance().setScreen(new com.snowikss.fadedworld.client.RaysScreen());
+        })));
+        SHOTS.add(new Shot("rays_first", 20, (l, p, c) -> Minecraft.getInstance().execute(() -> {
+            com.snowikss.fadedworld.client.RaysScreen.OPENED.clear();
+            com.snowikss.fadedworld.client.RaysScreen.NODES.clear();
+            com.snowikss.fadedworld.client.RaysScreen.first = com.snowikss.fadedworld.client.RaysScreen.rayClass = "";
+            Minecraft.getInstance().setScreen(new com.snowikss.fadedworld.client.RaysScreen());
         })));
         SHOTS.add(new Shot("ore_guide", 30, (l, p, c) -> oreScene(l, p, c, 180)));
         SHOTS.add(new Shot("ore_arrow", 20, (l, p, c) -> oreScene(l, p, c, 70)));
@@ -625,7 +714,9 @@ public final class Shots {
             moodScene(l, p, c);
             for (EmberWisp w : l.getEntitiesOfClass(EmberWisp.class, new net.minecraft.world.phys.AABB(c).inflate(16))) {
                 w.tickCount = 200;
-                Companions.feedWisp(p, w, ItemStack.EMPTY);
+                w.setLearned(0);
+                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(ModItems.EMBER_MITT.get()));
+                Companions.feedWisp(p, w, p.getMainHandItem());
             }
         }));
         // A talk with a neighbour: the light starts right before their face and has to go aside.
@@ -650,12 +741,12 @@ public final class Shots {
             Minecraft.getInstance().execute(() -> {
             com.snowikss.fadedworld.client.WispTreeScreen.onState(new com.snowikss.fadedworld.network.WispPacket(4, 55, 2,
                     List.of("ore", "pull", "dash", "ward", "home"), List.of("ore", "dash"),
-                    java.util.Map.of("ore", 20F, "pull", 60F, "dash", 11F, "ward", 5F, "home", 4F), 2, 0));
+                    java.util.Map.of("ore", 20F, "pull", 60F, "dash", 11F, "ward", 5F, "home", 4F), 2, List.of("iron", "gold", "diamond", "shard"), 64, 0));
             Minecraft.getInstance().setScreen(new com.snowikss.fadedworld.client.WispTreeScreen().select("pull"));
             });
         }));
         SHOTS.add(new Shot("wisp_menu", 30, (l, p, c) -> Minecraft.getInstance().execute(() -> {
-            com.snowikss.fadedworld.client.ClientState.wispNodes = List.of("ore", "fetch");
+            com.snowikss.fadedworld.client.ClientState.wispNodes = List.of("ore", "fetch", "home");
             Minecraft.getInstance().setScreen(new com.snowikss.fadedworld.client.WispMenuScreen());
         })));
         SHOTS.add(new Shot("ui_pause", 30, (l, p, c) -> Minecraft.getInstance().execute(() ->
@@ -736,6 +827,15 @@ public final class Shots {
                 p.connection.teleport(c.getX() + 0.5, c.getY() + 0.1, c.getZ() + 0.5 + 19 - back, n == 3 ? 30 : 0, n == 3 ? -20 : -4);
                 hold = () -> world(c, 19, false);
                 if (n == 1) Minecraft.getInstance().execute(() -> com.snowikss.fadedworld.client.fx.WallLife.show(Math.PI / 2 - 0.16, 100));
+                if (n == 2) FadedWorld.LOGGER.info("Wall test: somebody seen {}", com.snowikss.fadedworld.client.fx.WallLife.seen());
+            }));
+        }
+        // From the Darkness the same Wall is a curtain of light.
+        for (int k = 0; k < 2; k++) {
+            int n = k;
+            SHOTS.add(new Shot("wall_light" + n, 60, (l, p, c) -> {
+                p.connection.teleport(c.getX() + 0.5, c.getY() + (n == 0 ? 0.3 : 3), c.getZ() + 0.5 + (n == 0 ? 31 : 48), 180, -4);
+                hold = () -> world(c, 19, false);
             }));
         }
         SHOTS.add(new Shot("fx_aurora", 140, (l, p, c) -> {
@@ -809,6 +909,7 @@ public final class Shots {
             p.connection.teleport(g.getX() + 0.5, g.getY() + 1.6, g.getZ() + 10.6, 180, 14);
         }));
         SHOTS.add(new Shot("guests", 100, (l, p, c) -> room(l, p, c, true)));
+        SHOTS.add(new Shot("core_talk", 60, Shots::coreTalk));
         for (int k = 0; k < 4; k++) {
             int view = k;
             SHOTS.add(new Shot("speech_" + new String[]{"near", "far", "crowd", "ask"}[k], 60, (l, p, c) -> speech(l, p, c, view)));
@@ -848,6 +949,14 @@ public final class Shots {
         SHOTS.add(new Shot("warp_tool", 50, (l, p, c) -> warped(l, p, c, net.minecraft.world.item.Items.IRON_PICKAXE, 46, 63, 1280, 720)));
         SHOTS.add(new Shot("warp_small", 50, (l, p, c) -> warped(l, p, c, net.minecraft.world.item.Items.IRON_SWORD, 94, 100, 640, 480)));
         SHOTS.add(new Shot("warp_none", 20, (l, p, c) -> warped(l, p, c, net.minecraft.world.item.Items.IRON_SWORD, 0, 0, 854, 480)));
+        // The clothes and the glow of the first path: four in a row from both sides, over armour, on the own body and in the bag.
+        SHOTS.add(new Shot("garb_front", 80, (l, p, c) -> garb(l, p, c, 0)));
+        SHOTS.add(new Shot("garb_back", 40, (l, p, c) -> garb(l, p, c, 1)));
+        SHOTS.add(new Shot("garb_armour", 40, (l, p, c) -> garb(l, p, c, 2)));
+        SHOTS.add(new Shot("garb_armour_back", 40, (l, p, c) -> garb(l, p, c, 3)));
+        SHOTS.add(new Shot("garb_night", 40, (l, p, c) -> garb(l, p, c, 4)));
+        SHOTS.add(new Shot("garb_bag", 40, (l, p, c) -> garb(l, p, c, 5)));
+        SHOTS.add(new Shot("garb_book", 30, (l, p, c) -> garb(l, p, c, 6)));
         SHOTS.add(new Shot("buildings", 90, Shots::buildings));
         SHOTS.add(new Shot("ores", 90, (l, p, c) -> ores(l, p, c, false)));
         SHOTS.add(new Shot("gear", 40, (l, p, c) -> ores(l, p, c, true)));
@@ -978,6 +1087,47 @@ public final class Shots {
             mc.options.setCameraType(view == 1 ? net.minecraft.client.CameraType.THIRD_PERSON_FRONT : view == 2 ? net.minecraft.client.CameraType.THIRD_PERSON_BACK : net.minecraft.client.CameraType.FIRST_PERSON);
             if (mc.player != null) mc.player.getInventory().selected = 0;
             mc.setScreen(view == 3 ? new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player) : null);
+        });
+    }
+
+    private static final List<net.minecraft.client.player.RemotePlayer> WEARERS = new ArrayList<>();
+
+    private static void garb(ServerLevel l, ServerPlayer p, BlockPos c, int view) {
+        shardGear(l, p, c, 0, 0);
+        p.getInventory().clearContent();
+        p.getInventory().setItem(0, new ItemStack(ModItems.CROSSROADS_STAR.get()));
+        BlockPos g = c.above(60);
+        l.setDayTime(view == 4 ? 18000 : 6000);
+        p.connection.teleport(g.getX() + 0.5, g.getY(), g.getZ() + 3.4, 180, 8);
+        if (view == 5) p.setGameMode(GameType.SURVIVAL);
+        Minecraft.getInstance().execute(() -> {
+            Minecraft mc = Minecraft.getInstance();
+            mc.options.hideGui = view < 5;
+            WEARERS.forEach(net.minecraft.world.entity.Entity::discard);
+            WEARERS.clear();
+            java.util.Map<java.util.UUID, Integer> looks = new java.util.HashMap<>();
+            for (int k = 0; k < 4 && view < 5; k++) {
+                var id = new java.util.UUID(7, k);
+                looks.put(id, k | 12);
+                var a = new net.minecraft.client.player.RemotePlayer(mc.level, new com.mojang.authlib.GameProfile(id, "Keeper" + k));
+                a.setCustomNameVisible(false);
+                float yaw = (view & 1) == 1 ? 180 + (k - 1.5F) * 8 : (1.5F - k) * 8;
+                a.moveTo(g.getX() + 0.5 + (k - 1.5) * 1.55, g.getY(), g.getZ() + 0.2, yaw, 0);
+                a.yBodyRot = a.yBodyRotO = a.yHeadRot = a.yHeadRotO = yaw;
+                a.setOldPosAndRot();
+                if (view == 2 || view == 3) {
+                    Item[] chest = {ModItems.armor(com.snowikss.fadedworld.game.ShardArmorItem.Side.DAWN, net.minecraft.world.item.ArmorItem.Type.CHESTPLATE), net.minecraft.world.item.Items.IRON_CHESTPLATE,
+                            net.minecraft.world.item.Items.DIAMOND_CHESTPLATE, ModItems.armor(com.snowikss.fadedworld.game.ShardArmorItem.Side.DUSK, net.minecraft.world.item.ArmorItem.Type.CHESTPLATE)};
+                    a.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new ItemStack(chest[k]));
+                }
+                mc.level.addPlayer(-90 - k, a);
+                WEARERS.add(a);
+            }
+            if (mc.player != null) looks.put(mc.player.getUUID(), view >= 5 ? 2 | 12 : -1);
+            com.snowikss.fadedworld.client.model.PathGarbRenderer.onPacket(new com.snowikss.fadedworld.network.GarbPacket(true, looks));
+            com.snowikss.fadedworld.client.ClientState.stage = 5;
+            if (view == 5) mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+            if (view == 6) mc.setScreen(new com.snowikss.fadedworld.client.KeeperBookScreen().open(ModItems.CROSSROADS_STAR.get()));
         });
     }
 
@@ -1153,8 +1303,9 @@ public final class Shots {
             Minecraft.getInstance().options.hideGui = false;
             Minecraft.getInstance().gui.getChat().clearMessages(false);
             if (Minecraft.getInstance().player != null) Minecraft.getInstance().player.getInventory().selected = 2;
-            com.snowikss.fadedworld.client.OreGuide.show(ore, 400);
         });
+        // A little later: before the new stone has reached the client, it sees air there and lets the ore go.
+        com.snowikss.fadedworld.game.Scheduler.later(10, () -> Minecraft.getInstance().execute(() -> com.snowikss.fadedworld.client.OreGuide.show(ore, 400)));
     }
 
     private static BlockPos gameBlock(ServerLevel l, ServerPlayer p, net.minecraft.world.level.block.Block block, ItemStack hand) {

@@ -1,18 +1,23 @@
 package com.snowikss.fadedworld.game;
 
 import com.snowikss.fadedworld.client.model.WispFace;
+import com.snowikss.fadedworld.data.WorldState;
 import com.snowikss.fadedworld.entity.EmberWisp;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundHurtAnimationPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -54,6 +59,8 @@ public final class WispMoods {
         Idle idle = Idle.SHOULDER;
         int idleUntil;
         Vec3 spot, spotLook;
+        /** Ores it has already told of, so that it does not repeat itself. */
+        final java.util.ArrayDeque<BlockPos> told = new java.util.ArrayDeque<>();
         LivingEntity friend;
         /** Whom its Keeper looks at or talks to, and until when it keeps aside for them. */
         LivingEntity company;
@@ -69,6 +76,11 @@ public final class WispMoods {
         private int moment, momentUntil = -1;
         /** Being stroked: how it answers, until when, how often lately. */
         private int petKind = -1, petUntil = -1, petFrom, pets;
+        /** Until when it burns low for the hand. */
+        private int softUntil = -1;
+        /** 0..1, how much the Darkness around frightens it; when it last told of it. */
+        double fear;
+        private int fearTold = -10000;
         /** 0..1, how strongly it feels a lair right now. */
         public float scent;
     }
@@ -121,10 +133,17 @@ public final class WispMoods {
     }
 
     /** A hand held out to it: it comes up to the face and answers, each time in another way. Too much of it, and it sulks. */
-    static void pet(EmberWisp w, ServerPlayer p) {
+    static final int HOT = 0, SOFT = 1, MITT = 2;
+
+    /** @param how HOT: it does not know yet how to burn low, and the hand springs back; SOFT: it burns low for the hand; MITT: no need to */
+    static boolean pet(EmberWisp w, ServerPlayer p, int how) {
         Mind m = w.mind;
         int t = w.tickCount;
-        if (t < m.petFrom + 8) return;      // one click may come twice
+        if (t < m.petFrom + 8) return false;      // one click may come twice
+        if (how == HOT) {
+            burn(w, p);
+            return true;
+        }
         m.pets = t - m.petFrom < 70 ? m.pets + 1 : 1;
         m.petFrom = t;
         m.petUntil = t + 44;
@@ -168,7 +187,28 @@ public final class WispMoods {
                 }
             }
         }
+        if (how == SOFT && m.petKind != 4) m.softUntil = m.petUntil;
         p.displayClientMessage(Component.literal(text).withStyle(m.petKind == 4 ? ChatFormatting.GRAY : ChatFormatting.GOLD), true);
+        return m.petKind != 4;
+    }
+
+    /** Too hot: the hand springs back by itself, nobody is hurt, and it is sorry. */
+    private static void burn(EmberWisp w, ServerPlayer p) {
+        Mind m = w.mind;
+        int t = w.tickCount;
+        m.petFrom = t;
+        m.petKind = 5;
+        m.petUntil = t + 40;
+        m.still = 0;
+        moment(w, WispFace.FRIGHT, 30);
+        w.chirp(0.8F);
+        ServerLevel l = p.serverLevel();
+        l.sendParticles(ParticleTypes.LAVA, w.getX(), w.getY() + 0.3, w.getZ(), 3, 0.05, 0.05, 0.05, 0);
+        l.sendParticles(ParticleTypes.SMOKE, w.getX(), w.getY() + 0.3, w.getZ(), 6, 0.08, 0.08, 0.08, 0.02);
+        l.playSound(null, w.blockPosition(), SoundEvents.FIRE_EXTINGUISH, SoundSource.NEUTRAL, 0.25F, 1.9F);
+        p.connection.send(new ClientboundHurtAnimationPacket(p.getId(), 0));
+        String[] texts = {"Горячо! Рука сама отдёрнулась.", "Ай. Огонёк виновато прижал пламя.", "Жжётся. Но он очень старается гореть тише."};
+        p.displayClientMessage(Component.literal(texts[RANDOM.nextInt(texts.length)]).withStyle(ChatFormatting.YELLOW), true);
     }
 
     /** Before the Keeper's eyes, a little under the crosshair, so that the answer is seen. */
@@ -183,6 +223,7 @@ public final class WispMoods {
             case 1 -> at.add(side.scale(Math.cos(t * 0.5) * 0.35)).add(0, Math.sin(t * 0.5) * 0.18, 0);
             case 2 -> at.add(look.scale(t < 8 ? 0.35 : 0));
             case 4 -> at.add(side.scale(0.5));
+            case 5 -> at.add(look.scale(Math.min(0.7, t * 0.12))).add(side.scale(Math.sin(t * 1.4) * 0.03)); // backs away and trembles
             default -> at.add(0, 0.06, 0);
         };
     }
@@ -206,6 +247,8 @@ public final class WispMoods {
         if (w.loopTicks > 0) return WispFace.JOY;
         if (m.scent > 0.2F && m.lair != null) return m.lair.distanceTo(p.position()) < 14 ? WispFace.FRIGHT : WispFace.DREAD;
         if (w.lookTicks > 10) return WispFace.JOY;
+        if (m.fear > 0.3) return t % 160 < 30 ? WispFace.FRIGHT : WispFace.DREAD;
+        if (Companions.tired(p) > 70) return WispFace.BORED;
         if (m.still > SLEEPY) return WispFace.SLEEP;
         if (m.still > BORING) return WispFace.BORED;
         return switch (m.idle) {
@@ -240,6 +283,7 @@ public final class WispMoods {
         }
         m.still = stirred ? 0 : m.still + 1;
         if (t % 20 == 3) smell(w, p, l);
+        if (t % 20 == 9) dread(w, p, l);
         if (t % 10 == 5 && t > m.foeUntil - 15) notice(w, p, l);
         if (m.hop > 0) m.hop--;
         scent(w, t);
@@ -288,6 +332,7 @@ public final class WispMoods {
             return null;
         }
         if (m.scent > 0.2F) return drawn(w, p);
+        if (m.fear > 0.3) return afraid(w, p);
         return idle(w, p, l);
     }
 
@@ -445,7 +490,7 @@ public final class WispMoods {
         }
         if (turn == 40) m.side = -m.side;
         double shake = Math.sin(w.tickCount * 1.7) * 0.04;
-        return eye.add(side.scale(m.side * (1.15 + shake))).add(fwd.scale(1.0)).add(0, -0.3 + Math.sin(w.tickCount * 0.35) * 0.08, 0);
+        return eye.add(side.scale(m.side * (1.35 + shake))).add(fwd.scale(1.0)).add(0, -0.3 + Math.sin(w.tickCount * 0.35) * 0.08, 0);
     }
 
     // ------------------------------------------------------------------ a lair
@@ -491,6 +536,46 @@ public final class WispMoods {
         // At times it cannot hold itself and pulls ahead, then waits.
         double far = 1.35 + (t % 100 < 30 ? 0.9 * m.scent : 0);
         return ring(p, a, far, -0.5 + Math.sin(t * 0.13) * 0.06);
+    }
+
+    // ------------------------------------------------------------------ the Darkness
+
+    /** Beyond the Wall the little one is afraid; growing up and its Ward make it braver. */
+    private static void dread(EmberWisp w, ServerPlayer p, ServerLevel l) {
+        Mind m = w.mind;
+        WorldState s = WorldState.get(l.getServer());
+        boolean out = s.corePos != null && l.dimension() == Level.OVERWORLD && Border.distToCenter(s, p.position()) > s.radius;
+        double was = m.fear;
+        m.fear = !out ? 0 : Math.max(0.12, 1 - 0.14 * (w.wispLevel() - 1) - 0.06 * WispTree.rank(s.player(p.getUUID()), "ward"));
+        int t = w.tickCount;
+        if (was == 0 && m.fear > 0.3 && t - m.fearTold > 2400) {
+            m.fearTold = t;
+            w.chirp(0.6F);
+            p.displayClientMessage(Component.literal("Огоньку страшно. Он прижался к твоему плечу.").withStyle(ChatFormatting.GOLD), true);
+        }
+        if (was > 0.3 && m.fear == 0 && t > m.dodgeUntil) {     // back in the light
+            w.loopTicks = 24;
+            w.chirp(1.6F);
+        }
+    }
+
+    /** Close at the shoulder, trembling, with an eye on the dark. */
+    private static Vec3 afraid(EmberWisp w, ServerPlayer p) {
+        Mind m = w.mind;
+        int t = w.tickCount;
+        Vec3 out = p.getEyePosition().add(Vec3.directionFromRotation(0, p.getYRot() + (t / 50 % 2 == 0 ? 120 : -110)).scale(5));
+        w.lookAt(t % 100 < 60 ? out : null);
+        if (t % 170 == 0) w.chirp(0.7F);
+        double shake = 0.02 * m.fear;
+        return shoulder(w, p, 1.15 - 0.4 * m.fear, -0.05).add(Math.sin(t * 2.1) * shake, 0, Math.cos(t * 1.7) * shake);
+    }
+
+    /** How low it burns now. */
+    static double low(EmberWisp w, ServerPlayer p) {
+        Mind m = w.mind;
+        if (w.tickCount < m.softUntil) return 0.85;
+        double tired = Companions.tired(p);
+        return Math.max(w.mood() == EmberWisp.FIGHT ? 0 : 0.5 * m.fear, tired > 60 ? (tired - 60) / 40 * 0.6 : 0);
     }
 
     // ------------------------------------------------------------------ quiet moments
