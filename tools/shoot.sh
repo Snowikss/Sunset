@@ -8,7 +8,7 @@ mkdir -p run
 printf 'onboardAccessibility:false\ntutorialStep:none\npauseOnLostFocus:false\nrenderDistance:4\nmaxFps:30\nsoundCategory_master:0.0\n' > run/options.txt
 LIBGL_ALWAYS_SOFTWARE=1 timeout 1200 xvfb-run -a -s '-screen 0 1920x1080x24' ./gradlew runClient -Pshots="$ONLY" --no-daemon > client.out 2>&1
 FAIL=0
-for want in "Pack test: open true, inside 8" "Pack test: off true, things in it 8"; do
+for want in "Pack test: open true, inside 8" "Pack test: off true, things in it 8" "bag warps 10 5 false 0 0"; do
   [ "$ONLY" != pack ] || grep -q "$want" client.out || { echo "=== missing: $want"; FAIL=1; }
 done
 grep -q "All shots saved" client.out || { echo "=== the client did not finish"; grep -E "error:|\.java:[0-9]+" client.out | head -60; grep -m1 -A45 -E "^Description:|Preparing crash report" client.out; tail -40 client.out; FAIL=1; }

@@ -116,7 +116,7 @@ grep -q "Trees: renewed true" server.out || { echo "=== an old tree is not given
 grep -q "Classes: at 9 lost false, crept true, after a blow false, breath 90, blind true, ground true true, keeper asked 0.85, ember true false, thanks 6" server.out || { echo "=== the classes do not do their work"; grep "Classes:" server.out; FAIL=1; }
 grep -q "Built Key site" server.out || { echo "=== key site was not built"; FAIL=1; }
 grep -q "Machine test: [1-9][0-9]* items in 1 h, machines left: 0" server.out || { echo "=== machines did not work"; FAIL=1; }
-grep -q "Pack: worst 50, then 30, same true, filled 2, nests false, takes true, shard gear clean true" server.out || { echo "=== the pack loses or spoils things"; grep -o "Pack: .*" server.out; FAIL=1; }
+grep -q "Pack: worst 50, then 30, same true, filled 2, nests false, takes true, shard gear clean true, bag warps 10 5 false 0 0" server.out || { echo "=== the pack loses or spoils things"; grep -o "Pack: .*" server.out; FAIL=1; }
 grep -q "Materials: distortion 50, light 130, worn 121, left 3, spared 2, seen true 1, home true" server.out || { echo "=== the materials do not work in hand"; grep "Materials:" server.out; FAIL=1; }
 grep -q "Arms: heat 5, swept 1 true, aims true, behind true, marked 1.6 then 1.0, dawn 4 true false, dusk 4 1.3, deaf true, forged dusk_helmet 2 left 0, refused true" server.out || { echo "=== the gear of Light and Darkness does not do its work"; grep "Arms" server.out; FAIL=1; }
 grep -qE "Life: 8 out, [5-8] homes, [1-9][0-9]* flowers, [1-9] birds, circle false, missing lines \[\]" server.out || { echo "=== life around the Core did not wake"; FAIL=1; }
