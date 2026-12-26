@@ -2673,6 +2673,9 @@ public final class Shots {
         mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
     }
 
+    /** The server's tick in which the action of this shot was run. */
+    private static volatile int begun;
+
     @SubscribeEvent
     public static void tick(TickEvent.ClientTickEvent e) {
         if (!ON || e.phase != TickEvent.Phase.END) return;
@@ -2694,6 +2697,8 @@ public final class Shots {
             for (var e2 : mc.level.entitiesForRendering()) if (e2 instanceof com.snowikss.fadedworld.entity.Warmling) e2.tickCount = 200 + frame * 2;
         }
         if (++wait < (index < 0 ? 100 : frame > 0 ? 4 : SHOTS.get(index).delay)) return;
+        // A slow machine: the server may be behind the client, and the scene is not played out yet.
+        if (index >= 0 && frame == 0 && server.getTickCount() - begun < SHOTS.get(index).delay && wait < SHOTS.get(index).delay + 200) return;
         wait = 0;
         if (index < 0) {
             if (!ONLY.equals("true")) SHOTS.removeIf(s -> java.util.Arrays.stream(ONLY.split(",")).noneMatch(s.name::startsWith));
@@ -2728,7 +2733,11 @@ public final class Shots {
             return;
         }
         Shot next = SHOTS.get(index);
-        server.execute(() -> next.action.run(server.overworld(), server.getPlayerList().getPlayers().get(0), core));
+        begun = Integer.MAX_VALUE;
+        server.execute(() -> {
+            begun = server.getTickCount();
+            next.action.run(server.overworld(), server.getPlayerList().getPlayers().get(0), core);
+        });
     }
 
     private Shots() {}
