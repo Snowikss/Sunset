@@ -11,7 +11,6 @@ import com.snowikss.fadedworld.registry.ModItems;
 import com.snowikss.fadedworld.registry.ModParticles;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.Items;
@@ -71,7 +70,7 @@ final class FilmTales {
 
         @Override
         void begin() {
-            lantern = FilmActors.thing("fadedworld:light_lantern", 0.42);
+            lantern = FilmActors.thing("fadedworld:light_lantern", 0.36);
         }
 
         @Override
@@ -84,7 +83,7 @@ final class FilmTales {
         void carried(Vec3 eye, float yaw, float pitch, double t) {
             Vec3 on = Vec3.directionFromRotation(pitch * 0.7F, yaw), right = Vec3.directionFromRotation(0, yaw + 90);
             double a = t * Math.max(steps, 0.4) * Math.PI;
-            Vec3 p = eye.add(on.scale(0.95)).add(right.scale(0.25 + 0.4 * jolt * Math.sin(a - 0.5))).add(0, -0.42 + 0.3 * jolt * Math.cos(2 * a), 0);
+            Vec3 p = eye.add(on.scale(0.95)).add(right.scale(0.22 + 0.4 * jolt * Math.sin(a - 0.5))).add(0, -0.37 + 0.3 * jolt * Math.cos(2 * a), 0);
             lantern.setPos(p);
             lantern.xo = lantern.xOld = p.x;
             lantern.yo = lantern.yOld = p.y;
@@ -132,7 +131,7 @@ final class FilmTales {
         s.add(new Walk("u05_over", 3.6, 1.9, 0.05, new double[]{0, -28.5, 1.65, 0.3, -10, 3.0, 0, 74}, new double[]{3.6, -13.0, 1.65, 0.3, 4, 3.6, 0, 74}) { });
 
         // What lives over the wood.
-        s.add(new Film.Scene("u06_moth", 3.4, new double[]{0, -3, 1.5, 0.4, 12, 8.6, 0.2, 74}, new double[]{3.4, -2.2, 1.5, 0.4, 12, 8.0, 0.2, 70}) {
+        s.add(new Film.Scene("u06_moth", 3.4, new double[]{0, -3, 1.5, 0.4, 12, 7.6, 0.2, 74}, new double[]{3.4, -2.2, 1.5, 0.4, 12, 6.8, 0.2, 70}) {
             Actor m;
 
             { at = HOME; }
@@ -150,7 +149,7 @@ final class FilmTales {
             @Override
             void tick(double t) {
                 double k = FilmScenes.ease(t, 0, 2.4);
-                m.to(15 - 7 * k, 7.6 + 0.4 * Math.sin(t * 4) - 3.2 * FilmScenes.ease(t, 2.0, 3.4), -5 + 5.2 * k).face(90, 6);
+                m.to(13 - 8 * k, 6.6 + 0.3 * Math.sin(t * 4) - 2.4 * FilmScenes.ease(t, 2.0, 3.4), -4 + 4.3 * k).face(90, 6);
             }
 
             @Override
@@ -160,7 +159,7 @@ final class FilmTales {
         });
 
         // Light and Darkness against those who came.
-        s.add(new Film.Scene("u07_gear", 3.4, new double[]{0, -11.4, 1.0, 5.2, -11.6, 1.5, 0, 66}, new double[]{3.4, -10.4, 1.15, 4.7, -11.2, 1.5, 0, 64}) {
+        s.add(new Film.Scene("u07_gear", 3.4, new double[]{0, -12.0, 1.0, 6.4, -11.9, 1.6, 0, 66}, new double[]{3.4, -11.4, 1.15, 5.7, -11.7, 1.6, 0, 66}) {
             Actor a, b, w, v;
 
             { at = HOME; }
@@ -234,7 +233,7 @@ final class FilmTales {
         });
 
         // The Darkness comes up to the house.
-        s.add(new Film.Scene("u02_house", 4.4, new double[]{0, 13.5, 2.2, 9.5, 24, 6.0, -10, 76}, new double[]{4.4, 14.6, 1.8, 8.4, 24, 5.4, -10, 72}) {
+        s.add(new Film.Scene("u02_house", 6, new double[]{0, 13.5, 2.2, 9.5, 24, 6.0, -10, 76}, new double[]{6, 14.6, 1.8, 8.4, 24, 5.4, -10, 70}) {
             { at = HOME; }
 
             @Override
@@ -245,56 +244,54 @@ final class FilmTales {
 
             @Override
             void frame(double t) {
-                Film.day(13300 + 250 * t);
-                FilmScenes.light(HOME, 0, 0, 58 - 24 * FilmScenes.ease(t, 0.2, 4.4), 3, false);
+                Film.day(7000 + 700 * t);
+                FilmScenes.light(HOME, 0, 0, 62 - 28 * FilmScenes.ease(t, 0.2, 5.6), 3, false);
             }
         });
 
-        // Feed it, and it grows.
-        s.add(new Film.Scene("u03_core", 4.4, new double[]{0, 2.8, 1.0, 4.4, 0.5, 1.2, 0.5, 58}, new double[]{2.2, 0.5, 1.2, 6.4, 0.5, 2.2, 0.5, 64}, new double[]{4.4, -2.4, 1.4, 9.4, 0.5, 3.2, 0.5, 70}) {
-            { at = HOME; }
+        // Feed it, and it grows: one take for every size, the camera goes round and back.
+        for (int i = 0; i < 4; i++) {
+            int size = i + 1;
+            double a = 0.75 - 0.42 * i, far = 3.9 + 1.7 * i, high = 1.0 + 0.7 * i;
+            double[] from = {0, 0.5 + far * Math.sin(a), 1.0, 0.5 + far * Math.cos(a), 0.5, high, 0.5, 60}, to = {1.6, 0.5 + far * 1.08 * Math.sin(a - 0.2), 1.05, 0.5 + far * 1.08 * Math.cos(a - 0.2), 0.5, high, 0.5, 60};
+            s.add(new Film.Scene("u03" + "abcd".charAt(i) + "_core", 1.6, from, to) {
+                { at = HOME; }
 
-            @Override
-            void build(ServerLevel l) {
-                FilmScenes.green(l);
-                FilmScenes.core(l, 0);
-                HOME.mow(l, -8, 1, 8, 14);
-            }
-
-            @Override
-            void begin() {
-                FilmScenes.coreNow(0);
-                Actor k = FilmActors.keeper(HOME, 1, -1.6, 0, 3.0, 215);
-                k.face(215, 8);
-                FilmScenes.hold(k, Items.COAL);
-            }
-
-            @Override
-            void tick(double t) {
-                for (int i = 0; i < 4; i++) {
-                    double m = 0.5 + i * 0.95;
-                    if (FilmScenes.at(t, m - 0.15)) FilmActors.ALL.get(0).body.swing(InteractionHand.MAIN_HAND);
-                    if (FilmScenes.at(t, m)) {
-                        FilmScenes.coreNow(i + 1);
-                        FilmScenes.fx(HOME, FxPacket.Kind.LIGHT_RING, 0.5, 0.3, 0.5, 8 + 8 * i);
-                    }
+                @Override
+                void build(ServerLevel l) {
+                    FilmScenes.green(l);
+                    FilmScenes.core(l, size);
+                    HOME.mow(l, -9, -9, 9, 14);
                 }
-                FilmScenes.embers(2 + (int) t, 3);
-            }
 
-            @Override
-            void frame(double t) {
-                Film.day(18000);
-                double r = 14 + 46 * Mth.clamp((t - 0.5) / 3.4, 0, 1);
-                FilmScenes.light(HOME, 0, 0, r, Math.min(4, 1 + (int) t), false);
-            }
-        });
+                @Override
+                void begin() {
+                    FilmScenes.coreNow(size);
+                    Actor k = FilmActors.keeper(HOME, 1, -1.3 - 0.4 * size, 0, 1.6, 240);
+                    k.face(240, 4);
+                    FilmScenes.hold(k, Items.COAL);
+                }
+
+                @Override
+                void tick(double t) {
+                    if (FilmScenes.at(t, 0)) FilmScenes.fx(HOME, FxPacket.Kind.LIGHT_RING, 0.5, 0.3, 0.5, 8 + 6 * size);
+                    if (FilmScenes.at(t, 0.7)) FilmActors.ALL.get(0).body.swing(InteractionHand.MAIN_HAND);
+                    FilmScenes.embers(1 + size, 1 + size);
+                }
+
+                @Override
+                void frame(double t) {
+                    Film.day(18000);
+                    FilmScenes.light(HOME, 0, 0, 14 * size, size, false);
+                }
+            });
+        }
 
         s.add(new FilmTall.Again(s, "b3_drill", "u04a_drill", 2.6, new double[]{0, -24.8, 0.7, 1.4, -27.5, 1.7, -2.5, 62}, new double[]{2.6, -28.2, 1.2, 1.7, -27.5, 1.7, -2.5, 60}));
         s.add(new FilmTall.Again(s, "b5_star", "u04b_star", 2.6, new double[]{0, -15.4, 0.6, 1.0, -17.5, 2.0, -2.5, 66}, new double[]{2.6, -18.2, 0.9, 1.4, -17.5, 2.0, -2.5, 64}));
 
         // An evening by the fire.
-        s.add(new FilmTall.Again(s, "b1_village", "u04c_fire", 3, new double[]{0, 4.6, 0.9, 20.8, 0, 0.8, 26, 58}, new double[]{3, 3.0, 0.8, 20.4, 0.2, 0.9, 26, 56}) {
+        s.add(new FilmTall.Again(s, "b1_village", "u04c_fire", 3, new double[]{0, 4.4, 0.9, 27.0, 0.2, 0.8, 25.2, 62}, new double[]{3, 3.8, 0.8, 26.2, 0.2, 0.85, 25.2, 60}) {
             @Override
             void frame(double t) {
                 super.frame(t);

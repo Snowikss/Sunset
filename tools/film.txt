@@ -1,3 +1,4 @@
-draft-tall
-u01,u09,u05,u06,u07,u08
+full-tall
+u01,u09,u05
+u06,u07,u08
 u03,u02,u04
