@@ -236,6 +236,8 @@ public final class Shots {
     private static final List<Shot> SHOTS = new ArrayList<>();
     /** Runs every client tick: keeps the client believing what the current picture needs. */
     private static Runnable hold = () -> { };
+    private static final String[] NEWS = {"fight", "fight_far", "orders", "pin", "marks", "edge", "diary", "foes", "banner", "warning", "stool", "meal", "fire_day", "fire_dead", "fire_night", "end"};
+    private static final int[] NEWS_WAIT = {200, 60, 30, 60, 60, 40, 30, 60, 50, 40, 150, 150, 80, 60, 80, 5};
     private static final boolean ON = !System.getProperty("fadedworld.shots", "").isEmpty();
     /** -Pshots=pack,garb takes only the pictures whose names begin so; for a look at one new thing (tools/shoot.sh). */
     private static final String ONLY = System.getProperty("fadedworld.shots", "true");
@@ -2575,8 +2577,6 @@ public final class Shots {
         }
     }
 
-    private static final String[] NEWS = {"fight", "fight_far", "orders", "pin", "marks", "edge", "diary", "foes", "banner", "warning", "stool", "meal", "fire_day", "fire_dead", "fire_night", "end"};
-    private static final int[] NEWS_WAIT = {200, 60, 30, 60, 60, 40, 30, 60, 50, 40, 150, 150, 80, 60, 80, 5};
     private static com.snowikss.fadedworld.entity.StoolEntity stool;
 
     private static double fromCross(ServerPlayer p, EmberWisp w) {
