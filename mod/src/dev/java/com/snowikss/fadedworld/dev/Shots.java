@@ -2454,8 +2454,16 @@ public final class Shots {
                 state.radius = Math.max(state.targetRadius, 24);
             }
             l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(120)).forEach(Mob::discard);
-            for (BlockPos q : BlockPos.betweenClosed(BlockPos.containing(o).offset(-12, -1, -12), BlockPos.containing(o).offset(12, 6, 12)))
-                l.setBlock(q, (q.getY() >= o.y ? net.minecraft.world.level.block.Blocks.AIR : net.minecraft.world.level.block.Blocks.GRASS_BLOCK).defaultBlockState(), 2);
+            state.phase = com.snowikss.fadedworld.data.Phase.GATHERING;       // before it nobody walks behind
+            // The open circle plants its trees and animals on this ground too, so it is swept again before the picture.
+            Runnable sweep = () -> {
+                l.getEntitiesOfClass(net.minecraft.world.entity.animal.Animal.class, p.getBoundingBox().inflate(60)).forEach(Mob::discard);
+                for (BlockPos q : BlockPos.betweenClosed(BlockPos.containing(o).offset(-12, -1, -12), BlockPos.containing(o).offset(12, 9, 12)))
+                    l.setBlock(q, (q.getY() >= o.y ? net.minecraft.world.level.block.Blocks.AIR : net.minecraft.world.level.block.Blocks.GRASS_BLOCK).defaultBlockState(), 2);
+            };
+            sweep.run();
+            com.snowikss.fadedworld.game.Scheduler.later(25, sweep);
+            com.snowikss.fadedworld.game.Scheduler.later(120, sweep);
             l.setDayTime(3000);
             p.setGameMode(GameType.SURVIVAL);
             p.getInventory().clearContent();

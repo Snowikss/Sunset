@@ -25,7 +25,7 @@ if [ "$ONLY" = fauna ]; then
 fi
 if [ "$ONLY" = behind ]; then
   grep -oE "Behind test: .*" client.out
-  grep -q "Behind test: keeps away true" client.out && grep -q "Behind test: sent away true, kept true" client.out && grep -q "Behind test: came back true" client.out || { echo "=== the one behind does not listen"; FAIL=1; }
+  grep -q "Behind test: keeps away true" client.out && grep -q "Behind test: sent away true, kept true" client.out && grep -q "Behind test: came back true" client.out || { echo "=== the one behind does not do as it is told"; FAIL=1; }
 fi
 grep -q "All shots saved" client.out || { echo "=== the client did not finish"; grep -E "error:|\.java:[0-9]+" client.out | head -60; grep -m1 -A45 -E "^Description:|Preparing crash report" client.out; tail -40 client.out; FAIL=1; }
 grep -E "Exception|Caused by|ERROR|Unable to|Missing textures|FileNotFound" client.out | grep -iE "fadedworld|snowikss" | head -30
