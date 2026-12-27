@@ -34,7 +34,7 @@ if [ "$ONLY" = news ]; then
     grep -qE "News test: .*$want" client.out || { echo "=== missing: $want"; FAIL=1; }
   done
 fi
-grep -q "All shots saved" client.out || { echo "=== the client did not finish"; grep -E "error:|\.java:[0-9]+" client.out | head -60; grep -m1 -A45 -E "^Description:|Preparing crash report" client.out; tail -40 client.out; FAIL=1; }
+grep -q "All shots saved" client.out || { echo "=== the client did not finish"; grep -E "error:|\.java:[0-9]+" client.out | grep -v "warning:" | head -60; grep -m1 -A45 -E "^Description:|Preparing crash report" client.out; tail -40 client.out; FAIL=1; }
 grep -E "Exception|Caused by|ERROR|Unable to|Missing textures|FileNotFound" client.out | grep -iE "fadedworld|snowikss" | head -30
 grep -oE "(Might|Glutton|Beast|Finale) test: .*|Horde fight: .*" client.out
 grep -oE "(Pack|Pack test|Waking|Border): .*" client.out
