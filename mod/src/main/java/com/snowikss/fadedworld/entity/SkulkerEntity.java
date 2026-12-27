@@ -49,7 +49,7 @@ public class SkulkerEntity extends DarkMonster {
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH, 15.0)
-                .add(Attributes.ATTACK_DAMAGE, 3.0)
+                .add(Attributes.ATTACK_DAMAGE, 4.0)
                 .add(Attributes.MOVEMENT_SPEED, 0.3)
                 .add(Attributes.FOLLOW_RANGE, 40.0);
     }
@@ -200,6 +200,7 @@ public class SkulkerEntity extends DarkMonster {
     @Override
     public void onLightBeam(ServerPlayer source, float damage) {
         hurt(damageSources().playerAttack(source), damage);
+        if (isAlive() && dazzled(120)) runOff(source, 40);
     }
 
     @Override

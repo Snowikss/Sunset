@@ -48,6 +48,8 @@ public class WeeperEntity extends DarkMonster {
     private float lunge, lungeOld; // client: how far it has thrown itself into the rush
     private int frozenFor;
     private int hushAgain;
+    /** A guardian: how long it has been held by a look, and until when no look holds it. */
+    private int held, heldAgain;
     private int lungeLeft, lungeAgain = 40;
 
     public WeeperEntity(EntityType<? extends Monster> type, Level level) {
@@ -58,7 +60,7 @@ public class WeeperEntity extends DarkMonster {
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH, 30.0)
-                .add(Attributes.ATTACK_DAMAGE, 4.0)
+                .add(Attributes.ATTACK_DAMAGE, 5.0)
                 .add(Attributes.MOVEMENT_SPEED, 0.3)
                 .add(Attributes.FOLLOW_RANGE, 40.0)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.4);
@@ -188,6 +190,7 @@ public class WeeperEntity extends DarkMonster {
                 break;
             }
         }
+        if (isGuardian()) lit = stillHeld(lit);
         if (lit) frozenFor = Math.max(frozenFor, 16);      // long enough not to flicker at the edge of the view
         if (frozenFor > 0) frozenFor--;
         boolean frozen = frozenFor > 0;
@@ -204,6 +207,16 @@ public class WeeperEntity extends DarkMonster {
         if (lungeAgain > 0) lungeAgain--;
         if (getTarget() == null) return;
         if (hushAgain == 0 && getTarget() instanceof ServerPlayer p && distanceToSqr(p) < 20 * 20) hush(p);
+    }
+
+    /** The guardian of a Citadel bears the light: three seconds at most, then six seconds nothing holds it. */
+    private boolean stillHeld(boolean lit) {
+        if (tickCount < heldAgain) return false;
+        held = lit ? held + 1 : Math.max(0, held - 1);
+        if (held < 60) return lit;
+        held = 0;
+        heldAgain = tickCount + 120;
+        return false;
     }
 
     /** Joints, never a voice. */
@@ -236,14 +249,16 @@ public class WeeperEntity extends DarkMonster {
 
     @Override
     public void onLightBeam(ServerPlayer source, float damage) {
-        frozenFor = 100;
-        entityData.set(FROZEN, true);
+        if (dazzled(140) && !isGuardian()) {
+            frozenFor = 60;
+            entityData.set(FROZEN, true);
+        }
         super.hurt(damageSources().playerAttack(source), damage);
     }
 
     @Override
     public void onLightFlash(ServerPlayer source, float damage) {
-        frozenFor = 60;
+        if (!isGuardian()) frozenFor = 60;
         super.hurt(damageSources().playerAttack(source), damage);
         var push = position().subtract(source.position()).normalize().scale(1.2);
         setDeltaMovement(push.x, 0.4, push.z);

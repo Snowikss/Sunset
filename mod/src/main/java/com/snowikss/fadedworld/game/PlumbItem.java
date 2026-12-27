@@ -34,6 +34,7 @@ public class PlumbItem extends Item {
     /** From here on it turns instead of pulling. */
     public static final double THERE = 2.2;
     private static final int DIG = 40;
+    private static final java.util.UUID PUSH = java.util.UUID.fromString("7d0c1c52-6a3e-4f7b-9a0e-2b5f3c9e7a11"), REACH = java.util.UUID.fromString("7d0c1c52-6a3e-4f7b-9a0e-2b5f3c9e7a12");
 
     public PlumbItem(Properties p) {
         super(p);
@@ -132,6 +133,19 @@ public class PlumbItem extends Item {
         return s;
     }
 
+    /** A weight on a long cord: slow, reaches far and throws back. */
+    @Override
+    public com.google.common.collect.Multimap<net.minecraft.world.entity.ai.attributes.Attribute, net.minecraft.world.entity.ai.attributes.AttributeModifier> getAttributeModifiers(net.minecraft.world.entity.EquipmentSlot slot, ItemStack s) {
+        if (slot != net.minecraft.world.entity.EquipmentSlot.MAINHAND) return super.getAttributeModifiers(slot, s);
+        var add = net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADDITION;
+        return com.google.common.collect.ImmutableMultimap.<net.minecraft.world.entity.ai.attributes.Attribute, net.minecraft.world.entity.ai.attributes.AttributeModifier>builder()
+                .put(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE, new net.minecraft.world.entity.ai.attributes.AttributeModifier(BASE_ATTACK_DAMAGE_UUID, "Plumb", 7, add))
+                .put(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_SPEED, new net.minecraft.world.entity.ai.attributes.AttributeModifier(BASE_ATTACK_SPEED_UUID, "Plumb", -3.0, add))
+                .put(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_KNOCKBACK, new net.minecraft.world.entity.ai.attributes.AttributeModifier(PUSH, "Plumb", 1.5, add))
+                .put(net.minecraftforge.common.ForgeMod.ENTITY_REACH.get(), new net.minecraft.world.entity.ai.attributes.AttributeModifier(REACH, "Plumb", 1, add))
+                .build();
+    }
+
     @Override
     public int getUseDuration(ItemStack s) {
         return DIG;
@@ -161,6 +175,7 @@ public class PlumbItem extends Item {
     @Override
     public void appendHoverText(ItemStack s, @Nullable Level level, List<Component> tip, TooltipFlag flag) {
         tip.add(Component.literal("Возьми в руку за Стеной и иди, куда тянет нить.").withStyle(ChatFormatting.GRAY));
+        tip.add(Component.literal("Тяжёлый: им можно бить, достаёт далеко и отбрасывает.").withStyle(ChatFormatting.GRAY));
         tip.add(Component.literal("Закружит на месте: зажми ПКМ. Дал Межевик.").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

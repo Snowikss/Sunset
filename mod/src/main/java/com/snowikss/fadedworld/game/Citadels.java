@@ -371,7 +371,7 @@ public final class Citadels {
                     if (guardian != null) {
                         var hp = guardian.getAttribute(Attributes.MAX_HEALTH);
                         if (hp != null) {
-                            hp.addPermanentModifier(new AttributeModifier(GUARD_HP, "citadel guardian", Crowd.pick(Crowd.near(level, heart, 64), 30, 35, 50, 65) / 10.0, AttributeModifier.Operation.MULTIPLY_TOTAL));
+                            hp.addPermanentModifier(new AttributeModifier(GUARD_HP, "citadel guardian", Crowd.pick(Crowd.near(level, heart, 64), 60, 80, 115, 150) / 10.0 * com.snowikss.fadedworld.Config.BOSS_LIFE.get(), AttributeModifier.Operation.MULTIPLY_TOTAL));
                             guardian.setHealth(guardian.getMaxHealth());
                         }
                         if (guardian instanceof com.snowikss.fadedworld.entity.WeeperEntity w) w.setGuardian(true);

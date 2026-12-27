@@ -57,6 +57,23 @@ public class DarkLanternItem extends Item {
         return InteractionResultHolder.consume(s);
     }
 
+    /** Its fire feeds on shadows: whoever strikes one down with the lantern itself in hand gets ten seconds back. */
+    static void feed(Player killer) {
+        ItemStack s = killer.getMainHandItem();
+        if (s.is(ModItems.DARK_LANTERN.get())) s.setDamageValue(Math.max(0, s.getDamageValue() - 10));
+    }
+
+    /** In the main hand it is a weapon too. */
+    @Override
+    public com.google.common.collect.Multimap<net.minecraft.world.entity.ai.attributes.Attribute, net.minecraft.world.entity.ai.attributes.AttributeModifier> getAttributeModifiers(net.minecraft.world.entity.EquipmentSlot slot, ItemStack s) {
+        if (slot != net.minecraft.world.entity.EquipmentSlot.MAINHAND) return super.getAttributeModifiers(slot, s);
+        var add = net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADDITION;
+        return com.google.common.collect.ImmutableMultimap.<net.minecraft.world.entity.ai.attributes.Attribute, net.minecraft.world.entity.ai.attributes.AttributeModifier>builder()
+                .put(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE, new net.minecraft.world.entity.ai.attributes.AttributeModifier(BASE_ATTACK_DAMAGE_UUID, "Dark lantern", 5, add))
+                .put(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_SPEED, new net.minecraft.world.entity.ai.attributes.AttributeModifier(BASE_ATTACK_SPEED_UUID, "Dark lantern", -2.4, add))
+                .build();
+    }
+
     @Override
     public int getUseDuration(ItemStack s) {
         return 72000;
@@ -93,6 +110,7 @@ public class DarkLanternItem extends Item {
         tip.add(Component.literal("Тени замечают тебя только вблизи").withStyle(ChatFormatting.DARK_PURPLE));
         tip.add(Component.literal("Пускает за Стену Тьмы, пока горит: " + (s.getMaxDamage() - s.getDamageValue()) + " с").withStyle(ChatFormatting.GRAY));
         tip.addAll(DarkLanternArts.tooltip());
+        tip.add(Component.literal("Им можно бить: тень, добитая фонарём, даёт +10 с огня").withStyle(ChatFormatting.GRAY));
         tip.add(Component.literal("Пока он в руке, Тьма растёт быстрее").withStyle(ChatFormatting.DARK_GRAY));
         tip.add(Component.literal("Пополнить: ПКМ с осколком Тьмы во второй руке (+100 с)").withStyle(ChatFormatting.DARK_GRAY));
     }

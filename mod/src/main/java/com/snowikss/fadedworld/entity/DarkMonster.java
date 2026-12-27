@@ -36,9 +36,10 @@ public abstract class DarkMonster extends Monster {
     /** Darkness grows: its creatures get tougher with each stage. */
     public void applyDarknessStage(int stage) {
         AttributeInstance hp = getAttribute(Attributes.MAX_HEALTH);
-        boolean thick = level() instanceof net.minecraft.server.level.ServerLevel sl
-                && com.snowikss.fadedworld.game.DarknessMind.knows(com.snowikss.fadedworld.data.WorldState.get(sl.getServer()), "blade");
-        double bonus = 0.15 * Math.max(0, stage - 1) + (thick ? 0.25 : 0);
+        boolean thick = level() instanceof net.minecraft.server.level.ServerLevel here
+                && com.snowikss.fadedworld.game.DarknessMind.knows(com.snowikss.fadedworld.data.WorldState.get(here.getServer()), "blade");
+        double bonus = 0.15 * Math.max(0, stage - 1) + (thick ? 0.25 : 0)
+                + (level() instanceof net.minecraft.server.level.ServerLevel sl ? com.snowikss.fadedworld.game.Might.life(WorldState.get(sl.getServer())) : 0);
         if (hp != null && bonus > 0) {
             hp.removeModifier(STAGE_HEALTH);
             hp.addPermanentModifier(new AttributeModifier(STAGE_HEALTH, "darkness stage", bonus, AttributeModifier.Operation.MULTIPLY_TOTAL));
@@ -128,6 +129,15 @@ public abstract class DarkMonster extends Monster {
             if (d > s.radius + 6) discard();        // behind the curtain, nobody sees it go
             else Shades.walkTo(this, s, s.radius + 9, 0.9);
         } else if (d < CoreManager.safeRadius(s, s.radius) + 2) Shades.walkTo(this, s, CoreManager.safeRadius(s, s.radius) + 5, 0.8);
+    }
+
+    private int dazzledAgain;
+
+    /** A beam stops it for a moment, but its eyes get used to the light: the next beams only burn for a while. */
+    protected boolean dazzled(int rest) {
+        if (tickCount < dazzledAgain) return false;
+        dazzledAgain = tickCount + rest;
+        return true;
     }
 
     public abstract void onLightBeam(ServerPlayer source, float damage);

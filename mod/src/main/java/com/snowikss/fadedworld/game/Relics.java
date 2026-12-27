@@ -36,10 +36,20 @@ public final class Relics {
     public enum Kind {
         WARM_HEART("Тёплое сердце", "+2 к здоровью за уровень"),
         DUSK_EYE("Око сумерек", "За краем света видно в темноте, а тени рядом подсвечены (6 + 4 бл. за уровень)"),
-        DAWN_SHARD("Осколок рассвета", "+12% урона по теням Тьмы за уровень"),
+        DAWN_SHARD("Осколок рассвета", "+12% урона по врагам за уровень"),
         ASH_FEATHER("Пепельное перо", "Быстрее шаг за пределами безопасной зоны (на 3-м уровне ещё быстрее)");
 
         public final String title, effect;
+
+        /** What it gives at this level, in numbers. */
+        public String at(int lvl) {
+            return switch (this) {
+                case WARM_HEART -> "+" + 2 * lvl + " к здоровью";
+                case DUSK_EYE -> "За краем света видно в темноте, а тени подсвечены на " + (6 + 4 * lvl) + " бл.";
+                case DAWN_SHARD -> "+" + 12 * lvl + "% урона по врагам";
+                case ASH_FEATHER -> lvl >= MAX_LEVEL ? "Намного быстрее шаг за пределами безопасной зоны" : "Быстрее шаг за пределами безопасной зоны";
+            };
+        }
 
         Kind(String title, String effect) {
             this.title = title;
@@ -84,7 +94,20 @@ public final class Relics {
     /** Right-click with a relic. */
     public static void attach(ServerPlayer p, ItemStack stack, Kind kind) {
         ListTag l = list(p);
-        if (level(p, kind) > 0) {
+        int worn = level(p, kind);
+        if (worn > 0 && level(stack) > worn) {
+            // the better one takes the place of the worn one, which goes back into the bag
+            for (int i = 0; i < l.size(); i++) if (kind.name().equals(l.getCompound(i).getString("id"))) l.getCompound(i).putInt("lvl", level(stack));
+            stack.shrink(1);
+            ItemStack old = new ItemStack(item(kind));
+            setLevel(old, worn);
+            if (!p.getInventory().add(old)) p.drop(old, false);
+            p.playNotifySound(ModSounds.ITEM_RELIC.get(), net.minecraft.sounds.SoundSource.PLAYERS, 1.0F, 1.0F);
+            p.displayClientMessage(Component.literal(kind.title + ": " + kind.at(level(p, kind)) + ".").withStyle(ChatFormatting.GOLD), true);
+            apply(p);
+            return;
+        }
+        if (worn > 0) {
             p.displayClientMessage(Component.literal("Такая реликвия уже на тебе.").withStyle(ChatFormatting.GRAY), true);
             return;
         }
@@ -98,7 +121,7 @@ public final class Relics {
         l.add(t);
         stack.shrink(1);
         p.playNotifySound(ModSounds.ITEM_RELIC.get(), net.minecraft.sounds.SoundSource.PLAYERS, 1.0F, 1.0F);
-        p.displayClientMessage(Component.literal(kind.title + " теперь с тобой (" + l.size() + "/" + SLOTS + ").").withStyle(ChatFormatting.GOLD), true);
+        p.displayClientMessage(Component.literal(kind.title + " теперь с тобой (" + l.size() + "/" + SLOTS + "): " + kind.at(level(p, kind)) + ".").withStyle(ChatFormatting.GOLD), true);
         apply(p);
     }
 
@@ -112,7 +135,7 @@ public final class Relics {
             CompoundTag t = l.getCompound(i);
             Kind k = kind(t.getString("id"));
             if (k == null) continue;
-            p.sendSystemMessage(Component.literal(k.title + " " + "I".repeat(Math.max(1, t.getInt("lvl"))) + " · " + k.effect + " ")
+            p.sendSystemMessage(Component.literal(k.title + " " + "I".repeat(Math.max(1, t.getInt("lvl"))) + " · " + k.at(Math.max(1, t.getInt("lvl"))) + " ")
                     .withStyle(ChatFormatting.YELLOW)
                     .append(Component.literal("[снять]").setStyle(Style.EMPTY.withColor(ChatFormatting.AQUA)
                             .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/core relics take " + i))
@@ -196,7 +219,7 @@ public final class Relics {
         }
     }
 
-    /** Damage multiplier against Darkness mobs. */
+    /** Damage multiplier against everything hostile. */
     public static float damageBonus(Player p) {
         return 1.0F + 0.12F * level(p, Kind.DAWN_SHARD);
     }

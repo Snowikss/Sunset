@@ -38,7 +38,7 @@ public class RelicItem extends Item {
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tip, TooltipFlag flag) {
         int lvl = Relics.level(stack);
         tip.add(Component.literal("Уровень " + lvl + "/" + Relics.MAX_LEVEL).withStyle(ChatFormatting.GOLD));
-        tip.add(Component.literal(kind.effect).withStyle(ChatFormatting.GRAY));
-        tip.add(Component.literal("ПКМ: надеть (3 слота) · улучшение в Кузне").withStyle(ChatFormatting.DARK_GRAY));
+        tip.add(Component.literal(kind.at(lvl)).withStyle(ChatFormatting.GRAY));
+        tip.add(Component.literal("Действует, только когда надета. ПКМ: надеть (3 слота) · улучшение в Кузне").withStyle(ChatFormatting.DARK_GRAY));
     }
 }
