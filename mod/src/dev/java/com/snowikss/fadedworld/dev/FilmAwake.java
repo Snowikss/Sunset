@@ -63,42 +63,40 @@ final class FilmAwake {
 
     static void add(List<Film.Scene> s) {
         // 1. Something huge and quiet comes over from the moon.
-        s.add(new Film.Scene("n1_ray", 6, new double[]{0, -5.6, 1.0, 0.7, 8, 4.0, 0, 64}, new double[]{2.5, -5.2, 1.0, 0.6, 8, 5.6, 0, 66}, new double[]{6, -4.6, 0.9, 0.5, 5, 7.6, 0, 72}) {
+        s.add(new Film.Scene("n1_ray", 6, new double[]{0, -5.6, 1.0, 12.7, 8, 4.6, 12, 64}, new double[]{2.5, -5.2, 1.0, 12.6, 8, 5.6, 12, 66}, new double[]{6, -4.6, 0.9, 12.5, 5, 7.6, 12, 72}) {
             Actor k, ray;
 
             { at = HOME; }
 
             @Override
             void build(ServerLevel l) {
-                FilmLights.murk(l);
-                for (int x = 0; x <= 30; x += 6) FilmScenes.lamp(l, HOME, x, 15, 0, 14);
-                FilmScenes.lamp(l, HOME, -2, 3, 1, 9);
+                meadow(l);
+                for (int x = -4; x <= 26; x += 3) FilmScenes.lamp(l, HOME, x, 9 + (x + 4) / 4, 12, 15);
             }
 
             @Override
             void begin() {
-                k = FilmActors.keeper(HOME, HERO, -1, 0, 0, -90);
+                k = FilmActors.keeper(HOME, HERO, -1, 0, 12, -90);
                 FilmScenes.hold(k, ModItems.LIGHT_LANTERN.get());
-                ray = FilmActors.mob(HOME, ModEntities.SKY_RAY.get(), 32, 17, 2.5, 90);
+                ray = FilmActors.mob(HOME, ModEntities.SKY_RAY.get(), 25, 16, 14, 90);
             }
 
             @Override
             void tick(double t) {
-                Film.sight(0.1F);
-                double x = 32 - 5.0 * t;
-                ray.to(x, 17 - 1.1 * t, 2.5 * Math.cos(t * 0.8));
+                ray.to(25 - 4.3 * t, 16 - 1.05 * t, 12 + 2 * Math.cos(t * 0.8));
                 k.look(-90 + 8 * Math.sin(t), -6 - 46 * FilmScenes.ease(t, 0.6, 5.5));
                 FilmScenes.puff(HOME, ModParticles.LIGHT_MOTE.get(), 4, ray.x + 2, ray.y, ray.z, 6, 0.0);
             }
 
             @Override
             void frame(double t) {
-                FilmTales.night();
+                Film.day(14800);
+                FilmScenes.light(HOME, 0, 0, 120, 4, false);
             }
         });
 
         // 2. A hill gets up.
-        s.add(new Film.Scene("n2_hill", 4.2, new double[]{0, 0.6, 1.0, 21.5, -0.1, 1.5, 12, 54}, new double[]{4.2, 0.9, 0.8, 20.2, -0.1, 1.8, 12, 56}) {
+        s.add(new Film.Scene("n2_hill", 4.2, new double[]{0, 0.7, 1.0, 23.4, 0.1, 1.7, 12, 56}, new double[]{4.2, 1.1, 0.8, 22.0, 0.0, 2.0, 12, 57}) {
             Actor hill, k;
 
             { at = HOME; }
@@ -116,13 +114,13 @@ final class FilmAwake {
                 h.setGarden(63);
                 h.setRests(true);
                 for (int i = 0; i < 60; i++) h.tick();       // it has slept here for long
-                k = FilmActors.keeper(HOME, HERO, 2.1, 0, 13.4, 110);
+                k = FilmActors.keeper(HOME, HERO, 1.9, 0, 13.4, 110);
             }
 
             @Override
             void tick(double t) {
                 if (FilmScenes.at(t, 0.5)) ((HillockEntity) hill.body).setRests(false);
-                if (t > 0.7) k.to(2.1 + 0.55 * FilmScenes.ease(t, 0.9, 1.7), 0, 13.4 + 0.5 * FilmScenes.ease(t, 0.9, 1.7)).face(110, 0);
+                if (t > 0.7) k.to(1.9 + 0.35 * FilmScenes.ease(t, 0.9, 1.7), 0, 13.4 + 0.5 * FilmScenes.ease(t, 0.9, 1.7)).face(110, 0);
                 k.look(110, 8 - 26 * FilmScenes.ease(t, 1.0, 3.0));
                 if (t > 0.5 && t < 2.6) FilmScenes.puff(HOME, ParticleTypes.POOF, 1, -0.9, 0.2, 11.8, 3.2, 0.02);
                 FilmScenes.puff(HOME, ModParticles.LIGHT_MOTE.get(), 1, -0.9, 2.6, 11.5, 3, 0.03);
@@ -239,10 +237,10 @@ final class FilmAwake {
         });
 
         // 6. The lantern is a weapon now.
-        s.add(new Film.Scene("n6a_beam", 3, new double[]{0, 7.4, 1.75, 1.15, 16, 1.25, -0.5, 58}, new double[]{3, 7.9, 1.65, 1.0, 16, 1.3, -0.4, 54}) {
+        s.add(new Film.Scene("n6a_beam", 3, new double[]{0, 6.4, 1.9, 1.3, 16, 1.3, 0.1, 58}, new double[]{3, 6.9, 1.8, 1.2, 16, 1.35, 0.1, 55}) {
             Actor k;
             final List<Actor> dark = new ArrayList<>();
-            private final double[][] by = {{17.5, 0.2}, {19, -2.2}, {20, 2.2}};
+            private final double[][] by = {{17.0, 0.5}, {18.4, -0.9}, {19.6, 1.3}};
 
             { at = HOME; }
 
@@ -254,7 +252,7 @@ final class FilmAwake {
 
             @Override
             void begin() {
-                k = FilmActors.keeper(HOME, HERO, 10, 0, 0.1, -90);
+                k = FilmActors.keeper(HOME, HERO, 10, 0, -0.55, -90);
                 FilmScenes.hold(k, ModItems.LIGHT_LANTERN.get());
                 dark.clear();
                 for (int i = 0; i < by.length; i++) dark.add(FilmActors.mob(HOME, i == 0 ? ModEntities.WEEPER.get() : ModEntities.WHISPERER.get(), by[i][0], 0, by[i][1], 90));
@@ -273,9 +271,9 @@ final class FilmAwake {
                         k.body.swing(InteractionHand.MAIN_HAND);
                         FilmScenes.hit(d.body);
                     }
-                    if (t >= shot[i] && t < shot[i] + 0.3) for (int n = 0; n <= 30; n++) {
-                        double q = n / 30.0;
-                        FilmScenes.puff(HOME, ModParticles.LIGHT_MOTE.get(), 1, Mth.lerp(q, 10.5, x), Mth.lerp(q, 1.25, 1.6), Mth.lerp(q, 0.3, by[i][1]), 0.08, 0);
+                    if (t >= shot[i] && t < shot[i] + 0.3) for (int n = 0; n <= 60; n++) {
+                        double q = n / 60.0;
+                        FilmScenes.puff(HOME, ModParticles.LIGHT_MOTE.get(), 1, Mth.lerp(q, 10.5, x), Mth.lerp(q, 1.25, 1.6), Mth.lerp(q, -0.25, by[i][1]), 0.08, 0);
                     }
                     if (FilmScenes.at(t, shot[i] + 0.3)) gone(d);
                 }
@@ -463,7 +461,7 @@ final class FilmAwake {
                 for (FilmLights.Friend f : friends) f.follow(t, f.body.x > 0.5 ? 0.45 : -0.45, 0);
                 if (FilmScenes.at(t, 0.9)) FilmScenes.fx(HOME, FxPacket.Kind.LIGHT_WAVE, 0.5, 0.3, 0.5, 60);
                 if (FilmScenes.at(t, 1.4)) for (Actor f : folk) f.folk().setMood(Warmling.JOY, 100000);
-                ray.to(-15 + 4.2 * t, 13.5 + 1.2 * Math.sin(t * 0.7), -7 + 5 * Math.sin(t * 0.5));
+                ray.to(-13 + 5.4 * t, 13.5 + 1.2 * Math.sin(t * 0.7), -7 + 5 * Math.sin(t * 0.5));
                 FilmScenes.puff(HOME, ModParticles.LIGHT_MOTE.get(), 3, ray.x - 2, ray.y, ray.z, 5, 0);
                 FilmScenes.embers(4, 8);
             }
