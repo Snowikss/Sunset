@@ -2078,6 +2078,8 @@ public final class Shots {
             }
             com.snowikss.fadedworld.game.Scheduler.later(32, () -> {
                 s.stage = stage;
+                p.removeAllEffects();
+                p.connection.teleport(m.getX(), m.getY(), m.getZ() - 7, 0, 0);       // six blows have pushed the player away
                 ItemStack lamp = new ItemStack(ModItems.LIGHT_LANTERN.get());
                 p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, lamp);
                 double fist = p.getAttributeBaseValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
@@ -2097,6 +2099,11 @@ public final class Shots {
                         lamp.use(l, p, net.minecraft.world.InteractionHand.MAIN_HAND);
                         if (e.getHealth() < before) hit.append(' ').append(EntityType.getKey(e.getType()).getPath());
                     }
+                    // one more for the picture
+                    com.snowikss.fadedworld.game.Scheduler.later(24, () -> {
+                        p.connection.teleport(m.getX(), m.getY(), m.getZ() - 5, 0, 4);
+                        com.snowikss.fadedworld.game.Scheduler.later(5, () -> lamp.use(l, p, net.minecraft.world.InteractionHand.MAIN_HAND));
+                    });
                     FadedWorld.LOGGER.info("Might test: weeper{}, beam on{}, lantern in hand {}", out, hit, Math.round(p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE) - fist));
                 });
             });
