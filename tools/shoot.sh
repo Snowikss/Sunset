@@ -26,4 +26,3 @@ for f in run/shots/*.png; do
   [ -f "$f" ] && convert "$f" -quality 92 shot.jpg && echo "SHOT $(basename "$f" .png) $(base64 -w0 shot.jpg)"
 done
 exit $FAIL
-# kind guests, second look
