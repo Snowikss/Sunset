@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # A look at one new thing in the real client, without the long check: only the pictures whose names begin with a word of ONLY (Shots.java).
-# Runs by itself when this file changes in a commit marked [film] (.github/workflows/shoot.yml). The pictures go to the log: SHOT name base64.
+# Runs by itself only when this very file changes in a commit marked [film] (.github/workflows/shoot.yml). The pictures go to the log: SHOT name base64.
 set -uo pipefail
-ONLY=pack
+ONLY=prelude,core0,watch
 cd "$(dirname "$0")/../mod"
 mkdir -p run
 printf 'onboardAccessibility:false\ntutorialStep:none\npauseOnLostFocus:false\nrenderDistance:4\nmaxFps:30\nsoundCategory_master:0.0\n' > run/options.txt
@@ -11,8 +11,37 @@ FAIL=0
 for want in "Pack test: open true, inside 8" "Pack test: off true, things in it 8" "bag warps 10 5 false 0 0"; do
   [ "$ONLY" != pack ] || grep -q "$want" client.out || { echo "=== missing: $want"; FAIL=1; }
 done
-grep -q "All shots saved" client.out || { echo "=== the client did not finish"; grep -E "error:|\.java:[0-9]+" client.out | head -60; grep -m1 -A45 -E "^Description:|Preparing crash report" client.out; tail -40 client.out; FAIL=1; }
+if [ "$ONLY" = menu ]; then
+  grep -oE "Menu test: .*" client.out
+  [ "$(grep -cE "Menu test: button [0-3] opened a screen, broken false" client.out)" = 4 ] && grep -q "Menu test: old menu true, its button works true" client.out || { echo "=== the main menu does not work"; FAIL=1; }
+fi
+if [ "$ONLY" = kind ]; then
+  grep -oE "Kind test: .*" client.out
+  grep -qE "Kind test: planted true false true, beds 3, gifts [1-9]" client.out && grep -q "Kind test: solid asleep true" client.out && grep -q "Kind test: mended true, worn 100, seam true, patches 4" client.out && grep -qE "Kind test: young lay true, carried true, home true, stars [1-9]" client.out || { echo "=== a kind guest does not do what it is for"; FAIL=1; }
+fi
+if [ "$ONLY" = fauna ]; then
+  grep -oE "Fauna test: .*" client.out
+  grep -qE "Fauna test: shorn true, again false, wool [1-3], milk true" client.out && grep -qE "Fauna test: calm true, shy true, angry true, meat [3-9]" client.out || { echo "=== an animal does not do what it should"; FAIL=1; }
+fi
+if [[ "$ONLY" = *watch* ]]; then
+  grep -oE "Watch test: .*" client.out
+  grep -A14 "Error executing task" client.out | head -60
+  grep -q "Watch test: began true" client.out && grep -q "Watch test: view 0, through a friend true, beyond false" client.out && grep -q "Watch test: view 1, through a friend true, beyond true, dark true" client.out && grep -q "Watch test: home true" client.out || { echo "=== the Keeper does not see the darkness through the Core"; FAIL=1; }
+fi
+if [ "$ONLY" = behind ]; then
+  grep -oE "Behind test: .*" client.out
+  grep -q "Behind test: keeps away true" client.out && grep -q "Behind test: sent away true, kept true" client.out && grep -q "Behind test: came back true" client.out || { echo "=== the one behind does not do as it is told"; FAIL=1; }
+fi
+if [ "$ONLY" = news ]; then
+  grep -oE "News test: .*" client.out
+  for want in "the light in a fight keeps aside true" "the light in a fight far away keeps aside true" "own key opens the orders true" "marks 4 3, named Наш дом, kept true" "journal of enemies 4, kept true" \
+      "meal called true, stools 1, stand 1" "sits true, food (1[0-9]|9|20), .* used 1" "lit by hand, Tale: part 3" "at night, Tale: part 4"; do
+    grep -qE "News test: .*$want" client.out || { echo "=== missing: $want"; FAIL=1; }
+  done
+fi
+grep -q "All shots saved" client.out || { echo "=== the client did not finish"; grep -E "error:|\.java:[0-9]+" client.out | grep -v "warning:" | head -60; grep -m1 -A45 -E "^Description:|Preparing crash report" client.out; tail -40 client.out; FAIL=1; }
 grep -E "Exception|Caused by|ERROR|Unable to|Missing textures|FileNotFound" client.out | grep -iE "fadedworld|snowikss" | head -30
+grep -oE "(Might|Glutton|Beast|Finale) test: .*|Horde fight: .*" client.out
 grep -oE "(Pack|Pack test|Waking|Border): .*" client.out
 for f in run/shots/*.png; do
   [ -f "$f" ] && convert "$f" -quality 92 shot.jpg && echo "SHOT $(basename "$f" .png) $(base64 -w0 shot.jpg)"

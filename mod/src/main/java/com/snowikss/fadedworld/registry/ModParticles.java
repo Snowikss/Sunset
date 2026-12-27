@@ -18,6 +18,11 @@ public final class ModParticles {
     public static final RegistryObject<SimpleParticleType> FIREFLY = reg("firefly");
     public static final RegistryObject<SimpleParticleType> LEAF = reg("leaf");
     public static final RegistryObject<SimpleParticleType> MIST = reg("mist");
+    /** The Grower's: a flower on the ground, a petal, a green speck, and the seed that flies to a plant (its speed is its whole way). */
+    public static final RegistryObject<SimpleParticleType> BLOOM = reg("bloom");
+    public static final RegistryObject<SimpleParticleType> PETAL = reg("petal");
+    public static final RegistryObject<SimpleParticleType> GROW_MOTE = reg("grow_mote");
+    public static final RegistryObject<SimpleParticleType> GROW_SEED = reg("grow_seed");
 
     private static RegistryObject<SimpleParticleType> reg(String name) {
         return PARTICLES.register(name, () -> new SimpleParticleType(false));

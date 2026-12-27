@@ -517,6 +517,132 @@ def candle_out():
     return finish(_wet(puff / np.max(np.abs(puff)) + hiss, .5, .12, 6000), .45)
 
 
+# ---------------------------------------------------------------- the three kind guests
+
+def mender_stitch(i):
+    """The needle goes through, then the long thread runs after it."""
+    seed(5400 + i)
+    m = Mix(1.3)
+    m.add(tick(.5, 2600 + 300 * i), 0, .25)
+    d = .75
+    run = bp(noise(d), 900, 3600) * points(d, [(0, 0), (.1, .5), (.55, 1), (d, 0)]) * (.6 + .4 * np.sin(2 * np.pi * (38 + 6 * i) * tl(d)))
+    m.add(run / np.max(np.abs(run)), .08, .32)
+    m.add(bell(('A5', 'E5', 'B5')[i], .9, .25, 2.0), .74, .10)
+    return finish(_wet(mono(m.buf), .5, .14, 6000), .4)
+
+
+def mender_hum(i):
+    """An old lullaby through closed lips."""
+    seed(5410 + i)
+    m = Mix(5.2)
+    for k, n in enumerate((('A3', 'C4', 'B3', 'G3', 'A3'), ('E4', 'D4', 'C4', 'D4', 'A3'))[i]):
+        m.add(choir(n, 1.25 if k < 4 else 1.7, .4, 'uu', .15, .5, 1, .012, .1), k * .8, .45)
+    return finish(_wet(lp(mono(m.buf), 1500), 1.0, .22, 2600), .4)
+
+
+def hillock_breath(i):
+    """Something very big sleeps well."""
+    seed(5420 + i)
+    d = 4.2
+    x = lp(noise(d), 420) * points(d, [(0, 0), (1.3, .7), (1.7, .15), (2.1, .9), (d, 0)])
+    x = x / np.max(np.abs(x)) + rumble(d, 28, 90) * points(d, [(0, 0), (1.3, .3), (1.8, .1), (2.4, .8), (d, 0)]) * .5
+    x += lp(crackle(d, 5, 300, 1600, 300), 1500) * .25
+    return finish(_wet(x, 1.0, .18, 2200), .5)
+
+
+def hillock_step(i):
+    seed(5430 + i)
+    d = .9
+    x = np.tanh(drum(84 - 6 * i, 34, d, 1, .3) * 1.4) + lp(crackle(d, 26, 200, 1900, 260), 1800) * np.exp(-tl(d) * 6) * .5
+    return finish(_wet(x, .6, .12, 2400), .5)
+
+
+def hillock_wake():
+    """Roots let go of the ground, earth runs down the sides."""
+    seed(5440)
+    d = 3.4
+    m = Mix(4)
+    m.add(rumble(d, 26, 120) * points(d, [(0, 0), (.9, 1), (2.2, .6), (d, 0)]), 0, .7)
+    m.add(lp(crackle(d, 40, 250, 2600, 300), 2600) * points(d, [(0, .1), (.8, 1), (d, 0)]), 0, .6)
+    m.add(choir('D2', 2.6, .4, 'oa', .7, 1.0, 3, .006, .1), .5, .35)
+    return finish(_wet(mono(m.buf), 1.4, .2, 3000), .6)
+
+
+def ray_song(i):
+    """A long call from very high up: a slide, a wait, and the answer that does not come."""
+    seed(5450 + i)
+    d = 5.0
+    t = tl(d)
+    f = points(d, (((0, 294), (1.2, 440), (2.4, 392), (d, 330)), ((0, 440), (1.0, 523), (2.6, 349), (d, 294)), ((0, 330), (1.6, 330), (2.6, 494), (d, 440)))[i])
+    ph = 2 * np.pi * np.cumsum(f * (1 + .006 * np.sin(2 * np.pi * 4.6 * t))) / SR
+    x = np.sin(ph) + .35 * np.sin(2 * ph + .4) + .12 * np.sin(3 * ph)
+    x = x * points(d, [(0, 0), (.7, 1), (2.8, .7), (d, 0)]) + bp(noise(d), 500, 1800) * .05 * points(d, [(0, 0), (1, 1), (d, 0)])
+    return finish(_wet(x, 3.0, .5, 3600), .6)
+
+
+def ray_squeak(i):
+    seed(5460 + i)
+    d = .8
+    f = points(d, (((0, 1180), (.1, 1560), (.3, 1240), (d, 1100)), ((0, 1400), (.12, 1180), (.26, 1620), (d, 1300)), ((0, 1000), (.2, 1480), (d, 1420)))[i])
+    x = np.sin(2 * np.pi * np.cumsum(f) / SR) * points(d, [(0, 0), (.03, 1), (.16, .3), (.24, .8), (.45, 0), (d, 0)])
+    return finish(_wet(x, 1.2, .3, 5200), .4)
+
+
+def _call(d, pitch, vowels, amp, rough, breath, size, top, wet=.1):
+    """An animal's voice: a curve of pitch, a mouth that changes its shape, and the throat it comes from."""
+    x = voiced(points(d, pitch), vowels, d, rough, breath) * points(d, amp)
+    return finish(_wet(lp(x, top), size, wet, top), .42)
+
+
+def woolback_voice(i):
+    seed(5470 + i)
+    d, f = (1.0, 1.25, .8)[i], (235, 205, 262)[i]
+    x = voiced(points(d, [(0, f * .9), (.12, f), (d * .7, f * .94), (d, f * .74)]) * (1 + .035 * np.sin(2 * np.pi * 9 * tl(d))), 'mea', d, .012, .05)
+    return finish(_wet(lp(x * points(d, [(0, 0), (.07, 1), (d * .7, .7), (d, 0)]) * (1 + .4 * np.sin(2 * np.pi * 9 * tl(d))), 3000), .9, .1, 3000), .42)
+
+
+def stout_voice(i):
+    seed(5480 + i)
+    d, f = (1.7, 1.3, 2.1)[i], (92, 108, 84)[i]
+    return _call(d, [(0, f * .86), (d * .3, f * 1.1), (d * .75, f), (d, f * .76)], ('muo', 'moa', 'muoa')[i], [(0, 0), (.2, 1), (d * .75, .8), (d, 0)], .02, .05, 1.1, 1500)
+
+
+def strider_voice(i):
+    seed(5490 + i)
+    m = Mix(1.5)
+    for k in range((4, 3, 5)[i]):
+        d, f = .11 + .04 * (k % 2), (430, 390, 470)[i] * (1 + .07 * k)
+        x = voiced(points(d, [(0, f * .8), (d * .4, f * 1.25), (d, f * .85)]), 'uo', d, .02, .03) * points(d, [(0, 0), (.02, 1), (d, 0)])
+        m.add(x, .17 * k + .03 * (k % 2), .8 - .1 * k)
+    return finish(_wet(lp(mono(m.buf), 3400), .8, .1, 3400), .36)
+
+
+def palehorn_voice(i):
+    """Far away and hollow, as if blown over the neck of a bottle."""
+    seed(5500 + i)
+    d, f = 2.3, (294, 330, 262)[i]
+    c = points(d, [(0, f * .94), (.3, f), (1.2, f * 1.19), (d, f * 1.12)])
+    x = np.sin(2 * np.pi * np.cumsum(c) / SR) + .22 * np.sin(4 * np.pi * np.cumsum(c) / SR) + bp(noise(d), 350, 1300) * .16
+    return finish(_wet(x * points(d, [(0, 0), (.4, 1), (1.3, .7), (d, 0)]), 2.6, .4, 3000), .36)
+
+
+def burrower_voice(i):
+    seed(5510 + i)
+    m = Mix(1.6)
+    for k in range((4, 5, 3)[i]):
+        d = .13 + .03 * (k % 3)
+        x = bp(noise(d), 380 + 90 * k, 2100) * points(d, [(0, 0), (.03, 1), (d, 0)]) * .5
+        m.add(x + voiced(points(d, [(0, 120), (d, 92)]), 'uo', d, .06, 0) * points(d, [(0, 0), (.03, .5), (d, 0)]) * .5, .21 * k + .05 * (k % 2), .8)
+    return finish(_wet(mono(m.buf), .7, .1, 2600), .4)
+
+
+def fauna_hurt(kind):
+    """Short and surprised, not a scream."""
+    seed(5520 + kind)
+    f, d, v, top = ((300, .45, 'ea', 3000), (140, .6, 'oa', 1700), (640, .3, 'ao', 3800), (420, .6, 'ue', 2800), (170, .45, 'eo', 2000))[kind]
+    return _call(d, [(0, f), (.06, f * 1.3), (d, f * .7)], v, [(0, 0), (.02, 1), (d * .5, .6), (d, 0)], .03, .1, .9, top)
+
+
 # ---------------------------------------------------------------- beyond the Wall, nobody to fight
 
 def surveyor_tap(i):
@@ -1839,6 +1965,23 @@ EFFECTS = {
     'entity.candler.drip': ('neutral', 'candler', takes(candler_drip, 3), {}),
     'entity.candler.hum': ('neutral', 'candler_hum', takes(candler_hum, 2), {}),
     'entity.candler.out': ('neutral', 'candle_out', [candle_out], {}),
+    'entity.mender.stitch': ('neutral', 'mender_stitch', takes(mender_stitch, 3), {}),
+    'entity.mender.hum': ('neutral', 'mender', takes(mender_hum, 2), {}),
+    'entity.hillock.breath': ('neutral', 'hillock', takes(hillock_breath, 2), {'range': 20}),
+    'entity.hillock.step': ('neutral', None, takes(hillock_step, 3), {'range': 24}),
+    'entity.hillock.wake': ('neutral', 'hillock_wake', [hillock_wake], {'range': 28}),
+    'entity.sky_ray.song': ('neutral', 'sky_ray', takes(ray_song, 3), {'range': 72}),
+    'entity.sky_ray.squeak': ('neutral', 'sky_ray_young', takes(ray_squeak, 3), {'range': 24}),
+    'entity.woolback.voice': ('neutral', 'woolback', takes(woolback_voice, 3), {'range': 20}),
+    'entity.woolback.hurt': ('neutral', 'woolback_hurt', [lambda: fauna_hurt(0)], {}),
+    'entity.stout.voice': ('neutral', 'stout', takes(stout_voice, 3), {'range': 20}),
+    'entity.stout.hurt': ('neutral', 'stout_hurt', [lambda: fauna_hurt(1)], {}),
+    'entity.strider.voice': ('neutral', 'strider', takes(strider_voice, 3), {'range': 20}),
+    'entity.strider.hurt': ('neutral', 'strider_hurt', [lambda: fauna_hurt(2)], {}),
+    'entity.palehorn.voice': ('neutral', 'palehorn', takes(palehorn_voice, 3), {'range': 40}),
+    'entity.palehorn.hurt': ('neutral', 'palehorn_hurt', [lambda: fauna_hurt(3)], {}),
+    'entity.burrower.voice': ('neutral', 'burrower', takes(burrower_voice, 3), {'range': 20}),
+    'entity.burrower.hurt': ('neutral', 'burrower_hurt', [lambda: fauna_hurt(4)], {}),
     'entity.surveyor.tap': ('neutral', 'surveyor_tap', takes(surveyor_tap, 3), {'range': 28}),
     'entity.surveyor.mutter': ('neutral', 'surveyor', takes(surveyor_mutter, 4), {}),
     'entity.surveyor.write': ('neutral', 'surveyor_write', takes(surveyor_write, 2), {'range': 10}),

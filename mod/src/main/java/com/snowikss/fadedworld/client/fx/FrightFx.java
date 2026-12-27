@@ -67,7 +67,7 @@ public final class FrightFx {
         if (scare >= 0) {
             scare++;
             var sounds = Minecraft.getInstance().getSoundManager();
-            if (scare == KnockerEntity.HIT) sounds.play(new SimpleSoundInstance(ModSounds.KNOCKER_FACE.get().getLocation(), SoundSource.HOSTILE, 1, 1,
+            if (scare == KnockerEntity.HIT) sounds.play(new SimpleSoundInstance(ModSounds.KNOCKER_FACE.get().getLocation(), SoundSource.HOSTILE, ClientConfig.SOFT_SCARES.get() ? 0.15F : 1, 1,
                     SoundInstance.createUnseededRandom(), false, 0, SoundInstance.Attenuation.NONE, 0, 0, 0, true));
             if (scare == KnockerEntity.BREATHE) {
                 sounds.resume();
@@ -113,7 +113,7 @@ public final class FrightFx {
         var pose = e.getGuiGraphics().pose();
         pose.pushPose();
         pose.translate(0, 0, 800);          // the things in the hotbar stand in front of everything flat
-        if (s < ScareFace.LASTS) ScareFace.draw(e.getGuiGraphics(), s, way, (float) (double) ClientConfig.SCREEN_TINT.get(), w, h);
+        if (s < ScareFace.LASTS && !ClientConfig.SOFT_SCARES.get()) ScareFace.draw(e.getGuiGraphics(), s, way, (float) (double) ClientConfig.SCREEN_TINT.get(), w, h);
         else e.getGuiGraphics().fill(0, 0, w, h, 0xFF000000);
         pose.popPose();
     }

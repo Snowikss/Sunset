@@ -276,6 +276,21 @@ public class Preview {
         return end();
     }
 
+    /** Both hands empty, as client/HoldingArm draws them. */
+    static BufferedImage emptyShot(int w, int h) throws Exception {
+        begin(w, h, new double[]{0, 1.62, 0}, new double[]{0, 1.42, -1}, 70, 0x100E18);
+        ambient = .7F; lamp = new double[]{.6, 1.5, -.9, .35};
+        ground("gloom_grass_top", 0, -3, 6);
+        eye = new double[3]; fwd = new double[]{0, 0, -1}; right = new double[]{1, 0, 0}; upv = new double[]{0, 1, 0};
+        java.util.Arrays.fill(depth, 1e9F);
+        lamp = new double[]{.3, .2, 0, .3};
+        for (int side = -1; side <= 1; side += 2) {
+            double[] f = p3("empty", -.02, .07, 0), way = p3("emptyWay", .55, -.5, .6);
+            arm(new double[]{side * (.56 + f[0]), -.52 + f[1], -.72 + f[2]}, new double[]{side * way[0], way[1], way[2]}, p3("emptyScale", .56, 0, 0)[0]);
+        }
+        return end();
+    }
+
     static final double[] GLAIVE = p3("glaive", 0, .2, 0), BLADE = p3("blade", 0, -.15, 0), HANG = p3("hang", .75, -.42, .5), HOLD = p3("hold", .42, -.72, .55);
 
     static double[] p3(String key, double x, double y, double z) {
@@ -284,11 +299,12 @@ public class Preview {
     }
 
     /** A plain arm whose fist is closed around a point; it goes the given way from the fist to the elbow. */
-    static void arm(double[] fist, double[] way) {
+    static void arm(double[] fist, double[] way) { arm(fist, way, Double.parseDouble(System.getProperty("armScale", ".68"))); }
+
+    static void arm(double[] fist, double[] way, double k) {
         double[] y = norm(new double[]{-way[0], -way[1], -way[2]}), x = norm(new double[]{y[1], -y[0], 0}), z = {x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]};
         double[][] m = new double[3][4];
         for (int i = 0; i < 3; i++) { m[i][0] = x[i]; m[i][1] = y[i]; m[i][2] = z[i]; m[i][3] = fist[i]; }
-        double k = Double.parseDouble(System.getProperty("armScale", ".68"));
         for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) m[i][j] *= k;
         solid(m, -2, -2, -2, 2, 2, 2, 0xC99C7C); solid(m, -2, -10, -2, 2, -2, 2, 0x4E586A);
     }
@@ -815,6 +831,72 @@ public class Preview {
         return end();
     }
 
+    static final int[][] FAUNA_SIZE = {{128, 64}, {160, 64}, {96, 48}, {128, 64}, {128, 64}};
+    static FaunaModel[] faunas = new FaunaModel[5];
+
+    static void fauna(int kind, double x, double z, double yaw, float age, float walk, float graze) throws Exception {
+        if (faunas[kind] == null) faunas[kind] = new FaunaModel(FaunaModel.create(kind).bakeRoot(), kind);
+        FaunaEntity e = new FaunaEntity(); e.graze = graze;
+        faunas[kind].prepareMobModel(e, 0, 0, 0);
+        faunas[kind].setupAnim(e, age * .5F, walk, age, 0, 0);
+        entity(faunas[kind].root(), FaunaModel.NAME[kind], FAUNA_SIZE[kind][0], FAUNA_SIZE[kind][1], x, 0, z, yaw, 1, false);
+    }
+
+    static void meadow(int rgb, int spread) {
+        Random rnd = new Random(4);
+        double q = .125;
+        for (double x = -9; x < 9; x += q) for (double z = -14; z < 6; z += q) {
+            int g = rnd.nextInt(spread), c = ((rgb >> 16 & 255) + g) << 16 | ((rgb >> 8 & 255) + g) << 8 | ((rgb & 255) + g / 2);
+            quad(new double[][]{{x, 0, z}, {x + q, 0, z}, {x + q, 0, z + q}, {x, 0, z + q}}, new double[4][2], (u, v) -> 0xFF000000 | c, shade(new double[]{0, 1, 0}, new double[]{x, 0, z}), 0);
+        }
+    }
+
+    static BufferedImage faunaShot(int kind, double yaw, float walk, float graze) throws Exception {
+        begin(420, 420, new double[]{0, 1.7, 3.9}, new double[]{0, .85, 0}, 42, 0x15141D);
+        ambient = bright; lamp = new double[]{1.8, 2.8, 2.8, .6};
+        ground("gloom_grass_top", 0, 0, 3);
+        fauna(kind, 0, 0, yaw, 100, walk, graze);
+        return end();
+    }
+
+    static MenderModel mender = new MenderModel(MenderModel.createBodyLayer().bakeRoot());
+    static HillockModel hillock = new HillockModel(HillockModel.createBodyLayer().bakeRoot());
+    static SkyRayModel skyRay = new SkyRayModel(SkyRayModel.createBodyLayer().bakeRoot());
+
+    static void mender(double x, double z, double yaw, float age, float walk, int patches, float work) throws Exception {
+        MenderEntity e = new MenderEntity(); e.patches = patches; e.work = work;
+        mender.prepareMobModel(e, 0, 0, 0);
+        mender.setupAnim(e, age * .5F, walk, age, 0, 0);
+        entity(mender.root(), "mender", 160, 96, x, 0, z, yaw, 1.1, false);
+    }
+
+    static void hillock(double x, double z, double yaw, float age, float walk, int garden, float rest) throws Exception {
+        HillockEntity e = new HillockEntity(); e.garden = garden; e.rest = rest;
+        hillock.prepareMobModel(e, 0, 0, 0);
+        hillock.setupAnim(e, age * .5F, walk, age, 0, 0);
+        entity(hillock.root(), "hillock", 320, 112, x, 0, z, yaw, 1.4, false);
+    }
+
+    static void skyRay(double x, double y, double z, double yaw, float age, boolean young, float bank, float tired, float pitch) throws Exception {
+        SkyRayEntity e = new SkyRayEntity(); e.young = young; e.bank = bank; e.tired = tired;
+        skyRay.prepareMobModel(e, 0, 0, 0);
+        skyRay.setupAnim(e, 0, 0, age, 0, pitch);
+        entity(skyRay.root(), "sky_ray", 256, 64, x, y, z, yaw, young ? .4 : 1.9, false);
+    }
+
+    /** 0 = Mender, 1 = Hillock, 2 = Sky Ray from above, 3 = from below, 4 = the young one. */
+    static BufferedImage kindShot(int who, double yaw, float age, float walk, int n, float k, int w, int h) throws Exception {
+        double[] from = who == 0 ? new double[]{0, 2.1, 5.6} : who == 1 ? new double[]{0, 3.2, 9.5} : who == 2 ? new double[]{0, 8, 11} : who == 3 ? new double[]{0, -5, 10} : new double[]{0, 1.6, 2.6};
+        double[] at = {0, who == 0 ? 1.35 : who == 1 ? 1.6 : who == 4 ? .3 : 1.6, 0};
+        begin(w, h, from, at, 45, 0x15141D);
+        ambient = bright; lamp = new double[]{1.8, 3.4, 3.4, .7};
+        if (who < 2 || who == 4) ground("gloom_grass_top", 0, 0, 5);
+        if (who == 0) mender(0, 0, yaw, age, walk, n, k);
+        else if (who == 1) hillock(0, 0, yaw, age, walk, n, k);
+        else skyRay(0, 0, 0, yaw, age, who == 4, 0, k, 0);
+        return end();
+    }
+
     static SurveyorModel surveyor = new SurveyorModel(SurveyorModel.createBodyLayer().bakeRoot());
     static WonderModel[] wonder = {new WonderModel(WonderModel.create(0).bakeRoot(), 0), new WonderModel(WonderModel.create(1).bakeRoot(), 1), new WonderModel(WonderModel.create(2).bakeRoot(), 2)};
 
@@ -1060,7 +1142,17 @@ public class Preview {
         StillkinModel m = new StillkinModel(StillkinModel.createBodyLayer().bakeRoot());
         Stillkin e = new Stillkin(); e.pose = pose;
         m.setupAnim(e, 0, 0, 40, 0, 0);
-        entity(m.root(), "stillkin", 128, 64, 0, 0, 0, yaw, 1, true);
+        entity(m.root(), "stillkin", 128, 128, 0, 0, 0, yaw, 1, true);
+        return end();
+    }
+
+    static BufferedImage stillFace(int pose, double yaw) throws Exception {
+        begin(460, 620, new double[]{0, 1.75, 2.1}, new double[]{0, 1.6, 0}, 36, 0x121826);
+        ambient = 1.0F; lamp = new double[]{1.4, 2.4, 2.4, .5};
+        StillkinModel m = new StillkinModel(StillkinModel.createBodyLayer().bakeRoot());
+        Stillkin e = new Stillkin(); e.pose = pose;
+        m.setupAnim(e, 0, 0, 40, 0, 0);
+        entity(m.root(), "stillkin", 128, 128, 0, 0, 0, yaw, 1, true);
         return end();
     }
 
@@ -1306,6 +1398,38 @@ public class Preview {
                     candler(2.0, 1.2, -24, 100, 0, 7, 0);
                     yield end();
                 }
+                case "woolback", "stout", "strider", "palehorn", "burrower" -> { bright = 1.1F; int f = Arrays.asList(FaunaModel.NAME).indexOf(s); yield row(faunaShot(f, 35, 0, 0), faunaShot(f, 0, 0, 0), faunaShot(f, 70, .6F, 0), faunaShot(f, 75, 0, 1), faunaShot(f, 150, 0, 0)); }
+                case "fauna_light" -> {
+                    begin(1500, 640, new double[]{0, 1.7, 7.0}, new double[]{0, .95, 0}, 34, 0xA8B4C4);
+                    for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) { float q = y / (float) H; int o = (y * W + x) * 3; color[o] = 150 + 90 * q; color[o + 1] = 160 + 60 * q; color[o + 2] = 190 - 20 * q; }
+                    ambient = 1; meadow(0x4E7634, 24);
+                    fauna(1, .2, -1.0, -32, 100, 0, 0); fauna(0, -2.3, .5, 40, 100, .3F, 0); fauna(0, -3.6, -1.9, 100, 130, 0, 1); fauna(2, 2.4, .9, -30, 100, 0, 0); fauna(2, 3.4, -1.0, 60, 90, 0, 1);
+                    yield end();
+                }
+                case "fauna_dark" -> {
+                    begin(1500, 640, new double[]{0, 1.7, 7.0}, new double[]{0, 1.25, 0}, 34, 0x0B0A12);
+                    ambient = .75F; lamp = new double[]{.2, 2.6, 3.0, .7};
+                    ground("gloom_grass_top", 0, 0, 14);
+                    fauna(3, -1.2, -.6, 42, 100, 0, 0); fauna(3, -3.4, -2.4, 80, 130, 0, 1); fauna(4, 1.7, .7, -35, 100, .3F, 0); fauna(4, 3.6, -1.6, 50, 90, 0, 1);
+                    yield end();
+                }
+                case "kindly" -> {
+                    begin(1500, 960, new double[]{0, 1.5, 11.5}, new double[]{0, 3.5, 0}, 50, 0x0A0A14);
+                    for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) { float q = Math.max(0, y / (float) H - .1F); int o = (y * W + x) * 3; color[o] = 9 + 22 * q; color[o + 1] = 9 + 20 * q; color[o + 2] = 20 + 38 * q; }
+                    Random r = new Random(9);
+                    for (int n = 0; n < 260; n++) { int at = (r.nextInt(H * 6 / 10) * W + r.nextInt(W - 2)) * 3; float v = 70 + r.nextInt(150); for (int q = 0; q < 6; q++) { color[at + q] = v; color[at + W * 3 + q] = v; } }
+                    ambient = .85F; lamp = new double[]{.4, 3.0, 4.2, .9};
+                    ground("gloom_grass_top", 0, 0, 14);
+                    hillock(-3.1, .4, 30, 100, 0, 63, 0);
+                    mender(2.7, 1.6, -22, 108, 0, 6, .6F);
+                    skyRay(.8, 6.9, -4.5, -38, 128, false, .25F, 0, -22);
+                    skyRay(5.4, 4.6, .8, -30, 100, true, 0, 0, -20);
+                    yield end();
+                }
+                case "mender_face" -> { bright = 1.1F; begin(700, 700, new double[]{.5, 2.5, 2.6}, new double[]{0, 2.35, 0}, 45, 0x15141D); ambient = bright; mender(0, 0, 10, 100, 0, 0, 0); yield end(); }
+                case "mender" -> { bright = 1.1F; yield row(kindShot(0, 0, 100, 0, 0, 0, 560, 760), kindShot(0, 40, 157, .3F, 3, 0, 560, 760), kindShot(0, 15, 108, 0, 6, 1, 560, 760), kindShot(0, 145, 100, 0, 6, 0, 620, 760)); }
+                case "hillock" -> { bright = 1.1F; yield row(kindShot(1, 0, 100, 0, 63, 0, 700, 700), kindShot(1, 40, 157, 1, 21, 0, 760, 700), kindShot(1, 35, 100, 0, 63, 1, 760, 700), kindShot(1, 150, 100, 0, 63, 0, 760, 700)); }
+                case "sky_ray" -> { bright = 1.1F; yield row(kindShot(2, 35, 100, 0, 0, 0, 860, 640), kindShot(3, 20, 130, 0, 0, 0, 860, 640), kindShot(4, 30, 100, 0, 0, 0, 480, 640), kindShot(4, 30, 100, 0, 0, 1, 480, 640)); }
                 case "extinct" -> { bright = 1.0F; double[] e = {0, 3, 13}, t = {0, 3.4, 0}; yield row(extinctShot(700, 900, 0, e, t, 44), extinctShot(700, 900, 38, e, t, 44), extinctShot(700, 900, 155, e, t, 44)); }
                 case "extinct_poses" -> { bright = 1.0F; yield row(extinctPose(20, 60, .5F, 0, 0, 0, 0, 0), extinctPose(20, 100, 0, 1, 0, 0, 0, 0), extinctPose(20, 100, 0, 1, 0, 0, 0, 1), extinctPose(20, 100, 0, 0, 1, 0, 0, 0), extinctPose(20, 100, 0, 0, 1, 0, 0, 1), extinctPose(35, 100, 0, 0, 0, 1, 0, 0), extinctPose(15, 100, 0, 0, 0, 0, 1, 0)); }
                 case "extinct_teaser" -> { bright = .75F; yield extinctShot(1200, 1300, 20, new double[]{.8, 1.3, 11}, new double[]{0, 3.7, 0}, 47); }
@@ -1342,11 +1466,14 @@ public class Preview {
                 case "folk3" -> folkShot(0, 25);
                 case "village" -> villageSheet();
                 case "guest" -> guestSheet();
+                case "stillkin_new" -> row(stillShot(0, 0, 420, 620), stillShot(0, 40, 420, 620), stillShot(0, 160, 420, 620), stillFace(0, 28));
+                case "stillkin_face" -> row(stillFace(0, 0), stillFace(0, 32), stillFace(0, 75), stillFace(2, 20));
                 case "stillkin" -> row(stillShot(0, 0, 420, 620), stillShot(0, 40, 420, 620), stillShot(0, 160, 420, 620), stillShot(1, 40, 420, 620), stillShot(2, 30, 420, 620), stillShot(3, 40, 420, 620));
                 case "quiet" -> quietSheet();
                 case "nest" -> row(nestShot(1.3, -3), nestShot(-1.6, 3));
                 case "lanterns" -> row(standShot("light_lantern_full", 25, 900, 1000), standShot("dark_lantern_full", 40, 900, 1000));
                 case "lantern_states" -> row(standShot("light_lantern_full", 40, 300, 380), standShot("light_lantern_low", 40, 300, 380), standShot("light_lantern_out", 40, 300, 380), standShot("dark_lantern_full", 40, 300, 380), standShot("dark_lantern_low", 40, 300, 380), standShot("dark_lantern_out", 40, 300, 380));
+                case "arm_empty" -> emptyShot(854, 480);
                 case "arm_hand" -> row(handShot("light_lantern_full", 640, 360), handShot("dark_lantern_full", 640, 360), handShot("dawn_glaive", 640, 360), handShot("dark_blade", 640, 360));
                 case "lantern_hand" -> row(handShot("light_lantern_full", 854, 480), handShot("dark_lantern_full", 854, 480));
                 case "lantern_carry" -> row(carryShot("light_lantern_full", 25, 420, 560), carryShot("light_lantern_full", 90, 420, 560), carryShot("dark_lantern_full", 25, 420, 560), carryShot("dark_lantern_full", -60, 420, 560));

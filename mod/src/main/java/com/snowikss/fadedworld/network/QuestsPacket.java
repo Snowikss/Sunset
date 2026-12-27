@@ -52,6 +52,24 @@ public record QuestsPacket(String pin, String note, List<Quests.Quest> quests) {
         DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.snowikss.fadedworld.client.QuestHud.onPacket(p));
     }
 
+    /** Client -> server: put a mark of one's own, wipe it, give it another name or colour (Marks). */
+    public record Mark(int what, String id, String title, net.minecraft.core.BlockPos at) {
+        public static void encode(Mark p, FriendlyByteBuf buf) {
+            buf.writeByte(p.what);
+            buf.writeUtf(p.id, 32);
+            buf.writeUtf(p.title, 64);
+            buf.writeBlockPos(p.at);
+        }
+
+        public static Mark decode(FriendlyByteBuf buf) {
+            return new Mark(buf.readByte(), buf.readUtf(32), buf.readUtf(64), buf.readBlockPos());
+        }
+
+        public static void handle(Mark p, Supplier<NetworkEvent.Context> ctx) {
+            if (ctx.get().getSender() != null) com.snowikss.fadedworld.game.Marks.asked(ctx.get().getSender(), p.what, p.id, p.title, p.at);
+        }
+    }
+
     /** Client -> server: pin this one, or take the pin off. */
     public record Pin(String id) {
         public static void encode(Pin p, FriendlyByteBuf buf) {

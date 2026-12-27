@@ -2,8 +2,10 @@ package com.snowikss.fadedworld.client;
 
 import com.snowikss.fadedworld.FadedWorld;
 import com.snowikss.fadedworld.client.fx.Cinema;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.util.Mth;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -23,7 +25,9 @@ public final class OwnBody {
 
     @SubscribeEvent
     public static void tick(TickEvent.ClientTickEvent e) {
-        if (asked || e.phase != TickEvent.Phase.END) return;
+        if (e.phase != TickEvent.Phase.END) return;
+        straighten();
+        if (asked) return;
         asked = true;
         if (!ModList.get().isLoaded("firstperson")) return;
         try {
@@ -43,9 +47,26 @@ public final class OwnBody {
         }
     }
 
+    /**
+     * The game lets the head turn far from a body that stands still; looking down, one's own shoulder then fills the side of the screen.
+     * Here the body follows the look more closely. Only this player's own picture of themselves changes.
+     */
+    private static void straighten() {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer p = mc.player;
+        if (p == null || p.getXRot() < 15 || p.isPassenger() || p.isSleeping() || mc.options.getCameraType() != CameraType.FIRST_PERSON || !on()) return;
+        float apart = Mth.wrapDegrees(p.getYRot() - p.yBodyRot);
+        if (Math.abs(apart) > 12) p.yBodyRot = p.getYRot() - Math.signum(apart) * 12;
+    }
+
     /** Looking down or swimming, that mod puts the hands of the game away and shows those of the body; ours have to go with them. */
     static boolean hidesHands(LocalPlayer p, float pitch) {
-        if (enabled == null || pitch <= 35 && !p.isSwimming()) return false;
+        return (pitch > 35 || p.isSwimming()) && on();
+    }
+
+    /** That mod is here and not switched off by its key (F6). */
+    static boolean on() {
+        if (enabled == null) return false;
         try {
             return (boolean) enabled.invoke(null);
         } catch (ReflectiveOperationException ex) {

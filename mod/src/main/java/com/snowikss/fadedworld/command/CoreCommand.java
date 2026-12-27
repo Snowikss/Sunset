@@ -126,6 +126,10 @@ public final class CoreCommand {
                             com.snowikss.fadedworld.game.Rays.unlock(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "id"));
                             return 1;
                         }))))
+                .then(Commands.literal("echo").executes(c -> {
+                    com.snowikss.fadedworld.game.Companions.toggleEcho(c.getSource().getPlayerOrException());
+                    return 1;
+                }))
                 .then(Commands.literal("wisp").executes(c -> {
                     com.snowikss.fadedworld.game.WispTree.open(c.getSource().getPlayerOrException());
                     return 1;
@@ -214,6 +218,9 @@ public final class CoreCommand {
                         .then(Commands.literal("lights").executes(c -> ok(c, com.snowikss.fadedworld.game.LightFolk.selfTest(c.getSource().getServer())))
                                 .then(Commands.literal("guide").executes(c -> ok(c, com.snowikss.fadedworld.game.LightFolk.call(c.getSource().getPlayerOrException(), true))))
                                 .then(Commands.literal("candler").executes(c -> ok(c, com.snowikss.fadedworld.game.LightFolk.call(c.getSource().getPlayerOrException(), false)))))
+                        .then(Commands.literal("kind").executes(c -> ok(c, com.snowikss.fadedworld.game.KindGuests.selfTest(c.getSource().getServer())))
+                                .then(Commands.argument("who", StringArgumentType.word()).executes(c -> ok(c, com.snowikss.fadedworld.game.KindGuests.call(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "who"))))))
+                        .then(Commands.literal("fauna").executes(c -> ok(c, com.snowikss.fadedworld.game.Fauna.selfTest(c.getSource().getServer()))))
                         .then(Commands.literal("umbra").executes(c -> ok(c, com.snowikss.fadedworld.game.Umbra.selfTest(c.getSource().getServer())))
                                 .then(Commands.literal("call").executes(c -> ok(c, com.snowikss.fadedworld.game.Umbra.call(c.getSource().getPlayerOrException())))))
                         .then(Commands.literal("outside").executes(c -> ok(c, com.snowikss.fadedworld.game.Outside.selfTest(c.getSource().getServer())))
@@ -247,6 +254,7 @@ public final class CoreCommand {
                                 .then(Commands.literal("test").executes(c -> ok(c, com.snowikss.fadedworld.game.Blight.selfTest(c.getSource().getServer())))))
                         .then(Commands.literal("lantern").executes(c -> ok(c, com.snowikss.fadedworld.game.DarkLanternArts.selfTest(c.getSource().getServer()))))
                         .then(Commands.literal("materials").executes(c -> ok(c, com.snowikss.fadedworld.game.MaterialItem.selfTest(c.getSource().getServer()) + "; " + com.snowikss.fadedworld.game.Packs.selfTest(c.getSource().getServer()))))
+                        .then(Commands.literal("might").executes(c -> ok(c, com.snowikss.fadedworld.game.Might.selfTest(c.getSource().getServer()))))
                         .then(Commands.literal("arms").executes(c -> ok(c, com.snowikss.fadedworld.game.ShardArts.selfTest(c.getSource().getServer()))))
                         .then(Commands.literal("passage").executes(c -> ok(c, com.snowikss.fadedworld.game.Passage.selfTest(c.getSource().getServer()))))
                         .then(Commands.literal("quiet")

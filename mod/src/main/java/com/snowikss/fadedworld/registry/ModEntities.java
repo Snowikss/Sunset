@@ -71,6 +71,16 @@ public final class ModEntities {
                     .updateInterval(2)
                     .build("soot_clot"));
 
+    public static final RegistryObject<EntityType<com.snowikss.fadedworld.entity.StoolEntity>> STOOL = ENTITIES.register("stool",
+            () -> EntityType.Builder.<com.snowikss.fadedworld.entity.StoolEntity>of(com.snowikss.fadedworld.entity.StoolEntity::new, MobCategory.MISC)
+                    .sized(0.6F, 0.4F)
+                    .clientTrackingRange(5)
+                    .updateInterval(1)
+                    .fireImmune()
+                    .noSave()
+                    .noSummon()
+                    .build("stool"));
+
     public static final RegistryObject<EntityType<com.snowikss.fadedworld.entity.EmberWisp>> EMBER_WISP = ENTITIES.register("ember_wisp",
             () -> EntityType.Builder.of(com.snowikss.fadedworld.entity.EmberWisp::new, MobCategory.MISC)
                     .sized(0.3F, 0.3F)
@@ -123,6 +133,37 @@ public final class ModEntities {
                     .sized(0.9F, 1.9F)
                     .clientTrackingRange(10)
                     .build("candler"));
+
+    public static final RegistryObject<EntityType<com.snowikss.fadedworld.entity.MenderEntity>> MENDER = ENTITIES.register("mender",
+            () -> EntityType.Builder.of(com.snowikss.fadedworld.entity.MenderEntity::new, MobCategory.MISC)
+                    .sized(0.9F, 2.6F)
+                    .clientTrackingRange(10)
+                    .build("mender"));
+
+    public static final RegistryObject<EntityType<com.snowikss.fadedworld.entity.HillockEntity>> HILLOCK = ENTITIES.register("hillock",
+            () -> EntityType.Builder.of(com.snowikss.fadedworld.entity.HillockEntity::new, MobCategory.MISC)
+                    .sized(2.8F, 1.9F)
+                    .clientTrackingRange(10)
+                    .build("hillock"));
+
+    public static final RegistryObject<EntityType<com.snowikss.fadedworld.entity.SkyRayEntity>> SKY_RAY = ENTITIES.register("sky_ray",
+            () -> EntityType.Builder.of(com.snowikss.fadedworld.entity.SkyRayEntity::new, MobCategory.MISC)
+                    .sized(3.0F, 1.0F)
+                    .clientTrackingRange(12)
+                    .updateInterval(2)
+                    .build("sky_ray"));
+
+    /** By FaunaEntity kind: the ordinary animals. */
+    public static final java.util.List<RegistryObject<EntityType<com.snowikss.fadedworld.entity.FaunaEntity>>> FAUNA = java.util.List.of(
+            fauna(0, 0.95F, 1.25F), fauna(1, 1.3F, 1.45F), fauna(2, 0.6F, 1.45F), fauna(3, 0.9F, 1.9F), fauna(4, 1.1F, 0.95F));
+
+    private static RegistryObject<EntityType<com.snowikss.fadedworld.entity.FaunaEntity>> fauna(int kind, float width, float height) {
+        String name = com.snowikss.fadedworld.entity.FaunaEntity.NAME[kind];
+        return ENTITIES.register(name, () -> EntityType.Builder.<com.snowikss.fadedworld.entity.FaunaEntity>of((t, l) -> new com.snowikss.fadedworld.entity.FaunaEntity(t, l, kind), MobCategory.MISC)
+                .sized(width, height)
+                .clientTrackingRange(8)
+                .build(name));
+    }
 
     public static final RegistryObject<EntityType<com.snowikss.fadedworld.entity.SurveyorEntity>> SURVEYOR = ENTITIES.register("surveyor",
             () -> EntityType.Builder.of(com.snowikss.fadedworld.entity.SurveyorEntity::new, MobCategory.MISC)
@@ -201,6 +242,10 @@ public final class ModEntities {
         event.put(UMBRA.get(), com.snowikss.fadedworld.entity.UmbraEntity.createAttributes().build());
         event.put(SURVEYOR.get(), com.snowikss.fadedworld.entity.SurveyorEntity.createAttributes().build());
         WONDERS.forEach(w -> event.put(w.get(), com.snowikss.fadedworld.entity.WonderEntity.createAttributes().build()));
+        event.put(MENDER.get(), com.snowikss.fadedworld.entity.MenderEntity.createAttributes().build());
+        event.put(HILLOCK.get(), com.snowikss.fadedworld.entity.HillockEntity.createAttributes().build());
+        event.put(SKY_RAY.get(), com.snowikss.fadedworld.entity.SkyRayEntity.createAttributes().build());
+        for (int k = 0; k < FAUNA.size(); k++) event.put(FAUNA.get(k).get(), com.snowikss.fadedworld.entity.FaunaEntity.createAttributes(k).build());
         event.put(CANDLER.get(), com.snowikss.fadedworld.entity.CandlerEntity.createAttributes().build());
         event.put(MOTHER_MOTH.get(), com.snowikss.fadedworld.entity.BeastEntity.createAttributes().build());
         event.put(DEAF_RINGER.get(), com.snowikss.fadedworld.entity.BeastEntity.createAttributes().build());

@@ -66,7 +66,8 @@ public final class StarterGrove {
                 if (d > r) continue;
                 int x = c.getX() + dx, z = c.getZ() + dz;
                 int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
-                for (int y = top - 12; y <= top; y++) {
+                // in a tall forest the top of the leaves is far above the ground
+                for (int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 12; y <= top; y++) {
                     BlockState bs = level.getBlockState(new BlockPos(x, y, z));
                     if (bs.is(BlockTags.LOGS)) logs++;
                     if (bs.is(Blocks.WATER)) water = true;
@@ -138,7 +139,7 @@ public final class StarterGrove {
                 if (dx * dx + dz * dz > r * r) continue;
                 int x = c.getX() + dx, z = c.getZ() + dz;
                 int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
-                for (int y = top - 12; y <= top; y++) {
+                for (int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 12; y <= top; y++) {
                     BlockState bs = level.getBlockState(new BlockPos(x, y, z));
                     if (bs.is(BlockTags.LOGS)) logsNow++;
                     if (bs.is(Blocks.WATER)) waterNow = true;
@@ -305,6 +306,20 @@ public final class StarterGrove {
             FadedWorld.LOGGER.info("Animals could not come yet ({} waiting, {} in circle): chunk not loaded {}, no wild ground {}, player near {}, spawn failed {}",
                     s.herdPending, n, why[0], why[1], why[2], why[3]);
         }
+    }
+
+    /** Wild ground in the light where nobody looks, for animals of our own; null if there is none just now. */
+    static BlockPos meadow(ServerLevel level, WorldState s) {
+        RandomSource rnd = level.getRandom();
+        double outer = Math.max(7, CoreManager.safeRadius(s, s.radius) - 3), inner = Math.max(6, outer * 0.5);
+        for (int tries = 0; tries < 24; tries++) {
+            double a = rnd.nextDouble() * Math.PI * 2, d = inner + rnd.nextDouble() * Math.max(1, outer - inner);
+            int x = (int) Math.floor(s.corePos.getX() + 0.5 + Math.cos(a) * d), z = (int) Math.floor(s.corePos.getZ() + 0.5 + Math.sin(a) * d);
+            if (!level.hasChunkAt(new BlockPos(x, 0, z))) continue;
+            BlockPos ground = soil(level, x, z);
+            if ((tries < 8 ? untouched(level, ground) : roughlyWild(level, ground)) && level.getNearestPlayer(x + 0.5, ground.getY(), z + 0.5, 10, false) == null) return ground;
+        }
+        return null;
     }
 
     private static long lastWhy;

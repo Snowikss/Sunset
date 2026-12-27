@@ -18,8 +18,10 @@ grep -oE "(Horde fight|Knocker test|Knocker met): .*" client.out
 grep -q "Knocker test: way 0, face true, health 20.0 then 19.0, on the screen true" client.out && grep -q "Knocker test: way 1, face true, health 1.0 then 1.0, on the screen true" client.out && grep -q "Knocker test: way 2, face true, health 20.0 then 19.0, on the screen true" client.out && grep -q "Knocker test: gone true" client.out || { echo "=== the guest of the mines does not come"; FAIL=1; }
 grep -qE "Knocker met: turned after 12, [56]\.[0-9] blocks away, gone true, unhurt true" client.out && grep -qE "Knocker met: turned after 105, [23]\.[0-9] blocks away, gone true, unhurt true" client.out || { echo "=== whoever turns round does not meet the guest"; FAIL=1; }
 grep -qE "Walk test: came true, ticks [0-9]+, longest stand [0-4], longest step 0\.[0-4]" client.out || { echo "=== the Weeper stumbles or leaps"; FAIL=1; }
-grep -oE "(Glutton|Folded) test: .*" client.out
+grep -oE "(Glutton|Folded|Might) test: .*" client.out
+grep -qE "Might test: weeper 5\.0 9\.0 1\.8 3\.2 1\.2 2\.2, beam on( [a-z]+){4}, lantern in hand 5" client.out || { echo "=== armour or the beam of the lantern does not do what it should"; FAIL=1; }
 grep -qE "Glutton test: hurt true, warned (1[5-9]|2[0-9]|3[0-9]) ticks before, health left (9|1[0-9])" client.out || { echo "=== the Glutton does not strike as it should"; FAIL=1; }
+grep -q "Watch test: view 1, through a friend true, beyond true, dark true" client.out && grep -q "Watch test: home true" client.out || { echo "=== the Keeper does not see the darkness through the Core"; grep -oE "Watch test: .*" client.out; FAIL=1; }
 grep -qE "Folded test: moved while watched 0\.0[0-9], stood up true" client.out && grep -q "Folded test: gone true, player unhurt true" client.out || { echo "=== the Folded one misbehaves"; FAIL=1; }
 grep -oE "Guide test: .*" client.out
 grep -qE "Guide test: outside [1-9][0-9]*, ticks [0-9]+, hurt false, pulled true, hurt then false, candle left 1[0-9][0-9]" client.out || { echo "=== the light of the Guide does not protect"; FAIL=1; }
@@ -50,6 +52,10 @@ grep -oE "Depths test: .*" client.out
 grep -q "Depths test: stone overhead 1.0" client.out || { echo "=== a mine does not sound like a mine"; FAIL=1; }
 grep -oE "Outside test: .*" client.out
 grep -qE "Outside test: cast worn true, gave [1-9]" client.out && grep -qE "Outside test: plumb pulls true, from afar false, digs true, gave [1-9]" client.out || { echo "=== the things beyond the Wall give nothing"; FAIL=1; }
+grep -oE "Kind test: .*" client.out
+grep -qE "Kind test: planted true false true, beds 3, gifts [1-9]" client.out && grep -q "Kind test: solid asleep true" client.out && grep -q "Kind test: mended true, worn 100, seam true, patches 4" client.out && grep -qE "Kind test: young lay true, carried true, home true, stars [1-9]" client.out || { echo "=== a kind guest does not do what it is for"; FAIL=1; }
+grep -oE "Fauna test: .*" client.out
+grep -qE "Fauna test: shorn true, again false, wool [1-3], milk true" client.out && grep -qE "Fauna test: calm true, shy true, angry true, meat [3-9]" client.out || { echo "=== an animal does not do what it should"; FAIL=1; }
 grep -oE "Umbra test: .*" client.out
 grep -q "Umbra test: bread taken true, midnight 2, left in the pockets 0, in the niche 2" client.out || { echo "=== a deal with the Darkness goes wrong"; FAIL=1; }
 grep -oE "Wall test: .*" client.out
@@ -58,6 +64,8 @@ grep -oE "Class test: .*" client.out
 grep -qE "Class test: lifted true, height [12]" client.out && grep -q "Class test: veiled true, seen false" client.out && grep -q "Class test: flare hurt true" client.out && grep -qE "Class test: wheat stands [2-7]" client.out || { echo "=== a key skill of a class does nothing"; FAIL=1; }
 grep -oE "Cinema test: .*" client.out
 grep -q "Cinema test: watching true, safe true, hurt false" client.out && grep -q "Cinema test: camera back true, watching false" client.out || { echo "=== a scene does not protect the player or keeps the camera"; FAIL=1; }
+grep -oE "Menu test: .*" client.out
+[ "$(grep -cE "Menu test: button [0-3] opened a screen, broken false" client.out)" = 4 ] && grep -q "Menu test: old menu true, its button works true" client.out || { echo "=== the main menu does not work"; FAIL=1; }
 grep -oE "Pack test: .*" client.out
 grep -q "Pack test: open true, inside 8" client.out && grep -q "Pack test: off true, things in it 8" client.out || { echo "=== the pack does not open or loses things"; FAIL=1; }
 grep -oE "Game test: .*" client.out

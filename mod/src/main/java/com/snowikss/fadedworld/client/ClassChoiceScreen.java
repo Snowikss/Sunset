@@ -55,7 +55,7 @@ public class ClassChoiceScreen extends Screen {
             {"Понемногу светится и очищает больную землю под ногами", "Разломы закрывает быстрее", "Ударом может ослепить врага", "Во Тьме враги бьют его слабее"},
             {"Проходит сквозь Стену сам, поначалу на полторы минуты", "Тьма слабее портит его вещи", "Враги замечают его поздно, а на Shift почти не видят", "Во Тьме бегает быстрее остальных"},
             {"У Ядра быстро лечится, бегает и ускоряет разжигание", "Ядро просит у него меньше и само бьёт теней рядом с ним", "Смотрит через Ядро за напарником и шлёт ему луч", "Ставит во Тьме Уголёк, свой кусочек дома"},
-            {"Рядом с ним всё растёт вдвое быстрее", "Иногда собирает с грядки намного больше", "По траве бегает быстрее остальных", "Светлячки быстрее к нему привыкают, и Ядру это нравится"}};
+            {"Рядом с ним всё растёт вчетверо быстрее", "Иногда собирает с грядки намного больше", "По траве бегает быстрее остальных", "Светлячки быстрее к нему привыкают, и Ядру это нравится"}};
     private static final String[] PRICE = {"Во Тьме его видно издалека, и ходит он там медленнее", "За силу невидимости Ядро потом просит больше",
             "Во Тьме без Уголька силы молчат, а она давит вдвое сильнее", "В бою до ключевого навыка он обычный боец"};
     private static final String[] KEY_TEXT = {"Ставит фонарь и бьёт по нему: урон всем врагам вокруг, грязь выгорает", "Исчезает для всех живых. Друзья видят мягкий фиолетовый контур",
@@ -238,7 +238,7 @@ public class ClassChoiceScreen extends Screen {
         CallingClient.icon(g, CallingClient.KEY_ICON[picked], (int) x, (int) y0, m, true);
         Rays.Node key = Rays.node(Rays.keyOf(Rays.Branch.values()[picked]));
         bold(g, key == null ? "" : key.title(), x + m + 5, y0 + 2, c, Math.min(k, (w - m - 5) / Math.max(1, font.width(Component.literal(key == null ? "" : key.title()).withStyle(ChatFormatting.BOLD)))));
-        put(g, Component.literal("ключевой навык, " + ClientEvents.WISP_MENU_KEY.getTranslatedKeyMessage().getString()).getVisualOrderText(), x + m + 5, y0 + 3 + 11 * k, 0xFF9C8A6E, k * 0.9F, false);
+        put(g, Component.literal("ключевой навык, " + ClientEvents.CALLING_KEY.getTranslatedKeyMessage().getString()).getVisualOrderText(), x + m + 5, y0 + 3 + 11 * k, 0xFF9C8A6E, k * 0.9F, false);
         wrap(g, KEY_TEXT[picked], x, y0 + m + 3, w, 0xFFE6DECC, k);
 
         bx = (int) x;

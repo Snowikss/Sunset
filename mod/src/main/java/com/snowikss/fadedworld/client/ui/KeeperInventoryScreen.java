@@ -249,7 +249,7 @@ public class KeeperInventoryScreen extends FadedContainerScreen<InventoryMenu> {
         } else {
             RelicItem r = (RelicItem) st.getItem();
             tip.add(Component.literal(r.kind.title + " " + "I".repeat(Relics.level(st))).withStyle(net.minecraft.ChatFormatting.GOLD));
-            tip.add(Component.literal(r.kind.effect).withStyle(net.minecraft.ChatFormatting.GRAY));
+            tip.add(Component.literal(r.kind.at(Relics.level(st))).withStyle(net.minecraft.ChatFormatting.GRAY));
             tip.add(Component.literal("Клик: снять в сумку").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
         }
         g.renderComponentTooltip(font, tip, mx, my);

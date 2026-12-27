@@ -18,6 +18,8 @@ import net.minecraft.world.item.ItemStack;
  */
 public final class Distortion {
     public static final String TAG = "fw_distortion";
+    /** A seam of the Mender: so much distortion it still takes upon itself. */
+    public static final String STITCH = "fw_stitch";
     private static int counter;
     /**
      * Distortion owed to the item in the main hand while its owner is digging. Any change of the held tool's data
@@ -57,7 +59,7 @@ public final class Distortion {
         }
     }
 
-    private static boolean warpable(ItemStack s) {
+    public static boolean warpable(ItemStack s) {
         return !s.isEmpty() && s.isDamageableItem() && !immune(s);
     }
 
@@ -103,6 +105,16 @@ public final class Distortion {
 
     private static void grow(ServerPlayer p, ItemStack s, float add) {
         if (!warpable(s)) return;
+        if (s.hasTag() && s.getTag().contains(STITCH)) {
+            float left = s.getTag().getFloat(STITCH) - add;
+            if (left > 0) {
+                s.getTag().putFloat(STITCH, left);
+                return;
+            }
+            s.getTag().remove(STITCH);
+            add = -left;
+            p.displayClientMessage(Component.literal(s.getHoverName().getString() + ": шов лопнул, но своё он отслужил.").withStyle(ChatFormatting.GOLD), true);
+        }
         float before = get(s);
         float after = Math.min(100F, before + add);
         set(s, after);

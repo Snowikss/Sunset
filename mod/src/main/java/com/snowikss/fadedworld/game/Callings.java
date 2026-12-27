@@ -91,7 +91,9 @@ public final class Callings {
         long shot;
         boolean veiled, grown, lifted, fed, smoke;
         String team = "";
-        BlockPos step = BlockPos.ZERO;
+        BlockPos step = BlockPos.ZERO, trod = BlockPos.ZERO;
+        /** When the Grower's last seed of light flew. */
+        long seed;
     }
 
     private static final Map<UUID, State> STATES = new HashMap<>();
@@ -585,18 +587,30 @@ public final class Callings {
     private static void growth(ServerPlayer p, WorldState s, int t) {
         ServerLevel level = p.serverLevel();
         int r = Rays.has(p, "bg") ? 9 : 6;
-        // The game itself looks at three blocks of every 4096 in a tick; as many again around the Grower make it twice.
-        float n = (2 * r + 1) * (2 * r + 1) * 5 * Math.max(0, level.getGameRules().getInt(net.minecraft.world.level.GameRules.RULE_RANDOMTICKING)) / 4096F;
+        // The game itself looks at three blocks of every 4096 in a tick; three times as many more around the Grower make it four times faster.
+        float n = 3F * (2 * r + 1) * (2 * r + 1) * 5 * Math.max(0, level.getGameRules().getInt(net.minecraft.world.level.GameRules.RULE_RANDOMTICKING)) / 4096F;
         RandomSource random = level.random;
         for (; n > 0; n--) {
             if (n < 1 && random.nextFloat() >= n) break;
             BlockPos q = p.blockPosition().offset(random.nextInt(2 * r + 1) - r, random.nextInt(5) - 2, random.nextInt(2 * r + 1) - r);
             BlockState b = level.getBlockState(q);
             if (grows(b) && b.isRandomlyTicking()) {
+                BlockPos over = q.above();
+                BlockState top = level.getBlockState(over);
                 b.randomTick(level, q, random);
-                if (random.nextInt(3) == 0) level.sendParticles(ParticleTypes.HAPPY_VILLAGER, q.getX() + 0.5, q.getY() + 0.5, q.getZ() + 0.5, 2, 0.3, 0.3, 0.3, 0);
+                BlockState now = level.getBlockState(q);
+                if (now != b || level.getBlockState(over) != top) grown(p, level, q, now);
             }
         }
+        // Flowers in their footsteps, and here and there as far as the help reaches.
+        if (t % 3 == 0 && p.onGround() && !p.isSpectator() && !p.isInvisible()) {
+            State st = state(p);
+            if (!p.blockPosition().equals(st.trod)) {
+                st.trod = p.blockPosition();
+                for (int i = 0; i < 2; i++) bloom(level, p.getX() + (random.nextDouble() - 0.5) * 1.8, p.getBlockY(), p.getZ() + (random.nextDouble() - 0.5) * 1.8);
+            }
+        }
+        if (t % 16 == 0) bloom(level, p.getX() + (random.nextDouble() - 0.5) * 2 * r, p.getBlockY(), p.getZ() + (random.nextDouble() - 0.5) * 2 * r);
         // Where they walk in the dark, the ground remembers for a moment what it was.
         if (t % 3 == 0 && beyond(s, p) && p.onGround()) {
             BlockPos on = BlockPos.containing(p.getX(), p.getY() - 0.3, p.getZ());
@@ -605,6 +619,36 @@ public final class Callings {
                 st.step = on;
                 revive(level, on, 25);
             }
+        }
+    }
+
+    /** The Grower has to see whose work it is: a seed of light flies from them to the plant and opens there, and what is ready drops petals and sounds softly. */
+    private static void grown(ServerPlayer p, ServerLevel level, BlockPos q, BlockState now) {
+        double x = q.getX() + 0.5, y = q.getY() + 0.5, z = q.getZ() + 0.5;
+        State st = state(p);
+        long time = level.getGameTime();
+        // On a big bed only some plants get a seed, the others just a few petals.
+        if (time - st.seed >= 10 || time < st.seed) {
+            st.seed = time;
+            double fy = p.getY() + 0.9;
+            level.sendParticles(ModParticles.GROW_SEED.get(), p.getX(), fy, p.getZ(), 0, x - p.getX(), y - fy, z - p.getZ(), 1);
+        } else level.sendParticles(ModParticles.PETAL.get(), x, y, z, 3, 0.2, 0.2, 0.2, 0.02);
+        level.sendParticles(ModParticles.GROW_MOTE.get(), x, y, z, 3, 0.25, 0.3, 0.25, 0.01);
+        boolean ready = now.getBlock() instanceof CropBlock crop ? crop.isMaxAge(now) : now.is(BlockTags.LOGS);
+        if (!ready) return;
+        level.sendParticles(ModParticles.PETAL.get(), x, y + 0.3, z, 8, 0.2, 0.2, 0.2, 0.04);
+        level.sendParticles(ModParticles.LIGHT_MOTE.get(), x, y + 0.2, z, 3, 0.25, 0.3, 0.25, 0.01);
+        level.playSound(null, q, SoundEvents.BONE_MEAL_USE, SoundSource.BLOCKS, 0.35F, 1.2F);
+    }
+
+    /** A flower that is only seen, on living ground near this height with nothing on it but grass. */
+    private static void bloom(ServerLevel level, double x, int y, double z) {
+        for (int dy : new int[]{0, -1, 1, -2, 2}) {
+            BlockPos q = BlockPos.containing(x, y + dy, z);
+            BlockState here = level.getBlockState(q);
+            if (!level.getBlockState(q.below()).is(BlockTags.DIRT) || !here.isAir() && (!here.canBeReplaced() || !here.getFluidState().isEmpty())) continue;
+            level.sendParticles(ModParticles.BLOOM.get(), x, q.getY(), z, 1, 0, 0, 0, 0);
+            return;
         }
     }
 
@@ -905,6 +949,7 @@ public final class Callings {
             BlockState b = level.getBlockState(q);
             if (grows(b) && BoneMealItem.growCrop(meal, level, q)) level.levelEvent(1505, q, 0);
         }
+        for (int i = 0; i < 4; i++) bloom(level, p.getX() + (random.nextDouble() - 0.5) * 11, p.getBlockY(), p.getZ() + (random.nextDouble() - 0.5) * 11);
         if (!beyond(s, p)) return;
         for (int i = 0; i < 40; i++) revive(level, c.offset(random.nextInt(9) - 4, random.nextInt(4) - 3, random.nextInt(9) - 4), 120);
     }

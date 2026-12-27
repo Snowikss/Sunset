@@ -44,10 +44,15 @@ public class RingerEntity extends BeastEntity {
     private BlockPos calling;
     private int heardAt, nextToll, strikes, ran, nextCharge;
     private Vec3 way = Vec3.ZERO;
-    private boolean hitOnce;
+    private boolean hitOnce, again;
 
     public RingerEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
+    }
+
+    @Override
+    protected double life() {
+        return 460;
     }
 
     @Override
@@ -186,14 +191,17 @@ public class RingerEntity extends BeastEntity {
                 if (tickCount % 5 == 0) level.sendParticles(ModParticles.LIGHT_MOTE.get(), getX(), getY() + 2, getZ(), 2, 0.4, 0.4, 0.4, 0.02);
                 if (moodLeft == 0) {
                     mood(WALK, 0);
-                    nextCharge = tickCount + 140;
+                    nextCharge = tickCount + 140 - 30 * lost();
                     nextToll = Math.max(nextToll, tickCount + 120);
                 }
             }
             case SWING -> {
                 if (heard != null && moodLeft > 8) face(heard, 8);
                 if (moodLeft == 4) swing(level, players);
-                if (moodLeft == 0) mood(WALK, 0);
+                if (moodLeft > 0) return;
+                again = !again && lost() > 0;       // wounded, he swings twice
+                mood(again ? SWING : WALK, again ? 18 : 0);
+                if (again) play(ModSounds.RINGER_TELL.get(), 0.8F, 1.35F);
             }
             case TOLL -> toll(level, players);
             case AIM -> {
@@ -255,7 +263,7 @@ public class RingerEntity extends BeastEntity {
         dust(level, position().add(ahead.scale(2)), 24);
         for (ServerPlayer p : players) {
             Vec3 to = p.position().subtract(position()).multiply(1, 0, 1);
-            if (to.length() < 3.7 && (to.length() < 1.2 || to.normalize().dot(ahead) > 0.2) && Math.abs(p.getY() - getY()) < 3) strike(p, 6, ahead.scale(0.7), 0.3);
+            if (to.length() < 3.7 && (to.length() < 1.2 || to.normalize().dot(ahead) > 0.2) && Math.abs(p.getY() - getY()) < 3) strike(p, 8, ahead.scale(0.7), 0.3);
         }
     }
 
@@ -271,7 +279,7 @@ public class RingerEntity extends BeastEntity {
         if (!hitOnce) for (ServerPlayer p : players) {
             if (!getBoundingBox().inflate(0.4, 0, 0.4).intersects(p.getBoundingBox())) continue;
             hitOnce = true;
-            strike(p, 7, way.scale(1.1), 0.35);
+            strike(p, 10, way.scale(1.1), 0.35);
         }
         BlockPos bell = null;
         for (BlockPos b : bells.keySet()) if (b.distToCenterSqr(getX(), b.getY() + 0.5, getZ()) < 1.9 * 1.9 && b.getY() < getY() + 4) bell = b;
@@ -293,7 +301,7 @@ public class RingerEntity extends BeastEntity {
         shake(level, 0.9F);
         dust(level, position().add(way.scale(0.9)).add(0, 2, 0), 40);
         level.broadcastEntityEvent(this, (byte) 70);
-        bruise(8);
+        bruise(getMaxHealth() * 0.03F);
         mood(OPEN, DAZED_TICKS);
     }
 
@@ -312,11 +320,11 @@ public class RingerEntity extends BeastEntity {
         Ambience.fx(level, FxPacket.Kind.DARK_WAVE, blockPosition(), Math.max(halfX, halfZ) + 4, 48);
         for (ServerPlayer p : players) {
             if (covered(level, p)) continue;
-            strike(p, 8, p.position().subtract(position()).multiply(1, 0, 1).normalize().scale(0.9), 0.35);
+            strike(p, 12, p.position().subtract(position()).multiply(1, 0, 1).normalize().scale(0.9), 0.35);
             p.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 120, 0, false, false));
             p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 1, false, false));
         }
-        nextToll = tickCount + TOLL_EVERY;
+        nextToll = tickCount + TOLL_EVERY - 90 * lost();
         mood(WALK, 0);
     }
 

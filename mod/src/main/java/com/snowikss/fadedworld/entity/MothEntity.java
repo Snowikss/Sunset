@@ -38,6 +38,7 @@ public class MothEntity extends BeastEntity {
     private Vec3 aim = Vec3.ZERO;
     private double angle;
     private int dives;
+    private boolean twice;
 
     public MothEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -144,6 +145,7 @@ public class MothEntity extends BeastEntity {
         mood(CIRCLE, 80);
         bowl = null;
         dives = 0;
+        twice = false;
     }
 
     private static boolean burns(ServerLevel level, BlockPos p) {
@@ -220,7 +222,7 @@ public class MothEntity extends BeastEntity {
         ServerPlayer p = choose(players);
         prey = p.getUUID();
         aim = fire != null ? Vec3.atBottomCenterOf(fire).add(0, 0.5, 0) : p.position();
-        mood(TELL, fire != null ? 16 : 28);
+        mood(TELL, fire != null ? 16 : 28 - 4 * lost());
         play(ModSounds.MOTH_TELL.get(), 1.5F, 1);
     }
 
@@ -233,7 +235,7 @@ public class MothEntity extends BeastEntity {
             if (!hit.contains(p.getUUID()) && getBoundingBox().inflate(0.5, 0.2, 0.5).intersects(p.getBoundingBox())) {
                 hit.add(p.getUUID());
                 Vec3 push = getDeltaMovement().multiply(1, 0, 1).normalize().scale(0.8);
-                strike(p, 6, push, 0.3);
+                strike(p, 9, push, 0.3);
             }
         }
         if (bowl != null && !burns(level, bowl)) bowl = null;
@@ -241,7 +243,12 @@ public class MothEntity extends BeastEntity {
             burn(level);
             return;
         }
-        if (moodLeft == 0 || n < 1.2 || horizontalCollision) mood(CIRCLE, 60 + random.nextInt(40));
+        if (moodLeft > 0 && n >= 1.2 && !horizontalCollision) return;
+        twice = !twice && lost() > 0 && burning(level) == null;        // wounded, she turns round and comes again
+        if (twice) {
+            mood(TELL, 20);
+            play(ModSounds.MOTH_TELL.get(), 1.2F, 1.2F);
+        } else mood(CIRCLE, 60 + random.nextInt(40) - 12 * lost());
     }
 
     private void burn(ServerLevel level) {
@@ -251,7 +258,7 @@ public class MothEntity extends BeastEntity {
         level.sendParticles(ParticleTypes.LARGE_SMOKE, at.x, at.y + 0.8, at.z, 24, 0.8, 0.5, 0.8, 0.03);
         play(ModSounds.MOTH_BURN.get(), 2, 1);
         shake(level, 0.5F);
-        bruise(8);
+        bruise(getMaxHealth() * 0.03F);
         bowl = null;
         Vec3 off = middle(0).subtract(position()).multiply(1, 0, 1);
         if (off.lengthSqr() > 0.01) setDeltaMovement(off.normalize().scale(0.3).add(0, 0.12, 0));

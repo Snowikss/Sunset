@@ -5,6 +5,7 @@ import com.snowikss.fadedworld.registry.ModParticles;
 import com.snowikss.fadedworld.registry.ModSounds;
 import com.snowikss.fadedworld.Config;
 import com.snowikss.fadedworld.data.WorldState;
+import com.snowikss.fadedworld.entity.BeastEntity;
 import com.snowikss.fadedworld.entity.DarkMonster;
 import com.snowikss.fadedworld.entity.WhispererEntity;
 import com.snowikss.fadedworld.registry.ModItems;
@@ -16,6 +17,11 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -180,11 +186,35 @@ public final class LightItems {
         return n;
     }
 
-    /** Flash: hurts and pushes back all dark mobs around. */
+    /** Whom the lantern hurts: everything hostile, not only the shadows. */
+    static boolean burnsInLight(Entity e) {
+        return (e instanceof DarkMonster || e instanceof Enemy) && e.isAlive() && !e.isSpectator();
+    }
+
+    /** Light in the eyes: it is seen by everybody and stumbles. The great ones only blink. */
+    static void blind(LivingEntity e, int ticks) {
+        if (!e.isAlive() || e instanceof BeastEntity) return;
+        e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ticks, 1, false, false));
+        e.addEffect(new MobEffectInstance(MobEffects.GLOWING, ticks, 0, false, false));
+    }
+
+    /** What a lantern in the main hand adds to a blow: fire of Light burns, fire of Darkness bites from hiding. */
+    static float toolBlow(Player p) {
+        ItemStack s = p.getMainHandItem();
+        if (s.getItem() instanceof LightLanternItem) return LightLanternItem.charge(s) > 0 ? 1.25F : 0.8F;
+        return s.is(ModItems.DARK_LANTERN.get()) && p.hasEffect(MobEffects.INVISIBILITY) ? 1.6F : 1;
+    }
+
+    /** Flash: hurts and pushes back all foes around. */
     public static void flash(ServerLevel level, ServerPlayer p, int tier) {
         double r = 6 + tier * 2;
-        for (DarkMonster m : level.getEntitiesOfClass(DarkMonster.class, p.getBoundingBox().inflate(r))) {
-            m.onLightFlash(p, 4 + tier * 2);
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(r), LightItems::burnsInLight)) {
+            if (e instanceof DarkMonster m) m.onLightFlash(p, 4 + tier * 2);
+            else {
+                e.hurt(p.damageSources().playerAttack(p), 4 + tier * 2);
+                e.knockback(0.9, p.getX() - e.getX(), p.getZ() - e.getZ());
+            }
+            blind(e, 50);
         }
         burnAround(level, p.blockPosition(), 3 + tier, 40, 180);
         level.playSound(null, p.blockPosition(), ModSounds.ITEM_FLASH.get(), SoundSource.PLAYERS, 1.0F, 1.0F);

@@ -60,7 +60,7 @@ public class DustlingEntity extends DarkMonster {
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH, 26.0)
-                .add(Attributes.ATTACK_DAMAGE, 5.0)
+                .add(Attributes.ATTACK_DAMAGE, 6.0)
                 .add(Attributes.MOVEMENT_SPEED, 0.3)
                 .add(Attributes.FOLLOW_RANGE, 36.0)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.2);
@@ -304,6 +304,7 @@ public class DustlingEntity extends DarkMonster {
     @Override
     public void onLightBeam(ServerPlayer source, float damage) {
         hurt(damageSources().playerAttack(source), damage);
+        if (isAlive() && phase() != DOWN && dazzled(160)) fall(DOWN_TICKS);
     }
 
     @Override

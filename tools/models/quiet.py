@@ -13,33 +13,76 @@ Z3 = lambda n: np.zeros((n, 3))
 
 # ==== the one who tends the blooms ================================================================================
 def robe(px):
-    """Dusk-blue cloth that frays and thins toward the ground."""
+    """Dusk-blue cloth that frays and thins toward the ground, with a pale thread sewn along the hem."""
     n = noise(px.p * (1.5, .13, 1.5), 1, 11 + px.seed)
-    rgb = ramp(n, (30, 34, 50), (58, 66, 92), (92, 102, 132)) + speck(px, 12, 8)
-    down = np.clip((px.p[:, 1] - 10) / 14, 0, 1)
-    rgb *= (1 - .35 * down)[:, None]
-    a = 255 - down * 45
-    if px.part.endswith('_tip'): a[px.fv > .66 + .34 * noise(px.p * (2, 0, 2), 1, 13 + px.seed)] = 0
+    rgb = ramp(n, (22, 26, 42), (46, 54, 80), (80, 92, 124)) + speck(px, 12, 8)
+    down = np.clip((px.p[:, 1] - 8) / 16, 0, 1)
+    rgb *= (1 - .4 * down)[:, None]
+    fold = np.abs(px.local[:, 0]) > px.w / 2 - .5
+    rgb[fold] *= .72
+    glow = Z3(len(px.p))
+    a = np.full(len(px.p), 255.)
+    if px.part.endswith('_tip'):
+        x = px.local[:, 0]
+        end = .80 + .2 * noise(px.p * (2, 0, 2), 1, 13 + px.seed) - .22 * (np.abs(x) / (px.w / 2)) ** 2
+        a[px.fv > end] = 0
+        sewn = np.abs(px.fv - (.5 - .1 * np.cos(x * 2.1))) < .045
+        rgb[sewn] = (92, 108, 150)
+        glow[sewn] = (6, 9, 18)
+    return rgb, a, glow
+
+
+def sepal(px):
+    """The hood and the mantle: long petals, pale at the rim, with a dark vein; each is cut to a leaf by its transparency."""
+    x, long = np.abs(px.local[:, 0]) / max(px.w / 2, .01), px.box.span
+    t = long[0] + (long[1] - long[0]) * px.fv           # 0 at the root of the petal, 1 at its tip
+    wide = np.clip(.60 + 1.5 * t, 0, 1) * np.sqrt(np.clip(1 - np.clip((t - .52) / .48, 0, 1) ** 2, 0, 1))
+    n = noise(px.p * (1.6, .22, 1.6), 1, 21 + px.seed)
+    rgb = ramp(n * .25 + t * .72, (44, 54, 92), (92, 108, 158), (160, 178, 216), (228, 236, 250)) + speck(px, 22, 4)
+    rgb[x < .13] *= .74
+    side = np.abs((px.fv * px.h + np.abs(px.local[:, 0]) * .9) % 2.6 - .5) < .3
+    rgb[side & (x > .13)] *= .92
+    rim = x > wide - .24
+    rgb[rim] = rgb[rim] * .7 + np.array((226, 234, 250)) * .3
+    a = np.full(len(px.p), 255.)
+    a[x > wide + .02] = 0
     return rgb, a
 
 
-def veil(px):
-    """Thin pale cloth: something may be under it, and may be not."""
-    n = noise(px.p * (1.8, .16, 1.8), 1, 21 + px.seed)
-    rgb = ramp(n, (122, 134, 166), (170, 182, 208), (212, 220, 236)) + speck(px, 22, 7)
-    a = np.full(len(px.p), 236.)
+def thread(px):
+    """One thread of light from each shut eye, like a tear that never fell; a bead at the end."""
+    x = px.local[:, 0]
+    on = np.abs(np.abs(x) - 1.25) < .26
+    a, glow = np.where(on, 190., 0), Z3(len(px.p))
+    rgb = ramp(noise(px.p, 1, 61), (170, 188, 224), (222, 232, 250))
+    rgb *= .72
     if px.part.endswith('_tip'):
-        a -= px.fv * 70
-        a[px.fv > .7 + .3 * noise(px.p * (2.2, 0, 2.2), 1, 23 + px.seed)] = 0
-    glow = Z3(len(px.p))
-    if px.part == 'front':       # one closed eye, sewn with a light thread
-        x, y = px.local[:, 0], px.local[:, 1]
-        lid = np.abs(y - (4.4 - .16 * x ** 2)) < .3
-        lash = (np.abs(np.abs(x) - 1.25) < .26) & (y > 4.2) & (y < 5.4) | (np.abs(x) < .26) & (y > 4.4) & (y < 6)
-        m = (lid & (np.abs(x) < 2.1)) | lash
-        rgb[m] = (62, 78, 122)
-        glow[m] = (58, 84, 140)
+        end = np.where(x < 0, .8, .3)
+        a[px.fv > end] = 0
+        bead = on & (px.fv <= end) & (px.fv > end - .15)
+        glow[bead] = (70, 96, 140)
+        rgb[bead] = (240, 246, 255)
     return rgb, a, glow
+
+
+def mask(px):
+    """A calm face of old porcelain. The eyes are shut."""
+    n = noise(px.p, .5, 71) * .6 + noise(px.p, 1.6, 72) * .4
+    rgb = ramp(n, (196, 204, 224), (226, 232, 244), (246, 249, 255)) + speck(px, 73, 5)
+    glow = Z3(len(px.p)) + (26, 29, 40)
+    if px.part in ('cheek_r', 'cheek_l') and px.face == 'north':
+        c = np.floor(np.abs(px.local[:, 0]) * 2).astype(int)        # pixels from the nose outward
+        row = np.floor((px.local[:, 1] + 5.5) * 2).astype(int)      # and down from the brow
+        shut = np.array([5, 6, 6, 5])[np.clip(c, 0, 3)]
+        rgb[(row < shut) & (row > 2) & (c > 0)] *= .88
+        lid, lash = (row == shut) & (c > 0), (row == shut + 1) & (c == 3)
+        rgb[lid] = (44, 56, 98)
+        rgb[lash] = (92, 106, 150)
+        glow[lid | lash] = 0
+        rgb[(row > 7) & (c > 1)] *= .9
+        mouth = (px.local[:, 1] > -1.02) & (px.local[:, 1] < -.5) & (c == 0)
+        rgb[mouth] = (128, 142, 180)
+    return rgb, None, glow
 
 
 def dark(px):
@@ -48,50 +91,93 @@ def dark(px):
 
 
 def hand(px):
-    n = noise(px.p, .9, 33)
-    return ramp(n, (30, 36, 54), (58, 68, 92)) + speck(px, 34, 6), np.full(len(px.p), 255.)
+    """Fingers like thin peeled twigs, paler toward the ends."""
+    n = noise(px.p * (1.4, .4, 1.4), .9, 33)
+    rgb = ramp(n, (52, 60, 86), (96, 108, 140), (136, 148, 178)) + speck(px, 34, 6)
+    if px.part.endswith('b'): rgb = rgb * .6 + np.array((190, 202, 226)) * .4 * px.fv[:, None] + rgb * .4 * (1 - px.fv[:, None])
+    return rgb, np.full(len(px.p), 255.)
 
 
 def petal(px):
     n = noise(px.p, 1.2, 41)
     rgb = ramp(n, (166, 192, 236), (216, 230, 250), (244, 248, 255))
-    return rgb, None, rgb * .62
+    return rgb, None, rgb * .5
 
 
 def stalk(px): return ramp(noise(px.p, 1, 42), (48, 70, 84), (84, 112, 120)), None
 
 
+def leaf(parent, name, pivot, turn, bends, lengths, width):
+    """A petal of two or three bent pieces, hung so that Strips can sway it: name, name_a, name_tip."""
+    c = parent.part(name, pivot, (0, turn, 0))
+    total, at = sum(lengths), 0
+    k = c
+    for i, (bend, long) in enumerate(zip(bends, lengths)):
+        last = i == len(lengths) - 1
+        k = k.part(name + ('_a' if i == 0 else '_tip' if last else '_b'), (0, lengths[i - 1] if i else 0, 0), (bend, 0, 0))
+        k.box(-width / 2, 0, 0, width, long, 0, sepal)
+        k.boxes[-1].span = (at / total, (at + long) / total)
+        at += long
+    return c
+
+
 def stillkin():
-    m = Model('stillkin', (128, 64))
+    m = Model('stillkin', (128, 128))
     r = m.root
     body = r.part('body', (0, 10, 0))
-    body.box(-2.5, 0, -1.75, 5, 13, 3.5, dark)
+    body.box(-1.75, -1, -1.25, 3.5, 13, 2.5, dark)
+    # two skirts: a wide one to the ground and a short one over it
+    for i in range(11):
+        t = i / 11 * 2 * math.pi
+        c = body.part(f'robe{i}', (math.sin(t) * 1.7, -1, -math.cos(t) * 1.3), (0, -math.degrees(t), 0))
+        k = c.part(f'robe{i}_a', (0, 0, 0), (-12, 0, 0)).box(-1.5, 0, 0, 3, 8, 0, robe)
+        k.part(f'robe{i}_tip', (0, 8, 0), (-7, 0, 0)).box(-1.75, 0, 0, 3.5, 7, 0, robe)
+    for i in range(8):
+        t = (i + .5) / 8 * 2 * math.pi
+        leaf(body, f'skirt{i}', (math.sin(t) * 1.8, -1.5, -math.cos(t) * 1.4), -math.degrees(t), (-24, 9), (4, 5 + i % 3), 3)
+    chest = body.part('chest', (0, 0, 0), (7, 0, 0))
+    chest.box(-1.75, -6, -1.25, 3.5, 6.5, 2.5, robe).box(-2.25, -12, -1.5, 4.5, 6.5, 3, robe).box(-3, -12.25, -1.25, 6, 1.5, 2.5, robe)
+    # the mantle of petals over the shoulders
     for i in range(9):
-        t = i / 9 * 2 * math.pi
-        c = body.part(f'robe{i}', (math.sin(t) * 2.6, -1, -math.cos(t) * 1.9), (0, -math.degrees(t), 0))
-        k = c.part(f'robe{i}_a', (0, 0, 0), (-9, 0, 0)).box(-1.5, 0, 0, 3, 8, 0, robe)
-        k.part(f'robe{i}_tip', (0, 8, 0), (4, 0, 0)).box(-1.5, 0, 0, 3, 7, 0, robe)
-    chest = body.part('chest', (0, 0, 0), (9, 0, 0))
-    chest.box(-2.75, -12, -1.75, 5.5, 12.5, 3.5, robe).box(-3.75, -12.5, -1.5, 7.5, 2, 3, robe)
-    neck = chest.part('neck', (0, -12.5, 0), (14, 0, 0))
-    neck.box(-.75, -2.5, -.75, 1.5, 3, 1.5, dark)
-    head = neck.part('head', (0, -2, 0), (-8, 0, 0))
-    head.box(-2, -5.5, -2.25, 4, 5.5, 4.5, dark).box(-2.25, -6, -2.5, 4.5, 2, 5, veil)
-    head.part('front', (0, -5.75, -2.6), (-4, 0, 0)).box(-2.25, 0, 0, 4.5, 8, 0, veil).part('front_tip', (0, 8, 0), (3, 0, 0)).box(-2.25, 0, 0, 4.5, 5, 0, veil)
-    for i, (x, z, a, w, l) in enumerate(((-2.35, -1.2, 90, 2.6, 8), (-2.35, 1.3, 90, 2.6, 10), (-1.1, 2.6, 180, 2.4, 12), (1.1, 2.6, 180, 2.4, 13), (2.35, 1.3, -90, 2.6, 10), (2.35, -1.2, -90, 2.6, 8))):
-        c = head.part(f'veil{i}', (x, -5.75, z), (0, a, 0))
-        k = c.part(f'veil{i}_a', (0, 0, 0), (-5, 0, 0)).box(-w / 2, 0, 0, w, l, 0, veil)
-        k.part(f'veil{i}_tip', (0, l, 0), (3, 0, 0)).box(-w / 2, 0, 0, w, l * .7, 0, veil)
+        t = (i + .5) / 9 * 2 * math.pi
+        leaf(chest, f'mantle{i}', (math.sin(t) * 1.5, -12.75, -math.cos(t) * 1.0), -math.degrees(t), (-58, 36), (2.5, 4 + (i * 2) % 3), 3)
+    neck = chest.part('neck', (0, -12.25, 0), (16, 0, 0))
+    neck.box(-.75, -3, -.75, 1.5, 3.5, 1.5, dark)
+    head = neck.part('head', (0, -2.75, 0), (-14, 0, 0))
+    head.box(-1.75, -5.5, -1.25, 3.5, 5, 3, dark).box(-1.25, -6, -1, 2.5, 1, 2.5, dark)
+    # three planes of a mask that narrow to the chin
     for s, n in ((-1, 'r'), (1, 'l')):
-        a = chest.part(f'arm_{n}', (3.6 * s, -11.5, 0), (-28, 0, 0))
-        a.box(-1, 0, -1, 2, 8, 2, robe)
-        f = a.part(f'fore_{n}', (0, 7.5, 0), (-62, 0, 22 * s))
-        f.box(-.75, 0, -.75, 1.5, 7, 1.5, hand).box(-1.25, 0, -1.25, 2.5, 3.5, 2.5, robe)
-        f.part(f'sleeve_{n}', (0, 3, 1.2), (52, 0, 0)).box(-1.25, 0, 0, 2.5, 6, 0, robe)
-        for i, x in enumerate((-.6, 0, .6)): f.part(f'finger_{n}{i}', (x, 7, 0), (-8, 0, -8 * x)).box(-.25, 0, -.25, .5, 3, .5, hand)
-    b = chest.part('bloom', (0, -5.5, -9), (6, 0, 0))
-    b.box(-.25, -1, -.25, .5, 6, .5, stalk).box(-.75, -2, -.75, 1.5, 1.5, 1.5, petal)
-    for i in range(5): b.part(f'petal{i}', (0, -1, 0), (0, i * 72, 0)).part(f'petal{i}_a', (0, 0, -.6), (-34, 0, 0)).box(-.75, -.25, -2.25, 1.5, .5, 2.25, petal)
+        q = head.part(f'cheek_{n}', (0, 0, -2.1), (0, -24 * s, 0))
+        q.box(-2 if s < 0 else 0, -5.5, 0, 2, 4, .5, mask).box(-1.5 if s < 0 else 0, -1.5, 0, 1.5, 1, .5, mask).box(-1 if s < 0 else 0, -.5, 0, 1, .75, .5, mask)
+        q.box(-1.5 if s < 0 else 0, -6, 0, 1.5, .5, .5, mask)
+    head.box(-.25, -3, -2.3, .5, 1, .5, mask)
+    head.part('front', (0, -2.2, -2.45), (0, 0, 0)).box(-1.25, 0, 0, 2.5, 3, 0, thread).part('front_tip', (0, 3, 0), (3, 0, 0)).box(-1.25, 0, 0, 2.5, 3.5, 0, thread)
+    # the hood: a bud that hangs upside down and has just begun to open
+    H = ((0, 0, -84, (2, 1.6, 1), 52, 20, 3), (1, 58, -62, (2.4, 4, 3.5), 36, 18, 3.6), (2, -58, -62, (2.4, 4, 3.5), 36, 18, 3.6), (3, 100, -54, (2.4, 5, 5), 40, 16, 4),
+         (4, -100, -54, (2.4, 5, 5), 40, 16, 4), (5, 150, -56, (2.6, 6, 7), 36, 12, 4.2), (6, -150, -56, (2.6, 6, 7), 36, 12, 4.2), (7, 180, -44, (3, 7, 8), 30, 10, 4))
+    for i, turn, b0, ln, b1, b2, w in H:
+        t = math.radians(turn)
+        leaf(head, f'veil{i}', (math.sin(t) * .5, -6.9 + (.15 if i % 2 else 0), .25 - math.cos(t) * .5), -turn, (b0, b1, b2 if i else -14), ln, w)
+    head.box(-.5, -7.5, -.25, 1, 1, 1, stalk)
+    st = head.part('stem', (0, -7.25, .25), (-24, 0, 0)).box(-.25, -2, -.25, .5, 2, .5, stalk)
+    st.part('stem_b', (0, -2, 0), (-38, 0, 0)).box(-.25, -2.5, -.25, .5, 2.5, .5, stalk)
+    for s, n in ((-1, 'r'), (1, 'l')):
+        a = chest.part(f'arm_{n}', (2.9 * s, -11.5, 0), (-26, 0, -7 * s))
+        a.box(-.75, 0, -.75, 1.5, 8, 1.5, robe)
+        f = a.part(f'fore_{n}', (0, 7.5, 0), (-64, 0, 30 * s))
+        f.box(-.5, 0, -.5, 1, 6.5, 1, hand).box(-1, -.25, -1, 2, 3, 2, robe)
+        # a sleeve that opens like a bell and hangs from the arm
+        for i, (x, turn) in enumerate(((0, 180), (-1, 90), (1, -90))):
+            c = f.part(f'sleeve_{n}{i}', (x, 1.5, 1 if not x else 0), (0, 0, 0))
+            c.part(f'sleeve_{n}{i}_a', (0, 0, 0), (58, 0, 0) if not x else (40, 0, 8 * x)).part(f'sleeve_{n}{i}_tip', (0, 0, 0), (0, turn if x else 0, 0)).box(-1.25, 0, 0, 2.5, 6 - abs(x), 0, robe)
+        h = f.part(f'palm_{n}', (0, 6.5, 0), (-14, 0, -14 * s)).box(-.75, 0, -.25, 1.5, 1.5, .5, hand)
+        for i, x in enumerate((-.75, 0, .75)):
+            g = h.part(f'finger_{n}{i}', (x * .75, 1.5, 0), (-10, 0, -16 * x)).box(-.25, 0, -.25, .5, 1.75, .5, hand)
+            g.part(f'finger_{n}{i}b', (0, 1.75, 0), (-34, 0, 0)).box(-.25, 0, -.25, .5, 1.75 + (i == 1) * .75, .5, hand)
+    b = chest.part('bloom', (0, -5.75, -9), (6, 0, 0))
+    b.box(-.25, -1, -.25, .5, 5, .5, stalk).box(-.5, -2, -.5, 1, 1.25, 1, petal)
+    for i in range(6): b.part(f'petal{i}', (0, -1, 0), (0, i * 60, 0)).part(f'petal{i}_a', (0, 0, -.4), (-42, 0, 0)).box(-.5, -.25, -1.5, 1, .5, 1.5, petal).part(f'petal{i}_b', (0, 0, -1.5), (24, 0, 0)).box(-.5, -.25, -1.25, 1, .25, 1.25, petal)
+    for q in m.boxes: q.top = (q.part.world[:3, :3] @ q.o + q.part.world[:3, 3])[1]
     m.build()
 
 

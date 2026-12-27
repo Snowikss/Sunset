@@ -23,10 +23,22 @@ final class QuestArt {
     static final int MARK = 0xFFFFC04C;
     private static final Map<Integer, LivingEntity> FACES = new HashMap<>();
     private static Level of;
+    private static final Map<String, LivingEntity> FOES = new HashMap<>();
+    private static Level foesOf;
 
     static void reset() {
         FACES.clear();
+        FOES.clear();
         of = null;
+    }
+
+    private static LivingEntity foe(Quests.Quest q) {
+        Level level = Minecraft.getInstance().level;
+        if (level != foesOf) {
+            FOES.clear();
+            foesOf = level;
+        }
+        return level == null ? null : FOES.computeIfAbsent(FoeBook.kind(q), k -> net.minecraft.world.entity.EntityType.byString(k).map(t -> t.create(level)).orElse(null) instanceof LivingEntity e ? e : null);
     }
 
     private static LivingEntity face(int face) {
@@ -38,6 +50,8 @@ final class QuestArt {
         return level == null ? null : FACES.computeIfAbsent(face, f -> {
             if (f == Quests.CANDLER) return ModEntities.CANDLER.get().create(level);
             if (f == Quests.GUIDE) return ModEntities.GUIDE.get().create(level);
+            if (f == Quests.MENDER) return ModEntities.MENDER.get().create(level);
+            if (f == Quests.HILLOCK) return ModEntities.HILLOCK.get().create(level);
             Warmling w = ModEntities.WARMLING.get().create(level);
             if (w != null) w.setKind(Mth.clamp(f, 0, 7));
             return w;
@@ -46,11 +60,13 @@ final class QuestArt {
 
     /** A round picture d wide with its middle at x, y. */
     static void portrait(GuiGraphics g, Quests.Quest q, int x, int y, int d, boolean pinned, float time) {
-        int c = pinned ? MARK : q.look() == Quests.UNASKED || q.look() == Quests.GOAL_AHEAD ? 0xFF5A5060 : q.look() == Quests.GOAL_DONE ? 0xFF7C9A5C : q.look() == Quests.RIDDLE ? 0xFFB48CE0 : q.look() == Quests.EVENT ? 0xFFE8742C : q.look() == Quests.PLACE ? 0xFF7FB4C8 : 0xFFD9A85B;
+        int c = pinned ? MARK : q.look() == Quests.MARK ? 0xFF000000 | com.snowikss.fadedworld.game.Marks.color(q.icon()) : q.look() == Quests.FOE ? 0xFFA84A3A : q.look() == Quests.UNASKED || q.look() == Quests.GOAL_AHEAD ? 0xFF5A5060 : q.look() == Quests.GOAL_DONE ? 0xFF7C9A5C : q.look() == Quests.RIDDLE ? 0xFFB48CE0 : q.look() == Quests.EVENT ? 0xFFE8742C : q.look() == Quests.PLACE ? 0xFF7FB4C8 : 0xFFD9A85B;
         if (pinned) RaysScreen.sprite(g, RaysScreen.GLOW, x, y, d * 2, RaysScreen.alpha(MARK, 0.35F + 0.1F * Mth.sin(time * 0.1F)), true);
         RaysScreen.sprite(g, RaysScreen.DISC, x, y, d, RaysScreen.blend(0xFF1C1622, c, 0.18F), false);
         RaysScreen.sprite(g, RaysScreen.RING, x, y, d, c, false);
-        if (q.face() == Quests.PICTURE) {
+        if (q.look() == Quests.FOE) {
+            figure(g, foe(q), x, y + d * 0.4F, d * 0.8F, 18 * Mth.sin(time * 0.03F));
+        } else if (q.face() == Quests.PICTURE) {
             item(g, new ItemStack(q.icon()), x, y, d * 0.62F / 16);
         } else if (q.face() == Quests.VILLAGE) {
             // several of them together
@@ -74,7 +90,7 @@ final class QuestArt {
         e.xRotO = 0;
         g.pose().pushPose();
         g.pose().translate(x - Mth.floor(x), y - Mth.floor(y), 0);
-        InventoryScreen.renderEntityInInventory(g, Mth.floor(x), Mth.floor(y), Math.max(1, Math.round(tall / e.getBbHeight())), new Quaternionf().rotateZ(Mth.PI), null, e);
+        InventoryScreen.renderEntityInInventory(g, Mth.floor(x), Mth.floor(y), Math.max(1, Math.round(tall / Math.max(e.getBbHeight(), e.getBbWidth() * 1.6F))), new Quaternionf().rotateZ(Mth.PI), null, e);
         g.pose().popPose();
     }
 
@@ -88,13 +104,17 @@ final class QuestArt {
 
     /** The sign of the pinned quest: the same on the list, on the compass and over the place itself. */
     static void mark(GuiGraphics g, int x, int y, int size, float alpha) {
+        mark(g, x, y, size, alpha, 0xFFE2A0, 0xFFB03C);
+    }
+
+    static void mark(GuiGraphics g, int x, int y, int size, float alpha, int upper, int lower) {
         for (int i = -size; i <= size; i++) {
             int w = size - Math.abs(i);
             g.fill(x - w - 1, y + i, x + w + 2, y + i + 1, (int) (200 * alpha) << 24 | 0x2A1206);
         }
         for (int i = 1 - size; i < size; i++) {
             int w = size - 1 - Math.abs(i);
-            g.fill(x - w, y + i, x + w + 1, y + i + 1, (int) (255 * alpha) << 24 | (i < 0 ? 0xFFE2A0 : 0xFFB03C));
+            g.fill(x - w, y + i, x + w + 1, y + i + 1, (int) (255 * alpha) << 24 | (i < 0 ? upper : lower));
         }
     }
 

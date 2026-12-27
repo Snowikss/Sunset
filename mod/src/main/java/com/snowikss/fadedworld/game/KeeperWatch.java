@@ -68,7 +68,7 @@ public final class KeeperWatch {
     }
 
     /** An empty hand on the Core. @return whether the view began */
-    static boolean begin(ServerPlayer p) {
+    public static boolean begin(ServerPlayer p) {
         WorldState s = WorldState.get(p.server);
         if (!Callings.is(p, Rays.Branch.KEEPER) || watching(p) || s.phase.ordinal() < Phase.GATHERING.ordinal() || p.isPassenger() || Rescue.isFallen(p.getUUID())
                 || p.level().dimension() != Level.OVERWORLD || p.isSpectator()) return false;
@@ -144,7 +144,7 @@ public final class KeeperWatch {
     }
 
     /** Back into the body. Does nothing for those who do not watch. */
-    static void end(ServerPlayer p, String why) {
+    public static void end(ServerPlayer p, String why) {
         View v = VIEWS.remove(p.getUUID());
         if (v == null) return;
         if (v.body != null) v.body.discard();

@@ -70,11 +70,11 @@ final class QuestBanner {
         for (Quests.Quest q : p.quests()) {
             ids.add(q.id());
             if (q.seconds() > 0) longest.merge(q.id(), q.seconds(), Math::max);
-            if (q.look() == Quests.UNASKED || q.look() == Quests.GOAL_AHEAD || q.look() == Quests.GOAL_DONE || q.id().equals("goal")) continue;
+            if (q.look() == Quests.MARK || q.look() == Quests.UNASKED || q.look() == Quests.GOAL_AHEAD || q.look() == Quests.GOAL_DONE || q.id().equals("goal")) continue;
             Long last = known.put(key(q), now);
             if (last == null || now - last > FORGET) fresh.add(q);
         }
-        unread.retainAll(ids);
+        unread.removeIf(id -> !id.startsWith("foe:") && !ids.contains(id));
         longest.keySet().retainAll(ids);
         if (!p.note().isEmpty() && pinnedBefore != null) queue.add(new Banner(pinnedBefore, "Закреплённое задание", p.note(), "", true));
         // What was there before the player came in is not news.
@@ -84,6 +84,12 @@ final class QuestBanner {
             else for (Quests.Quest q : fresh) queue.add(new Banner(q, head(q), plain(q.title()), q.text(), false));
         }
         started = true;
+    }
+
+    /** Killed for the first time. */
+    static void foe(Quests.Quest q) {
+        unread.add(q.id());
+        queue.add(new Banner(q, "Новая запись о врагах", q.title(), q.where(), false));
     }
 
     private static String head(Quests.Quest q) {

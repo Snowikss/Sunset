@@ -23,6 +23,7 @@ import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.EyesLayer;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 public final class DarkMobRenderers {
@@ -238,6 +239,111 @@ public final class DarkMobRenderers {
         }
     }
 
+    public static final class Mender extends MobRenderer<com.snowikss.fadedworld.entity.MenderEntity, MenderModel> {
+        private static final ResourceLocation TEX = FadedWorld.id("textures/entity/mender.png");
+        private static final RenderType EYES = RenderType.eyes(FadedWorld.id("textures/entity/mender_eyes.png"));
+
+        public Mender(EntityRendererProvider.Context ctx) {
+            super(ctx, new MenderModel(ctx.bakeLayer(MenderModel.LAYER)), 0.6F);
+            addLayer(new EyesLayer<>(this) {
+                @Override
+                public RenderType renderType() {
+                    return EYES;
+                }
+            });
+        }
+
+        @Override
+        protected void scale(com.snowikss.fadedworld.entity.MenderEntity e, PoseStack s, float partial) {
+            s.scale(1.1F, 1.1F, 1.1F);
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(com.snowikss.fadedworld.entity.MenderEntity e) {
+            return TEX;
+        }
+    }
+
+    public static final class Hillock extends MobRenderer<com.snowikss.fadedworld.entity.HillockEntity, HillockModel> {
+        private static final ResourceLocation TEX = FadedWorld.id("textures/entity/hillock.png");
+        private static final RenderType EYES = RenderType.eyes(FadedWorld.id("textures/entity/hillock_eyes.png"));
+
+        public Hillock(EntityRendererProvider.Context ctx) {
+            super(ctx, new HillockModel(ctx.bakeLayer(HillockModel.LAYER)), 1.5F);
+            addLayer(new EyesLayer<>(this) {
+                @Override
+                public RenderType renderType() {
+                    return EYES;
+                }
+            });
+        }
+
+        @Override
+        protected void scale(com.snowikss.fadedworld.entity.HillockEntity e, PoseStack s, float partial) {
+            s.scale(1.4F, 1.4F, 1.4F);
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(com.snowikss.fadedworld.entity.HillockEntity e) {
+            return TEX;
+        }
+    }
+
+    public static final class SkyRay extends MobRenderer<com.snowikss.fadedworld.entity.SkyRayEntity, SkyRayModel> {
+        private static final ResourceLocation TEX = FadedWorld.id("textures/entity/sky_ray.png");
+        private static final RenderType EYES = RenderType.eyes(FadedWorld.id("textures/entity/sky_ray_eyes.png"));
+
+        public SkyRay(EntityRendererProvider.Context ctx) {
+            super(ctx, new SkyRayModel(ctx.bakeLayer(SkyRayModel.LAYER)), 0F);
+            addLayer(new EyesLayer<>(this) {
+                @Override
+                public RenderType renderType() {
+                    return EYES;
+                }
+            });
+        }
+
+        @Override
+        protected void scale(com.snowikss.fadedworld.entity.SkyRayEntity e, PoseStack s, float partial) {
+            float k = e.young() ? 0.4F : 1.9F;
+            s.scale(k, k, k);
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(com.snowikss.fadedworld.entity.SkyRayEntity e) {
+            return TEX;
+        }
+    }
+
+    /** The ordinary animals: one renderer, the kind says which body and which skin. */
+    public static final class Fauna extends MobRenderer<com.snowikss.fadedworld.entity.FaunaEntity, FaunaModel> {
+        private static final float[] SHADOW = {0.5F, 0.7F, 0.3F, 0.5F, 0.6F};
+        private final ResourceLocation skin;
+
+        public Fauna(EntityRendererProvider.Context ctx, int kind) {
+            super(ctx, new FaunaModel(ctx.bakeLayer(FaunaModel.LAYER[kind]), kind), SHADOW[kind]);
+            skin = FadedWorld.id("textures/entity/" + FaunaModel.NAME[kind] + ".png");
+            if (kind < FaunaModel.PALEHORN) return;
+            RenderType eyes = RenderType.eyes(FadedWorld.id("textures/entity/" + FaunaModel.NAME[kind] + "_eyes.png"));
+            addLayer(new EyesLayer<>(this) {
+                @Override
+                public RenderType renderType() {
+                    return eyes;
+                }
+            });
+        }
+
+        @Override
+        protected void scale(com.snowikss.fadedworld.entity.FaunaEntity e, PoseStack s, float partial) {
+            if (e.isBaby()) s.scale(0.55F, 0.55F, 0.55F);
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(com.snowikss.fadedworld.entity.FaunaEntity e) {
+            return skin;
+        }
+    }
+
     public static final class Surveyor extends MobRenderer<com.snowikss.fadedworld.entity.SurveyorEntity, SurveyorModel> {
         private static final ResourceLocation TEX = FadedWorld.id("textures/entity/surveyor.png");
         private static final RenderType EYES = RenderType.eyes(FadedWorld.id("textures/entity/surveyor_eyes.png"));
@@ -423,6 +529,9 @@ public final class DarkMobRenderers {
 
     /** The small light. It looks at whoever is near. */
     public static final class Wisp extends EntityRenderer<EmberWisp> {
+        /** Its fire is a little darker than on the pictures: at full strength it blinds under a shader (Alex, 2026-12-27). */
+        private static final float DIM = 0.2F;
+
         public Wisp(EntityRendererProvider.Context ctx) {
             super(ctx);
         }
@@ -438,6 +547,8 @@ public final class DarkMobRenderers {
             float low = e.lowOld + (e.low - e.lowOld) * partial;
             float body = Math.max(1, grown - 1.4F * low);
             Vec3 cam = entityRenderDispatcher.camera.getPosition().subtract(at);
+            // On the way past its Keeper's eyes in a fight it must not cover the foe.
+            if (e.mood() == EmberWisp.FIGHT && cam.lengthSqr() < 1.2 * 1.2) return;
             int hue = e.hue();
             boolean classy = hue >= WispHue.SHADOW, pale = e.isPale(), grey = e.isGrey();
             ps.pushPose();
@@ -457,7 +568,7 @@ public final class DarkMobRenderers {
                 if (low > 0.02F) base = CoreShape.mix(base, classy ? WispHue.at(hue, 0x7A2A14) : 0x7A2A14, low * 0.5F);
                 return hot > 0.02F ? CoreShape.mix(base, red(c), hot * (classy ? 0.25F : 0.55F)) : base;
             };
-            GlowTypes.Painter painter = new GlowTypes.Painter(ps, buffers, LightTexture.FULL_BRIGHT, tint);
+            GlowTypes.Painter painter = new GlowTypes.Painter(ps, buffers, LightTexture.FULL_BRIGHT, c -> CoreShape.mix(tint.applyAsInt(c), 0x1A0A04, DIM));
             // tilted is the flame alone, to the side of the face
             float bow = feels.tilt(own) * WispShape.height(body, own) * 1.1F;
             float[] sway = vec(e.swayOld.lerp(e.sway, partial).add(new Vec3(-face.z, 0, face.x).normalize().scale(bow)));
@@ -543,6 +654,18 @@ public final class DarkMobRenderers {
                     return EYES;
                 }
             });
+        }
+
+        /** Never in the way: thin from three blocks to the eye, not there at all from a block and a half. */
+        @Override
+        public void render(ShadowEcho e, float yaw, float partial, PoseStack ps, MultiBufferSource buffers, int light) {
+            Vec3 cam = entityRenderDispatcher.camera.getPosition();
+            Vec3 at = e.getPosition(partial);
+            double dx = cam.x - at.x, dz = cam.z - at.z, dy = Math.max(0, Math.max(at.y - cam.y, cam.y - at.y - 1.9));
+            float fade = Mth.clamp((float) (Math.sqrt(dx * dx + dy * dy + dz * dz) - 1.5) / 1.5F, 0, 1);
+            if (fade < 0.05F) return;
+            model.fade = fade;
+            super.render(e, yaw, partial, ps, buffers, light);
         }
 
         @Override

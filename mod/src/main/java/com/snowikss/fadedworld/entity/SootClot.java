@@ -20,7 +20,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** What the Sooter spits: a slow lump of soot with a fire inside. A blow in time sends it back. */
 public class SootClot extends ThrowableProjectile implements net.minecraft.world.entity.projectile.ItemSupplier {
-    private static final float DAMAGE = 4, RETURNED = 10;
+    private static final float DAMAGE = 5, RETURNED = 10;
 
     public SootClot(EntityType<? extends SootClot> type, Level level) {
         super(type, level);
