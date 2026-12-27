@@ -324,7 +324,7 @@ public final class Shots {
         }
         for (int k = 0; k < 6; k++) {
             int view = k;
-            SHOTS.add(new Shot(new String[]{"kind_hillock", "kind_hillock_asleep", "kind_mender", "kind_mender_done", "kind_ray", "kind_ray_home"}[k], new int[]{60, 80, 100, 110, 50, 340}[k], (l, p, c) -> kind(l, p, c, view)));
+            SHOTS.add(new Shot(new String[]{"kind_hillock", "kind_hillock_asleep", "kind_mender", "kind_mender_done", "kind_ray", "kind_ray_home"}[k], new int[]{60, 80, 110, 150, 60, 380}[k], (l, p, c) -> kind(l, p, c, view)));
         }
         SHOTS.add(new Shot("plumb", 230, Shots::plumb));
         SHOTS.add(new Shot("plumb_dig", 70, Shots::plumbDig));
@@ -2345,9 +2345,16 @@ public final class Shots {
         BlockPos g = c.above(75);
         Vec3 o = Vec3.atBottomCenterOf(g);
         var state = com.snowikss.fadedworld.data.WorldState.get(l.getServer());
+        if (state.prelude) {        // these pictures may be taken alone, without the ones that open the circle
+            com.snowikss.fadedworld.game.CoreManager.reveal(l.getServer(), state);
+            Minecraft.getInstance().execute(com.snowikss.fadedworld.client.fx.Cinema::stop);
+            com.snowikss.fadedworld.game.Cinema.skipped(p, "prologue");
+            state.corePos = c;
+            state.radius = Math.max(state.targetRadius, 24);
+        }
         if (view == 3) {
             ItemStack s = p.getMainHandItem();
-            com.snowikss.fadedworld.game.Scheduler.later(90, () -> FadedWorld.LOGGER.info("Kind test: mended {}, worn {}, seam {}, patches {}", com.snowikss.fadedworld.game.Distortion.get(s) == 0,
+            com.snowikss.fadedworld.game.Scheduler.later(130, () -> FadedWorld.LOGGER.info("Kind test: mended {}, worn {}, seam {}, patches {}", com.snowikss.fadedworld.game.Distortion.get(s) == 0,
                     s.getDamageValue(), s.hasTag() && s.getTag().contains(com.snowikss.fadedworld.game.Distortion.STITCH), state.lights.getInt("patches")));
             return;
         }
@@ -2370,7 +2377,7 @@ public final class Shots {
             h.setGarden(63);
             h.setRests(view == 1);
             l.addFreshEntity(h);
-            p.connection.teleport(o.x, o.y + 0.5, o.z + 6.5, 180, 0);
+            stand(p, o.add(0, 0, 6.5), 180, 0);
             if (view == 0) {
                 state.lights.remove("kinds");
                 boolean first = com.snowikss.fadedworld.game.KindGuests.plant(p, h, new ItemStack(net.minecraft.world.item.Items.POPPY));
@@ -2389,14 +2396,14 @@ public final class Shots {
             m.moveTo(o.x, o.y, o.z, 0, 0);
             m.setPatches(3);
             l.addFreshEntity(m);
-            p.connection.teleport(o.x + 0.8, o.y, o.z + 3.4, 170, 6);
+            stand(p, o.add(0.8, 0, 3.4), 170, 6);
             ItemStack s = new ItemStack(net.minecraft.world.item.Items.IRON_PICKAXE);
             s.setDamageValue(200);
             com.snowikss.fadedworld.game.Distortion.set(s, 40);
             p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, s);
-            com.snowikss.fadedworld.game.Scheduler.later(20, () -> m.interact(p, net.minecraft.world.InteractionHand.MAIN_HAND));
+            com.snowikss.fadedworld.game.Scheduler.later(40, () -> m.interact(p, net.minecraft.world.InteractionHand.MAIN_HAND));
         } else {
-            p.connection.teleport(o.x, o.y, o.z + 5, 180, view == 4 ? -32 : -20);
+            stand(p, o.add(0, 0, 5), 180, view == 4 ? -32 : -20);
             var two = com.snowikss.fadedworld.game.KindGuests.pairFor(l, o.add(view == 4 ? 2 : 0, 0, view == 4 ? -1.5 : 3), o.add(view == 4 ? -0.5 : 10, view == 4 ? 5.5 : 18, view == 4 ? -4 : 0));
             if (view == 4) {
                 two[0].setNoAi(true);
@@ -2405,7 +2412,7 @@ public final class Shots {
                 two[0].setYHeadRot(25);
                 return;
             }
-            com.snowikss.fadedworld.game.Scheduler.later(20, () -> {
+            com.snowikss.fadedworld.game.Scheduler.later(40, () -> {
                 boolean lay = two[1].step() == com.snowikss.fadedworld.entity.SkyRayEntity.Step.LOST;
                 two[1].interact(p, net.minecraft.world.InteractionHand.MAIN_HAND);
                 boolean goes = two[1].step() == com.snowikss.fadedworld.entity.SkyRayEntity.Step.CARRIED;
@@ -2416,6 +2423,12 @@ public final class Shots {
                 });
             });
         }
+    }
+
+    /** Comes a little after the floor: in the same tick the client would let the player fall through it. */
+    private static void stand(ServerPlayer p, Vec3 at, float yaw, float pitch) {
+        p.connection.teleport(at.x, at.y + 1, at.z, yaw, pitch);
+        com.snowikss.fadedworld.game.Scheduler.later(8, () -> p.connection.teleport(at.x, at.y, at.z, yaw, pitch));
     }
 
     private static void outside(ServerLevel l, ServerPlayer p, BlockPos c, int view) {
