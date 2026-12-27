@@ -88,6 +88,13 @@ public class PlayerRecord {
     /** The quest shown on the screen and on the compass, empty for none. */
     public String questPin = "";
 
+    /** Own marks on the land, see game/Marks. */
+    public record Mark(int number, String title, long at, int color) {}
+
+    public final List<Mark> marks = new ArrayList<>();
+    /** Who has been killed how many times, by the id of the kind, see game/Foes. */
+    public final Map<String, Integer> foes = new java.util.LinkedHashMap<>();
+
     /** Barter at the Core: the day of the last exchange and how often each offer was used that day. */
     public long tradeDay = -1;
     public final Map<String, Integer> trades = new HashMap<>();
@@ -178,6 +185,19 @@ public class PlayerRecord {
         t.put("trades", tr);
         t.putLong("tradeDay", tradeDay);
         t.putString("questPin", questPin);
+        ListTag ms = new ListTag();
+        for (Mark m : marks) {
+            CompoundTag q = new CompoundTag();
+            q.putInt("n", m.number);
+            q.putString("title", m.title);
+            q.putLong("at", m.at);
+            q.putInt("color", m.color);
+            ms.add(q);
+        }
+        t.put("marks", ms);
+        CompoundTag fs = new CompoundTag();
+        foes.forEach(fs::putInt);
+        t.put("foes", fs);
         return t;
     }
 
@@ -220,6 +240,13 @@ public class PlayerRecord {
         for (String k : tr.getAllKeys()) r.trades.put(k, tr.getInt(k));
         r.tradeDay = t.contains("tradeDay") ? t.getLong("tradeDay") : -1;
         r.questPin = t.getString("questPin");
+        ListTag ms = t.getList("marks", Tag.TAG_COMPOUND);
+        for (int i = 0; i < ms.size(); i++) {
+            CompoundTag q = ms.getCompound(i);
+            r.marks.add(new Mark(q.getInt("n"), q.getString("title"), q.getLong("at"), q.getInt("color")));
+        }
+        CompoundTag fs = t.getCompound("foes");
+        for (String k : fs.getAllKeys()) r.foes.put(k, fs.getInt(k));
         CompoundTag c = t.getCompound("companions");
         r.hasWisp = c.getBoolean("wisp");
         r.hasEcho = c.getBoolean("echo");

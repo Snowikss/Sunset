@@ -642,6 +642,16 @@ public final class Village {
         return ok;
     }
 
+    /** One that counts as built by the neighbours. */
+    static void testStand(ServerLevel level, WorldState s, int plan, BlockPos at) {
+        raise(level, plan, at, Direction.SOUTH, "minecraft:cobblestone", "minecraft:spruce_planks", "minecraft:spruce_log");
+        CompoundTag t = new CompoundTag();
+        t.putInt("plan", plan);
+        t.putLong("at", at.asLong());
+        t.putInt("front", Direction.SOUTH.get2DDataValue());
+        standing(s).add(t);
+    }
+
     public static String test(ServerLevel level, WorldState s) {
         BlockPos c = s.corePos.above(70);
         StringBuilder b = new StringBuilder("Village:");

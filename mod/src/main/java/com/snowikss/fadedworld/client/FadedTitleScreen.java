@@ -229,10 +229,24 @@ public class FadedTitleScreen extends Screen {
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         if (super.mouseClicked(mx, my, button)) return true;
+        if (button == 0 && overScares(mx, my)) {
+            minecraft.setScreen(new ScareWarning(this));
+            return true;
+        }
         if (broken || scene == null || button != 0 || !scene.overSun(mx, my)) return false;
         scene.kick();
         sound(SoundEvents.FIRECHARGE_USE, 0.55F, 0.3F);
         return true;
+    }
+
+    private static final String SCARES = "О страшном";
+
+    private boolean overScares(double mx, double my) {
+        return mx >= width - font.width(SCARES) - 6 && my >= height - 24 && my < height - 12;
+    }
+
+    private void scares(GuiGraphics g, int mx, int my) {
+        g.drawString(font, SCARES, width - font.width(SCARES) - 4, height - 22, overScares(mx, my) ? 0xFFFFD27A : 0xFFB0A090, false);
     }
 
     @Override
@@ -243,6 +257,10 @@ public class FadedTitleScreen extends Screen {
     @Override
     public void tick() {
         // Screens change here, never in the middle of a frame.
+        if (ScareWarning.due() && System.currentTimeMillis() - openedAt > 1500) {
+            minecraft.setScreen(new ScareWarning(this));
+            return;
+        }
         for (var c : List.copyOf(children())) if (c instanceof Plate p) p.step();
         if (embers.size() < 60 && random.nextInt(2) == 0) {
             embers.add(new Ember(width / 2F + (random.nextFloat() - 0.5F) * width * 0.9F, height + 4,
@@ -264,6 +282,7 @@ public class FadedTitleScreen extends Screen {
                 valley(g, mx, my);
                 super.render(g, mx, my, pt);
                 corners(g);
+                scares(g, mx, my);
                 return;
             } catch (RuntimeException | LinkageError e) {
                 giveUp(e);
@@ -344,6 +363,7 @@ public class FadedTitleScreen extends Screen {
         String v = "fadedworld " + net.minecraftforge.fml.ModList.get().getModContainerById(FadedWorld.MODID)
                 .map(c -> c.getModInfo().getVersion().toString()).orElse("");
         g.drawString(font, v, width - font.width(v) - 4, height - 10, 0xFF6A6070, false);
+        scares(g, mx, my);
         // Fade in from black the first time.
         if (fadeIn && time < 2F) {
             int a = (int) (255 * (1 - time / 2F));

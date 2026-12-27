@@ -12,7 +12,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-/** What to ask of the small light: pictures in a row on a plate of their own. Click one or press its number. Key R, or crouch + right click on the light. */
+/** What to ask of the small light: pictures in a row on a plate of their own. Click one or press its number. Key C, or crouch + right click on the light. */
 public class WispMenuScreen extends Screen {
     private record Order(String id, String title, String hint, String needs, String locked) {}
 

@@ -1,7 +1,9 @@
 package com.snowikss.fadedworld.game;
 
 import com.snowikss.fadedworld.data.WorldState;
+import com.snowikss.fadedworld.entity.StoolEntity;
 import com.snowikss.fadedworld.entity.Warmling;
+import com.snowikss.fadedworld.registry.ModEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -13,8 +15,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
+import java.util.UUID;
 
 /**
  * SPOILERS. The neighbours look after themselves: twice a day one cooks and everybody sits down to eat, in between they tend their own beds.
@@ -27,8 +32,21 @@ final class Household {
     private static BlockPos fire;
     private static int left;
     private static boolean eating, feast;
+    /** Stools for the Keepers who have come to eat with them, and by how many seconds the meal has been made longer for them. */
+    private static final Map<UUID, StoolEntity> STOOLS = new HashMap<>();
+    private static final Map<UUID, Vec3> PLACES = new HashMap<>();
+    private static final int GUESTS = 4, LONGER = 20;
+    private static final double COMES = 8;
+    private static int longer;
 
     static void clear() {
+        for (StoolEntity e : STOOLS.values()) {
+            if (e.carrier() != null) e.discard();
+            e.over = true;
+        }
+        STOOLS.clear();
+        PLACES.clear();
+        longer = 0;
         cook = null;
         fire = null;
         left = 0;
@@ -97,10 +115,12 @@ final class Household {
         }
         BlockPos table = Village.built(s, Village.TABLE) != null ? Village.built(s, Village.TABLE) : fire;
         List<Vec3> seats = Village.seats(level, s, Village.built(s, Village.TABLE) != null ? table : Village.built(s, Village.FIRE) != null ? Village.built(s, Village.FIRE) : table);
+        guests(level, table, seats);
         for (int i = 0; i < Settlers.KINDS; i++) {
             Warmling w = Settlers.ALIVE[i];
             if (!free(w)) continue;
             w.errand = 2;
+            if (carries(w)) continue;
             Vec3 seat = i < seats.size() ? seats.get(i) : beside(level, table, w).add((i % 3 - 1) * 0.9, 0, 0);
             if (w.mood() != Warmling.EAT && w.distanceToSqr(seat) > 4) {
                 Settlers.walk(w, seat, 1.4);
@@ -116,6 +136,118 @@ final class Household {
             if (left == 8 && RANDOM.nextInt(3) == 0) Settlers.say(w, "folk.m.after", 1);
         }
         if (left <= 0) clear();
+    }
+
+    // ------------------------------------------------------------------ a stool for whoever has come
+
+    private static boolean carries(Warmling w) {
+        for (StoolEntity e : STOOLS.values()) if (e.carrier() == w) return true;
+        return false;
+    }
+
+    /** Whoever comes to the table gets a stool brought, and whoever sits down on it eats with them. */
+    private static void guests(ServerLevel level, BlockPos table, List<Vec3> seats) {
+        boolean wait = false;
+        for (ServerPlayer p : level.players()) {
+            StoolEntity e = STOOLS.get(p.getUUID());
+            if (e == null) {
+                if (left > 5 && STOOLS.size() < GUESTS && p.isAlive() && !p.isSpectator() && !p.isPassenger() && !Rescue.isFallen(p.getUUID())
+                        && p.distanceToSqr(Vec3.atCenterOf(table)) < COMES * COMES) bring(level, p, table, seats);
+                continue;
+            }
+            Warmling w = e.carrier();
+            if (w != null) {
+                wait = true;
+                Vec3 at = PLACES.get(p.getUUID());
+                w.lookFor(at, 30);
+                double dx = w.getX() - at.x, dz = w.getZ() - at.z;
+                if (dx * dx + dz * dz > 1.4 && w.distanceToSqr(at) < 20 * 20 && e.tickCount < 240) {
+                    Settlers.walk(w, at, 1.5);
+                    continue;
+                }
+                w.getNavigation().stop();
+                e.put(at, (float) Math.toDegrees(Math.atan2(table.getZ() + 0.5 - at.z, table.getX() + 0.5 - at.x)) - 90);
+                w.setMood(Warmling.JOY, 40);
+                Settlers.say(w, "folk.m.stool", 2, p);
+            } else if (p.getVehicle() == e) {
+                wait = true;
+                if (!e.getTags().contains("used")) {
+                    e.addTag("used");
+                    Warmling next = nearest(level, p.position());
+                    if (next != null) Settlers.say(next, "folk.m.seated", 1, p);
+                }
+                if (left % 4 != 0) continue;
+                p.getFoodData().eat(feast ? 2 : 1, 0.4F);
+                Vec3 mouth = p.getEyePosition().add(p.getLookAngle().scale(0.35)).add(0, -0.2, 0);
+                level.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(feast ? Items.COOKED_BEEF : Items.BREAD)), mouth.x, mouth.y, mouth.z, 5, 0.06, 0.05, 0.06, 0.03);
+                level.playSound(null, p.blockPosition(), SoundEvents.GENERIC_EAT, SoundSource.PLAYERS, 0.4F, 1.0F + RANDOM.nextFloat() * 0.1F);
+            }
+        }
+        // Nobody gets up while a guest is still eating.
+        if (wait && left <= 1 && longer < LONGER) {
+            left++;
+            longer++;
+        }
+    }
+
+    private static Warmling nearest(ServerLevel level, Vec3 to) {
+        Warmling best = null;
+        for (Warmling w : Settlers.ALIVE) if (free(w) && w.level() == level && !carries(w) && (best == null || w.distanceToSqr(to) < best.distanceToSqr(to))) best = w;
+        return best;
+    }
+
+    private static void bring(ServerLevel level, ServerPlayer p, BlockPos table, List<Vec3> seats) {
+        Vec3 at = place(level, p, table, seats);
+        Warmling w = at == null ? null : nearest(level, p.position());
+        StoolEntity e = w == null ? null : ModEntities.STOOL.get().create(level);
+        if (e == null) return;
+        w.stopHop();
+        w.setMood(Warmling.CALM, 0);
+        e.carry(w);
+        level.addFreshEntity(e);
+        STOOLS.put(p.getUUID(), e);
+        PLACES.put(p.getUUID(), at);
+        level.playSound(null, w.blockPosition(), SoundEvents.WOOD_HIT, SoundSource.NEUTRAL, 0.5F, 1.4F);
+    }
+
+    /** A free spot at the table, the nearest to the guest: nobody sits there and there is something to stand on. */
+    private static Vec3 place(ServerLevel level, ServerPlayer p, BlockPos table, List<Vec3> seats) {
+        Vec3 best = null;
+        for (int dx = -3; dx <= 3; dx++) for (int dz = -3; dz <= 3; dz++) {
+            BlockPos q = table.offset(dx, 0, dz);
+            int far = dx * dx + dz * dz;
+            if (far < 2 || far > 10 || !level.getBlockState(q).getCollisionShape(level, q).isEmpty() || !level.getBlockState(q.above()).getCollisionShape(level, q.above()).isEmpty()
+                    || !level.getBlockState(q.below()).isFaceSturdy(level, q.below(), net.minecraft.core.Direction.UP) || !level.getFluidState(q).isEmpty()) continue;
+            Vec3 at = Vec3.atBottomCenterOf(q);
+            boolean taken = PLACES.containsValue(at);
+            for (Vec3 s : seats) taken |= Math.abs(s.x - at.x) < 0.7 && Math.abs(s.z - at.z) < 0.7;
+            // near to the table first, then near to the guest
+            if (!taken && (best == null || cost(at, table, p) < cost(best, table, p))) best = at;
+        }
+        return best;
+    }
+
+    private static double cost(Vec3 at, BlockPos table, ServerPlayer p) {
+        return at.distanceTo(Vec3.atBottomCenterOf(table)) * 1.5 + at.distanceTo(p.position());
+    }
+
+    /** For the pictures: the meal begins now, already cooked. False when there is nobody or nowhere to eat. */
+    static boolean mealNow(ServerLevel level, WorldState s) {
+        clear();
+        cook = null;
+        fire = null;
+        start(level, s);
+        if (fire == null) return false;
+        eating = true;
+        left = EATING;
+        feast = true;
+        return true;
+    }
+
+    /** For the tests: how many stools stand, and how many are sat on. */
+    static String stools() {
+        long down = STOOLS.values().stream().filter(e -> e.carrier() == null).count(), used = STOOLS.values().stream().filter(StoolEntity::isVehicle).count();
+        return "stools " + STOOLS.size() + ", stand " + down + ", used " + used;
     }
 
     private static void start(ServerLevel level, WorldState s) {

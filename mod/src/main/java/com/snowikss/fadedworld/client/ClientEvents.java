@@ -38,8 +38,13 @@ public final class ClientEvents {
             "key.fadedworld.quests", com.mojang.blaze3d.platform.InputConstants.KEY_I, "key.categories.fadedworld");
     public static final net.minecraft.client.KeyMapping WISP_KEY = new net.minecraft.client.KeyMapping(
             "key.fadedworld.wisp", com.mojang.blaze3d.platform.InputConstants.KEY_U, "key.categories.fadedworld");
-    public static final net.minecraft.client.KeyMapping WISP_MENU_KEY = new net.minecraft.client.KeyMapping(
+    /** The skill of the class. It keeps the name it had while it was shared with the orders, so nobody's own choice of a key is lost. */
+    public static final net.minecraft.client.KeyMapping CALLING_KEY = new net.minecraft.client.KeyMapping(
             "key.fadedworld.wisp_menu", com.mojang.blaze3d.platform.InputConstants.KEY_R, "key.categories.fadedworld");
+    public static final net.minecraft.client.KeyMapping WISP_MENU_KEY = new net.minecraft.client.KeyMapping(
+            "key.fadedworld.wisp_orders", com.mojang.blaze3d.platform.InputConstants.KEY_C, "key.categories.fadedworld");
+    public static final net.minecraft.client.KeyMapping MARK_KEY = new net.minecraft.client.KeyMapping(
+            "key.fadedworld.mark", com.mojang.blaze3d.platform.InputConstants.KEY_GRAVE, "key.categories.fadedworld");
     public static final net.minecraft.client.KeyMapping WISP_HOME_KEY = new net.minecraft.client.KeyMapping(
             "key.fadedworld.wisp_home", com.mojang.blaze3d.platform.InputConstants.KEY_B, "key.categories.fadedworld");
 
@@ -76,7 +81,9 @@ public final class ClientEvents {
             e.register(TASK_KEY);
             e.register(QUESTS_KEY);
             e.register(WISP_KEY);
+            e.register(CALLING_KEY);
             e.register(WISP_MENU_KEY);
+            e.register(MARK_KEY);
             e.register(WISP_HOME_KEY);
         }
 
@@ -85,6 +92,7 @@ public final class ClientEvents {
             e.registerBelowAll("screen_fx", (gui, g, pt, w, h) -> com.snowikss.fadedworld.client.fx.ScreenFx.draw(g, pt, w, h));
             // Under the crosshair and the player's own panels.
             e.registerAbove(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.PORTAL.id(), "speech", new Speech());
+            e.registerAbove(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.PORTAL.id(), "faded_marks", MarkHud::render);
             e.registerAbove(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.PLAYER_HEALTH.id(), "wisp_guard", WispGuard::hearts);
             e.registerAboveAll("wisp_key", WispGuard::rest);
             e.registerAboveAll("darkness_vignette", (gui, g, pt, w, h) -> drawVignette(g, w, h));
@@ -200,6 +208,7 @@ public final class ClientEvents {
                 e.registerEntityRenderer(ModEntities.FAUNA.get(k).get(), ctx -> new DarkMobRenderers.Fauna(ctx, kind));
             }
             e.registerEntityRenderer(ModEntities.CANDLER.get(), DarkMobRenderers.Candler::new);
+            e.registerEntityRenderer(ModEntities.STOOL.get(), com.snowikss.fadedworld.client.model.StoolRenderer::new);
             e.registerEntityRenderer(ModEntities.EMBER_WISP.get(), DarkMobRenderers.Wisp::new);
             e.registerEntityRenderer(ModEntities.EMBER_BOLT.get(), DarkMobRenderers.Bolt::new);
             e.registerEntityRenderer(ModEntities.SHADOW_ECHO.get(), DarkMobRenderers.Echo::new);
@@ -216,6 +225,14 @@ public final class ClientEvents {
                 HudOverlay.hidden = !HudOverlay.hidden;
             }
             QuestHud.tick();
+            while (MARK_KEY.consumeClick()) {
+                if (Minecraft.getInstance().player != null && Minecraft.getInstance().screen == null) MarkHud.press();
+            }
+            while (WISP_MENU_KEY.consumeClick()) {
+                if (Minecraft.getInstance().player != null && Minecraft.getInstance().screen == null && !CallingClient.watching()) {
+                    com.snowikss.fadedworld.network.Net.CHANNEL.sendToServer(new com.snowikss.fadedworld.network.WispActionPacket("menu", ""));
+                }
+            }
             while (QUESTS_KEY.consumeClick()) {
                 if (Minecraft.getInstance().player != null && Minecraft.getInstance().screen == null) {
                     Minecraft.getInstance().setScreen(new QuestScreen());

@@ -3,6 +3,7 @@ package com.snowikss.fadedworld.client;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.snowikss.fadedworld.ClientConfig;
 import com.snowikss.fadedworld.FadedWorld;
+import com.snowikss.fadedworld.game.Marks;
 import com.snowikss.fadedworld.game.Quests;
 import com.snowikss.fadedworld.network.Net;
 import com.snowikss.fadedworld.network.QuestsPacket;
@@ -10,6 +11,7 @@ import com.snowikss.fadedworld.registry.ModItems;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
@@ -20,6 +22,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -36,20 +39,22 @@ public class QuestScreen extends Screen {
     private static final int ROW = 25, ROWS = 6, LIST_X = 18, LIST_Y = RIBBONS + 34, LIST_W = 172, PAGE_X = 210, PAGE_W = 172, MID = PAGE_X + PAGE_W / 2;
     private static final int BUTTON_Y = RIBBONS + 183, COMPASS_Y = RIBBONS + 188;
     private static final int INK = 0xFF35241A, PALE = 0xFF5E452D, HEAD = 0xFF6E2A18, VIOLET = 0xFF573078, HOT = 0xFFA83014, GREEN = 0xFF4A6426;
-    private static final String[] TABS = {"Путь", "Просьбы", "События", "Места"};
-    private static final String[] HEADS = {"Путь к свету", "Кто чего просит", "Временные события", "Места во Тьме"};
-    private static final int EVENTS = 2;
+    private static final String[] TABS = {"Путь", "Просьбы", "События", "Места", "Враги"};
+    private static final String[] HEADS = {"Путь к свету", "Кто чего просит", "Временные события", "Места и метки", ""};
+    private static final int EVENTS = 2, PLACES = 3, FOES = 4, TAB = 75;
 
     private static int tab;
     /** What was open last in every chapter. */
-    private static final String[] chosen = {"", "", "", ""};
+    private static final String[] chosen = {"", "", "", "", ""};
     private int scroll, age;
     private float scale = 1;
     private int left, top;
+    /** The new name of a mark while it is being written, null when nothing is. */
+    private String writing;
 
     public QuestScreen() {
         super(Component.literal("Дневник"));
-        for (int t = 0; t < TABS.length && of(tab).isEmpty(); t++) tab = t;
+        for (int t = 0; t < FOES && of(tab).isEmpty(); t++) tab = t;
         if (of(tab).isEmpty()) tab = 0;
         Quests.Quest pin = QuestHud.pinned();
         if (pin != null) chosen[chapter(pin)] = pin.id();
@@ -71,10 +76,11 @@ public class QuestScreen extends Screen {
     }
 
     private static int chapter(Quests.Quest q) {
-        return q.look() >= Quests.GOAL ? 0 : q.look() == Quests.PLACE ? 3 : q.look() == Quests.EVENT ? EVENTS : 1;
+        return q.look() >= Quests.GOAL ? 0 : q.look() == Quests.FOE ? FOES : q.look() == Quests.PLACE || q.look() == Quests.MARK ? PLACES : q.look() == Quests.EVENT ? EVENTS : 1;
     }
 
     private static List<Quests.Quest> of(int t) {
+        if (t == FOES) return FoeBook.pages();
         List<Quests.Quest> out = new ArrayList<>();
         for (Quests.Quest q : QuestHud.state.quests()) if (chapter(q) == t) out.add(q);
         return out;
@@ -110,11 +116,11 @@ public class QuestScreen extends Screen {
     }
 
     private static int tabX(int i) {
-        return 13 + i * 94;
+        return 13 + i * TAB;
     }
 
     private static int tabAt(double x, double y) {
-        for (int i = 0; i < TABS.length; i++) if (in(x, y, tabX(i), 0, 92, RIBBONS + 3)) return i;
+        for (int i = 0; i < TABS.length; i++) if (in(x, y, tabX(i), 0, TAB - 2, RIBBONS + 3)) return i;
         return -1;
     }
 
@@ -125,7 +131,7 @@ public class QuestScreen extends Screen {
     }
 
     private static boolean canPin(Quests.Quest q) {
-        return q != null && q.look() < Quests.GOAL_AHEAD;
+        return q != null && q.look() < Quests.GOAL_AHEAD && q.look() != Quests.FOE;
     }
 
     /** The tear of the night may be refused, and only it. */
@@ -133,8 +139,28 @@ public class QuestScreen extends Screen {
         return q != null && q.id().startsWith("split");
     }
 
-    private static int pinX(Quests.Quest q) {
-        return canRefuse(q) ? MID + 2 : MID - 41;
+    /** Only one's own mark can be wiped and changed. */
+    private boolean mine(Quests.Quest q) {
+        return q != null && q.look() == Quests.MARK && minecraft.player != null && Marks.owns(minecraft.player.getUUID(), q.id());
+    }
+
+    private static boolean overTitle(double x, double y) {
+        return in(x, y, PAGE_X, RIBBONS + 75, PAGE_W, 14);
+    }
+
+    private static boolean overPicture(double x, double y) {
+        return in(x, y, MID - 21, RIBBONS + 29, 42, 42);
+    }
+
+    /** The name goes to the server when it is done. */
+    private void written(boolean keep) {
+        Quests.Quest q = open();
+        if (keep && writing != null && mine(q) && !writing.isBlank() && !writing.equals(q.title())) MarkHud.send(Marks.RENAME, q.id(), writing, BlockPos.ZERO);
+        writing = null;
+    }
+
+    private int pinX(Quests.Quest q) {
+        return canRefuse(q) || mine(q) ? MID + 2 : MID - 41;
     }
 
     private void play(SoundEvent s, float pitch) {
@@ -152,6 +178,7 @@ public class QuestScreen extends Screen {
         double x = (mx - left) / scale, y = (my - top) / scale;
         int t = tabAt(x, y), i = rowAt(x, y);
         Quests.Quest q = open();
+        if (writing != null) written(true);
         if (i >= 0 && button <= 1) {
             Quests.Quest hit = of(tab).get(i);
             if (button == 1) pin(hit);
@@ -166,6 +193,15 @@ public class QuestScreen extends Screen {
             scroll = 0;
         } else if (canPin(q) && in(x, y, pinX(q), BUTTON_Y, 82, 14)) {
             pin(q);
+        } else if (mine(q) && in(x, y, MID - 84, BUTTON_Y, 82, 14)) {
+            MarkHud.send(Marks.WIPE, q.id(), "", BlockPos.ZERO);
+            play(SoundEvents.CANDLE_EXTINGUISH, 1.0F);
+        } else if (mine(q) && overTitle(x, y)) {
+            writing = q.title();
+            play(SoundEvents.UI_BUTTON_CLICK.value(), 1.2F);
+        } else if (mine(q) && overPicture(x, y)) {
+            MarkHud.send(Marks.RECOLOR, q.id(), "", BlockPos.ZERO);
+            play(SoundEvents.DYE_USE, 1.2F);
         } else if (canRefuse(q) && in(x, y, MID - 84, BUTTON_Y, 82, 14)) {
             play(SoundEvents.BOOK_PAGE_TURN, 0.7F);
             minecraft.player.connection.sendCommand("core decline");
@@ -185,7 +221,24 @@ public class QuestScreen extends Screen {
     }
 
     @Override
+    public boolean charTyped(char c, int mods) {
+        if (writing == null) return super.charTyped(c, mods);
+        if (net.minecraft.SharedConstants.isAllowedChatCharacter(c) && writing.length() < Marks.TITLE) writing += c;
+        return true;
+    }
+
+    @Override
+    public void removed() {
+        if (writing != null) written(true);
+    }
+
+    @Override
     public boolean keyPressed(int key, int scan, int mods) {
+        if (writing != null) {
+            if (key == GLFW.GLFW_KEY_BACKSPACE && !writing.isEmpty()) writing = hasControlDown() ? "" : writing.substring(0, writing.length() - 1);
+            else if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER || key == GLFW.GLFW_KEY_ESCAPE) written(key != GLFW.GLFW_KEY_ESCAPE);
+            return true;
+        }
         if (minecraft.options.keyInventory.matches(key, scan) || ClientEvents.QUESTS_KEY.matches(key, scan)) {
             onClose();
             return true;
@@ -230,24 +283,27 @@ public class QuestScreen extends Screen {
     }
 
     private void ribbons(GuiGraphics g, double mx, double my) {
-        Item[] icons = {ModItems.CORE.get(), ModItems.EMBER_FRUIT.get(), ModItems.STAR_GLASS.get(), ModItems.DARK_LANTERN.get()};
+        Item[] icons = {ModItems.CORE.get(), ModItems.EMBER_FRUIT.get(), ModItems.STAR_GLASS.get(), ModItems.DARK_LANTERN.get(), ModItems.DARK_SHARD.get()};
         int over = tabAt(mx, my);
         for (int i = 0; i < TABS.length; i++) {
             boolean on = i == tab;
             int x = tabX(i), y = on ? 0 : i == over ? 2 : 4, line = on ? 7 : 5;
-            art(g, x, y, on ? 0 : 96, 213, 92, 28);
-            QuestArt.item(g, new ItemStack(icons[i]), x + 13, y + line + 4, 0.75F);
-            g.drawString(font, TABS[i], x + 23, y + line, on ? 0xFFFFE2A8 : i == over ? 0xFFE0CDA8 : 0xFFA8967C, false);
+            // both ends of the painted ribbon, which is longer
+            int wide = TAB - 2, half = wide / 2, u = on ? 0 : 96;
+            art(g, x, y, u, 213, half, 28);
+            art(g, x + half, y, u + 92 - wide + half, 213, wide - half, 28);
+            QuestArt.item(g, new ItemStack(icons[i]), x + 11, y + line + 4, 0.7F);
+            g.drawString(font, TABS[i], x + 19, y + line, on ? 0xFFFFE2A8 : i == over ? 0xFFE0CDA8 : 0xFFA8967C, false);
             List<Quests.Quest> all = of(i);
             boolean fresh = all.stream().anyMatch(q -> QuestBanner.unread.contains(q.id()));
-            if (fresh) QuestArt.mark(g, x + 84, y + line + 3, 3, 0.75F + 0.25F * Mth.sin(age * 0.2F));
-            else if (i > 0 && !all.isEmpty()) g.drawString(font, "" + all.size(), x + 86 - font.width("" + all.size()), y + line, on ? 0xFFD9A85B : 0xFF8A7050, false);
+            if (fresh) QuestArt.mark(g, x + wide - 6, y + line + 3, 3, 0.75F + 0.25F * Mth.sin(age * 0.2F));
+            else if (i > 0 && !all.isEmpty() && 19 + font.width(TABS[i] + all.size()) + 3 < wide - 3) g.drawString(font, "" + all.size(), x + wide - 4 - font.width("" + all.size()), y + line, on ? 0xFFD9A85B : 0xFF8A7050, false);
         }
     }
 
     private void list(GuiGraphics g, double mx, double my, float pt) {
         int mid = LIST_X + LIST_W / 2;
-        centred(g, HEADS[tab], mid, RIBBONS + 13, HEAD);
+        centred(g, tab == FOES ? FoeBook.head() : HEADS[tab], mid, RIBBONS + 13, HEAD);
         art(g, mid - 75, RIBBONS + 22, 220, 213, 150, 9);
         List<Quests.Quest> all = of(tab);
         Quests.Quest open = open();
@@ -292,7 +348,8 @@ public class QuestScreen extends Screen {
     /** The small line under the title: what it is, or how long and how far. */
     private String under(Quests.Quest q) {
         String far = q.at() != null && QuestHud.here() && minecraft.player != null ? QuestHud.distance(q.at()) : "", what;
-        if (q.seconds() > 0) what = "ещё " + QuestHud.clock(q.seconds());
+        if (q.look() == Quests.FOE) what = "побеждено: " + q.seconds();
+        else if (q.seconds() > 0) what = "ещё " + QuestHud.clock(q.seconds());
         else if (!q.needs().isEmpty()) what = "собрано " + q.needs().stream().filter(n -> n.have() >= n.need()).count() + " из " + q.needs().size();
         else what = switch (q.look()) {
             case Quests.RIDDLE -> "загадка";
@@ -301,6 +358,7 @@ public class QuestScreen extends Screen {
             case Quests.GOAL_AHEAD -> "впереди";
             case Quests.GOAL_DONE -> "позади";
             case Quests.EVENT -> "ждёт";
+            case Quests.MARK -> mine(q) ? "твоя метка" : "метка друга";
             default -> "";
         };
         return what.isEmpty() || far.isEmpty() ? what + far : what + " · " + far;
@@ -311,7 +369,8 @@ public class QuestScreen extends Screen {
             case 0 -> new String[]{"Страница пуста", "Ядро ещё не сказало, чего хочет. Переживи первую ночь."};
             case 1 -> new String[]{"Никто ничего не просит", "Загляни к " + Quests.TO_FOLK + " у Ядра и поговори с ними."};
             case EVENTS -> new String[]{"Сейчас тихо", "Когда что-то случится, сверху прилетит весточка, а здесь появится, где это и сколько осталось."};
-            default -> new String[]{"Пока никуда не зовут", "О новых местах расскажут."};
+            case FOES -> new String[]{"Здесь пока пусто", "Победи врага, и здесь появится запись о нём: кто он и как с ним быть."};
+            default -> new String[]{"Пока никуда не зовут", "О новых местах расскажут. А свою метку можно поставить клавишей " + ClientEvents.MARK_KEY.getTranslatedKeyMessage().getString() + ": посмотри на место и нажми."};
         };
         centred(g, s[0], MID, RIBBONS + 78, HEAD);
         art(g, MID - 75, RIBBONS + 88, 220, 213, 150, 9);
@@ -329,6 +388,8 @@ public class QuestScreen extends Screen {
             case Quests.RIDDLE -> "загадка";
             case Quests.PLACE -> "место";
             case Quests.EVENT -> "временное событие";
+            case Quests.MARK -> "метка";
+            case Quests.FOE -> "побеждено: " + q.seconds();
             case Quests.GOAL, Quests.GOAL_AHEAD, Quests.GOAL_DONE -> "цель Эпохи";
             default -> "просьба";
         };
@@ -339,10 +400,14 @@ public class QuestScreen extends Screen {
                 + (q.where().isEmpty() ? 0 : 3 + font.split(Component.literal(q.where()), PAGE_W).size() * 9);
         // Many words get the place of the big picture.
         int up = RIBBONS + 99 + tall > end ? 20 : 0, cy = RIBBONS + 50 - up / 2;
-        if (q.seconds() > 0) burning(g, MID, cy, 25 - up / 2, QuestBanner.share(q));
-        QuestArt.portrait(g, q, MID, cy, 42 - up, false, age + pt);
+        boolean foe = q.look() == Quests.FOE;
+        if (q.seconds() > 0 && !foe) burning(g, MID, cy, 25 - up / 2, QuestBanner.share(q));
+        QuestArt.portrait(g, q, MID, cy, (foe ? 52 : 42) - up, false, age + pt);
         if (pinned) art(g, PAGE_X + PAGE_W - 30, RIBBONS + 14, 192, 213, 24, 24);
-        centred(g, font.plainSubstrByWidth(q.title(), PAGE_W), MID, RIBBONS + 79 - up, HEAD);
+        if (writing != null && mine(q)) {
+            g.fill(MID - 75, RIBBONS + 76, MID + 75, RIBBONS + 89, 0x30351F10);
+            centred(g, writing + (age / 6 % 2 == 0 ? "_" : " "), MID, RIBBONS + 79, INK);
+        } else centred(g, font.plainSubstrByWidth(q.title(), PAGE_W), MID, RIBBONS + 79 - up, mine(q) && overTitle(mx, my) ? HOT : HEAD);
         art(g, MID - 75, RIBBONS + 88 - up, 220, 213, 150, 9);
 
         int y = RIBBONS + 99 - up;
@@ -357,11 +422,12 @@ public class QuestScreen extends Screen {
             y += 3;
             for (FormattedCharSequence l : font.split(Component.literal(q.where()), PAGE_W)) {
                 if (y + 8 > end) break;
-                g.drawString(font, l, PAGE_X, y, q.look() == Quests.GOAL_DONE ? GREEN : PALE, false);
+                g.drawString(font, l, PAGE_X, y, q.look() == Quests.GOAL_DONE || foe ? GREEN : PALE, false);
                 y += 9;
             }
         }
         if (way) way(g, q, pt);
+        if (mine(q)) button(g, MID - 84, "Стереть", mx, my);
         if (canRefuse(q)) button(g, MID - 84, "Отказаться", mx, my);
         if (canPin(q)) button(g, pinX(q), pinned ? "Открепить" : "Закрепить", mx, my);
     }

@@ -2,7 +2,7 @@
 # A look at one new thing in the real client, without the long check: only the pictures whose names begin with a word of ONLY (Shots.java).
 # Runs by itself when this file changes in a commit marked [film] (.github/workflows/shoot.yml). The pictures go to the log: SHOT name base64.
 set -uo pipefail
-ONLY=behind
+ONLY=news
 cd "$(dirname "$0")/../mod"
 mkdir -p run
 printf 'onboardAccessibility:false\ntutorialStep:none\npauseOnLostFocus:false\nrenderDistance:4\nmaxFps:30\nsoundCategory_master:0.0\n' > run/options.txt
@@ -26,6 +26,13 @@ fi
 if [ "$ONLY" = behind ]; then
   grep -oE "Behind test: .*" client.out
   grep -q "Behind test: keeps away true" client.out && grep -q "Behind test: sent away true, kept true" client.out && grep -q "Behind test: came back true" client.out || { echo "=== the one behind does not do as it is told"; FAIL=1; }
+fi
+if [ "$ONLY" = news ]; then
+  grep -oE "News test: .*" client.out
+  for want in "the light in a fight keeps aside true" "the light in a fight far away keeps aside true" "own key opens the orders true" "marks 4 3, named Наш дом, kept true" "journal of enemies 4, kept true" \
+      "meal called true, stools 1, stand 1" "sits true, food (1[0-9]|9|20), .* used 1" "lit by hand, Tale: part 3" "at night, Tale: part 4"; do
+    grep -qE "News test: .*$want" client.out || { echo "=== missing: $want"; FAIL=1; }
+  done
 fi
 grep -q "All shots saved" client.out || { echo "=== the client did not finish"; grep -E "error:|\.java:[0-9]+" client.out | head -60; grep -m1 -A45 -E "^Description:|Preparing crash report" client.out; tail -40 client.out; FAIL=1; }
 grep -E "Exception|Caused by|ERROR|Unable to|Missing textures|FileNotFound" client.out | grep -iE "fadedworld|snowikss" | head -30
