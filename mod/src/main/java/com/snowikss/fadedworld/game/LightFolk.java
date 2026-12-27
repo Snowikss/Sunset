@@ -119,7 +119,7 @@ public final class LightFolk {
         if (holder == null) return;
         double angle = state.lights.contains("seat") ? state.lights.getDouble("seat")
                 : Math.atan2(holder.getZ() - state.corePos.getZ() - 0.5, holder.getX() - state.corePos.getX() - 0.5);
-        candler = come(level, state, angle, 0.1, ModEntities.CANDLER.get());
+        candler = come(level, state, angle, 0.1, ModEntities.CANDLER.get(), "У Стены показались огоньки.");
         if (candler != null) settled(state);
     }
 
@@ -161,7 +161,7 @@ public final class LightFolk {
         return (int) (seconds * (0.8 + RANDOM.nextDouble() * 0.5));
     }
 
-    private static ServerPlayer someone(ServerLevel level, WorldState state) {
+    static ServerPlayer someone(ServerLevel level, WorldState state) {
         List<ServerPlayer> in = new ArrayList<>();
         for (ServerPlayer p : level.players()) {
             if (p.isCreative() || p.isSpectator() || !p.isAlive() || Border.distToCenter(state, p.position()) > state.radius) continue;
@@ -172,10 +172,14 @@ public final class LightFolk {
 
     /** Out of the Wall, on the side of the player; a clear ringing tells where. */
     private static <T extends LightDweller> T come(ServerLevel level, WorldState state, ServerPlayer p, EntityType<T> type) {
-        return come(level, state, Math.atan2(p.getZ() - state.corePos.getZ() - 0.5, p.getX() - state.corePos.getX() - 0.5), 0.8, type);
+        return come(level, state, p, type, type == ModEntities.GUIDE.get() ? "Где-то у Стены звенит стекло." : "У Стены показались огоньки.");
     }
 
-    private static <T extends LightDweller> T come(ServerLevel level, WorldState state, double base, double spread, EntityType<T> type) {
+    static <T extends LightDweller> T come(ServerLevel level, WorldState state, ServerPlayer p, EntityType<T> type, String said) {
+        return come(level, state, Math.atan2(p.getZ() - state.corePos.getZ() - 0.5, p.getX() - state.corePos.getX() - 0.5), 0.8, type, said);
+    }
+
+    private static <T extends LightDweller> T come(ServerLevel level, WorldState state, double base, double spread, EntityType<T> type, String said) {
         double cx = state.corePos.getX() + 0.5, cz = state.corePos.getZ() + 0.5;
         for (int i = 0; i < 10; i++) {
             double a = base + (RANDOM.nextDouble() - 0.5) * (spread + i * 0.3), d = state.radius + Shades.BEHIND;
@@ -190,7 +194,7 @@ public final class LightFolk {
             BlockPos at = BlockPos.containing(cx + Math.cos(a) * state.radius, y, cz + Math.sin(a) * state.radius);
             Ambience.fx(level, FxPacket.Kind.WALL_STIR, at, 6, 96);
             for (ServerPlayer o : level.players()) {
-                if (o.distanceToSqr(m) < 96 * 96) o.displayClientMessage(quiet(type == ModEntities.GUIDE.get() ? "Где-то у Стены звенит стекло." : "У Стены показались огоньки."), true);
+                if (o.distanceToSqr(m) < 96 * 96) o.displayClientMessage(quiet(said), true);
             }
             level.playSound(null, at, ModSounds.GUIDE_CHIME.get(), SoundSource.NEUTRAL, 3, 1);
             return m;

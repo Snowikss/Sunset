@@ -238,6 +238,82 @@ public final class DarkMobRenderers {
         }
     }
 
+    public static final class Mender extends MobRenderer<com.snowikss.fadedworld.entity.MenderEntity, MenderModel> {
+        private static final ResourceLocation TEX = FadedWorld.id("textures/entity/mender.png");
+        private static final RenderType EYES = RenderType.eyes(FadedWorld.id("textures/entity/mender_eyes.png"));
+
+        public Mender(EntityRendererProvider.Context ctx) {
+            super(ctx, new MenderModel(ctx.bakeLayer(MenderModel.LAYER)), 0.6F);
+            addLayer(new EyesLayer<>(this) {
+                @Override
+                public RenderType renderType() {
+                    return EYES;
+                }
+            });
+        }
+
+        @Override
+        protected void scale(com.snowikss.fadedworld.entity.MenderEntity e, PoseStack s, float partial) {
+            s.scale(1.1F, 1.1F, 1.1F);
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(com.snowikss.fadedworld.entity.MenderEntity e) {
+            return TEX;
+        }
+    }
+
+    public static final class Hillock extends MobRenderer<com.snowikss.fadedworld.entity.HillockEntity, HillockModel> {
+        private static final ResourceLocation TEX = FadedWorld.id("textures/entity/hillock.png");
+        private static final RenderType EYES = RenderType.eyes(FadedWorld.id("textures/entity/hillock_eyes.png"));
+
+        public Hillock(EntityRendererProvider.Context ctx) {
+            super(ctx, new HillockModel(ctx.bakeLayer(HillockModel.LAYER)), 1.5F);
+            addLayer(new EyesLayer<>(this) {
+                @Override
+                public RenderType renderType() {
+                    return EYES;
+                }
+            });
+        }
+
+        @Override
+        protected void scale(com.snowikss.fadedworld.entity.HillockEntity e, PoseStack s, float partial) {
+            s.scale(1.4F, 1.4F, 1.4F);
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(com.snowikss.fadedworld.entity.HillockEntity e) {
+            return TEX;
+        }
+    }
+
+    public static final class SkyRay extends MobRenderer<com.snowikss.fadedworld.entity.SkyRayEntity, SkyRayModel> {
+        private static final ResourceLocation TEX = FadedWorld.id("textures/entity/sky_ray.png");
+        private static final RenderType EYES = RenderType.eyes(FadedWorld.id("textures/entity/sky_ray_eyes.png"));
+
+        public SkyRay(EntityRendererProvider.Context ctx) {
+            super(ctx, new SkyRayModel(ctx.bakeLayer(SkyRayModel.LAYER)), 0F);
+            addLayer(new EyesLayer<>(this) {
+                @Override
+                public RenderType renderType() {
+                    return EYES;
+                }
+            });
+        }
+
+        @Override
+        protected void scale(com.snowikss.fadedworld.entity.SkyRayEntity e, PoseStack s, float partial) {
+            float k = e.young() ? 0.4F : 1.9F;
+            s.scale(k, k, k);
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(com.snowikss.fadedworld.entity.SkyRayEntity e) {
+            return TEX;
+        }
+    }
+
     public static final class Surveyor extends MobRenderer<com.snowikss.fadedworld.entity.SurveyorEntity, SurveyorModel> {
         private static final ResourceLocation TEX = FadedWorld.id("textures/entity/surveyor.png");
         private static final RenderType EYES = RenderType.eyes(FadedWorld.id("textures/entity/surveyor_eyes.png"));

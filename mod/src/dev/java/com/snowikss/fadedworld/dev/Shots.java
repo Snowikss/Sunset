@@ -322,6 +322,10 @@ public final class Shots {
             int view = k;
             SHOTS.add(new Shot(new String[]{"surveyor", "surveyor_talk", "wonders", "wonder_door"}[k], 70, (l, p, c) -> outside(l, p, c, view)));
         }
+        for (int k = 0; k < 6; k++) {
+            int view = k;
+            SHOTS.add(new Shot(new String[]{"kind_hillock", "kind_hillock_asleep", "kind_mender", "kind_mender_done", "kind_ray", "kind_ray_home"}[k], new int[]{60, 80, 100, 110, 50, 340}[k], (l, p, c) -> kind(l, p, c, view)));
+        }
         SHOTS.add(new Shot("plumb", 230, Shots::plumb));
         SHOTS.add(new Shot("plumb_dig", 70, Shots::plumbDig));
         SHOTS.add(new Shot("umbra", 80, (l, p, c) -> umbra(l, p, c, 0)));
@@ -2336,6 +2340,84 @@ public final class Shots {
     }
 
     /** The Surveyor at work and in talk, then what stands beyond the Wall, on a piece of dark ground in the air. */
+    /** The three kind guests: how they look, and whether they do what they are for. */
+    private static void kind(ServerLevel l, ServerPlayer p, BlockPos c, int view) {
+        BlockPos g = c.above(75);
+        Vec3 o = Vec3.atBottomCenterOf(g);
+        var state = com.snowikss.fadedworld.data.WorldState.get(l.getServer());
+        if (view == 3) {
+            ItemStack s = p.getMainHandItem();
+            com.snowikss.fadedworld.game.Scheduler.later(90, () -> FadedWorld.LOGGER.info("Kind test: mended {}, worn {}, seam {}, patches {}", com.snowikss.fadedworld.game.Distortion.get(s) == 0,
+                    s.getDamageValue(), s.hasTag() && s.getTag().contains(com.snowikss.fadedworld.game.Distortion.STITCH), state.lights.getInt("patches")));
+            return;
+        }
+        com.snowikss.fadedworld.game.KindGuests.stopping();
+        l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(120)).forEach(Mob::discard);
+        l.getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(30)).forEach(ItemEntity::discard);
+        for (BlockPos q : BlockPos.betweenClosed(g.offset(-12, -1, -12), g.offset(12, 6, 12)))
+            l.setBlock(q, (q.getY() < g.getY() ? net.minecraft.world.level.block.Blocks.GRASS_BLOCK : net.minecraft.world.level.block.Blocks.AIR).defaultBlockState(), 2);
+        l.setDayTime(view < 4 ? 6000 : 14000);
+        if (state.corePos == null) state.corePos = c;
+        p.setGameMode(GameType.SURVIVAL);
+        p.getInventory().clearContent();
+        Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = view != 2);
+        if (view < 2) {
+            var h = ModEntities.HILLOCK.get().create(l);
+            h.setNoAi(true);
+            h.moveTo(o.x, o.y, o.z, 35, 0);
+            h.setYBodyRot(35);
+            h.setYHeadRot(35);
+            h.setGarden(63);
+            h.setRests(view == 1);
+            l.addFreshEntity(h);
+            p.connection.teleport(o.x, o.y + 0.5, o.z + 6.5, 180, 0);
+            if (view == 0) {
+                state.lights.remove("kinds");
+                boolean first = com.snowikss.fadedworld.game.KindGuests.plant(p, h, new ItemStack(net.minecraft.world.item.Items.POPPY));
+                boolean again = com.snowikss.fadedworld.game.KindGuests.plant(p, h, new ItemStack(net.minecraft.world.item.Items.POPPY));
+                boolean other = com.snowikss.fadedworld.game.KindGuests.plant(p, h, new ItemStack(net.minecraft.world.item.Items.WHEAT_SEEDS));
+                int beds = h.garden();
+                com.snowikss.fadedworld.game.KindGuests.woke(l, h);
+                h.setGarden(63);
+                FadedWorld.LOGGER.info("Kind test: planted {} {} {}, beds {}, gifts {}", first, again, other, beds, l.getEntitiesOfClass(ItemEntity.class, h.getBoundingBox().inflate(4)).size());
+                state.lights.remove("kinds");
+            } else com.snowikss.fadedworld.game.Scheduler.later(70, () -> FadedWorld.LOGGER.info("Kind test: solid asleep {}", h.canBeCollidedWith()));
+        } else if (view == 2) {
+            var m = ModEntities.MENDER.get().create(l);
+            state.lights.remove("turns");
+            state.lights.putInt("patches", 3);
+            m.moveTo(o.x, o.y, o.z, 0, 0);
+            m.setPatches(3);
+            l.addFreshEntity(m);
+            p.connection.teleport(o.x + 0.8, o.y, o.z + 3.4, 170, 6);
+            ItemStack s = new ItemStack(net.minecraft.world.item.Items.IRON_PICKAXE);
+            s.setDamageValue(200);
+            com.snowikss.fadedworld.game.Distortion.set(s, 40);
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, s);
+            com.snowikss.fadedworld.game.Scheduler.later(20, () -> m.interact(p, net.minecraft.world.InteractionHand.MAIN_HAND));
+        } else {
+            p.connection.teleport(o.x, o.y, o.z + 5, 180, view == 4 ? -32 : -20);
+            var two = com.snowikss.fadedworld.game.KindGuests.pairFor(l, o.add(view == 4 ? 2 : 0, 0, view == 4 ? -1.5 : 3), o.add(view == 4 ? -0.5 : 10, view == 4 ? 5.5 : 18, view == 4 ? -4 : 0));
+            if (view == 4) {
+                two[0].setNoAi(true);
+                two[0].setYRot(25);
+                two[0].setYBodyRot(25);
+                two[0].setYHeadRot(25);
+                return;
+            }
+            com.snowikss.fadedworld.game.Scheduler.later(20, () -> {
+                boolean lay = two[1].step() == com.snowikss.fadedworld.entity.SkyRayEntity.Step.LOST;
+                two[1].interact(p, net.minecraft.world.InteractionHand.MAIN_HAND);
+                boolean goes = two[1].step() == com.snowikss.fadedworld.entity.SkyRayEntity.Step.CARRIED;
+                com.snowikss.fadedworld.game.Scheduler.later(300, () -> {
+                    FadedWorld.LOGGER.info("Kind test: young lay {}, carried {}, home {}, stars {}", lay, goes, two[1].step() == com.snowikss.fadedworld.entity.SkyRayEntity.Step.HOME,
+                            p.getInventory().countItem(ModItems.STAR_GLASS.get()) + l.getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(16)).stream().filter(i -> i.getItem().is(ModItems.STAR_GLASS.get())).mapToInt(i -> i.getItem().getCount()).sum());
+                    com.snowikss.fadedworld.game.Scheduler.later(30, com.snowikss.fadedworld.game.KindGuests::stopping);
+                });
+            });
+        }
+    }
+
     private static void outside(ServerLevel l, ServerPlayer p, BlockPos c, int view) {
         BlockPos g = c.above(75);
         l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(120)).forEach(Mob::discard);

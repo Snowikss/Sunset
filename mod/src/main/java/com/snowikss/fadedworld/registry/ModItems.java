@@ -222,6 +222,12 @@ public final class ModItems {
             () -> new ForgeSpawnEggItem(ModEntities.GUIDE, 0xb6a992, 0x70241c, new Item.Properties()));
     public static final RegistryObject<Item> CANDLER_SPAWN_EGG = ITEMS.register("candler_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.CANDLER, 0xd4c29c, 0xffb45c, new Item.Properties()));
+    public static final RegistryObject<Item> MENDER_SPAWN_EGG = ITEMS.register("mender_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.MENDER, 0x34406a, 0xf0c070, new Item.Properties()));
+    public static final RegistryObject<Item> HILLOCK_SPAWN_EGG = ITEMS.register("hillock_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.HILLOCK, 0x5a7a38, 0x6a5040, new Item.Properties()));
+    public static final RegistryObject<Item> SKY_RAY_SPAWN_EGG = ITEMS.register("sky_ray_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.SKY_RAY, 0x1c2850, 0xd8e4ff, new Item.Properties()));
     public static final RegistryObject<Item> MOTHER_MOTH_SPAWN_EGG = ITEMS.register("mother_moth_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.MOTHER_MOTH, 0xd4cbbc, 0x7a3422, new Item.Properties()));
     public static final RegistryObject<Item> DEAF_RINGER_SPAWN_EGG = ITEMS.register("deaf_ringer_spawn_egg",
@@ -338,6 +344,9 @@ public final class ModItems {
                 out.accept(SOOTER_SPAWN_EGG.get());
                 out.accept(GUIDE_SPAWN_EGG.get());
                 out.accept(CANDLER_SPAWN_EGG.get());
+                out.accept(MENDER_SPAWN_EGG.get());
+                out.accept(HILLOCK_SPAWN_EGG.get());
+                out.accept(SKY_RAY_SPAWN_EGG.get());
                 out.accept(MOTHER_MOTH_SPAWN_EGG.get());
                 out.accept(DEAF_RINGER_SPAWN_EGG.get());
                 out.accept(MOTH_WING.get());

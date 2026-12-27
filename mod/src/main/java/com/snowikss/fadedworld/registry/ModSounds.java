@@ -84,6 +84,13 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> CANDLER_DRIP = reg("entity.candler.drip");
     public static final RegistryObject<SoundEvent> CANDLER_HUM = reg("entity.candler.hum");
     public static final RegistryObject<SoundEvent> CANDLE_OUT = reg("entity.candler.out");
+    public static final RegistryObject<SoundEvent> MENDER_STITCH = reg("entity.mender.stitch");
+    public static final RegistryObject<SoundEvent> MENDER_HUM = reg("entity.mender.hum");
+    public static final RegistryObject<SoundEvent> HILLOCK_BREATH = reg("entity.hillock.breath");
+    public static final RegistryObject<SoundEvent> HILLOCK_STEP = reg("entity.hillock.step");
+    public static final RegistryObject<SoundEvent> HILLOCK_WAKE = reg("entity.hillock.wake");
+    public static final RegistryObject<SoundEvent> RAY_SONG = reg("entity.sky_ray.song");
+    public static final RegistryObject<SoundEvent> RAY_SQUEAK = reg("entity.sky_ray.squeak");
     public static final RegistryObject<SoundEvent> SURVEYOR_TAP = reg("entity.surveyor.tap");
     public static final RegistryObject<SoundEvent> SURVEYOR_MUTTER = reg("entity.surveyor.mutter");
     public static final RegistryObject<SoundEvent> SURVEYOR_WRITE = reg("entity.surveyor.write");

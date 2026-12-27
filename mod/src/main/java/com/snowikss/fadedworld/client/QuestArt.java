@@ -38,6 +38,8 @@ final class QuestArt {
         return level == null ? null : FACES.computeIfAbsent(face, f -> {
             if (f == Quests.CANDLER) return ModEntities.CANDLER.get().create(level);
             if (f == Quests.GUIDE) return ModEntities.GUIDE.get().create(level);
+            if (f == Quests.MENDER) return ModEntities.MENDER.get().create(level);
+            if (f == Quests.HILLOCK) return ModEntities.HILLOCK.get().create(level);
             Warmling w = ModEntities.WARMLING.get().create(level);
             if (w != null) w.setKind(Mth.clamp(f, 0, 7));
             return w;
@@ -74,7 +76,7 @@ final class QuestArt {
         e.xRotO = 0;
         g.pose().pushPose();
         g.pose().translate(x - Mth.floor(x), y - Mth.floor(y), 0);
-        InventoryScreen.renderEntityInInventory(g, Mth.floor(x), Mth.floor(y), Math.max(1, Math.round(tall / e.getBbHeight())), new Quaternionf().rotateZ(Mth.PI), null, e);
+        InventoryScreen.renderEntityInInventory(g, Mth.floor(x), Mth.floor(y), Math.max(1, Math.round(tall / Math.max(e.getBbHeight(), e.getBbWidth() * 1.6F))), new Quaternionf().rotateZ(Mth.PI), null, e);
         g.pose().popPose();
     }
 

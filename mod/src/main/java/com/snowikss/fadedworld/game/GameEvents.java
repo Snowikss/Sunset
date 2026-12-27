@@ -45,6 +45,7 @@ public final class GameEvents {
     @SubscribeEvent
     public static void serverStopping(net.minecraftforge.event.server.ServerStoppingEvent e) {
         LightFolk.stopping();
+        KindGuests.stopping();
         Outside.stopping();
         Umbra.stopping();
         Callings.stopping(e.getServer());
@@ -75,6 +76,7 @@ public final class GameEvents {
         Horde.clear();
         Crowd.clear();
         LightFolk.clear();
+        KindGuests.clear();
         Outside.clear();
         Umbra.clear();
         Beasts.clear();
@@ -383,6 +385,9 @@ public final class GameEvents {
         float f = Distortion.get(e.getItemStack());
         if (f >= 0.5F) {
             e.getToolTip().add(Component.literal("Искажение: " + Math.round(f) + "%").withStyle(ChatFormatting.DARK_PURPLE));
+        }
+        if (e.getItemStack().hasTag() && e.getItemStack().getTag().contains(Distortion.STITCH)) {
+            e.getToolTip().add(Component.literal("Заштопано").withStyle(ChatFormatting.GOLD));
         }
     }
 

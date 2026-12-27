@@ -173,7 +173,7 @@ class Model:
                 P = L @ M[:3, :3].T + M[:3, 3]
                 n = np.repeat((M[:3, :3] @ N)[None], len(P), 0)
                 shade = self.ao(P, n, occ) if min(b.s) >= 0.4 else np.ones(len(P))
-                px = Px(p=P, local=L, n=n, u=u, v=v, w=w, h=h, fu=u / w, fv=v / h, face=name, ao=shade,
+                px = Px(p=P, local=L, n=n, u=u, v=v, w=w, h=h, fu=u / max(w, .01), fv=v / max(h, .01), face=name, ao=shade,
                         edge=np.minimum.reduce([u, v, w - u, h - v]), seed=b.seed, box=b, part=b.part.name)
                 res = b.mat(px)
                 rgb, a, glow = (res + (None, None))[:3]

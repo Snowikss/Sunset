@@ -831,6 +831,44 @@ public class Preview {
         return end();
     }
 
+    static MenderModel mender = new MenderModel(MenderModel.createBodyLayer().bakeRoot());
+    static HillockModel hillock = new HillockModel(HillockModel.createBodyLayer().bakeRoot());
+    static SkyRayModel skyRay = new SkyRayModel(SkyRayModel.createBodyLayer().bakeRoot());
+
+    static void mender(double x, double z, double yaw, float age, float walk, int patches, float work) throws Exception {
+        MenderEntity e = new MenderEntity(); e.patches = patches; e.work = work;
+        mender.prepareMobModel(e, 0, 0, 0);
+        mender.setupAnim(e, age * .5F, walk, age, 0, 0);
+        entity(mender.root(), "mender", 160, 96, x, 0, z, yaw, 1.1, false);
+    }
+
+    static void hillock(double x, double z, double yaw, float age, float walk, int garden, float rest) throws Exception {
+        HillockEntity e = new HillockEntity(); e.garden = garden; e.rest = rest;
+        hillock.prepareMobModel(e, 0, 0, 0);
+        hillock.setupAnim(e, age * .5F, walk, age, 0, 0);
+        entity(hillock.root(), "hillock", 320, 112, x, 0, z, yaw, 1.4, false);
+    }
+
+    static void skyRay(double x, double y, double z, double yaw, float age, boolean young, float bank, float tired, float pitch) throws Exception {
+        SkyRayEntity e = new SkyRayEntity(); e.young = young; e.bank = bank; e.tired = tired;
+        skyRay.prepareMobModel(e, 0, 0, 0);
+        skyRay.setupAnim(e, 0, 0, age, 0, pitch);
+        entity(skyRay.root(), "sky_ray", 256, 64, x, y, z, yaw, young ? .4 : 1.9, false);
+    }
+
+    /** 0 = Mender, 1 = Hillock, 2 = Sky Ray from above, 3 = from below, 4 = the young one. */
+    static BufferedImage kindShot(int who, double yaw, float age, float walk, int n, float k, int w, int h) throws Exception {
+        double[] from = who == 0 ? new double[]{0, 2.1, 5.6} : who == 1 ? new double[]{0, 3.2, 9.5} : who == 2 ? new double[]{0, 8, 11} : who == 3 ? new double[]{0, -5, 10} : new double[]{0, 1.6, 2.6};
+        double[] at = {0, who == 0 ? 1.35 : who == 1 ? 1.6 : who == 4 ? .3 : 1.6, 0};
+        begin(w, h, from, at, 45, 0x15141D);
+        ambient = bright; lamp = new double[]{1.8, 3.4, 3.4, .7};
+        if (who < 2 || who == 4) ground("gloom_grass_top", 0, 0, 5);
+        if (who == 0) mender(0, 0, yaw, age, walk, n, k);
+        else if (who == 1) hillock(0, 0, yaw, age, walk, n, k);
+        else skyRay(0, 0, 0, yaw, age, who == 4, 0, k, 0);
+        return end();
+    }
+
     static SurveyorModel surveyor = new SurveyorModel(SurveyorModel.createBodyLayer().bakeRoot());
     static WonderModel[] wonder = {new WonderModel(WonderModel.create(0).bakeRoot(), 0), new WonderModel(WonderModel.create(1).bakeRoot(), 1), new WonderModel(WonderModel.create(2).bakeRoot(), 2)};
 
@@ -1322,6 +1360,23 @@ public class Preview {
                     candler(2.0, 1.2, -24, 100, 0, 7, 0);
                     yield end();
                 }
+                case "kindly" -> {
+                    begin(1500, 960, new double[]{0, 1.5, 11.5}, new double[]{0, 3.5, 0}, 50, 0x0A0A14);
+                    for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) { float q = Math.max(0, y / (float) H - .1F); int o = (y * W + x) * 3; color[o] = 9 + 22 * q; color[o + 1] = 9 + 20 * q; color[o + 2] = 20 + 38 * q; }
+                    Random r = new Random(9);
+                    for (int n = 0; n < 260; n++) { int at = (r.nextInt(H * 6 / 10) * W + r.nextInt(W - 2)) * 3; float v = 70 + r.nextInt(150); for (int q = 0; q < 6; q++) { color[at + q] = v; color[at + W * 3 + q] = v; } }
+                    ambient = .85F; lamp = new double[]{.4, 3.0, 4.2, .9};
+                    ground("gloom_grass_top", 0, 0, 14);
+                    hillock(-3.1, .4, 30, 100, 0, 63, 0);
+                    mender(2.7, 1.6, -22, 108, 0, 6, .6F);
+                    skyRay(.8, 6.9, -4.5, -38, 128, false, .25F, 0, -22);
+                    skyRay(5.4, 4.6, .8, -30, 100, true, 0, 0, -20);
+                    yield end();
+                }
+                case "mender_face" -> { bright = 1.1F; begin(700, 700, new double[]{.5, 2.5, 2.6}, new double[]{0, 2.35, 0}, 45, 0x15141D); ambient = bright; mender(0, 0, 10, 100, 0, 0, 0); yield end(); }
+                case "mender" -> { bright = 1.1F; yield row(kindShot(0, 0, 100, 0, 0, 0, 560, 760), kindShot(0, 40, 157, .3F, 3, 0, 560, 760), kindShot(0, 15, 108, 0, 6, 1, 560, 760), kindShot(0, 145, 100, 0, 6, 0, 620, 760)); }
+                case "hillock" -> { bright = 1.1F; yield row(kindShot(1, 0, 100, 0, 63, 0, 700, 700), kindShot(1, 40, 157, 1, 21, 0, 760, 700), kindShot(1, 35, 100, 0, 63, 1, 760, 700), kindShot(1, 150, 100, 0, 63, 0, 760, 700)); }
+                case "sky_ray" -> { bright = 1.1F; yield row(kindShot(2, 35, 100, 0, 0, 0, 860, 640), kindShot(3, 20, 130, 0, 0, 0, 860, 640), kindShot(4, 30, 100, 0, 0, 0, 480, 640), kindShot(4, 30, 100, 0, 0, 1, 480, 640)); }
                 case "extinct" -> { bright = 1.0F; double[] e = {0, 3, 13}, t = {0, 3.4, 0}; yield row(extinctShot(700, 900, 0, e, t, 44), extinctShot(700, 900, 38, e, t, 44), extinctShot(700, 900, 155, e, t, 44)); }
                 case "extinct_poses" -> { bright = 1.0F; yield row(extinctPose(20, 60, .5F, 0, 0, 0, 0, 0), extinctPose(20, 100, 0, 1, 0, 0, 0, 0), extinctPose(20, 100, 0, 1, 0, 0, 0, 1), extinctPose(20, 100, 0, 0, 1, 0, 0, 0), extinctPose(20, 100, 0, 0, 1, 0, 0, 1), extinctPose(35, 100, 0, 0, 0, 1, 0, 0), extinctPose(15, 100, 0, 0, 0, 0, 1, 0)); }
                 case "extinct_teaser" -> { bright = .75F; yield extinctShot(1200, 1300, 20, new double[]{.8, 1.3, 11}, new double[]{0, 3.7, 0}, 47); }

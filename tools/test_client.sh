@@ -50,6 +50,8 @@ grep -oE "Depths test: .*" client.out
 grep -q "Depths test: stone overhead 1.0" client.out || { echo "=== a mine does not sound like a mine"; FAIL=1; }
 grep -oE "Outside test: .*" client.out
 grep -qE "Outside test: cast worn true, gave [1-9]" client.out && grep -qE "Outside test: plumb pulls true, from afar false, digs true, gave [1-9]" client.out || { echo "=== the things beyond the Wall give nothing"; FAIL=1; }
+grep -oE "Kind test: .*" client.out
+grep -qE "Kind test: planted true false true, beds 3, gifts [1-9]" client.out && grep -q "Kind test: solid asleep true" client.out && grep -q "Kind test: mended true, worn 100, seam true, patches 4" client.out && grep -qE "Kind test: young lay true, carried true, home true, stars [1-9]" client.out || { echo "=== a kind guest does not do what it is for"; FAIL=1; }
 grep -oE "Umbra test: .*" client.out
 grep -q "Umbra test: bread taken true, midnight 2, left in the pockets 0, in the niche 2" client.out || { echo "=== a deal with the Darkness goes wrong"; FAIL=1; }
 grep -oE "Wall test: .*" client.out

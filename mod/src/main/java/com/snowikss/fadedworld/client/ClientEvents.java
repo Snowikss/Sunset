@@ -144,6 +144,9 @@ public final class ClientEvents {
             }
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.PlumbRenderer.LAYER, com.snowikss.fadedworld.client.model.mesh.PlumbMesh::create);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.ExtinctModel.LAYER, com.snowikss.fadedworld.client.model.ExtinctModel::createBodyLayer);
+            e.registerLayerDefinition(com.snowikss.fadedworld.client.model.MenderModel.LAYER, com.snowikss.fadedworld.client.model.MenderModel::createBodyLayer);
+            e.registerLayerDefinition(com.snowikss.fadedworld.client.model.HillockModel.LAYER, com.snowikss.fadedworld.client.model.HillockModel::createBodyLayer);
+            e.registerLayerDefinition(com.snowikss.fadedworld.client.model.SkyRayModel.LAYER, com.snowikss.fadedworld.client.model.SkyRayModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.CandlerModel.LAYER, com.snowikss.fadedworld.client.model.CandlerModel::createBodyLayer);
         }
 
@@ -185,6 +188,9 @@ public final class ClientEvents {
                 e.registerEntityRenderer(ModEntities.WONDERS.get(k).get(), ctx -> new DarkMobRenderers.Wonder(ctx, kind));
             }
             e.registerEntityRenderer(ModEntities.EXTINCT.get(), DarkMobRenderers.Extinct::new);
+            e.registerEntityRenderer(ModEntities.MENDER.get(), DarkMobRenderers.Mender::new);
+            e.registerEntityRenderer(ModEntities.HILLOCK.get(), DarkMobRenderers.Hillock::new);
+            e.registerEntityRenderer(ModEntities.SKY_RAY.get(), DarkMobRenderers.SkyRay::new);
             e.registerEntityRenderer(ModEntities.CANDLER.get(), DarkMobRenderers.Candler::new);
             e.registerEntityRenderer(ModEntities.EMBER_WISP.get(), DarkMobRenderers.Wisp::new);
             e.registerEntityRenderer(ModEntities.EMBER_BOLT.get(), DarkMobRenderers.Bolt::new);

@@ -799,6 +799,110 @@
       }
     ]
   },
+  "entity.mender.stitch": {
+    "category": "neutral",
+    "subtitle": "subtitles.fadedworld.mender_stitch",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/mender/stitch1"
+      },
+      {
+        "name": "fadedworld:entity/mender/stitch2"
+      },
+      {
+        "name": "fadedworld:entity/mender/stitch3"
+      }
+    ]
+  },
+  "entity.mender.hum": {
+    "category": "neutral",
+    "subtitle": "subtitles.fadedworld.mender",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/mender/hum1"
+      },
+      {
+        "name": "fadedworld:entity/mender/hum2"
+      }
+    ]
+  },
+  "entity.hillock.breath": {
+    "category": "neutral",
+    "subtitle": "subtitles.fadedworld.hillock",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/hillock/breath1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "fadedworld:entity/hillock/breath2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "entity.hillock.step": {
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/hillock/step1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "fadedworld:entity/hillock/step2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "fadedworld:entity/hillock/step3",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "entity.hillock.wake": {
+    "category": "neutral",
+    "subtitle": "subtitles.fadedworld.hillock_wake",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/hillock/wake",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "entity.sky_ray.song": {
+    "category": "neutral",
+    "subtitle": "subtitles.fadedworld.sky_ray",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/sky_ray/song1",
+        "attenuation_distance": 72
+      },
+      {
+        "name": "fadedworld:entity/sky_ray/song2",
+        "attenuation_distance": 72
+      },
+      {
+        "name": "fadedworld:entity/sky_ray/song3",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "entity.sky_ray.squeak": {
+    "category": "neutral",
+    "subtitle": "subtitles.fadedworld.sky_ray_young",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/sky_ray/squeak1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "fadedworld:entity/sky_ray/squeak2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "fadedworld:entity/sky_ray/squeak3",
+        "attenuation_distance": 24
+      }
+    ]
+  },
   "entity.surveyor.tap": {
     "category": "neutral",
     "subtitle": "subtitles.fadedworld.surveyor_tap",

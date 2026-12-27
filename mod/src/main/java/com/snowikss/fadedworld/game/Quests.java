@@ -35,7 +35,7 @@ import java.util.UUID;
  */
 public final class Quests {
     /** Faces from 0 are the kinds of settlers. */
-    public static final int PICTURE = -1, VILLAGE = 100, CANDLER = 101, GUIDE = 102;
+    public static final int PICTURE = -1, VILLAGE = 100, CANDLER = 101, GUIDE = 102, MENDER = 103, HILLOCK = 104;
     /** What the settlers are called, "to them". */
     public static final String TO_FOLK = "Светлячкам";
     /** How a card looks: an ordinary request, a riddle, somebody who has not been asked yet, a place; a step of the Epoch now, ahead or behind (Path); something that goes on now and will be over. */
@@ -175,6 +175,7 @@ public final class Quests {
         if (g != null && g.isAlive() && g.step() == GuideEntity.Step.WAIT) {
             out.add(new Quest("guide", RIDDLE, GUIDE, Items.AIR, "Поводырь", "Фонари на его рогах погасли. Может, у тебя найдётся огонь?", List.of(), "", round(g.position()), 0));
         }
+        KindGuests.quests(out, p);
         Vec3 stray = Happenings.at(Happenings.Kind.STRAY);
         if (stray != null) {
             out.add(new Quest("stray", EVENT, PICTURE, ModItems.SMOLDERING_EMBER.get(), "Заблудившийся огонёк",
@@ -203,7 +204,7 @@ public final class Quests {
     }
 
     /** Half a block is enough for a pointer, and one who stands still costs no packets. */
-    private static Vec3 round(Vec3 v) {
+    static Vec3 round(Vec3 v) {
         return v == null ? null : new Vec3(Mth.floor(v.x * 2) / 2.0, Mth.floor(v.y * 2) / 2.0, Mth.floor(v.z * 2) / 2.0);
     }
 
