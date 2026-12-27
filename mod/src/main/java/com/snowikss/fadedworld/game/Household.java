@@ -115,7 +115,7 @@ final class Household {
         }
         BlockPos table = Village.built(s, Village.TABLE) != null ? Village.built(s, Village.TABLE) : fire;
         List<Vec3> seats = Village.seats(level, s, Village.built(s, Village.TABLE) != null ? table : Village.built(s, Village.FIRE) != null ? Village.built(s, Village.FIRE) : table);
-        guests(level, table, seats);
+        guests(level, table, seats, Village.tops(level, s, table));
         for (int i = 0; i < Settlers.KINDS; i++) {
             Warmling w = Settlers.ALIVE[i];
             if (!free(w)) continue;
@@ -146,13 +146,13 @@ final class Household {
     }
 
     /** Whoever comes to the table gets a stool brought, and whoever sits down on it eats with them. */
-    private static void guests(ServerLevel level, BlockPos table, List<Vec3> seats) {
+    private static void guests(ServerLevel level, BlockPos table, List<Vec3> seats, List<Vec3> tops) {
         boolean wait = false;
         for (ServerPlayer p : level.players()) {
             StoolEntity e = STOOLS.get(p.getUUID());
             if (e == null) {
                 if (left > 5 && STOOLS.size() < GUESTS && p.isAlive() && !p.isSpectator() && !p.isPassenger() && !Rescue.isFallen(p.getUUID())
-                        && p.distanceToSqr(Vec3.atCenterOf(table)) < COMES * COMES) bring(level, p, table, seats);
+                        && p.distanceToSqr(Vec3.atCenterOf(table)) < COMES * COMES) bring(level, p, table, seats, tops);
                 continue;
             }
             Warmling w = e.carrier();
@@ -196,8 +196,8 @@ final class Household {
         return best;
     }
 
-    private static void bring(ServerLevel level, ServerPlayer p, BlockPos table, List<Vec3> seats) {
-        Vec3 at = place(level, p, table, seats);
+    private static void bring(ServerLevel level, ServerPlayer p, BlockPos table, List<Vec3> seats, List<Vec3> tops) {
+        Vec3 at = place(level, p, table, seats, tops);
         Warmling w = at == null ? null : nearest(level, p.position());
         StoolEntity e = w == null ? null : ModEntities.STOOL.get().create(level);
         if (e == null) return;
@@ -211,7 +211,7 @@ final class Household {
     }
 
     /** A free spot at the table, the nearest to the guest: nobody sits there and there is something to stand on. */
-    private static Vec3 place(ServerLevel level, ServerPlayer p, BlockPos table, List<Vec3> seats) {
+    private static Vec3 place(ServerLevel level, ServerPlayer p, BlockPos table, List<Vec3> seats, List<Vec3> tops) {
         Vec3 best = null;
         for (int dx = -3; dx <= 3; dx++) for (int dz = -3; dz <= 3; dz++) {
             BlockPos q = table.offset(dx, 0, dz);
@@ -221,14 +221,16 @@ final class Household {
             Vec3 at = Vec3.atBottomCenterOf(q);
             boolean taken = PLACES.containsValue(at);
             for (Vec3 s : seats) taken |= Math.abs(s.x - at.x) < 0.7 && Math.abs(s.z - at.z) < 0.7;
-            // near to the table first, then near to the guest
-            if (!taken && (best == null || cost(at, table, p) < cost(best, table, p))) best = at;
+            // right at the boards and not behind somebody's back, then near to the guest
+            if (!taken && (best == null || cost(at, tops, p) < cost(best, tops, p))) best = at;
         }
         return best;
     }
 
-    private static double cost(Vec3 at, BlockPos table, ServerPlayer p) {
-        return at.distanceTo(Vec3.atBottomCenterOf(table)) * 1.5 + at.distanceTo(p.position());
+    private static double cost(Vec3 at, List<Vec3> tops, ServerPlayer p) {
+        double near = 9;
+        for (Vec3 t : tops) near = Math.min(near, t.distanceTo(at));
+        return near * 8 + at.distanceTo(p.position());
     }
 
     /** For the pictures: the meal begins now, already cooked. False when there is nobody or nowhere to eat. */

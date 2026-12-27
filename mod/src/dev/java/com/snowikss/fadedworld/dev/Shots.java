@@ -2717,7 +2717,7 @@ public final class Shots {
             case "banner" -> hud.accept(true);
             case "warning" -> mc.execute(() -> mc.setScreen(new com.snowikss.fadedworld.client.ScareWarning(null)));
             case "stool" -> {
-                hud.accept(true);
+                hud.accept(false);
                 r.marks.clear();
                 com.snowikss.fadedworld.game.Quests.pin(p, "", false);
                 bare.run();
@@ -2749,7 +2749,7 @@ public final class Shots {
                 l.setDayTime(9000);
                 tale(l, p, s, "fire");
                 BlockPos f = taleFire(s);
-                stand(p, Vec3.atBottomCenterOf(f).add(0, 0.5, 6), 180, 14);
+                stand(p, Vec3.atBottomCenterOf(f).add(-3.4, 0.5, -3.4), -45, 18);
                 tale(l, p, s, "evening");
             }
             case "fire_dead" -> {

@@ -62,18 +62,21 @@ public final class MarkHud {
 
     // ------------------------------------------------------------------ the key
 
-    /** Puts a mark where one looks, or wipes the own one under the crosshair. */
+    /** Puts a mark where one looks, or wipes the own one that is there. */
     static void press() {
         Minecraft mc = Minecraft.getInstance();
         Pin aimed = null;
         for (Pin p : pins) if (aim(p) < 14 && p.quest.look() == Quests.MARK && Marks.owns(mc.player.getUUID(), p.quest.id()) && (aimed == null || aim(p) < aim(aimed))) aimed = p;
-        if (aimed != null) {
-            send(Marks.WIPE, aimed.quest.id(), "", BlockPos.ZERO);
+        HitResult hit = mc.player.pick(Marks.REACH, 1, false);
+        BlockPos at = hit.getType() == HitResult.Type.BLOCK && hit instanceof BlockHitResult b ? b.getBlockPos().relative(b.getDirection()) : mc.player.blockPosition();
+        Quests.Quest old = aimed == null ? null : aimed.quest;
+        // The place itself is as good as the pin over it.
+        if (old == null) for (Quests.Quest q : own()) if (q.at().distanceToSqr(Vec3.atCenterOf(at)) < 1.6 * 1.6) old = q;
+        if (old != null) {
+            send(Marks.WIPE, old.id(), "", BlockPos.ZERO);
             mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.CANDLE_EXTINGUISH, 1.0F, 0.6F));
             return;
         }
-        HitResult hit = mc.player.pick(Marks.REACH, 1, false);
-        BlockPos at = hit.getType() == HitResult.Type.BLOCK && hit instanceof BlockHitResult b ? b.getBlockPos().relative(b.getDirection()) : mc.player.blockPosition();
         send(Marks.PUT, "", "", at);
         mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_BLOCK_CHIME, 1.1F, 0.6F));
     }
@@ -187,7 +190,7 @@ public final class MarkHud {
     private static void edge(GuiGraphics g, Pin p, int w, int h, float time) {
         boolean over = p.ahead && Math.abs(p.x) < 0.94F;
         int side = p.x < 0 ? -1 : 1, x = over ? Math.round((p.x + 1) * w / 2) : side < 0 ? 20 : w - 20;
-        int y = over ? p.y > 0 ? 44 : h - 78 : Math.round(Mth.clamp((1 - (p.ahead ? p.y : 0)) * h / 2, h * 0.3F, h * 0.6F));
+        int y = over ? p.y > 0 ? 44 : h - 78 : Math.round(Mth.clamp((1 - (p.ahead ? p.y : 0)) * h / 2, h * 0.24F, h * 0.4F));
         g.pose().pushPose();
         g.pose().translate(0, 0, -90);
         float turn = over ? p.y > 0 ? 0 : 180 : side * 90, push = 14 + 1.5F * Mth.sin(time * 0.16F);

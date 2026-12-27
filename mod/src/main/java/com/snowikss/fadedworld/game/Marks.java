@@ -42,13 +42,13 @@ public final class Marks {
     }
 
     static void quests(List<Quests.Quest> out, ServerPlayer p, WorldState s) {
-        add(out, s.player(p.getUUID()), "Твоя метка. Нажми на название, чтобы переименовать её, или на свечу, чтобы сменить цвет.");
-        for (PlayerRecord r : s.players.values()) if (!r.id.equals(p.getUUID())) add(out, r, "Метка Хранителя по имени " + r.name + ".");
+        add(out, s.player(p.getUUID()), "Твоя метка.", "Нажми на название, чтобы переименовать, или на свечу, чтобы сменить цвет.");
+        for (PlayerRecord r : s.players.values()) if (!r.id.equals(p.getUUID())) add(out, r, "Метку оставил Хранитель по имени " + r.name + ".", "");
     }
 
-    private static void add(List<Quests.Quest> out, PlayerRecord r, String text) {
+    private static void add(List<Quests.Quest> out, PlayerRecord r, String text, String hint) {
         for (PlayerRecord.Mark m : r.marks) {
-            out.add(new Quests.Quest(prefix(r.id) + m.number(), Quests.MARK, Quests.PICTURE, CANDLES[Math.floorMod(m.color(), CANDLES.length)], m.title(), text, List.of(), "",
+            out.add(new Quests.Quest(prefix(r.id) + m.number(), Quests.MARK, Quests.PICTURE, CANDLES[Math.floorMod(m.color(), CANDLES.length)], m.title(), text, List.of(), hint,
                     Vec3.atCenterOf(BlockPos.of(m.at())), 0));
         }
     }
@@ -89,7 +89,7 @@ public final class Marks {
         }
         r.marks.add(new PlayerRecord.Mark(n, "Метка " + n, at.asLong(), (n - 1) % CANDLES.length));
         for (ServerPlayer o : p.server.getPlayerList().getPlayers()) {
-            o.displayClientMessage(Component.literal(o == p ? "Метка поставлена. Имя и цвет меняются в дневнике, вкладка «Места»." : p.getGameProfile().getName() + " ставит метку").withStyle(ChatFormatting.GOLD), true);
+            o.displayClientMessage(Component.literal(o == p ? "Метка поставлена, она в дневнике" : p.getGameProfile().getName() + " ставит метку").withStyle(ChatFormatting.GOLD), true);
         }
     }
 
