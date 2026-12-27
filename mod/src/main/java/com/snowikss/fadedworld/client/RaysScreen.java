@@ -506,6 +506,7 @@ public class RaysScreen extends Screen {
     // ---------------------------------------------------------------- the info card
 
     private int btnX0, btnY0, btnX1, btnY1;
+    private final SkillFilm film = new SkillFilm();
 
     private void drawCard(GuiGraphics g, float t, Rays.Node hovered, int x0, int w) {
         int y0 = 20, y1 = height - 8, x1 = x0 + w;
@@ -534,10 +535,19 @@ public class RaysScreen extends Screen {
         boolean avail = Rays.available(rayClass, OPENED, NODES, n);
         boolean afford = avail && rays >= n.cost();
         float pulse = 0.5F + 0.5F * Mth.sin(t * 0.12F);
-        int mx = x0 + w / 2, my = y + big / 2;
-        sprite(g, GLOW, mx, my, big * 3 / 2, alpha(c, got ? 0.55F : 0.3F), true);
         int ca = n.hybrid() ? color(n.branch()) : c, cb = n.hybrid() ? color(n.second()) : c;
-        medal(g, n, mx, my, big, got ? 1 : 0.55F, 0, got ? blend(ca, 0xFFFFFFFF, 0.25F) : ca, got ? blend(cb, 0xFFFFFFFF, 0.25F) : cb);
+        String scene = SkillFilm.of(n);
+        int mx = x0 + w / 2, wide = tw;
+        if (scene != null) {
+            // The words below come first: the window takes what they and the button leave.
+            int rows = font.split(Component.literal(n.title()).withStyle(ChatFormatting.BOLD), tw).size() + font.split(Component.literal(n.desc()), tw).size() + 3 + (got ? 0 : 1);
+            big = Mth.clamp(y1 - 11 - 16 - 14 - y - rows * 10, 30, tw / 2);
+            wide = Math.min(tw, big * 3);
+            film.draw(g, scene, t, mx - wide / 2, y, wide, big, blend(c, 0xFF000000, got ? 0 : 0.35F));
+        }
+        int size = scene == null ? big : 22, px = scene == null ? mx : mx - wide / 2 + 9, py = scene == null ? y + big / 2 : y + 9;
+        if (scene == null) sprite(g, GLOW, px, py, size * 3 / 2, alpha(c, got ? 0.55F : 0.3F), true);
+        medal(g, n, px, py, size, got ? 1 : 0.55F, 0, got ? blend(ca, 0xFFFFFFFF, 0.25F) : ca, got ? blend(cb, 0xFFFFFFFF, 0.25F) : cb);
         y += big + 5;
         y = text(g, n.title(), x0 + pad, y, tw, blend(c, 0xFFFFFFFF, 0.35F), true);
         String sub = n.hybrid() ? n.branch().title + " + " + n.second().title : n.branch().title + " · круг " + n.ring();

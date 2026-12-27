@@ -20,6 +20,16 @@ final class Strips {
         return s;
     }
 
+    /** Petals of three pieces: name0_a, name0_b, name0_tip. */
+    static Strips petals(ModelPart parent, String name, int count) {
+        Strips s = new Strips();
+        for (int i = 0; i < count; i++) {
+            ModelPart a = parent.getChild(name + i).getChild(name + i + "_a");
+            s.add(a, a.getChild(name + i + "_b").getChild(name + i + "_tip"));
+        }
+        return s;
+    }
+
     void add(ModelPart top, ModelPart tip) {
         parts.add(new ModelPart[]{top, tip});
     }

@@ -1142,7 +1142,17 @@ public class Preview {
         StillkinModel m = new StillkinModel(StillkinModel.createBodyLayer().bakeRoot());
         Stillkin e = new Stillkin(); e.pose = pose;
         m.setupAnim(e, 0, 0, 40, 0, 0);
-        entity(m.root(), "stillkin", 128, 64, 0, 0, 0, yaw, 1, true);
+        entity(m.root(), "stillkin", 128, 128, 0, 0, 0, yaw, 1, true);
+        return end();
+    }
+
+    static BufferedImage stillFace(int pose, double yaw) throws Exception {
+        begin(460, 620, new double[]{0, 1.75, 2.1}, new double[]{0, 1.6, 0}, 36, 0x121826);
+        ambient = 1.0F; lamp = new double[]{1.4, 2.4, 2.4, .5};
+        StillkinModel m = new StillkinModel(StillkinModel.createBodyLayer().bakeRoot());
+        Stillkin e = new Stillkin(); e.pose = pose;
+        m.setupAnim(e, 0, 0, 40, 0, 0);
+        entity(m.root(), "stillkin", 128, 128, 0, 0, 0, yaw, 1, true);
         return end();
     }
 
@@ -1456,6 +1466,8 @@ public class Preview {
                 case "folk3" -> folkShot(0, 25);
                 case "village" -> villageSheet();
                 case "guest" -> guestSheet();
+                case "stillkin_new" -> row(stillShot(0, 0, 420, 620), stillShot(0, 40, 420, 620), stillShot(0, 160, 420, 620), stillFace(0, 28));
+                case "stillkin_face" -> row(stillFace(0, 0), stillFace(0, 32), stillFace(0, 75), stillFace(2, 20));
                 case "stillkin" -> row(stillShot(0, 0, 420, 620), stillShot(0, 40, 420, 620), stillShot(0, 160, 420, 620), stillShot(1, 40, 420, 620), stillShot(2, 30, 420, 620), stillShot(3, 40, 420, 620));
                 case "quiet" -> quietSheet();
                 case "nest" -> row(nestShot(1.3, -3), nestShot(-1.6, 3));

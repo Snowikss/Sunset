@@ -163,6 +163,7 @@ public final class CallingClient {
         if (p == null) return;
         boolean watching = me(Callings.WATCHING) && mc.getCameraEntity() != p;
         if (watching) {
+            follow(p, mc.getCameraEntity());
             if (before == null) {
                 before = mc.options.getCameraType();
                 mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
@@ -189,6 +190,19 @@ public final class CallingClient {
             p.setDeltaMovement(v.x * 0.6, up, v.z * 0.6);
             p.fallDistance = 0;
         } else liftY = Double.NaN;
+    }
+
+    /**
+     * The server moves the one who watches along with the watched one, the game's client does not: it would still measure the way to the Wall
+     * from where the view began. So the darkness beyond the Wall, its fog, specks and sounds were missing for whoever looked through the Core.
+     */
+    private static void follow(LocalPlayer p, net.minecraft.world.entity.Entity on) {
+        if (on == null || on.isRemoved()) return;
+        p.setPos(on.getX(), on.getY(), on.getZ());
+        p.xo = p.xOld = on.xo;
+        p.yo = p.yOld = on.yo;
+        p.zo = p.zOld = on.zo;
+        p.setDeltaMovement(Vec3.ZERO);
     }
 
     private static boolean bowReady() {
@@ -275,7 +289,8 @@ public final class CallingClient {
         if (noise > 0) {
             var r = net.minecraft.util.RandomSource.create(mc.level == null ? 0 : mc.level.getGameTime() / 2);
             g.drawManaged(() -> {
-                g.fill(0, 0, w, h, noise * 130 / 100 << 24 | 0x060A12);
+                // Thin: the darkness itself is on the picture already.
+                g.fill(0, 0, w, h, noise * 55 / 100 << 24 | 0x060A12);
                 for (int i = 0; i < noise * 6; i++) {
                     int x = r.nextInt(w), y = r.nextInt(h), l = 1 + r.nextInt(14);
                     g.fill(x, y, x + l, y + 1, (20 + r.nextInt(70)) << 24 | (r.nextBoolean() ? 0x9FD8E8 : 0x101820));

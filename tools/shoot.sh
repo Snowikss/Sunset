@@ -2,7 +2,7 @@
 # A look at one new thing in the real client, without the long check: only the pictures whose names begin with a word of ONLY (Shots.java).
 # Runs by itself when this file changes in a commit marked [film] (.github/workflows/shoot.yml). The pictures go to the log: SHOT name base64.
 set -uo pipefail
-ONLY=prelude,core0,might,glutton,beast,finale,dustling_leap,skulker_bite,sooter_shot
+ONLY=prelude,core0,quiet_0,quiet_1,quiet_near,scheme,watch
 cd "$(dirname "$0")/../mod"
 mkdir -p run
 printf 'onboardAccessibility:false\ntutorialStep:none\npauseOnLostFocus:false\nrenderDistance:4\nmaxFps:30\nsoundCategory_master:0.0\n' > run/options.txt
@@ -22,6 +22,10 @@ fi
 if [ "$ONLY" = fauna ]; then
   grep -oE "Fauna test: .*" client.out
   grep -qE "Fauna test: shorn true, again false, wool [1-3], milk true" client.out && grep -qE "Fauna test: calm true, shy true, angry true, meat [3-9]" client.out || { echo "=== an animal does not do what it should"; FAIL=1; }
+fi
+if [[ "$ONLY" = *watch* ]]; then
+  grep -oE "Watch test: .*" client.out
+  grep -q "Watch test: began true" client.out && grep -q "Watch test: view 0, through a friend true, beyond false" client.out && grep -q "Watch test: view 1, through a friend true, beyond true, dark true" client.out && grep -q "Watch test: home true" client.out || { echo "=== the Keeper does not see the darkness through the Core"; FAIL=1; }
 fi
 grep -q "All shots saved" client.out || { echo "=== the client did not finish"; grep -E "error:|\.java:[0-9]+" client.out | head -60; grep -m1 -A45 -E "^Description:|Preparing crash report" client.out; tail -40 client.out; FAIL=1; }
 grep -E "Exception|Caused by|ERROR|Unable to|Missing textures|FileNotFound" client.out | grep -iE "fadedworld|snowikss" | head -30

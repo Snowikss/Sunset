@@ -304,7 +304,7 @@ public class WispTreeScreen extends Screen {
             return;
         }
         if (isKey(s)) {
-            keyCard(g, s, x, y, tw, y1);
+            keyCard(g, s, t, x, y, tw, y1);
             return;
         }
         boolean got = open(s);
@@ -312,9 +312,8 @@ public class WispTreeScreen extends Screen {
         // The picture takes what the words leave, so the last line never hides under the button.
         int rows = lines(s.title(), tw, true) + 1 + lines(s.desc(), tw, false) + lines(WispTree.effect(s.id(), rank), tw, false);
         if (rank < WispTree.MAX_RANK) rows += lines(WispTree.roman(rank + 1) + ": " + WispTree.effect(s.id(), rank + 1), tw, false) + lines("Крепнет, когда " + s.grows() + ".", tw, false) + 1;
-        int c = color(s), big = Mth.clamp(y1 - 11 - 16 - 4 - y - rows * 10 - 13, 28, 64), my = y + big / 2 - 2;
-        RaysScreen.sprite(g, RaysScreen.GLOW, x + tw / 2, my, big * 3 / 2, RaysScreen.alpha(c, got ? 0.5F : 0.25F), true);
-        picture(g, s, x + tw / 2, my, big, got, 0);
+        int c = color(s), big = Mth.clamp(y1 - 11 - 16 - 4 - y - rows * 10 - 13, 28, tw / 2);
+        scene(g, s, t, x, y - 1, tw, big, c, got);
         int ty = text(g, s.title(), x, y + big + 2, tw, RaysScreen.blend(c, 0xFFFFFFFF, 0.35F), true);
         ty = text(g, got ? "Ступень " + WispTree.roman(rank) : isKey(s) ? "Ключевой навык" : tree().title(s.path()), x, ty, tw, 0xFF9C8A6E, false);
         y = ty + 3;
@@ -346,11 +345,19 @@ public class WispTreeScreen extends Screen {
         text(g, state, x, by1 - lines.size() * 10 + 1, tw, got ? 0xFF7AD46A : 0xFFB09880, false);
     }
 
-    private void keyCard(GuiGraphics g, WispTree.Skill s, int x, int y, int tw, int y1) {
+    /** What the skill does, played over and over, with its picture in the corner. */
+    private void scene(GuiGraphics g, WispTree.Skill s, float t, int x, int y, int tw, int h, int c, boolean got) {
+        int wide = Math.min(tw, h * 3), left = x + (tw - wide) / 2;
+        film.draw(g, "wisp:" + s.id(), t, left, y, wide, h, got ? c : RaysScreen.blend(c, 0xFF000000, 0.35F));
+        picture(g, s, left + 9, y + 9, 22, got, 0);
+    }
+
+    private final SkillFilm film = new SkillFilm();
+
+    private void keyCard(GuiGraphics g, WispTree.Skill s, float t, int x, int y, int tw, int y1) {
         int rows = lines(s.title(), tw, true) + lines(s.desc(), tw, false) + lines(WispTree.effect(s.id(), 1), tw, false) + 1;
-        int big = Mth.clamp(y1 - 11 - 14 - y - rows * 10 - 13, 28, 64), my = y + big / 2 - 2, c = color(s);
-        RaysScreen.sprite(g, RaysScreen.GLOW, x + tw / 2, my, big * 3 / 2, RaysScreen.alpha(c, 0.5F), true);
-        picture(g, s, x + tw / 2, my, big, true, 0);
+        int big = Mth.clamp(y1 - 11 - 14 - y - rows * 10 - 13, 28, tw / 2), c = color(s);
+        scene(g, s, t, x, y - 1, tw, big, c, true);
         y = text(g, s.title(), x, y + big + 2, tw, RaysScreen.blend(c, 0xFFFFFFFF, 0.35F), true);
         y = text(g, "Ключевой навык", x, y, tw, 0xFF9C8A6E, false) + 3;
         y = text(g, s.desc(), x, y, tw, 0xFFE6DECC, false) + 4;

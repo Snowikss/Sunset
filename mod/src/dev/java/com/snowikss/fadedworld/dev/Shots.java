@@ -1102,6 +1102,14 @@ public final class Shots {
         }
         SHOTS.add(new Shot("blight_0", 260, (l, p, c) -> sickLand(l, p, 0)));
         SHOTS.add(new Shot("blight_1", 80, (l, p, c) -> sickLand(l, p, 1)));
+        SHOTS.add(new Shot("quiet_near", 60, (l, p, c) -> {
+            var all = l.getEntitiesOfClass(com.snowikss.fadedworld.entity.Stillkin.class, p.getBoundingBox().inflate(60));
+            if (all.isEmpty()) throw new IllegalStateException("nobody in the quiet place");
+            var k = all.get(0);
+            k.setPose(com.snowikss.fadedworld.entity.Stillkin.CALM, 100000);
+            Vec3 way = Vec3.directionFromRotation(0, k.getYRot() + 24);
+            p.connection.teleport(k.getX() + way.x * 3.6, k.getY() - 0.1, k.getZ() + way.z * 3.6, k.getYRot() + 24 + 180, 2);
+        }));
         SHOTS.add(new Shot("quiet_enter", 50, (l, p, c) -> quietCards(0)));
         SHOTS.add(new Shot("quiet_offer", 20, (l, p, c) -> quietCards(1)));
         SHOTS.add(new Shot("quiet_deal", 20, (l, p, c) -> quietCards(2)));
@@ -1231,6 +1239,95 @@ public final class Shots {
             l.addFreshEntity(body);
             p.connection.teleport(c.getX() + 0.5, c.getY(), c.getZ() + 6.5, 180, 24);
         }));
+        // How the short scenes of the skills sit on their cards.
+        for (String[] k : new String[][]{{"light", "lkey"}, {"shadow", "skey"}, {"keeper", "kb"}, {"binder", "bm30"}}) {
+            SHOTS.add(new Shot("scheme_" + k[0], 38, (l, p, c) -> Minecraft.getInstance().execute(() -> {
+                var nodes = com.snowikss.fadedworld.client.RaysScreen.NODES;
+                Minecraft.getInstance().options.hideGui = false;
+                com.snowikss.fadedworld.client.RaysScreen.rays = 5;
+                com.snowikss.fadedworld.client.RaysScreen.first = com.snowikss.fadedworld.client.RaysScreen.rayClass = k[0];
+                nodes.clear();
+                nodes.addAll(List.of(k[0].charAt(0) + "1", k[1]));
+                Minecraft.getInstance().setScreen(new com.snowikss.fadedworld.client.RaysScreen().select(k[1]));
+            })));
+        }
+        for (String[] k : new String[][]{{"", "ram"}, {"light", "k_light"}, {"shadow", "mark"}}) {
+            SHOTS.add(new Shot("scheme_wisp_" + k[1], 34, (l, p, c) -> Minecraft.getInstance().execute(() -> {
+                com.snowikss.fadedworld.client.WispTreeScreen.onState(new com.snowikss.fadedworld.network.WispPacket(4, 55, 2,
+                        List.of("ore", "balls", "ram", "dash", "mark"), List.of("ore"), java.util.Map.of("ore", 20F, "ram", 60F, "mark", 11F), 0, List.of("iron", "gold"), 64, k[0], 0));
+                Minecraft.getInstance().setScreen(new com.snowikss.fadedworld.client.WispTreeScreen().select(k[1]));
+            })));
+        }
+        for (int k = 0; k < 4; k++) {
+            int view = k;
+            SHOTS.add(new Shot("watch_" + k, k == 0 ? 120 : k == 1 ? 140 : 60, (l, p, c) -> watch(l, p, c, view)));
+        }
+    }
+
+    private static ServerPlayer friend;
+
+    /** A second player without a computer behind them, enough to be looked at. */
+    private static ServerPlayer guest(ServerLevel l) {
+        var way = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
+        var line = new io.netty.channel.embedded.EmbeddedChannel();
+        line.pipeline().addLast("packet_handler", way);
+        line.pipeline().fireChannelActive();
+        ServerPlayer q = new ServerPlayer(l.getServer(), l, new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes("friend".getBytes()), "Friend"));
+        l.getServer().getPlayerList().placeNewPlayer(way, q);
+        q.setGameMode(GameType.CREATIVE);
+        return q;
+    }
+
+    /** The Keeper looks through the Core at a friend: 0 still in the light, 1 they have gone beyond the Wall, 2 the same without the noise, 3 back home. */
+    private static void watch(ServerLevel l, ServerPlayer p, BlockPos c, int view) {
+        var s = com.snowikss.fadedworld.data.WorldState.get(l.getServer());
+        if (view == 0) {
+            calling(l, p, c, "keeper", false);
+            if (friend == null) friend = guest(l);
+        } else watched(view - 1);
+        if (view == 3) {
+            com.snowikss.fadedworld.game.KeeperWatch.end(p, "");
+            com.snowikss.fadedworld.game.Scheduler.later(30, () -> {
+                FadedWorld.LOGGER.info("Watch test: home {}", p.position().distanceTo(Vec3.atBottomCenterOf(c)) < 12 && !p.isSpectator());
+                l.getServer().getPlayerList().remove(friend);
+                friend = null;
+            });
+            return;
+        }
+        if (view == 2) {
+            s.player(p.getUUID()).rayNodes.add("k4");
+            return;
+        }
+        int x = c.getX() + (int) s.radius + (view == 0 ? -14 : 18), z = c.getZ();
+        l.getChunk(x >> 4, z >> 4);
+        BlockPos g = new BlockPos(x, l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
+        for (BlockPos q : BlockPos.betweenClosed(g.offset(-8, -1, -8), g.offset(8, 5, 8)))
+            l.setBlock(q, (q.getY() < g.getY() ? ModBlocks.GLOOM_GRASS.get() : net.minecraft.world.level.block.Blocks.AIR).defaultBlockState(), 2);
+        friend.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(ModItems.DARK_LANTERN.get()));
+        friend.moveTo(g.getX() + 0.5, g.getY(), g.getZ() + 0.5, -90, 4);
+        friend.setYHeadRot(-90);
+        l.getChunkSource().move(friend);
+        if (view == 1) {
+            Mob m = ModEntities.WEEPER.get().create(l);
+            m.setNoAi(true);
+            m.setSilent(true);
+            m.moveTo(g.getX() + 7.5, g.getY(), g.getZ() + 2, 100, 0);
+            m.setYBodyRot(100);
+            m.setYHeadRot(100);
+            l.addFreshEntity(m);
+            return;
+        }
+        com.snowikss.fadedworld.game.Scheduler.later(30, () -> {
+            com.snowikss.fadedworld.game.Callings.forget(p);
+            p.connection.teleport(c.getX() + 0.5, c.getY(), c.getZ() + 3.5, 180, 4);
+            FadedWorld.LOGGER.info("Watch test: began {}", com.snowikss.fadedworld.game.KeeperWatch.begin(p));
+        });
+    }
+
+    private static void watched(int view) {
+        Minecraft mc = Minecraft.getInstance();
+        mc.execute(() -> FadedWorld.LOGGER.info("Watch test: view {}, through a friend {}, beyond {}, dark {}", view, mc.getCameraEntity() != mc.player,
+                com.snowikss.fadedworld.client.WorldRenderer.edgeDistance() < 0, com.snowikss.fadedworld.client.fx.DeepDark.shown() > 0.9F));
     }
 
     /** A meadow by the Core at dusk, the player of this class with everything open; the key is pressed for them. */

@@ -21,6 +21,7 @@ grep -qE "Walk test: came true, ticks [0-9]+, longest stand [0-4], longest step 
 grep -oE "(Glutton|Folded|Might) test: .*" client.out
 grep -qE "Might test: weeper 5\.0 9\.0 1\.8 3\.2 1\.2 2\.2, beam on( [a-z]+){4}, lantern in hand 5" client.out || { echo "=== armour or the beam of the lantern does not do what it should"; FAIL=1; }
 grep -qE "Glutton test: hurt true, warned (1[5-9]|2[0-9]|3[0-9]) ticks before, health left (9|1[0-9])" client.out || { echo "=== the Glutton does not strike as it should"; FAIL=1; }
+grep -q "Watch test: view 1, through a friend true, beyond true, dark true" client.out && grep -q "Watch test: home true" client.out || { echo "=== the Keeper does not see the darkness through the Core"; grep -oE "Watch test: .*" client.out; FAIL=1; }
 grep -qE "Folded test: moved while watched 0\.0[0-9], stood up true" client.out && grep -q "Folded test: gone true, player unhurt true" client.out || { echo "=== the Folded one misbehaves"; FAIL=1; }
 grep -oE "Guide test: .*" client.out
 grep -qE "Guide test: outside [1-9][0-9]*, ticks [0-9]+, hurt false, pulled true, hurt then false, candle left 1[0-9][0-9]" client.out || { echo "=== the light of the Guide does not protect"; FAIL=1; }
