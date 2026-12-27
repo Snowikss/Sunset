@@ -17,7 +17,7 @@ public class StillkinModel extends HierarchicalModel<Stillkin> {
     private final Strips robe, veil, skirt, mantle;
 
     public StillkinModel(ModelPart root) {
-        super(RenderType::entityTranslucent);
+        super(RenderType::entityTranslucentCull);     // flat pieces show one side at a time, or both flicker through each other
         this.root = root;
         this.body = root.getChild("body");
         this.chest = body.getChild("chest");

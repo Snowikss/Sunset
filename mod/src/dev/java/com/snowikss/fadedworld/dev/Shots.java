@@ -1273,7 +1273,21 @@ public final class Shots {
         line.pipeline().addLast("packet_handler", way);
         line.pipeline().fireChannelActive();
         ServerPlayer q = new ServerPlayer(l.getServer(), l, new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes("friend".getBytes()), "Friend"));
-        l.getServer().getPlayerList().placeNewPlayer(way, q);
+        try {
+            l.getServer().getPlayerList().placeNewPlayer(way, q);
+        } catch (Exception e) {
+            StringBuilder where = new StringBuilder();
+            for (Throwable t = e; t != null; t = t.getCause()) {
+                where.append(" | ").append(t);
+                for (int i = 0; i < Math.min(7, t.getStackTrace().length); i++) where.append(" < ").append(t.getStackTrace()[i]);
+            }
+            FadedWorld.LOGGER.info("Watch test: the friend came in by the back door{}", where);
+            if (q.connection == null) q.connection = new net.minecraft.server.network.ServerGamePacketListenerImpl(l.getServer(), way, q);
+            var all = l.getServer().getPlayerList();
+            if (!all.getPlayers().contains(q)) all.getPlayers().add(q);
+            all.broadcastAll(net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(List.of(q)));
+            if (l.getEntity(q.getUUID()) == null) l.addNewPlayer(q);
+        }
         q.setGameMode(GameType.CREATIVE);
         return q;
     }
@@ -1285,6 +1299,7 @@ public final class Shots {
             calling(l, p, c, "keeper", false);
             if (friend == null) friend = guest(l);
         } else watched(view - 1);
+        if (friend == null) return;
         if (view == 3) {
             com.snowikss.fadedworld.game.KeeperWatch.end(p, "");
             com.snowikss.fadedworld.game.Scheduler.later(30, () -> {
