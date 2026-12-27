@@ -1,10 +1,10 @@
 name: Release for players
 
-# Puts the packs of a finished, green check into a GitHub release, so that players download them without an account.
-# To release a newer build, change docs/build.json: the run, its commit and a new tag.
+# The spare way, by hand: publishes an older green run. Write its number into docs/release-run.txt and push.
+# Usually the "release" job of build.yml does this by itself for a commit marked [release].
 on:
   push:
-    paths: [ 'docs/build.json' ]
+    paths: [ 'docs/release-run.txt' ]
 
 permissions:
   contents: write
@@ -21,25 +21,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Take the packs of the green run and publish them
         run: |
-          RUN=$(jq -r .run docs/build.json); TAG=$(jq -r .tag docs/build.json)
-          TITLE=$(jq -r .title docs/build.json); COMMIT=$(jq -r .commit docs/build.json)
-          test "$(gh api "repos/$GH_REPO/actions/runs/$RUN" --jq '.conclusion + " " + .head_sha')" = "success $COMMIT"
+          export RUN=$(tr -dc 0-9 < docs/release-run.txt)
+          read -r RESULT COMMIT < <(gh api "repos/$GH_REPO/actions/runs/$RUN" --jq '.conclusion + " " + .head_sha')
+          test "$RESULT" = success
           for a in fadedworld-client fadedworld-serverpack fadedworld-mod; do gh run download "$RUN" -n "$a" -D files; done
-          rm -f files/*-sources.jar
-          python3 - <<'PY'
-          import json, zipfile
-          z = zipfile.ZipFile('files/fadedworld-client.mrpack')
-          assert z.testzip() is None
-          print(len(json.loads(z.read('modrinth.index.json'))['files']), 'mods in the list;', z.namelist())
-          PY
-          (cd files && sha256sum *)
-          cat > notes.md <<'MD'
-          Сборка для Minecraft 1.20.1 (Forge).
-
-          - `fadedworld-client.mrpack`: сборка для игрока, открывается в лаунчере.
-          - `fadedworld-0.1.0.jar`: только обновление, если сборка уже стоит. Положить в папку `mods` с заменой.
-          - `fadedworld-serverpack.zip`: для того, кто поднимает сервер. Внутри README.txt.
-          MD
-          # Uploaded as a draft first: players never see a release with half of its files.
-          gh release create "$TAG" files/* --draft --target "$COMMIT" --title "$TITLE" --notes-file notes.md
-          gh release edit "$TAG" --draft=false --latest
+          COMMIT=$COMMIT bash tools/release.sh

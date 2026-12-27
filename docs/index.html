@@ -72,7 +72,7 @@ footer{padding:32px max(5vw,20px);font-size:14px;color:var(--soft);background:va
 <h1>Угасший мир</h1>
 <p class="lead">Солнце погасло, вокруг Тьма. Разожгите Ядро мира заново, в одиночку или вместе с друзьями.</p>
 <a class="btn" href="https://github.com/Snowikss/Sunset/releases/latest/download/fadedworld-client.mrpack">Скачать сборку</a>
-<p class="note">Minecraft 1.20.1, версия от 27 декабря 2026, 57&nbsp;МБ.<br>Сборка уже стоит? <a href="#update">Скачай только обновление</a>.</p>
+<p class="note">Minecraft 1.20.1, <span id="build">последняя версия</span>.<br>Сборка уже стоит? <a href="#update">Скачай только обновление</a>.</p>
 </div></header>
 <main>
 <section class="band deep" id="install"><div class="in two">
@@ -124,9 +124,9 @@ footer{padding:32px max(5vw,20px);font-size:14px;color:var(--soft);background:va
 <h2>Как обновиться</h2>
 <p>Ставить всё заново не надо, мир и настройки останутся.</p>
 <ol>
-<li>Закрой игру и скачай <a href="https://github.com/Snowikss/Sunset/releases/latest/download/fadedworld-0.1.0.jar">fadedworld-0.1.0.jar</a>.</li>
+<li>Закрой игру и скачай <a href="https://github.com/Snowikss/Sunset/releases/latest" id="jar">файл обновления</a>.</li>
 <li>Открой папку сборки из лаунчера, в ней папку <code>mods</code>.</li>
-<li>Положи туда новый файл вместо старого.</li>
+<li>Удали старый <code>fadedworld</code> и положи туда новый.</li>
 </ol>
 <p class="note">Версия должна совпадать у сервера и у всех игроков.</p>
 </div>
@@ -172,5 +172,18 @@ footer{padding:32px max(5vw,20px);font-size:14px;color:var(--soft);background:va
 </div></section>
 </main>
 <footer><div class="in">Все файлы лежат в <a href="https://github.com/Snowikss/Sunset/releases/latest">релизе на GitHub</a>. Неофициальная сборка, не связана с Mojang и Microsoft и не одобрена ими.</div></footer>
+<script>
+// The newest build comes from the GitHub release. If GitHub does not answer, the page still works: its links lead to the newest release anyway.
+{
+  const set = (a, url) => { if (url.startsWith('https://github.com/Snowikss/Sunset/')) a.href = url; };
+  fetch('https://api.github.com/repos/Snowikss/Sunset/releases/latest').then(r => r.ok ? r.json() : Promise.reject(r.status)).then(d => {
+    const file = end => d.assets.find(a => a.name.endsWith(end));
+    const pack = file('.mrpack'), jar = file('.jar');
+    const day = d.name.split('сборка от ')[1];
+    if (pack && day) document.getElementById('build').textContent = `версия от ${day}, ${Math.round(pack.size / 1048576)}\u00a0МБ`;
+    if (jar) { const a = document.getElementById('jar'); set(a, jar.browser_download_url); a.textContent = jar.name; }
+  }).catch(() => {});
+}
+</script>
 </body>
 </html>
