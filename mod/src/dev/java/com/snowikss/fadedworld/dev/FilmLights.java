@@ -44,7 +44,7 @@ final class FilmLights {
     }
 
     /** A Keeper of a class in its clothes, with its small flame. */
-    private static final class Friend {
+    static final class Friend {
         final Actor body, flame;
         private final int path;
 

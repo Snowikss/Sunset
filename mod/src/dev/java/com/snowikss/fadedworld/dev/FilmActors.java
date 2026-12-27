@@ -166,6 +166,18 @@ final class FilmActors {
         return e;
     }
 
+    /** Puts a Keeper on a small stool where it stands. */
+    static void seat(FilmSet set, Actor a) {
+        ClientLevel l = Minecraft.getInstance().level;
+        var e = ModEntities.STOOL.get().create(l);
+        e.setId(--nextId);
+        e.put(set.at(a.x, a.y, a.z), set.yaw(a.yaw));
+        e.setOldPosAndRot();
+        l.putNonPlayerEntity(e.getId(), e);
+        THINGS.add(e);
+        a.body.startRiding(e, true);
+    }
+
     static Actor folk(FilmSet set, int kind, double x, double y, double z, double yaw, int mood) {
         Actor a = mob(set, ModEntities.WARMLING.get(), x, y, z, yaw);
         a.folk().setKind(kind);
