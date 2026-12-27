@@ -666,7 +666,7 @@ public final class Settlers {
         }
         if (RANDOM.nextInt(28) != 0) return;
         int roll = RANDOM.nextInt(12);
-        if (roll == 0 && r.hasEcho && !r.echoBroken) say(w, "folk.echo", 0, p);
+        if (roll == 0 && r.hasEcho && !r.echoBroken && !r.echoAway) say(w, "folk.echo", 0, p);
         else if (roll == 1 && r.hasWisp) say(w, "folk.wisp", 0, p);
         else if (roll <= 3 && r.concern >= 35) say(w, "folk.concern", 0, p);
         else if (roll == 4 && STILL.getOrDefault(p.getUUID(), 0) > 15) say(w, "folk.still", 0, p);

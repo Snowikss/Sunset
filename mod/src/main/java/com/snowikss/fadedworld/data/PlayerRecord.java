@@ -65,7 +65,7 @@ public class PlayerRecord {
     /** What of them is shown: 1 clothes, 2 glow, 3 both, 0 nothing. */
     public int garb = 3;
     /** Companions. */
-    public boolean hasWisp, hasEcho, echoBroken, wispSpoke, wispSpoke2;
+    public boolean hasWisp, hasEcho, echoBroken, echoAway, wispSpoke, wispSpoke2;
     /** Traits of the small light the player has already been told about, comma separated. */
     public String wispSeen = "";
     /** The small light's tree: open skills, those of them learned for free, and how much each one has been used. */
@@ -150,6 +150,7 @@ public class PlayerRecord {
         c.putBoolean("wisp", hasWisp);
         c.putBoolean("echo", hasEcho);
         c.putBoolean("echoBroken", echoBroken);
+        c.putBoolean("echoAway", echoAway);
         c.putBoolean("spoke", wispSpoke);
         c.putBoolean("spoke2", wispSpoke2);
         c.putString("wispSeen", wispSeen);
@@ -223,6 +224,7 @@ public class PlayerRecord {
         r.hasWisp = c.getBoolean("wisp");
         r.hasEcho = c.getBoolean("echo");
         r.echoBroken = c.getBoolean("echoBroken");
+        r.echoAway = c.getBoolean("echoAway");
         r.wispSpoke = c.getBoolean("spoke");
         r.wispSpoke2 = c.getBoolean("spoke2");
         r.wispSeen = c.getString("wispSeen");

@@ -441,7 +441,7 @@ public final class WispTree {
         Map<String, Float> uses = new HashMap<>();
         r.wispUse.forEach((k, v) -> uses.put(k, v.floatValue()));
         Net.to(p, new WispPacket(r.hasWisp ? Companions.wispLevel(r) : 0, Companions.wispProgress(r), sparks(r),
-                new ArrayList<>(r.wispNodes), new ArrayList<>(r.wispFree), uses, r.wispWear, new ArrayList<>(r.wispOres), (int) Math.round(100 - r.wispTired), r.rayClass, open));
+                new ArrayList<>(r.wispNodes), new ArrayList<>(r.wispFree), uses, r.wispWear, new ArrayList<>(r.wispOres), (int) Math.round(100 - r.wispTired), r.rayClass, open, !r.hasEcho ? 0 : r.echoAway ? 2 : 1));
     }
 
     /** Server console check: plays a made-up Keeper through the whole tree and a save. */

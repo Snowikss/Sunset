@@ -330,6 +330,10 @@ public final class Shots {
             boolean dark = k == 1;
             SHOTS.add(new Shot(dark ? "fauna_dark" : "fauna_light", dark ? 170 : 90, (l, p, c) -> fauna(l, p, c, dark)));
         }
+        SHOTS.add(new Shot("behind_far", 160, (l, p, c) -> behind(l, p, c, 0)));
+        SHOTS.add(new Shot("behind_near", 12, (l, p, c) -> behind(l, p, c, 1)));
+        SHOTS.add(new Shot("behind_gone", 60, (l, p, c) -> behind(l, p, c, 2)));
+        SHOTS.add(new Shot("behind_menu", 30, (l, p, c) -> behind(l, p, c, 3)));
         SHOTS.add(new Shot("plumb", 230, Shots::plumb));
         SHOTS.add(new Shot("plumb_dig", 70, Shots::plumbDig));
         SHOTS.add(new Shot("umbra", 80, (l, p, c) -> umbra(l, p, c, 0)));
@@ -867,7 +871,7 @@ public final class Shots {
             Minecraft.getInstance().execute(() -> {
             com.snowikss.fadedworld.client.WispTreeScreen.onState(new com.snowikss.fadedworld.network.WispPacket(4, 55, 2,
                     List.of("ore", "pull", "dash", "ward", "home"), List.of("ore", "dash"),
-                    java.util.Map.of("ore", 20F, "pull", 60F, "dash", 11F, "ward", 5F, "home", 4F), 2, List.of("iron", "gold", "diamond", "shard"), 64, "", 0));
+                    java.util.Map.of("ore", 20F, "pull", 60F, "dash", 11F, "ward", 5F, "home", 4F), 2, List.of("iron", "gold", "diamond", "shard"), 64, "", 0, 0));
             Minecraft.getInstance().setScreen(new com.snowikss.fadedworld.client.WispTreeScreen().select("pull"));
             });
         }));
@@ -875,7 +879,7 @@ public final class Shots {
         for (String[] k : new String[][]{{"light", "k_light", "shield"}, {"shadow", "k_shadow", "glow"}, {"keeper", "k_keeper", "aura"}, {"binder", "k_binder", "grow"}}) {
             SHOTS.add(new Shot("wisp_tree_" + k[0], 30, (l, p, c) -> Minecraft.getInstance().execute(() -> {
                 com.snowikss.fadedworld.client.WispTreeScreen.onState(new com.snowikss.fadedworld.network.WispPacket(4, 55, 2,
-                        List.of("ore", "fetch", k[2]), List.of("ore"), java.util.Map.of("ore", 20F, "fetch", 60F, k[2], 11F), 0, List.of("iron", "gold"), 64, k[0], 0));
+                        List.of("ore", "fetch", k[2]), List.of("ore"), java.util.Map.of("ore", 20F, "fetch", 60F, k[2], 11F), 0, List.of("iron", "gold"), 64, k[0], 0, 0));
                 Minecraft.getInstance().setScreen(new com.snowikss.fadedworld.client.WispTreeScreen().select(k[1]));
             })));
         }
@@ -2434,6 +2438,68 @@ public final class Shots {
     }
 
     /** The ordinary animals: how they look, and whether they give what they should and mind what they should. */
+    /** The one behind: keeps its distance from a Keeper who has stopped, thins out up close, goes away and comes back when told. */
+    private static void behind(ServerLevel l, ServerPlayer p, BlockPos c, int view) {
+        Vec3 o = Vec3.atBottomCenterOf(c.above(75));
+        var state = com.snowikss.fadedworld.data.WorldState.get(l.getServer());
+        var r = state.player(p.getUUID());
+        java.util.function.Supplier<com.snowikss.fadedworld.entity.ShadowEcho> echo = () -> l.getEntitiesOfClass(com.snowikss.fadedworld.entity.ShadowEcho.class, p.getBoundingBox().inflate(40))
+                .stream().filter(e -> p.getUUID().equals(e.owner)).findFirst().orElse(null);
+        if (view == 0) {
+            if (state.prelude) {
+                com.snowikss.fadedworld.game.CoreManager.reveal(l.getServer(), state);
+                Minecraft.getInstance().execute(com.snowikss.fadedworld.client.fx.Cinema::stop);
+                com.snowikss.fadedworld.game.Cinema.skipped(p, "prologue");
+                state.corePos = c;
+                state.radius = Math.max(state.targetRadius, 24);
+            }
+            l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(120)).forEach(Mob::discard);
+            for (BlockPos q : BlockPos.betweenClosed(BlockPos.containing(o).offset(-12, -1, -12), BlockPos.containing(o).offset(12, 6, 12)))
+                l.setBlock(q, (q.getY() >= o.y ? net.minecraft.world.level.block.Blocks.AIR : net.minecraft.world.level.block.Blocks.GRASS_BLOCK).defaultBlockState(), 2);
+            l.setDayTime(3000);
+            p.setGameMode(GameType.SURVIVAL);
+            p.getInventory().clearContent();
+            Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true);
+            stand(p, o.add(0, 0, 9), 180, 6);
+            r.hasEcho = true;
+            r.echoAway = r.echoBroken = false;
+            // eight blocks ahead, then the Keeper stops and turns round
+            for (int i = 1; i <= 40; i++) {
+                int step = i;
+                com.snowikss.fadedworld.game.Scheduler.later(30 + i, () -> p.connection.teleport(o.x, o.y, o.z + 9 - step * 0.2, 180, 6));
+            }
+            com.snowikss.fadedworld.game.Scheduler.later(72, () -> p.connection.teleport(o.x, o.y, o.z + 1, 0, 6));
+            com.snowikss.fadedworld.game.Scheduler.later(150, () -> {
+                var e = echo.get();
+                double far = e == null ? -1 : e.distanceTo(p);
+                FadedWorld.LOGGER.info("Behind test: keeps away {}, {}", far >= 2.9 && far < 5, far);
+            });
+        } else if (view == 1) {
+            var e = echo.get();
+            if (e != null) p.connection.teleport(e.getX(), e.getY(), e.getZ() - 1.1, 0, 6);
+        } else if (view == 2) {
+            com.snowikss.fadedworld.game.Companions.toggleEcho(p);
+            com.snowikss.fadedworld.game.Scheduler.later(45, () -> FadedWorld.LOGGER.info("Behind test: sent away {}, kept {}", echo.get() == null,
+                    com.snowikss.fadedworld.data.PlayerRecord.load(r.save()).echoAway));
+        } else {
+            com.snowikss.fadedworld.game.Companions.toggleEcho(p);
+            com.snowikss.fadedworld.game.Scheduler.later(5, () -> FadedWorld.LOGGER.info("Behind test: came back {}", echo.get() != null));
+            com.snowikss.fadedworld.game.Scheduler.later(10, () -> Minecraft.getInstance().execute(() -> {
+                com.snowikss.fadedworld.client.ClientState.wispNodes = List.of("ore", "fetch", "home");
+                com.snowikss.fadedworld.client.ClientState.wispKind = "keeper";
+                com.snowikss.fadedworld.client.ClientState.echo = 1;
+                Minecraft.getInstance().setScreen(new com.snowikss.fadedworld.client.WispMenuScreen());
+            }));
+            // the pictures after this one know nobody behind
+            com.snowikss.fadedworld.game.Scheduler.later(60, () -> {
+                r.hasEcho = false;
+                var e = echo.get();
+                if (e != null) e.discard();
+                Minecraft.getInstance().execute(() -> Minecraft.getInstance().setScreen(null));
+            });
+        }
+    }
+
     private static void fauna(ServerLevel l, ServerPlayer p, BlockPos c, boolean dark) {
         BlockPos g = c.above(75);
         Vec3 o = Vec3.atBottomCenterOf(g);

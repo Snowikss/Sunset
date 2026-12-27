@@ -1,5 +1,7 @@
 package com.snowikss.fadedworld.client.model;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.snowikss.fadedworld.FadedWorld;
 import com.snowikss.fadedworld.client.model.mesh.ShadowEchoMesh;
 import com.snowikss.fadedworld.entity.ShadowEcho;
@@ -15,6 +17,8 @@ public class EchoModel extends HumanoidModel<ShadowEcho> {
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(FadedWorld.id("shadow_echo"), "main");
     private final ModelPart lamp;
     private final ModelPart[] shards = new ModelPart[5];
+    /** 1 = as it is, 0 = not there: it thins out right before the eyes, see DarkMobRenderers.Echo. */
+    public float fade = 1;
     private final Strips cloak = new Strips();
 
     public EchoModel(ModelPart root) {
@@ -26,6 +30,12 @@ public class EchoModel extends HumanoidModel<ShadowEcho> {
 
     public static LayerDefinition createBodyLayer() {
         return ShadowEchoMesh.create();
+    }
+
+    /** Colour sinks together with the alpha: the glowing eyes know no alpha. */
+    @Override
+    public void renderToBuffer(PoseStack ps, VertexConsumer vc, int light, int overlay, float r, float g, float b, float a) {
+        super.renderToBuffer(ps, vc, light, overlay, r * fade, g * fade, b * fade, a * fade);
     }
 
     @Override

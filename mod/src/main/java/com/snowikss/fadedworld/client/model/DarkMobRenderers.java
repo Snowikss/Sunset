@@ -23,6 +23,7 @@ import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.EyesLayer;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 public final class DarkMobRenderers {
@@ -648,6 +649,18 @@ public final class DarkMobRenderers {
                     return EYES;
                 }
             });
+        }
+
+        /** Never in the way: thin from three blocks to the eye, not there at all from a block and a half. */
+        @Override
+        public void render(ShadowEcho e, float yaw, float partial, PoseStack ps, MultiBufferSource buffers, int light) {
+            Vec3 cam = entityRenderDispatcher.camera.getPosition();
+            Vec3 at = e.getPosition(partial);
+            double dx = cam.x - at.x, dz = cam.z - at.z, dy = Math.max(0, Math.max(at.y - cam.y, cam.y - at.y - 1.9));
+            float fade = Mth.clamp((float) (Math.sqrt(dx * dx + dy * dy + dz * dz) - 1.5) / 1.5F, 0, 1);
+            if (fade < 0.05F) return;
+            model.fade = fade;
+            super.render(e, yaw, partial, ps, buffers, light);
         }
 
         @Override
