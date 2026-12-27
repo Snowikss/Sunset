@@ -183,6 +183,7 @@ public final class GameEvents {
             Memory.onLogin(sp);
             Machines.onLogin(sp);
             Settlers.onLogin(sp);
+            Foes.onLogin(sp);
         }
     }
 
@@ -262,8 +263,11 @@ public final class GameEvents {
             float mult = Distortion.toolFactor(p);
             if (p instanceof ServerPlayer sp) mult *= Callings.strikes(sp, e.getEntity(), e.getSource().getDirectEntity());
             if (p instanceof ServerPlayer sp) mult *= ShardArts.strike(sp, e.getEntity(), e.getSource().getDirectEntity() == p, e.getAmount());
-            if (e.getEntity() instanceof DarkMonster) {
+            if (e.getEntity() instanceof net.minecraft.world.entity.monster.Enemy) {
                 mult *= Relics.damageBonus(p);
+                if (e.getSource().getDirectEntity() == p) mult *= LightItems.toolBlow(p);
+            }
+            if (e.getEntity() instanceof DarkMonster) {
                 mult *= Math.max(0.5F, 1F + Rays.stat(p, "dmg") / 100F);
                 if (LightItems.holdingDarkBlade(p)) mult *= Rays.has(p, "s3") ? 2.2F : 1.75F;
             }
@@ -271,7 +275,7 @@ public final class GameEvents {
             if (p instanceof ServerPlayer sp && e.getSource().getDirectEntity() == p) e.setAmount(WispGifts.strike(sp, e.getEntity(), e.getAmount()));
         }
         if (e.getEntity() instanceof ServerPlayer victim) {
-            float mult = Distortion.armorFactor(victim) * Callings.suffers(victim, e.getSource().getEntity());
+            float mult = Callings.suffers(victim, e.getSource().getEntity());
             mult *= ShardArts.suffer(victim, e.getSource().getEntity() instanceof net.minecraft.world.entity.LivingEntity l ? l : null, e.getAmount());
             if (e.getSource().getEntity() instanceof DarkMonster) {
                 mult *= Math.max(0.4F, 1F - Rays.stat(victim, "armor") / 100F);
@@ -291,8 +295,14 @@ public final class GameEvents {
                     }
                 }
             }
-            e.setAmount(e.getAmount() * mult);
+            e.setAmount(Might.suffer(victim, e.getSource(), e.getAmount(), mult));
         }
+    }
+
+    /** After everything that makes a blow stronger: how much a great one lets through. */
+    @SubscribeEvent
+    public static void wounded(net.minecraftforge.event.entity.living.LivingDamageEvent e) {
+        if (!e.getEntity().level().isClientSide) e.setAmount(Might.wound(e.getEntity(), e.getSource(), e.getAmount()));
     }
 
     @SubscribeEvent
@@ -429,10 +439,14 @@ public final class GameEvents {
     @SubscribeEvent
     public static void death(LivingDeathEvent e) {
         if (e.getEntity().level().isClientSide) return;
-        if (e.getSource().getEntity() instanceof ServerPlayer slayer) ShardArts.killed(slayer, e.getEntity());
+        if (e.getSource().getEntity() instanceof ServerPlayer slayer) {
+            ShardArts.killed(slayer, e.getEntity());
+            Foes.killed(slayer, e.getEntity());
+        }
         if (e.getEntity() instanceof DarkMonster dm && e.getSource().getEntity() instanceof ServerPlayer killer) {
             CoreManager.onShadowKilled(killer, dm);
             Umbra.shadowKilled(killer);
+            DarkLanternItem.feed(killer);
             Companions.onShadowKill(killer, LightItems.holdingDarkBlade(killer));
             if (LightItems.holdingDarkBlade(killer)) DarknessMind.add(WorldState.get(killer.server), "blade", 6);
         }

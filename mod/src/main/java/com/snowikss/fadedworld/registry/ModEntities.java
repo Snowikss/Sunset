@@ -71,6 +71,16 @@ public final class ModEntities {
                     .updateInterval(2)
                     .build("soot_clot"));
 
+    public static final RegistryObject<EntityType<com.snowikss.fadedworld.entity.StoolEntity>> STOOL = ENTITIES.register("stool",
+            () -> EntityType.Builder.<com.snowikss.fadedworld.entity.StoolEntity>of(com.snowikss.fadedworld.entity.StoolEntity::new, MobCategory.MISC)
+                    .sized(0.6F, 0.4F)
+                    .clientTrackingRange(5)
+                    .updateInterval(1)
+                    .fireImmune()
+                    .noSave()
+                    .noSummon()
+                    .build("stool"));
+
     public static final RegistryObject<EntityType<com.snowikss.fadedworld.entity.EmberWisp>> EMBER_WISP = ENTITIES.register("ember_wisp",
             () -> EntityType.Builder.of(com.snowikss.fadedworld.entity.EmberWisp::new, MobCategory.MISC)
                     .sized(0.3F, 0.3F)

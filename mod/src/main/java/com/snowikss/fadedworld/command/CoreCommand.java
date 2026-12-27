@@ -126,6 +126,10 @@ public final class CoreCommand {
                             com.snowikss.fadedworld.game.Rays.unlock(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "id"));
                             return 1;
                         }))))
+                .then(Commands.literal("echo").executes(c -> {
+                    com.snowikss.fadedworld.game.Companions.toggleEcho(c.getSource().getPlayerOrException());
+                    return 1;
+                }))
                 .then(Commands.literal("wisp").executes(c -> {
                     com.snowikss.fadedworld.game.WispTree.open(c.getSource().getPlayerOrException());
                     return 1;
@@ -250,6 +254,7 @@ public final class CoreCommand {
                                 .then(Commands.literal("test").executes(c -> ok(c, com.snowikss.fadedworld.game.Blight.selfTest(c.getSource().getServer())))))
                         .then(Commands.literal("lantern").executes(c -> ok(c, com.snowikss.fadedworld.game.DarkLanternArts.selfTest(c.getSource().getServer()))))
                         .then(Commands.literal("materials").executes(c -> ok(c, com.snowikss.fadedworld.game.MaterialItem.selfTest(c.getSource().getServer()) + "; " + com.snowikss.fadedworld.game.Packs.selfTest(c.getSource().getServer()))))
+                        .then(Commands.literal("might").executes(c -> ok(c, com.snowikss.fadedworld.game.Might.selfTest(c.getSource().getServer()))))
                         .then(Commands.literal("arms").executes(c -> ok(c, com.snowikss.fadedworld.game.ShardArts.selfTest(c.getSource().getServer()))))
                         .then(Commands.literal("passage").executes(c -> ok(c, com.snowikss.fadedworld.game.Passage.selfTest(c.getSource().getServer()))))
                         .then(Commands.literal("quiet")

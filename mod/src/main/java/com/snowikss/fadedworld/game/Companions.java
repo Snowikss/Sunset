@@ -58,6 +58,8 @@ public final class Companions {
     private static final Random RANDOM = new Random();
     private static final double[] WISP_XP = {0, 3, 8, 15, 25, 40};
     private static final int ECHO_DELAY = 40;
+    /** It never comes nearer to its owner than this, and still reaches the foe before them. */
+    private static final double ECHO_NEAR = 3, ECHO_REACH = 7;
 
     private static final Map<UUID, EmberWisp> WISPS = new HashMap<>();
     private static final Map<UUID, ShadowEcho> ECHOES = new HashMap<>();
@@ -296,7 +298,7 @@ public final class Companions {
             if (r.wispExplore >= 10) learn(p, r, w, tree.root(WispTree.Path.WARD).id(), "explore", r.wispExplore);
             sparks = WispTree.sparks(r);
         }
-        String key = (r.hasWisp ? wispLevel(r) : 0) + "|" + wispProgress(r) + "|" + sparks + "|" + r.wispNodes + "|" + r.wispFree + "|" + r.wispUse + "|" + r.rayClass;
+        String key = (r.hasWisp ? wispLevel(r) : 0) + "|" + wispProgress(r) + "|" + sparks + "|" + r.wispNodes + "|" + r.wispFree + "|" + r.wispUse + "|" + r.rayClass + "|" + r.hasEcho + r.echoAway;
         if (key.equals(SENT.put(p.getUUID(), key))) return;
         Integer before = SPARKS.put(p.getUUID(), sparks);
         if (sparks > (before == null ? 0 : before)) WispTree.announceSparks(p, sparks);
@@ -902,6 +904,29 @@ public final class Companions {
         return e;
     }
 
+    /** Sent away by its owner it stays away, also after a restart, until it is called again. */
+    public static void toggleEcho(ServerPlayer p) {
+        PlayerRecord r = rec(p);
+        if (!r.hasEcho) {
+            p.displayClientMessage(Component.literal("За тобой пока никто не ходит.").withStyle(ChatFormatting.GRAY), true);
+            return;
+        }
+        r.echoAway = !r.echoAway;
+        WorldState.get(p.server).setDirty();
+        if (r.echoAway) {
+            ShadowEcho e = ECHOES.remove(p.getUUID());
+            TRAILS.remove(p.getUUID());
+            if (e != null && !e.isRemoved()) {
+                p.serverLevel().sendParticles(ParticleTypes.LARGE_SMOKE, e.getX(), e.getY() + 1, e.getZ(), 20, 0.3, 0.8, 0.3, 0.01);
+                e.discard();
+            }
+        } else if (!r.echoBroken) spawnEcho(p);
+        String text = r.echoAway ? "Отражение ушло. Удары за тебя оно больше не примет. Позвать обратно: меню Огонька или /core echo"
+                : r.echoBroken ? "Отражение услышало. Оно вернётся, когда соберётся заново." : "Отражение снова идёт следом.";
+        p.sendSystemMessage(Component.literal(text).withStyle(ChatFormatting.GRAY));
+        WispTree.sync(p, r, 0);
+    }
+
     /** Every tick: the echo walks the owner's path a couple of seconds late. */
     public static void tick(MinecraftServer server) {
         for (var it = ECHOES.entrySet().iterator(); it.hasNext(); ) {
@@ -930,7 +955,15 @@ public final class Companions {
             }
             // After a stop it hurries along the same path instead of jumping to its end.
             double[] q = null;
-            for (int i = 0; i < 3 && trail.size() > ECHO_DELAY; i++) q = trail.pollFirst();
+            for (int i = 0; i < 3 && trail.size() > ECHO_DELAY; i++) {
+                double[] next = trail.peekFirst();
+                if (p.distanceToSqr(next[0], next[1], next[2]) < ECHO_NEAR * ECHO_NEAR) {
+                    // It waits at a distance until the owner walks on.
+                    while (trail.size() > ECHO_DELAY + 200) trail.pollFirst();
+                    break;
+                }
+                q = trail.pollFirst();
+            }
             if (q != null) {
                 e.moveTo(q[0], q[1], q[2], (float) q[3], (float) q[4]);
                 e.setYHeadRot((float) q[3]);
@@ -957,7 +990,7 @@ public final class Companions {
                 }
                 return;
             }
-            if (victim.isAlive() && victim.distanceToSqr(e) < 5 * 5) victim.hurt(e.damageSources().mobAttack(e), dmg);
+            if (victim.isAlive() && victim.distanceToSqr(e) < ECHO_REACH * ECHO_REACH) victim.hurt(e.damageSources().mobAttack(e), dmg);
         });
     }
 
@@ -1198,11 +1231,11 @@ public final class Companions {
                 Voices.sayTo(p, "darkness", "Ты оставляешь следы. Кто-то идёт по ним.", 100);
                 Scheduler.later(200, () -> {
                     ServerPlayer pp = server.getPlayerList().getPlayer(r.id);
-                    if (pp != null && !ECHOES.containsKey(r.id)) spawnEcho(pp);
+                    if (pp != null && !r.echoAway && !ECHOES.containsKey(r.id)) spawnEcho(pp);
                 });
                 continue;
             }
-            if (r.hasEcho) {
+            if (r.hasEcho && !r.echoAway) {
                 ShadowEcho e = ECHOES.get(p.getUUID());
                 if (e == null && r.echoBroken) {
                     boolean back = r.echoReturnAt > 0 ? System.currentTimeMillis() >= r.echoReturnAt : p.serverLevel().isNight();

@@ -23,6 +23,7 @@ import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.EyesLayer;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 public final class DarkMobRenderers {
@@ -528,6 +529,9 @@ public final class DarkMobRenderers {
 
     /** The small light. It looks at whoever is near. */
     public static final class Wisp extends EntityRenderer<EmberWisp> {
+        /** Its fire is a little darker than on the pictures: at full strength it blinds under a shader (Alex, 2026-12-27). */
+        private static final float DIM = 0.2F;
+
         public Wisp(EntityRendererProvider.Context ctx) {
             super(ctx);
         }
@@ -543,6 +547,8 @@ public final class DarkMobRenderers {
             float low = e.lowOld + (e.low - e.lowOld) * partial;
             float body = Math.max(1, grown - 1.4F * low);
             Vec3 cam = entityRenderDispatcher.camera.getPosition().subtract(at);
+            // On the way past its Keeper's eyes in a fight it must not cover the foe.
+            if (e.mood() == EmberWisp.FIGHT && cam.lengthSqr() < 1.2 * 1.2) return;
             int hue = e.hue();
             boolean classy = hue >= WispHue.SHADOW, pale = e.isPale(), grey = e.isGrey();
             ps.pushPose();
@@ -562,7 +568,7 @@ public final class DarkMobRenderers {
                 if (low > 0.02F) base = CoreShape.mix(base, classy ? WispHue.at(hue, 0x7A2A14) : 0x7A2A14, low * 0.5F);
                 return hot > 0.02F ? CoreShape.mix(base, red(c), hot * (classy ? 0.25F : 0.55F)) : base;
             };
-            GlowTypes.Painter painter = new GlowTypes.Painter(ps, buffers, LightTexture.FULL_BRIGHT, tint);
+            GlowTypes.Painter painter = new GlowTypes.Painter(ps, buffers, LightTexture.FULL_BRIGHT, c -> CoreShape.mix(tint.applyAsInt(c), 0x1A0A04, DIM));
             // tilted is the flame alone, to the side of the face
             float bow = feels.tilt(own) * WispShape.height(body, own) * 1.1F;
             float[] sway = vec(e.swayOld.lerp(e.sway, partial).add(new Vec3(-face.z, 0, face.x).normalize().scale(bow)));
@@ -648,6 +654,18 @@ public final class DarkMobRenderers {
                     return EYES;
                 }
             });
+        }
+
+        /** Never in the way: thin from three blocks to the eye, not there at all from a block and a half. */
+        @Override
+        public void render(ShadowEcho e, float yaw, float partial, PoseStack ps, MultiBufferSource buffers, int light) {
+            Vec3 cam = entityRenderDispatcher.camera.getPosition();
+            Vec3 at = e.getPosition(partial);
+            double dx = cam.x - at.x, dz = cam.z - at.z, dy = Math.max(0, Math.max(at.y - cam.y, cam.y - at.y - 1.9));
+            float fade = Mth.clamp((float) (Math.sqrt(dx * dx + dy * dy + dz * dz) - 1.5) / 1.5F, 0, 1);
+            if (fade < 0.05F) return;
+            model.fade = fade;
+            super.render(e, yaw, partial, ps, buffers, light);
         }
 
         @Override

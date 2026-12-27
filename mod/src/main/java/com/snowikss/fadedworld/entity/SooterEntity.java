@@ -187,6 +187,9 @@ public class SooterEntity extends DarkMonster {
     @Override
     public void onLightBeam(ServerPlayer source, float damage) {
         hurt(damageSources().playerAttack(source), damage);
+        if (!isAlive() || !dazzled(160)) return;
+        getNavigation().stop();
+        phase(CHOKE, CHOKE_TICKS);
     }
 
     @Override

@@ -29,7 +29,7 @@ public class ShadowEcho extends PathfinderMob {
     @Override
     public void tick() {
         super.tick();
-        if (level().isClientSide && random.nextInt(5) == 0) {
+        if (level().isClientSide && random.nextInt(5) == 0 && level().getNearestPlayer(this, 3) == null) {
             level().addParticle(ModParticles.DARK_WISP.get(), getRandomX(0.4), getY() + random.nextDouble() * 1.8, getRandomZ(0.4), 0, 0.01, 0);
         }
     }

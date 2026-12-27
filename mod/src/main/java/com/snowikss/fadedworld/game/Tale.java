@@ -40,6 +40,8 @@ import java.util.Random;
 public final class Tale {
     private static final Random RANDOM = new Random();
     private static final int EMBERS = 3;
+    /** How near to the fire one has to sit down, and how far one may move without scaring the guest away. */
+    private static final double SIT = 8, STAY = 9.5;
 
     /** Parts of the story, kept in WorldState.tales under "camp". */
     private static final int REST = 0, STEPS = 1, FIRE = 2, EVENING = 3, VIGIL = 4, TALK = 5, FIGHT = 6, MORNING = 7;
@@ -78,8 +80,11 @@ public final class Tale {
 
     static void quest(List<Quests.Quest> out, WorldState s) {
         String text = switch (part(s)) {
-            case FIRE -> "Костёр потух, а угли из него кто-то разбросал. Без них его не разжечь.";
-            case EVENING, VIGIL, TALK -> "Костёр снова горит. Если посидеть у него ночью, может, вернётся хозяин.";
+            case FIRE -> "Костёр потух, а угли из него кто-то разбросал. Собери их или разожги огонь сам.";
+            case EVENING -> "Костёр снова горит. Приходи ночью и сядь поближе, может, вернётся хозяин.";
+            case VIGIL -> "Кто-то идёт к костру. Не уходи от огня.";
+            case TALK -> "У костра гость. Он ждёт ответа.";
+            case MORNING -> "Гость сидит у огня. Загляни сюда утром.";
             default -> null;
         };
         if (text != null) Quests.place(out, "camp", net.minecraft.world.item.Items.CAMPFIRE, "Чужой лагерь", text, BlockPos.of(camp(s).getLong("fire")), 0);
@@ -92,11 +97,13 @@ public final class Tale {
     // ------------------------------------------------------------------ every second
 
     public static void everySecond(MinecraftServer server, WorldState s) {
-        if (s.corePos == null || server.getPlayerList().getPlayers().isEmpty() || !s.phase.calm()) return;
+        // A story that has begun goes on while the Core is being ignited: that takes hours, and nobody could tell why the fire is silent.
+        if (s.corePos == null || server.getPlayerList().getPlayers().isEmpty() || !s.phase.calm() && s.phase != Phase.IGNITING || CoreManager.charging(s)) return;
         ServerLevel level = server.overworld();
         CompoundTag c = camp(s);
         int part = c.getInt("part");
         if (part == REST) {
+            if (!s.phase.calm()) return;
             double minutes = Config.TALE_MINUTES.get();
             if (minutes <= 0) return;
             if (!c.contains("wait")) c.putInt("wait", (int) (minutes * 60 * 0.4));
@@ -107,13 +114,18 @@ public final class Tale {
             if (wait <= 0 && t < 9000 && !NightEvents.isActive() && Happenings.idle()) begin(server, s);
             return;
         }
+        BlockPos fire = BlockPos.of(c.getLong("fire"));
+        Vec3 at = Vec3.atCenterOf(fire);
+        // Their own flint will do as well as the embers.
+        if (part == FIRE && lit(level, fire)) {
+            burning(server, s, fire);
+            return;
+        }
         if (pause > 0) {
             pause--;
             return;
         }
         c.putInt("time", c.getInt("time") + 1);
-        BlockPos fire = BlockPos.of(c.getLong("fire"));
-        Vec3 at = Vec3.atCenterOf(fire);
         switch (part) {
             case STEPS -> {
                 if (!busy && Happenings.idle()) steps(server, s, fire);
@@ -122,10 +134,21 @@ public final class Tale {
                 if (!busy && Happenings.idle()) ember(server, s, fire);
             }
             case EVENING -> {
+                if (near(level, at, 48).isEmpty()) return;
+                if (level.getBlockState(fire).isAir()) put(level, fire, Blocks.CAMPFIRE.defaultBlockState());
+                if (cold(level, fire)) {
+                    hint(level, c, at, "Костёр погас. Разожги его снова.");
+                    return;
+                }
                 if (c.getInt("time") % 5 == 0) smoke(level, at);
-                if (NightEvents.isNight(level) && !near(level, at, 6).isEmpty()) {
+                if (!NightEvents.isNight(level)) {
+                    int left = (int) (Math.floorMod(13000 - level.getDayTime(), 24000L) / 20);
+                    hint(level, c, at, left < 60 ? "Костёр ждёт ночи. Уже скоро." : "Костёр ждёт ночи. Осталось минут: " + (left + 59) / 60 + ".");
+                } else if (near(level, at, SIT).isEmpty()) {
+                    hint(level, c, at, "Подойди ближе к костру и побудь у огня.");
+                } else {
                     go(s, VIGIL);
-                    for (ServerPlayer p : near(level, at, 24)) say(p, "Огонь трещит. Где-то за кругом света хрустнула ветка.", ChatFormatting.GRAY);
+                    for (ServerPlayer p : near(level, at, 24)) told(p, "Огонь трещит. Где-то за кругом света хрустнула ветка.");
                 }
             }
             case VIGIL -> vigil(level, s, c, at);
@@ -176,7 +199,7 @@ public final class Tale {
             pause = ok ? 2 : 120;
             if (!ok) return;
             pitch(server.overworld(), fire);
-            tell(server, "Следы привели к чужому лагерю. Костёр потух, а угли из него кто-то разбросал. Без них его не разжечь.", ChatFormatting.GOLD);
+            tell(server, "Следы привели к чужому лагерю. Костёр потух, а угли из него кто-то разбросал. Собери их или разожги огонь сам.", ChatFormatting.GOLD);
             go(s, FIRE);
         });
         if (!busy) pause = 20;
@@ -202,7 +225,7 @@ public final class Tale {
         busy = p != null && Happenings.chain(server, Happenings.Kind.STAR, p, ok -> {
             busy = false;
             pause = ok ? 25 : 60;
-            if (!ok) return;
+            if (!ok || part(s) != FIRE) return;
             CompoundTag c = camp(s);
             int n = c.getInt("embers") + 1;
             c.putInt("embers", n);
@@ -213,24 +236,43 @@ public final class Tale {
             }
             put(level, fire, Blocks.CAMPFIRE.defaultBlockState());
             if (level.getBlockState(fire).is(Blocks.CAMPFIRE)) level.setBlock(fire, Blocks.CAMPFIRE.defaultBlockState(), 3);
-            level.playSound(null, fire, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 3.0F, 0.8F);
-            tell(server, "Костёр в чужом лагере снова горит. Если посидеть у него ночью, может, вернётся хозяин.", ChatFormatting.GOLD);
-            go(s, EVENING);
+            burning(server, s, fire);
         });
         if (!busy && pause == 0) pause = 20;
+    }
+
+    private static void burning(MinecraftServer server, WorldState s, BlockPos fire) {
+        pause = 0;
+        server.overworld().playSound(null, fire, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 3.0F, 0.8F);
+        tell(server, "Костёр в чужом лагере снова горит. Если посидеть у него ночью, может, вернётся хозяин.", ChatFormatting.GOLD);
+        go(s, EVENING);
+    }
+
+    private static boolean lit(ServerLevel level, BlockPos fire) {
+        return level.isLoaded(fire) && CampfireBlock.isLitCampfire(level.getBlockState(fire));
+    }
+
+    /** There is a campfire, and it does not burn. Whatever else somebody has built there does not stop the story. */
+    private static boolean cold(ServerLevel level, BlockPos fire) {
+        BlockState b = level.getBlockState(fire);
+        return b.getBlock() instanceof CampfireBlock && !b.getValue(CampfireBlock.LIT);
     }
 
     // ------------------------------------------------------------------ 3: the night by the fire
 
     private static void vigil(ServerLevel level, WorldState s, CompoundTag c, Vec3 at) {
         smoke(level, at);
-        List<ServerPlayer> here = near(level, at, 7);
+        List<ServerPlayer> here = near(level, at, STAY);
         if (here.isEmpty() || !NightEvents.isNight(level)) {
-            c.putInt("time", Math.max(0, c.getInt("time") - 2));
+            int now = Math.max(0, c.getInt("time") - 2);
+            c.putInt("time", now);
             if (!NightEvents.isNight(level)) go(s, EVENING);        // the next night will do as well
+            else if (now % 4 == 0) for (ServerPlayer p : near(level, at, 20)) hint(p, "Шаги стихли. Вернись к костру.");
             return;
         }
         int t = c.getInt("time");
+        // Between the lines, so that they can be read in peace.
+        if (t % 4 == 0 && t != 0 && t != 16 && t != 32 && t != 48) for (ServerPlayer p : here) hint(p, "Кто-то идёт на свет. Не уходи от огня.");
         for (ServerPlayer p : here) {
             PlayerRecord r = s.player(p.getUUID());
             r.concern = Math.max(0, r.concern - 0.3);
@@ -242,16 +284,18 @@ public final class Tale {
             case 60 -> "Тень садится напротив, по ту сторону огня.";
             default -> null;
         };
-        if (line != null) for (ServerPlayer p : here) say(p, line, ChatFormatting.GRAY);
+        if (line != null) for (ServerPlayer p : here) told(p, line);
         if (t == 14 || t == 22 || t == 30) level.playSound(null, BlockPos.containing(at.add(-12 + t / 3.0, 0, -6)), SoundEvents.GRASS_STEP, SoundSource.AMBIENT, 1.4F, 0.6F);
         if (t >= 30) figure(level, at.add(-2.2 - Math.max(0, 60 - t) / 6.0, -0.5, -1.4 - Math.max(0, 60 - t) / 12.0), t >= 60);
         if (t < 62) return;
         go(s, TALK);
-        for (ServerPlayer p : near(level, at, 16)) {
-            say(p, "— Это мой костёр. Был. Можно, я посижу?", ChatFormatting.WHITE);
-            p.sendSystemMessage(choice("[Поделиться едой]", "share", ChatFormatting.GREEN).append("  ")
-                    .append(choice("[Расспросить]", "ask", ChatFormatting.AQUA)).append("  ").append(choice("[Прогнать]", "drive", ChatFormatting.RED)));
-        }
+        for (ServerPlayer p : near(level, at, 16)) ask(p);
+    }
+
+    private static void ask(ServerPlayer p) {
+        say(p, "— Это мой костёр. Был. Можно, я посижу?", ChatFormatting.WHITE);
+        p.sendSystemMessage(choice("[Поделиться едой]", "share", ChatFormatting.GREEN).append("  ")
+                .append(choice("[Расспросить]", "ask", ChatFormatting.AQUA)).append("  ").append(choice("[Прогнать]", "drive", ChatFormatting.RED)));
     }
 
     private static MutableComponent choice(String text, String what, ChatFormatting color) {
@@ -261,7 +305,14 @@ public final class Tale {
     private static void talk(ServerLevel level, WorldState s, CompoundTag c, Vec3 at) {
         smoke(level, at);
         figure(level, at.add(-2.2, -0.5, -1.4), true);
-        if (c.getInt("time") < 180) return;
+        int t = c.getInt("time");
+        if (t < 180) {
+            // The words may have run away in the chat, or somebody has come only now.
+            if (t % 60 == 0) for (ServerPlayer p : near(level, at, 16)) ask(p);
+            if (t % 3 == 1) for (ServerPlayer p : near(level, at, 16)) p.displayClientMessage(Component.literal("Гость ждёт. Открой чат (").append(Component.keybind("key.chat"))
+                    .append(") и нажми на ответ.").withStyle(ChatFormatting.GOLD), true);
+            return;
+        }
         for (ServerPlayer p : near(level, at, 24)) say(p, "Он посидел молча и ушёл. На бревне осталось немного тепла.", ChatFormatting.GRAY);
         drop(level, BlockPos.containing(at).above(), new ItemStack(ModItems.SMOLDERING_EMBER.get(), 4));
         finish(s);
@@ -314,6 +365,7 @@ public final class Tale {
                 for (ServerPlayer o : all) say(o, "— Как скажете. Но я пришёл не один, а они просить не станут.", ChatFormatting.WHITE);
                 level.playSound(null, fire, ModSounds.WHISPER.get(), SoundSource.HOSTILE, 2.0F, 0.6F);
                 FOES.clear();
+                c.remove("came");
                 go(s, FIGHT);
             }
             default -> { }
@@ -346,7 +398,8 @@ public final class Tale {
     private static void fight(MinecraftServer server, ServerLevel level, WorldState s, CompoundTag c, BlockPos fire) {
         int t = c.getInt("time");
         if (t < 3) return;
-        if (t == 3) {
+        // No room at the Wall for them at once: they try again for a while.
+        if (t == 3 || FOES.isEmpty() && !c.getBoolean("came") && t < 20) {
             List<ServerPlayer> here = near(level, Vec3.atCenterOf(fire), 32);
             int n = here.size() <= 1 ? 2 : Math.min(5, here.size() + 1);
             var band = Horde.band(s, n, false);
@@ -355,6 +408,7 @@ public final class Tale {
                 DarkMonster m = FearDirector.spawnNear(level, s, p, band.get(i), 0, 0.6);
                 if (m == null) continue;
                 FOES.add(m);
+                c.putBoolean("came", true);
                 FightBar.add("camp", "Те, кто не просит", m, fire);
             }
             return;
@@ -376,6 +430,21 @@ public final class Tale {
 
     private static void say(ServerPlayer p, String text, ChatFormatting color) {
         p.sendSystemMessage(Component.literal(text).withStyle(color));
+    }
+
+    /** A line of the night: in the chat and before the eyes. */
+    private static void told(ServerPlayer p, String text) {
+        say(p, text, ChatFormatting.GRAY);
+        p.displayClientMessage(Component.literal(text), true);
+    }
+
+    /** What the fire waits for, said to those who stand by it. */
+    private static void hint(ServerLevel level, CompoundTag c, Vec3 at, String text) {
+        if (c.getInt("time") % 2 == 0) for (ServerPlayer p : near(level, at, 16)) hint(p, text);
+    }
+
+    private static void hint(ServerPlayer p, String text) {
+        p.displayClientMessage(Component.literal(text).withStyle(ChatFormatting.GOLD), true);
     }
 
     private static void tell(MinecraftServer server, String text, ChatFormatting color) {
@@ -435,6 +504,18 @@ public final class Tale {
                 if (level.getBlockState(p).is(Blocks.CAMPFIRE)) level.setBlock(p, Blocks.CAMPFIRE.defaultBlockState(), 3);
                 go(s, VIGIL);
                 return "Tale: fire at " + p.getX() + " " + p.getY() + " " + p.getZ() + ", burning " + level.getBlockState(p).is(Blocks.CAMPFIRE);
+            }
+            case "evening" -> {         // the fire of "fire" burns, nobody has sat down yet
+                go(s, EVENING);
+                return "Tale: evening";
+            }
+            case "dead" -> {
+                pitch(level, BlockPos.of(c.getLong("fire")));
+                BlockPos p = BlockPos.of(c.getLong("fire"));
+                level.setBlock(p, Blocks.CAMPFIRE.defaultBlockState().setValue(CampfireBlock.LIT, false), 3);
+                go(s, FIRE);
+                pause = 200;
+                return "Tale: the fire is dead";
             }
             case "end" -> {
                 finish(s);

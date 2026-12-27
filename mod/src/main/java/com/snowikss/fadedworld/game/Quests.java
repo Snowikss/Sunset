@@ -38,8 +38,8 @@ public final class Quests {
     public static final int PICTURE = -1, VILLAGE = 100, CANDLER = 101, GUIDE = 102, MENDER = 103, HILLOCK = 104;
     /** What the settlers are called, "to them". */
     public static final String TO_FOLK = "Светлячкам";
-    /** How a card looks: an ordinary request, a riddle, somebody who has not been asked yet, a place; a step of the Epoch now, ahead or behind (Path); something that goes on now and will be over. */
-    public static final int REQUEST = 0, RIDDLE = 1, UNASKED = 2, PLACE = 3, GOAL = 4, GOAL_AHEAD = 5, GOAL_DONE = 6, EVENT = -1;
+    /** How a card looks: an ordinary request, a riddle, somebody who has not been asked yet, a place; a step of the Epoch now, ahead or behind (Path); something that goes on now and will be over; a mark of a player (Marks); a killed enemy (Foes, never sent as a quest). */
+    public static final int REQUEST = 0, RIDDLE = 1, UNASKED = 2, PLACE = 3, GOAL = 4, GOAL_AHEAD = 5, GOAL_DONE = 6, EVENT = -1, MARK = -2, FOE = -3;
 
     public record Need(Item item, String name, int have, int need) {}
 
@@ -77,7 +77,7 @@ public final class Quests {
 
     private static String gone(ServerPlayer p, String id) {
         QuestsPacket last = LAST.get(p.getUUID());
-        if (last != null) for (Quest q : last.quests()) if (q.id.equals(id)) return q.title + ": уже позади";
+        if (last != null && !id.startsWith("mark:")) for (Quest q : last.quests()) if (q.id.equals(id)) return q.title + ": уже позади";
         return "";
     }
 
@@ -91,6 +91,10 @@ public final class Quests {
             NOTES.put(p.getUUID(), title + ": готово!");
             state.setDirty();
         }
+    }
+
+    static void refresh(ServerPlayer p, WorldState state) {
+        send(p, state, true);
     }
 
     /** Pins one; the pinned one or an empty id takes the pin off. */
@@ -123,6 +127,7 @@ public final class Quests {
         // those who have not said anything yet come last
         out.sort(java.util.Comparator.comparingInt(q -> q.look == UNASKED ? 1 : 0));
         places(out, s, level);
+        Marks.quests(out, p, s);
         return out;
     }
 
@@ -221,7 +226,7 @@ public final class Quests {
         }
         List<Quest> places = new ArrayList<>();
         Holds.quests(places, server.overworld());
-        return "Quests: riddles " + riddles + ", found " + found + ", " + Village.questTest(s) + ", places " + places.size() + "; " + Path.selfTest(server);
+        return "Quests: riddles " + riddles + ", found " + found + ", " + Village.questTest(s) + ", places " + places.size() + "; " + Path.selfTest(server) + "; " + Foes.selfTest(server.overworld());
     }
 
     private Quests() {}

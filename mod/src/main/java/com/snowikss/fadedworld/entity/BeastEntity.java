@@ -43,7 +43,7 @@ public abstract class BeastEntity extends DarkMonster {
     private static final EntityDataAccessor<Byte> MOOD = SynchedEntityData.defineId(BeastEntity.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> COURSE = SynchedEntityData.defineId(BeastEntity.class, EntityDataSerializers.BYTE);
     private static final byte CALM = 0, FIGHTS = 1, FALLS = 2;
-    private static final double HEALTH = 140;
+    private static final double HEALTH = 420, MOST_LIFE = 1024;     // the game knows no attribute above that
     /** From the last blow to the burst of light, in ticks. */
     public static final int FALL = 78;
     /** In every beast mood 0 is rest and mood 1 is lying helpless. */
@@ -57,6 +57,10 @@ public abstract class BeastEntity extends DarkMonster {
     private boolean fighting;
     private int seen, empty, fading;
     private int falling;        // client
+    /** What it cannot fall below while it lies open this time; 0: nothing holds it. */
+    private float floor;
+    /** Life beyond what the attribute can hold: every wound counts so many times less. */
+    private float thick = 1;
 
     protected BeastEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -95,7 +99,7 @@ public abstract class BeastEntity extends DarkMonster {
 
     /** How much more life it has against this many, one is 1. */
     protected double company(int fighters) {
-        return 1 + 0.5 * (fighters - 1);
+        return 1 + 0.7 * (fighters - 1);
     }
 
     /** The part of its life it has again after everybody has gone. */
@@ -161,7 +165,32 @@ public abstract class BeastEntity extends DarkMonster {
     protected void mood(byte m, int ticks) {
         entityData.set(MOOD, m);
         moodLeft = ticks;
-        if (m == OPEN) sinceOpen = 0;
+        if (m == OPEN) {
+            sinceOpen = 0;
+            floor = getMaxHealth() * (parts() - 1 - lost()) / parts();
+        }
+    }
+
+    /** In how many falls it can be brought down at best. */
+    protected int parts() {
+        return 3;
+    }
+
+    /** How many of these parts are gone, from 0 to parts() - 1: the fewer are left, the angrier it is. */
+    protected int lost() {
+        return Math.max(0, Math.min(parts() - 1, (int) ((1 - getHealth() / getMaxHealth()) * parts() + 0.001)));
+    }
+
+    /** It has lost its part and does not lie there any longer. */
+    protected void rouse(ServerLevel level) {
+        moodLeft = 1;
+        shake(level, 0.5F);
+    }
+
+    /** Tests: the next blow in the open is the last one. */
+    public void spend() {
+        setHealth(1);
+        floor = 0;
     }
 
     public boolean isOpen() {
@@ -242,8 +271,16 @@ public abstract class BeastEntity extends DarkMonster {
     /** One more player: more life, the wounds stay as they are. */
     private void grow() {
         float part = getHealth() / getMaxHealth();
-        getAttribute(Attributes.MAX_HEALTH).setBaseValue(life() * company(fighters.size()));
+        grown(life() * company(fighters.size()));
         setHealth(getMaxHealth() * part);
+    }
+
+    private void grown(double life) {
+        int left = Math.round(floor / getMaxHealth() * parts());
+        life *= com.snowikss.fadedworld.Config.BOSS_LIFE.get();
+        thick = (float) Math.max(1, life / MOST_LIFE);
+        getAttribute(Attributes.MAX_HEALTH).setBaseValue(Math.min(MOST_LIFE, life));
+        if (floor > 0) floor = getMaxHealth() * left / parts();
     }
 
     private void calm(ServerLevel level) {
@@ -253,7 +290,7 @@ public abstract class BeastEntity extends DarkMonster {
         seen = empty = 0;
         fighters.clear();
         bar.removeAllPlayers();
-        getAttribute(Attributes.MAX_HEALTH).setBaseValue(life());
+        grown(life());
         setHealth(getMaxHealth() * part);
         mood(REST, 0);
         begun(level);
@@ -267,14 +304,25 @@ public abstract class BeastEntity extends DarkMonster {
 
     /** What gets through: little, until it lies open. */
     public float softness() {
-        return isOpen() ? 1.5F : 0.35F;
+        return isOpen() ? 1.5F : 0.2F;
     }
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return super.hurt(source, amount);
         if (fading > 0 || !(source.getEntity() instanceof Player p) || home != null && !hall().inflate(1).contains(p.position())) return false;
-        return super.hurt(source, amount * softness());
+        boolean done = super.hurt(source, amount * softness());
+        if (done && isOpen() && fading == 0 && floor > 0 && moodLeft > 1 && getHealth() <= floor + 0.05F && level() instanceof ServerLevel here) {
+            setHealth(floor);
+            rouse(here);
+        }
+        return done;
+    }
+
+    /** How much of a wound counts, when everything that makes blows stronger has been added. */
+    public float limit(float amount) {
+        float k = softness(), a = com.snowikss.fadedworld.game.Might.tame(amount / k) * k / thick;
+        return isOpen() && floor > 0 ? Math.min(a, Math.max(0, getHealth() - floor)) : a;
     }
 
     /** Its own mistake costs it something too. */
@@ -284,7 +332,7 @@ public abstract class BeastEntity extends DarkMonster {
 
     /** One blow of the beast. */
     protected boolean strike(LivingEntity e, float amount, Vec3 push, double up) {
-        if (!e.hurt(damageSources().mobAttack(this), amount)) return false;
+        if (!e.hurt(damageSources().mobAttack(this), amount * (1 + 0.15F * lost()))) return false;
         e.push(push.x, up, push.z);
         e.hurtMarked = true;
         return true;
@@ -337,6 +385,10 @@ public abstract class BeastEntity extends DarkMonster {
         shake(level, 1.2F);
         burst(level, heart);
         reward(level, fighters);
+        for (UUID id : fighters) {
+            ServerPlayer p = level.getServer().getPlayerList().getPlayer(id);
+            if (p != null) com.snowikss.fadedworld.game.Foes.written(p, this);
+        }
         discard();
     }
 

@@ -133,6 +133,16 @@ public final class DeepDark {
         if (!boxReady || mc.level.getGameTime() % 4 == 0) readLight(mc);
     }
 
+    /** Whose eyes the picture is seen with: a Keeper who looks through the Core sees what the other one sees. */
+    private static Player eyes(Minecraft mc) {
+        return mc.getCameraEntity() instanceof Player p ? p : mc.player;
+    }
+
+    /** Tests: how much of the darkness is on the picture now. */
+    public static float shown() {
+        return power;
+    }
+
     private static boolean applies(Minecraft mc) {
         return ClientState.hasCore && ClientConfig.DARK_OUTSIDE.get() > 0 && mc.level.dimension() == Level.OVERWORLD && !Cinema.far();
     }
@@ -146,10 +156,10 @@ public final class DeepDark {
         BlockPos eye = BlockPos.containing(mc.player.getEyePosition());
         float light = mc.level.getBrightness(LightLayer.BLOCK, eye) / 15F;
         for (Lamp l : lamps) {
-            if (l.of == mc.player) light = Math.max(light, l.strength * l.reach / 12);
+            if (l.of == mc.player || l.of == eyes(mc)) light = Math.max(light, l.strength * l.reach / 12);
         }
         float want = Mth.clamp(1.15F - light * 1.6F, 0, 1);
-        if (mc.player.hasEffect(MobEffects.NIGHT_VISION) || mc.player.isSpectator()) want = 1;
+        if (mc.player.hasEffect(MobEffects.NIGHT_VISION) || mc.player.isSpectator() && mc.getCameraEntity() == mc.player) want = 1;
         sight += Mth.clamp(want - sight, -0.05F, 0.006F);
     }
 
@@ -321,7 +331,7 @@ public final class DeepDark {
         shader.safeGetUniform("Wall").set((float) (ClientState.core.getX() + 0.5 - cam.x), (float) (ClientState.core.getZ() + 0.5 - cam.z), (float) WorldRenderer.curtain());
         shader.safeGetUniform("Power").set(look == 1 ? -1 : k);
         shader.safeGetUniform("Sight").set(Mth.lerp(pt, sightO, sight));
-        shader.safeGetUniform("Reach").set(DarkSight.reach(mc.player) * Mth.lerp(Mth.lerp(pt, sightO, sight), 0.8F, 1.1F));
+        shader.safeGetUniform("Reach").set(DarkSight.reach(eyes(mc)) * Mth.lerp(Mth.lerp(pt, sightO, sight), 0.8F, 1.1F));
         shader.safeGetUniform("Quiet").set(Math.max(QuietView.inside, WallTear.way * 0.8F));
         shader.safeGetUniform("Blink").set(Mth.lerp(pt, blinkO, blink));
         shader.safeGetUniform("Far").set(mc.options.getEffectiveRenderDistance() * 16F);

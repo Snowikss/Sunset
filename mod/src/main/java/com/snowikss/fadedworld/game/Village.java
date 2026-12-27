@@ -166,6 +166,13 @@ public final class Village {
         return out;
     }
 
+    /** The boards of the table, or the thing itself when it has none. */
+    static List<Vec3> tops(ServerLevel level, WorldState s, BlockPos middle) {
+        List<Vec3> out = new ArrayList<>();
+        for (BlockPos q : placesOf(level, s, middle, "T")) out.add(Vec3.atBottomCenterOf(q));
+        return out.isEmpty() ? List.of(Vec3.atBottomCenterOf(middle)) : out;
+    }
+
     /** Where something can be cooked, the best first. */
     static List<BlockPos> stoves(ServerLevel level, WorldState s) {
         List<BlockPos> out = new ArrayList<>();
@@ -640,6 +647,16 @@ public final class Village {
         for (Piece p : all) level.setBlock(p.at, state(p, ids), 3);
         for (Piece p : all) if (level.getBlockState(p.at).equals(state(p, ids))) ok++;
         return ok;
+    }
+
+    /** One that counts as built by the neighbours. */
+    static void testStand(ServerLevel level, WorldState s, int plan, BlockPos at) {
+        raise(level, plan, at, Direction.SOUTH, "minecraft:cobblestone", "minecraft:spruce_planks", "minecraft:spruce_log");
+        CompoundTag t = new CompoundTag();
+        t.putInt("plan", plan);
+        t.putLong("at", at.asLong());
+        t.putInt("front", Direction.SOUTH.get2DDataValue());
+        standing(s).add(t);
     }
 
     public static String test(ServerLevel level, WorldState s) {

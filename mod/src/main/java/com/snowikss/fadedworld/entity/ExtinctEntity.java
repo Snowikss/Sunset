@@ -37,7 +37,7 @@ import java.util.UUID;
  * when enough of them are lit it kneels. Every quarter of its life it stands up again and has learnt one more thing.
  */
 public class ExtinctEntity extends BeastEntity {
-    private static final double HEALTH = 240;
+    private static final double HEALTH = 640;
     private static final byte WALK = 2, SWEEP = 3, SLAM = 4, DRAW = 5, RAIN = 6;
     private static final int KNEELS = 170, SWEEP_TELL = 26, SLAM_TELL = 34, DRAW_TELL = 84, RAIN_TELL = 24, RAIN_FALLS = 34;
     private static final double PACE = 0.62, WAVE_SPEED = 0.42, WAVE_FAR = 17, REACH = 5.6;
@@ -51,8 +51,6 @@ public class ExtinctEntity extends BeastEntity {
     private final Set<UUID> waveHit = new HashSet<>();
     private final List<Vec3> marks = new ArrayList<>();
     private int marksLeft;
-    /** It stands up when its life falls to this. */
-    private float floor;
 
     public ExtinctEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -173,7 +171,7 @@ public class ExtinctEntity extends BeastEntity {
 
     /** How many quarters of its life are gone, 0 to 3. */
     private int learnt() {
-        return Math.max(0, Math.min(3, (int) ((1 - getHealth() / getMaxHealth()) * 4 + 0.001)));
+        return lost();
     }
 
     @Override
@@ -261,7 +259,7 @@ public class ExtinctEntity extends BeastEntity {
         }
         if (d < REACH - 1.2 && tickCount >= nextSweep) {
             mood(SWEEP, SWEEP_TELL);
-            nextSweep = tickCount + 62;
+            nextSweep = tickCount + 62 - 8 * learnt();
             play(ModSounds.EXTINCT_TELL.get(), 1.4F, 1.25F);
             return;
         }
@@ -281,7 +279,7 @@ public class ExtinctEntity extends BeastEntity {
         }
         for (ServerPlayer p : players) {
             Vec3 to = p.position().subtract(position()).multiply(1, 0, 1);
-            if (to.length() < REACH && (to.length() < 1.6 || to.normalize().dot(ahead) > 0.1) && p.getY() - getY() < 4) strike(p, 6, ahead.scale(0.8), 0.32);
+            if (to.length() < REACH && (to.length() < 1.6 || to.normalize().dot(ahead) > 0.1) && p.getY() - getY() < 4) strike(p, 9, ahead.scale(0.8), 0.32);
         }
     }
 
@@ -311,7 +309,7 @@ public class ExtinctEntity extends BeastEntity {
             Vec3 to = p.position().subtract(wave).multiply(1, 0, 1);
             if (Math.abs(to.length() - waveAt) > 0.65 || p.getY() > home.getY() + 0.45 || waveHit.contains(p.getUUID()) || !sees(level, wave.add(0, 0.6, 0), p.position().add(0, 0.6, 0))) continue;
             waveHit.add(p.getUUID());
-            strike(p, 5, to.normalize().scale(0.5), 0.42);
+            strike(p, 8, to.normalize().scale(0.5), 0.42);
         }
     }
 
@@ -345,7 +343,7 @@ public class ExtinctEntity extends BeastEntity {
         }
         for (ServerPlayer p : players) {
             for (Vec3 m : marks) if (p.position().subtract(m).horizontalDistance() < 1.9 && p.getY() < m.y + 2.5) {
-                strike(p, 5, Vec3.ZERO, 0.4);
+                strike(p, 8, Vec3.ZERO, 0.4);
                 break;
             }
         }
@@ -367,7 +365,7 @@ public class ExtinctEntity extends BeastEntity {
         Ambience.fx(level, FxPacket.Kind.DARK_WAVE, blockPosition(), 9, 48);
         for (ServerPlayer p : players) {
             if (distanceToSqr(p) > 7.5 * 7.5 || !sees(level, sun(), p.getEyePosition())) continue;
-            strike(p, 8, p.position().subtract(position()).multiply(1, 0, 1).normalize().scale(1.2), 0.4);
+            strike(p, 13, p.position().subtract(position()).multiply(1, 0, 1).normalize().scale(1.2), 0.4);
         }
         mood(WALK, 0);
     }
@@ -387,7 +385,6 @@ public class ExtinctEntity extends BeastEntity {
         if (isOpen() || fading() || !fighting()) return false;
         wave = null;
         marks.clear();
-        floor = getMaxHealth() * (3 - learnt()) / 4F;
         getNavigation().stop();
         play(ModSounds.EXTINCT_KNEEL.get(), 2.6F, 1);
         shake(level, 0.6F);
@@ -412,15 +409,18 @@ public class ExtinctEntity extends BeastEntity {
 
     /** One kneeling costs it no more than a quarter, however sharp the blade is. */
     @Override
-    public boolean hurt(DamageSource source, float amount) {
-        boolean guarded = isOpen() && !fading() && floor > 0 && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY);
-        if (guarded) amount = Math.min(amount, Math.max(0, getHealth() - floor) / softness());
-        boolean done = super.hurt(source, amount);
-        if (done && guarded && getHealth() <= floor + 0.05F && level() instanceof ServerLevel level) {
-            setHealth(floor);
-            rise(level);
-        }
-        return done;
+    protected int parts() {
+        return 4;
+    }
+
+    @Override
+    protected void rouse(ServerLevel level) {
+        rise(level);
+    }
+
+    @Override
+    public float softness() {
+        return isOpen() ? 1.5F : 0.22F;
     }
 
     @Override

@@ -69,6 +69,7 @@ send "core admin citadelguard 0" 3
 send "core admin lantern" 2
 send "core admin passage" 1
 send "core admin arms" 2
+send "core admin might" 2
 send "core admin materials" 2
 send "core admin holds test" 25
 send "core admin lairs test" 25
@@ -120,10 +121,13 @@ grep -q "Built Key site" server.out || { echo "=== key site was not built"; FAIL
 grep -q "Machine test: [1-9][0-9]* items in 1 h, machines left: 0" server.out || { echo "=== machines did not work"; FAIL=1; }
 grep -q "Pack: worst 50, then 30, same true, filled 2, nests false, takes true, shard gear clean true, bag warps 10 5 false 0 0" server.out || { echo "=== the pack loses or spoils things"; grep -o "Pack: .*" server.out; FAIL=1; }
 grep -q "Materials: distortion 50, light 130, worn 121, left 3, spared 2, seen true 1, home true" server.out || { echo "=== the materials do not work in hand"; grep "Materials:" server.out; FAIL=1; }
+grep "Might:" server.out
+grep -qE "Might: bare 5.0/6.8/9.0 leather [0-9./]+ iron 1.8/2.4/3.2 diamond 1.2/1.6/2.2 .*beam husk [1-9][0-9.]* weeper [1-9][0-9.]* dustling [1-9][0-9.]* skulker [1-9][0-9.]* sooter [1-9][0-9.]* glutton [1-9][0-9.]*; relic 3 1.36; blow 10 10, 24 18, 60 27" server.out || { echo "=== the scales of a fight are wrong"; FAIL=1; }
 grep -q "Arms: heat 5, swept 1 true, aims true, behind true, marked 1.6 then 1.0, dawn 4 true false, dusk 4 1.3, deaf true, forged dusk_helmet 2 left 0, refused true" server.out || { echo "=== the gear of Light and Darkness does not do its work"; grep "Arms" server.out; FAIL=1; }
 grep -qE "Life: 8 out, [5-8] homes, [1-9][0-9]* flowers, [1-9] birds, circle false, missing lines \[\]" server.out || { echo "=== life around the Core did not wake"; FAIL=1; }
 grep -qE "Core talk: seated [1-4], folk said [1-9][0-9]*, core said [1-9], missing \[\]" server.out || { echo "=== the Core does not talk with its neighbours"; grep "Core talk" server.out; FAIL=1; }
 grep -qE "Quests: riddles 24, found 8, plans 11, places [0-9]+" server.out || { echo "=== the quests are broken"; grep "Quests:" server.out; FAIL=1; }
+grep -q "Foes: 10 of 10" server.out || { echo "=== a page of the journal of enemies has no enemy"; grep -oE "Foes: .*" server.out; FAIL=1; }
 grep -q "Finale: bowls 6, way true, lines true, gifts true, door true true true" server.out || { echo "=== the end of the Epoch is broken"; grep "Finale:" server.out; FAIL=1; }
 grep -q "Path: deed true true, cost 0.5, ignitions 4, citadels 3, lines true, complete false" server.out || { echo "=== the goal of the Epoch is broken"; grep "Path:" server.out; FAIL=1; }
 grep -q "Village: ok ok ok ok ok ok ok ok ok ok ok, dreams true" server.out || { echo "=== village plans are broken"; FAIL=1; }

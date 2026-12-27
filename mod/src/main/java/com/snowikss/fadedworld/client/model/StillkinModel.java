@@ -14,10 +14,10 @@ import net.minecraft.util.Mth;
 public class StillkinModel extends HierarchicalModel<Stillkin> {
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(FadedWorld.id("stillkin"), "main");
     private final ModelPart root, body, chest, neck, head, front, frontTip, armR, armL, foreR, foreL, bloom;
-    private final Strips robe, veil;
+    private final Strips robe, veil, skirt, mantle;
 
     public StillkinModel(ModelPart root) {
-        super(RenderType::entityTranslucent);
+        super(RenderType::entityTranslucentCull);     // flat pieces show one side at a time, or both flicker through each other
         this.root = root;
         this.body = root.getChild("body");
         this.chest = body.getChild("chest");
@@ -30,8 +30,10 @@ public class StillkinModel extends HierarchicalModel<Stillkin> {
         this.foreR = armR.getChild("fore_r");
         this.foreL = armL.getChild("fore_l");
         this.bloom = chest.getChild("bloom");
-        this.robe = Strips.hung(body, "robe", 9);
-        this.veil = Strips.hung(head, "veil", 6);
+        this.robe = Strips.hung(body, "robe", 11);
+        this.veil = Strips.petals(head, "veil", 8);
+        this.skirt = Strips.hung(body, "skirt", 8);
+        this.mantle = Strips.hung(chest, "mantle", 9);
     }
 
     public static LayerDefinition createBodyLayer() {
@@ -73,7 +75,9 @@ public class StillkinModel extends HierarchicalModel<Stillkin> {
         bloom.visible = hide < 0.5F;
         bloom.y += Mth.sin(t * 0.04F) * 0.12F;
         robe.sway(t, 0.045F + limbAmount * 0.22F, 0.05F);
-        veil.sway(t, 0.035F + limbAmount * 0.12F, 0.04F);
+        skirt.sway(t, 0.04F + limbAmount * 0.16F, 0.045F);
+        mantle.sway(t, 0.02F, 0.04F);
+        veil.sway(t, 0.02F + limbAmount * 0.06F, 0.04F);
         frontTip.xRot += Mth.sin(t * 0.06F) * 0.06F;
     }
 }

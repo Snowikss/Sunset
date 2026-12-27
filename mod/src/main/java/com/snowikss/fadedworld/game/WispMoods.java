@@ -84,6 +84,9 @@ public final class WispMoods {
         private int fearTold = -10000;
         /** It stayed at the Wall, its Keeper is out there. */
         boolean away;
+        /** In a fight: it hangs at the side of the foe, not behind the Keeper's back; until when that is settled. */
+        boolean flank;
+        int flankUntil = -1;
         /** Since when it is running at the foe, -1 when it is not. */
         int ramFrom = -1;
         /** When it last asked not to go there, last pushed, and when it will next beg to go out. */
@@ -488,39 +491,57 @@ public final class WispMoods {
         if (near != null) fight(p, near);
     }
 
-    /** Bristles at the shoulder, and every now and then flies at the foe and back. */
+    /** Flies off and fights from there: nothing of it may flicker before the eyes of the one who strikes. */
     private static Vec3 fighting(EmberWisp w, ServerPlayer p, ServerLevel l) {
         Mind m = w.mind;
-        if (w.hue() == WispHue.BINDER) return shoulder(w, p, 0.75, -0.1);     // it does not fight, it stays close and minds the thorns
+        if (w.hue() == WispHue.BINDER) return behind(w, p);     // it does not fight, it stays close and minds the thorns
         if (m.ramFrom >= 0) return ramming(w, p, l);
         if (w.tickCount % 5 == 2 && Companions.canRam(w, p, m.foe)) {
             m.ramFrom = w.tickCount;
             w.chirp(0.9F);
             return ramming(w, p, l);
         }
-        int turn = (w.tickCount - m.foeFrom) % 46;
         if (w.tickCount % 5 == 0) Companions.throwBolt(w, p, m.foe);
-        Vec3 eye = p.getEyePosition(), foe = m.foe.position().add(0, m.foe.getBbHeight() * 0.8, 0);
-        Vec3 fwd = flat(foe.subtract(eye), p), side = new Vec3(-fwd.z, 0, fwd.x);
-        if (turn >= 26 && turn < 38 && foe.distanceTo(eye) < 9) {
-            if (turn == 33) l.sendParticles(ParticleTypes.SMALL_FLAME, w.getX(), w.getY() + 0.2, w.getZ(), 5, 0.08, 0.08, 0.08, 0.03);
-            return foe.add(side.scale(m.side * (0.65 + m.foe.getBbWidth() / 2))).subtract(fwd.scale(0.2)).add(0, 0.25, 0);
+        if (w.tickCount >= m.flankUntil) {
+            m.flankUntil = w.tickCount + 15;
+            m.flank = aloof(p, l, flank(w, p, m.side)) || aloof(p, l, flank(w, p, -m.side));
+            if (m.flank && !aloof(p, l, flank(w, p, m.side))) m.side = -m.side;
         }
-        if (turn == 40) m.side = -m.side;
         double shake = Math.sin(w.tickCount * 1.7) * 0.04;
-        return eye.add(side.scale(m.side * (1.35 + shake))).add(fwd.scale(1.0)).add(0, -0.3 + Math.sin(w.tickCount * 0.35) * 0.08, 0);
+        return (m.flank ? flank(w, p, m.side) : behind(w, p)).add(shake, Math.sin(w.tickCount * 0.35) * 0.08, 0);
+    }
+
+    /** High at the side of the foe, the wider the farther it is. */
+    private static Vec3 flank(EmberWisp w, ServerPlayer p, int side) {
+        LivingEntity foe = w.mind.foe;
+        Vec3 eye = p.getEyePosition(), fwd = flat(foe.position().subtract(eye), p), out = new Vec3(-fwd.z, 0, fwd.x).scale(side);
+        double wide = Math.max(2.6 + foe.getBbWidth() / 2, Math.hypot(foe.getX() - eye.x, foe.getZ() - eye.z) * 0.65);
+        return new Vec3(foe.getX(), Math.max(eye.y + 0.9, foe.getY() + foe.getBbHeight() * 0.6), foe.getZ()).add(out.scale(wide)).add(fwd.scale(0.4));
+    }
+
+    /** Over the shoulder, where the Keeper does not see it. */
+    private static Vec3 behind(EmberWisp w, ServerPlayer p) {
+        Vec3 look = flat(p.getViewVector(1), p), side = new Vec3(-look.z, 0, look.x);
+        return p.getEyePosition().subtract(look.scale(1.0)).add(side.scale(w.mind.side * 0.75)).add(0, 0.4, 0);
+    }
+
+    /** Free, away from the eyes and off the line of sight. */
+    private static boolean aloof(ServerPlayer p, ServerLevel l, Vec3 q) {
+        Vec3 to = q.subtract(p.getEyePosition());
+        return free(l, q) && to.length() > 2.2 && p.getViewVector(1).dot(to.normalize()) < 0.88
+                && l.clip(new net.minecraft.world.level.ClipContext(p.getEyePosition(), q, net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, p)).getType() == net.minecraft.world.phys.HitResult.Type.MISS;
     }
 
     /** Ticks to draw back before the run, and the longest a run may take. */
     private static final int WINDUP = 9, RUN = 24;
 
-    /** Draws back over the shoulder, then flies straight into the foe. */
+    /** Draws back, then flies straight into the foe from the side. */
     private static Vec3 ramming(EmberWisp w, ServerPlayer p, ServerLevel l) {
         Mind m = w.mind;
         int t = w.tickCount - m.ramFrom;
         Vec3 eye = p.getEyePosition(), foe = m.foe.position().add(0, m.foe.getBbHeight() * 0.6, 0);
         Vec3 fwd = flat(foe.subtract(eye), p), side = new Vec3(-fwd.z, 0, fwd.x);
-        if (t < WINDUP) return eye.add(side.scale(m.side * 1.3)).subtract(fwd.scale(0.7)).add(0, 0.35, 0);
+        if (t < WINDUP) return m.flank ? flank(w, p, m.side).add(side.scale(m.side * 0.7)).add(0, 0.3, 0) : eye.add(side.scale(m.side * 1.7)).subtract(fwd.scale(0.3)).add(0, 0.35, 0);
         double d = w.position().add(0, 0.15, 0).distanceTo(foe);
         l.sendParticles(EmberWisp.spark(w.hue()), w.getX(), w.getY() + 0.2, w.getZ(), 3, 0.06, 0.06, 0.06, 0.01);
         if (d < 0.9 + m.foe.getBbWidth() / 2) {

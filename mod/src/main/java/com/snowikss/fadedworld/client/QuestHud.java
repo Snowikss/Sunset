@@ -1,11 +1,8 @@
 package com.snowikss.fadedworld.client;
 
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.snowikss.fadedworld.ClientConfig;
-import com.snowikss.fadedworld.client.model.GlowTypes;
 import com.snowikss.fadedworld.game.Quests;
 import com.snowikss.fadedworld.network.QuestsPacket;
-import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -18,15 +15,12 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.client.gui.overlay.ForgeGui;
 import net.minecraftforge.client.gui.overlay.IGuiOverlay;
-import org.joml.Matrix4f;
-import org.joml.Vector3f;
 
 import java.util.List;
 
-/** The compass beside the hotbar and the pinned quest in the lower right corner. Only the pinned place has a small light over it. */
+/** The compass beside the hotbar and the pinned quest in the lower right corner. What is shown over the places themselves: MarkHud. */
 @OnlyIn(Dist.CLIENT)
 public final class QuestHud implements IGuiOverlay {
     private static final int W = 168;
@@ -38,7 +32,7 @@ public final class QuestHud implements IGuiOverlay {
     /** Lower edge of the corner: it makes room softly. */
     private static float low;
     /** Where the pinned one is shown: it slides after one that walks. */
-    private static Vec3 shown;
+    static Vec3 shown;
 
     public static void onPacket(QuestsPacket p) {
         QuestBanner.onPacket(p, pinned());
@@ -54,12 +48,18 @@ public final class QuestHud implements IGuiOverlay {
         shown = null;
         low = 0;
         QuestArt.reset();
+        FoeBook.reset();
+        MarkHud.reset();
         QuestBanner.reset();
     }
 
     public static Quests.Quest pinned() {
         if (!state.pin().isEmpty()) for (Quests.Quest q : state.quests()) if (q.id().equals(state.pin())) return q;
         return null;
+    }
+
+    static long pinnedFor() {
+        return System.currentTimeMillis() - pinnedAt;
     }
 
     /** What the Epoch asks for next, shown while nothing is pinned. */
@@ -171,6 +171,11 @@ public final class QuestHud implements IGuiOverlay {
         }
         // the notch in the middle: this is where you look
         for (int i = 0; i < 3; i++) g.fill(cx - i, y + 11 + i, cx + 1 + i, y + 12 + i, 0xFFD9A85B);
+        for (Quests.Quest m : MarkHud.own()) {
+            float d = Mth.wrapDegrees(turn(m.at(), pt)) * per, k = edge(d / half);
+            int c = com.snowikss.fadedworld.game.Marks.color(m.icon());
+            if (k > 0.1F) QuestArt.mark(g, Math.round(cx + d), y + 1, 2, k, c, c);
+        }
         if (shown == null) return;
         float d = turn(shown, pt), px = Mth.clamp(d * per, -half + 6, half - 6);
         QuestArt.mark(g, Math.round(cx + px), y, 4, 1);
@@ -221,38 +226,6 @@ public final class QuestHud implements IGuiOverlay {
             QuestArt.item(g, new ItemStack(n.item()), x + 6, y + 6, 0.8F);
             g.drawString(font, c, x + 15, y + 3, ok ? 0xFFB8D888 : UiTheme.ASH, false);
             x += 20 + font.width(c);
-        }
-    }
-
-    /** Called by WorldRenderer: a small sign over the pinned place, seen through everything, the same size from any distance. */
-    static void renderMark(RenderLevelStageEvent e) {
-        Minecraft mc = Minecraft.getInstance();
-        if (shown == null || mc.player == null || !here() || HudOverlay.hidden || mc.options.hideGui) return;
-        Camera cam = e.getCamera();
-        float t = mc.player.tickCount + e.getPartialTick();
-        Quests.Quest q = pinned();
-        Vec3 d = shown.add(0, q != null && q.face() == Quests.PICTURE ? 1.6 : 2.4, 0).add(0, 0.08 * Mth.sin(t * 0.1F), 0).subtract(cam.getPosition());
-        double dist = d.length();
-        float k = (float) Mth.clamp((dist - 2.5) / 3, 0, 1);
-        if (k <= 0) return;
-        // Far ones are drawn nearer, or the edge of the world would cut them off.
-        float size = (float) Math.min(dist, 40) * 0.016F;
-        if (dist > 40) d = d.scale(40 / dist);
-        Matrix4f m = e.getPoseStack().last().pose();
-        Vector3f l = cam.getLeftVector(), u = cam.getUpVector();
-        var buf = mc.renderBuffers().bufferSource();
-        VertexConsumer vc = buf.getBuffer(GlowTypes.THROUGH);
-        diamond(vc, m, d, l, u, size * 2.3F, 0.16F * k);
-        diamond(vc, m, d, l, u, size * 1.35F, 0.32F * k);
-        diamond(vc, m, d, l, u, size * 0.8F, 0.95F * k);
-        buf.endBatch(GlowTypes.THROUGH);
-    }
-
-    private static void diamond(VertexConsumer vc, Matrix4f m, Vec3 q, Vector3f l, Vector3f u, float s, float a) {
-        float[][] c = {{0, -1.35F}, {1, 0}, {0, 1.35F}, {-1, 0}};
-        for (float[] v : c) {
-            float x = v[0] * s, y = v[1] * s;
-            vc.vertex(m, (float) q.x + l.x() * x + u.x() * y, (float) q.y + l.y() * x + u.y() * y, (float) q.z + l.z() * x + u.z() * y).color(1F, 0.72F, 0.26F, a).endVertex();
         }
     }
 }
