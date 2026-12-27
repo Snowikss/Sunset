@@ -126,6 +126,7 @@ public final class Fauna {
             from.add(f.position());
         }
         BlockPos meadow = StarterGrove.meadow(level, s);
+        for (int k = 60; k < 600; k += 60) Scheduler.later(k, () -> all.forEach(f -> f.setNoActionTime(0)));       // with no player near an animal soon stops walking about
         Scheduler.later(20 * 30, () -> {
             int alive = 0, moved = 0, meat = 0;
             for (int k = 0; k < all.size(); k++) {

@@ -66,7 +66,8 @@ public final class StarterGrove {
                 if (d > r) continue;
                 int x = c.getX() + dx, z = c.getZ() + dz;
                 int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
-                for (int y = top - 12; y <= top; y++) {
+                // in a tall forest the top of the leaves is far above the ground
+                for (int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 12; y <= top; y++) {
                     BlockState bs = level.getBlockState(new BlockPos(x, y, z));
                     if (bs.is(BlockTags.LOGS)) logs++;
                     if (bs.is(Blocks.WATER)) water = true;
@@ -138,7 +139,7 @@ public final class StarterGrove {
                 if (dx * dx + dz * dz > r * r) continue;
                 int x = c.getX() + dx, z = c.getZ() + dz;
                 int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
-                for (int y = top - 12; y <= top; y++) {
+                for (int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 12; y <= top; y++) {
                     BlockState bs = level.getBlockState(new BlockPos(x, y, z));
                     if (bs.is(BlockTags.LOGS)) logsNow++;
                     if (bs.is(Blocks.WATER)) waterNow = true;
