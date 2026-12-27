@@ -326,6 +326,10 @@ public final class Shots {
             int view = k;
             SHOTS.add(new Shot(new String[]{"kind_hillock", "kind_hillock_asleep", "kind_mender", "kind_mender_done", "kind_ray", "kind_ray_home"}[k], new int[]{60, 80, 110, 150, 60, 380}[k], (l, p, c) -> kind(l, p, c, view)));
         }
+        for (int k = 0; k < 2; k++) {
+            boolean dark = k == 1;
+            SHOTS.add(new Shot(dark ? "fauna_dark" : "fauna_light", dark ? 170 : 90, (l, p, c) -> fauna(l, p, c, dark)));
+        }
         SHOTS.add(new Shot("plumb", 230, Shots::plumb));
         SHOTS.add(new Shot("plumb_dig", 70, Shots::plumbDig));
         SHOTS.add(new Shot("umbra", 80, (l, p, c) -> umbra(l, p, c, 0)));
@@ -2412,17 +2416,95 @@ public final class Shots {
                 two[0].setYHeadRot(25);
                 return;
             }
-            com.snowikss.fadedworld.game.Scheduler.later(40, () -> {
+            com.snowikss.fadedworld.game.Scheduler.later(12, () -> {
                 boolean lay = two[1].step() == com.snowikss.fadedworld.entity.SkyRayEntity.Step.LOST;
                 two[1].interact(p, net.minecraft.world.InteractionHand.MAIN_HAND);
                 boolean goes = two[1].step() == com.snowikss.fadedworld.entity.SkyRayEntity.Step.CARRIED;
                 com.snowikss.fadedworld.game.Scheduler.later(300, () -> {
-                    FadedWorld.LOGGER.info("Kind test: young lay {}, carried {}, home {}, stars {}", lay, goes, two[1].step() == com.snowikss.fadedworld.entity.SkyRayEntity.Step.HOME,
-                            p.getInventory().countItem(ModItems.STAR_GLASS.get()) + l.getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(16)).stream().filter(i -> i.getItem().is(ModItems.STAR_GLASS.get())).mapToInt(i -> i.getItem().getCount()).sum());
+                    FadedWorld.LOGGER.info("Kind test: young lay {}, carried {}, home {}, stars {}, then {} and {}, apart {}, night event {}", lay, goes, two[1].step() == com.snowikss.fadedworld.entity.SkyRayEntity.Step.HOME,
+                            p.getInventory().countItem(ModItems.STAR_GLASS.get()) + l.getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(16)).stream().filter(i -> i.getItem().is(ModItems.STAR_GLASS.get())).mapToInt(i -> i.getItem().getCount()).sum(),
+                            two[0].step(), two[1].step(), Math.round(two[0].distanceTo(two[1])), com.snowikss.fadedworld.game.NightEvents.isActive());
                     com.snowikss.fadedworld.game.Scheduler.later(30, com.snowikss.fadedworld.game.KindGuests::stopping);
                 });
             });
         }
+    }
+
+    /** The ordinary animals: how they look, and whether they give what they should and mind what they should. */
+    private static void fauna(ServerLevel l, ServerPlayer p, BlockPos c, boolean dark) {
+        BlockPos g = c.above(75);
+        Vec3 o = Vec3.atBottomCenterOf(g);
+        var state = com.snowikss.fadedworld.data.WorldState.get(l.getServer());
+        if (state.prelude) {
+            com.snowikss.fadedworld.game.CoreManager.reveal(l.getServer(), state);
+            Minecraft.getInstance().execute(com.snowikss.fadedworld.client.fx.Cinema::stop);
+            com.snowikss.fadedworld.game.Cinema.skipped(p, "prologue");
+            state.corePos = c;
+            state.radius = Math.max(state.targetRadius, 24);
+        }
+        com.snowikss.fadedworld.game.KindGuests.stopping();
+        l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(120)).forEach(Mob::discard);
+        l.getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(30)).forEach(ItemEntity::discard);
+        for (BlockPos q : BlockPos.betweenClosed(g.offset(-12, -1, -12), g.offset(12, 6, 12)))
+            l.setBlock(q, (q.getY() >= g.getY() ? net.minecraft.world.level.block.Blocks.AIR : dark ? ModBlocks.GLOOM_GRASS.get() : net.minecraft.world.level.block.Blocks.GRASS_BLOCK).defaultBlockState(), 2);
+        l.setDayTime(dark ? 13400 : 3000);
+        p.setGameMode(GameType.SURVIVAL);
+        p.setHealth(p.getMaxHealth());
+        p.getInventory().clearContent();
+        Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true);
+        // kind, x, z, turn, grazes, young
+        double[][] herd = dark ? new double[][]{{3, -1.5, -0.6, -40, 0, 0}, {3, -3.6, -2.6, -80, 1, 0}, {4, 1.7, 0.4, 35, 0, 0}, {4, 3.6, -2.0, -50, 1, 0}}
+                : new double[][]{{1, 0.3, -1.4, 35, 0, 0}, {0, -2.4, 0.2, -40, 0, 0}, {0, -4.0, -2.2, -100, 1, 0}, {0, -1.4, 1.0, -70, 0, 1}, {2, 2.4, 0.6, 30, 0, 0}, {2, 3.8, -1.4, -60, 1, 0}};
+        List<com.snowikss.fadedworld.entity.FaunaEntity> all = new ArrayList<>();
+        for (double[] h : herd) {
+            var f = ModEntities.FAUNA.get((int) h[0]).get().create(l);
+            f.setNoAi(true);
+            f.setPersistenceRequired();
+            f.moveTo(o.x + h[1], o.y, o.z + h[2], (float) h[3], 0);
+            f.setYBodyRot(f.getYRot());
+            f.setYHeadRot(f.getYRot());
+            f.setGrazing(h[4] > 0);
+            f.setBaby(h[5] > 0);
+            l.addFreshEntity(f);
+            all.add(f);
+        }
+        stand(p, o.add(0, 0, 5.6), 180, 6);
+        if (!dark) {
+            var sheep = all.get(2);
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.SHEARS));
+            p.interactOn(sheep, net.minecraft.world.InteractionHand.MAIN_HAND);
+            boolean shorn = sheep.isShorn(), again = sheep.isShearable(ItemStack.EMPTY, l, g);
+            int wool = l.getEntitiesOfClass(ItemEntity.class, sheep.getBoundingBox().inflate(3)).stream().mapToInt(i -> i.getItem().getCount()).sum();
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.BUCKET));
+            p.interactOn(all.get(0), net.minecraft.world.InteractionHand.MAIN_HAND);
+            boolean milk = p.getMainHandItem().is(net.minecraft.world.item.Items.MILK_BUCKET);
+            p.getInventory().clearContent();
+            l.getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(30)).forEach(ItemEntity::discard);
+            FadedWorld.LOGGER.info("Fauna test: shorn {}, again {}, wool {}, milk {}", shorn, again, wool, milk);
+            return;
+        }
+        // two more behind the Keeper's back, who may do as they like
+        var mole = ModEntities.FAUNA.get(com.snowikss.fadedworld.entity.FaunaEntity.BURROWER).get().create(l);
+        var deer = ModEntities.FAUNA.get(com.snowikss.fadedworld.entity.FaunaEntity.PALEHORN).get().create(l);
+        for (var f : List.of(mole, deer)) {
+            f.setPersistenceRequired();
+            f.moveTo(o.x + (f == mole ? 2 : -2), o.y, o.z + 8.5, 0, 0);
+            l.addFreshEntity(f);
+        }
+        Vec3 from = deer.position();
+        com.snowikss.fadedworld.game.Scheduler.later(50, () -> {
+            boolean calm = mole.getTarget() == null, shy = deer.position().distanceTo(from) > 1.5;
+            mole.hurt(l.damageSources().playerAttack(p), 1);
+            com.snowikss.fadedworld.game.Scheduler.later(20, () -> {
+                boolean angry = mole.getTarget() == p;
+                deer.hurt(l.damageSources().playerAttack(p), 100);
+                mole.hurt(l.damageSources().playerAttack(p), 100);
+                com.snowikss.fadedworld.game.Scheduler.later(30, () -> {
+                    int meat = l.getEntitiesOfClass(ItemEntity.class, new net.minecraft.world.phys.AABB(g).inflate(30)).stream().filter(i -> i.getItem().is(ModItems.GLOOM_MEAT.get())).mapToInt(i -> i.getItem().getCount()).sum() + p.getInventory().countItem(ModItems.GLOOM_MEAT.get());
+                    FadedWorld.LOGGER.info("Fauna test: calm {}, shy {}, angry {}, meat {}", calm, shy, angry, meat);
+                });
+            });
+        });
     }
 
     /** Comes a little after the floor: in the same tick the client would let the player fall through it. */
@@ -2585,6 +2667,7 @@ public final class Shots {
             int gx = (int) Math.floor(g.getX() + (x - g.getX()) / 3), gz = (int) Math.floor(g.getZ() + far);
             p.connection.teleport(gx + 0.5, l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, gx, gz), gz + 0.5, 180, 0);
             double before = p.position().subtract(g.position()).horizontalDistance();
+            for (int k = 15; k < 60; k += 15) com.snowikss.fadedworld.game.Scheduler.later(k, () -> noteHurt(p));      // the game forgets after two seconds what it was
             com.snowikss.fadedworld.game.Scheduler.later(60, () -> {
                 double now = p.position().subtract(g.position()).horizontalDistance();
                 noteHurt(p);

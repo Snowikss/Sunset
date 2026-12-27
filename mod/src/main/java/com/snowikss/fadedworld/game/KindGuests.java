@@ -48,6 +48,8 @@ public final class KindGuests {
     private static MenderEntity mender;
     private static HillockEntity hillock;
     private static SkyRayEntity ray, young;
+    /** The server test looks at them by day. */
+    private static boolean testing;
 
     private static <T extends LightDweller> T alive(T m) {
         return m == null || m.isRemoved() ? null : m;
@@ -78,7 +80,7 @@ public final class KindGuests {
         if (ray != null || young != null) {
             boolean over = NightEvents.isActive() || t < 12500 || t > 23200;
             boolean onTheWay = young != null && young.step() == SkyRayEntity.Step.CARRIED && !NightEvents.isActive();
-            if (over && !onTheWay) {
+            if (over && !onTheWay && !testing) {
                 if (ray != null) ray.leave();
                 if (young != null) young.leave();       // by morning it has rested enough to find the way itself
             }
@@ -345,6 +347,7 @@ public final class KindGuests {
         stopping();
         ServerLevel level = server.overworld();
         Vec3 a = spot(level, state, 2.6), b = spot(level, state, 4.1);
+        testing = true;
         mender = put(level, ModEntities.MENDER.get(), a);
         hillock = put(level, ModEntities.HILLOCK.get(), b);
         pair(level, spot(level, state, 5.2), a.add(0, 30, 0));
@@ -364,6 +367,7 @@ public final class KindGuests {
             double up = r.getY() - level.getHeight(Heightmap.Types.MOTION_BLOCKING, r.getBlockX(), r.getBlockZ());
             FadedWorld.LOGGER.info("Kind: mender waits {}, hillock rests {}, plants asked {}, ray up {}, moved {}, young lies {}", m.waits(), h.rests(), grown, Math.round(up),
                     r.position().distanceTo(a.add(0, 30, 0)) > 3, y.step() == SkyRayEntity.Step.LOST && y.isAlive());
+            testing = false;
             for (LightDweller d : new LightDweller[]{m, h, r, y}) d.discard();
         });
         return "Kind: test started";

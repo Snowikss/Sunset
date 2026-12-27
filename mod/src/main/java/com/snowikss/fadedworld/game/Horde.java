@@ -146,7 +146,7 @@ public final class Horde {
     }
 
     /** Solid ground with room above it: the surface, or in a cave about as deep as y. */
-    private static BlockPos foot(ServerLevel level, int x, int y, int z, EntityType<?> type, boolean cave) {
+    static BlockPos foot(ServerLevel level, int x, int y, int z, EntityType<?> type, boolean cave) {
         if (!level.hasChunkAt(new BlockPos(x, y, z))) return null;
         int from = cave ? y + 5 : level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
         for (int k = from; k >= (cave ? y - 6 : from); k--) {

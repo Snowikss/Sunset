@@ -147,6 +147,10 @@ public final class ClientEvents {
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.MenderModel.LAYER, com.snowikss.fadedworld.client.model.MenderModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.HillockModel.LAYER, com.snowikss.fadedworld.client.model.HillockModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.SkyRayModel.LAYER, com.snowikss.fadedworld.client.model.SkyRayModel::createBodyLayer);
+            for (int k = 0; k < com.snowikss.fadedworld.client.model.FaunaModel.LAYER.length; k++) {
+                int kind = k;
+                e.registerLayerDefinition(com.snowikss.fadedworld.client.model.FaunaModel.LAYER[k], () -> com.snowikss.fadedworld.client.model.FaunaModel.create(kind));
+            }
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.CandlerModel.LAYER, com.snowikss.fadedworld.client.model.CandlerModel::createBodyLayer);
         }
 
@@ -191,6 +195,10 @@ public final class ClientEvents {
             e.registerEntityRenderer(ModEntities.MENDER.get(), DarkMobRenderers.Mender::new);
             e.registerEntityRenderer(ModEntities.HILLOCK.get(), DarkMobRenderers.Hillock::new);
             e.registerEntityRenderer(ModEntities.SKY_RAY.get(), DarkMobRenderers.SkyRay::new);
+            for (int k = 0; k < ModEntities.FAUNA.size(); k++) {
+                int kind = k;
+                e.registerEntityRenderer(ModEntities.FAUNA.get(k).get(), ctx -> new DarkMobRenderers.Fauna(ctx, kind));
+            }
             e.registerEntityRenderer(ModEntities.CANDLER.get(), DarkMobRenderers.Candler::new);
             e.registerEntityRenderer(ModEntities.EMBER_WISP.get(), DarkMobRenderers.Wisp::new);
             e.registerEntityRenderer(ModEntities.EMBER_BOLT.get(), DarkMobRenderers.Bolt::new);

@@ -494,6 +494,7 @@ public final class CoreManager {
             Passage.everySecond(server, state);
             LightFolk.everySecond(server, state);
             KindGuests.everySecond(server, state);
+            Fauna.everySecond(server, state);
             Outside.everySecond(server, state);
             Umbra.everySecond(server, state);
             Quests.everySecond(server, state);

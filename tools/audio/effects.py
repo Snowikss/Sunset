@@ -588,6 +588,61 @@ def ray_squeak(i):
     return finish(_wet(x, 1.2, .3, 5200), .4)
 
 
+def _call(d, pitch, vowels, amp, rough, breath, size, top, wet=.1):
+    """An animal's voice: a curve of pitch, a mouth that changes its shape, and the throat it comes from."""
+    x = voiced(points(d, pitch), vowels, d, rough, breath) * points(d, amp)
+    return finish(_wet(lp(x, top), size, wet, top), .42)
+
+
+def woolback_voice(i):
+    seed(5470 + i)
+    d, f = (1.0, 1.25, .8)[i], (235, 205, 262)[i]
+    x = voiced(points(d, [(0, f * .9), (.12, f), (d * .7, f * .94), (d, f * .74)]) * (1 + .035 * np.sin(2 * np.pi * 9 * tl(d))), 'mea', d, .012, .05)
+    return finish(_wet(lp(x * points(d, [(0, 0), (.07, 1), (d * .7, .7), (d, 0)]) * (1 + .4 * np.sin(2 * np.pi * 9 * tl(d))), 3000), .9, .1, 3000), .42)
+
+
+def stout_voice(i):
+    seed(5480 + i)
+    d, f = (1.7, 1.3, 2.1)[i], (92, 108, 84)[i]
+    return _call(d, [(0, f * .86), (d * .3, f * 1.1), (d * .75, f), (d, f * .76)], ('muo', 'moa', 'muoa')[i], [(0, 0), (.2, 1), (d * .75, .8), (d, 0)], .02, .05, 1.1, 1500)
+
+
+def strider_voice(i):
+    seed(5490 + i)
+    m = Mix(1.5)
+    for k in range((4, 3, 5)[i]):
+        d, f = .11 + .04 * (k % 2), (430, 390, 470)[i] * (1 + .07 * k)
+        x = voiced(points(d, [(0, f * .8), (d * .4, f * 1.25), (d, f * .85)]), 'uo', d, .02, .03) * points(d, [(0, 0), (.02, 1), (d, 0)])
+        m.add(x, .17 * k + .03 * (k % 2), .8 - .1 * k)
+    return finish(_wet(lp(mono(m.buf), 3400), .8, .1, 3400), .36)
+
+
+def palehorn_voice(i):
+    """Far away and hollow, as if blown over the neck of a bottle."""
+    seed(5500 + i)
+    d, f = 2.3, (294, 330, 262)[i]
+    c = points(d, [(0, f * .94), (.3, f), (1.2, f * 1.19), (d, f * 1.12)])
+    x = np.sin(2 * np.pi * np.cumsum(c) / SR) + .22 * np.sin(4 * np.pi * np.cumsum(c) / SR) + bp(noise(d), 350, 1300) * .16
+    return finish(_wet(x * points(d, [(0, 0), (.4, 1), (1.3, .7), (d, 0)]), 2.6, .4, 3000), .36)
+
+
+def burrower_voice(i):
+    seed(5510 + i)
+    m = Mix(1.6)
+    for k in range((4, 5, 3)[i]):
+        d = .13 + .03 * (k % 3)
+        x = bp(noise(d), 380 + 90 * k, 2100) * points(d, [(0, 0), (.03, 1), (d, 0)]) * .5
+        m.add(x + voiced(points(d, [(0, 120), (d, 92)]), 'uo', d, .06, 0) * points(d, [(0, 0), (.03, .5), (d, 0)]) * .5, .21 * k + .05 * (k % 2), .8)
+    return finish(_wet(mono(m.buf), .7, .1, 2600), .4)
+
+
+def fauna_hurt(kind):
+    """Short and surprised, not a scream."""
+    seed(5520 + kind)
+    f, d, v, top = ((300, .45, 'ea', 3000), (140, .6, 'oa', 1700), (640, .3, 'ao', 3800), (420, .6, 'ue', 2800), (170, .45, 'eo', 2000))[kind]
+    return _call(d, [(0, f), (.06, f * 1.3), (d, f * .7)], v, [(0, 0), (.02, 1), (d * .5, .6), (d, 0)], .03, .1, .9, top)
+
+
 # ---------------------------------------------------------------- beyond the Wall, nobody to fight
 
 def surveyor_tap(i):
@@ -1917,6 +1972,16 @@ EFFECTS = {
     'entity.hillock.wake': ('neutral', 'hillock_wake', [hillock_wake], {'range': 28}),
     'entity.sky_ray.song': ('neutral', 'sky_ray', takes(ray_song, 3), {'range': 72}),
     'entity.sky_ray.squeak': ('neutral', 'sky_ray_young', takes(ray_squeak, 3), {'range': 24}),
+    'entity.woolback.voice': ('neutral', 'woolback', takes(woolback_voice, 3), {'range': 20}),
+    'entity.woolback.hurt': ('neutral', 'woolback_hurt', [lambda: fauna_hurt(0)], {}),
+    'entity.stout.voice': ('neutral', 'stout', takes(stout_voice, 3), {'range': 20}),
+    'entity.stout.hurt': ('neutral', 'stout_hurt', [lambda: fauna_hurt(1)], {}),
+    'entity.strider.voice': ('neutral', 'strider', takes(strider_voice, 3), {'range': 20}),
+    'entity.strider.hurt': ('neutral', 'strider_hurt', [lambda: fauna_hurt(2)], {}),
+    'entity.palehorn.voice': ('neutral', 'palehorn', takes(palehorn_voice, 3), {'range': 40}),
+    'entity.palehorn.hurt': ('neutral', 'palehorn_hurt', [lambda: fauna_hurt(3)], {}),
+    'entity.burrower.voice': ('neutral', 'burrower', takes(burrower_voice, 3), {'range': 20}),
+    'entity.burrower.hurt': ('neutral', 'burrower_hurt', [lambda: fauna_hurt(4)], {}),
     'entity.surveyor.tap': ('neutral', 'surveyor_tap', takes(surveyor_tap, 3), {'range': 28}),
     'entity.surveyor.mutter': ('neutral', 'surveyor', takes(surveyor_mutter, 4), {}),
     'entity.surveyor.write': ('neutral', 'surveyor_write', takes(surveyor_write, 2), {'range': 10}),

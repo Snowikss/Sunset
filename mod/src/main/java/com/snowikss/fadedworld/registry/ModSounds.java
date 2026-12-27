@@ -91,6 +91,8 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> HILLOCK_WAKE = reg("entity.hillock.wake");
     public static final RegistryObject<SoundEvent> RAY_SONG = reg("entity.sky_ray.song");
     public static final RegistryObject<SoundEvent> RAY_SQUEAK = reg("entity.sky_ray.squeak");
+    /** By FaunaEntity kind. */
+    public static final java.util.List<RegistryObject<SoundEvent>> FAUNA_VOICE = fauna("voice"), FAUNA_HURT = fauna("hurt");
     public static final RegistryObject<SoundEvent> SURVEYOR_TAP = reg("entity.surveyor.tap");
     public static final RegistryObject<SoundEvent> SURVEYOR_MUTTER = reg("entity.surveyor.mutter");
     public static final RegistryObject<SoundEvent> SURVEYOR_WRITE = reg("entity.surveyor.write");
@@ -182,6 +184,10 @@ public final class ModSounds {
 
     private static RegistryObject<SoundEvent> reg(String name) {
         return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(FadedWorld.id(name)));
+    }
+
+    private static java.util.List<RegistryObject<SoundEvent>> fauna(String what) {
+        return java.util.Arrays.stream(com.snowikss.fadedworld.entity.FaunaEntity.NAME).map(n -> reg("entity." + n + "." + what)).toList();
     }
 
     private static java.util.List<RegistryObject<SoundEvent>> folk(String what) {

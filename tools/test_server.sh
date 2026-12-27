@@ -40,6 +40,7 @@ send "time set 1000" 1
 send "core admin lights" 1
 send "core admin outside" 1
 send "core admin kind" 1
+send "core admin fauna" 1
 send "core admin umbra" 1
 send "core admin life wake" 75
 send "core admin life" 2
@@ -133,6 +134,7 @@ grep -q "Guests: door true, asked true, opened true, sights 3, sits true, left t
 grep -qE "Lights: guide went [1-9][0-9] blocks beyond the Wall, there after [1-9][0-9]* s, found [1-9][0-9]*, back true after [0-9]+ s, light left behind false" server.out || { echo "=== the lights lose their way"; grep "Lights:" server.out; FAIL=1; }
 grep -qE "Kind: mender waits true, hillock rests true, plants asked [1-9][0-9]*, ray up ([5-9]|[1-9][0-9]), moved true, young lies true" server.out || { echo "=== the kind guests do not settle"; grep "Kind:" server.out; FAIL=1; }
 grep -qE "Lights: test started, under trees (1[0-2]|[6-9]), in a floor 0" server.out || { echo "=== the Guide finds nothing under trees or digs up a floor"; grep "Lights: test" server.out; FAIL=1; }
+grep -qE "Fauna: alive 5, moved [3-5], left meat 5, meadow true" server.out || { echo "=== the ordinary animals do not live or leave no meat"; grep "Fauna:" server.out; FAIL=1; }
 grep -q "Outside: test started, well lost 0, more true, key kept true" server.out && grep -qE "Outside: surveyor alive true, did [2-3] kinds, outside true, inside true, door opened after 4 answers, well gave 2, light left behind false" server.out || { echo "=== the Surveyor or the things beyond the Wall misbehave"; grep "Outside:" server.out; FAIL=1; }
 grep -q "Umbra: mute 0, stays in the dark true, leaves the light true, pool 8 then 16, kept 40" server.out || { echo "=== the Darkness in person or her things misbehave"; grep "Umbra:" server.out; FAIL=1; }
 grep -q "Beasts: home true, kept true, away true, far true, bowls true" server.out || { echo "=== the halls of the beasts are broken"; grep "Beasts:" server.out; FAIL=1; }

@@ -319,9 +319,14 @@ if join; then
   send "clear Keeper"
   # thrown out beyond the Wall without a lantern: comes to at the Wall, in full once, and not again right after
   R=$(grep -oE "свет: [0-9]+" server/server.out | tail -1 | grep -oE "[0-9]+")
-  out="execute in minecraft:overworld positioned $X 0 $((Z + R + 9)) positioned over motion_blocking_no_leaves run tp Keeper ~ ~ ~ 0 0"
   send "gamemode survival Keeper"
-  send "$out" 1.6; for k in 1 2 3 4 5; do shot "waking$k"; sleep 1; done
+  for side in "0 1" "0 -1" "1 0" "-1 0"; do      # a place that lets people stand behind the Wall may lie on any side of a random world
+    read -r DX DZ <<< "$side"
+    out="execute in minecraft:overworld positioned $((X + DX * (R + 9))) 0 $((Z + DZ * (R + 9))) positioned over motion_blocking_no_leaves run tp Keeper ~ ~ ~ 0 0"
+    send "$out" 1.6; grep -q "Waking: Keeper" server/server.out && break
+    send "execute in minecraft:overworld run tp Keeper $X $Y $((Z + 2)) 180 0" 1
+  done
+  for k in 1 2 3 4 5; do shot "waking$k"; sleep 1; done
   sleep 6; send "$out" 2; shot waking_again
   [ "$(grep -c 'Waking: Keeper waking.*in full true' server/server.out)" = 1 ] && [ "$(grep -c 'Waking: Keeper' server/server.out)" = 1 ] || { echo "=== the waking at the Wall went wrong"; grep "Waking:" server/server.out; FAIL=1; }
   # a bed far away does not matter: whoever dies alone comes back at the Core

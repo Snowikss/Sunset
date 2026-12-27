@@ -285,6 +285,25 @@ def sphere():
     finish(i, 'sphere', (22, 22, 46), 38, 3)
 
 
+def steak(name, fat, light, dark, bone, vein, line, seed, cooked=False):
+    """A cut with a rim of fat and a bone; the roast one has the marks of the grill."""
+    i = new(); d = ImageDraw.Draw(i)
+    ball(i, 15, 15.5, 12.5, 10.5, fat, tuple(int(v * .62) for v in fat))
+    ball(i, 14, 14.5, 10.5, 8.5, light, dark)
+    d.ellipse([17, 10, 23, 16], fill=bone + (255,)); d.ellipse([19, 12, 21, 14], fill=dark + (255,))
+    for a in ([(6, 15), (10, 17), (12, 21)], [(8, 10), (12, 12), (15, 10)], [(14, 19), (18, 18), (20, 20)]): d.line(a, fill=vein + (255,))
+    if cooked:
+        for a in (7, 12, 17): d.line([(a, 20), (a + 6, 8)], fill=line + (255,), width=2)
+    finish(i, name, line, seed, 7)
+
+
+def meats():
+    steak('wild_meat', (236, 206, 186), (206, 84, 78), (128, 34, 48), (240, 230, 208), (236, 160, 146), (62, 16, 28), 31)
+    steak('roast_wild_meat', (206, 142, 78), (176, 96, 52), (92, 44, 30), (232, 212, 176), (212, 140, 84), (48, 22, 18), 32, True)
+    steak('gloom_meat', (150, 170, 190), (104, 78, 142), (48, 30, 76), (196, 226, 236), (124, 214, 232), (22, 14, 40), 33)
+    steak('roast_gloom_meat', (128, 118, 128), (108, 74, 88), (52, 32, 46), (206, 216, 214), (128, 196, 204), (26, 16, 26), 34, True)
+
+
 for f in (dark_blade, core_key, relic_warm_heart, relic_dusk_eye, relic_dawn_shard, relic_ash_feather, siege_beacon, sphere,
           light_shard, dark_shard, smoldering_ember,
-          ash_loaf, ember_fruit, baked_roots, hearth_stew, smoked_meat, sun_comb): f()
+          ash_loaf, ember_fruit, baked_roots, hearth_stew, smoked_meat, sun_comb, meats): f()

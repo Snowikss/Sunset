@@ -307,6 +307,20 @@ public final class StarterGrove {
         }
     }
 
+    /** Wild ground in the light where nobody looks, for animals of our own; null if there is none just now. */
+    static BlockPos meadow(ServerLevel level, WorldState s) {
+        RandomSource rnd = level.getRandom();
+        double outer = Math.max(7, CoreManager.safeRadius(s, s.radius) - 3), inner = Math.max(6, outer * 0.5);
+        for (int tries = 0; tries < 24; tries++) {
+            double a = rnd.nextDouble() * Math.PI * 2, d = inner + rnd.nextDouble() * Math.max(1, outer - inner);
+            int x = (int) Math.floor(s.corePos.getX() + 0.5 + Math.cos(a) * d), z = (int) Math.floor(s.corePos.getZ() + 0.5 + Math.sin(a) * d);
+            if (!level.hasChunkAt(new BlockPos(x, 0, z))) continue;
+            BlockPos ground = soil(level, x, z);
+            if ((tries < 8 ? untouched(level, ground) : roughlyWild(level, ground)) && level.getNearestPlayer(x + 0.5, ground.getY(), z + 0.5, 10, false) == null) return ground;
+        }
+        return null;
+    }
+
     private static long lastWhy;
 
     /** The real ground under bamboo, cane, melons and the like (the height map stops on top of them). */

@@ -314,6 +314,35 @@ public final class DarkMobRenderers {
         }
     }
 
+    /** The ordinary animals: one renderer, the kind says which body and which skin. */
+    public static final class Fauna extends MobRenderer<com.snowikss.fadedworld.entity.FaunaEntity, FaunaModel> {
+        private static final float[] SHADOW = {0.5F, 0.7F, 0.3F, 0.5F, 0.6F};
+        private final ResourceLocation skin;
+
+        public Fauna(EntityRendererProvider.Context ctx, int kind) {
+            super(ctx, new FaunaModel(ctx.bakeLayer(FaunaModel.LAYER[kind]), kind), SHADOW[kind]);
+            skin = FadedWorld.id("textures/entity/" + FaunaModel.NAME[kind] + ".png");
+            if (kind < FaunaModel.PALEHORN) return;
+            RenderType eyes = RenderType.eyes(FadedWorld.id("textures/entity/" + FaunaModel.NAME[kind] + "_eyes.png"));
+            addLayer(new EyesLayer<>(this) {
+                @Override
+                public RenderType renderType() {
+                    return eyes;
+                }
+            });
+        }
+
+        @Override
+        protected void scale(com.snowikss.fadedworld.entity.FaunaEntity e, PoseStack s, float partial) {
+            if (e.isBaby()) s.scale(0.55F, 0.55F, 0.55F);
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(com.snowikss.fadedworld.entity.FaunaEntity e) {
+            return skin;
+        }
+    }
+
     public static final class Surveyor extends MobRenderer<com.snowikss.fadedworld.entity.SurveyorEntity, SurveyorModel> {
         private static final ResourceLocation TEX = FadedWorld.id("textures/entity/surveyor.png");
         private static final RenderType EYES = RenderType.eyes(FadedWorld.id("textures/entity/surveyor_eyes.png"));

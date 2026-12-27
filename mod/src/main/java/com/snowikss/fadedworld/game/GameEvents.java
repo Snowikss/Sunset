@@ -77,6 +77,7 @@ public final class GameEvents {
         Crowd.clear();
         LightFolk.clear();
         KindGuests.clear();
+        Fauna.clear();
         Outside.clear();
         Umbra.clear();
         Beasts.clear();

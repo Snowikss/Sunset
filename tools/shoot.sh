@@ -2,7 +2,7 @@
 # A look at one new thing in the real client, without the long check: only the pictures whose names begin with a word of ONLY (Shots.java).
 # Runs by itself when this file changes in a commit marked [film] (.github/workflows/shoot.yml). The pictures go to the log: SHOT name base64.
 set -uo pipefail
-ONLY=kind
+ONLY=fauna
 cd "$(dirname "$0")/../mod"
 mkdir -p run
 printf 'onboardAccessibility:false\ntutorialStep:none\npauseOnLostFocus:false\nrenderDistance:4\nmaxFps:30\nsoundCategory_master:0.0\n' > run/options.txt
@@ -18,6 +18,10 @@ fi
 if [ "$ONLY" = kind ]; then
   grep -oE "Kind test: .*" client.out
   grep -qE "Kind test: planted true false true, beds 3, gifts [1-9]" client.out && grep -q "Kind test: solid asleep true" client.out && grep -q "Kind test: mended true, worn 100, seam true, patches 4" client.out && grep -qE "Kind test: young lay true, carried true, home true, stars [1-9]" client.out || { echo "=== a kind guest does not do what it is for"; FAIL=1; }
+fi
+if [ "$ONLY" = fauna ]; then
+  grep -oE "Fauna test: .*" client.out
+  grep -qE "Fauna test: shorn true, again false, wool [1-3], milk true" client.out && grep -qE "Fauna test: calm true, shy true, angry true, meat [3-9]" client.out || { echo "=== an animal does not do what it should"; FAIL=1; }
 fi
 grep -q "All shots saved" client.out || { echo "=== the client did not finish"; grep -E "error:|\.java:[0-9]+" client.out | head -60; grep -m1 -A45 -E "^Description:|Preparing crash report" client.out; tail -40 client.out; FAIL=1; }
 grep -E "Exception|Caused by|ERROR|Unable to|Missing textures|FileNotFound" client.out | grep -iE "fadedworld|snowikss" | head -30

@@ -216,6 +216,7 @@ public final class CoreCommand {
                                 .then(Commands.literal("candler").executes(c -> ok(c, com.snowikss.fadedworld.game.LightFolk.call(c.getSource().getPlayerOrException(), false)))))
                         .then(Commands.literal("kind").executes(c -> ok(c, com.snowikss.fadedworld.game.KindGuests.selfTest(c.getSource().getServer())))
                                 .then(Commands.argument("who", StringArgumentType.word()).executes(c -> ok(c, com.snowikss.fadedworld.game.KindGuests.call(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "who"))))))
+                        .then(Commands.literal("fauna").executes(c -> ok(c, com.snowikss.fadedworld.game.Fauna.selfTest(c.getSource().getServer()))))
                         .then(Commands.literal("umbra").executes(c -> ok(c, com.snowikss.fadedworld.game.Umbra.selfTest(c.getSource().getServer())))
                                 .then(Commands.literal("call").executes(c -> ok(c, com.snowikss.fadedworld.game.Umbra.call(c.getSource().getPlayerOrException())))))
                         .then(Commands.literal("outside").executes(c -> ok(c, com.snowikss.fadedworld.game.Outside.selfTest(c.getSource().getServer())))

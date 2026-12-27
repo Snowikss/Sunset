@@ -127,6 +127,10 @@ public final class ModItems {
     public static final RegistryObject<Item> BAKED_ROOTS = food("baked_roots", 5, 0.6F, false);
     public static final RegistryObject<Item> HEARTH_STEW = food("hearth_stew", 8, 0.6F, false);
     public static final RegistryObject<Item> SMOKED_MEAT = food("smoked_meat", 8, 0.8F, true);
+    public static final RegistryObject<Item> WILD_MEAT = food("wild_meat", 3, 0.3F, true);
+    public static final RegistryObject<Item> ROAST_WILD_MEAT = food("roast_wild_meat", 7, 0.8F, true);
+    public static final RegistryObject<Item> GLOOM_MEAT = food("gloom_meat", 2, 0.2F, true);
+    public static final RegistryObject<Item> ROAST_GLOOM_MEAT = food("roast_gloom_meat", 8, 0.7F, true);
     public static final RegistryObject<Item> SUN_COMB = food("sun_comb", 6, 1.2F, false);
 
     public static final RegistryObject<Item> CORE_KEY = ITEMS.register("core_key",
@@ -228,6 +232,14 @@ public final class ModItems {
             () -> new ForgeSpawnEggItem(ModEntities.HILLOCK, 0x5a7a38, 0x6a5040, new Item.Properties()));
     public static final RegistryObject<Item> SKY_RAY_SPAWN_EGG = ITEMS.register("sky_ray_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.SKY_RAY, 0x1c2850, 0xd8e4ff, new Item.Properties()));
+    /** By FaunaEntity kind. */
+    public static final java.util.List<RegistryObject<Item>> FAUNA_EGGS = java.util.List.of(faunaEgg(0, 0xa8a8a8, 0x2c282c), faunaEgg(1, 0x6a3f24, 0xb08078),
+            faunaEgg(2, 0x4a5268, 0xd09a3c), faunaEgg(3, 0x3c4450, 0x7ce8ff), faunaEgg(4, 0x241e28, 0xd08890));
+
+    private static RegistryObject<Item> faunaEgg(int kind, int back, int spots) {
+        return ITEMS.register(com.snowikss.fadedworld.entity.FaunaEntity.NAME[kind] + "_spawn_egg", () -> new ForgeSpawnEggItem(ModEntities.FAUNA.get(kind), back, spots, new Item.Properties()));
+    }
+
     public static final RegistryObject<Item> MOTHER_MOTH_SPAWN_EGG = ITEMS.register("mother_moth_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.MOTHER_MOTH, 0xd4cbbc, 0x7a3422, new Item.Properties()));
     public static final RegistryObject<Item> DEAF_RINGER_SPAWN_EGG = ITEMS.register("deaf_ringer_spawn_egg",
@@ -317,6 +329,7 @@ public final class ModItems {
                 out.accept(EMBER_FRUIT.get());
                 out.accept(BAKED_ROOTS.get());
                 out.accept(HEARTH_STEW.get());
+                for (var i : java.util.List.of(WILD_MEAT, ROAST_WILD_MEAT, GLOOM_MEAT, ROAST_GLOOM_MEAT)) out.accept(i.get());
                 out.accept(SMOKED_MEAT.get());
                 out.accept(SUN_COMB.get());
                 out.accept(LIGHT_WARDEN.get());
@@ -344,6 +357,7 @@ public final class ModItems {
                 out.accept(SOOTER_SPAWN_EGG.get());
                 out.accept(GUIDE_SPAWN_EGG.get());
                 out.accept(CANDLER_SPAWN_EGG.get());
+                FAUNA_EGGS.forEach(i -> out.accept(i.get()));
                 out.accept(MENDER_SPAWN_EGG.get());
                 out.accept(HILLOCK_SPAWN_EGG.get());
                 out.accept(SKY_RAY_SPAWN_EGG.get());

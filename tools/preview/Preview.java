@@ -831,6 +831,34 @@ public class Preview {
         return end();
     }
 
+    static final int[][] FAUNA_SIZE = {{128, 64}, {160, 64}, {96, 48}, {128, 64}, {128, 64}};
+    static FaunaModel[] faunas = new FaunaModel[5];
+
+    static void fauna(int kind, double x, double z, double yaw, float age, float walk, float graze) throws Exception {
+        if (faunas[kind] == null) faunas[kind] = new FaunaModel(FaunaModel.create(kind).bakeRoot(), kind);
+        FaunaEntity e = new FaunaEntity(); e.graze = graze;
+        faunas[kind].prepareMobModel(e, 0, 0, 0);
+        faunas[kind].setupAnim(e, age * .5F, walk, age, 0, 0);
+        entity(faunas[kind].root(), FaunaModel.NAME[kind], FAUNA_SIZE[kind][0], FAUNA_SIZE[kind][1], x, 0, z, yaw, 1, false);
+    }
+
+    static void meadow(int rgb, int spread) {
+        Random rnd = new Random(4);
+        double q = .125;
+        for (double x = -9; x < 9; x += q) for (double z = -14; z < 6; z += q) {
+            int g = rnd.nextInt(spread), c = ((rgb >> 16 & 255) + g) << 16 | ((rgb >> 8 & 255) + g) << 8 | ((rgb & 255) + g / 2);
+            quad(new double[][]{{x, 0, z}, {x + q, 0, z}, {x + q, 0, z + q}, {x, 0, z + q}}, new double[4][2], (u, v) -> 0xFF000000 | c, shade(new double[]{0, 1, 0}, new double[]{x, 0, z}), 0);
+        }
+    }
+
+    static BufferedImage faunaShot(int kind, double yaw, float walk, float graze) throws Exception {
+        begin(420, 420, new double[]{0, 1.7, 3.9}, new double[]{0, .85, 0}, 42, 0x15141D);
+        ambient = bright; lamp = new double[]{1.8, 2.8, 2.8, .6};
+        ground("gloom_grass_top", 0, 0, 3);
+        fauna(kind, 0, 0, yaw, 100, walk, graze);
+        return end();
+    }
+
     static MenderModel mender = new MenderModel(MenderModel.createBodyLayer().bakeRoot());
     static HillockModel hillock = new HillockModel(HillockModel.createBodyLayer().bakeRoot());
     static SkyRayModel skyRay = new SkyRayModel(SkyRayModel.createBodyLayer().bakeRoot());
@@ -1358,6 +1386,21 @@ public class Preview {
                     ground("gloom_grass_top", 0, 0, 7);
                     guide(-1.0, -.6, 28, 157, 0, 2, 0);
                     candler(2.0, 1.2, -24, 100, 0, 7, 0);
+                    yield end();
+                }
+                case "woolback", "stout", "strider", "palehorn", "burrower" -> { bright = 1.1F; int f = Arrays.asList(FaunaModel.NAME).indexOf(s); yield row(faunaShot(f, 35, 0, 0), faunaShot(f, 0, 0, 0), faunaShot(f, 70, .6F, 0), faunaShot(f, 75, 0, 1), faunaShot(f, 150, 0, 0)); }
+                case "fauna_light" -> {
+                    begin(1500, 640, new double[]{0, 1.7, 7.0}, new double[]{0, .95, 0}, 34, 0xA8B4C4);
+                    for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) { float q = y / (float) H; int o = (y * W + x) * 3; color[o] = 150 + 90 * q; color[o + 1] = 160 + 60 * q; color[o + 2] = 190 - 20 * q; }
+                    ambient = 1; meadow(0x4E7634, 24);
+                    fauna(1, .2, -1.0, -32, 100, 0, 0); fauna(0, -2.3, .5, 40, 100, .3F, 0); fauna(0, -3.6, -1.9, 100, 130, 0, 1); fauna(2, 2.4, .9, -30, 100, 0, 0); fauna(2, 3.4, -1.0, 60, 90, 0, 1);
+                    yield end();
+                }
+                case "fauna_dark" -> {
+                    begin(1500, 640, new double[]{0, 1.7, 7.0}, new double[]{0, 1.25, 0}, 34, 0x0B0A12);
+                    ambient = .75F; lamp = new double[]{.2, 2.6, 3.0, .7};
+                    ground("gloom_grass_top", 0, 0, 14);
+                    fauna(3, -1.2, -.6, 42, 100, 0, 0); fauna(3, -3.4, -2.4, 80, 130, 0, 1); fauna(4, 1.7, .7, -35, 100, .3F, 0); fauna(4, 3.6, -1.6, 50, 90, 0, 1);
                     yield end();
                 }
                 case "kindly" -> {

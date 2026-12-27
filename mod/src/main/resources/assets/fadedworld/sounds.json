@@ -903,6 +903,141 @@
       }
     ]
   },
+  "entity.woolback.voice": {
+    "category": "neutral",
+    "subtitle": "subtitles.fadedworld.woolback",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/woolback/voice1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "fadedworld:entity/woolback/voice2",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "fadedworld:entity/woolback/voice3",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "entity.woolback.hurt": {
+    "category": "neutral",
+    "subtitle": "subtitles.fadedworld.woolback_hurt",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/woolback/hurt"
+      }
+    ]
+  },
+  "entity.stout.voice": {
+    "category": "neutral",
+    "subtitle": "subtitles.fadedworld.stout",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/stout/voice1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "fadedworld:entity/stout/voice2",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "fadedworld:entity/stout/voice3",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "entity.stout.hurt": {
+    "category": "neutral",
+    "subtitle": "subtitles.fadedworld.stout_hurt",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/stout/hurt"
+      }
+    ]
+  },
+  "entity.strider.voice": {
+    "category": "neutral",
+    "subtitle": "subtitles.fadedworld.strider",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/strider/voice1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "fadedworld:entity/strider/voice2",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "fadedworld:entity/strider/voice3",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "entity.strider.hurt": {
+    "category": "neutral",
+    "subtitle": "subtitles.fadedworld.strider_hurt",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/strider/hurt"
+      }
+    ]
+  },
+  "entity.palehorn.voice": {
+    "category": "neutral",
+    "subtitle": "subtitles.fadedworld.palehorn",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/palehorn/voice1",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "fadedworld:entity/palehorn/voice2",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "fadedworld:entity/palehorn/voice3",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "entity.palehorn.hurt": {
+    "category": "neutral",
+    "subtitle": "subtitles.fadedworld.palehorn_hurt",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/palehorn/hurt"
+      }
+    ]
+  },
+  "entity.burrower.voice": {
+    "category": "neutral",
+    "subtitle": "subtitles.fadedworld.burrower",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/burrower/voice1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "fadedworld:entity/burrower/voice2",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "fadedworld:entity/burrower/voice3",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "entity.burrower.hurt": {
+    "category": "neutral",
+    "subtitle": "subtitles.fadedworld.burrower_hurt",
+    "sounds": [
+      {
+        "name": "fadedworld:entity/burrower/hurt"
+      }
+    ]
+  },
   "entity.surveyor.tap": {
     "category": "neutral",
     "subtitle": "subtitles.fadedworld.surveyor_tap",

@@ -143,6 +143,18 @@ public final class ModEntities {
                     .updateInterval(2)
                     .build("sky_ray"));
 
+    /** By FaunaEntity kind: the ordinary animals. */
+    public static final java.util.List<RegistryObject<EntityType<com.snowikss.fadedworld.entity.FaunaEntity>>> FAUNA = java.util.List.of(
+            fauna(0, 0.95F, 1.25F), fauna(1, 1.3F, 1.45F), fauna(2, 0.6F, 1.45F), fauna(3, 0.9F, 1.9F), fauna(4, 1.1F, 0.95F));
+
+    private static RegistryObject<EntityType<com.snowikss.fadedworld.entity.FaunaEntity>> fauna(int kind, float width, float height) {
+        String name = com.snowikss.fadedworld.entity.FaunaEntity.NAME[kind];
+        return ENTITIES.register(name, () -> EntityType.Builder.<com.snowikss.fadedworld.entity.FaunaEntity>of((t, l) -> new com.snowikss.fadedworld.entity.FaunaEntity(t, l, kind), MobCategory.MISC)
+                .sized(width, height)
+                .clientTrackingRange(8)
+                .build(name));
+    }
+
     public static final RegistryObject<EntityType<com.snowikss.fadedworld.entity.SurveyorEntity>> SURVEYOR = ENTITIES.register("surveyor",
             () -> EntityType.Builder.of(com.snowikss.fadedworld.entity.SurveyorEntity::new, MobCategory.MISC)
                     .sized(0.8F, 2.9F)
@@ -223,6 +235,7 @@ public final class ModEntities {
         event.put(MENDER.get(), com.snowikss.fadedworld.entity.MenderEntity.createAttributes().build());
         event.put(HILLOCK.get(), com.snowikss.fadedworld.entity.HillockEntity.createAttributes().build());
         event.put(SKY_RAY.get(), com.snowikss.fadedworld.entity.SkyRayEntity.createAttributes().build());
+        for (int k = 0; k < FAUNA.size(); k++) event.put(FAUNA.get(k).get(), com.snowikss.fadedworld.entity.FaunaEntity.createAttributes(k).build());
         event.put(CANDLER.get(), com.snowikss.fadedworld.entity.CandlerEntity.createAttributes().build());
         event.put(MOTHER_MOTH.get(), com.snowikss.fadedworld.entity.BeastEntity.createAttributes().build());
         event.put(DEAF_RINGER.get(), com.snowikss.fadedworld.entity.BeastEntity.createAttributes().build());
