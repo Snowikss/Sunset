@@ -1283,20 +1283,23 @@ public final class Shots {
         StringBuilder where = new StringBuilder();
         int level = com.snowikss.fadedworld.client.ClientState.wispLevel;
         for (int[] w : new int[][]{{320, 240}, {340, 240}, {380, 240}, {427, 240}, {480, 270}, {512, 288}, {640, 360}, {683, 384}, {960, 540}, {1280, 720}}) {
-            for (int k = 0; k < 2; k++) {
-                com.snowikss.fadedworld.client.ClientState.wispLevel = k * 4;
-                com.snowikss.fadedworld.client.RaysScreen.spare = k;
+            // As usual; with a Star that waits and one button more; before the very first choice.
+            for (int k = 0; k < 3; k++) {
+                com.snowikss.fadedworld.client.ClientState.wispLevel = k % 2 * 4;
+                com.snowikss.fadedworld.client.RaysScreen.spare = k % 2;
+                com.snowikss.fadedworld.client.RaysScreen.first = com.snowikss.fadedworld.client.RaysScreen.rayClass = k == 2 ? "" : "light";
                 var r = new com.snowikss.fadedworld.client.RaysScreen();
                 r.init(mc, w[0], w[1]);
                 var t = new com.snowikss.fadedworld.client.WispTreeScreen();
                 t.init(mc, w[0], w[1]);
                 int a = r.touching(), b = t.touching();
                 bad += a + b;
-                if (a + b > 0) where.append(' ').append(w[0]).append('x').append(w[1]).append(k == 0 ? "" : "+").append(':').append(a).append('/').append(b);
+                if (a + b > 0) where.append(' ').append(w[0]).append('x').append(w[1]).append(new String[]{"", "+", "?"}[k]).append(':').append(a).append('/').append(b);
             }
         }
         com.snowikss.fadedworld.client.ClientState.wispLevel = level;
         com.snowikss.fadedworld.client.RaysScreen.spare = 0;
+        com.snowikss.fadedworld.client.RaysScreen.first = com.snowikss.fadedworld.client.RaysScreen.rayClass = "light";
         FadedWorld.LOGGER.info("Rays test: skills that touch {}{}", bad, where);
         mc.setScreen(was);
     }
