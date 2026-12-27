@@ -238,7 +238,7 @@ public class ClassChoiceScreen extends Screen {
         CallingClient.icon(g, CallingClient.KEY_ICON[picked], (int) x, (int) y0, m, true);
         Rays.Node key = Rays.node(Rays.keyOf(Rays.Branch.values()[picked]));
         bold(g, key == null ? "" : key.title(), x + m + 5, y0 + 2, c, Math.min(k, (w - m - 5) / Math.max(1, font.width(Component.literal(key == null ? "" : key.title()).withStyle(ChatFormatting.BOLD)))));
-        put(g, Component.literal("ключевой навык, " + ClientEvents.WISP_MENU_KEY.getTranslatedKeyMessage().getString()).getVisualOrderText(), x + m + 5, y0 + 3 + 11 * k, 0xFF9C8A6E, k * 0.9F, false);
+        put(g, Component.literal("ключевой навык, " + ClientEvents.CALLING_KEY.getTranslatedKeyMessage().getString()).getVisualOrderText(), x + m + 5, y0 + 3 + 11 * k, 0xFF9C8A6E, k * 0.9F, false);
         wrap(g, KEY_TEXT[picked], x, y0 + m + 3, w, 0xFFE6DECC, k);
 
         bx = (int) x;

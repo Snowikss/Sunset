@@ -666,7 +666,7 @@ public final class Settlers {
         }
         if (RANDOM.nextInt(28) != 0) return;
         int roll = RANDOM.nextInt(12);
-        if (roll == 0 && r.hasEcho && !r.echoBroken) say(w, "folk.echo", 0, p);
+        if (roll == 0 && r.hasEcho && !r.echoBroken && !r.echoAway) say(w, "folk.echo", 0, p);
         else if (roll == 1 && r.hasWisp) say(w, "folk.wisp", 0, p);
         else if (roll <= 3 && r.concern >= 35) say(w, "folk.concern", 0, p);
         else if (roll == 4 && STILL.getOrDefault(p.getUUID(), 0) > 15) say(w, "folk.still", 0, p);
@@ -1407,6 +1407,35 @@ public final class Settlers {
         return Defence.test(server.overworld(), state);
     }
 
+    /** A table and a fire with everybody round them, and the meal has just been called. */
+    public static boolean testMeal(ServerLevel level, WorldState state, BlockPos table) {
+        Village.testStand(level, state, Village.TABLE, table);
+        Village.testStand(level, state, Village.FIRE, table.offset(6, 0, -2));
+        for (int i = 0; i < KINDS; i++) {
+            Warmling w = ModEntities.WARMLING.get().create(level);
+            if (w == null) return false;
+            w.setKind(i);
+            w.moveTo(table.getX() + i - 3.5, table.getY(), table.getZ() - 4.5, 0, 0);
+            level.addFreshEntity(w);
+            ALIVE[i] = w;
+        }
+        return Household.mealNow(level, state);
+    }
+
+    public static String testMealReport() {
+        return Household.stools();
+    }
+
+    /** Nobody is left of it, the village neither. */
+    public static void testMealEnd(WorldState state) {
+        clear();
+        for (int i = 0; i < KINDS; i++) if (ALIVE[i] != null) {
+            ALIVE[i].discard();
+            ALIVE[i] = null;
+        }
+        state.settlers.remove("village");
+    }
+
     public static String testDefenceReport(WorldState state) {
         return Defence.testReport() + "; " + Friends.test(state);
     }
@@ -1422,7 +1451,7 @@ public final class Settlers {
         }
         List<String> missing = new ArrayList<>();
         for (String k : List.of("hello", "back", "gift", "echo", "wisp", "concern", "still", "scared", "night", "after", "home", "homeless", "moved", "ignited", "igniting",
-                "hit", "sulk", "forgiven", "0.listen", "0.tied", "0.pass", "0.alone", "0.online", "0.away", "4.tag", "4.caught", "4.won", "v.give", "v.enough", "v.moved", "v.here", "m.give", "m.cook", "m.ready", "m.feast", "m.after", "m.tend", "m.field", "g.knock", "g.whisper", "g.later", "g.no", "g.in", "g.thanks", "g.seat", "g.ours", "g.chest", "g.furnace", "g.bench", "g.bed", "g.flower", "g.books", "g.thing", "t.grab", "t.away", "t.caught", "t.sorry", "t.never", "t.forgiven", "p.pet", "h.go", "h.got", "h.lost", "d.arm", "d.bite", "d.dizzy", "d.won", "d.panic", "f.wish", "f.thanks", "f.never", "f.dont", "f.wait", "f.tug", "f.run", "f.lifted", "6.rain", "7.sky", "7.star", "chat.0")) {
+                "hit", "sulk", "forgiven", "0.listen", "0.tied", "0.pass", "0.alone", "0.online", "0.away", "4.tag", "4.caught", "4.won", "v.give", "v.enough", "v.moved", "v.here", "m.give", "m.cook", "m.ready", "m.feast", "m.after", "m.stool", "m.seated", "m.tend", "m.field", "g.knock", "g.whisper", "g.later", "g.no", "g.in", "g.thanks", "g.seat", "g.ours", "g.chest", "g.furnace", "g.bench", "g.bed", "g.flower", "g.books", "g.thing", "t.grab", "t.away", "t.caught", "t.sorry", "t.never", "t.forgiven", "p.pet", "h.go", "h.got", "h.lost", "d.arm", "d.bite", "d.dizzy", "d.won", "d.panic", "f.wish", "f.thanks", "f.never", "f.dont", "f.wait", "f.tug", "f.run", "f.lifted", "6.rain", "7.sky", "7.star", "chat.0")) {
             if (!Lines.INSTANCE.has("folk." + k)) missing.add(k);
         }
         for (int i = 0; i < Village.plans(); i++) for (String k : List.of("plan", "want", "done")) if (!Lines.INSTANCE.has("folk.v" + i + "." + k)) missing.add("v" + i + "." + k);

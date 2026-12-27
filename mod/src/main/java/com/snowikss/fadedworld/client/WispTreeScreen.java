@@ -60,6 +60,7 @@ public class WispTreeScreen extends Screen {
         ClientState.wispOres = p.ores();
         ClientState.wispStrength = p.strength();
         ClientState.wispKind = p.kind();
+        ClientState.echo = p.echo();
         if (p.open() == 1 && !(mc.screen instanceof WispTreeScreen)) mc.setScreen(new WispTreeScreen());
         if (p.open() == 2) mc.setScreen(new WispMenuScreen());
     }

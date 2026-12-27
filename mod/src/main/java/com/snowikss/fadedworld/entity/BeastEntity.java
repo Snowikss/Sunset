@@ -385,6 +385,10 @@ public abstract class BeastEntity extends DarkMonster {
         shake(level, 1.2F);
         burst(level, heart);
         reward(level, fighters);
+        for (UUID id : fighters) {
+            ServerPlayer p = level.getServer().getPlayerList().getPlayer(id);
+            if (p != null) com.snowikss.fadedworld.game.Foes.written(p, this);
+        }
         discard();
     }
 

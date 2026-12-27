@@ -42,6 +42,8 @@ public final class ClientState {
     /** The class whose tree the small light stands in, "" for none. */
     public static String wispKind = "";
     public static int wispLevel, wispProgress, wispSparks, wispWear, wispStrength;
+    /** The one behind: 0 nobody, 1 walks along, 2 sent away. */
+    public static int echo;
     public static List<String> wispNodes = List.of(), wispFree = List.of(), wispOres = List.of();
     public static java.util.Map<String, Float> wispUses = java.util.Map.of();
     public static int stage;
@@ -98,7 +100,7 @@ public final class ClientState {
         SUBS.clear();
         fade = fadeFrom = fadeTarget = 0;
         hasCore = false;
-        wispLevel = wispProgress = wispSparks = wispWear = 0;
+        wispLevel = wispProgress = wispSparks = wispWear = echo = 0;
         wispNodes = wispFree = wispOres = List.of();
         wispUses = java.util.Map.of();
         wispKind = "";

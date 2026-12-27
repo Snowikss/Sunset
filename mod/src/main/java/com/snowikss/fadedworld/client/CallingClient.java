@@ -109,36 +109,19 @@ public final class CallingClient {
 
     // ---------------------------------------------------------------- the key and the mouse
 
-    /** Ticks the key is already down; -1 = the menu has been opened by this press. */
-    private static int held;
-    private static final int HOLD = 6;
+    /** Looks through the Core: the other keys rest. */
+    static boolean watching() {
+        return me(Callings.WATCHING);
+    }
 
-    /** A short press is the key skill, a long one the orders of the small light. Without a key skill the key works as it always did. */
+    /** The key skill of the class. The orders of the small light have a key of their own. */
     static void key(Minecraft mc) {
-        var k = ClientEvents.WISP_MENU_KEY;
         boolean click = false;
-        while (k.consumeClick()) click = true;
-        if (mc.player == null || mc.screen != null) {
-            held = 0;
-            return;
-        }
-        if (me(Callings.WATCHING)) {
-            if (click) send(CallingActionPacket.KEY);
-            return;
-        }
-        if (keyed() == null) {
-            if (click) Net.CHANNEL.sendToServer(new WispActionPacket("menu", ""));
-            return;
-        }
-        if (k.isDown()) {
-            if (held >= 0 && (click || held > 0) && ++held >= HOLD) {
-                held = -1;
-                Net.CHANNEL.sendToServer(new WispActionPacket("menu", ""));
-            }
-        } else {
-            if (held > 0 || click && held == 0) send(CallingActionPacket.KEY);
-            held = 0;
-        }
+        while (ClientEvents.CALLING_KEY.consumeClick()) click = true;
+        if (!click || mc.player == null || mc.screen != null) return;
+        if (me(Callings.WATCHING) || keyed() != null) send(CallingActionPacket.KEY);
+        else mc.player.displayClientMessage(net.minecraft.network.chat.Component.literal("Сила класса ещё не открыта. Приказы Огоньку: ")
+                .append(ClientEvents.WISP_MENU_KEY.getTranslatedKeyMessage()), true);
     }
 
     private static CameraType before;
@@ -229,7 +212,7 @@ public final class CallingClient {
     @SubscribeEvent
     public static void left(ClientPlayerNetworkEvent.LoggingOut e) {
         Callings.LOOKS.clear();
-        ready = active = breath = breathLeft = noise = beam = held = 0;
+        ready = active = breath = breathLeft = noise = beam = 0;
         if (before != null) Minecraft.getInstance().options.setCameraType(before);
         before = null;
         liftY = Double.NaN;
@@ -306,7 +289,7 @@ public final class CallingClient {
         if (on != null) g.drawCenteredString(mc.font, on.getName(), w / 2, 12, 0xFFDDF6FF);
         icon(g, BEAM, w / 2 - 12, h - 44, 24, beam <= 0);
         if (beam > 0) g.drawCenteredString(mc.font, String.valueOf((beam + 19) / 20), w / 2, h - 36, 0xFFFFFFFF);
-        g.drawCenteredString(mc.font, ClientEvents.WISP_MENU_KEY.getTranslatedKeyMessage().getString() + ": луч · ПКМ: другой · " + mc.options.keyShift.getTranslatedKeyMessage().getString() + ": назад", w / 2, h - 14, 0xFFBFE6F0);
+        g.drawCenteredString(mc.font, ClientEvents.CALLING_KEY.getTranslatedKeyMessage().getString() + ": луч · ПКМ: другой · " + mc.options.keyShift.getTranslatedKeyMessage().getString() + ": назад", w / 2, h - 14, 0xFFBFE6F0);
     }
 
     // ---------------------------------------------------------------- bodies

@@ -126,6 +126,10 @@ public final class CoreCommand {
                             com.snowikss.fadedworld.game.Rays.unlock(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "id"));
                             return 1;
                         }))))
+                .then(Commands.literal("echo").executes(c -> {
+                    com.snowikss.fadedworld.game.Companions.toggleEcho(c.getSource().getPlayerOrException());
+                    return 1;
+                }))
                 .then(Commands.literal("wisp").executes(c -> {
                     com.snowikss.fadedworld.game.WispTree.open(c.getSource().getPlayerOrException());
                     return 1;

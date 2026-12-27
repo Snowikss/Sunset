@@ -183,6 +183,7 @@ public final class GameEvents {
             Memory.onLogin(sp);
             Machines.onLogin(sp);
             Settlers.onLogin(sp);
+            Foes.onLogin(sp);
         }
     }
 
@@ -438,7 +439,10 @@ public final class GameEvents {
     @SubscribeEvent
     public static void death(LivingDeathEvent e) {
         if (e.getEntity().level().isClientSide) return;
-        if (e.getSource().getEntity() instanceof ServerPlayer slayer) ShardArts.killed(slayer, e.getEntity());
+        if (e.getSource().getEntity() instanceof ServerPlayer slayer) {
+            ShardArts.killed(slayer, e.getEntity());
+            Foes.killed(slayer, e.getEntity());
+        }
         if (e.getEntity() instanceof DarkMonster dm && e.getSource().getEntity() instanceof ServerPlayer killer) {
             CoreManager.onShadowKilled(killer, dm);
             Umbra.shadowKilled(killer);
