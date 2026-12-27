@@ -38,6 +38,8 @@ public class SkyRayEntity extends LightDweller {
     /** The big one: ROAM, STOOP to its young, LEAVE. The young one: LOST on the ground, CARRIED behind somebody, HOME beside its mother, LEAVE. */
     public enum Step { ROAM, STOOP, LOST, CARRIED, HOME, LEAVE }
 
+    private static final double ROOF = 14;
+
     private float bank, bankOld, tired, tiredOld;      // client
     private Step step = Step.ROAM;
     private int time;
@@ -170,8 +172,10 @@ public class SkyRayEntity extends LightDweller {
                     return;
                 }
                 Vec3 to = other.position();
-                fly(new Vec3(to.x, Math.max(to.y + 4.5, ground(to.x, to.z) + 4), to.z), 0.35, 4);
-                if (distanceToSqr(other) < 7.5 * 7.5) {
+                // a tree or a roof overhead is no hindrance, the little one comes up to it; only from deep under the ground it cannot be fetched
+                double over = ground(to.x, to.z) - to.y;
+                fly(new Vec3(to.x, to.y + Math.max(4.5, over + 4), to.z), 0.35, 4);
+                if (over < ROOF && Math.hypot(to.x - getX(), to.z - getZ()) < 5 && getY() - to.y < Math.max(7, over + 7)) {
                     play(ModSounds.RAY_SONG.get(), 4, 1.12F);
                     level.sendParticles(ModParticles.LIGHT_MOTE.get(), to.x, to.y + 1, to.z, 40, 1.2, 0.8, 1.2, 0.03);
                     KindGuests.together(level, this, other, other.friend);

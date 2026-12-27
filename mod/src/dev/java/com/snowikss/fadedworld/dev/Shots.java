@@ -2407,6 +2407,9 @@ public final class Shots {
             p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, s);
             com.snowikss.fadedworld.game.Scheduler.later(40, () -> m.interact(p, net.minecraft.world.InteractionHand.MAIN_HAND));
         } else {
+            // floors of other pictures may still hang above this one
+            for (BlockPos q : BlockPos.betweenClosed(g.offset(-12, 7, -12), new BlockPos(g.getX() + 12, l.getMaxBuildHeight() - 1, g.getZ() + 12)))
+                if (!l.getBlockState(q).isAir()) l.setBlock(q, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
             stand(p, o.add(0, 0, 5), 180, view == 4 ? -32 : -20);
             var two = com.snowikss.fadedworld.game.KindGuests.pairFor(l, o.add(view == 4 ? 2 : 0, 0, view == 4 ? -1.5 : 3), o.add(view == 4 ? -0.5 : 10, view == 4 ? 5.5 : 18, view == 4 ? -4 : 0));
             if (view == 4) {
@@ -2665,7 +2668,11 @@ public final class Shots {
             g.setNoAi(true);
             double x = p.getX(), z = p.getZ(), far = g.reach() + 4;
             int gx = (int) Math.floor(g.getX() + (x - g.getX()) / 3), gz = (int) Math.floor(g.getZ() + far);
-            p.connection.teleport(gx + 0.5, l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, gx, gz), gz + 0.5, 180, 0);
+            // an even lane between the two: a hill of a random world would stop the pull
+            int gy = g.blockPosition().getY(), x0 = Math.min(gx, g.getBlockX()) - 1, x1 = Math.max(gx, g.getBlockX()) + 1;
+            for (BlockPos q : BlockPos.betweenClosed(new BlockPos(x0, gy - 1, g.getBlockZ() - 1), new BlockPos(x1, gy + 3, gz + 1)))
+                l.setBlock(q, (q.getY() < gy ? net.minecraft.world.level.block.Blocks.STONE : net.minecraft.world.level.block.Blocks.AIR).defaultBlockState(), 2);
+            p.connection.teleport(gx + 0.5, gy, gz + 0.5, 180, 0);
             double before = p.position().subtract(g.position()).horizontalDistance();
             for (int k = 15; k < 60; k += 15) com.snowikss.fadedworld.game.Scheduler.later(k, () -> noteHurt(p));      // the game forgets after two seconds what it was
             com.snowikss.fadedworld.game.Scheduler.later(60, () -> {
