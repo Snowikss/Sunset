@@ -1264,7 +1264,7 @@ public final class Shots {
         for (String[] k : new String[][]{{"", "ram"}, {"light", "k_light"}, {"shadow", "mark"}}) {
             SHOTS.add(new Shot("scheme_wisp_" + k[1], 34, (l, p, c) -> Minecraft.getInstance().execute(() -> {
                 com.snowikss.fadedworld.client.WispTreeScreen.onState(new com.snowikss.fadedworld.network.WispPacket(4, 55, 2,
-                        List.of("ore", "balls", "ram", "dash", "mark"), List.of("ore"), java.util.Map.of("ore", 20F, "ram", 60F, "mark", 11F), 0, List.of("iron", "gold"), 64, k[0], 0));
+                        List.of("ore", "balls", "ram", "dash", "mark"), List.of("ore"), java.util.Map.of("ore", 20F, "ram", 60F, "mark", 11F), 0, List.of("iron", "gold"), 64, k[0], 0, 0));
                 Minecraft.getInstance().setScreen(new com.snowikss.fadedworld.client.WispTreeScreen().select(k[1]));
             })));
         }
