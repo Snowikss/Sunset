@@ -2,7 +2,7 @@
 # A look at one new thing in the real client, without the long check: only the pictures whose names begin with a word of ONLY (Shots.java).
 # Runs by itself when this file changes in a commit marked [film] (.github/workflows/shoot.yml). The pictures go to the log: SHOT name base64.
 set -uo pipefail
-ONLY=fauna
+ONLY=might,glutton,beast,finale,dustling_leap,skulker_bite,sooter_shot
 cd "$(dirname "$0")/../mod"
 mkdir -p run
 printf 'onboardAccessibility:false\ntutorialStep:none\npauseOnLostFocus:false\nrenderDistance:4\nmaxFps:30\nsoundCategory_master:0.0\n' > run/options.txt
@@ -25,6 +25,7 @@ if [ "$ONLY" = fauna ]; then
 fi
 grep -q "All shots saved" client.out || { echo "=== the client did not finish"; grep -E "error:|\.java:[0-9]+" client.out | head -60; grep -m1 -A45 -E "^Description:|Preparing crash report" client.out; tail -40 client.out; FAIL=1; }
 grep -E "Exception|Caused by|ERROR|Unable to|Missing textures|FileNotFound" client.out | grep -iE "fadedworld|snowikss" | head -30
+grep -oE "(Might|Glutton|Beast|Finale) test: .*|Horde fight: .*" client.out
 grep -oE "(Pack|Pack test|Waking|Border): .*" client.out
 for f in run/shots/*.png; do
   [ -f "$f" ] && convert "$f" -quality 92 shot.jpg && echo "SHOT $(basename "$f" .png) $(base64 -w0 shot.jpg)"

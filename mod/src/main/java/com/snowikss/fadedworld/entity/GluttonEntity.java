@@ -41,7 +41,7 @@ import net.minecraft.world.phys.Vec3;
 public class GluttonEntity extends DarkMonster {
     private static final EntityDataAccessor<Byte> PHASE = SynchedEntityData.defineId(GluttonEntity.class, EntityDataSerializers.BYTE);
     private static final byte WALK = 0, REACH = 1, OPEN = 2;
-    private static final double PACE = 0.68, REACH_DISTANCE = 3.4, SLAM_DISTANCE = 4.0;
+    private static final double PACE = 0.52, REACH_DISTANCE = 3.4, SLAM_DISTANCE = 4.0;
     private static final int REACH_TICKS = 26, OPEN_TICKS = 36, DAZED_TICKS = 50;
 
     private float open, openOld, reach, reachOld;   // client
@@ -55,8 +55,8 @@ public class GluttonEntity extends DarkMonster {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, 60.0)
-                .add(Attributes.ATTACK_DAMAGE, 7.0)
+                .add(Attributes.MAX_HEALTH, 130.0)
+                .add(Attributes.ATTACK_DAMAGE, 3.5)
                 .add(Attributes.MOVEMENT_SPEED, 0.3)
                 .add(Attributes.FOLLOW_RANGE, 28.0)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 1.0);
@@ -134,7 +134,7 @@ public class GluttonEntity extends DarkMonster {
             @Override
             protected void checkAndPerformAttack(LivingEntity target, double distance) {}
         });
-        goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.55));
+        goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.45));
         targetSelector.addGoal(1, new HurtByTargetGoal(this));
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
     }
@@ -191,7 +191,8 @@ public class GluttonEntity extends DarkMonster {
 
     @Override
     public void onLightBeam(ServerPlayer source, float damage) {
-        dazzle(source, damage);
+        if (dazzled(160)) dazzle(source, damage);
+        else hurt(damageSources().playerAttack(source), damage);
     }
 
     @Override

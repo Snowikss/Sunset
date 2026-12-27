@@ -310,6 +310,7 @@ public final class Shots {
             Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true);
         }));
         SHOTS.add(new Shot("glutton_slam", 330, Shots::slam));
+        SHOTS.add(new Shot("might", 90, Shots::might));
         SHOTS.add(new Shot("folded_behind", 330, Shots::stalk));
         SHOTS.add(new Shot("folded_gone", 70, Shots::stalked));
         SHOTS.add(new Shot("guide", 40, (l, p, c) -> {
@@ -2051,6 +2052,57 @@ public final class Shots {
         meet(l, p, c, ModEntities.GLUTTON.get(), 9, 0, m -> slamWait(p, (com.snowikss.fadedworld.entity.GluttonEntity) m, 0, 0));
     }
 
+    /** The same blow of a Weeper against no armour, iron and diamond, early and late in the Epoch; then the beam of the lantern on a row of foes. */
+    private static void might(ServerLevel l, ServerPlayer p, BlockPos c) {
+        meet(l, p, c, ModEntities.WEEPER.get(), 7, 0, m -> {
+            m.setNoAi(true);
+            var s = com.snowikss.fadedworld.data.WorldState.get(l.getServer());
+            int stage = s.stage;
+            Item[][] sets = {{}, {net.minecraft.world.item.Items.IRON_BOOTS, net.minecraft.world.item.Items.IRON_LEGGINGS, net.minecraft.world.item.Items.IRON_CHESTPLATE, net.minecraft.world.item.Items.IRON_HELMET},
+                    {net.minecraft.world.item.Items.DIAMOND_BOOTS, net.minecraft.world.item.Items.DIAMOND_LEGGINGS, net.minecraft.world.item.Items.DIAMOND_CHESTPLATE, net.minecraft.world.item.Items.DIAMOND_HELMET}};
+            java.util.List<net.minecraft.world.entity.EquipmentSlot> slots = java.util.List.of(net.minecraft.world.entity.EquipmentSlot.FEET, net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.CHEST, net.minecraft.world.entity.EquipmentSlot.HEAD);
+            StringBuilder out = new StringBuilder();
+            for (int k = 0; k < 6; k++) {
+                int set = k / 2, late = k % 2;
+                com.snowikss.fadedworld.game.Scheduler.later(2 + k * 4, () -> {
+                    s.stage = late == 1 ? 3 : 1;
+                    for (int i = 0; i < sets[set].length; i++) p.setItemSlot(slots.get(i), new ItemStack(sets[set][i]));
+                });
+                com.snowikss.fadedworld.game.Scheduler.later(4 + k * 4, () -> {       // the armour counts from the next tick on
+                    p.setHealth(p.getMaxHealth());
+                    p.invulnerableTime = 0;
+                    p.hurt(p.damageSources().mobAttack(m), 5);
+                    out.append(String.format(java.util.Locale.ROOT, " %.1f", p.getMaxHealth() - p.getHealth()));
+                    p.setHealth(p.getMaxHealth());
+                });
+            }
+            com.snowikss.fadedworld.game.Scheduler.later(32, () -> {
+                s.stage = stage;
+                ItemStack lamp = new ItemStack(ModItems.LIGHT_LANTERN.get());
+                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, lamp);
+                double fist = p.getAttributeBaseValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+                EntityType<?>[] row = {ModEntities.DUSTLING.get(), ModEntities.SOOTER.get(), EntityType.HUSK};
+                for (int i = 0; i < row.length; i++) {
+                    Mob e = (Mob) row[i].create(l);
+                    e.setNoAi(true);
+                    e.moveTo(m.getX() + (i < 1 ? -2 : i * 2), m.getY(), m.getZ() + 1, 180, 0);
+                    l.addFreshEntity(e);
+                }
+                com.snowikss.fadedworld.game.Scheduler.later(8, () -> {
+                    StringBuilder hit = new StringBuilder();
+                    for (Mob e : l.getEntitiesOfClass(Mob.class, m.getBoundingBox().inflate(6))) {
+                        p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, e.getEyePosition());
+                        p.getCooldowns().removeCooldown(lamp.getItem());
+                        float before = e.getHealth();
+                        lamp.use(l, p, net.minecraft.world.InteractionHand.MAIN_HAND);
+                        if (e.getHealth() < before) hit.append(' ').append(EntityType.getKey(e.getType()).getPath());
+                    }
+                    FadedWorld.LOGGER.info("Might test: weeper{}, beam on{}, lantern in hand {}", out, hit, Math.round(p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE) - fist));
+                });
+            });
+        });
+    }
+
     private static void slamWait(ServerPlayer p, com.snowikss.fadedworld.entity.GluttonEntity m, int t, int opened) {
         com.snowikss.fadedworld.game.Scheduler.later(1, () -> {
             int at = opened == 0 && m.isOpen() ? t : opened;
@@ -2096,6 +2148,7 @@ public final class Shots {
             p.setGameMode(GameType.SURVIVAL);
             p.getInventory().clearContent();
             p.removeAllEffects();
+            p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 4000, 2, false, false));      // one naked player, several blows
             p.setHealth(p.getMaxHealth());
             beast = kind.type().create(l);
             beast.settle(g, hx, hz, h);
@@ -2229,7 +2282,10 @@ public final class Shots {
         double x = hall.getX() + 0.5 - beast.getX(), z = hall.getZ() + 0.5 - beast.getZ(), n = Math.max(0.1, Math.sqrt(x * x + z * z));
         double px = beast.getX() + x / n * 5.5, pz = beast.getZ() + z / n * 5.5;
         p.connection.teleport(px, hall.getY(), pz, (float) Math.toDegrees(Math.atan2(beast.getZ() - pz, beast.getX() - px)) - 90, -8);
-        com.snowikss.fadedworld.game.Scheduler.later(5, () -> bite(p, 1000));
+        com.snowikss.fadedworld.game.Scheduler.later(5, () -> {
+            beast.spend();
+            bite(p, 1000);
+        });
     }
 
     /** First the moth's gifts, then the other hall: a struck bell stops the Ringer. */

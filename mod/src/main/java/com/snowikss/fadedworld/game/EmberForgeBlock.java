@@ -125,7 +125,7 @@ public class EmberForgeBlock extends Block {
         Relics.setLevel(relic, lvl + 1);
         level.playSound(null, pos, ModSounds.BUILD_FORGE_DONE.get(), SoundSource.BLOCKS, 1.0F, 1.1F);
         level.sendParticles(ModParticles.LIGHT_MOTE.get(), pos.getX() + 0.5, pos.getY() + 1.2, pos.getZ() + 0.5, 20, 0.2, 0.3, 0.2, 0.03);
-        p.displayClientMessage(Component.literal("Реликвия стала сильнее: уровень " + (lvl + 1) + ".").withStyle(ChatFormatting.GOLD), true);
+        p.displayClientMessage(Component.literal("Уровень " + (lvl + 1) + ": " + ((RelicItem) relic.getItem()).kind.at(lvl + 1) + ". Надень её: ПКМ.").withStyle(ChatFormatting.GOLD), true);
     }
 
     static int count(Player p, Item item) {

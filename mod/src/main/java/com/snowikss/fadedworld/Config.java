@@ -80,6 +80,8 @@ public final class Config {
     public static final ForgeConfigSpec.IntValue WILD_SHADOWS_DAY;
     public static final ForgeConfigSpec.IntValue MINE_GUEST;
     public static final ForgeConfigSpec.DoubleValue COMPANY_STRENGTH;
+    public static final ForgeConfigSpec.DoubleValue FOE_DAMAGE;
+    public static final ForgeConfigSpec.DoubleValue BOSS_LIFE;
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
@@ -258,6 +260,9 @@ public final class Config {
         WILD_SHADOWS_DAY = b.comment("The same by day.").defineInRange("wildShadowsDayEvery", 120, 10, 100000);
         COMPANY_STRENGTH = b.comment("With two Keepers or more: how many shadows come to every fight, against the usual number. Alone it changes nothing.")
                 .defineInRange("companyStrength", 1.0, 0.25, 4.0);
+        FOE_DAMAGE = b.comment("How hard every foe hits, against the usual blow.").defineInRange("foeDamage", 1.0, 0.1, 5.0);
+        BOSS_LIFE = b.comment("How much life the great ones have, against the usual: the beasts of the halls, the guardian of a Citadel, the last one.")
+                .defineInRange("bossLife", 1.0, 0.1, 5.0);
         MINE_GUEST = b.comment("Minutes spent deep underground between two meetings that frighten and take half a heart at most, never the last one. 0 turns them off.")
                 .defineInRange("mineGuestMinutes", 12, 0, 1000);
         b.pop();
