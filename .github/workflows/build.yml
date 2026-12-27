@@ -157,7 +157,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: fadedworld-mod
-          run-id: 52152015303
+          run-id: 52183139348
           github-token: ${{ github.token }}
           path: old
 
