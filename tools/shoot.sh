@@ -2,7 +2,7 @@
 # A look at one new thing in the real client, without the long check: only the pictures whose names begin with a word of ONLY (Shots.java).
 # Runs by itself only when this very file changes in a commit marked [film] (.github/workflows/shoot.yml). The pictures go to the log: SHOT name base64.
 set -uo pipefail
-ONLY=prelude,core0,watch
+ONLY=prelude,core0,rays,scheme_keeper
 cd "$(dirname "$0")/../mod"
 mkdir -p run
 printf 'onboardAccessibility:false\ntutorialStep:none\npauseOnLostFocus:false\nrenderDistance:4\nmaxFps:30\nsoundCategory_master:0.0\n' > run/options.txt
@@ -22,6 +22,10 @@ fi
 if [ "$ONLY" = fauna ]; then
   grep -oE "Fauna test: .*" client.out
   grep -qE "Fauna test: shorn true, again false, wool [1-3], milk true" client.out && grep -qE "Fauna test: calm true, shy true, angry true, meat [3-9]" client.out || { echo "=== an animal does not do what it should"; FAIL=1; }
+fi
+if [[ "$ONLY" = *rays* ]]; then
+  grep -oE "Rays test: .*" client.out
+  grep -q "Rays test: skills that touch 0" client.out || { echo "=== skills of a tree touch each other"; FAIL=1; }
 fi
 if [[ "$ONLY" = *watch* ]]; then
   grep -oE "Watch test: .*" client.out

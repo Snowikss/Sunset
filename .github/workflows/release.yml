@@ -1,0 +1,28 @@
+name: Release for players
+
+# The spare way, by hand: publishes an older green run. Write its number into docs/release-run.txt and push.
+# Usually the "release" job of build.yml does this by itself for a commit marked [release].
+on:
+  push:
+    paths: [ 'docs/release-run.txt' ]
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Take the packs of the green run and publish them
+        run: |
+          export RUN=$(tr -dc 0-9 < docs/release-run.txt)
+          read -r RESULT COMMIT < <(gh api "repos/$GH_REPO/actions/runs/$RUN" --jq '.conclusion + " " + .head_sha')
+          test "$RESULT" = success
+          for a in fadedworld-client fadedworld-serverpack fadedworld-mod; do gh run download "$RUN" -n "$a" -D files; done
+          COMMIT=$COMMIT bash tools/release.sh

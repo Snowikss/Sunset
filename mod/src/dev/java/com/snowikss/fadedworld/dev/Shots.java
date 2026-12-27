@@ -761,6 +761,7 @@ public final class Shots {
             com.snowikss.fadedworld.client.RaysScreen.garb = 3;
             mc.setScreen(new com.snowikss.fadedworld.client.RaysScreen().select("lm30"));
         })));
+        SHOTS.add(new Shot("rays_sizes", 20, (l, p, c) -> Minecraft.getInstance().execute(Shots::raysSizes)));
         SHOTS.add(new Shot("rays_near", 20, (l, p, c) -> Minecraft.getInstance().execute(() -> {
             // The same tree zoomed in, as a player sees it with the wheel.
             if (Minecraft.getInstance().screen instanceof com.snowikss.fadedworld.client.RaysScreen r) for (int i = 0; i < 5; i++) r.mouseScrolled(r.width * 0.36, r.height * 0.5, 1);
@@ -1272,6 +1273,35 @@ public final class Shots {
             int view = k;
             SHOTS.add(new Shot("watch_" + k, k == 0 ? 120 : k == 1 ? 140 : 60, (l, p, c) -> watch(l, p, c, view)));
         }
+    }
+
+    /** Both trees in windows of many sizes: no two skills may touch in any of them. */
+    private static void raysSizes() {
+        Minecraft mc = Minecraft.getInstance();
+        var was = mc.screen;
+        int bad = 0;
+        StringBuilder where = new StringBuilder();
+        int level = com.snowikss.fadedworld.client.ClientState.wispLevel;
+        for (int[] w : new int[][]{{320, 240}, {340, 240}, {380, 240}, {427, 240}, {480, 270}, {512, 288}, {640, 360}, {683, 384}, {960, 540}, {1280, 720}}) {
+            // As usual; with a Star that waits and one button more; before the very first choice.
+            for (int k = 0; k < 3; k++) {
+                com.snowikss.fadedworld.client.ClientState.wispLevel = k % 2 * 4;
+                com.snowikss.fadedworld.client.RaysScreen.spare = k % 2;
+                com.snowikss.fadedworld.client.RaysScreen.first = com.snowikss.fadedworld.client.RaysScreen.rayClass = k == 2 ? "" : "light";
+                var r = new com.snowikss.fadedworld.client.RaysScreen();
+                r.init(mc, w[0], w[1]);
+                var t = new com.snowikss.fadedworld.client.WispTreeScreen();
+                t.init(mc, w[0], w[1]);
+                int a = r.touching(), b = t.touching();
+                bad += a + b;
+                if (a + b > 0) where.append(' ').append(w[0]).append('x').append(w[1]).append(new String[]{"", "+", "?"}[k]).append(':').append(a).append('/').append(b);
+            }
+        }
+        com.snowikss.fadedworld.client.ClientState.wispLevel = level;
+        com.snowikss.fadedworld.client.RaysScreen.spare = 0;
+        com.snowikss.fadedworld.client.RaysScreen.first = com.snowikss.fadedworld.client.RaysScreen.rayClass = "light";
+        FadedWorld.LOGGER.info("Rays test: skills that touch {}{}", bad, where);
+        mc.setScreen(was);
     }
 
     private static ServerPlayer friend;
