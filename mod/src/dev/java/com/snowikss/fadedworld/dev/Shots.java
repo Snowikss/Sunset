@@ -1275,6 +1275,7 @@ public final class Shots {
     }
 
     private static ServerPlayer friend;
+    private static double wasRadius;
 
     /** A second player without a computer behind them, enough to be looked at. */
     private static ServerPlayer guest(ServerLevel l) {
@@ -1306,6 +1307,8 @@ public final class Shots {
         if (view == 0) {
             calling(l, p, c, "keeper", false);
             if (friend == null) friend = guest(l);
+            wasRadius = s.targetRadius;
+            s.radius = s.targetRadius = 40;     // room for a friend who is away and still in the light
         } else watched(view - 1);
         if (friend == null) return;
         if (view == 3) {
@@ -1313,6 +1316,7 @@ public final class Shots {
             com.snowikss.fadedworld.game.Scheduler.later(30, () -> {
                 FadedWorld.LOGGER.info("Watch test: home {}", p.position().distanceTo(Vec3.atBottomCenterOf(c)) < 12 && !p.isSpectator());
                 l.getServer().getPlayerList().remove(friend);
+                s.radius = s.targetRadius = wasRadius;
                 friend = null;
             });
             return;
