@@ -25,7 +25,7 @@ cut.SHOTS = [
 LINES = [
     ('done', 1.0, 1.2, 0, 2.8, ['Ты прошёл весь путь.', 'И выбрал свет.']), ('show', 6.9, 1.2, 0, 2.8, ['А хочешь, я покажу,', 'что было на самом деле?']),
     ('never', CRY + .35, 1.7, None, 1.4, ['НЕ ПОЗВОЛЮ!']),
-    ('always', UNDER + .4, 1.2, .2, 6.3, ['Я всегда была рядом.', 'Под камнями. Под деревьями.', 'И никогда не трогала добрых.']),
+    ('always', UNDER + .4, 1.2, .2, 6.3, ['Я всегда была рядом.', 'Под камнями.|Под деревьями.', 'И никогда|не трогала добрых.']),
     ('border', BORDER + .4, 1.2, .35, 3.5, ['Моим теням туда нельзя.', 'А ты пройдёшь.']), ('feared', FEARED + .4, 1.2, .5, 3.4, ['Тебя боятся.', 'И слушать не станут.']),
     ('steal', SNEAK + .4, 1.2, .6, 1.8, ['Значит, бери молча.']), ('village', HOUSES + .5, 1.2, .7, 4.0, ['А тени построят дом.', 'Из того, что ты принёс.']),
     ('spread', SPREAD + 1.6, 1.35, .85, 3.7, ['Чем больше у меня земли,', 'тем яснее мой голос.']), ('choice', CHOICE + .5, 1.2, .95, 3.3, ['Можно остаться добрым.', 'А можно сорваться.']),
@@ -106,7 +106,7 @@ def pictures():
     said = {f'say_{n}': words(t, n == 'never') for n, *_, t in LINES}
     always = next(t for n, *_, t in LINES if n == 'always')
     return {
-        **said, **{f'always{i}': words([s]) for i, s in enumerate(always)}, **{n: eye(k, n == 'eye4') for n, _, _, k in EYES},
+        **said, **{f'always{i}': words(s.split('|')) for i, s in enumerate(always)}, **{n: eye(k, n == 'eye4') for n, _, _, k in EYES},
         'act': title(['АКТ 1'], 170, 860, 'глазами Тьмы', colours=COLD), 'sneak': title(['КРАДИСЬ'], 104, 370, colours=COLD), 'shades': title(['КОМАНДУЙ', 'ТЕНЯМИ'], 100, 330, colours=COLD),
         'land': title(['ЗАБИРАЙ', 'ЗЕМЛЮ'], 104, 330, colours=COLD), 'choice': title(['РЕШАЙ САМ'], 104, 370, colours=COLD),
         'logo': title(['УГАСШИЙ', 'МИР'], 126, 760, 'акт 1', colours=COLD), 'idea': title(['ЭТО ИДЕЯ, ВПЕРЕДИ РАЗРАБОТКА'], 46, 1180, colours=COLD, track=3),
