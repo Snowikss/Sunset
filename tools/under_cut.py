@@ -13,13 +13,14 @@ sys.path.insert(0, str(pathlib.Path(__file__).parent / 'audio'))
 import teaser_cut as cut
 from teaser_cut import COLD, H, SERIF, W, title
 
+DUSK = 'eq=gamma=1.28:contrast=1.08:saturation=1.08'
 DAY, NIGHT, DEEP = 'eq=contrast=1.06:saturation=1.1', 'eq=gamma=1.3:contrast=1.1:saturation=1.12', 'eq=gamma=1.6:contrast=1.12:saturation=1.1'
 CRY, STANDS, BLACK, UNDER, BORDER, FEARED, SNEAK, HOUSES, SPREAD, CHOICE, OUT, LOGO = 10.2, 12.4, 15.6, 18.2, 25.2, 29.6, 33.8, 40.8, 47.0, 54.6, 59.0, 68.8
 cut.END = 73.0
 cut.SHOTS = [
-    ('p01_done', 0, .3, 1, DAY), ('p02_behind', 5.0, .6, 1, DAY), ('p03_cry', CRY, .2, 1, DAY), ('p04_stands', STANDS, .1, 1, DAY), (None, BLACK, 0, 1, ''),
-    ('p05_under', UNDER, .2, 1, DAY), ('p06_border', BORDER, .3, 1, NIGHT), ('p07_feared', FEARED, .4, 1, DAY), ('p08_sneak', SNEAK, .3, 1, DAY),
-    ('p09_village', HOUSES, .5, 1, DEEP), ('p10_spread', SPREAD, .3, 1, DAY), ('p11_choice', CHOICE, .2, 1, NIGHT), ('p12_out', OUT, .1, 1, NIGHT), (None, LOGO, 0, 1, ''),
+    ('p01_done', 0, .3, 1, DAY), ('p02_behind', 5.0, .6, 1, DUSK), ('p03_cry', CRY, .2, 1, DAY), ('p04_stands', STANDS, .1, 1, DAY), (None, BLACK, 0, 1, ''),
+    ('p05_under', UNDER, .2, 1, DUSK), ('p06_border', BORDER, .3, 1, NIGHT), ('p07_feared', FEARED, .4, 1, DAY), ('p08_sneak', SNEAK, .3, 1, DAY),
+    ('p09_village', HOUSES, .5, 1, DEEP), ('p10_spread', SPREAD, .3, 1, DUSK), ('p11_choice', CHOICE, .2, 1, NIGHT), ('p12_out', OUT, .1, 1, NIGHT), (None, LOGO, 0, 1, ''),
 ]
 # line, where its first word is heard, volume, how clear she is (0 many mouths … 1 one near mouth), seconds of speech, words on the screen
 LINES = [
@@ -87,6 +88,12 @@ def eye(k, alarm=False):
     a = Image.new('L', (W, H))
     a.paste(im.getchannel('A'), (W // 2 - 150, 420))
     glow.putalpha(a.filter(ImageFilter.GaussianBlur(16)).point(lambda v: int(v * .5)))
+    # the Core stands right behind it
+    plate = Image.new('L', (W, H))
+    ImageDraw.Draw(plate).rounded_rectangle((W // 2 - 165, 425, W // 2 + 165, 605), 60, fill=190)
+    dark = Image.new('RGBA', (W, H), (10, 5, 14))
+    dark.putalpha(plate.filter(ImageFilter.GaussianBlur(14)))
+    out.alpha_composite(dark)
     out.alpha_composite(glow)
     out.alpha_composite(im, (W // 2 - 150, 420))
     return out
