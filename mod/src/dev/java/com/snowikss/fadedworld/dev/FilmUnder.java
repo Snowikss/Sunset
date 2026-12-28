@@ -163,6 +163,19 @@ final class FilmUnder {
         return all;
     }
 
+    /** The ball of the Core gets smaller faster than the game lets it. */
+    private static void coreFades(double glow) {
+        var be = Minecraft.getInstance().level.getBlockEntity(HOME.block(0, 0, 0));
+        if (be == null) return;
+        try {
+            var f = com.snowikss.fadedworld.game.CoreBlockEntity.class.getDeclaredField("glow");
+            f.setAccessible(true);
+            f.setFloat(be, (float) glow);
+        } catch (ReflectiveOperationException ex) {
+            throw new IllegalStateException(ex);
+        }
+    }
+
     private static void ruin(ServerLevel l) {
         FilmScenes.bleak(l);
         FilmScenes.core(l, 4);
@@ -660,6 +673,7 @@ final class FilmUnder {
             @Override
             void frame(double t) {
                 Film.day(18000);
+                coreFades(4 * (1 - FilmScenes.ease(t, 0.5, 6.2)));
                 FilmScenes.light(HOME, 0, 0, 40 - 22 * FilmScenes.ease(t, 0.8, 4), glow(t), false);
             }
         });
