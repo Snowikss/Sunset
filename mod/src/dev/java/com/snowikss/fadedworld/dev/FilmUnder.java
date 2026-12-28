@@ -327,9 +327,9 @@ final class FilmUnder {
 
             @Override
             void tick(double t) {
-                smoke(-12.0, 0.1, 12.1, 4, 2.4);
-                if (t > 1.6) smoke(-7.5, 0.1, 12.4, 4, 2.2);
-                if (t > 3.6) smoke(-3.8, 0.1, 12.2, 4, 2.0);
+                smoke(-12.0, 0.1, 12.1, 2, 2.4);
+                if (t > 1.6) smoke(-7.5, 0.1, 12.3, 2, 2.2);
+                if (t > 3.6) smoke(-3.7, 0.0, 10.9, 2, 2.2);
                 // it knows her and is not afraid
                 beast.look(-65 + 50 * FilmScenes.ease(t, 4.3, 5.0), 6 + 18 * FilmScenes.ease(t, 4.8, 5.5));
             }
@@ -491,7 +491,7 @@ final class FilmUnder {
         });
 
         // 9. What was brought becomes walls.
-        s.add(new Film.Scene("p09_village", 7, new double[]{0, -2.6, 1.9, 0.2, 11, 2.1, 0, 66}, new double[]{7, -0.8, 2.7, 0, 11, 2.2, 0, 70}) {
+        s.add(new Film.Scene("p09_village", 7, new double[]{0, 0.4, 1.9, 0.5, 11, 2.0, 0.1, 66}, new double[]{7, 1.6, 2.6, 0.3, 11, 2.2, 0.1, 70}) {
             private final List<Map.Entry<int[], BlockState>> plan = plan();
             private final List<Actor> hands = new ArrayList<>();
             private int done;
@@ -513,9 +513,9 @@ final class FilmUnder {
                 for (var e : plan) put(e.getKey()[0], e.getKey()[1], e.getKey()[2], Blocks.AIR.defaultBlockState());
                 done = 0;
                 hands.clear();
-                k = hero(4.2, -0.1, -90);
+                k = hero(4.9, -1.15, -90);
                 FilmScenes.hold(k, ModBlocks.LIGHT_ORE.get().asItem());
-                for (int i = 0; i < 6; i++) hands.add(shade(9 + i % 3, 1.5, i % 2 == 0 ? 2.2 : -2.2, 0));
+                for (int i = 0; i < 9; i++) hands.add(shade(9 + i % 3, 1.5, i % 2 == 0 ? 2.2 : -2.2, 0));
             }
 
             @Override
@@ -537,7 +537,7 @@ final class FilmUnder {
                     double beat = t * 0.75 + i * 0.29, a = beat - Math.floor(beat), out = a < 0.5 ? FilmScenes.ease(a, 0.05, 0.42) : 1 - FilmScenes.ease(a, 0.55, 0.95);
                     double high = 0.9 + 3.2 * FilmScenes.ease(t, 0.5, 6.6);
                     double wx = 8.4 + Math.floorMod(i * 5 + (int) Math.floor(beat) * 3, 5) * 0.9;
-                    h.to(Mth.lerp(out, 8.4 + 0.3 * i, wx), Mth.lerp(out, 0.9, high + 0.5), side * Mth.lerp(out, 0.5, 1.7));
+                    h.to(Mth.lerp(out, 7.2 + 0.2 * i, wx), Mth.lerp(out, 0.9, high + 0.5), side * Mth.lerp(out, 0.5, 1.7));
                     ((EmberWisp) h.body).carry(a < 0.45 ? new ItemStack(done * 2 < plan.size() ? ModBlocks.SHADED_STONE.get() : ModBlocks.SILENT_WOOD.get()) : ItemStack.EMPTY);
                 }
             }
@@ -635,7 +635,7 @@ final class FilmUnder {
         });
 
         // 12. The first take again, but there are two of them and the light goes out.
-        s.add(new Film.Scene("p12_out", 9.5, new double[]{0, 0.5, 1.5, 14.4, 0.5, 2.4, 0.5, 60}, new double[]{9.5, 0.5, 1.4, 13.0, 0.5, 2.1, 0.5, 58}) {
+        s.add(new Film.Scene("p12_out", 9.5, new double[]{0, 0.5, 1.5, 14.4, 0.5, 2.4, 0.5, 60}, new double[]{9.5, 0.5, 1.4, 13.9, 0.5, 2.1, 0.5, 58}) {
             Actor k, she;
 
             { at = HOME; }
@@ -648,9 +648,9 @@ final class FilmUnder {
             @Override
             void begin() {
                 FilmScenes.coreNow(4);
-                k = hero(1.15, STAND, 180);
+                k = hero(1.3, STAND, 180);
                 k.lookAt(0.5, 3, 0.5);
-                she = she(-0.35, STAND, 180, true);
+                she = she(-0.2, STAND, 180, true);
             }
 
             private int glow(double t) {
