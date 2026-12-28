@@ -22,10 +22,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -54,10 +54,22 @@ final class FilmUnder {
         return a;
     }
 
+    /** The violet flame of a class turns into a shade: the same fire with hardly any light in it, only the heart stays pale. */
+    private static void dusk() {
+        try {
+            var f = com.snowikss.fadedworld.client.model.WispHue.class.getDeclaredField("RAMP");
+            f.setAccessible(true);
+            System.arraycopy(new int[]{0x050208, 0x170D2E, 0x35235F, 0x6A54B0, 0xEDE6FF}, 0, ((int[][]) f.get(null))[2], 0, 5);
+        } catch (ReflectiveOperationException ex) {
+            throw new IllegalStateException(ex);
+        }
+    }
+
     /** One of those who work for her. */
     private static Actor shade(double x, double y, double z, double yaw) {
         Actor a = FilmActors.mob(HOME, ModEntities.EMBER_WISP.get(), x, y, z, yaw);
         EmberWisp w = (EmberWisp) a.body;
+        dusk();
         w.setWispLevel(2);
         w.setHue(2);
         w.setGlow(4);
@@ -89,7 +101,7 @@ final class FilmUnder {
         HOME.fill(l, -9, 5, 10, -7, 6, 12, leaves);
         HOME.fill(l, -8, 0, 11, -8, 5, 11, Blocks.OAK_LOG.defaultBlockState());
         for (int[] c : new int[][]{{-12, 0, 11}, {-13, 0, 11}, {-12, 0, 10}, {-12, 1, 10}, {-13, 0, 10}, {-13, 1, 10}, {-11, 0, 10}}) HOME.set(l, c[0], c[1], c[2], Blocks.MOSSY_COBBLESTONE.defaultBlockState());
-        int[][] flowers = {{-10, 13}, {-6, 12}, {-4, 13}, {-11, 13}, {-3, 11}, {-7, 13}};
+        int[][] flowers = {{-10, 13}, {-6, 12}, {-5, 10}, {-13, 13}, {-2, 11}};
         for (int[] f : flowers) HOME.set(l, f[0], 0, f[1], (f[0] % 2 == 0 ? Blocks.POPPY : Blocks.OXEYE_DAISY).defaultBlockState());
         FilmScenes.lamp(l, HOME, 0, 4, 13, 13);
         FilmScenes.lamp(l, HOME, 1, 4, 8, 13);
@@ -113,13 +125,15 @@ final class FilmUnder {
     private static void survey(ServerLevel l) {
         HERS.clear();
         from = HOME.block(0, 0, 16);
+        BlockPos core = HOME.block(0, 0, 0);
         int r = 62;
         for (int x = -r; x <= r; x++) for (int z = -r; z <= 14; z++) {
             BlockPos p = FilmSet.surface(l, from.getX() + x, from.getZ() + z);
             if (!l.getBlockState(p).is(Blocks.GRASS_BLOCK)) continue;
             BlockState over = l.getBlockState(p.above());
-            if (!over.isAir() && !over.is(BlockTags.LOGS) && !over.is(ModBlocks.CORE.get()) && !over.is(Blocks.LIGHT)) HERS.add(Map.entry(p.above().immutable(), Blocks.AIR.defaultBlockState()));
+            if (Math.hypot(p.getX() - core.getX(), p.getZ() - core.getZ()) > 5 && !over.isAir() && !over.is(BlockTags.LOGS) && !over.is(ModBlocks.CORE.get()) && !over.is(Blocks.LIGHT)) HERS.add(Map.entry(p.above().immutable(), Blocks.AIR.defaultBlockState()));
             int n = Math.floorMod(x * 7349 + z * 9151 + x * z * 31, 10);
+            if (Math.hypot(p.getX() - core.getX(), p.getZ() - core.getZ()) < 4.6 + n * 0.12) continue;          // the last island
             HERS.add(Map.entry(p.immutable(), (n < 2 ? ModBlocks.ASH_SOIL : ModBlocks.GLOOM_GRASS).get().defaultBlockState()));
         }
         HERS.sort(Comparator.comparingDouble(e -> far(e.getKey())));
@@ -130,6 +144,11 @@ final class FilmUnder {
         List<Map.Entry<int[], BlockState>> all = new ArrayList<>();
         BlockState post = ModBlocks.SILENT_WOOD.get().defaultBlockState(), wall = ModBlocks.SHADED_STONE.get().defaultBlockState(), roof = Blocks.DEEPSLATE_TILES.defaultBlockState();
         BlockState lamp = Blocks.SOUL_LANTERN.defaultBlockState();
+        for (int side = -1; side <= 1; side += 2) {
+            for (int y = 0; y < 2; y++) all.add(Map.entry(new int[]{7, y, side * 2}, post));
+            all.add(Map.entry(new int[]{7, 2, side * 2}, lamp));
+            all.add(Map.entry(new int[]{10, 0, side * 3}, lamp));
+        }
         for (int y = 0; y < 3; y++) for (int side = -1; side <= 1; side += 2) for (int x = 9; x <= 12; x++) for (int d = 2; d <= 5; d++) {
             boolean ex = x == 9 || x == 12, ed = d == 2 || d == 5;
             if (!ex && !ed) continue;
@@ -140,8 +159,6 @@ final class FilmUnder {
         for (int step = 0; step < 2; step++) for (int side = -1; side <= 1; side += 2) for (int x = 9 + step; x <= 12 - step; x++) for (int d = 2 + step; d <= 5 - step; d++)
             all.add(Map.entry(new int[]{x, 3 + step, side * d}, roof));
         for (int side = -1; side <= 1; side += 2) {
-            all.add(Map.entry(new int[]{8, 2, side * 2}, lamp.setValue(LanternBlock.HANGING, false)));
-            all.add(Map.entry(new int[]{10, 0, side * 3}, lamp));
         }
         return all;
     }
@@ -149,7 +166,7 @@ final class FilmUnder {
     private static void ruin(ServerLevel l) {
         FilmScenes.bleak(l);
         FilmScenes.core(l, 4);
-        FilmScenes.lamp(l, HOME, 1, 4, 13, 8);
+        FilmScenes.lamp(l, HOME, 0, 3, 9, 13);
     }
 
     static void add(List<Film.Scene> s) {
@@ -201,7 +218,7 @@ final class FilmUnder {
 
             @Override
             void tick(double t) {
-                if (t < 1.6) smoke(-0.35, 0.8, 10.2, 7, 1.3);
+                if (t < 1.3) smoke(-0.35, 0.6, 10.3, 4, 1.2);
                 if (FilmScenes.at(t, 0.9)) she = she(-0.35, 10.2, 180, false);
                 if (she != null) she.lookAt(1.0, 1.5, STAND);
                 if (t > 2.6) k.look(180 + 72 * FilmScenes.ease(t, 2.6, 3.3), -4);
@@ -258,7 +275,7 @@ final class FilmUnder {
             void begin() {
                 FilmScenes.coreNow(4);
                 she = she(0, 10, 180, true);
-                k = hero(1.25, 11.2, 180);
+                k = hero(1.05, 12.0, 180);
             }
 
             @Override
@@ -279,7 +296,7 @@ final class FilmUnder {
         });
 
         // 5. Under the stone, under the tree, under the beast.
-        s.add(new Film.Scene("p05_under", 6.4, new double[]{0, -11.9, 0.7, 14.9, -12.2, 0.75, 10.8, 56}, new double[]{1.7, -11.3, 0.7, 14.9, -11.6, 0.75, 10.8, 56}, new double[]{3.6, -7.8, 0.75, 14.9, -7.8, 0.8, 11, 56}, new double[]{6.4, -4.2, 0.8, 14.9, -4.2, 0.75, 11, 56}) {
+        s.add(new Film.Scene("p05_under", 7.4, new double[]{0, -12.0, 1.0, 17.8, -12.0, 1.3, 10.8, 58}, new double[]{2.2, -11.2, 1.0, 17.8, -11.4, 1.3, 10.8, 58}, new double[]{4.4, -7.6, 1.0, 17.9, -7.5, 1.6, 11, 58}, new double[]{7.4, -3.7, 0.95, 16.6, -3.6, 1.1, 11, 54}) {
             Actor beast;
 
             { at = HOME; }
@@ -292,14 +309,14 @@ final class FilmUnder {
             @Override
             void begin() {
                 FilmScenes.coreNow(4);
-                beast = FilmActors.mob(HOME, ModEntities.FAUNA.get(0).get(), -4.2, 0, 11.6, -65);
+                beast = FilmActors.mob(HOME, ModEntities.FAUNA.get(0).get(), -3.7, 0, 11.6, -65);
             }
 
             @Override
             void tick(double t) {
-                smoke(-12.2, 0.12, 11.9, 3, 1.7);
-                if (t > 1.0) smoke(-7.5, 0.12, 12.2, 3, 1.7);
-                if (t > 2.4) smoke(-4.2, 0.12, 12.0, 4, 1.6);
+                smoke(-12.0, 0.1, 12.1, 4, 2.4);
+                if (t > 1.6) smoke(-7.5, 0.1, 12.4, 4, 2.2);
+                if (t > 3.6) smoke(-3.8, 0.1, 12.2, 4, 2.0);
                 // it knows her and is not afraid
                 beast.look(-65 + 50 * FilmScenes.ease(t, 4.3, 5.0), 6 + 18 * FilmScenes.ease(t, 4.8, 5.5));
             }
@@ -314,7 +331,7 @@ final class FilmUnder {
         s.add(new Film.Scene("p06_border", 5, new double[]{0, -3.0, 1.2, 0.5, -20, 3.4, 0, 66}, new double[]{5, -5.6, 1.35, 0.35, -20, 3.2, 0, 62}) {
             Actor k;
             final List<Actor> shades = new ArrayList<>();
-            private final double[] side = {-1.2, 1.25, -2.0, 2.1};
+            private final double[] side = {-0.95, 1.0, -1.65, 1.75};
 
             { at = HOME; }
 
@@ -402,7 +419,7 @@ final class FilmUnder {
         });
 
         // 8. So it has to be done quietly. Almost.
-        s.add(new Film.Scene("p08_sneak", 7.4, new double[]{0, 1.7, 1.25, 17.6, 0.4, 0.9, 10, 52}, new double[]{4, 1.4, 1.15, 16.2, 0.4, 0.8, 10, 50}, new double[]{7.4, 1.2, 1.2, 16.6, 0.4, 0.9, 10, 54}) {
+        s.add(new Film.Scene("p08_sneak", 7.4, new double[]{0, 0.6, 2.0, 19.0, 0.9, 0.9, 10, 48}, new double[]{4, 0.7, 1.9, 17.6, 1.0, 0.8, 10, 48}, new double[]{7.4, 0.8, 1.7, 18.4, 0.9, 0.9, 10, 52}) {
             Actor k, guard, other;
 
             { at = HOME; }
@@ -412,13 +429,13 @@ final class FilmUnder {
                 meadow(l);
                 HOME.set(l, 0, 0, 13, Blocks.BARREL.defaultBlockState());
                 HOME.set(l, -1, 0, 13, Blocks.HAY_BLOCK.defaultBlockState());
-                HOME.set(l, 0, 0, 10, ModBlocks.LIGHT_ORE.get().defaultBlockState());
+                HOME.set(l, 1, 0, 10, ModBlocks.LIGHT_ORE.get().defaultBlockState());
             }
 
             @Override
             void begin() {
                 FilmScenes.coreNow(4);
-                put(0, 0, 10, ModBlocks.LIGHT_ORE.get().defaultBlockState());
+                put(1, 0, 10, ModBlocks.LIGHT_ORE.get().defaultBlockState());
                 k = hero(0.45, 14.75, 180);
                 guard = FilmActors.folk(HOME, 4, 1.7, 0, 8.6, 90, Warmling.CALM);
                 other = FilmActors.folk(HOME, 0, 80, 0, 8, 0, Warmling.CALM);
@@ -427,29 +444,29 @@ final class FilmUnder {
             @Override
             void tick(double t) {
                 boolean low = t < 4.5;
-                k.body.setShiftKeyDown(low);
+                k.body.setPose(low ? Pose.CROUCHING : Pose.STANDING);
                 if (t < 1.7) k.look(180 + 20 * Math.sin(t * 2), 0);
                 else if (t < 4.5) {
-                    k.walk(t, 0, new double[]{1.7, 0.45, 14.75}, new double[]{2.2, 1.45, 14.3}, new double[]{3.0, 1.45, 12.7}, new double[]{3.7, 0.85, 11.7});
-                    if (t > 3.7) k.face(165, 30);
+                    k.walk(t, 0, new double[]{1.7, 0.45, 14.75}, new double[]{2.2, 1.55, 14.3}, new double[]{3.0, 1.75, 12.8}, new double[]{3.7, 1.55, 11.8});
+                    if (t > 3.7) k.face(180, 30);
                 }
                 if (FilmScenes.at(t, 3.85)) k.body.swing(InteractionHand.MAIN_HAND);
                 if (FilmScenes.at(t, 4.0)) {
-                    put(0, 0, 10, Blocks.AIR.defaultBlockState());
+                    put(1, 0, 10, Blocks.AIR.defaultBlockState());
                     FilmScenes.hold(k, ModBlocks.LIGHT_ORE.get().asItem());
-                    FilmScenes.puff(HOME, ModParticles.LIGHT_MOTE.get(), 24, 0.5, 0.6, 10.5, 1, 0.08);
+                    FilmScenes.puff(HOME, ModParticles.LIGHT_MOTE.get(), 24, 1.5, 0.6, 10.5, 1, 0.08);
                 }
                 // there and back again before the thing it watches
-                if (t < 4.1) guard.walk(t, 0, new double[]{0, 1.7, 8.6}, new double[]{1.8, -0.8, 8.6}, new double[]{2.3, -0.8, 8.6}, new double[]{4.1, 1.2, 8.7});
+                if (t < 4.1) guard.walk(t, 0, new double[]{0, 2.2, 8.6}, new double[]{1.8, -0.4, 8.6}, new double[]{2.6, -0.4, 8.6}, new double[]{4.1, 0.6, 8.7});
                 if (FilmScenes.at(t, 4.25)) {
                     guard.folk().setMood(Warmling.WONDER, 100000);
-                    guard.face(toward(guard.x, guard.z, 0.85, 11.7), -20);
+                    guard.face(toward(guard.x, guard.z, 1.55, 11.8), -20);
                 }
-                if (t > 4.5) k.walk(t, 0, new double[]{4.7, 0.85, 11.7}, new double[]{5.05, 1.5, 12.8}, new double[]{6.6, 0.0, 19.5});
+                if (t > 4.5) k.walk(t, 0, new double[]{4.7, 1.55, 11.8}, new double[]{5.05, 1.8, 13.0}, new double[]{6.7, 1.7, 20.5});
                 if (t > 4.95) {
                     if (FilmScenes.at(t, 5.0)) guard.folk().setMood(Warmling.CALM, 100000);
-                    guard.walk(t, 0, new double[]{5.0, 1.2, 8.7}, new double[]{6.6, 1.5, 13.6}, new double[]{7.4, 1.0, 15});
-                    other.walk(t, 0, new double[]{5.0, -2.6, 9}, new double[]{6.3, -0.9, 11.9}, new double[]{7.4, -1.4, 13.6});
+                    guard.walk(t, 0, new double[]{5.0, 0.6, 8.7}, new double[]{5.6, 0.4, 10.4}, new double[]{6.7, 1.7, 14.2}, new double[]{7.4, 1.4, 15.4});
+                    other.walk(t, 0, new double[]{5.0, 3.6, 8.4}, new double[]{6.3, 2.4, 11.6}, new double[]{7.4, 2.3, 13.6});
                 }
             }
 
@@ -461,7 +478,7 @@ final class FilmUnder {
         });
 
         // 9. What was brought becomes walls.
-        s.add(new Film.Scene("p09_village", 7, new double[]{0, 2.6, 2.0, 0.9, 11, 1.9, 0, 66}, new double[]{7, 3.8, 2.5, 0.4, 11, 2.0, 0, 70}) {
+        s.add(new Film.Scene("p09_village", 7, new double[]{0, -2.6, 1.9, 0.2, 11, 2.1, 0, 66}, new double[]{7, -0.8, 2.7, 0, 11, 2.2, 0, 70}) {
             private final List<Map.Entry<int[], BlockState>> plan = plan();
             private final List<Actor> hands = new ArrayList<>();
             private int done;
@@ -472,9 +489,10 @@ final class FilmUnder {
             @Override
             void build(ServerLevel l) {
                 FilmLights.murk(l);
-                HOME.fill(l, 6, 0, -6, 13, 7, 6, Blocks.AIR.defaultBlockState());
-                FilmScenes.lamp(l, HOME, 7, 3, 0, 9);
-                FilmScenes.lamp(l, HOME, 13, 3, 0, 8);
+                HOME.fill(l, -4, 0, -6, 13, 8, 6, Blocks.AIR.defaultBlockState());
+                FilmScenes.lamp(l, HOME, 6, 4, 0, 14);
+                FilmScenes.lamp(l, HOME, 13, 5, 0, 12);
+                FilmScenes.lamp(l, HOME, 1, 4, 1, 10);
             }
 
             @Override
@@ -482,14 +500,14 @@ final class FilmUnder {
                 for (var e : plan) put(e.getKey()[0], e.getKey()[1], e.getKey()[2], Blocks.AIR.defaultBlockState());
                 done = 0;
                 hands.clear();
-                k = hero(6.0, -0.75, -90);
+                k = hero(4.2, -0.1, -90);
                 FilmScenes.hold(k, ModBlocks.LIGHT_ORE.get().asItem());
                 for (int i = 0; i < 6; i++) hands.add(shade(9 + i % 3, 1.5, i % 2 == 0 ? 2.2 : -2.2, 0));
             }
 
             @Override
             void tick(double t) {
-                Film.sight(0.6F);
+                Film.sight(1);
                 if (FilmScenes.at(t, 0.7) || FilmScenes.at(t, 2.6)) k.body.swing(InteractionHand.MAIN_HAND);
                 k.look(-90 + 34 * Math.sin(t * 1.2), -6 * FilmScenes.ease(t, 2, 5));
                 int want = (int) (plan.size() * FilmScenes.ease(t, 0.5, 6.6));
@@ -518,7 +536,7 @@ final class FilmUnder {
         });
 
         // 10. The land becomes hers. In a job of its own: the change stays on the client.
-        s.add(new Film.Scene("p10_spread", 8, new double[]{0, 1.5, 2.1, 20.2, 0.4, 2.0, 8, 58}, new double[]{2.2, 1.4, 3.6, 21.8, 0.4, 2.0, 6, 62}, new double[]{5.2, 0.9, 8.6, 25.0, 0.4, 1.6, 4, 66}, new double[]{8, 0.5, 10.6, 26.0, 0.5, 1.6, 3, 66}) {
+        s.add(new Film.Scene("p10_spread", 8, new double[]{0, 1.5, 2.1, 20.2, 0.4, 2.0, 8, 58}, new double[]{2.2, 1.4, 3.6, 21.8, 0.4, 2.0, 6, 62}, new double[]{5.2, 0.9, 9.0, 23.0, 0.4, 1.6, 3, 66}, new double[]{8, 0.5, 11.6, 20.0, 0.5, 1.0, 1, 62}) {
             private int done;
             Actor she;
 
@@ -563,12 +581,12 @@ final class FilmUnder {
             @Override
             void frame(double t) {
                 Film.day(12000 + 3000 * FilmScenes.ease(t, 1.0, 6.5));
-                FilmScenes.light(HOME, 0, 0, 120 - 111 * FilmScenes.ease(t, 1.5, 7.0), t < 4.2 ? 4 : t < 5.8 ? 3 : 2, false);
+                FilmScenes.light(HOME, 0, 0, 120, t < 4.2 ? 4 : t < 5.8 ? 3 : 2, false);
             }
         });
 
         // 11. Nobody makes you do it.
-        s.add(new Film.Scene("p11_choice", 5, new double[]{0, 1.0, 0.45, 8.2, 0.4, 1.35, 12, 58}, new double[]{5, 0.95, 0.5, 8.7, 0.4, 1.45, 12, 52}) {
+        s.add(new Film.Scene("p11_choice", 5, new double[]{0, 0.1, 0.6, 6.9, 0.1, 1.2, 12, 54}, new double[]{5, 0.1, 0.65, 7.4, 0.1, 1.3, 12, 50}) {
             Actor k, small;
 
             { at = HOME; }
@@ -581,19 +599,19 @@ final class FilmUnder {
             @Override
             void begin() {
                 FilmScenes.coreNow(2);
-                k = hero(0.35, 12.2, 180);
+                k = hero(0.75, 12.0, 180);
                 PathGarbRenderer.onPacket(new GarbPacket(false, Map.of(k.body.getUUID(), 1 | 12)));
                 FilmScenes.hold(k, ModItems.DARK_BLADE.get());
-                small = FilmActors.folk(HOME, 2, 0.1, 0, 10.0, 0, Warmling.SORRY);
-                she(-1.0, 14.4, 180, true);
+                small = FilmActors.folk(HOME, 2, -0.5, 0, 10.0, 0, Warmling.SORRY);
+                she(-0.6, 14.6, 180, true);
             }
 
             @Override
             void tick(double t) {
-                k.lookAt(0.1, 0.7, 10.0);
+                k.lookAt(-0.5, 0.7, 10.0);
                 double shiver = 0.015 * Math.sin(t * 40);
-                small.to(0.1 + shiver * 0.2, 0, 10.0).face(8 * Math.sin(t * 17) * 0.3, -30);
-                smoke(0.35, 0.4, 12.4, 2, 1.8);
+                small.to(-0.5 + shiver * 0.2, 0, 10.0).face(-30 + 3 * Math.sin(t * 17), -30);
+                smoke(0.75, 0.2, 12.6, 1, 1.8);
             }
 
             @Override
@@ -604,7 +622,7 @@ final class FilmUnder {
         });
 
         // 12. The first take again, but there are two of them and the light goes out.
-        s.add(new Film.Scene("p12_out", 7, new double[]{0, 0.5, 1.5, 14.4, 0.5, 2.4, 0.5, 60}, new double[]{7, 0.5, 1.3, 12.7, 0.5, 2.0, 0.5, 58}) {
+        s.add(new Film.Scene("p12_out", 9.5, new double[]{0, 0.5, 1.5, 14.4, 0.5, 2.4, 0.5, 60}, new double[]{9.5, 0.5, 1.4, 13.0, 0.5, 2.1, 0.5, 58}) {
             Actor k, she;
 
             { at = HOME; }
@@ -623,20 +641,20 @@ final class FilmUnder {
             }
 
             private int glow(double t) {
-                return t < 0.9 ? 4 : t < 1.9 ? 3 : t < 2.9 ? 2 : t < 3.9 ? 1 : 0;
+                return t < 0.5 ? 4 : t < 1.1 ? 3 : t < 1.8 ? 2 : t < 2.6 ? 1 : 0;
             }
 
             @Override
             void tick(double t) {
-                for (double m : new double[]{0.9, 1.9, 2.9, 3.9}) if (FilmScenes.at(t, m)) {
+                for (double m : new double[]{0.5, 1.1, 1.8, 2.6}) if (FilmScenes.at(t, m)) {
                     FilmScenes.coreNow(glow(t));
                     FilmScenes.puff(HOME, ParticleTypes.ASH, 40, 0.5, 2.4, 0.5, 4, 0.02);
                     FilmScenes.fx(HOME, FxPacket.Kind.RUMBLE, 0.5, 0.3, 0.5, 0.5);
                 }
-                if (t < 3.9) FilmScenes.embers(4 - (int) t, 5);
+                if (t < 4) FilmScenes.embers(4 - (int) t, 5);
                 // now she looks at us
-                if (t > 4.7) she.look(180 + 78 * FilmScenes.ease(t, 4.7, 5.5), 0);
-                if (t > 4.4) k.look(180 - 60 * FilmScenes.ease(t, 4.4, 5.1), 0);
+                if (t > 6.6) she.face(180 + 150 * FilmScenes.ease(t, 6.6, 7.9), 0);
+                if (t > 6.3) k.look(180 - 60 * FilmScenes.ease(t, 6.3, 7.0), 0);
             }
 
             @Override
