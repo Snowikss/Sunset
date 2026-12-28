@@ -3,7 +3,7 @@ name: Trailer voice
 on:
   workflow_dispatch:
   push:
-    paths: [ 'tools/audio/teaser4_lines.json' ]
+    paths: [ 'tools/audio/act1_lines.json' ]
 
 jobs:
   speak:
@@ -18,5 +18,5 @@ jobs:
       - run: sudo apt-get install -y -q ffmpeg sox >/dev/null
       - run: pip install -q qwen-tts==0.1.1 faster-whisper torch torchaudio --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
       - env:
-          LINES: teaser4_lines.json
+          LINES: act1_lines.json
         run: python3 tools/audio/trailer_voice.py record ${{ matrix.shard }} 4
