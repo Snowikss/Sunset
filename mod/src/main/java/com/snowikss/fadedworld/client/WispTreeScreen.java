@@ -85,7 +85,7 @@ public class WispTreeScreen extends Screen {
         oy = height - 48;
         // The outer paths stand at about ±51 degrees from the vertical.
         reach = Math.min(Math.min(oy - 40, 250), (treeW() / 2F - 24) / 0.79F);
-        half = Mth.clamp((int) (reach * 0.105F) - 2, 11, 21);
+        half = Mth.clamp((int) (reach * 0.105F) - 2, 7, 21);
         addRenderableWidget(new UiTheme.FadedButton(8, 20, 62, 14, Component.literal("Лучи (K)"),
                 b -> Net.CHANNEL.sendToServer(new com.snowikss.fadedworld.network.RaysActionPacket("open", ""))));
         undress = addRenderableWidget(new UiTheme.FadedButton(ox + 48, height - 20, 40, 14, Component.literal("Снять"),
@@ -133,6 +133,16 @@ public class WispTreeScreen extends Screen {
 
     private float dist(WispTree.Skill s) {
         return reach * (s.side() ? 0.68F : 0.34F + 0.22F * (s.tier() - 1));
+    }
+
+    /** Tests: how many pairs of skills touch in a window of this size. */
+    public int touching() {
+        int n = 0;
+        java.util.List<WispTree.Skill> all = new java.util.ArrayList<>(tree().skills());
+        if (tree().key() != null) all.add(tree().key());
+        for (int i = 0; i < all.size(); i++) for (int j = 0; j < i; j++)
+            if (Math.hypot(nodeX(all.get(i)) - nodeX(all.get(j)), nodeY(all.get(i)) - nodeY(all.get(j))) < half * 2) n++;
+        return n;
     }
 
     private int nodeX(WispTree.Skill s) {
@@ -268,7 +278,7 @@ public class WispTreeScreen extends Screen {
                 g.fill(px - 1, py - 1, px + 1, py + 1, bright);
             }
             for (int i = 0; i < WispTree.MAX_RANK; i++) {
-                int px = x - 13 + i * 4;
+                int px = x - 12 + i * 3;     // no wider than the picture, or it lies on the neighbour
                 g.fill(px - 1, y + half, px + 3, y + half + 4, 0xFF0C0910);
                 g.fill(px, y + half + 1, px + 2, y + half + 3, i < rank ? 0xFFFFE6A8 : 0xFF4A4250);
             }

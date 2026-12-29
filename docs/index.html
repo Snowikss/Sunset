@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Угасший мир: скачать сборку</title>
+<meta name="claude:search" content="Страница сборки Minecraft «Угасший мир»: кнопка скачивания, установка в лаунчер по шагам, обновление, клавиши, помощь при проблемах и файлы для своего сервера. Тёмная, с закатным кадром из меню игры.">
+<meta name="description" content="Кооперативная сборка Minecraft 1.20.1 с сюжетом. Солнце погасло, разожгите Ядро мира заново. Скачать и поставить за пару минут.">
+<meta property="og:title" content="Угасший мир: сборка для Minecraft 1.20.1">
+<meta property="og:description" content="Солнце погасло. Разожгите Ядро мира заново, в одиночку или вместе.">
+<meta property="og:image" content="https://snowikss.github.io/Sunset/hero.jpg">
+<meta name="theme-color" content="#1b1222">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%23ff9a3c'/%3E%3Ccircle cx='8' cy='8' r='4' fill='%23ffe27a'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:Podkova;src:url(fonts/podkova-cyrillic-wght-normal.woff2) format("woff2");font-weight:400 800;font-display:swap;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Podkova;src:url(fonts/podkova-latin-wght-normal.woff2) format("woff2");font-weight:400 800;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:Golos;src:url(fonts/golos-text-cyrillic-wght-normal.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Golos;src:url(fonts/golos-text-latin-wght-normal.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F}
+:root{color-scheme:dark;--bg:#1b1222;--deep:#120b18;--plum:#2c1c35;--line:#4a3353;--ink:#f3e8dc;--soft:#c9b6bd;--sun:#ffa646;--hot:#ffd98a}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Golos,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Podkova,Georgia,serif;font-weight:700;line-height:1.1;margin:0;text-wrap:balance}
+h2{font-size:clamp(30px,4vw,42px);color:var(--hot)}
+h3{font-size:22px}
+p{margin:0;max-width:62ch}
+a{color:var(--sun);text-underline-offset:3px}
+a:focus-visible,summary:focus-visible,input:focus-visible+label,video:focus-visible{outline:3px solid var(--hot);outline-offset:3px}
+img,video{max-width:100%;display:block}
+code{font:600 .92em ui-monospace,Consolas,monospace;color:var(--hot);overflow-wrap:anywhere}
+.band{padding:clamp(48px,6vw,88px) max(5vw,20px)}
+.in{max-width:1160px;margin:auto}
+.hero{min-height:min(88vh,800px);display:flex;align-items:center;background:linear-gradient(90deg,rgba(18,11,24,.86),rgba(18,11,24,.45) 48%,transparent 72%),linear-gradient(0deg,var(--bg),transparent 24%),url(hero.jpg) 60% center/cover}
+.hero .in{width:100%;display:grid;gap:22px;justify-items:start}
+h1{font-size:clamp(46px,8vw,92px);font-weight:800;color:var(--sun);background:linear-gradient(#ffd28a,#e8762b);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;padding-bottom:.08em}
+.lead{font-size:clamp(18px,2vw,21px);max-width:34ch}
+.btn{display:inline-flex;align-items:center;min-height:60px;padding:12px 30px;background:var(--sun);color:#23120a;font-weight:700;font-size:20px;text-decoration:none;border:2px solid #ffd28a;border-right-width:8px;box-shadow:0 0 44px rgba(255,150,50,.38)}
+.btn:hover{background:var(--hot)}
+.note{font-size:15px;color:#dccbd0}
+.deep{background:var(--deep)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,320px);gap:clamp(28px,5vw,72px);align-items:start}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:26px 0 0}
+.tabs input{position:absolute;opacity:0;width:1px;height:1px}
+.tabs label{padding:11px 20px;min-height:46px;border:2px solid var(--line);cursor:pointer;font-weight:600}
+.tabs label:hover{border-color:var(--sun)}
+.tabs input:checked+label{background:var(--sun);border-color:var(--sun);color:#23120a}
+.pane{display:none;flex-basis:100%;order:9;margin-top:14px}
+#l1:checked~#p1,#l2:checked~#p2,#l3:checked~#p3{display:block}
+ol{margin:0;padding:0;list-style:none;counter-reset:n;display:grid;gap:18px}
+ol li{counter-increment:n;padding-left:54px;position:relative;min-height:36px;max-width:64ch}
+ol li::before{content:counter(n);position:absolute;left:0;top:-3px;width:36px;height:36px;display:grid;place-items:center;font:700 20px Podkova,Georgia,serif;color:var(--hot);border:2px solid var(--sun);border-radius:50%}
+.stack{display:grid;gap:18px}
+.phone{border:2px solid var(--line);background:#000;width:100%;aspect-ratio:9/16}
+.classes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:34px}
+.classes figure{margin:0;text-align:center;font:700 clamp(18px,2vw,22px) Podkova,Georgia,serif}
+.classes div{aspect-ratio:2/3;background:url(classes.jpg) 0 0/400% 100%;border:2px solid var(--line);margin-bottom:10px}
+.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(28px,5vw,72px)}
+.keys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 48px;margin:26px 0 0}
+.keys div{display:flex;gap:16px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+kbd{flex:none;min-width:44px;height:38px;padding:0 10px;display:grid;place-items:center;background:var(--plum);border:1px solid #6b4a72;border-bottom-width:4px;font:700 16px Golos,sans-serif;color:var(--hot)}
+details{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;padding:16px 0;font-weight:600;min-height:48px}
+details p{padding:0 0 18px}
+footer{padding:32px max(5vw,20px);font-size:14px;color:var(--soft);background:var(--deep);border-top:1px solid var(--line)}
+@media(max-width:760px){.two,.split,.keys{grid-template-columns:minmax(0,1fr)}.phone{max-width:340px;margin:auto}.classes{grid-template-columns:repeat(2,minmax(0,1fr))}.hero .in{margin:0 auto}
+.hero{min-height:88vh;align-items:end;background:linear-gradient(0deg,var(--bg) 8%,rgba(27,18,34,.9) 52%,transparent 80%),url(hero.jpg) 66% top/auto 72% no-repeat,var(--bg)}.btn{width:100%;justify-content:center}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="band hero"><div class="in">
+<h1>Угасший мир</h1>
+<p class="lead">Солнце погасло, вокруг Тьма. Разожгите Ядро мира заново, в одиночку или вместе с друзьями.</p>
+<a class="btn" href="https://github.com/Snowikss/Sunset/releases/latest/download/fadedworld-client.mrpack">Скачать сборку</a>
+<p class="note">Minecraft 1.20.1, <span id="build">последняя версия</span>.<br>Сборка уже стоит? <a href="#update">Скачай только обновление</a>.</p>
+</div></header>
+<main>
+<section class="band deep" id="install"><div class="in two">
+<div>
+<h2>Как поставить</h2>
+<p style="margin-top:14px">Файл сборки открывает лаунчер. Он сам докачает Forge и остальные моды. Выбери свой:</p>
+<div class="tabs">
+<input type="radio" name="l" id="l1" checked><label for="l1">Millida</label>
+<input type="radio" name="l" id="l2"><label for="l2">Modrinth App</label>
+<input type="radio" name="l" id="l3"><label for="l3">Prism Launcher</label>
+<div class="pane" id="p1"><ol>
+<li>Скачай лаунчер с <a href="https://millida.net/launcher">millida.net/launcher</a> и войди.</li>
+<li>Нажми «Импорт», затем «Из файла» и выбери <code>fadedworld-client.mrpack</code>.</li>
+<li>В настройках сборки выдели ей 6 ГБ памяти.</li>
+<li>Нажми «Играть». Первый запуск долгий, это нормально.</li>
+</ol></div>
+<div class="pane" id="p2"><ol>
+<li>Скачай лаунчер с <a href="https://modrinth.com/app">modrinth.com/app</a> и войди в аккаунт Minecraft. В России этот сайт может не открыться без VPN.</li>
+<li>Нажми плюс слева, выбери установку из файла (From File) и укажи <code>fadedworld-client.mrpack</code>.</li>
+<li>В настройках сборки найди память и поставь 6 ГБ (6144 МБ).</li>
+<li>Нажми Play. Первый запуск долгий, это нормально.</li>
+</ol></div>
+<div class="pane" id="p3"><ol>
+<li>Скачай лаунчер с <a href="https://prismlauncher.org">prismlauncher.org</a> и войди в аккаунт Minecraft.</li>
+<li>Нажми Add Instance, затем Import, выбери <code>fadedworld-client.mrpack</code> и нажми OK.</li>
+<li>Правой кнопкой по сборке: Edit, Settings, Memory. Поставь максимум 6144 МБ.</li>
+<li>Нажми Launch. Первый запуск долгий, это нормально.</li>
+</ol></div>
+</div>
+<p class="note" style="margin-top:26px">В компьютере всего 8 ГБ памяти? Выдели сборке 4 ГБ и закрой браузер.</p>
+</div>
+<video class="phone" controls playsinline preload="none" poster="poster.jpg" src="trailer.mp4" aria-label="Трейлер сборки, 36 секунд"></video>
+</div></section>
+
+<section class="band"><div class="in">
+<h2>Четыре класса, одно Ядро на всех</h2>
+<p style="margin-top:14px">Ядро растёт от того, что вы в него вкладываете, и отодвигает Тьму. Сложность подстраивается под число игроков.</p>
+<div class="classes">
+<figure><div></div>Светоносец</figure>
+<figure><div style="background-position-x:33.333%"></div>Теневик</figure>
+<figure><div style="background-position-x:66.667%"></div>Хранитель Ядра</figure>
+<figure><div style="background-position-x:100%"></div>Озеленитель</figure>
+</div>
+<p class="note" style="margin-top:28px">Будет страшно: в сборке есть внезапные испуги, резкие звуки, темнота и мерцающий свет. При первом запуске игра предложит смягчить испуги.</p>
+</div></section>
+
+<section class="band deep"><div class="in split">
+<div class="stack" id="update">
+<h2>Как обновиться</h2>
+<p>Ставить всё заново не надо, мир и настройки останутся.</p>
+<ol>
+<li>Закрой игру и скачай <a href="https://github.com/Snowikss/Sunset/releases/latest" id="jar">файл обновления</a>.</li>
+<li>Открой папку сборки из лаунчера, в ней папку <code>mods</code>.</li>
+<li>Удали старый <code>fadedworld</code> и положи туда новый.</li>
+</ol>
+<p class="note">Версия должна совпадать у сервера и у всех игроков.</p>
+</div>
+<div class="stack" id="server">
+<h2>Свой сервер</h2>
+<p>Один ставит сервер, остальным хватит обычной сборки.</p>
+<ol>
+<li>Поставь Java 17 и распакуй <a href="https://github.com/Snowikss/Sunset/releases/latest/download/fadedworld-serverpack.zip">серверный архив</a>.</li>
+<li>Запусти <code>start.bat</code> (на Linux <code>start.sh</code>). В первый раз он сам скачает Forge и моды.</li>
+<li>Открой порты 25565 TCP для игры и 24454 UDP для голосового чата.</li>
+</ol>
+<p class="note">Подробности лежат в README.txt внутри архива.</p>
+</div>
+</div></section>
+
+<section class="band"><div class="in">
+<h2>Клавиши</h2>
+<div class="keys">
+<div><kbd>I</kbd>Дневник: цели, просьбы, события</div>
+<div><kbd>J</kbd>Книга Хранителя: предметы и рецепты</div>
+<div><kbd>K</kbd>Древо Лучей, твои умения</div>
+<div><kbd>U</kbd>Древо Огонька</div>
+<div><kbd>R</kbd>Сила класса</div>
+<div><kbd>C</kbd>Приказы Огоньку</div>
+<div><kbd>Z</kbd>Ключевой навык Огонька</div>
+<div><kbd>B</kbd>Огонёк показывает дорогу домой</div>
+<div><kbd>X</kbd>Открыть ранец</div>
+<div><kbd>Ё</kbd>Поставить или убрать метку</div>
+<div><kbd>V</kbd>Голосовой чат: микрофон и громкость</div>
+<div><kbd>F8</kbd>Включить или выключить шейдеры</div>
+</div>
+</div></section>
+
+<section class="band deep"><div class="in">
+<h2>Если не получается</h2>
+<div style="margin-top:18px">
+<details open><summary>Моды не докачиваются или установка зависла</summary><p>Лаунчер берёт моды с Modrinth, а из России он открывается не всегда. Включи VPN на время установки и попробуй ещё раз. Для игры он потом не нужен.</p></details>
+<details><summary>Игра тормозит</summary><p>Нажми F8, выключатся шейдеры. Если мало, уменьши дальность прорисовки в настройках графики.</p></details>
+<details><summary>Игра вылетает при запуске</summary><p>Проверь, что сборке выделено 6 ГБ памяти. Не помогло: пришли тому, кто тебя позвал, файл <code>latest.log</code> из папки <code>logs</code> внутри сборки.</p></details>
+<details><summary>Сервер пишет, что моды не совпадают</summary><p>У тебя или у сервера старая версия. <a href="#update">Обновитесь</a> оба до последней.</p></details>
+<details><summary>На сервере нет голоса, на экране значок вилки</summary><p>У сервера закрыт порт 24454 UDP. Его открывает хозяин сервера, потом перезайди.</p></details>
+</div>
+</div></section>
+</main>
+<footer><div class="in">Все файлы лежат в <a href="https://github.com/Snowikss/Sunset/releases/latest">релизе на GitHub</a>. Неофициальная сборка, не связана с Mojang и Microsoft и не одобрена ими.</div></footer>
+<script>
+// The newest build comes from the GitHub release. If GitHub does not answer, the page still works: its links lead to the newest release anyway.
+{
+  const set = (a, url) => { if (url.startsWith('https://github.com/Snowikss/Sunset/')) a.href = url; };
+  fetch('https://api.github.com/repos/Snowikss/Sunset/releases/latest').then(r => r.ok ? r.json() : Promise.reject(r.status)).then(d => {
+    const file = end => d.assets.find(a => a.name.endsWith(end));
+    const pack = file('.mrpack'), jar = file('.jar');
+    const day = d.name.split('сборка от ')[1];
+    if (pack && day) document.getElementById('build').textContent = `версия от ${day}, ${Math.round(pack.size / 1048576)}\u00a0МБ`;
+    if (jar) { const a = document.getElementById('jar'); set(a, jar.browser_download_url); a.textContent = jar.name; }
+  }).catch(() => {});
+}
+</script>
+</body>
+</html>

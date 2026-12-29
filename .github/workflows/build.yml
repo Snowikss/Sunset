@@ -157,7 +157,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: fadedworld-mod
-          run-id: 52152015303
+          run-id: 52183139348
           github-token: ${{ github.token }}
           path: old
 
@@ -168,3 +168,30 @@ jobs:
 
       - name: Begin a game in the old build and go on in the new one
         run: OLD_JAR=$(ls "$PWD"/old/fadedworld-*.jar | grep -v sources | head -1) bash tools/test_pack.sh
+
+  # A build for the players: marked [release] on the common branch, and every check above is green. The site shows it at once.
+  # After a check that went red by chance, rerun the failed job: this one then runs too.
+  release:
+    if: ${{ github.event_name == 'push' && github.ref_name == 'claude/test-build-2312' && contains(github.event.head_commit.message, '[release]') }}
+    needs: [ build, client, pack, old_world ]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN: ${{ github.run_id }}
+      COMMIT: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: fadedworld-*
+          merge-multiple: true
+          path: files
+
+      - name: Publish the packs for the players
+        run: bash tools/release.sh

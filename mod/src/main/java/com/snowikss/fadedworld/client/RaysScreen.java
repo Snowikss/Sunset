@@ -26,7 +26,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * The «Лучи» tree screen, «Созвездие»: the Core in the middle, four paths spreading out in rings, each path under its
+ * The «Лучи» tree screen, «Созвездие»: the Core in the middle, four paths spreading out to the corners ({@link RaysMap}), each path under its
  * own sky, each node a round medallion with its own drawn sign (seam hybrids are two-coloured diamonds). Drag to move,
  * wheel to zoom. Hover or click a node to see it on the card at the right; the card's button (or a second click) opens it. Before a class is chosen, the branch buttons pick the path.
  */
@@ -39,9 +39,7 @@ public class RaysScreen extends Screen {
     public static int spare, garb;
     public static String first = "";
 
-    private static final int NODE = 20;
     private int cx, cy;
-    private float ring, ringX, ringY;
     private int age;
     private String flash = "";
     private int flashAge;
@@ -85,46 +83,72 @@ public class RaysScreen extends Screen {
         };
     }
 
-    private static double angle(Rays.Branch b) {
-        return Math.toRadians(b.angle);
-    }
-
-    private static double nodeAngle(Rays.Node n) {
-        return Math.toRadians(n.angle());
-    }
-
     private int nodeX(Rays.Node n) {
-        return cx + (int) Math.round(Math.cos(nodeAngle(n)) * ringX * n.ring());
+        return cx + Math.round(RaysMap.at(n)[0] * zoom);
     }
 
     private int nodeY(Rays.Node n) {
-        return cy + (int) Math.round(Math.sin(nodeAngle(n)) * ringY * n.ring());
+        return cy + Math.round(RaysMap.at(n)[1] * zoom);
     }
 
-    /** Half the node size: nodes grow and shrink with the zoom, within limits. */
+    /** How wide a skill is drawn. Everything grows with the zoom alike, so what does not touch at one zoom touches at none. */
+    private int size(Rays.Node n) {
+        float k = n.keystone() ? 1.5F : Rays.key(n) ? 1.4F : n.hybrid() ? 1.3F : n.notable() ? 1.12F : 1;
+        return Math.max(5, (int) (RaysMap.R * 2 * k * zoom));
+    }
+
+    /** Half the size of a plain skill. */
     private int half() {
-        return Math.max(5, Math.round(NODE / 2F * Mth.clamp(zoom, 0.6F, 1.5F)));
+        return Math.max(3, Math.round(RaysMap.R * zoom));
     }
 
-    private float zoom = -1, panX, panY;
-    private static final float RING_Y = 30, RING_X = 46;
+    /** Pixels in a unit of the map. */
+    private float zoom = 1, fit = 1, panX, panY;
+    /** The player has moved or scaled the tree: a new size of the window no longer fits it anew. */
+    private boolean touched;
 
     /** Room at the bottom for the row of path buttons and the words over it, 0 when there is nothing to pick. */
-    private static int bar() {
-        return rayClass.isEmpty() || spare > 0 ? 36 : 0;
+    private int bar() {
+        String words = choice();
+        return words.isEmpty() ? 0 : 24 + 10 * font.split(Component.literal(words), treeW() - 12).size();
+    }
+
+    /** What the row of path buttons is for, empty when there is no row. */
+    private static String choice() {
+        if (rayClass.isEmpty()) return "Выбери путь: его ветка откроется целиком, остальные до третьего круга." + (first.isEmpty() ? " Самый первый выбор останется виден на тебе." : "");
+        return spare > 0 ? "Звезда распутья: выбери, какой ещё путь откроется целиком." : "";
+    }
+
+    private int treeW() {
+        int cw = cardW();
+        return width - cw - (cw > 0 ? 10 : 0);
+    }
+
+    /** The space of the tree itself, without the buttons, the words and the names of the paths. */
+    private int top() {
+        return 32 + (ClientState.wispLevel > 0 || !first.isEmpty() ? 16 : 0);
+    }
+
+    private int bottom() {
+        return height - 26 - bar();
+    }
+
+    private float midX() {
+        return treeW() / 2F;
+    }
+
+    private float midY() {
+        return (top() + bottom()) / 2F;
     }
 
     private void layout() {
-        int cw = cardW();
-        cx = (width - cw - (cw > 0 ? 10 : 0)) / 2 + (int) panX;
-        cy = height / 2 + 8 - bar() / 2 + (int) panY;
-        ringX = RING_X * zoom;
-        ringY = RING_Y * zoom;
-        ring = ringY;
+        cx = Math.round(midX() + panX);
+        cy = Math.round(midY() + panY);
     }
 
     @Override
     public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
+        touched = true;
         panX += dx;
         panY += dy;
         layout();
@@ -133,12 +157,12 @@ public class RaysScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mx, double my, double delta) {
+        touched = true;
         float old = zoom;
-        zoom = Mth.clamp(zoom * (delta > 0 ? 1.15F : 1 / 1.15F), 0.35F, 3.0F);
+        zoom = Mth.clamp(zoom * (delta > 0 ? 1.15F : 1 / 1.15F), fit * 0.7F, fit * 5);
         // Keep the point under the cursor in place.
         float k = zoom / old;
-        int cw = cardW();
-        double ox = mx - ((width - cw - (cw > 0 ? 10 : 0)) / 2.0 + panX), oy = my - (height / 2.0 + 8 - bar() / 2 + panY);
+        double ox = mx - midX() - panX, oy = my - midY() - panY;
         panX -= (float) (ox * (k - 1));
         panY -= (float) (oy * (k - 1));
         layout();
@@ -159,12 +183,9 @@ public class RaysScreen extends Screen {
 
     private void rebuild() {
         clearWidgets();
-        if (zoom < 0) {
-            // Fit the whole tree on first open; then the player zooms and drags as they like.
-            float fitY = ((height - 70 - bar()) / 2F) / (RING_Y * Rays.RINGS + 14);
-            float fitX = ((width - cardW() - 40) / 2F) / (RING_X * Rays.RINGS + 30);
-            zoom = Math.max(0.35F, Math.min(fitY, fitX));
-        }
+        // The whole tree fits the window until the player zooms and drags it as they like.
+        fit = Math.max(0.3F, Math.min((bottom() - top()) / 2F / RaysMap.H, (treeW() / 2F - 5) / RaysMap.W));
+        if (!touched) zoom = fit;
         layout();
         if (ClientState.wispLevel > 0) {
             addRenderableWidget(new UiTheme.FadedButton(8, 20, 72, 14, Component.literal("Огонёк (U)"),
@@ -172,12 +193,12 @@ public class RaysScreen extends Screen {
         }
         if (!first.isEmpty()) {
             String[] look = {"нет", "одежда", "аура", "всё"};
-            addRenderableWidget(new UiTheme.FadedButton(8, ClientState.wispLevel > 0 ? 36 : 20, 88, 14, Component.literal("Облик: " + look[garb & 3]),
+            addRenderableWidget(new UiTheme.FadedButton(ClientState.wispLevel > 0 ? 84 : 8, 20, 88, 14, Component.literal("Облик: " + look[garb & 3]),
                     b -> Net.CHANNEL.sendToServer(new RaysActionPacket("garb", ""))));
         }
         if (rayClass.isEmpty() || spare > 0) {
             boolean choose = rayClass.isEmpty();
-            int treeW = width - cardW() - (cardW() > 0 ? 10 : 0);
+            int treeW = treeW();
             int bw = Math.min(110, (treeW - 20) / 4 - 4), gap = 4, total = bw * 4 + gap * 3;
             int x = (treeW - total) / 2;
             for (Rays.Branch b : Rays.Branch.values()) {
@@ -208,8 +229,8 @@ public class RaysScreen extends Screen {
     private Rays.Node nodeAt(int mx, int my) {
         for (Rays.Node n : Rays.NODES) {
             int x = nodeX(n), y = nodeY(n);
-            int h = half();
-            if (Math.abs(mx - x) + (n.hybrid() ? Math.abs(my - y) : 0) <= h + (n.hybrid() ? 2 : 0) && Math.abs(my - y) <= h) return n;
+            int h = size(n) / 2 + 1, dx = Math.abs(mx - x), dy = Math.abs(my - y);
+            if (n.hybrid() ? dx + dy <= h : dx * dx + dy * dy <= h * h) return n;
         }
         return null;
     }
@@ -345,6 +366,21 @@ public class RaysScreen extends Screen {
         return this;
     }
 
+    /** Tests: how many pairs of skills touch, or stand on a word or a button, in a window of this size. */
+    public int touching() {
+        int n = 0;
+        for (int i = 0; i < Rays.NODES.size(); i++) {
+            Rays.Node a = Rays.NODES.get(i);
+            int r = size(a) / 2;
+            if (nodeX(a) - r < 0 || nodeX(a) + r > treeW() || nodeY(a) - r < top() - 1 || nodeY(a) + r > bottom() + 1) n++;
+            for (int j = 0; j < i; j++) {
+                Rays.Node b = Rays.NODES.get(j);
+                if (Math.hypot(nodeX(a) - nodeX(b), nodeY(a) - nodeY(b)) < (size(a) + size(b)) / 2.0) n++;
+            }
+        }
+        return n;
+    }
+
     /** The info card on the right; 0 on very narrow screens (then a tooltip is used instead). */
     private int cardW() {
         return width >= 340 ? Mth.clamp((int) (width * 0.3F), 112, 160) : 0;
@@ -359,7 +395,7 @@ public class RaysScreen extends Screen {
         Rays.Node hovered = mouseX < treeR ? nodeAt(mouseX, mouseY) : null;
 
         // Each path's own sky follows the tree when it is dragged and zoomed.
-        int sw = (int) (ringX * 17.5F), sh = (int) (ringY * 17.5F);
+        int sw = (int) (RaysMap.W * zoom * 3.1F), sh = (int) (RaysMap.H * zoom * 3.1F);
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         g.blit(SKY, cx - sw / 2, cy - sh / 2, sw, sh, 0, 0, 512, 512, 512, 512);
@@ -376,20 +412,20 @@ public class RaysScreen extends Screen {
         Rays.Branch mine = Rays.Branch.of(rayClass);
         String path = mine == null ? "Путь не выбран" : "Путь: " + mine.title;
         Component title = Component.literal("Древо Лучей").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD);
-        // The title only when it fits between the path and the counter.
-        if (mid - font.width(title) / 2 > 18 + font.width(path)) g.drawCenteredString(font, title, mid, 8, 0xFFFFFF);
-        g.drawString(font, path, 10, 8, mine == null ? 0xAAAAAA : color(mine));
         String pts = "Лучи: " + rays;
+        // The title stands in the middle, or between the path and the counter when they are long; in a very narrow window the path gives way.
+        int tw = font.width(title), from = 18 + font.width(path), to = treeR - 16 - font.width(pts);
+        if (mine != null && to - from < tw) from = 18 + font.width(path = mine.title);
+        if (to - from >= tw) g.drawCenteredString(font, title, Mth.clamp(mid, from + (tw + 1) / 2, to - (tw + 1) / 2), 8, 0xFFFFFF);
+        g.drawString(font, path, 10, 8, mine == null ? 0xAAAAAA : color(mine));
         g.drawString(font, pts, treeR - 8 - font.width(pts), 8, rays > 0 ? 0xFFF0C060 : 0x888888);
 
         if (cw > 0) drawCard(g, t, hovered, width - cw - 6, cw);
 
         super.render(g, mouseX, mouseY, pt);
 
-        if (rayClass.isEmpty()) {
-            hint(g, "Выбери путь: его ветка откроется целиком, остальные до третьего круга." + (first.isEmpty() ? " Самый первый выбор останется виден на тебе." : ""), mid, treeR - 12);
-        } else if (spare > 0) {
-            hint(g, "Звезда распутья: выбери, какой ещё путь откроется целиком.", mid, treeR - 12);
+        if (!choice().isEmpty()) {
+            hint(g, choice(), mid, treeR - 12);
         } else {
             g.drawCenteredString(font, "колесо: масштаб · перетаскивание: сдвиг", mid, height - 12, 0x6A6070);
         }
@@ -429,7 +465,7 @@ public class RaysScreen extends Screen {
             boolean onPath = pathIds.contains(n.id());
             int c = nodeColor(n);
             for (int[] f : from) {
-                int col = lit ? alpha(c, 0.85F) : onPath ? alpha(blend(c, 0xFFFFFFFF, 0.4F), 0.75F) : alpha(c, 0.22F);
+                int col = lit ? alpha(c, 0.85F) : onPath ? alpha(blend(c, 0xFFFFFFFF, 0.4F), 0.75F) : alpha(c, 0.42F);
                 line(g, f[0], f[1], nx, ny, col, lit || onPath ? 2 : 1);
                 if (lit) {
                     float k = ((t * 0.03F) + (n.id().hashCode() & 7) * 0.13F) % 1F;
@@ -449,11 +485,11 @@ public class RaysScreen extends Screen {
         sprite(g, STAR, cx, cy, (int) (half() * 3.4F), alpha(0xFFF4D6, 0.5F + 0.4F * pulse), true);
         sprite(g, DISC, cx, cy, Math.max(6, half()), 0xFFFFE6B0, false);
 
-        // Path names at the outer end of each path.
+        // Path names over and under their corners.
         for (Rays.Branch b : Rays.Branch.values()) {
-            double a = angle(b);
-            int lx = cx + (int) (Math.cos(a) * (ringX * Rays.RINGS + 16));
-            int ly = cy + (int) (Math.sin(a) * (ringY * Rays.RINGS + 16)) + (Math.sin(a) < 0 ? -12 : 4);
+            boolean up = Math.sin(Math.toRadians(b.angle)) < 0;
+            int lx = cx + Math.round((Math.cos(Math.toRadians(b.angle)) < 0 ? -0.6F : 0.6F) * RaysMap.W * zoom);
+            int ly = cy + (up ? -1 : 1) * Math.round(RaysMap.H * zoom) + (up ? -11 : 3);
             labels.add(() -> g.drawCenteredString(font, Component.literal(b.title).withStyle(ChatFormatting.BOLD), lx, ly, color(b)));
         }
 
@@ -465,7 +501,7 @@ public class RaysScreen extends Screen {
             boolean locked = Rays.lockedFor(rayClass, OPENED, n);
             boolean hov = n == hovered, sel = n == selected;
             int c = nodeColor(n);
-            int d = half() * 2 + (n.keystone() ? 8 : Rays.key(n) ? 6 : n.hybrid() ? 4 : n.notable() ? 2 : 0) + (hov ? 2 : 0);
+            int d = size(n) + (hov ? 2 : 0);
 
             if (got) sprite(g, GLOW, x, y, d * 2, alpha(c, 0.6F), true);
             else if (afford) sprite(g, GLOW, x, y, d * 2, alpha(c, 0.25F + 0.35F * pulse), true);
@@ -536,27 +572,6 @@ public class RaysScreen extends Screen {
         boolean afford = avail && rays >= n.cost();
         float pulse = 0.5F + 0.5F * Mth.sin(t * 0.12F);
         int ca = n.hybrid() ? color(n.branch()) : c, cb = n.hybrid() ? color(n.second()) : c;
-        String scene = SkillFilm.of(n);
-        int mx = x0 + w / 2, wide = tw;
-        if (scene != null) {
-            // The words below come first: the window takes what they and the button leave.
-            int rows = font.split(Component.literal(n.title()).withStyle(ChatFormatting.BOLD), tw).size() + font.split(Component.literal(n.desc()), tw).size() + 3 + (got ? 0 : 1);
-            big = Mth.clamp(y1 - 11 - 16 - 14 - y - rows * 10, 30, tw / 2);
-            wide = Math.min(tw, big * 3);
-            film.draw(g, scene, t, mx - wide / 2, y, wide, big, blend(c, 0xFF000000, got ? 0 : 0.35F));
-        }
-        int size = scene == null ? big : 22, px = scene == null ? mx : mx - wide / 2 + 9, py = scene == null ? y + big / 2 : y + 9;
-        if (scene == null) sprite(g, GLOW, px, py, size * 3 / 2, alpha(c, got ? 0.55F : 0.3F), true);
-        medal(g, n, px, py, size, got ? 1 : 0.55F, 0, got ? blend(ca, 0xFFFFFFFF, 0.25F) : ca, got ? blend(cb, 0xFFFFFFFF, 0.25F) : cb);
-        y += big + 5;
-        y = text(g, n.title(), x0 + pad, y, tw, blend(c, 0xFFFFFFFF, 0.35F), true);
-        String sub = n.hybrid() ? n.branch().title + " + " + n.second().title : n.branch().title + " · круг " + n.ring();
-        y = text(g, sub, x0 + pad, y + 1, tw, 0xFF9C8A6E, false);
-        y = text(g, n.desc(), x0 + pad, y + 5, tw, 0xFFE6DECC, false);
-        if (Rays.key(n)) y = text(g, "★ Ключевой навык", x0 + pad, y + 4, tw, 0xFFE8B04A, false);
-        else if (n.keystone()) y = text(g, "★ Венец пути", x0 + pad, y + 4, tw, 0xFFE8B04A, false);
-
-        // State and the open button at the bottom.
         String state;
         int sc;
         if (got) { state = "Открыто"; sc = 0xFF7AD46A; }
@@ -566,6 +581,28 @@ public class RaysScreen extends Screen {
         else if (!avail) { state = n.hybrid() ? "Нужны оба соседних узла прошлого круга" : "Сначала открой узел ближе к Ядру"; sc = 0xFF8A8090; }
         else if (rays < n.cost()) { state = "Не хватает Лучей"; sc = 0xFFD06050; }
         else { state = ""; sc = 0; }
+        String sub = n.hybrid() ? n.branch().title + " + " + n.second().title : n.branch().title + " · круг " + n.ring();
+        String scene = SkillFilm.of(n);
+        int mx = x0 + w / 2, wide = tw;
+        if (scene != null) {
+            // The words below come first: the window takes what they and the button leave.
+            int rows = font.split(Component.literal(n.title()).withStyle(ChatFormatting.BOLD), tw).size() + font.split(Component.literal(n.desc()), tw).size()
+                    + font.split(Component.literal(sub), tw).size() + (n.keystone() || Rays.key(n) ? 1 : 0) + (state.isEmpty() ? 0 : font.split(Component.literal(state), tw).size()) + 1;
+            big = Mth.clamp(y1 - 11 - 16 - 14 - y - rows * 10, 24, tw / 2);
+            wide = Math.min(tw, big * 3);
+            film.draw(g, scene, t, mx - wide / 2, y, wide, big, blend(c, 0xFF000000, got ? 0 : 0.35F));
+        }
+        int size = scene == null ? big : 22, px = scene == null ? mx : mx - wide / 2 + 9, py = scene == null ? y + big / 2 : y + 9;
+        if (scene == null) sprite(g, GLOW, px, py, size * 3 / 2, alpha(c, got ? 0.55F : 0.3F), true);
+        medal(g, n, px, py, size, got ? 1 : 0.55F, 0, got ? blend(ca, 0xFFFFFFFF, 0.25F) : ca, got ? blend(cb, 0xFFFFFFFF, 0.25F) : cb);
+        y += big + 5;
+        y = text(g, n.title(), x0 + pad, y, tw, blend(c, 0xFFFFFFFF, 0.35F), true);
+        y = text(g, sub, x0 + pad, y + 1, tw, 0xFF9C8A6E, false);
+        y = text(g, n.desc(), x0 + pad, y + 5, tw, 0xFFE6DECC, false);
+        if (Rays.key(n)) y = text(g, "★ Ключевой навык", x0 + pad, y + 4, tw, 0xFFE8B04A, false);
+        else if (n.keystone()) y = text(g, "★ Венец пути", x0 + pad, y + 4, tw, 0xFFE8B04A, false);
+
+        // The state and the open button at the bottom.
         int by1 = y1 - 11, by0 = by1 - 16;
         if (!state.isEmpty()) {
             List<FormattedCharSequence> ls = font.split(Component.literal(state), tw);
