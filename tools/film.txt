@@ -1,5 +1,10 @@
-draft-tall
-o1,o3,o6
+full-tall
+o1
 o2
-o4,o5
-o7,o8
+o3
+o4
+o5
+o6a,o6b
+o6c,o6d
+o7
+o8
