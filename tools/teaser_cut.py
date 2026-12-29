@@ -36,6 +36,7 @@ SOUND = [
 
 # file, at, volume, speed: the score steps back while someone speaks
 VOICES = []
+FADE = .7         # seconds in which the last picture goes dark; nearly nothing for a film that is played in a loop
 GOLD, COLD = ((255, 230, 168), (236, 134, 56), (255, 130, 40)), ((236, 240, 250), (150, 160, 190), (90, 100, 170))
 
 
@@ -103,7 +104,7 @@ def main(takes, music, out, at=None):
         else:
             graph.append(f'color=black:s={W}x{H}:r={FPS}:d={length},format=yuv420p,setsar=1[v{i}]')
         parts.append(f'[v{i}]')
-    graph.append(''.join(parts) + f'concat=n={len(parts)}:v=1:a=0,vignette=PI/7,fade=out:st={END - .7}:d=0.7[g0]')
+    graph.append(''.join(parts) + f'concat=n={len(parts)}:v=1:a=0,vignette=PI/7,fade=out:st={END - FADE}:d={FADE}[g0]')
     for i, (a, length, strength) in enumerate(FLASHES):
         graph.append(f'color=0xFFE6B0:s={W}x{H}:r={FPS}:d={length},format=rgba,colorchannelmixer=aa={strength},fade=in:d=0.1:alpha=1,fade=out:st=0.1:d={length - .1:.3f}:alpha=1,'
                      f'setpts=PTS+{a}/TB[f{i}]')
