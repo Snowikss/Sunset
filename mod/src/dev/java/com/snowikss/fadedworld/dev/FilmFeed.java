@@ -188,7 +188,7 @@ final class FilmFeed {
                     FilmScenes.coreNow(Math.min(4, i + 2));
                     FilmScenes.fx(HOME, FxPacket.Kind.LIGHT_WAVE, 0.5, 0.3, 0.5, size[i]);
                 }
-                while (!left.isEmpty() && (t >= 1.3 && left.firstKey() < (r - 9) * 18 / 9 - 1 || left.firstKey() < r - 10 && r > 18)) for (var e : left.pollFirstEntry().getValue()) mc().level.setBlock(e.getKey(), e.getValue(), 2 | 16);
+                while (!left.isEmpty() && left.firstKey() < (r <= 18 ? (r - 9) * 2 - 1 : r - 1)) for (var e : left.pollFirstEntry().getValue()) mc().level.setBlock(e.getKey(), e.getValue(), 2 | 16);
                 FilmScenes.embers(3, 4);
             }
 
