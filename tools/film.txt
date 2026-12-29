@@ -1,6 +1,5 @@
-full-tall
-p01,p02,p03,p04
-p05,p07,p08
-p06,p09
-p10
-p11,p12
+draft-tall
+o1,o3,o6
+o2
+o4,o5
+o7,o8

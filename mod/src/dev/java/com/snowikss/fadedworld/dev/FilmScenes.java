@@ -237,7 +237,7 @@ final class FilmScenes {
 
     private static final int[] MACHINES = {-28, -23, -18};
 
-    private static void machines(ServerLevel l) {
+    static void machines(ServerLevel l) {
         green(l);
         if (!HOME.need("machines")) return;
         Block[] all = {ModBlocks.LIGHT_DRILL.get(), ModBlocks.SHADOW_MILL.get(), ModBlocks.STAR_COLLECTOR.get()};
@@ -1035,6 +1035,7 @@ final class FilmScenes {
         FilmFarewell.add(s);
         FilmAwake.add(s);
         FilmUnder.add(s);
+        FilmFeed.add(s);
         return s;
     }
 
