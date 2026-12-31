@@ -28,9 +28,9 @@ import java.util.Random;
 final class FilmFir {
     private static final FilmSet HOME = FilmScenes.HOME;
     private static final BlockState AIR = Blocks.AIR.defaultBlockState(), SNOW = Blocks.SNOW_BLOCK.defaultBlockState();
-    private static final int BULBS = 110, TINSEL = 64;
+    private static final int BULBS = 170, TINSEL = 64;
     private static final int[][] LIGHTS = {{0, 3, 5}, {-4, 3, 2}, {5, 3, 2}, {0, 3, 9}, {-3, 6, 4}, {4, 6, 4}, {0, 8, 3}};
-    private static final int LEVER_X = 2, LEVER_Z = 6;
+    private static final int LEVER_X = 2, LEVER_Z = 5;
 
     // ------------------------------------------------------------------ the set
 
@@ -82,9 +82,9 @@ final class FilmFir {
         FilmScenes.light(HOME, 0, -20, 140, 3, false);
     }
 
-    private static void snowfall() {
-        FilmScenes.puff(HOME, ParticleTypes.SNOWFLAKE, 5, 0.5, 6, 5, 12, 0);
-        FilmScenes.puff(HOME, ParticleTypes.SNOWFLAKE, 2, 0.5, 3, 8, 7, 0);
+    /** Never close to the camera: a flake there is as big as a head. */
+    private static void snowfall(double z) {
+        FilmScenes.puff(HOME, ParticleTypes.SNOWFLAKE, 3, 0.5, 6.5, z, 11, 0);
     }
 
     // ------------------------------------------------------------------ what hangs on it
@@ -114,11 +114,11 @@ final class FilmFir {
 
         Dress(boolean bright) {
             for (int i = 0; i < BULBS; i++) {
-                double k = i / (BULBS - 1.0);
-                spot[i] = on(1.25 + 6.5 * k, 34 * (1 - Math.pow(1 - k, 1.45)), 0.07);
+                double u = 1 - Math.sqrt(1 - 0.99 * i / BULBS);        // as many to a step below, where a turn is long, as near the top
+                spot[i] = on(1.25 + 7 * u, 36 * u, 0.08);
                 String what = "minecraft:" + COLOURS[i % COLOURS.length];
-                off[i] = FilmActors.thing(what, 0.15, 3);
-                lit[i] = FilmActors.thing(what, 0.19);
+                off[i] = FilmActors.thing(what, 0.17, 4);
+                lit[i] = FilmActors.thing(what, 0.23);
                 put(off[i], spot[i][0], spot[i][1], spot[i][2]);
                 gone(lit[i]);
             }
@@ -166,7 +166,7 @@ final class FilmFir {
                     double w = i / 44.0 * Math.PI * 2;
                     side = 0.35 * Math.sin(w);
                     ahead = 0.34 * Math.cos(w);
-                    up = -0.1 + 0.3 * side;
+                    up = 0.02 + 0.3 * side;
                 } else {                         // and its end hangs over one eye and the shoulder
                     double w = (i - 44) / 19.0;
                     side = 0.3 + 0.08 * Math.sin(w * 6);
@@ -198,7 +198,7 @@ final class FilmFir {
 
     static void add(List<Film.Scene> s) {
         // 1. They dress it. Something is missing.
-        s.add(new Film.Scene("n1_dress", 5, new double[]{0, 0.7, 1.9, 13.6, 0.5, 3.6, 1, 60}, new double[]{5, 0.5, 1.7, 12.4, 0.5, 3.5, 1, 60}) {
+        s.add(new Film.Scene("fir1_dress", 5, new double[]{0, 0.6, 1.9, 14.4, 0.5, 3.6, 1, 60}, new double[]{5, 0.5, 1.7, 13.6, 0.5, 3.5, 1, 60}) {
             Actor w, k, g;
             Entity toy;
             double[] hand, right, left;
@@ -214,18 +214,18 @@ final class FilmFir {
             void begin() {
                 new Dress(false);
                 new Tinsel(6).hang(0, 0, 0, 0, 0);
-                w = FilmActors.mob(HOME, ModEntities.WEEPER.get(), -2.3, 0, 4.3, -125);
-                k = FilmActors.mob(HOME, ModEntities.SKULKER.get(), 1.5, 0, 8.4, 180);
-                g = FilmActors.mob(HOME, ModEntities.GLUTTON.get(), 3.1, 0, 3.6, 25);
+                w = FilmActors.mob(HOME, ModEntities.WEEPER.get(), -1.9, 0, 4.6, -125);
+                k = FilmActors.mob(HOME, ModEntities.SKULKER.get(), 1.0, 0, 8.2, 180);
+                g = FilmActors.mob(HOME, ModEntities.GLUTTON.get(), 2.9, 0, 3.5, 25);
                 toy = FilmActors.thing("minecraft:red_concrete", 0.38, 9);
-                hand = new double[]{-1.3, 1.95, 3.6};
+                hand = new double[]{-0.7, 1.2, 3.8};
                 right = on(2.4, -0.35, 0.18);
                 left = on(2.4, -0.7, 0.18);
             }
 
             @Override
             void tick(double t) {
-                snowfall();
+                snowfall(1.5);
                 if (FilmScenes.at(t, 0.05)) lunge(w, true);
                 if (FilmScenes.at(t, 2.1)) lunge(w, false);
                 w.face(-125, 0).look(-125 + 130 * FilmScenes.ease(t, 3.0, 3.3) * 0.5, 0);
@@ -246,7 +246,7 @@ final class FilmFir {
         });
 
         // 2. The switch.
-        s.add(new Film.Scene("n2_switch", 3.4, new double[]{0, 0.9, 1.5, 11.6, 0.9, 2.3, 1, 58}, new double[]{0.9, 0.9, 1.5, 11.6, 0.8, 2.4, 1, 58}, new double[]{2.4, 0.6, 1.7, 13.0, 0.5, 4.2, 1, 60}, new double[]{3.4, 0.5, 1.7, 13.3, 0.5, 4.3, 1, 60}) {
+        s.add(new Film.Scene("fir2_switch", 3.4, new double[]{0, 1.3, 1.5, 12.8, 1.2, 2.4, 1, 58}, new double[]{0.9, 1.3, 1.5, 12.8, 1.1, 2.5, 1, 58}, new double[]{2.4, 0.7, 1.7, 14.2, 0.6, 4.1, 1, 60}, new double[]{3.4, 0.5, 1.7, 14.5, 0.5, 4.2, 1, 60}) {
             Actor k;
             Dress d;
 
@@ -263,22 +263,22 @@ final class FilmFir {
                 lamps(8);
                 d = new Dress(false);
                 new Tinsel(11).hang(0, 0, 0, 0, 0);
-                FilmActors.mob(HOME, ModEntities.WEEPER.get(), -1.9, 0, 5.3, -145);
-                k = FilmActors.mob(HOME, ModEntities.SKULKER.get(), 2.3, 0, 8.6, 180);
-                FilmActors.mob(HOME, ModEntities.GLUTTON.get(), 4.0, 0, 3.9, 130);
+                FilmActors.mob(HOME, ModEntities.WEEPER.get(), -1.5, 0, 4.9, -145);
+                k = FilmActors.mob(HOME, ModEntities.SKULKER.get(), 2.2, 0, 7.5, 180);
+                FilmActors.mob(HOME, ModEntities.GLUTTON.get(), 3.3, 0, 3.6, 130);
             }
 
             @Override
             void tick(double t) {
-                snowfall();
-                k.walk(t, 0, new double[]{0.15, 2.3, 8.6}, new double[]{0.7, 2.45, 7.9}).face(180, 0);
+                snowfall(1);
+                k.walk(t, 0, new double[]{0.2, 2.2, 7.5}, new double[]{0.7, 2.4, 6.9}).face(180, 0);
                 if (FilmScenes.at(t, 0.75)) k.body.swing(InteractionHand.MAIN_HAND);
                 if (FilmScenes.at(t, 0.95)) mc().level.setBlock(HOME.block(LEVER_X, 1, LEVER_Z), lever(true), 3);
                 if (FilmScenes.at(t, 1.1)) lamps(11);
-                if (FilmScenes.at(t, 1.6)) lamps(13);
+                if (FilmScenes.at(t, 1.6)) lamps(12);
                 if (FilmScenes.at(t, 2.2)) {
-                    lamps(15);
-                    FilmScenes.fx(HOME, FxPacket.Kind.LIGHT_RING, 0.5, 0.3, 0.5, 9);
+                    lamps(13);
+                    FilmScenes.fx(HOME, FxPacket.Kind.LIGHT_RING, 0.5, 0.3, 0.5, 6);
                     FilmScenes.puff(HOME, ModParticles.LIGHT_MOTE.get(), 60, 0.5, 4.5, 2.5, 5, 0.06);
                 }
             }
@@ -291,7 +291,7 @@ final class FilmFir {
         });
 
         // 3. Seen from the fir: how beautiful. And what is it that smells?
-        s.add(new Film.Scene("n3_faces", 4.6, new double[]{0, 0.4, 1.7, 3.6, 0.4, 1.75, 10, 74}, new double[]{4.6, 0.4, 1.6, 4.0, 0.4, 1.75, 10, 72}) {
+        s.add(new Film.Scene("fir3_faces", 4.6, new double[]{0, 0.3, 1.7, 3.7, 0.3, 1.75, 10, 74}, new double[]{2.9, 0.3, 1.65, 3.9, 0.3, 1.75, 10, 72}, new double[]{4.6, 0.6, 1.7, 4.2, 1.2, 1.9, 10, 66}) {
             Actor w, k, g;
             Tinsel tinsel;
 
@@ -299,21 +299,21 @@ final class FilmFir {
 
             @Override
             void build(ServerLevel l) {
-                winter(l, 15);
+                winter(l, 13);
             }
 
             @Override
             void begin() {
                 tinsel = new Tinsel(15);
                 tinsel.hang(0, 0, 0, 0, 0);
-                w = FilmActors.mob(HOME, ModEntities.WEEPER.get(), -1.3, 0, 9.3, 180);
+                w = FilmActors.mob(HOME, ModEntities.WEEPER.get(), -1.25, 0, 9.3, 180);
                 k = FilmActors.mob(HOME, ModEntities.SKULKER.get(), 0.1, 0, 8.3, 180);
-                g = FilmActors.mob(HOME, ModEntities.GLUTTON.get(), 2.0, 0, 9.6, 180);
+                g = FilmActors.mob(HOME, ModEntities.GLUTTON.get(), 1.7, 0, 9.6, 180);
             }
 
             @Override
             void tick(double t) {
-                snowfall();
+                snowfall(15);
                 int n = t < 0.5 ? 0 : t < 1.6 ? 1 : t < 2.5 ? 3 : 5;
                 if (n > 0) {
                     smoke(w, 2.6, 0.6, n);
@@ -326,7 +326,7 @@ final class FilmFir {
                     k.face(180, 0).look(180 + 50 * at, -20 * (1 - at));
                     g.face(180, 0).look(180 + 45 * at, -20 * (1 - at) + 15 * at);
                 } else {
-                    w.walk(t, 0, new double[]{2.95, -1.3, 9.3}, new double[]{4.4, -8.5, 13});
+                    w.walk(t, 0, new double[]{2.95, -1.25, 9.3}, new double[]{4.4, -8.5, 13});
                     k.walk(t, 0, new double[]{3.0, 0.1, 8.3}, new double[]{3.5, -0.6, 11.5}, new double[]{4.6, 5.5, 19});
                     g.face(180, 0).look(180 + 45 * (1 - FilmScenes.ease(t, 3.1, 3.4)) - 40 * FilmScenes.ease(t, 3.4, 3.6) + 40 * FilmScenes.ease(t, 3.75, 3.9), 0);
                 }
@@ -344,7 +344,7 @@ final class FilmFir {
         });
 
         // 4. The one who is too slow to run.
-        s.add(new Film.Scene("n4_left", 7.4, new double[]{0, 0.5, 1.7, 12.6, 0.5, 2.6, 5, 56}, new double[]{2.2, 0.5, 1.7, 11.4, 0.5, 2.1, 5, 54}, new double[]{4.0, 0.5, 1.7, 11.0, 0.5, 2.0, 5, 54}, new double[]{5.4, 0.5, 1.9, 13.6, 0.5, 4.3, 3, 62}, new double[]{7.4, 0.5, 1.9, 14.2, 0.5, 4.5, 3, 62}) {
+        s.add(new Film.Scene("fir4_left", 7.4, new double[]{0, 0.5, 1.7, 12.6, 0.5, 2.6, 5, 56}, new double[]{2.2, 0.5, 1.7, 11.4, 0.5, 2.1, 5, 54}, new double[]{4.0, 0.5, 1.7, 11.0, 0.5, 2.0, 5, 54}, new double[]{5.4, 0.5, 1.9, 13.6, 0.5, 4.3, 3, 62}, new double[]{7.4, 0.5, 1.9, 14.2, 0.5, 4.5, 3, 62}) {
             Actor g;
             Dress d;
             Tinsel tinsel;
@@ -355,7 +355,7 @@ final class FilmFir {
 
             @Override
             void build(ServerLevel l) {
-                winter(l, 15);
+                winter(l, 13);
             }
 
             @Override
@@ -369,8 +369,8 @@ final class FilmFir {
 
             @Override
             void tick(double t) {
-                snowfall();
-                if ((int) (t * 20) % 3 == 0) smoke(g, 2.5, 1.2, 2);
+                snowfall(0.5);
+                if ((int) (t * 20) % 3 == 0) smoke(g, 2.6, 1.4, 1);
                 side = -40 * FilmScenes.ease(t, 0.5, 0.8) + 80 * FilmScenes.ease(t, 1.2, 1.6) - 40 * FilmScenes.ease(t, 2.0, 2.3);
                 g.face(0, 0).look(side, 28 * FilmScenes.ease(t, 2.7, 3.0) * (1 - FilmScenes.ease(t, 3.7, 4.0)));
                 if (FilmScenes.at(t, 2.4)) FilmActors.flag(g, GluttonEntity.class, "PHASE", (byte) 2);
