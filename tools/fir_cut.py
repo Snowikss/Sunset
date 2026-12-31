@@ -1,4 +1,5 @@
 """Cuts the New Year sketch about the shadows and the fir. Made with tools/teaser_cut.py and the plates of tools/farewell_cut.py.
+The takes fir2..fir4 go through tools/glow.py first.
 Run: python3 tools/fir_cut.py takes/ music.wav out.mp4 [--at 1,5.5]        music.wav is made by tools/audio/fir.py"""
 import sys
 
@@ -11,13 +12,13 @@ cut.END = 18.6
 DARK, LIT = 'eq=gamma=1.4:contrast=1.12:saturation=1.15', 'eq=gamma=1.12:contrast=1.06:saturation=1.15'
 cut.SHOTS = [('fir1_dress', 0, .2, 1, DARK), ('fir2_switch', B, .1, 1, LIT), ('fir3_faces', C, .2, 1, LIT), ('fir4_left', D, .15, 1, LIT)]
 WORDS = [
-    ('left', .35, 1.5, lambda: plate(['Шарик левее.'], 760, 1180, (690, 1290))),
+    ('left', .35, 1.5, lambda: plate(['Шарик левее.'], 300, 1400, (570, 1350))),
     ('star', 1.75, 2.95, lambda: plate(['А звезда где?'], 330, 900, (300, 1000))),
     ('none', 3.2, 4.5, lambda: plate(['Не видел.'], 800, 880, (850, 980))),
     ('go', B + .1, B + .95, lambda: plate(['Ладно, включай.'], 380, 820, (260, 920))),
     ('burns', C + .2, C + 1.35, lambda: plate(['Красиво горит…'], 740, 520, (860, 640))),
     ('who', C + 1.75, C + 2.7, lambda: plate(['Кто горит?'], 330, 620, (250, 730))),
-    ('oops', D + 2.9, D + 4.1, lambda: plate(['Ой.'], 540, 560)),
+    ('oops', D + 2.9, D + 4.1, lambda: plate(['Ой.'], 540, 470)),
 ]
 cut.TITLES = [(n, a, b, .08) for n, a, b, _ in WORDS] + [('logo', D + 4.6, cut.END - .1, .3)]
 cut.PICTURES = lambda: {**{n: p() for n, _, _, p in WORDS}, 'logo': title(['С НОВЫМ', 'ГОДОМ!'], 124, 360, 'Угасший мир')}
