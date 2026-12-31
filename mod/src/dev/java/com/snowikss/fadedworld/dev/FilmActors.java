@@ -146,6 +146,11 @@ final class FilmActors {
         return thing(item, scale, 0, "brightness:{block:15,sky:15},");
     }
 
+    /** An item with a light of its own, 0 to 15, whatever is around. */
+    static Entity thing(String item, double scale, int bright) {
+        return thing(item, scale, 0, "brightness:{block:" + bright + ",sky:" + bright + "},");
+    }
+
     /** The same in the light of the air a block above it, so it may be sunk into the ground: put it one block higher than it should be. */
     static Entity lying(String item, double scale) {
         return thing(item, scale, -1, "");
@@ -183,6 +188,18 @@ final class FilmActors {
         a.folk().setKind(kind);
         a.folk().setMood(mood, 1000000);
         return a;
+    }
+
+    /** Sets a synched value that only the mob itself may touch in the game. */
+    static <T> void flag(Actor a, Class<?> of, String name, T value) {
+        try {
+            var f = of.getDeclaredField(name);
+            f.setAccessible(true);
+            @SuppressWarnings("unchecked") var key = (EntityDataAccessor<T>) f.get(null);
+            a.body.getEntityData().set(key, value);
+        } catch (ReflectiveOperationException ex) {
+            throw new IllegalStateException(ex);
+        }
     }
 
     static void freeze(Actor weeper, boolean on) {

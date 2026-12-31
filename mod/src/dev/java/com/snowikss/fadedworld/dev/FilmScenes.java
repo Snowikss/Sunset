@@ -1036,6 +1036,7 @@ final class FilmScenes {
         FilmAwake.add(s);
         FilmUnder.add(s);
         FilmFeed.add(s);
+        FilmFir.add(s);
         return s;
     }
 
