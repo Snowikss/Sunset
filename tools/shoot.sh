@@ -61,6 +61,6 @@ for f in run/shots/*.png; do
   [ -f "$f" ] && convert "$f" -quality 92 shot.jpg && echo "SHOT $(basename "$f" .png) $(base64 -w0 shot.jpg)"
 done
 rm -rf run/shots
-# the second visit, however the first ended: the buttons of the acts and the own world behind them
+# the second visit, in any case: the buttons of the acts and the own world behind them
 if [ $# = 0 ]; then bash "$SELF" acts || FAIL=1; fi
 exit $FAIL

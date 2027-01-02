@@ -10,7 +10,7 @@ on:
 # A [film] push leaves a check that is running alone.
 # A newer push makes the older run of the same branch pointless.
 concurrency:
-  group: build-${{ github.ref }}-${{ contains(github.event.head_commit.message, '[film]') }}
+  group: build-${{ github.ref }}-${{ contains(github.event.head_commit.message, '[film]') }}-${{ contains(github.event.head_commit.message, '[version]') && github.sha || '' }} # [version]: numbered versions are checked side by side
   cancel-in-progress: true
 
 jobs:

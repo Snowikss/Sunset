@@ -292,10 +292,16 @@ if join; then
   send "core admin ignite" 3
   send "clear Keeper"     # gifts of the earlier events would spoil the count
   send "item replace entity Keeper weapon.mainhand with fadedworld:smoldering_ember 16"
-  send "execute in minecraft:overworld run tp Keeper $X $Y $((Z + 2)) 180 30" 3
   send "gamemode survival Keeper"
-  xdotool click 3; sleep 2.5; shot stoke
-  send "clear Keeper fadedworld:smoldering_ember 0" 2
+  # from one side after another: a cow or a wall may stand between the player and the Core
+  for side in "0 2 180" "2 0 90" "0 -2 0" "-2 0 -90"; do
+    read -r SX SZ SA <<< "$side"
+    for k in cow sheep pig chicken horse donkey rabbit; do send "execute in minecraft:overworld positioned $X $Y $Z run kill @e[type=minecraft:$k,distance=..12]" 0; done
+    send "execute in minecraft:overworld run tp Keeper $((X + SX)) $Y $((Z + SZ)) $SA 30" 3
+    xdotool click 3; sleep 2.5; shot stoke
+    send "clear Keeper fadedworld:smoldering_ember 0" 2
+    ! grep -q "Found 15 matching item" server/server.out || break
+  done
   grep -q "Found 15 matching item" server/server.out || { echo "=== the Core did not take the fuel"; FAIL=1; }
   send "gamemode creative Keeper"
   send "core admin finish" 12

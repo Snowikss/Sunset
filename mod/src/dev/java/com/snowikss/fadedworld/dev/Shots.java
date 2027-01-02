@@ -1413,7 +1413,7 @@ public final class Shots {
             // the old Ray comes down to the stone
             case 13 -> {
                 mc.execute(() -> mc.setScreen(null));
-                p.connection.teleport(9, 64, 57.5, -140, -4);
+                p.connection.teleport(11, 64, 58, -165, -4);
                 until(() -> com.snowikss.fadedworld.act1.Act1.ray() != null && com.snowikss.fadedworld.act1.Act1.ray().low(), 330, () -> {
                     snap("act1_ray");
                     boolean low = com.snowikss.fadedworld.act1.Act1.ray().low();

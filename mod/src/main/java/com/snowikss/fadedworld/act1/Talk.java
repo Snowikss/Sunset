@@ -128,7 +128,7 @@ public final class Talk {
         }
         // whoever waits at the stone is noticed from above
         if (ray != null) {
-            boolean wanted = SESSION.containsKey(RAY) || level.getNearestPlayer(PERCH.x() + 0.5, 64, PERCH.z() + 0.5, 7, q -> !q.isSpectator()) != null;
+            boolean wanted = SESSION.containsKey(RAY) || level.getNearestPlayer(PERCH.x() + 0.5, 64, PERCH.z() + 0.5, 9, q -> !q.isSpectator()) != null;
             ray.wanted(wanted);
             // the far side of his circle may lie where the world stands still: called, he comes out of the near sky
             if (wanted && Math.hypot(ray.getX() - PERCH.x(), ray.getZ() - PERCH.z()) > 48) ray.moveTo(PERCH.x() + 36, 64 + 24, PERCH.z() + 12, 90, 0);
