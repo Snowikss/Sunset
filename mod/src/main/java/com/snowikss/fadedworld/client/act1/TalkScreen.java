@@ -17,16 +17,16 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import java.util.ArrayList;
 import java.util.List;
 
-/** A conversation: a panel on the right with the one who speaks, what has been said, and the answers. The world goes on behind it. */
+/** A conversation: a light column on the right with the one who speaks, what has been said, and the answers. The world goes on behind it. */
 @OnlyIn(Dist.CLIENT)
 public final class TalkScreen extends Screen {
-    private static final int VIOLET = 0xFFB79AE8, PALE = 0xFFE9E2F6, AMBER = 0xFFF0C860, DIM = 0xFF8E84A4;
+    private static final int VIOLET = 0xFFB79AE8, PALE = 0xFFE9E2F6, AMBER = 0xFFF0C860, DIM = 0xFFA79BBE, SILVER = 0xFF9C90B4;
 
     private record Bubble(String text, boolean mine, String who) {}
 
     private final List<Bubble> history = new ArrayList<>();
     private TalkPacket now;
-    private int age;
+    private int age, answers;
     private float open;
     private boolean sent;
 
@@ -70,7 +70,7 @@ public final class TalkScreen extends Screen {
     }
 
     private int panel() {
-        return Mth.clamp(width * 2 / 5, 168, 250);
+        return Mth.clamp(width * 37 / 100, 150, 230);
     }
 
     private record Row(String text, int kind, String id, boolean bye) {}
@@ -84,74 +84,138 @@ public final class TalkScreen extends Screen {
         return out;
     }
 
+    private static final int TOP = 14, FACE = 60;
+
+    /** The height of the first answer: under the newest bubble, or as low as the answers still fit. */
     private int rowTop(List<Row> rows, int i) {
-        int y = height - 12;
-        for (int k = rows.size() - 1; k >= i; k--) y -= rowHeight(rows.get(k)) + 3;
+        int y = answers;
+        for (int k = 0; k < i; k++) y += rowHeight(rows.get(k)) + 3;
         return y;
     }
 
     private int rowHeight(Row r) {
-        return font.split(Component.literal(r.text), panel() - 40).size() * 10 + 7;
+        return font.split(Component.literal(r.text), panel() - 30).size() * 10 + 6;
+    }
+
+    private String words(Bubble b) {
+        return (b.who.isEmpty() ? "" : b.who + ": ") + b.text;
+    }
+
+    private int bubbleHeight(Bubble b) {
+        return font.split(Component.literal(words(b)), panel() - 34).size() * 10 + 8;
+    }
+
+    private boolean written() {
+        int i = lastLine();
+        return i < 0 || age * 2 >= history.get(i).text.length();
+    }
+
+    private static int fade(int colour, float k) {
+        return (int) ((colour >>> 24) * Mth.clamp(k, 0, 1)) << 24 | colour & 0xFFFFFF;
+    }
+
+    /** A plate with stepped corners, as the sectors of the circle menu have them. */
+    private static void plate(GuiGraphics g, int x, int y, int w, int h, int back, int line) {
+        g.fill(x + 2, y, x + w - 2, y + h, back);
+        g.fill(x, y + 2, x + 2, y + h - 2, back);
+        g.fill(x + w - 2, y + 2, x + w, y + h - 2, back);
+        g.fill(x + 2, y - 1, x + w - 2, y, line);
+        g.fill(x + 2, y + h, x + w - 2, y + h + 1, line);
+        g.fill(x - 1, y + 2, x, y + h - 2, line);
+        g.fill(x + w, y + 2, x + w + 1, y + h - 2, line);
+        for (int cx : new int[]{x, x + w - 2}) for (int cy : new int[]{y, y + h - 2}) g.fill(cx, cy, cx + 2, cy + 2, line);
+    }
+
+    /** The small cross that sits on the frames of the menu. */
+    private static void cross(GuiGraphics g, int x, int y, int colour) {
+        g.fill(x - 3, y, x + 4, y + 1, colour);
+        g.fill(x, y - 3, x + 1, y + 4, colour);
+        g.fill(x - 1, y - 1, x + 2, y + 2, colour);
     }
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
         if (now == null) return;
         open += (1 - open) * 0.2F;
-        int w = panel(), x = width - (int) (w * open);
-        g.fillGradient(x - 24, 0, x, height, 0x00000000, 0x00000000);
-        g.fill(x, 0, width, height, 0xE00F0A18);
-        g.fill(x, 0, x + 1, height, VIOLET);
-        // the one who speaks
-        int top = Math.min(96, height / 3);
-        g.fillGradient(x + 1, 0, width, top, 0xFF2A1F3E, 0xFF140E20);
+        int w = panel(), x = left() + (int) ((1 - open) * 30);
+        // only a shade that grows to the edge: the world and the one who speaks stay in sight
+        for (int i = x - 50; i < width; i += 2) g.fill(i, 0, i + 2, height, (int) (Mth.clamp((i - x + 50) / 90F, 0, 1) * 150 * open) << 24 | 0x0B0813);
+
+        // the one who speaks, whole in the frame
+        int fw = FACE;
         if (minecraft.level != null && minecraft.level.getEntity(now.entity()) instanceof LivingEntity who) {
-            g.enableScissor(x + 1, 0, width, top);
-            // a wide one is shown whole, the others down to the chest
             boolean wide = who.getBbWidth() > 2;
-            float size = wide ? w * 0.13F : top * 0.75F;
-            int ex = x + w / 2, ey = wide ? top * 7 / 10 : (int) (size * (who.getBbHeight() + 0.33F));
+            if (wide) fw = 92;
+            plate(g, x, TOP, fw, FACE, 0xD0181026, SILVER);
+            float size = wide ? 12 : FACE / 1.42F;
+            int ex = x + fw / 2, ey = wide ? TOP + FACE * 6 / 10 : (int) (TOP + size * (who.getBbHeight() + 0.42F));
+            g.enableScissor(x + 1, TOP + 1, x + fw - 1, TOP + FACE - 1);
             InventoryScreen.renderEntityInInventoryFollowsMouse(g, ex, ey, (int) size, (float) Math.sin(age * 0.03) * 12 + 18, -6, who);
             g.disableScissor();
             g.pose().pushPose();
             g.pose().translate(0, 0, 400); // over the portrait
-            g.drawString(font, who.getType().getDescription(), x + 8, top - 12, PALE, true);
+            cross(g, x + fw / 2, TOP - 1, PALE);
+            cross(g, x + fw / 2, TOP + FACE, PALE);
             g.pose().popPose();
+            int tx = x + fw + 10, ty = TOP + 16, tw = width - 10 - tx;
+            for (FormattedCharSequence l : font.split(who.getType().getDescription(), tw)) {
+                g.drawString(font, l, tx, ty, PALE, true);
+                ty += 10;
+            }
+            // how near you are, in words and as a thread
+            g.fill(tx, ty + 4, tx + tw, ty + 5, 0xFF4A3F60);
+            g.fill(tx, ty + 3, tx + tw * Mth.clamp(now.close(), 0, 100) / 100, ty + 6, 0xFFE0A0C8);
+            g.drawString(font, "Близость " + now.close(), tx, ty + 10, DIM, false);
         }
-        g.fill(x + 1, top, width, top + 1, VIOLET);
-        // how near you are: a thread that fills
-        int cw = 46, cx = width - cw - 8;
-        g.fill(cx, top - 8, cx + cw, top - 5, 0xFF3A3048);
-        g.fill(cx, top - 8, cx + cw * Mth.clamp(now.close(), 0, 100) / 100, top - 5, 0xFFE0A0C8);
+
+        // what has been said: the newest line in full light, two before it in half
         List<Row> rows = rows();
-        // what has been said, the newest at the bottom
-        int low = rowTop(rows, 0) - 6, y = low;
-        g.enableScissor(x + 1, top + 2, width, low + 2);
-        for (int i = history.size() - 1; i >= 0 && y > top; i--) {
+        int need = 0;
+        for (Row r : rows) need += rowHeight(r) + 3;
+        int y = TOP + FACE + 12, room = height - 8 - need - y, first = history.size(), tall = 0;
+        while (first > 0 && history.size() - first < 3) {
+            int h = bubbleHeight(history.get(first - 1)) + 5;
+            if (first < history.size() && tall + h > room) break;
+            tall += h;
+            first--;
+        }
+        for (int i = first; i < history.size(); i++) {
             Bubble b = history.get(i);
             boolean last = !b.mine && i == lastLine();
-            String text = last ? b.text.substring(0, Math.min(b.text.length(), age * 2)) : b.text;
-            List<FormattedCharSequence> lines = font.split(Component.literal((b.who.isEmpty() ? "" : b.who + ": ") + b.text), w - 44);
-            List<FormattedCharSequence> shown = font.split(Component.literal((b.who.isEmpty() ? "" : b.who + ": ") + text), w - 44);
-            int bw = 0, bh = lines.size() * 10 + 6;
-            for (FormattedCharSequence l : lines) bw = Math.max(bw, font.width(l));
-            y -= bh + 4;
-            int bx = b.mine ? width - bw - 18 : x + 10;
-            g.fill(bx - 4, y, bx + bw + 4, y + bh, b.mine ? 0xFF3A2C22 : last ? 0xFF2E2344 : 0xFF1E1730);
-            g.fill(b.mine ? bx + bw + 4 : bx - 5, y, b.mine ? bx + bw + 5 : bx - 4, y + bh, b.mine ? AMBER : VIOLET);
-            for (int k = 0; k < shown.size(); k++) g.drawString(font, shown.get(k), bx, y + 4 + k * 10, last || b.mine ? PALE : DIM, false);
+            float k = last || i == history.size() - 1 ? 1 : 0.5F;
+            String all = words(b), text = last ? all.substring(0, Math.min(all.length(), age * 2)) : all;
+            int bw = 0, bh = bubbleHeight(b);
+            for (FormattedCharSequence l : font.split(Component.literal(all), w - 34)) bw = Math.max(bw, font.width(l));
+            int bx = b.mine ? x + w - bw - 14 : x;
+            plate(g, bx, y, bw + 14, bh - 1, fade(b.mine ? 0xC03A2C22 : 0xC0251B3A, k), fade(b.mine ? 0xFFB08C50 : 0xFF7E6AA8, k));
+            List<FormattedCharSequence> shown = font.split(Component.literal(text), w - 34);
+            for (int n = 0; n < shown.size(); n++) g.drawString(font, shown.get(n), bx + 7, y + 4 + n * 10, fade(PALE, k), false);
+            y += bh + 5;
         }
-        g.disableScissor();
+        answers = Math.min(y + 3, height - 8 - need);
+        // the answers come when the line is finished
+        if (!written()) return;
         for (int i = 0; i < rows.size(); i++) {
             Row r = rows.get(i);
             int ry = rowTop(rows, i), rh = rowHeight(r);
-            boolean over = mx >= x + 8 && mx < width - 8 && my >= ry && my < ry + rh;
-            g.fill(x + 8, ry, width - 8, ry + rh, over ? 0xFF43345F : 0xFF21192F);
-            g.fill(x + 8, ry, x + 9, ry + rh, r.bye ? DIM : AMBER);
-            g.drawString(font, r.bye ? "Esc" : String.valueOf(i + 1), x + 13, ry + 4, r.bye ? DIM : AMBER, false);
-            List<FormattedCharSequence> lines = font.split(Component.literal(r.text), w - 40);
-            for (int k = 0; k < lines.size(); k++) g.drawString(font, lines.get(k), x + (r.bye ? 34 : 24), ry + 4 + k * 10, r.bye ? DIM : PALE, false);
+            boolean over = over(rows, i, mx, my);
+            if (over) {
+                g.fill(x + 2, ry, x + w, ry + rh, 0x907E6AA8);
+                g.fill(x, ry + 1, x + 2, ry + rh - 1, AMBER);
+            }
+            g.drawString(font, r.bye ? "Esc" : String.valueOf(i + 1), x + 7, ry + 3, r.bye ? DIM : AMBER, true);
+            List<FormattedCharSequence> lines = font.split(Component.literal(r.text), w - 30);
+            for (int k = 0; k < lines.size(); k++) g.drawString(font, lines.get(k), x + (r.bye ? 30 : 20), ry + 3 + k * 10, over ? 0xFFFFFFFF : r.bye ? DIM : PALE, true);
         }
+    }
+
+    private int left() {
+        return width - panel() - 10;
+    }
+
+    private boolean over(List<Row> rows, int i, double mx, double my) {
+        int ry = rowTop(rows, i);
+        return mx >= left() && mx < width - 10 && my >= ry && my < ry + rowHeight(rows.get(i));
     }
 
     private int lastLine() {
@@ -182,15 +246,13 @@ public final class TalkScreen extends Screen {
     public boolean mouseClicked(double mx, double my, int button) {
         if (button != 0) return super.mouseClicked(mx, my, button);
         List<Row> rows = rows();
-        int x = width - panel();
+        if (hurry()) return true;
         for (int i = 0; i < rows.size(); i++) {
-            int ry = rowTop(rows, i);
-            if (mx >= x + 8 && mx < width - 8 && my >= ry && my < ry + rowHeight(rows.get(i))) {
+            if (over(rows, i, mx, my)) {
                 pick(rows.get(i));
                 return true;
             }
         }
-        hurry();
         return true;
     }
 

@@ -42,6 +42,7 @@ public final class Circle {
         boolean calm = !Act1.inside(p.position()) && !Raids.running();
 
         List<Line> home = page(out);
+        say(home, "Вынесено: " + s.brought + " из " + Act1.GOAL);
         say(home, "Земля наша: " + Land.taken() + " из " + LandPlan.GOAL);
         say(home, "Ратуша: " + Hall.percent(s) + "%");
         for (int i = 0; i < GIFTS.length; i++) say(home, (s.stage > i ? "✔ " : "· ") + "часть " + (i + 1) + ": " + GIFTS[i]);

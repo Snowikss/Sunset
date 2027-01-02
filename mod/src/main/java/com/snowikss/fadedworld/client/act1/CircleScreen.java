@@ -102,10 +102,20 @@ public final class CircleScreen extends Screen {
         RenderSystem.enableBlend();
         g.setColor(1, 1, 1, ease);
         g.blit(CIRCLE, 0, 0, W, H, 0, 0, W, H, W, H);
+        // the cave goes on at both sides as in a mirror: the circle moves aside, and some screens are very wide
+        RenderSystem.disableCull();
+        for (int edge : new int[]{0, W * 2}) {
+            g.pose().pushPose();
+            g.pose().translate(edge, 0, 0);
+            g.pose().scale(-1, 1, 1);
+            g.blit(CIRCLE, 0, 0, W, H, 0, 0, W, H, W, H);
+            g.pose().popPose();
+        }
+        RenderSystem.enableCull();
         for (int i = 0; i < 6; i++) {
             glow[i] += ((i == over || i == chosen ? 1 : 0) - glow[i]) * Math.min(1, dt * 10);
             if (glow[i] < 0.01F) continue;
-            g.setColor(1, 1, 1, ease * glow[i] * (0.9F + 0.1F * Mth.sin((age + pt) * 0.15F)));
+            g.setColor(1, 1, 1, ease * glow[i] * (i == 4 ? 1 : 0.55F) * (0.9F + 0.1F * Mth.sin((age + pt) * 0.15F)));
             g.blit(LIT, BOX[i][0], BOX[i][1], BOX[i][2], BOX[i][3], i % 3 * 224, i / 3 * 224, BOX[i][2], BOX[i][3], 672, 448);
         }
         g.setColor(1, 1, 1, 1);

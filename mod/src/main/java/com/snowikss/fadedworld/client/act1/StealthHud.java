@@ -32,8 +32,6 @@ public final class StealthHud implements IGuiOverlay {
     private static StealthPacket now;
     private static long at;
     private static float notice, budget = 1;
-    /** How wide the panel on the left was last time. */
-    private static int panel;
 
     public static void onPacket(StealthPacket p) {
         now = p;
@@ -47,7 +45,8 @@ public final class StealthHud implements IGuiOverlay {
 
     @SubscribeEvent
     public static void putAway(RenderGuiOverlayEvent.Pre e) {
-        if (here() && PUT_AWAY.contains(e.getOverlay().id().toString())) e.setCanceled(true);
+        if (here() && e.getOverlay().id().getPath().equals("crosshair") && Minecraft.getInstance().screen != null) e.setCanceled(true);
+        else if (here() && PUT_AWAY.contains(e.getOverlay().id().toString())) e.setCanceled(true);
     }
 
     /** The bag of act 0 is of no use here, so 1, 2 and 3 are the skills. */
@@ -86,17 +85,17 @@ public final class StealthHud implements IGuiOverlay {
         eye(g, cx, y, notice, mood);
         String word = p.mood() == 2 ? "Тревога! Ещё " + p.seconds() + " с" : p.mood() == 1 ? "Тебя замечают: " + Math.round(p.notice() * 100) + "%"
                 : p.notice() > 0.04F ? "На тебя косятся: " + Math.round(p.notice() * 100) + "%" : p.mood() == 3 ? "Настороже ещё " + p.seconds() + " с" : "Тебя не видят";
-        // in a narrow window it gives way to the panel on the left
-        plate(g, font, word, Math.max(cx, panel + 12 + font.width(word) / 2), y + 14, mood == VIOLET ? PALE : mood);
+        plate(g, font, word, cx, y + 14, mood == VIOLET ? PALE : mood);
         if (notice > 0.04F && !Float.isNaN(p.toward())) pointer(g, cx, h / 2, p.toward() - mc.player.getViewYRot(pt), mood, Mth.clamp(notice * 1.6F, 0.25F, 1));
 
-        task(g, mc, font, p, pt);
+        // in a narrow window the card stands above the line of the pockets
+        task(g, mc, font, p, pt, w, h, w / 2 + 150 > w - 174 ? h - 66 : h - 6);
+        Notes.render(g, mc, w);
 
         // what the light does to you, in words, and how much is left
         boolean eats = p.inside() && p.light() >= 5;
         int bw = 150, bx = cx - bw / 2, by = h - 34;
-        g.fill(bx - 1, by - 1, bx + bw + 1, by + 5, GROOVE);
-        g.fill(bx, by, bx + (int) (bw * Mth.clamp(budget, 0, 1)), by + 4, budget < 0.25F ? RED : eats ? AMBER : VIOLET);
+        UiTheme.bar(g, bx, by - 1, bw, 6, budget, budget < 0.25F ? RED : eats ? AMBER : VIOLET);
         String state = eats ? "Свет жжёт! Выдержишь ещё " + p.burn() + " с" : !p.inside() ? "За барьером ты в безопасности" : p.budget() < 0.99F ? "Ты в тени, силы возвращаются" : "Ты в тени";
         plate(g, font, state, cx, by - 12, eats ? budget < 0.25F ? RED : AMBER : PALE);
         // the pockets
@@ -105,44 +104,57 @@ public final class StealthHud implements IGuiOverlay {
         g.fill(px - 3, py - 2, px + pw + 1, py + 10, GROOVE);
         g.drawString(font, pockets, px, py, p.carried() > 0 ? AMBER : PALE, false);
         px += font.width(pockets) + 6;
-        for (int i = 0; i < p.most(); i++) g.fill(px + i * 10, py, px + i * 10 + 8, py + 8, i < p.carried() ? AMBER : 0xFF3A3048);
+        for (int i = 0; i < p.most(); i++) {
+            UiTheme.disc(g, px + i * 10 + 4, py + 4, 3, i < p.carried() ? AMBER : 0xFF3A3048);
+            if (i >= p.carried()) UiTheme.disc(g, px + i * 10 + 4, py + 4, 2, 0xFF140D20);
+        }
         skills(g, font, p, cx, h);
         if (!p.hint().isEmpty()) plate(g, font, p.hint(), cx, h / 2 + 14, AMBER);
     }
 
-    /** Top left: what to do now, an arrow to the place and how far it is; below it, how much is brought home. */
-    private static void task(GuiGraphics g, Minecraft mc, Font font, StealthPacket p, float pt) {
+    private static int oldStock, oldLand, oldHall, lately;
+    private static long changed;
+
+    /** Lower right, as the pinned quest of act 0: where to, how far, and one line of progress, the one that has just moved. */
+    private static void task(GuiGraphics g, Minecraft mc, Font font, StealthPacket p, float pt, int sw, int sh, int floor) {
+        long now = System.currentTimeMillis();
+        if (p.stock() != oldStock || p.land() != oldLand || p.hall() != oldHall) {
+            lately = p.hall() != oldHall ? 2 : p.stock() != oldStock ? 0 : 1;
+            oldStock = p.stock();
+            oldLand = p.land();
+            oldHall = p.hall();
+            changed = now;
+        }
+        int what = now - changed < 5000 ? lately : p.stock() < p.goal() ? 0 : p.hall() < 100 ? 2 : 1;
+        boolean raid = !p.raid().isEmpty();
+        String line = raid ? p.raid() : what == 0 ? "Вынесено " + Math.min(p.stock(), p.goal()) + " из " + p.goal() : what == 1 ? "Земля " + p.land() + " из " + p.landGoal() : "Ратуша " + p.hall() + "%";
+        float part = raid ? p.raidPart() : what == 0 ? p.stock() / (float) Math.max(1, p.goal()) : what == 1 ? p.land() / (float) Math.max(1, p.landGoal()) : p.hall() / 100F;
+        int w = sw >= 540 ? 168 : 150, x = sw - w - 6;
+        var text = font.split(net.minecraft.network.chat.Component.literal(p.task()), w - 40);
+        int h = 26 + text.size() * 10, y = floor - h;
+        UiTheme.shade(g, x, y, w, h);
+        // the way, in a round window on the left
         double dx = p.tx() - mc.player.getX(), dz = p.tz() - mc.player.getZ();
-        String far = Math.round(Math.hypot(dx, dz)) + " м", brought = "Вынесено " + Math.min(p.stock(), p.goal()) + " из " + p.goal() + (p.stock() >= p.goal() ? ", готово!" : "");
-        String land = "Земля " + p.land() + " из " + p.landGoal() + (p.land() >= p.landGoal() ? ", готово!" : "");
-        int w = Math.max(104, Math.max(font.width(p.task()), Math.max(font.width(brought), font.width(p.raid()))) + 12), x = 6, y = 6, tall = p.raid().isEmpty() ? 84 : 103;
-        panel = x + w;
-        g.fill(x, y, x + w, y + tall, 0xD0120C1C);
-        g.fill(x, y, x + 2, y + tall, VIOLET);
-        g.drawString(font, p.task(), x + 7, y + 4, PALE, false);
+        int cx = x + 17, cy = y + h / 2 - 5;
+        UiTheme.disc(g, cx, cy, 11, UiTheme.SILVER_DIM);
+        UiTheme.disc(g, cx, cy, 10, 0xFF1D1430);
         g.pose().pushPose();
-        g.pose().translate(x + 13, y + 20, 0);
+        g.pose().translate(cx + 0.5F, cy + 0.5F, 0);
         g.pose().mulPose(Axis.ZP.rotationDegrees((float) Math.toDegrees(Math.atan2(-dx, dz)) - mc.player.getViewYRot(pt)));
-        for (int i = 0; i < 5; i++) g.fill(-i - 1, -5 + i, i + 1, -4 + i, AMBER);
-        g.fill(-1, 0, 1, 5, AMBER);
+        for (int i = 0; i < 5; i++) g.fill(-i - 1, -6 + i, i + 1, -5 + i, AMBER);
+        g.fill(-1, -1, 1, 5, AMBER);
         g.pose().popPose();
-        g.drawString(font, far, x + 23, y + 16, AMBER, false);
-        g.drawString(font, brought, x + 7, y + 28, 0xFFB4A8C8, false);
-        g.fill(x + 7, y + 39, x + w - 5, y + 42, 0xFF3A3048);
-        g.fill(x + 7, y + 39, x + 7 + (w - 12) * Math.min(p.stock(), p.goal()) / Math.max(1, p.goal()), y + 42, VIOLET);
-        g.drawString(font, land, x + 7, y + 47, 0xFFB4A8C8, false);
-        g.fill(x + 7, y + 58, x + w - 5, y + 61, 0xFF3A3048);
-        g.fill(x + 7, y + 58, x + 7 + (w - 12) * Math.min(p.land(), p.landGoal()) / Math.max(1, p.landGoal()), y + 61, VIOLET);
-        g.drawString(font, "Ратуша " + p.hall() + "%" + (p.hall() >= 100 ? ", готово!" : ""), x + 7, y + 66, 0xFFB4A8C8, false);
-        g.fill(x + 7, y + 77, x + w - 5, y + 80, 0xFF3A3048);
-        g.fill(x + 7, y + 77, x + 7 + (w - 12) * p.hall() / 100, y + 80, VIOLET);
+        String far = Math.round(Math.hypot(dx, dz)) + " м";
+        g.drawString(font, far, cx - font.width(far) / 2, cy + 14, UiTheme.SILVER, false);
+        int tx = x + 34, ty = y + 5;
+        for (var l : text) {
+            g.drawString(font, l, tx, ty, PALE, false);
+            ty += 10;
+        }
+        g.drawString(font, line, tx, ty + 1, raid ? AMBER : 0xFFA79BBE, false);
+        UiTheme.bar(g, tx, ty + 11, w - 40, 4, part, raid ? AMBER : VIOLET);
         String menu = mc.options.keyInventory.getTranslatedKeyMessage().getString().toUpperCase(java.util.Locale.ROOT) + ": меню";
-        g.fill(x, y + tall + 2, x + font.width(menu) + 12, y + tall + 14, 0xA0120C1C);
-        g.drawString(font, menu, x + 7, y + tall + 4, 0xFF9A8FB0, false);
-        if (p.raid().isEmpty()) return;
-        g.drawString(font, p.raid(), x + 7, y + 85, AMBER, false);
-        g.fill(x + 7, y + 96, x + w - 5, y + 99, 0xFF3A3048);
-        g.fill(x + 7, y + 96, x + 7 + (int) ((w - 12) * Mth.clamp(p.raidPart(), 0, 1)), y + 99, AMBER);
+        g.drawString(font, menu, x + w - font.width(menu), y - 11, 0xFFA79BBE, true);
     }
 
     private static final String[] SKILLS = {"Уйти во тьму", "Проскользнуть", "Прохлада"};
@@ -160,9 +172,8 @@ public final class StealthHud implements IGuiOverlay {
             int rest = p.skills()[i];
             if (rest < 0) continue;
             int bw = font.width(SKILLS[i]) + 24;
-            g.fill(x, y, x + bw, y + 15, 0xD0120C1C);
-            g.fill(x, y, x + bw, y + 1, rest == 0 ? VIOLET : 0xFF3A3048);
-            g.drawString(font, rest == 0 ? String.valueOf(i + 1) : String.valueOf(rest), x + 4, y + 4, rest == 0 ? AMBER : 0xFF8A7FA0, false);
+            UiTheme.shade(g, x, y, bw, 15);
+            g.drawString(font, rest == 0 ? String.valueOf(i + 1) : String.valueOf(rest), x + 6, y + 4, rest == 0 ? AMBER : 0xFF8A7FA0, false);
             g.drawString(font, SKILLS[i], x + 20, y + 4, rest == 0 ? PALE : 0xFF6F6585, false);
             x += bw + gap;
         }

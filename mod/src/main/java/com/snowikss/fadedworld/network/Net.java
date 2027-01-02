@@ -77,6 +77,9 @@ public final class Net {
         CHANNEL.messageBuilder(OrePointPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(OrePointPacket::encode).decoder(OrePointPacket::decode)
                 .consumerMainThread(OrePointPacket::handle).add();
+        CHANNEL.messageBuilder(NotePacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(NotePacket::encode).decoder(NotePacket::decode)
+                .consumerMainThread(NotePacket::handle).add();
         CHANNEL.messageBuilder(CirclePacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(CirclePacket::encode).decoder(CirclePacket::decode)
                 .consumerMainThread(CirclePacket::handle).add();

@@ -57,8 +57,8 @@ import java.util.UUID;
  */
 public final class Act1 {
     public static final ResourceKey<Level> DIMENSION = ResourceKey.create(Registries.DIMENSION, FadedWorld.id("act1_test"));
-    private static final int PLAN = 5, GROUND = 64, STEP = 4, FLAGS = 2 | 16;
-    private static final int IN_CHEST = 2, GOAL = 24, REFILL = 20 * 150, LAMP_OUT = 20 * 45;
+    private static final int PLAN = 6, GROUND = 64, STEP = 4, FLAGS = 2 | 16;
+    static final int IN_CHEST = 2, GOAL = 24, REFILL = 20 * 150, LAMP_OUT = 20 * 45;
     /** The folder of the world that is for act 1 alone: whoever comes in there is in act 1 at once. A server with this level-name does the same. */
     public static final String WORLD = "fadedworld_act1";
     private static final double REACH = 4.5;
@@ -290,7 +290,7 @@ public final class Act1 {
     }
 
     static void say(ServerPlayer p, String text, ChatFormatting colour) {
-        p.sendSystemMessage(Component.literal(text).withStyle(colour));
+        Net.to(p, new com.snowikss.fadedworld.network.NotePacket(text, colour.getColor() == null ? 0xB79AE8 : colour == ChatFormatting.LIGHT_PURPLE ? 0xB79AE8 : colour.getColor()));
     }
 
     // ------------------------------------------------------------------ the place
@@ -362,7 +362,7 @@ public final class Act1 {
             case WALL -> Blocks.WHITE_TERRACOTTA.defaultBlockState();
             case LOG -> Blocks.STRIPPED_OAK_LOG.defaultBlockState();
             case ROOF -> Blocks.DARK_OAK_PLANKS.defaultBlockState();
-            case GLASS -> Blocks.YELLOW_STAINED_GLASS.defaultBlockState();
+            case GLASS -> Blocks.BARRIER.defaultBlockState();
             case HEDGE -> Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
             case HAY -> Blocks.HAY_BLOCK.defaultBlockState();
             case CHEST -> Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.UP);

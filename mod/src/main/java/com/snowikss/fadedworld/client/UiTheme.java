@@ -30,6 +30,26 @@ public final class UiTheme {
         }
     }
 
+    public static final int SILVER = 0xFFB6A8D0, SILVER_DIM = 0xFF5E4F7C, PALE = 0xFFE9E2F6;
+
+    /** The same panel on the other side of the Wall, in act 1: violet dusk, silver corners. */
+    public static void shade(GuiGraphics g, int x, int y, int w, int h) {
+        g.fill(x, y, x + w, y + h, 0xE0140D20);
+        g.fill(x, y, x + w, y + 1, SILVER_DIM);
+        g.fill(x, y + h - 1, x + w, y + h, SILVER_DIM);
+        g.fill(x, y, x + 1, y + h, SILVER_DIM);
+        g.fill(x + w - 1, y, x + w, y + h, SILVER_DIM);
+        for (int[] c : new int[][]{{x, y}, {x + w - 3, y}, {x, y + h - 3}, {x + w - 3, y + h - 3}}) g.fill(c[0], c[1], c[0] + 3, c[1] + 3, SILVER);
+    }
+
+    /** The sign of act 1: a moon that is nearly eaten. */
+    public static void crescent(GuiGraphics g, int cx, int cy, int r, int argb) {
+        double ox = r * 0.45, oy = -r * 0.3, or = r * 0.8;
+        for (int dy = -r; dy <= r; dy++) for (int dx = -r; dx <= r; dx++) {
+            if (dx * dx + dy * dy <= r * r + r * 0.4 && (dx - ox) * (dx - ox) + (dy - oy) * (dy - oy) > or * or) g.fill(cx + dx, cy + dy, cx + dx + 1, cy + dy + 1, argb);
+        }
+    }
+
     /** A horizontal bar with a dark groove and a lit fill. */
     public static void bar(GuiGraphics g, int x, int y, int w, int h, float frac, int color) {
         g.fill(x, y, x + w, y + h, 0xFF0A080C);

@@ -1294,6 +1294,7 @@ public final class Shots {
         SHOTS.add(new Shot("act1_d", 420, (l, p, c) -> act1(l, p, 13)));
         SHOTS.add(new Shot("act1_e", 200, (l, p, c) -> act1(l, p, 14)));
         SHOTS.add(new Shot("act1_f", 60, (l, p, c) -> act1(l, p, 15)));
+        SHOTS.add(new Shot("act1_h", 110, (l, p, c) -> act1(l, p, 17)));
         SHOTS.add(new Shot("act1_g", 90, (l, p, c) -> act1(l, p, 16)));
         SHOTS.add(new Shot("act1_4", 60, (l, p, c) -> act1(l, p, 4)));
     }
@@ -1437,6 +1438,14 @@ public final class Shots {
                 com.snowikss.fadedworld.game.Scheduler.later(150, () -> p.connection.teleport(-7.5, 64, -3.5, 180, 8));
             }
             case 15 -> FadedWorld.LOGGER.info("Act1 test: raided, {}", com.snowikss.fadedworld.act1.Act1.raided(p));
+            // the curtain of light: from afar, at a gap, and close by
+            case 17 -> {
+                p.connection.teleport(14, 64, 46, 160, -8);
+                com.snowikss.fadedworld.game.Scheduler.later(40, () -> snap("act1_veil1"));
+                com.snowikss.fadedworld.game.Scheduler.later(44, () -> p.connection.teleport(3, 64, 36.5, 165, -6));
+                com.snowikss.fadedworld.game.Scheduler.later(75, () -> snap("act1_veil2"));
+                com.snowikss.fadedworld.game.Scheduler.later(79, () -> p.connection.teleport(13, 64, 29.5, 130, -5));
+            }
             // the circle menu, opened as the key does it, then two of its pages
             case 16 -> {
                 mc.execute(() -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)));
