@@ -206,6 +206,7 @@ public final class ClientEvents {
             e.registerEntityRenderer(ModEntities.SHADE_PORTER.get(), com.snowikss.fadedworld.client.act1.ShadeHelperRenderer::porter);
             e.registerEntityRenderer(ModEntities.LIGHT_VILLAGER.get(), com.snowikss.fadedworld.client.act1.LightVillagerRenderer::new);
             e.registerEntityRenderer(ModEntities.LIGHT_GIANT.get(), com.snowikss.fadedworld.client.act1.LightGiantRenderer::new);
+            e.registerEntityRenderer(ModEntities.HAUL_CHEST.get(), com.snowikss.fadedworld.client.act1.HaulChestRenderer::new);
             e.registerEntityRenderer(ModEntities.LIGHT_BLADE.get(), com.snowikss.fadedworld.client.act1.LightBladeRenderer::new);
             for (var k : com.snowikss.fadedworld.client.model.NightBeastModel.Kind.values()) e.registerEntityRenderer(ModEntities.NIGHT_BEASTS.get(k.ordinal()).get(), c -> new com.snowikss.fadedworld.client.act1.NightBeastRenderer(c, k));
             for (int i = 0; i < ModEntities.LIGHT_FOES.size(); i++) {

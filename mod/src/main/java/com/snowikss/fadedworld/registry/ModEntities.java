@@ -255,6 +255,8 @@ public final class ModEntities {
 
     public static final RegistryObject<EntityType<com.snowikss.fadedworld.act1.LightGiantEntity>> LIGHT_GIANT = ENTITIES.register("light_giant",
             () -> EntityType.Builder.<com.snowikss.fadedworld.act1.LightGiantEntity>of(com.snowikss.fadedworld.act1.LightGiantEntity::new, MobCategory.MISC).sized(4.4F, 13).clientTrackingRange(10).fireImmune().noSave().build("light_giant"));
+    public static final RegistryObject<EntityType<com.snowikss.fadedworld.act1.HaulChest>> HAUL_CHEST = ENTITIES.register("haul_chest",
+            () -> EntityType.Builder.<com.snowikss.fadedworld.act1.HaulChest>of(com.snowikss.fadedworld.act1.HaulChest::new, MobCategory.MISC).sized(1, 1).clientTrackingRange(8).updateInterval(2).fireImmune().noSave().build("haul_chest"));
     public static final RegistryObject<EntityType<com.snowikss.fadedworld.act1.LightBlade>> LIGHT_BLADE = ENTITIES.register("light_blade",
             () -> EntityType.Builder.<com.snowikss.fadedworld.act1.LightBlade>of(com.snowikss.fadedworld.act1.LightBlade::new, MobCategory.MISC).sized(0.5F, 7).clientTrackingRange(10).fireImmune().noSave().build("light_blade"));
 

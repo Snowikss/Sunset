@@ -143,6 +143,7 @@ public final class Act1 {
         Raids.clear();
         Foes.clear();
         Rooms.clear();
+        Hauls.clear();
         Giant.clear();
         Folk.clear();
         Wild.clear();
@@ -316,6 +317,7 @@ public final class Act1 {
         RARE.remove(id);
             weigh(p, 0);
         }
+        Hauls.lose(p);
         Raids.caught();
         village.removePlayer(id);
         SEEN.remove(id);
@@ -503,6 +505,7 @@ public final class Act1 {
         map = Home.land();
         raid = null;
         Rooms.clear();
+        Hauls.clear();
         hold(from, false);
         ServerLevel to = level(server);
         people(to);
@@ -652,6 +655,7 @@ public final class Act1 {
         if (map == null || p.isSpectator() || LEAVING.contains(p.getUUID())) return;
         long now = level.getGameTime();
         if (CLICKED.getOrDefault(p.getUUID(), 0L) > now) return;
+        if (raid != null && Hauls.put(p)) return;
         if (raid == null && (Crew.use(p, pos) || Home.use(p, pos)) || Raids.use(p, pos) || raid != null && Rooms.use(p, pos)) {
             CLICKED.put(p.getUUID(), now + 10);
             return;
@@ -751,6 +755,7 @@ public final class Act1 {
     private static String hint(ServerPlayer p) {
         String shade = raid != null ? "" : Crew.hint(p);
         if (!shade.isEmpty()) return shade;
+        if (raid != null && Hauls.holds(p)) return "ПКМ: поставить";
         if (!(p.pick(REACH, 1, false) instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) return "";
         if (raid == null && Crew.flowerAt(hit.getBlockPos())) return "ПКМ: взять цветок";
         String gate = Raids.hint(Act1State.get(p.server), p, hit.getBlockPos());
@@ -768,7 +773,22 @@ public final class Act1 {
         return lamp == null ? "" : LIT_AT.containsKey(lamp) ? "Погашен" : "ПКМ: погасить";
     }
 
+    /** The chest of a house is torn out with all that is in it, and a little more that lay under a false bottom. */
+    static boolean tear(ServerPlayer p, Spot chest) {
+        int left = LEFT.getOrDefault(chest, 0);
+        if (left <= 0 || Hauls.holds(p)) return false;
+        int[] inside = {2, 1, 1};
+        for (; left > 0; left--) inside[loot(chest, left)]++;
+        LEFT.remove(chest);
+        FULL_AT.remove(chest);
+        p.serverLevel().setBlock(at(chest), Blocks.AIR.defaultBlockState(), FLAGS);
+        Hauls.tear(p, at(chest), inside);
+        return true;
+    }
+
     private static void deposit(ServerPlayer p) {
+        int[] chest = raid == null ? null : Hauls.home(p);
+        if (chest != null) bring(p.serverLevel(), chest[0] + chest[1] + chest[2], "Сундук ушёл домой целиком", chest);
         if (raid == null && p.distanceToSqr(feet(Hall.TABLE)) > 3.5 * 3.5) return;
         int[] rare = RARE.remove(p.getUUID());
         int have = take(p);
@@ -872,6 +892,7 @@ public final class Act1 {
             if (now % 8 < STEP) tear(level);
             nest(level, state, now);
             Rooms.tick(level);
+            Hauls.tick(level);
         }
         if (raid == null) Crew.tick(level, state, active.values(), STEP);
         Raids.tick(level, state);

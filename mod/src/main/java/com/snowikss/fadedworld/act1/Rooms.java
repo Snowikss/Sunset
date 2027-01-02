@@ -131,7 +131,7 @@ final class Rooms {
         if (s != null) return s.piece.is("wardrobe") ? "Роешься в шкафу…" : "Роешься в ящиках…";
         Piece o = AT.get(pos);
         if (o != null && thing(o)) {
-            if (o.is("chest")) return locked(o) ? KEYS.contains(o.house()) ? "ПКМ: отпереть" : "Заперто. Ключ где-то в доме" : "";
+            if (o.is("chest")) return locked(o) ? KEYS.contains(o.house()) ? "ПКМ: отпереть" : "Заперто. Ищи ключ или унеси целиком (Shift + ПКМ)" : "";
             if (o.is("loot")) return Act1.carried(p) >= Act1.pockets(p.server) ? "Карманы полны" : "ПКМ: " + NAMES[RoomPlan.trinket(seed, o)];
             if (!OPEN.contains(o)) return "ПКМ: обыскать";
             return o.is("wardrobe") ? "Зайди и присядь: не найдут" : "Пусто";
@@ -171,6 +171,10 @@ final class Rooms {
         if (o != null && thing(o)) {
             Vec3 v = foot(o);
             if (o.is("chest")) {
+                if (p.isCrouching() && Act1.tear(p, Act1.chest(pos))) {
+                    AT.remove(pos);
+                    return true;
+                }
                 if (!locked(o)) return false;
                 if (KEYS.contains(o.house())) {
                     UNLOCKED.add(o.house());

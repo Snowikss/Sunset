@@ -54,9 +54,17 @@ public final class CandleHouseRenderer implements BlockEntityRenderer<CandleHous
     private static final int[] DIM = {2, 6, 9, 12};
     /** For measuring what the houses cost. */
     public static boolean off;
-    private final Look[] looks = new Look[NAMES.length];
+    private static Look[] looks = new Look[NAMES.length];
 
-    public CandleHouseRenderer(BlockEntityRendererProvider.Context c) {}
+    public CandleHouseRenderer(BlockEntityRendererProvider.Context c) {
+        looks = new Look[NAMES.length];
+    }
+
+    /** One of the things that stand still, drawn somewhere else than in its block; dim is a number of DIM. */
+    static void card(int kind, PoseStack ps, int dim) {
+        Look l = looks[kind] == null ? looks[kind] = new Look(kind) : looks[kind];
+        l.still(l.stone, ps.last().pose(), dim);
+    }
 
     private static final class Look {
         final ModelPart root;
