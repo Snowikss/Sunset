@@ -153,6 +153,7 @@ public final class ClientEvents {
                 int kind = i;
                 e.registerLayerDefinition(com.snowikss.fadedworld.client.model.CandleFolkModel.LAYERS[i], () -> com.snowikss.fadedworld.client.model.CandleFolkModel.createBodyLayer(kind));
             }
+            for (var k : com.snowikss.fadedworld.client.model.NightBeastModel.Kind.values()) e.registerLayerDefinition(com.snowikss.fadedworld.client.act1.NightBeastRenderer.layer(k), k::layer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.LightHoundModel.LAYER, com.snowikss.fadedworld.client.model.LightHoundModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.LightLamplighterModel.LAYER, com.snowikss.fadedworld.client.model.LightLamplighterModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.LightBellringerModel.LAYER, com.snowikss.fadedworld.client.model.LightBellringerModel::createBodyLayer);
@@ -206,6 +207,7 @@ public final class ClientEvents {
             e.registerEntityRenderer(ModEntities.LIGHT_VILLAGER.get(), com.snowikss.fadedworld.client.act1.LightVillagerRenderer::new);
             e.registerEntityRenderer(ModEntities.LIGHT_GIANT.get(), com.snowikss.fadedworld.client.act1.LightGiantRenderer::new);
             e.registerEntityRenderer(ModEntities.LIGHT_BLADE.get(), com.snowikss.fadedworld.client.act1.LightBladeRenderer::new);
+            for (var k : com.snowikss.fadedworld.client.model.NightBeastModel.Kind.values()) e.registerEntityRenderer(ModEntities.NIGHT_BEASTS.get(k.ordinal()).get(), c -> new com.snowikss.fadedworld.client.act1.NightBeastRenderer(c, k));
             for (int i = 0; i < ModEntities.LIGHT_FOES.size(); i++) {
                 int kind = i;
                 e.registerEntityRenderer(ModEntities.LIGHT_FOES.get(i).get(), c -> com.snowikss.fadedworld.client.act1.LightFoeRenderer.of(c, kind));

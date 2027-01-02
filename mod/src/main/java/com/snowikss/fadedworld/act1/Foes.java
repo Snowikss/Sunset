@@ -392,6 +392,7 @@ final class Foes {
     /** A cut at whoever it was. */
     static void hit(ServerPlayer p, Entity who) {
         Giant.hit(p, who);
+        Beasts.hit(p, who);
         Act1State s = Act1State.get(p.server);
         if (!(who instanceof LightFoe foe) || !foe.isAlive() || p.isSpectator() || !armed(s) || !p.getMainHandItem().is(ModItems.DUSK_BLADE.get())) return;
         ServerLevel level = p.serverLevel();

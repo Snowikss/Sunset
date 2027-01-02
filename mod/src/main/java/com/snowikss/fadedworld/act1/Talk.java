@@ -169,6 +169,14 @@ public final class Talk {
         for (UUID u : to) if (u != null && server.getPlayerList().getPlayer(u) != null) Net.to(server.getPlayerList().getPlayer(u), TalkPacket.closed());
     }
 
+    /** The talk with the Light breaks off. */
+    static void hush(MinecraftServer server) {
+        Long id = SESSION.get(LIGHT);
+        if (id == null) return;
+        var s = brain.view(id).session();
+        end(server, LIGHT, id, s.initiator(), s.partner());
+    }
+
     // ------------------------------------------------------------------ the conversation
 
     static void click(ServerPlayer p, Mob h) {

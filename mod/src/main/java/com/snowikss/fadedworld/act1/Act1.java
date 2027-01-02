@@ -146,6 +146,7 @@ public final class Act1 {
         Giant.clear();
         Folk.clear();
         Wild.clear();
+        Beasts.clear();
     }
 
     /** Room for one of the shadows to stand. */
@@ -380,6 +381,12 @@ public final class Act1 {
         Giant.order(p, what, ticks);
     }
 
+    /** For the films: the last choice is made. */
+    public static void giantEnds(ServerPlayer p, int how) {
+        Talk.hush(p.server);
+        Giant.end(how);
+    }
+
     public static final Vec3 ARENA = new Vec3(Giant.CX + 0.5, Giant.CY, Giant.CZ + 0.5);
 
     /** For the films: so many nameless friends at work, and where the first of each kind of the inhabitants is. */
@@ -387,8 +394,9 @@ public final class Act1 {
         Folk.gather(p.serverLevel(), Act1State.get(p.server), friends);
     }
 
-    /** who: 0 to 5 = a nameless shade, 10 = the cat, 11 = the deer, 20 = a foe that wanders. */
+    /** who: 0 to 5 = a nameless shade, 10 = the cat, 11 = the deer, 20 = a foe that wanders, 30 to 34 = a burnt animal, 40 to 44 = one that is well. */
     public static net.minecraft.world.entity.Entity inhabitant(int who) {
+        if (who >= 30) return Beasts.first(who % 10, who < 40);
         if (who >= 20) return Foes.roamer();
         if (who >= 10) return Wild.first(who - 6);
         List<ShadeHelper> all = Folk.bodies();
@@ -472,6 +480,7 @@ public final class Act1 {
         Foes.discard();
         Folk.discard();
         Wild.discard();
+        Beasts.discard();
         Home.hold(from, false);
         map = raid = land;
         ServerLevel to = level(server);
@@ -856,6 +865,7 @@ public final class Act1 {
             Giant.tick(level, state, active.values());
             Folk.tick(level, state, STEP);
             Wild.tick(level, state, active.values(), STEP);
+            Beasts.tick(level, state, active.values(), STEP);
             Act1Story.land(level, state);
             Talk.tick(level, state);
         } else {

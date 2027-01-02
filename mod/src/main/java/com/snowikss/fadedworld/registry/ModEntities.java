@@ -244,6 +244,15 @@ public final class ModEntities {
                 .sized(wide, high).clientTrackingRange(10).noSave().build(name));
     }
 
+    /** Act 1, the animals of the night, by Beasts. */
+    public static final java.util.List<RegistryObject<EntityType<com.snowikss.fadedworld.act1.NightBeastEntity>>> NIGHT_BEASTS = java.util.List.of(
+            beast("dusk_snail", 0, 1.1F, 1.6F), beast("dusk_heron", 1, 0.6F, 2), beast("dusk_toad", 2, 0.75F, 0.65F), beast("dusk_fox", 3, 0.6F, 1.1F), beast("dusk_puff", 4, 0.4F, 0.45F));
+
+    private static RegistryObject<EntityType<com.snowikss.fadedworld.act1.NightBeastEntity>> beast(String name, int kind, float wide, float high) {
+        return ENTITIES.register(name, () -> EntityType.Builder.<com.snowikss.fadedworld.act1.NightBeastEntity>of((t, l) -> new com.snowikss.fadedworld.act1.NightBeastEntity(t, l, kind), MobCategory.MISC)
+                .sized(wide, high).clientTrackingRange(8).noSave().build(name));
+    }
+
     public static final RegistryObject<EntityType<com.snowikss.fadedworld.act1.LightGiantEntity>> LIGHT_GIANT = ENTITIES.register("light_giant",
             () -> EntityType.Builder.<com.snowikss.fadedworld.act1.LightGiantEntity>of(com.snowikss.fadedworld.act1.LightGiantEntity::new, MobCategory.MISC).sized(4.4F, 13).clientTrackingRange(10).fireImmune().noSave().build("light_giant"));
     public static final RegistryObject<EntityType<com.snowikss.fadedworld.act1.LightBlade>> LIGHT_BLADE = ENTITIES.register("light_blade",
@@ -290,6 +299,7 @@ public final class ModEntities {
         event.put(LIGHT_VILLAGER.get(), com.snowikss.fadedworld.act1.LightVillager.createAttributes().build());
         event.put(LIGHT_GIANT.get(), com.snowikss.fadedworld.act1.LightGiantEntity.createAttributes().build());
         for (int i = 0; i < LIGHT_FOES.size(); i++) event.put(LIGHT_FOES.get(i).get(), com.snowikss.fadedworld.act1.LightFoe.createAttributes(i).build());
+        for (var b : NIGHT_BEASTS) event.put(b.get(), com.snowikss.fadedworld.act1.NightBeastEntity.createAttributes().build());
         event.put(KEEPER_BODY.get(), com.snowikss.fadedworld.entity.KeeperBody.createAttributes().build());
         event.put(WHISPERER.get(), WhispererEntity.createAttributes().build());
         event.put(WEEPER.get(), WeeperEntity.createAttributes().build());

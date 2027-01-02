@@ -761,6 +761,11 @@ public class Preview {
         entity(SHADES[kind], new String[]{"shade_gardener", "shade_scout", "shade_porter"}[kind], kind == 2 ? 320 : 160, kind == 2 ? 176 : 128, x, 0, z, yaw, 1, false);
     }
 
+    static final com.snowikss.fadedworld.client.model.ShadeNamelessModel<Shade> LITTLE = new com.snowikss.fadedworld.client.model.ShadeNamelessModel<>(com.snowikss.fadedworld.client.model.ShadeNamelessModel.createBodyLayer().bakeRoot());
+    static double LITTLE_Y = 0;
+    static void little(double x, double z, double yaw, float age, float swing, float walk, float work, float load, float look) throws Exception {
+        Shade e = new Shade(); e.work = work; e.load = load; LITTLE.prepareMobModel(e, swing, walk, 0); LITTLE.setupAnim(e, swing, walk, age, look, 0); entity(LITTLE.root(), "shade_nameless", 128, 64, x, LITTLE_Y, z, yaw, 1, false);
+    }
     static void worker(int kind, double x, double z, double yaw) throws Exception { worker(kind, x, z, yaw, 60, 0, 0, kind == 1 ? .001F : 0, 0); }
 
     static float ease(double v) { float k = (float) Math.max(0, Math.min(1, v)); return k * k * (3 - 2 * k); }
@@ -884,6 +889,64 @@ public class Preview {
         r.yScale = 1 - .62F * flat; r.xScale = r.zScale = 1 + .22F * flat; r.y = 24 * .62F * flat;
         if (hat > 0) { ModelPart h = part(r, "hat"); h.y -= hat; h.zRot += hat * .09F; }
         entity(r, new String[]{"shade_gardener", "shade_scout", "shade_porter"}[kind], kind == 2 ? 320 : 160, kind == 2 ? 176 : 128, x, y, z, yaw, 1, false);
+    }
+
+    static class Beast extends Being implements NightBeast { float air; public float airAmount(float p) { return air; } }
+
+    /** A beast of the night side; burnt: its second picture. */
+    static void beast(NightBeastModel.Kind kind, boolean burnt, double x, double y, double z, double yaw, float age, float swing, float walk, float strike, float alert, float air) throws Exception {
+        var m = new NightBeastModel<Beast>(kind.layer().bakeRoot(), kind);
+        Beast e = new Beast(); e.strike = strike; e.alert = alert; e.air = air;
+        m.prepareMobModel(e, swing, walk, 0);
+        m.setupAnim(e, swing, walk, age, 0, 0);
+        String name = kind.texture + (burnt ? "_burnt" : "");
+        BufferedImage t = ImageIO.read(new File(ASSETS + "textures/entity/" + name + ".png"));
+        entity(m.root(), name, t.getWidth() / 2, t.getHeight() / 2, x, y, z, yaw, 1, false);
+    }
+
+    /** One beast: rest from three sides, burnt, then walking, threatening, striking. */
+    static BufferedImage beastSheet(String which) throws Exception {
+        var kind = NightBeastModel.Kind.valueOf(which.toUpperCase());
+        double size = new double[]{2.6, 2.3, 1.2, 1.9, .8}[kind.ordinal()];
+        BufferedImage[] all = new BufferedImage[12];
+        for (int i = 0; i < 12; i++) {
+            begin(460, 420, new double[]{0, size * .75, size * 2.9}, new double[]{0, size * .40, 0}, 27, 0x17131F);
+            ambient = .95F; lamp = new double[]{1.5, 2.6, 2.6, .3};
+            ground("gloom_grass_top", 0, 0, 3);
+            double yaw = new double[]{0, -50, -90, 150, -40, -90, -90, -90, -60, -90, -90, -90}[i];
+            float strike = i >= 9 ? new float[]{.34F, .50F, .56F}[i - 9] : 0;
+            beast(kind, i == 4 || i == 8, 0, 0, 0, yaw, 20 + i * 3, i >= 5 && i < 8 ? i * 1.7F : 0, i == 7 ? 1 : i == 5 || i == 6 ? .4F : 0, strike, i == 8 ? 1 : 0, kind.ordinal() % 3 == 1 && i == 7 ? 1 : 0);
+            all[i] = end();
+        }
+        return rows(row(Arrays.copyOfRange(all, 0, 4)), row(Arrays.copyOfRange(all, 4, 8)), row(Arrays.copyOfRange(all, 8, 12)));
+    }
+
+    /** The beasts of the night side at home, 25 frames a second: 0..150 by the pool, 150..300 the fox and the round birds. */
+    static BufferedImage beastFilm(int f) throws Exception {
+        plan(); HOME.removeIf(t -> Math.hypot(t.x + 5, t.z - 21) < 5.5 || t.x > -7 && t.x < 8 && t.z > 20 && t.z < 34 && !t.n.equals("lamp"));
+        float age = f * .8F; boolean two = f >= 150; double k = two ? (f - 150) / 150.0 : f / 150.0;
+        if (two) begin(1280, 720, new double[]{1.5 - .5 * k, .95 + .1 * k, 29.3}, new double[]{-.1, .62 + .45 * ease((f - 236) / 30.0), 25}, 34, 0);
+        else begin(1280, 720, new double[]{1.6 - 1.0 * k, 1.55, 30.6}, new double[]{-.2 - .3 * k, 1.0, 23.5}, 38, 0);
+        night(new double[]{-3, 2.6, 25.5, .9}); homeWorld(200, 3, age, true, 32); dusk("pool2", -5, 0, 20.6, -14, 1, 1, age);
+        var S = NightBeastModel.Kind.SNAIL; double go = Math.max(0, age * .022); beast(S, false, 4.0 - go, 0, 21.9, 84, age, (float) go * 4, .25F, 0, 0, 0);
+        shine(4.0 - go, 1.3, 21.9, 1.0, 0x88B8FF, .25);
+        double w = ease((f - 30) / 60.0); beast(NightBeastModel.Kind.HERON, false, -3.5 + 1.3 * w, 0, 23.0 + .5 * w, -68, age, (float) (w * 1.39 * 4), (float) (.35 * ease((f - 28) / 8.0) * (1 - ease((f - 86) / 8.0))), 0, 0, 0);
+        if (!two) {
+            double h = Math.max(0, (f - 20) / 18.0), at = Math.floor(h) + ease(Math.min(1, Math.max(0, (h % 1 - .2) / .58))); boolean on = f > 20 && f < 20 + 18 * 4; if (!on) at = f <= 20 ? 0 : 4;
+            beast(NightBeastModel.Kind.TOAD, false, 2.7 - at * .62, 0, 25.4 + at * .28, 65 - 40 * ease((f - 92) / 10.0), age, (float) (5.2 * (h % 1)), on ? .6F : 0, 0, 0, 0);
+        } else beast(NightBeastModel.Kind.TOAD, false, .22, 0, 23.2, 25, age, 0, 0, 0, 0, 0);
+        if (two) {
+            int q = f - 150; double in = Math.min(1, q / 52.0); float creep = (float) (1 - ease((q - 46) / 8.0)), s = q < 70 || q > 102 ? 0 : (q - 70) / 32F;
+            double leap = ease((q - 82) / 9.0), x = -3.4 + 2.1 * in + 1.0 * leap;
+            beast(NightBeastModel.Kind.FOX, false, x, 0, 25.9, -84, age + 30, (float) ((x + 3.4) * 4), .3F * creep, s, (float) (.8 * ease((q - 20) / 14.0) * (1 - ease((q - 62) / 8.0))), 0);
+        }
+        for (int i = 0; i < 7; i++) {
+            double a = rnd(i, 1, 77) * 6.28, x = .25 + .62 * (i % 3) + (i / 3 % 2) * .3 + .1 * rnd(i, 2, 77), z = 25.0 + .62 * (i / 3) + .2 * rnd(i, 3, 77), fly = two ? Math.max(0, (f - 150 - 78 - 1.5 * i) / 25.0) : 0, yaw = Math.toDegrees(a) * 1.7; if (!two) break;
+            float air = (float) ease(fly * 5); double d = Math.toRadians(-110 + 32 * i), away = fly * 1.5 + fly * fly * .4; if (fly > 0) yaw = Math.toDegrees(Math.atan2(-Math.cos(d), 1)) + 0;
+            beast(NightBeastModel.Kind.PUFF, false, x + away * Math.cos(d), fly * 1.25 + .1 * Math.sin(fly * 6 + i) * air, z + .5 * away * Math.sin(d), yaw, age + i * 37, 0, 0, 0, 0, air);
+        }
+        for (int i = 0; i < 10; i++) shine(7 * (rnd(i, 1, 88) - .5) + .3 * Math.sin(age * .03 + i), .4 + 1.8 * rnd(i, 2, 88), 23 + 3 * rnd(i, 3, 88), .025, 0xC8E8FF, 1);
+        return end();
     }
 
     /** One frame, 25 a second. */
@@ -1643,6 +1706,17 @@ public class Preview {
         for (int c : new int[]{70, 135}) if (f >= c && f < c + 34) { double q = (f - c) / 34.0; shine(0, 9, 0, 10 + 14 * q, 0x9ADCF8, 1.1 * (1 - q) * (1 - q)); for (int i = 0; i < 60; i++) { double a = i * 2.39996, d = (5 + 12 * rnd(i, 1, 497)) * Math.sqrt(q) + 3; shine(d * Math.sin(a), 2 + 22 * rnd(i, 2, 497) * Math.sqrt(q), d * Math.cos(a), .35 * (1 - q) + .05, i % 3 == 0 ? 0xF0C0F0 : 0xB0F0FF, 2.4 * (1 - q)); } }
         return end();
     }
+    /** The little one finds a piece of the night. 25 frames a second, 0..235. */
+    static BufferedImage littleFilm(int f) throws Exception {
+        plan(); HOME.removeIf(t -> Math.hypot(t.x + 5, t.z - 21) < 5.5 || t.x > -6 && t.x < 8 && t.z > 20 && t.z < 32 && !t.n.equals("lamp"));
+        float age = f * .8F; double in = Math.min(1, f / 78.0), out = Math.max(0, (f - 176) / 90.0), x = 5.6 - 5.35 * in - 3.6 * out, z = 25 - 2.2 * out, yaw = 90 - 62 * ease((f - 128) / 16.0) + 84 * ease((f - 164) / 14.0);
+        float walk = (1 - ease((f - 74) / 6.0)) + ease((f - 172) / 6.0), work = ease((f - 92) / 14.0) * (1 - ease((f - 118) / 12.0)), load = ease((f - 112) / 6.0), look = -28 * ease((f - 138) / 8.0) * (1 - ease((f - 158) / 8.0)) + 40 * ease((f - 20) / 10.0) * (1 - ease((f - 44) / 10.0));
+        double cx = .9 - .5 * ease(f / 235.0); begin(1280, 720, new double[]{cx, 1.35, 29.6}, new double[]{cx - .9, .80, 24}, 33, 0); night(new double[]{-4, 2.2, 23, .8});
+        homeWorld(200, 3, age, true, 32); dusk("pool2", -5, 0, 20.6, -14, 1, 1, age);
+        if (load < .5) { dusk("piece", -.42, 0, 25, 30, 1, 1, age); for (int i = 0; i < 7; i++) { double q = (age * .018 + i / 7.0) % 1; shine(-.42 + .3 * Math.sin(i * 2.4 + age * .03), .15 + .9 * q, 25 + .3 * Math.cos(i * 2.4), .03, 0xC8E8FF, 1.6 * Math.sin(Math.PI * q)); } }
+        little(x, z, yaw, age, age * .29F, walk, work, load, look); if (load > .5) shine(x - .3 * Math.sin(Math.toRadians(yaw)), .42, z + .34 * Math.cos(Math.toRadians(yaw)), .5, 0x88B8FF, .5);
+        return end();
+    }
     // ---- the insides of the Light's houses, tools/models/candlerooms.py
     static final String[] LOOT = {"candlestick", "honey", "clock", "mirror", "pie", "musicbox", "egg", "bell"};
     /** One house without its near wall: side -1 and 1 look at the long walls, 0 comes in by the door. open: what was searched, and nothing is left. */
@@ -2122,6 +2196,13 @@ for (double[] p : posts) house(3, p[0], p[1], 0, age);
         entity(echo.all, "shadow_echo", 128, 32, x, 0, z, yaw, .94, true);
     }
 
+    static BufferedImage rows(BufferedImage... a) {
+        int h = 0; for (var i : a) h += i.getHeight();
+        BufferedImage o = new BufferedImage(a[0].getWidth(), h, BufferedImage.TYPE_INT_RGB); h = 0;
+        for (var i : a) { o.getGraphics().drawImage(i, 0, h, null); h += i.getHeight(); }
+        return o;
+    }
+
     static BufferedImage row(BufferedImage... a) {
         int w = 0; for (var i : a) w += i.getWidth();
         BufferedImage o = new BufferedImage(w, a[0].getHeight(), BufferedImage.TYPE_INT_RGB);
@@ -2320,9 +2401,12 @@ for (double[] p : posts) house(3, p[0], p[1], 0, age);
             if (s.startsWith("homef_")) { String[] q = s.split("_"); for (int f = Integer.parseInt(q[1]); f < Integer.parseInt(q[2]); f += Integer.getInteger("step", 1)) ImageIO.write(homeFilm(f), "png", new File(out, String.format("home_%03d.png", f))); continue; }
             if (s.startsWith("lroom_")) { String[] q = s.split("_"); ImageIO.write(lightRoom(q[1], Integer.parseInt(q[2]), q.length > 3, 10, 960, 640), "png", new File(out, s + ".png")); continue; }
             if (s.equals("chores")) { ImageIO.write(poseShot(), "png", new File(out, s + ".png")); continue; }
+            if (s.startsWith("littlef_")) { String[] q = s.split("_"); for (int f = Integer.parseInt(q[1]); f < Integer.parseInt(q[2]); f++) ImageIO.write(littleFilm(f), "png", new File(out, String.format("f%04d.png", f))); continue; }
             if (s.startsWith("roomf_")) { String[] q = s.split("_"); for (int f = Integer.parseInt(q[1]); f < Integer.parseInt(q[2]); f++) ImageIO.write(roomFilm(f), "png", new File(out, String.format("f%04d.png", f))); continue; }
             if (s.startsWith("room_")) { String[] q = s.split("_"); ImageIO.write(roomShot(Integer.parseInt(q[1]), Float.parseFloat(q[2]), 960, 720), "png", new File(out, s + ".png")); continue; }
             if (s.startsWith("home:")) { int k = Integer.parseInt(s.substring(5)); ImageIO.write(homeShot(k, 1600, 900), "png", new File(out, "home" + k + ".png")); continue; }
+            if (s.startsWith("beastf_")) { String[] q = s.split("_"); for (int f = Integer.parseInt(q[1]); f < Integer.parseInt(q[2]); f += Integer.getInteger("step", 1)) ImageIO.write(beastFilm(f), "png", new File(out, String.format("f%04d.png", f))); continue; }
+            if (s.startsWith("beast_")) { ImageIO.write(beastSheet(s.substring(6)), "png", new File(out, s + ".png")); continue; }
             if (s.startsWith("dusk:")) { String[] q = s.split(":"); ImageIO.write(duskShot(q[1], Double.parseDouble(q[2]), Double.parseDouble(q[3]), Double.parseDouble(q[4])), "png", new File(out, q[1] + "_" + q[2] + ".png")); continue; }
             if (s.startsWith("village_")) {  // village_<first frame>_<last frame>
                 String[] q = s.split("_");
@@ -2622,6 +2706,8 @@ for (double[] p : posts) house(3, p[0], p[1], 0, age);
                 case "classes" -> row(classShot(0, 0), classShot(1, 0), classShot(2, 0), classShot(3, 0));
                 case "classes_back" -> row(classShot(0, 1), classShot(1, 1), classShot(2, 1), classShot(3, 1));
                 case "classes_front" -> row(classShot(0, 2), classShot(1, 2), classShot(2, 2), classShot(3, 2));
+                case "little" -> { begin(1800, 1000, new double[]{0, 1.1, 8}, new double[]{0, .15, 0}, 15, 0x3A3658); ambient = 1; float[][] st = {{0, 0, 0, 0, 20}, {0, 0, 0, 1, 30}, {1.43F, 1, 0, 0, 40}, {0, 1, 0, 1, 50}, {0, 0, 1, 0, 60}};
+                    for (int a1 = 0; a1 < 5; a1++) for (int a2 = 0; a2 < 2; a2++) { double up = a2 == 0 ? .3 : -.85; float[] q = st[a1]; LITTLE_Y = up; little(-1.56 + .78 * a1, 0, a2 == 0 ? 18 : 100, q[4], q[0], q[1], q[2], q[3], 0); } LITTLE_Y = 0; yield end(); }
                 case "loots" -> { begin(1920, 420, new double[]{0, 1.5, 7}, new double[]{0, .27, 0}, 10.5, 0x241A18); ambient = .95F; tint = new double[]{1.05, .98, .9}; for (int li = 0; li < 8; li++) dusk("loot_" + LOOT[li], -2.45 + .7 * li, 0, 0, 24, 1, 1, 10); yield end(); }
                 case "dusk_arms" -> row(weaponShot("dusk_blade", 0, 4, 11, 420, 900), weaponShot("dusk_blade", 40, 4, 11, 330, 900), weaponShot("dusk_bow", 0, 8, 17, 420, 900), weaponShot("dusk_bow_0", 0, 8, 17, 740, 900), weaponShot("dusk_bow_2", 0, 8, 17, 740, 900));
                 case "dusk_arms_held" -> row(handShot("dusk_blade", 640, 400), handShot("dusk_bow", 640, 400), handShot("dusk_bow_2", 640, 400), knightShot(false, "hclf", "dusk_blade", 30, .2, 930, 400));

@@ -1321,7 +1321,7 @@ public final class Shots {
                 reel = 0;
             });
         }));
-        SHOTS.add(new Shot("acts_fight", 200, (l, p, c) -> {
+        SHOTS.add(new Shot("kept_fight", 200, (l, p, c) -> {
             p.setGameMode(GameType.ADVENTURE);
             for (int i = 0; i < 2; i++) com.snowikss.fadedworld.act1.Act1.take(p, i);
             com.snowikss.fadedworld.act1.Act1.grow(p, 0);
@@ -1333,7 +1333,7 @@ public final class Shots {
                 reel = 0;
             });
         }));
-        SHOTS.add(new Shot("acts_zhouse", 500, (l, p, c) -> {
+        SHOTS.add(new Shot("kept_zhouse", 500, (l, p, c) -> {
             p.setGameMode(GameType.ADVENTURE);
             com.snowikss.fadedworld.act1.Act1.blind = true;
             Shots.indoors = com.snowikss.fadedworld.act1.Act1.raidLand(p, 7919);
@@ -1347,7 +1347,7 @@ public final class Shots {
                 reel = 0;
             });
         }));
-        SHOTS.add(new Shot("acts_folk", 400, (l, p, c) -> {
+        SHOTS.add(new Shot("kept_folk", 400, (l, p, c) -> {
             p.setGameMode(GameType.SPECTATOR);
             com.snowikss.fadedworld.act1.Act1.blind = true;
             for (int i = 0; i < 2; i++) com.snowikss.fadedworld.act1.Act1.take(p, i);
@@ -1360,12 +1360,34 @@ public final class Shots {
                 reel = 0;
             });
         }));
-        SHOTS.add(new Shot("acts_giant", 260, (l, p, c) -> {
+        SHOTS.add(new Shot("acts_beasts", 400, (l, p, c) -> {
+            p.setGameMode(GameType.SPECTATOR);
+            com.snowikss.fadedworld.act1.Act1.blind = true;
+            for (int i = 0; i < 2; i++) com.snowikss.fadedworld.act1.Act1.take(p, i);
+            com.snowikss.fadedworld.act1.Act1.grow(p, 0);
+            com.snowikss.fadedworld.game.Scheduler.later(340, () -> {
+                clientTicks = serverTicks = 0;
+                Shots.scene = "beasts";
+                town = true;
+                reel = 0;
+            });
+        }));
+        SHOTS.add(new Shot("kept_giant", 260, (l, p, c) -> {
             p.setGameMode(GameType.CREATIVE);
             com.snowikss.fadedworld.act1.Act1.giant(p, 0);
             com.snowikss.fadedworld.game.Scheduler.later(10, () -> {
                 clientTicks = serverTicks = 0;
                 Shots.scene = "giant";
+                town = true;
+                reel = 0;
+            });
+        }));
+        SHOTS.add(new Shot("acts_last", 260, (l, p, c) -> {
+            p.setGameMode(GameType.CREATIVE);
+            com.snowikss.fadedworld.act1.Act1.giant(p, 3);
+            com.snowikss.fadedworld.game.Scheduler.later(10, () -> {
+                clientTicks = serverTicks = 0;
+                Shots.scene = "last";
                 town = true;
                 reel = 0;
             });
@@ -1606,7 +1628,7 @@ public final class Shots {
 
     /** The inhabitants, each for some seconds: shades at work, the gentle beasts, somebody who is not gentle. */
     private static void folk(Minecraft mc, float at) {
-        int[] who = {0, 1, 2, 3, 10, 11, 20};
+        int[] who = "beasts".equals(scene) ? new int[]{40, 41, 42, 43, 44, 32, 34, 31} : new int[]{0, 1, 2, 3, 10, 11, 20};
         int n = Math.min(who.length - 1, (int) (at / 4));
         boolean cut = reel % 120 == 0;
         mc.getSingleplayerServer().execute(() -> {
@@ -1621,6 +1643,16 @@ public final class Shots {
         else turned += 0.25F;
         double a = Math.toRadians(turned), d = who[n] >= 20 ? 6 : who[n] == 11 ? 5 : 3.2, x = s[0] - Math.sin(a) * d, z = s[2] + Math.cos(a) * d;
         aim(mc, x, s[1] - 0.6, z, s[0], s[1] - 0.6 + 1.0 + s[3] * 0.1, s[2]);
+    }
+
+    /** The end of act 1 through one's own eyes: it sinks down, it speaks, the choice is made, and home. */
+    private static void last(Minecraft mc) {
+        mc.options.hideGui = false;
+        com.snowikss.fadedworld.client.act1.CircleScreen.film = 1 / 30F;
+        if (reel == 500) mc.getSingleplayerServer().execute(() -> com.snowikss.fadedworld.act1.Act1.giantEnds(one(mc), 1));
+        var c = com.snowikss.fadedworld.act1.Act1.ARENA;
+        if (reel < 730) aim(mc, c.x, c.y, c.z + 13, c.x, c.y + 4 - Math.min(1, reel / 200.0), c.z - 3);
+        if (reel % 100 == 0) FadedWorld.LOGGER.info("Acts test: last at {}, screen {}", reel, mc.screen);
     }
 
     /** The three phases of the giant, seen from the ground. */
@@ -1744,8 +1776,12 @@ public final class Shots {
             land(mc, at);
             return;
         }
-        if ("folk".equals(scene)) {
+        if ("folk".equals(scene) || "beasts".equals(scene)) {
             folk(mc, at);
+            return;
+        }
+        if ("last".equals(scene)) {
+            last(mc);
             return;
         }
         if ("giant".equals(scene)) {
@@ -1872,7 +1908,7 @@ public final class Shots {
             else reel(mc);
         } else {
             if (!town || valley || glade || fight || land != null || indoors != null || scene != null || reel < TOWN) photo(mc, String.format(scene != null ? scene + "_%04d" : indoors != null ? "house_%04d" : land != null ? "land_%04d" : fight ? "fight_%04d" : glade ? "glade_%04d" : valley ? "valley_%04d" : town ? "town_%04d" : door ? "door_%04d" : talker != 0 ? "talk_%04d" : arts ? "arts_%04d" : sneak ? "sneak_%04d" : "reel_%04d", reel));
-            if (++reel > (scene != null ? scene.equals("folk") ? 838 : 1470 : indoors != null ? 900 : land != null ? 720 : fight ? 660 : glade ? 930 : valley ? 840 : town ? TOWN + 120 : door ? 165 : talker != 0 ? 390 : arts ? 660 : sneak ? 480 : 565)) {
+            if (++reel > (scene != null ? scene.equals("folk") ? 838 : scene.equals("beasts") ? 958 : scene.equals("last") ? 1290 : 1470 : indoors != null ? 900 : land != null ? 720 : fight ? 660 : glade ? 930 : valley ? 840 : town ? TOWN + 120 : door ? 165 : talker != 0 ? 390 : arts ? 660 : sneak ? 480 : 565)) {
                 reel = -1;
                 door = false;
                 if (town) {
