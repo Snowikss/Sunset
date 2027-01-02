@@ -97,4 +97,10 @@ public class LightVillager extends PathfinderMob implements com.snowikss.fadedwo
     public boolean removeWhenFarAway(double d) {
         return false;
     }
+
+    /** The scout shows people through walls: a warm candle line, not a plain white one. */
+    @Override
+    public int getTeamColor() {
+        return 0xFFB347;
+    }
 }
