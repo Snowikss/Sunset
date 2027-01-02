@@ -60,8 +60,8 @@ public class UmbraModel extends HierarchicalModel<UmbraEntity> {
         // Painted twice as fine as the rest of her.
         face.xScale = face.yScale = face.zScale = 0.5F;
         float t = age + e.getId() * 31, breath = Mth.sin(t * 0.035F);
-        neck.yRot += Mth.clamp(yaw, -70, 70) * Mth.DEG_TO_RAD * 0.3F;
-        head.yRot += Mth.clamp(yaw, -70, 70) * Mth.DEG_TO_RAD * 0.6F;
+        neck.yRot += Mth.clamp(Mth.wrapDegrees(yaw), -70, 70) * Mth.DEG_TO_RAD * 0.3F;
+        head.yRot += Mth.clamp(Mth.wrapDegrees(yaw), -70, 70) * Mth.DEG_TO_RAD * 0.6F;
         head.xRot += pitch * Mth.DEG_TO_RAD * 0.6F;
         head.zRot += listen * 0.13F;
         chest.xRot += breath * 0.008F;

@@ -109,11 +109,14 @@ public final class TalkScreen extends Screen {
             g.enableScissor(x + 1, 0, width, top);
             // a wide one is shown whole, the others down to the chest
             boolean wide = who.getBbWidth() > 2;
-            float size = wide ? w * 0.13F : top * 0.95F;
-            int ex = x + w / 2, ey = wide ? top * 3 / 5 : (int) (size * (who.getBbHeight() + 0.43F));
+            float size = wide ? w * 0.13F : top * 0.75F;
+            int ex = x + w / 2, ey = wide ? top * 3 / 5 : (int) (size * (who.getBbHeight() + 0.33F));
             InventoryScreen.renderEntityInInventoryFollowsMouse(g, ex, ey, (int) size, (float) Math.sin(age * 0.03) * 12 + 18, -6, who);
             g.disableScissor();
+            g.pose().pushPose();
+            g.pose().translate(0, 0, 400); // over the portrait
             g.drawString(font, who.getType().getDescription(), x + 8, top - 12, PALE, true);
+            g.pose().popPose();
         }
         g.fill(x + 1, top, width, top + 1, VIOLET);
         // how near you are: a thread that fills

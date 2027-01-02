@@ -127,7 +127,7 @@ public final class Talk {
             level.addFreshEntity(ray);
         }
         // whoever waits at the stone is noticed from above
-        if (ray != null) ray.wanted(SESSION.containsKey(RAY) || level.getNearestPlayer(PERCH.x() + 0.5, 64, PERCH.z() + 0.5, 4.5, q -> !q.isSpectator()) != null);
+        if (ray != null) ray.wanted(SESSION.containsKey(RAY) || level.getNearestPlayer(PERCH.x() + 0.5, 64, PERCH.z() + 0.5, 7, q -> !q.isSpectator()) != null);
         for (var e : new ArrayList<>(SESSION.entrySet())) {
             long id = e.getValue();
             if (!brain.isActive(id)) {

@@ -77,7 +77,7 @@ public class ShadeGardenerModel<T extends Entity & ShadeWorker> extends Hierarch
         torso.zRot += hum * 0.03F * calm - step * walk * 0.03F;
         torso.yRot += step * walk * 0.06F - work * 0.12F;
         neck.xRot += work * 0.10F;
-        head.yRot += Mth.clamp(yaw, -60, 60) * Mth.DEG_TO_RAD * 0.8F;
+        head.yRot += Mth.clamp(Mth.wrapDegrees(yaw), -60, 60) * Mth.DEG_TO_RAD * 0.8F;
         head.xRot += pitch * Mth.DEG_TO_RAD * 0.5F + work * 0.20F;
         head.zRot += hum * 0.09F * calm + work * 0.05F * Mth.sin(t * 0.07F);
         hat.zRot += 0.015F * Mth.sin(t * 0.05F + 1) + step * walk * 0.02F;

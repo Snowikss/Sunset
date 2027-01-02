@@ -82,7 +82,7 @@ public class CandlerModel extends HierarchicalModel<CandlerEntity> {
         torso.zRot += Mth.sin(t * 0.017F) * 0.03F;
         hump.xRot += 0.015F * breath;
 
-        head.yRot += Mth.clamp(yaw, -70, 70) * Mth.DEG_TO_RAD * 0.8F;
+        head.yRot += Mth.clamp(Mth.wrapDegrees(yaw), -70, 70) * Mth.DEG_TO_RAD * 0.8F;
         neck.xRot -= offer * 0.12F;
         head.xRot += pitch * Mth.DEG_TO_RAD * 0.4F + Mth.sin(t * 0.03F) * 0.04F;
         head.zRot += Mth.sin(t * 0.023F + 1) * 0.07F;

@@ -95,7 +95,7 @@ public class RingerModel extends HierarchicalModel<RingerEntity> {
         // The bell hangs on the neck like on a yoke: every step and every blow sets it swinging.
         float ring = Mth.sin(t * 0.9F) * struck;
         neck.xRot += pitch * Mth.DEG_TO_RAD * 0.2F + charge * 0.25F;
-        bell.yRot += Mth.clamp(yaw, -45, 45) * Mth.DEG_TO_RAD * 0.6F;
+        bell.yRot += Mth.clamp(Mth.wrapDegrees(yaw), -45, 45) * Mth.DEG_TO_RAD * 0.6F;
         bell.zRot += Mth.sin(w - 0.9F) * walk * 0.09F + Mth.sin(t * 0.023F) * 0.04F + ring * 0.16F + daze * (0.30F + 0.10F * Mth.sin(t * 0.16F));
         bell.xRot += daze * 0.12F * Mth.cos(t * 0.13F);
         tongue.zRot += -bell.zRot * 1.4F + ring * 0.4F;

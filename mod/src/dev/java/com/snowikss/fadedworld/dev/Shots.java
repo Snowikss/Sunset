@@ -3634,7 +3634,7 @@ public final class Shots {
         if (!opened) {
             if (menuStep(mc)) return;
             if (ONLY.equals("acts") && acts > 0) {
-                if (acts++ < 40) return;
+                if (mc.getOverlay() != null || acts++ < 40) return;
                 photo(mc, "acts_menu");
                 opened = true;
                 com.snowikss.fadedworld.client.act1.ActsScreen.act1(mc, mc.screen);

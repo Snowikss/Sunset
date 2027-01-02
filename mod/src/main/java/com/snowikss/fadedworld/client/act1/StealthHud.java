@@ -62,7 +62,7 @@ public final class StealthHud implements IGuiOverlay {
     @Override
     public void render(ForgeGui gui, GuiGraphics g, float pt, int w, int h) {
         Minecraft mc = Minecraft.getInstance();
-        if (!here() || now == null || mc.player == null || mc.options.hideGui || System.currentTimeMillis() - at > 2000) return;
+        if (!here() || now == null || mc.player == null || mc.options.hideGui || mc.screen instanceof TalkScreen || System.currentTimeMillis() - at > 2000) return;
         StealthPacket p = now;
         Font font = mc.font;
         notice += (p.notice() - notice) * 0.15F;

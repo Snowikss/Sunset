@@ -113,7 +113,7 @@ public class GuideModel extends HierarchicalModel<GuideEntity> {
         neck2.xRot += nod * 0.6F + tired * 0.20F + bow * 0.50F;
         neck3.xRot += tired * 0.10F + bow * 0.22F;
         head.xRot += -nod - tired * 0.35F - bow * 1.25F + pitch * Mth.DEG_TO_RAD * 0.3F * (1 - bow);
-        float y = Mth.clamp(yaw, -60, 60) * Mth.DEG_TO_RAD * (1 - bow);
+        float y = Mth.clamp(Mth.wrapDegrees(yaw), -60, 60) * Mth.DEG_TO_RAD * (1 - bow);
         neck2.yRot += y * 0.3F;
         neck3.yRot += y * 0.3F;
         head.yRot += y * 0.35F;

@@ -116,7 +116,7 @@ public class ExtinctModel extends HierarchicalModel<ExtinctEntity> {
         sun.yRot += t * 0.006F;
 
         neck.xRot += daze * 0.55F - both * 0.2F;
-        neck.yRot += Mth.clamp(yaw, -50, 50) * Mth.DEG_TO_RAD * 0.7F * (1 - daze);
+        neck.yRot += Mth.clamp(Mth.wrapDegrees(yaw), -50, 50) * Mth.DEG_TO_RAD * 0.7F * (1 - daze);
         head.xRot += pitch * Mth.DEG_TO_RAD * 0.5F * (1 - daze);
         head.zRot += 0.04F * Mth.sin(t * 0.021F);
         halo.zRot += 0.03F * Mth.sin(t * 0.017F) + struck * 0.05F * Mth.sin(t * 1.3F) + daze * 0.12F;

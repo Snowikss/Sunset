@@ -89,7 +89,7 @@ public class ShadePorterModel<T extends Entity & ShadeWorker> extends Hierarchic
         fore[1].xRot -= work * 0.50F;
         body.y += work * hit * 0.4F * Math.abs(Mth.sin(p * 40));
 
-        head.yRot += Mth.clamp(yaw, -55, 55) * Mth.DEG_TO_RAD * 0.7F + 0.05F * Mth.sin(t * 0.021F) * free;
+        head.yRot += Mth.clamp(Mth.wrapDegrees(yaw), -55, 55) * Mth.DEG_TO_RAD * 0.7F + 0.05F * Mth.sin(t * 0.021F) * free;
         head.xRot += pitch * Mth.DEG_TO_RAD * 0.5F + work * (0.20F - up * 0.10F) - carry * 0.05F;
         head.zRot += 0.05F * Mth.sin(t * 0.03F) - roll * 0.04F;
         belt.zRot += 0.03F * Mth.sin(t * 0.05F) + roll * 0.16F;

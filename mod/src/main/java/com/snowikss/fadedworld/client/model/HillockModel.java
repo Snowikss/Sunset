@@ -81,7 +81,7 @@ public class HillockModel extends HierarchicalModel<HillockEntity> {
         neck.xRot += rest * 0.10F + Mth.sin(w - 0.7F) * walk * 0.05F;
         neck.z += rest * 4;
         head.xRot += rest * 0.05F + (1 - rest) * (pitch * Mth.DEG_TO_RAD * 0.3F + breath * 0.02F);
-        head.yRot += (1 - rest * 0.7F) * Mth.clamp(yaw, -45, 45) * Mth.DEG_TO_RAD * 0.6F;
+        head.yRot += (1 - rest * 0.7F) * Mth.clamp(Mth.wrapDegrees(yaw), -45, 45) * Mth.DEG_TO_RAD * 0.6F;
         head.zRot += Mth.sin(t * 0.017F) * 0.04F * (1 - rest);
         float blink = Math.max(0, Mth.sin(t * 0.041F) - 0.97F) * 33, shut = Math.min(1, 0.16F + rest * 0.84F + blink);
         lidR.yScale = lidL.yScale = shut;

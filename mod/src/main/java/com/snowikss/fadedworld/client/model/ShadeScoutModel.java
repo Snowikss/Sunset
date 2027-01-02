@@ -97,8 +97,8 @@ public class ShadeScoutModel<T extends Entity & ShadeWorker> extends Hierarchica
 
         float nose = sniff * (Mth.sin(t * 0.9F) * 0.05F);
         neck.xRot += sniff * 0.42F - point * 0.30F - run * 0.10F;
-        neck.yRot += Mth.clamp(yaw, -60, 60) * Mth.DEG_TO_RAD * 0.4F + sniff * 0.30F * Mth.sin(t * 0.07F) + point * turn(t / 26) * 0.38F;
-        head.yRot += Mth.clamp(yaw, -60, 60) * Mth.DEG_TO_RAD * 0.4F + point * turn(t / 26) * 0.22F;
+        neck.yRot += Mth.clamp(Mth.wrapDegrees(yaw), -60, 60) * Mth.DEG_TO_RAD * 0.4F + sniff * 0.30F * Mth.sin(t * 0.07F) + point * turn(t / 26) * 0.38F;
+        head.yRot += Mth.clamp(Mth.wrapDegrees(yaw), -60, 60) * Mth.DEG_TO_RAD * 0.4F + point * turn(t / 26) * 0.22F;
         head.xRot += pitch * Mth.DEG_TO_RAD * 0.4F - sniff * 0.22F + nose + run * 0.08F;
         // Curious: now and then the head tips over to the other side.
         head.zRot += turn(t / 34 + 5) * 0.26F * still * (1 - sniff) - (run * 0.18F + sniff * 0.15F);

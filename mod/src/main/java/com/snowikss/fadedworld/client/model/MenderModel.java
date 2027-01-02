@@ -82,7 +82,7 @@ public class MenderModel extends HierarchicalModel<MenderEntity> {
         torso.xRot += 0.02F * breath + work * 0.12F;
         torso.zRot += Mth.sin(t * 0.019F) * 0.03F;
         neck.xRot += work * 0.16F;
-        head.yRot += Mth.clamp(yaw, -65, 65) * Mth.DEG_TO_RAD * 0.85F;
+        head.yRot += Mth.clamp(Mth.wrapDegrees(yaw), -65, 65) * Mth.DEG_TO_RAD * 0.85F;
         head.xRot += pitch * Mth.DEG_TO_RAD * 0.4F + Mth.sin(t * 0.031F) * 0.03F + work * 0.10F;
         head.zRot += Mth.sin(t * 0.023F + 1) * 0.09F;
         for (int i = 0; i < 5; i++) pin[i].zRot += Mth.sin(t * 0.09F + i * 1.7F) * 0.05F + Mth.sin(w + i) * walk * 0.06F;

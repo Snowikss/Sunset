@@ -97,7 +97,7 @@ public class MothModel extends HierarchicalModel<MothEntity> {
             }
         }
         head.xRot += pitch * Mth.DEG_TO_RAD * 0.35F * up - down * 1.0F - dive * 0.7F;
-        head.yRot += Mth.clamp(yaw, -50, 50) * Mth.DEG_TO_RAD * 0.7F * up;
+        head.yRot += Mth.clamp(Mth.wrapDegrees(yaw), -50, 50) * Mth.DEG_TO_RAD * 0.7F * up;
         head.zRot += 0.12F * Mth.sin(t * 0.031F) + down * 0.2F * Mth.sin(t * 0.4F);
         for (int i = 0; i < 5; i++) {
             tail[i].xRot += 0.05F * Mth.sin(t * 0.08F - i * 0.7F) - down * 0.08F + dive * 0.06F;

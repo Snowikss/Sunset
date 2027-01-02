@@ -66,7 +66,7 @@ public class SkulkerModel extends HierarchicalModel<SkulkerEntity> {
         body.xRot += bend * 0.16F + tense * 0.10F;
         chest.xRot += -bend * 0.20F + still * 0.03F * Mth.sin(t * 0.10F);
         neck.xRot += tense * 0.12F - run * 0.18F - strike * 0.5F + pitch * Mth.DEG_TO_RAD * 0.4F;
-        neck.yRot += Mth.clamp(yaw, -60, 60) * Mth.DEG_TO_RAD * 0.6F;
+        neck.yRot += Mth.clamp(Mth.wrapDegrees(yaw), -60, 60) * Mth.DEG_TO_RAD * 0.6F;
         // The head never stops turning a little further than it should.
         head.zRot += 0.16F * Mth.sin(t * 0.06F) + tense * 0.35F * Mth.sin(t * 0.022F);
         jaw.xRot -= 0.10F + 0.08F * Mth.sin(t * 0.3F) * run + tense * 0.25F + strike * 0.7F;

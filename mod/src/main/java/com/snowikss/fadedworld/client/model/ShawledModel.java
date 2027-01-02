@@ -60,7 +60,7 @@ public class ShawledModel<T extends Entity & ShadeWorker> extends HierarchicalMo
         root.getAllParts().forEach(ModelPart::resetPose);
         face.xScale = face.yScale = face.zScale = 0.5F;             // painted twice as fine as the rest of her
         float t = age + e.getId() * 31, breath = Mth.sin(t * 0.04F), walk = Math.min(1, limbAmount * 2), word = Mth.sin(t * 0.13F) * talk;
-        float turn = Mth.clamp(yaw, -70, 70) * Mth.DEG_TO_RAD;
+        float turn = Mth.clamp(Mth.wrapDegrees(yaw), -70, 70) * Mth.DEG_TO_RAD;
         chest.xRot += breath * 0.008F + walk * 0.04F;
         neck.yRot += turn * 0.3F;
         head.yRot += turn * 0.6F;

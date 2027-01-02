@@ -82,7 +82,7 @@ public class SurveyorModel extends HierarchicalModel<SurveyorEntity> {
         // A bird keeps its head still while the body goes on.
         neck.xRot += bob * 0.08F - 0.10F * measure + 0.22F * listen + 0.10F * write;
         neck2.xRot -= bob * 0.08F + 0.30F * listen;
-        head.yRot += Mth.clamp(yaw, -80, 80) * Mth.DEG_TO_RAD * (1 - listen) + 1.25F * listen;
+        head.yRot += Mth.clamp(Mth.wrapDegrees(yaw), -80, 80) * Mth.DEG_TO_RAD * (1 - listen) + 1.25F * listen;
         head.xRot += pitch * Mth.DEG_TO_RAD * 0.5F * (1 - write) + 0.35F * write - 0.10F * measure;
         head.zRot += Mth.sin(t * 0.021F) * 0.05F + talk * Mth.sin(t * 0.09F) * 0.10F + 0.25F * listen;
         scope.xRot += Mth.sin(t * 0.033F) * 0.05F + 0.10F * measure;
