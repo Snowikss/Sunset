@@ -35,7 +35,15 @@ public final class StealthHud implements IGuiOverlay {
 
     /** 0..1: the village is awake; its flames stand high. */
     public static float alarm() {
-        return here() ? pic.alarm() : 0;
+        return awake;
+    }
+
+    private static float awake;
+
+    /** Goes on also while the screen itself is hidden. */
+    static void tick() {
+        StealthPacket p = puppet != null ? puppet : now;
+        awake += ((here() && p != null && p.mood() == 2 ? 1 : 0) - awake) * 0.07F;
     }
 
     public static void onPacket(StealthPacket p) {

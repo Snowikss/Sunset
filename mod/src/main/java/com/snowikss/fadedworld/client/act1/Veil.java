@@ -1,35 +1,38 @@
 package com.snowikss.fadedworld.client.act1;
 
+import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexBuffer;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.snowikss.fadedworld.FadedWorld;
 import com.snowikss.fadedworld.act1.Act1;
 import com.snowikss.fadedworld.act1.Act1Map;
-import com.snowikss.fadedworld.client.fx.WallLife;
-import com.snowikss.fadedworld.client.model.GlowTypes;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.RegisterShadersEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.joml.Matrix4f;
+import org.lwjgl.opengl.GL11;
+
+import java.io.IOException;
 
 /**
- * The barrier of the light in act 1: a curtain that flows, not blocks. The blocks that hold the player are invisible; where they are missing
- * the curtain parts, and the edge of the gap burns.
+ * The barrier of the light in act 1: a dome of glass and golden lines over the whole village (shaders/core/veil). The blocks that hold the
+ * player are invisible; where they are missing the glass is torn, and the edge of the gap burns. See it without the game: tools/act1/veil/look.js.
  */
 @Mod.EventBusSubscriber(modid = FadedWorld.MODID, value = Dist.CLIENT)
 public final class Veil {
-    private static final int COLUMNS = 300, FLOOR = 64, TOP = 15;
-    private static final float STEP = 0.5F;
-    private static final MultiBufferSource.BufferSource BUFFER = MultiBufferSource.immediate(new BufferBuilder(65536));
+    private static final int COLUMNS = 300, ROWS = 48, FLOOR = 64, TOP = 15;
     /** Where the curtain begins over the ground in each column: 0, over a gap 3, and TOP where it is gone. Moves slowly to what the blocks say. */
     private static final float[] low = new float[COLUMNS];
     /** The same with round shoulders: a gap is an arch. */
@@ -40,6 +43,7 @@ public final class Veil {
     public static void tick(TickEvent.ClientTickEvent e) {
         Minecraft mc = Minecraft.getInstance();
         if (e.phase != TickEvent.Phase.END || mc.level == null) return;
+        StealthHud.tick();
         if (!Act1.isHere(mc.level)) {
             known = false;
             return;
@@ -65,72 +69,79 @@ public final class Veil {
         }
         for (int i = 0; i < COLUMNS; i++) {
             float l = low[(i + COLUMNS - 1) % COLUMNS], r = low[(i + 1) % COLUMNS], m = low[i];
-            soft[i] = m < 0.1F ? 0 : Math.min(l, r) < m ? m * 0.72F : m;
+            float arch = m < 0.1F ? 0 : Math.min(l, r) < m ? m * 0.72F : m;
+            changed |= arch != soft[i];
+            soft[i] = arch;
         }
         known = true;
     }
 
-    @SubscribeEvent
-    public static void render(RenderLevelStageEvent e) {
-        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || e.getProjectionMatrix().m23() == 0) return;
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || !known || !Act1.isHere(mc.level)) return;
-        Vec3 cp = e.getCamera().getPosition(), look = new Vec3(e.getCamera().getLookVector());
-        float time = (mc.level.getGameTime() % 100000 + e.getPartialTick()) / 20F;
-        PoseStack ps = e.getPoseStack();
-        ps.pushPose();
-        ps.translate(-cp.x, -cp.y, -cp.z);
-        Matrix4f m = ps.last().pose();
-        VertexConsumer vc = BUFFER.getBuffer(GlowTypes.SHINE);
-        float[] tint = WallLife.lightTint();
-        for (int sheet = 0; sheet < 2; sheet++) for (int i = 0; i < COLUMNS; i++) {
-            int j = (i + 1) % COLUMNS;
-            double a = i * Math.PI * 2 / COLUMNS, dx = Math.cos(a) * Act1Map.RING + 0.5 - cp.x, dz = Math.sin(a) * Act1Map.RING + 0.5 - cp.z;
-            if (dx * look.x + dz * look.z < -6) continue;
-            float from = Math.min(soft[i], soft[j]) < 0.1F ? Math.max(soft[i], soft[j]) < 0.1F ? 0 : Math.max(soft[i], soft[j]) : Math.min(soft[i], soft[j]), fine = Math.hypot(dx, dz) > 40 ? STEP * 2 : STEP;
-            if (from >= TOP) continue;
-            for (float y = from; y < TOP; y += fine) {
-                float up = Math.min(TOP, y + fine);
-                point(vc, m, i, y, sheet, time, cp, tint);
-                point(vc, m, i + 1, y, sheet, time, cp, tint);
-                point(vc, m, i + 1, up, sheet, time, cp, tint);
-                point(vc, m, i, up, sheet, time, cp, tint);
-            }
+    // ------------------------------------------------------------------ the picture
+
+    private static ShaderInstance shader;
+    private static VertexBuffer dome;
+    private static Matrix4f view;
+    private static boolean changed = true;
+
+    /** Upright as far as the blocks go, then it closes over the village; the very top stays open. */
+    private static void build() {
+        changed = false;
+        float[] high = new float[ROWS + 1], wide = new float[ROWS + 1], along = new float[ROWS + 1];
+        for (int k = 0; k <= ROWS; k++) {
+            high[k] = k < 20 ? k * 0.5F : 10 + (k - 20) * 11.5F / (ROWS - 20);
+            wide[k] = (float) (Act1Map.RING * Math.cbrt(1 - Math.pow(high[k] / 24, 3)));
+            if (k > 0) along[k] = along[k - 1] + (float) Math.hypot(high[k] - high[k - 1], wide[k] - wide[k - 1]);
         }
-        BUFFER.endBatch(GlowTypes.SHINE);
-        ps.popPose();
+        BufferBuilder b = new BufferBuilder(COLUMNS * ROWS * 4 * 24);
+        b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+        for (int i = 0; i < COLUMNS; i++) for (int k = 0; k < ROWS; k++) for (int c = 0; c < 4; c++) {
+            int column = i + (c == 1 || c == 2 ? 1 : 0), row = k + (c > 1 ? 1 : 0);
+            float a = column % COLUMNS * Mth.TWO_PI / COLUMNS;
+            b.vertex(Mth.cos(a) * wide[row], high[row], Mth.sin(a) * wide[row]).uv(column / (float) COLUMNS, along[row]).color(Math.min(1, (low[column % COLUMNS] >= TOP ? 32 : soft[column % COLUMNS]) / 32), 0, 0, 1).endVertex();
+        }
+        if (dome == null) dome = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
+        dome.bind();
+        dome.upload(b.end());
+        VertexBuffer.unbind();
     }
 
-    private static void point(VertexConsumer vc, Matrix4f m, int column, float y, int sheet, float t, Vec3 cp, float[] tint) {
-        int i = column % COLUMNS;
-        // whole waves round the ring, so that the ends meet
-        float a = i * Mth.TWO_PI / COLUMNS, side = sheet == 0 ? 1 : -1;
-        float fold = Mth.sin(a * 23 + t * 0.5F * side + y * 0.16F) * 0.5F + Mth.sin(a * 41 - t * 0.33F * side) * 0.3F;
-        double r = Act1Map.RING + (sheet == 0 ? 0.25 : -0.3) + fold * 0.28;
-        double x = Math.cos(a) * r + 0.5, z = Math.sin(a) * r + 0.5, h = FLOOR + y;
-        // it leans away from whoever comes near, and brightens there
-        double near = Math.exp(-((x - cp.x) * (x - cp.x) + (h - cp.y) * (h - cp.y) * 0.5 + (z - cp.z) * (z - cp.z)) / 7);
-        double away = Math.hypot(cp.x - 0.5, cp.z - 0.5) > Act1Map.RING ? -0.45 : 0.45;
-        x += Math.cos(a) * away * near;
-        z += Math.sin(a) * away * near;
-        // threads of light that run upwards, broad folds between them
-        float thread = 0.5F + 0.5F * Mth.sin(a * 97 + Mth.sin(y * 0.35F - t * 0.9F + a * 11) * 1.3F * side);
-        thread *= thread * thread;
-        float flow = 0.5F + 0.5F * Mth.sin(y * 0.9F - t * 1.7F + Mth.sin(a * 37) * 3);
-        float height = 1 - y / TOP;
-        float k = (0.10F + 0.10F * (fold + 0.8F) + 0.34F * thread * (0.45F + 0.55F * flow)) * height * (0.55F + 0.45F * height);
-        k += 0.24F * (float) Math.exp(-y * 1.8F);                                       // where it touches the ground
-        k += (float) near * 0.10F;
-        // the edge of a gap burns
-        float mine = low[i], edge = Math.max(Math.abs(low[(i + 1) % COLUMNS] - mine), Math.abs(low[(i + COLUMNS - 1) % COLUMNS] - mine));
-        if (edge > 1) k += 0.34F * (float) Math.exp(-Math.max(0, y - 3) * 1.6F);
-        if (mine > 1 && mine < TOP) k += 0.34F * (float) Math.exp(-Math.max(0, y - soft[i]) * 2.2F);
-        // close by it thins, or it would blind
-        double far = Math.sqrt((x - cp.x) * (x - cp.x) + (z - cp.z) * (z - cp.z));
-        k = Mth.clamp(k, 0, 0.8F) * (float) Mth.clamp(0.42 + far / 22, 0.42, 1);
-        // gold below and in the folds, nearly white in the threads
-        float white = Mth.clamp(thread * 0.6F + (float) near * 0.3F, 0, 1);
-        vc.vertex(m, (float) x, (float) h, (float) z).color(tint[0], Mth.lerp(white, 0.74F, 0.95F) * tint[1], Mth.lerp(white, 0.38F, 0.80F) * tint[2], k).endVertex();
+    /** At the very end, over the finished picture: so a shader pack has no say in it. */
+    @SubscribeEvent
+    public static void render(RenderLevelStageEvent e) {
+        // at the last stage the pose no longer holds the turn of the camera
+        if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY && e.getProjectionMatrix().m23() != 0) view = new Matrix4f(e.getPoseStack().last().pose());
+        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL || shader == null || view == null) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || !known || !Act1.isHere(mc.level)) return;
+        if (changed || dome == null) build();
+        Vec3 cam = e.getCamera().getPosition();
+        shader.safeGetUniform("Mid").set((float) (0.5 - cam.x), (float) (FLOOR - cam.y), (float) (0.5 - cam.z));
+        shader.safeGetUniform("Time").set((mc.level.getGameTime() % 100000 + e.getPartialTick()) / 20F);
+        shader.safeGetUniform("Alarm").set(StealthHud.alarm());
+        mc.getMainRenderTarget().bindWrite(false);
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthFunc(GL11.GL_LEQUAL);
+        RenderSystem.depthMask(false);
+        RenderSystem.disableCull();
+        RenderSystem.enableBlend();
+        RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE);
+        dome.bind();
+        dome.drawWithShader(view, e.getProjectionMatrix(), shader);
+        VertexBuffer.unbind();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.disableBlend();
+        RenderSystem.enableCull();
+        RenderSystem.depthMask(true);
+    }
+
+    @Mod.EventBusSubscriber(modid = FadedWorld.MODID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
+    public static final class Setup {
+        @SubscribeEvent
+        public static void shaders(RegisterShadersEvent e) throws IOException {
+            e.registerShader(new ShaderInstance(e.getResourceProvider(), FadedWorld.id("veil"), DefaultVertexFormat.POSITION_TEX_COLOR), s -> shader = s);
+        }
+
+        private Setup() {}
     }
 
     private static double near(Minecraft mc) {

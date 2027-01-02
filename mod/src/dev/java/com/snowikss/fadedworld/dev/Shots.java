@@ -1310,6 +1310,15 @@ public final class Shots {
                 reel = 0;
             });
         }));
+        SHOTS.add(new Shot("acts_v", 140, (l, p, c) -> {
+            p.setGameMode(GameType.SPECTATOR);
+            p.connection.teleport(-14, 67, 50, 190, 0);
+            com.snowikss.fadedworld.game.Scheduler.later(60, () -> {
+                clientTicks = serverTicks = 0;
+                dome = town = true;
+                reel = 0;
+            });
+        }));
         SHOTS.add(new Shot("act1_0", 160, (l, p, c) -> act1(l, p, 0)));
         SHOTS.add(new Shot("act1_1", 900, (l, p, c) -> act1(l, p, 1)));
         SHOTS.add(new Shot("act1_2", 1500, (l, p, c) -> act1(l, p, 2)));
@@ -1447,6 +1456,27 @@ public final class Shots {
         p.xRotO = pitch;
     }
 
+    private static boolean dome;
+
+    /** The barrier: from the dark wood, along the glass, from within, and when the village wakes. */
+    private static void dome(Minecraft mc, float at) {
+        com.snowikss.fadedworld.client.act1.StealthHud.puppet = new com.snowikss.fadedworld.network.StealthPacket(0, at > 14.5F ? 2 : 0, 20, Float.NaN, 1, 0, at > 9.5F,
+                0, 8, 0, 24, 0, 0, 0, "", 0, "", 0, 0, "", 0, new int[]{0, 0, 0});
+        float k;
+        if (at < 5) {
+            k = at / 5;
+            k = k * k * (3 - 2 * k);
+            look(mc, -15 + 11.5 * k, 68.5 - 4.5 * k, 54 - 19.5 * k, 195 - 12 * k, -10 - 4 * k);
+        } else if (at < 9.5F) {
+            k = (at - 5) / 4.5F;
+            double a = Math.toRadians(99 + 22 * k), r = 32.4 - 0.8 * Math.sin(k * 3.1);       // along the glass, close to it
+            look(mc, 0.5 + Math.cos(a) * r, 64, 0.5 + Math.sin(a) * r, (float) (99 + 22 * k) + 62, -12 - 10 * k);
+        } else {
+            k = (at - 9.5F) / 9.5F;
+            look(mc, 6 - 9 * k, 64, 12 - 5 * k, -160 + 150 * k, -26 + 12 * k);
+        }
+    }
+
     private static void town(Minecraft mc) {
         long now = System.nanoTime();
         if (reel > 0) frameMs += ((now - frameAt) / 1e6 - frameMs) * 0.3;
@@ -1455,6 +1485,10 @@ public final class Shots {
         mc.options.hideGui = true;
         mc.options.renderDistance().set(8);
         float at = reel / 30F;
+        if (dome) {
+            dome(mc, at);
+            return;
+        }
         if (at < 6) {
             float k = at / 6;
             k = k * k * (3 - 2 * k);
@@ -1521,15 +1555,15 @@ public final class Shots {
             else if (sneak) sneak(mc);
             else reel(mc);
         } else {
-            if (!town || reel < TOWN) photo(mc, String.format(town ? "town_%04d" : door ? "door_%04d" : talker != 0 ? "talk_%04d" : sneak ? "sneak_%04d" : "reel_%04d", reel));
-            if (++reel > (town ? TOWN + 120 : door ? 165 : talker != 0 ? 390 : sneak ? 480 : 565)) {
+            if (!town || dome || reel < TOWN) photo(mc, String.format(dome ? "dome_%04d" : town ? "town_%04d" : door ? "door_%04d" : talker != 0 ? "talk_%04d" : sneak ? "sneak_%04d" : "reel_%04d", reel));
+            if (++reel > (dome ? 570 : town ? TOWN + 120 : door ? 165 : talker != 0 ? 390 : sneak ? 480 : 565)) {
                 reel = -1;
                 door = false;
                 if (town) {
                     pace(mc, 50);
                     com.snowikss.fadedworld.client.act1.CandleHouseRenderer.off = false;
                 }
-                town = false;
+                town = dome = false;
                 talker = 0;
                 com.snowikss.fadedworld.client.act1.StealthHud.puppet = null;
                 com.snowikss.fadedworld.client.act1.CircleScreen.film = 0;

@@ -297,7 +297,6 @@ public final class Act1 {
         if (map != null) return;
         Act1State state = Act1State.get(level.getServer());
         map = new Act1Map(state.seed, state.hard);
-        Garden garden = new Garden(map, state.seed);
         village = new StealthBrain.Village(settings);
         boolean fresh = state.built != PLAN;
         if (fresh) build(level, state);
@@ -324,6 +323,7 @@ public final class Act1 {
         WATCHES.clear();
         for (Map<?, ?> m : List.of(SEEN, LEFT, FULL_AT, LIT_AT, BUDGETS)) m.clear();
         map = new Act1Map(state.seed, state.hard);
+        Garden garden = new Garden(map, state.seed);
         village = new StealthBrain.Village(settings);
         int r = Act1Map.RING;
         for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) if (Act1Map.inside(x, z)) for (int y = -1; y < 8; y++) {
