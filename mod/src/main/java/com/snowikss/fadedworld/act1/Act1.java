@@ -56,7 +56,7 @@ import java.util.UUID;
  */
 public final class Act1 {
     public static final ResourceKey<Level> DIMENSION = ResourceKey.create(Registries.DIMENSION, FadedWorld.id("act1_test"));
-    private static final int PLAN = 7, GROUND = 64, STEP = 4, FLAGS = 2 | 16;
+    private static final int PLAN = 8, GROUND = 64, STEP = 4, FLAGS = 2 | 16;
     static final int IN_CHEST = 2, GOAL = 24, REFILL = 20 * 150, LAMP_OUT = 20 * 45;
     /** The folder of the world that is for act 1 alone: whoever comes in there is in act 1 at once. A server with this level-name does the same. */
     public static final String WORLD = "fadedworld_act1";
@@ -298,6 +298,7 @@ public final class Act1 {
         if (map != null) return;
         Act1State state = Act1State.get(level.getServer());
         map = new Act1Map(state.seed, state.hard);
+        Garden garden = new Garden(map, state.seed);
         village = new StealthBrain.Village(settings);
         boolean fresh = state.built != PLAN;
         if (fresh) build(level, state);
@@ -328,7 +329,8 @@ public final class Act1 {
         int r = Act1Map.RING;
         for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) if (Act1Map.inside(x, z)) for (int y = -1; y < 8; y++) {
             BlockPos p = new BlockPos(x, GROUND + y, z);
-            BlockState want = look(map.at(x, y, z));
+            Garden.Plant plant = garden.all.get(new Spot(x, y, z));
+            BlockState want = plant != null ? look(plant) : look(map.at(x, y, z));
             if (level.getBlockState(p) != want) level.setBlock(p, want, FLAGS);
         }
         houses(level);
@@ -358,9 +360,52 @@ public final class Act1 {
         map.tiles.forEach((s, t) -> {
             if (t != Tile.CROWN) level.setBlock(at(s), look(t), FLAGS);     // the trees are bare until the land is ours
         });
+        new Garden(map, state.seed).all.forEach((s, p) -> level.setBlock(at(s), look(p), FLAGS));
         houses(level);
         state.built = PLAN;
         state.setDirty();
+    }
+
+    private static BlockState upper(net.minecraft.world.level.block.Block b) {
+        return b.defaultBlockState().setValue(net.minecraft.world.level.block.DoublePlantBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER);
+    }
+
+    private static BlockState look(Garden.Plant p) {
+        return switch (p) {
+            case PAVED -> Blocks.MUD_BRICKS.defaultBlockState();
+            case PAVED_WORN -> Blocks.PACKED_MUD.defaultBlockState();
+            case PAVED_RIM -> Blocks.CUT_SANDSTONE.defaultBlockState();
+            case WORN -> Blocks.DIRT_PATH.defaultBlockState();
+            case PEBBLES -> Blocks.COARSE_DIRT.defaultBlockState();
+            case SOIL -> Blocks.ROOTED_DIRT.defaultBlockState();
+            case PODZOL -> Blocks.PODZOL.defaultBlockState();
+            case MOSS -> Blocks.MOSS_BLOCK.defaultBlockState();
+            case GRASS -> Blocks.GRASS.defaultBlockState();
+            case FERN -> Blocks.FERN.defaultBlockState();
+            case DAISY -> Blocks.OXEYE_DAISY.defaultBlockState();
+            case DANDELION -> Blocks.DANDELION.defaultBlockState();
+            case POPPY -> Blocks.POPPY.defaultBlockState();
+            case CORNFLOWER -> Blocks.CORNFLOWER.defaultBlockState();
+            case TULIP_RED -> Blocks.RED_TULIP.defaultBlockState();
+            case TULIP_ORANGE -> Blocks.ORANGE_TULIP.defaultBlockState();
+            case TULIP_WHITE -> Blocks.WHITE_TULIP.defaultBlockState();
+            case TULIP_PINK -> Blocks.PINK_TULIP.defaultBlockState();
+            case ALLIUM -> Blocks.ALLIUM.defaultBlockState();
+            case BLUET -> Blocks.AZURE_BLUET.defaultBlockState();
+            case PETALS -> Blocks.PINK_PETALS.defaultBlockState().setValue(net.minecraft.world.level.block.PinkPetalsBlock.AMOUNT, 4);
+            case WHEAT -> Blocks.WHEAT.defaultBlockState().setValue(net.minecraft.world.level.block.CropBlock.AGE, 6);
+            case CARROT -> Blocks.CARROTS.defaultBlockState().setValue(net.minecraft.world.level.block.CropBlock.AGE, 7);
+            case BEET -> Blocks.BEETROOTS.defaultBlockState().setValue(net.minecraft.world.level.block.BeetrootBlock.AGE, 3);
+            case ROSE -> Blocks.ROSE_BUSH.defaultBlockState();
+            case ROSE_TOP -> upper(Blocks.ROSE_BUSH);
+            case LILAC -> Blocks.LILAC.defaultBlockState();
+            case LILAC_TOP -> upper(Blocks.LILAC);
+            case PEONY -> Blocks.PEONY.defaultBlockState();
+            case PEONY_TOP -> upper(Blocks.PEONY);
+            case SUNFLOWER -> Blocks.SUNFLOWER.defaultBlockState();
+            case SUNFLOWER_TOP -> upper(Blocks.SUNFLOWER);
+            case BLOOM, BLOOM_TOP -> Blocks.FLOWERING_AZALEA_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
+        };
     }
 
     static BlockState look(Tile t) {
