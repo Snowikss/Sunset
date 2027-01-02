@@ -234,6 +234,7 @@ public final class Act1 {
         CompoundTag t = state.guests.getCompound(p.getStringUUID());
         forget(p.getUUID());
         weigh(p, 0);
+        Foes.disarm(p);
         if (t.isEmpty()) return;
         state.guests.remove(p.getStringUUID());
         state.setDirty();
@@ -777,6 +778,7 @@ public final class Act1 {
         if (level != level(server)) return;
 
         for (ServerPlayer p : active.values()) {
+            if (now % 20 < STEP) Foes.arm(p, state);
             UUID id = p.getUUID();
             boolean in = inside(p.position());
             int light = lightAt(level, p), beam = raid != null ? 0 : Home.burn(p, state, dt, Crew.shield(p) > 0 && Crew.shielded(p, dt) || Raids.cool(id, now) || Raids.hidden(id, now));

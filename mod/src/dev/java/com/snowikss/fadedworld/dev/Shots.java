@@ -1324,6 +1324,7 @@ public final class Shots {
         SHOTS.add(new Shot("acts_fight", 200, (l, p, c) -> {
             p.setGameMode(GameType.ADVENTURE);
             for (int i = 0; i < 2; i++) com.snowikss.fadedworld.act1.Act1.take(p, i);
+            com.snowikss.fadedworld.act1.Act1.grow(p, 0);
             var b = com.snowikss.fadedworld.act1.Act1.beacon(2);
             p.connection.teleport(b.x - 1, b.y + 1, b.z - 16, 0, 0);
             com.snowikss.fadedworld.game.Scheduler.later(150, () -> {

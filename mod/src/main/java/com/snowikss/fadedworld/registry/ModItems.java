@@ -92,6 +92,10 @@ public final class ModItems {
             () -> new com.snowikss.fadedworld.game.CrossroadsStarItem(new Item.Properties().rarity(Rarity.EPIC).stacksTo(4).fireResistant()));
     public static final RegistryObject<Item> CORE_EMBER = ITEMS.register("core_ember",
             () -> new com.snowikss.fadedworld.game.CoreEmbers.EmberItem(ModBlocks.CORE_EMBER.get(), new Item.Properties().rarity(Rarity.RARE).stacksTo(4).fireResistant()));
+    /** Act 1: what the house gives to whoever steals for it. They do not leave that world. */
+    public static final RegistryObject<Item> DUSK_BLADE = ITEMS.register("dusk_blade", () -> new Item(new Item.Properties().stacksTo(1))),
+            DUSK_BOW = ITEMS.register("dusk_bow", () -> new com.snowikss.fadedworld.act1.DuskBow(new Item.Properties().stacksTo(1)));
+
     /** Only a look: the bow in the hands of the Keeper who hangs over the ground by the Core. Nobody ever has it in a bag. */
     public static final RegistryObject<Item> CORE_BOW = ITEMS.register("core_bow",
             () -> new Item(new Item.Properties().rarity(Rarity.EPIC).stacksTo(1)));

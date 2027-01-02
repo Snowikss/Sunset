@@ -96,7 +96,7 @@ public final class HoldingArm {
     private static Grip grip(ItemStack s, BakedModel model) {
         if (s.is(ModItems.LIGHT_LANTERN.get()) || s.is(ModItems.DARK_LANTERN.get())) return LANTERN;
         if (s.is(ModItems.DAWN_GLAIVE.get()) || s.is(ModItems.MOTH_GLAIVE.get())) return GLAIVE;
-        if (s.is(ModItems.DARK_BLADE.get()) || s.is(ModItems.BELL_BLADE.get())) return BLADE;
+        if (s.is(ModItems.DARK_BLADE.get()) || s.is(ModItems.BELL_BLADE.get()) || s.is(ModItems.DUSK_BLADE.get())) return BLADE;
         if (model.isCustomRenderer()) return null;   // shields, tridents: their shape is not known here
         return s.getItem() instanceof TieredItem ? TOOL : model.isGui3d() ? BLOCK : THING;
     }

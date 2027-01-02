@@ -17,7 +17,7 @@ final class FoePlan {
     static final int[][] GUARDS = {{}, {}, {HOUND}, {HOUND, HOUND}, {LAMPLIGHTER, HOUND}, {LAMPLIGHTER, HOUND, HOUND}, {BELL, HOUND, HOUND}, {KNIGHT, LAMPLIGHTER}, {KNIGHT, BELL, HOUND}};
 
     /** The blow lands at this part of it; until here it can still be broken off. */
-    static final double LANDS = 0.55, BLADE = 4, AMBUSH = 2.5, SIGHT = 15, LEASH = 30;
+    static final double LANDS = 0.55, BLADE = 4, ARROW = 0.8, AMBUSH = 2.5, SIGHT = 15, LEASH = 30;
     static final int SWING = 9;
 
     /** cos of the half angle between where one looks and where the other is. */

@@ -76,7 +76,13 @@ public final class Act1Events {
     /** Things of act 0 stay in the bag: no lanterns, pearls or bows here. */
     @SubscribeEvent
     public static void item(PlayerInteractEvent.RightClickItem e) {
-        if (Act1.isHere(e.getLevel())) e.setCanceled(true);
+        if (Act1.isHere(e.getLevel()) && !(e.getItemStack().getItem() instanceof DuskBow)) e.setCanceled(true);
+    }
+
+    /** What the house gave cannot be lost: thrown away, it is back in the bag a moment later. */
+    @SubscribeEvent
+    public static void thrown(net.minecraftforge.event.entity.item.ItemTossEvent e) {
+        if (Foes.own(e.getEntity().getItem())) e.setCanceled(true);
     }
 
     /** From GameEvents: a click on a block of this world. */

@@ -78,6 +78,7 @@ public class LightFoe extends PathfinderMob implements LightBeing {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        if (!open && source.getDirectEntity() != null && source.getDirectEntity().getTags().contains(DuskBow.MARK)) return Foes.shot(this, source.getDirectEntity(), source.getEntity());
         return (open || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) && super.hurt(source, amount);
     }
 

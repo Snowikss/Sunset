@@ -2,6 +2,7 @@ package com.snowikss.fadedworld.act1;
 
 import com.snowikss.fadedworld.act1.Act1Map.Spot;
 import com.snowikss.fadedworld.registry.ModEntities;
+import com.snowikss.fadedworld.registry.ModItems;
 import com.snowikss.fadedworld.registry.ModParticles;
 import com.snowikss.fadedworld.registry.ModSounds;
 import net.minecraft.ChatFormatting;
@@ -81,6 +82,7 @@ final class Foes {
     // ------------------------------------------------------------------ time
 
     static void tick(ServerLevel level, Act1State s, Collection<ServerPlayer> active, int step) {
+        arrows(level);
         HomeLand land = Home.land();
         long now = level.getGameTime();
         int ring = Home.ringOf(s);
@@ -260,7 +262,7 @@ final class Foes {
     /** A cut at whoever it was. */
     static void hit(ServerPlayer p, Entity who) {
         Act1State s = Act1State.get(p.server);
-        if (!(who instanceof LightFoe foe) || !foe.isAlive() || p.isSpectator() || !armed(s)) return;
+        if (!(who instanceof LightFoe foe) || !foe.isAlive() || p.isSpectator() || !armed(s) || !p.getMainHandItem().is(ModItems.DUSK_BLADE.get())) return;
         ServerLevel level = p.serverLevel();
         long now = level.getGameTime();
         if (SWUNG.getOrDefault(p.getUUID(), 0L) > now || p.distanceTo(foe) > 4.5) return;
@@ -268,7 +270,14 @@ final class Foes {
         Guard g = ALL.stream().filter(x -> x.body == foe).findFirst().orElse(null);
         if (g == null) return;
         boolean aware = g.prey != null, busy = g.blow >= 0 || g.rest > 0;
-        double cos = FoePlan.facing(foe.getYRot(), p.getX() - foe.getX(), p.getZ() - foe.getZ()), cut = FoePlan.cut(g.kind, cos, busy, aware) * (1 + 0.25 * s.blade);
+        double cos = FoePlan.facing(foe.getYRot(), p.getX() - foe.getX(), p.getZ() - foe.getZ());
+        wound(p, s, g, cos, FoePlan.cut(g.kind, cos, busy, aware) * (1 + 0.25 * s.blade));
+    }
+
+    private static void wound(ServerPlayer p, Act1State s, Guard g, double cos, double cut) {
+        ServerLevel level = p.serverLevel();
+        LightFoe foe = g.body;
+        boolean aware = g.prey != null;
         Vec3 c = foe.position().add(0, foe.getBbHeight() * 0.6, 0);
         if (cut <= 0) {
             level.playSound(null, foe.blockPosition(), SoundEvents.SHIELD_BLOCK, SoundSource.HOSTILE, 1, 1.3F);
@@ -292,6 +301,57 @@ final class Foes {
         g.prey = p;
         g.lost = p.position();
         if (!foe.isAlive()) fell(level, s, g);
+    }
+
+    // ------------------------------------------------------------------ the bow
+
+    private static final Map<Entity, Float> FLYING = new java.util.WeakHashMap<>();
+
+    static void flies(Entity arrow, float pull) {
+        FLYING.put(arrow, pull);
+    }
+
+    /** An arrow of dusk has found one of them. */
+    static boolean shot(LightFoe foe, Entity arrow, Entity by) {
+        Guard g = ALL.stream().filter(x -> x.body == foe).findFirst().orElse(null);
+        Float pull = FLYING.remove(arrow);
+        arrow.discard();
+        if (g == null || pull == null || !(by instanceof ServerPlayer p)) return false;
+        double cos = FoePlan.facing(foe.getYRot(), -arrow.getDeltaMovement().x, -arrow.getDeltaMovement().z);
+        wound(p, Act1State.get(p.server), g, cos, FoePlan.cut(g.kind, cos, g.blow >= 0 || g.rest > 0, g.prey != null) * FoePlan.ARROW * pull);
+        return true;
+    }
+
+    /** A trail of dusk behind each; what has stuck somewhere is gone soon. */
+    private static void arrows(ServerLevel level) {
+        for (Entity a : new ArrayList<>(FLYING.keySet())) {
+            if (a.isRemoved() || a.tickCount > 80 || a.tickCount > 6 && a.getDeltaMovement().lengthSqr() < 0.01) {
+                FLYING.remove(a);
+                a.discard();
+            } else if (a.level() == level) level.sendParticles(ModParticles.DARK_WISP.get(), a.getX(), a.getY(), a.getZ(), 4, 0.1, 0.1, 0.1, 0.01);
+        }
+    }
+
+    // ------------------------------------------------------------------ what one carries here
+
+    static boolean own(net.minecraft.world.item.ItemStack i) {
+        return i.is(ModItems.DUSK_BLADE.get()) || i.is(ModItems.DUSK_BOW.get());
+    }
+
+    /** The blade comes with the first part of the house, the bow with the second. */
+    static void arm(ServerPlayer p, Act1State s) {
+        if (s.stage >= 1) have(p, ModItems.DUSK_BLADE.get());
+        if (s.stage >= 2) have(p, ModItems.DUSK_BOW.get());
+    }
+
+    private static void have(ServerPlayer p, net.minecraft.world.item.Item what) {
+        var bag = p.getInventory();
+        if (p.containerMenu.getCarried().is(what) || bag.contains(new net.minecraft.world.item.ItemStack(what))) return;
+        bag.add(new net.minecraft.world.item.ItemStack(what));
+    }
+
+    static void disarm(ServerPlayer p) {
+        p.getInventory().clearOrCountMatchingItems(Foes::own, -1, p.inventoryMenu.getCraftSlots());
     }
 
     private static void fell(ServerLevel level, Act1State s, Guard g) {

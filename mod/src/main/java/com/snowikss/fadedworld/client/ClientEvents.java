@@ -62,6 +62,9 @@ public final class ClientEvents {
             var drained = new net.minecraft.resources.ResourceLocation(FadedWorld.MODID, "drained");
             com.snowikss.fadedworld.client.fx.Prelude.hideWhile = com.snowikss.fadedworld.client.fx.Cinema::far;
             e.enqueueWork(() -> {
+                var duskBow = com.snowikss.fadedworld.registry.ModItems.DUSK_BOW.get();
+                net.minecraft.client.renderer.item.ItemProperties.register(duskBow, new net.minecraft.resources.ResourceLocation("pulling"), (s, l, who, n) -> who != null && who.isUsingItem() && who.getUseItem() == s ? 1 : 0);
+                net.minecraft.client.renderer.item.ItemProperties.register(duskBow, new net.minecraft.resources.ResourceLocation("pull"), (s, l, who, n) -> who == null || who.getUseItem() != s ? 0 : com.snowikss.fadedworld.act1.DuskBow.pull(s.getUseDuration() - who.getUseItemRemainingTicks()));
                 net.minecraft.client.renderer.item.ItemProperties.register(com.snowikss.fadedworld.registry.ModItems.LIGHT_LANTERN.get(), drained,
                         (s, level, who, seed) -> com.snowikss.fadedworld.game.LightLanternItem.drained(s));
                 net.minecraft.client.renderer.item.ItemProperties.register(com.snowikss.fadedworld.registry.ModItems.DARK_LANTERN.get(), drained,
