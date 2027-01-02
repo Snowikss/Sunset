@@ -1301,7 +1301,7 @@ public final class Shots {
                 reel = 0;
             });
         }));
-        SHOTS.add(new Shot("acts_w", 140, (l, p, c) -> {
+        SHOTS.add(new Shot("kept_w", 140, (l, p, c) -> {
             p.setGameMode(GameType.SPECTATOR);
             p.connection.teleport(0.5, 72, 30.5, 180, 20);
             com.snowikss.fadedworld.game.Scheduler.later(60, () -> {
@@ -1319,7 +1319,7 @@ public final class Shots {
                 reel = 0;
             });
         }));
-        SHOTS.add(new Shot("acts_zz", 140, (l, p, c) -> {
+        SHOTS.add(new Shot("kept_zz", 140, (l, p, c) -> {
             p.setGameMode(GameType.SPECTATOR);
             p.connection.teleport(-10, 66, 48, 205, -20);
             com.snowikss.fadedworld.game.Scheduler.later(60, () -> {
@@ -1686,7 +1686,7 @@ public final class Shots {
             // the three shadows, two of them at work
             case 5 -> {
                 com.snowikss.fadedworld.act1.Act1.gather(p);
-                p.connection.teleport(0.5, 64, 32.5, 24, 4);
+                p.connection.teleport(0.5, 64, 39.5, 70, 4);
                 mc.execute(() -> mc.options.hideGui = true);
             }
             // the land: a good piece of it taken, seen from above and from the edge
