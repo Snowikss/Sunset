@@ -460,5 +460,49 @@ def porter():
     m.build()
 
 
+NIGHTCLOTH = stuff((40, 36, 78), (80, 72, 132), 241, .12); LINING = stuff((20, 16, 38), (34, 28, 58), 251); MITT = stuff((96, 88, 148), (142, 134, 190), 261); TAG = stuff((196, 184, 168), (232, 224, 206), 271)
+
+
+def starry(px):
+    """The hem of a cloak that was cut out of the night: a few stars still hang in it, more of them near the ground."""
+    rgb = NIGHTCLOTH(px)[0]; glow = Z3(len(px.p)); i, j = np.floor(px.p[:, 0] * 2 + 400).astype(np.int64), np.floor(px.p[:, 1] * 2 + 400).astype(np.int64); k = np.floor(px.p[:, 2] * 2 + 400).astype(np.int64)
+    m = _hash(i, j, k, 281) > 1.012 - .045 * np.clip((px.p[:, 1] - 12) / 12, 0, 1); rgb[m] = (120, 126, 170); glow[m] = (150, 172, 210); return rgb, None, glow
+
+
+def nobody(px):
+    """Two round eyes in the dark of a hood and nothing else."""
+    rgb, glow = LINING(px)[0], Z3(len(px.p))
+    if px.face == 'north':                                        # 9 x 7 pixels
+        for s in (1, 6): dots(rgb, glow, px, [(s, 2), (s + 1, 2), (s, 3), (s + 1, 3), (s, 4), (s + 1, 4)], (206, 224, 255)); dots(rgb, glow, px, [(s + (s > 3), 2)], (250, 252, 255))
+    return rgb, None, glow
+
+
+def bit(px):
+    t = .5 * cells(px, 291, .5) + .5 * noise(px.p, .6, 292); rgb = ramp(t, (70, 92, 176), (136, 176, 240), (226, 240, 255)); return rgb * .45, None, rgb * .6
+
+
+def nameless():
+    """The smallest of them: nobody has given it a name, so the label on its neck is blank. It carries what it finds against its chest."""
+    m = Model('shade_nameless', (128, 64)); r = m.root; b = r.part('body', (0, 24, 0)); W = starry
+    for i, (y, h, w) in enumerate(((-1.7, 1.7, 7.4), (-3.9, 2.3, 7.0), (-6.2, 2.4, 6.2), (-7.8, 1.7, 5.2))):
+        for j in range(3): b.part(f'skirt{i}_{j}', (0, 0, 0), (0, 60 * j, 0)).box(-w / 2, y - .01 * j, -w * .29, w, h + .02 * j, w * .58, W)
+    for i in range(12):
+        a = 30 * i; L = 1.5 + 1.1 * float(_hash(np.int64(i), np.int64(3), np.int64(1), 7)); s = math.sin(math.radians(a)); c = math.cos(math.radians(a))
+        b.part(f'hem{i}', (3.35 * s, -2.1, 3.35 * c), (0, a, 0)).part(f'hemt{i}', (0, 0, 0), (9, 0, 0)).box(-.95, 0, -.25, 1.9, L, .5, W)
+    c = b.part('cape', (0, -7.6, 0)); [c.part(f'cape{j}', (0, 0, 0), (0, 60 * j, 0)).box(-2.9, 0, -1.7, 5.8, 1.5, 3.4, NIGHTCLOTH) for j in range(3)]
+    h = b.part('head', (0, -7.6, 0)); h.box(-2.6, -4.6, -2.0, 5.2, 4.8, 4.6, NIGHTCLOTH).box(-2.2, -5.3, -1.8, 4.4, .9, 4.2, NIGHTCLOTH).box(-2.25, -4.15, -2.12, 4.5, 3.5, .3, nobody)
+    for s in (-1, 1): h.box(s * 2.55 - .45, -4.7, -2.75, .9, 4.6, 2.2, NIGHTCLOTH)
+    h.box(-2.5, -5.2, -2.8, 5.0, .95, 1.9, NIGHTCLOTH).box(-2.4, -.5, -2.6, 4.8, .7, 1.2, NIGHTCLOTH)
+    for s in (0, 1): h.part('lid_' + 'rl'[s], ((-1.25, 1.25)[s], -3.15, -2.2)).box(-.52, 0, -.12, 1.04, 1.6, .2, LINING)
+    t = h.part('tip', (0, -5.0, .6), (-46, 0, 0)); t.box(-1.7, -2.0, -1.5, 3.4, 2.4, 3, NIGHTCLOTH); t = t.part('tip1', (0, -1.8, 0), (-38, 0, 0)); t.box(-1.1, -2.0, -1.0, 2.2, 2.2, 2, NIGHTCLOTH); t = t.part('tip2', (0, -1.8, 0), (-34, 0, 0)); t.box(-.6, -1.9, -.55, 1.2, 2.1, 1.1, W).box(-.35, -2.5, -.35, .7, .8, .7, bit)
+    k = b.part('tag', (.9, -7.0, -3.0), (-4, 0, -9)); k.box(-.1, -.5, -.05, .2, .8, .1, BRASS).box(-.95, .2, -.14, 1.9, 2.3, .28, TAG).box(-.3, .4, -.2, .6, .5, .1, BRASS)
+    for n, s in (('r', -1), ('l', 1)):
+        sh, el, wr = (s * 2.5, 17.4, -.6), (s * 3.9, 19.2, -2.2), (s * 1.75, 18.8, -3.9); a, A, f, F = limb(b, n, sh, el, wr)
+        a.box(-.95, -.4, -.95, 1.9, A + .5, 1.9, NIGHTCLOTH); f.box(-.9, -.2, -.9, 1.8, F - .1, 1.8, NIGHTCLOTH).box(-1.05, F - .7, -1.05, 2.1, .7, 2.1, W)
+        palm(f, n, wr, (-s * .8, -.15, -.5), (-s * .5, 0, .9), MITT, w=1.2, L=.8, t=.9, count=2, fw=.55, fl=1.1)
+    g = b.part('gift', (0, -5.7, -5.0), (14, 30, 8)); g.box(-1.1, -1.3, -1.0, 2.2, 2.6, 2.0, bit).part('gift1', (.3, -.9, .2), (20, 30, 30)).box(-.8, -.9, -.8, 1.6, 1.8, 1.6, bit); m.worn |= {'gift', 'gift1', 'lid_r', 'lid_l'}
+    m.build()
+
+
 if __name__ == '__main__':
-    for n in sys.argv[1:] or ('gardener', 'scout', 'porter'): globals()[n]()
+    for n in sys.argv[1:] or ('gardener', 'scout', 'porter', 'nameless'): globals()[n]()

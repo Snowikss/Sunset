@@ -496,6 +496,41 @@ def seat():
     t = r.part('table', (17, 0, 5)); finish(h)
 
 
+def piece():
+    """What is left where the Light has torn the night: a lump of it, still warm, half a block wide."""
+    h = House('dusk_piece', (64, 32)); r = h.r; LIGHTS.append((V(0, 2, 0), 5))
+    for i, (x, y, z, w, t, a) in enumerate(((0, 1.6, 0, 2.6, 3.0, 20), (1.5, 1.0, .7, 1.7, 2.0, 50), (-1.4, .9, .9, 1.6, 1.8, 75), (.2, .8, -1.6, 1.5, 1.6, 10), (-.3, 3.2, .1, 1.3, 1.9, 40))): r.part(f'lump{i}', (x, -y, z), (14 * (i % 3 - 1), a, 18 * (i % 2) - 9)).box(-w / 2, -t / 2, -w / 2, w, t, w, moon if i % 2 == 0 else skyglass)
+    for i in range(5): a = 72 * i + 15; r.part(f'rag{i}', (1.5 * math.sin(math.radians(a)), 0, 1.5 * math.cos(math.radians(a))), (0, a, 0)).part(f'ragt{i}', (0, -.2, 0), (6, 0, 0)).box(-.9, -.1, 0, 1.8, .3, 1.8 + 1.2 * rnd(i, 3), RAGS[4])
+    finish(h)
+
+
+def pool(level):
+    """Moonwater in the grass: first a ring of stones, then a spring that falls out of a stone crescent."""
+    h = House(f'dusk_pool{level}', (256, 128) if level == 2 else (192, 64)); r = h.r; R = (11, 15)[level - 1]; LIGHTS.append((V(0, 6, 0), R * .9))
+    for i in range(n := (13, 18)[level - 1]):
+        a = 360 / n * i; q = r.part(f'rim{i}', (0, 0, 0), (3 * (rnd(i, 1) - .5), a, 0)); w = 2 * math.pi * R / n * .98; t = 2.6 + 1.5 * rnd(i, 2)
+        q.box(-w / 2, -t, R - 1.5, w, t + .5, 3.2, stone)
+        if level == 2: q.box(-w / 2 - .2, -t - .9, R - 1.9, w + .4, 1.0, 4.0, SILVER if i % 3 == 0 else stone)
+    drum(r, 'water_', -2.0, 2.0, 2 * R - 1, moon, 5); [drum(r.part(f'ripple{j}', (1.5 * j - 1, 0, 2 * j - 3)), f'rp{j}_', -2.12 - .03 * j, .2, 5.5 - 1.2 * j, pearl, 3) for j in range(2)]
+    for i in range(3 + 2 * level): a = 1.3 + 2.4 * i; d = R * .62; q = r.part(f'lily{i}', (d * math.sin(a), -2.15, d * math.cos(a)), (0, 50 * i, 0)); q.box(-1.5, -.2, -1.5, 3, .4, 3, TEALSTEM); q.box(-.7, -1.3, -.7, 1.4, 1.2, 1.4, (ROSE, VIOLET)[i % 2]) if i % 2 == 0 else None
+    for i in range(4 + 3 * level):
+        a = 40 * i + 8; x, z = (R + 2.6) * math.sin(math.radians(a)), (R + 2.6) * math.cos(math.radians(a)); L = 6 + 5 * rnd(i, 5); q = r.part(f'reed{i}', (x, 0, z), (0, a, 0)).part(f'reedt{i}', (0, 0, 0), (8 + 8 * rnd(i, 6), 0, 0)); q.box(-.3, -L, -.3, .6, L, .6, TEALSTEM).box(-.6, -L - 2.4, -.6, 1.2, 2.6, 1.2, PLUM if i % 2 else moon)
+    if level == 1: fungus(r, 'fg0', -R - 1, 1, 5, 1.0); finish(h); return
+    # the crescent, open to the front, its lower horn holds the spring
+    P = [V(13 * math.sin(math.radians(a)) * .95, 18 - 13.5 * math.cos(math.radians(a)), R - .5) for a in range(-38, 231, 30)]; W = (5.5, 5.8, 5.6, 5.2, 4.6, 3.8, 3.0, 2.2, 1.5)
+    for i in range(len(P) - 1): slab(r, f'moon{i}', P[i], P[i + 1], W[i], W[i] * .7, stone, (0, 0, 1), .5); slab(r, f'glow{i}', P[i] + (0, 0, -W[i] * .36), P[i + 1] + (0, 0, -W[i] * .36), W[i] * .34, .5, moon, (0, 0, 1), .3)
+    r.part('foot', (0, 0, R + .5)).box(-7, -6, -3, 14, 6.5, 7, stone).box(-5, -8, -2, 10, 2.4, 5.5, stone)
+    e = P[-1]; pod(r, 'hang0', (e[0], e[1] - 24 + .5, e[2] - .2), 1.15, 2.0)
+    c = r.part('spout', (0, -8.6, R - 2.2)); c.box(-2.6, 0, -2.6, 5.2, 1.2, 4, SILVER).box(-1.5, -.2, -3.0, 3, .5, 4.2, moon).box(-1.3, 0, -3.2, 2.6, 6.8, .5, moon)
+    for s in (-1, 1): q = r.part(f'men{s}', (s * (R + 3), 0, 3), (0, -s * 20, s * 4)); q.box(-2, -10 - 2 * s, -1.5, 4, 11 + 2 * s, 3, stone).box(-.8, -8, -1.75, 1.6, 1.6, .5, moon)
+    for i in range(5): sprout(r, f'sp{i}_', (R + 4.5) * math.sin(2.2 + i * .75), (R + 4.5) * math.cos(2.2 + i * .75), i + 5, .9)
+    finish(h)
+
+
+def pool1(): pool(1)
+def pool2(): pool(2)
+
+
 # ==== on the border: what the Light has left there, and what was there before it ====================================
 ASH = wood((92, 84, 92), (176, 166, 168), 2301); CHAR = wood((38, 32, 40), (82, 70, 78), 2311)
 
@@ -561,7 +596,7 @@ FREE['dusk_gate'] = lambda x, y, z: abs(x) <= 2 and 0 <= y <= 5 or y == 0 and z 
 FREE['dusk_gate_asleep'] = FREE['dusk_gate']
 FREE['dusk_gardener'] = lambda x, y, z: y < 3 and (math.hypot(x, z) < 2.5 or x == 0 and z < 0)
 FREE['dusk_porter'] = lambda x, y, z: y < 3 and (abs(x) <= 2 and abs(z) <= 1 or x in (1, 2) and z <= -2 and not (y == 1 and z == -2 and x == 2) and False)
-ALL = 'tree0 tree1 tree2 porter scout gardener cap caps willow lamp gate gate_asleep fir oak menhir blooms seat beacon beacon_out scorched pillar boat'.split()
+ALL = 'tree0 tree1 tree2 porter scout gardener cap caps willow lamp gate gate_asleep fir oak menhir blooms seat beacon beacon_out scorched pillar boat piece pool1 pool2'.split()
 
 if __name__ == '__main__':
     for n in sys.argv[1:] or ALL: globals()[n]()
