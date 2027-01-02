@@ -277,7 +277,7 @@ public final class Act1 {
         Crew.forget(id);
         MinecraftServer server = p.server;
         Net.to(p, new FadePacket(1.0F, 8));
-        p.playNotifySound(SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.5F, 0.5F);
+        p.playNotifySound(com.snowikss.fadedworld.registry.ModSounds.act1("caught"), SoundSource.PLAYERS, 0.9F, 1);
         com.snowikss.fadedworld.game.Scheduler.later(12, () -> {
             LEAVING.remove(id);
             ServerPlayer now = server.getPlayerList().getPlayer(id);
@@ -426,11 +426,11 @@ public final class Act1 {
                 FULL_AT.put(chest, now + REFILL);
                 level.setBlock(at(chest), look(Tile.CHEST).setValue(BarrelBlock.OPEN, true), FLAGS);
             }
-            level.playSound(null, pos, SoundEvents.BUNDLE_REMOVE_ONE, SoundSource.BLOCKS, 0.8F, 0.8F);
+            level.playSound(null, pos, com.snowikss.fadedworld.registry.ModSounds.act1("take"), SoundSource.BLOCKS, 0.9F, 1);
         } else if (lamp != null && !LIT_AT.containsKey(lamp)) {
             CLICKED.put(p.getUUID(), now + 10);
             light(level, lamp, false);
-            level.playSound(null, at(lamp), SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.4F, 0.7F);
+            level.playSound(null, at(lamp), com.snowikss.fadedworld.registry.ModSounds.act1("lamp_out"), SoundSource.BLOCKS, 0.8F, 1);
             Vec3 c = Vec3.atCenterOf(at(lamp));
             level.sendParticles(ParticleTypes.SMOKE, c.x, c.y, c.z, 12, 0.3, 0.3, 0.3, 0.01);
             call(lamp);
@@ -515,7 +515,7 @@ public final class Act1 {
         state.setDirty();
         Vec3 c = Vec3.atCenterOf(at(Act1Map.SCRAP));
         level.sendParticles(ModParticles.DARK_WISP.get(), c.x, c.y + 0.6, c.z, 20, 0.4, 0.4, 0.4, 0.02);
-        level.playSound(null, at(Act1Map.SCRAP), SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.BLOCKS, 0.6F, 0.7F);
+        level.playSound(null, at(Act1Map.SCRAP), com.snowikss.fadedworld.registry.ModSounds.act1("give"), SoundSource.BLOCKS, 0.9F, 1);
         for (ServerPlayer o : level.players()) say(o, how + ": +" + have + ", в запасе " + state.stock + ".", ChatFormatting.LIGHT_PURPLE);
         Raids.brought(level, have);
     }
@@ -552,7 +552,7 @@ public final class Act1 {
             if (brain.isVisible(e.getValue()) || brain.isAudible(e.getValue())) SEEN.put(e.getKey(), active.get(e.getKey()).position());
         }
         if (village.isAlarm() && !before) {
-            level.playSound(null, BlockPos.containing(0, GROUND + 3, 0), SoundEvents.BELL_BLOCK, SoundSource.NEUTRAL, 3, 0.9F);
+            level.playSound(null, BlockPos.containing(0, GROUND + 3, 0), com.snowikss.fadedworld.registry.ModSounds.act1("alarm"), SoundSource.NEUTRAL, 1, 1);
             Talk.alarm();
             Raids.alarm();
         } else if (!village.isAlarm() && before) {
@@ -665,7 +665,7 @@ public final class Act1 {
             if (!LIT_AT.containsKey(w.errand)) w.errand = null;
             else if (v.distanceToSqr(feet(new Spot(w.errand.x(), 0, w.errand.z()))) < 2.2 * 2.2) {
                 light(level, w.errand, true);
-                level.playSound(null, at(w.errand), SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 0.7F, 1);
+                level.playSound(null, at(w.errand), com.snowikss.fadedworld.registry.ModSounds.act1("lamp_lit"), SoundSource.BLOCKS, 0.9F, 1);
                 w.errand = null;
                 w.pause = 30;
             } else if (v.getNavigation().isDone() && !go(v, feet(new Spot(w.errand.x(), 0, w.errand.z())), 0.75)) w.errand = null;

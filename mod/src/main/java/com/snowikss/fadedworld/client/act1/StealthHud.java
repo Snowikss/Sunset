@@ -24,7 +24,7 @@ import java.util.Set;
 @OnlyIn(Dist.CLIENT)
 @Mod.EventBusSubscriber(modid = FadedWorld.MODID, value = Dist.CLIENT)
 public final class StealthHud implements IGuiOverlay {
-    private static final int VIOLET = 0xFFB79AE8, AMBER = 0xFFF0C860, RED = 0xFFE8604A, PALE = 0xFFE9E2F6, GROOVE = 0xB0120C1C;
+    private static final int VIOLET = 0xFFB79AE8, AMBER = 0xFFF0C860, RED = 0xFFE8604A, PALE = 0xFFD9D0E8, GROOVE = 0xB0120C1C;
     private static final Set<String> PUT_AWAY = Set.of("minecraft:player_health", "minecraft:armor_level", "minecraft:food_level", "minecraft:experience_bar", "minecraft:hotbar",
             "fadedworld:faded_hud", "fadedworld:faded_task", "fadedworld:faded_calling", "fadedworld:faded_quests", "fadedworld:faded_marks", "fadedworld:wisp_guard",
             "fadedworld:wisp_key", "fadedworld:ore_guide", "fadedworld:quiet_cards", "fadedworld:darkness_vignette");
@@ -33,7 +33,17 @@ public final class StealthHud implements IGuiOverlay {
     private static long at;
     private static float notice, budget = 1;
 
+    /** In the light, where one tiptoes: for the music. */
+    public static boolean inLight() {
+        return now != null && now.inside();
+    }
+
     public static void onPacket(StealthPacket p) {
+        if (now != null && p.mood() != now.mood()) {
+            // eyes on you; or nobody looks for you any more
+            String what = p.mood() == 1 && now.mood() != 2 ? "notice" : p.mood() == 0 && now.mood() >= 2 ? "calm" : null;
+            if (what != null) Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(com.snowikss.fadedworld.registry.ModSounds.act1(what), 1, 0.8F));
+        }
         now = p;
         at = System.currentTimeMillis();
     }
@@ -81,34 +91,32 @@ public final class StealthHud implements IGuiOverlay {
         if (p.inside() && p.light() >= 5) edges(g, w, h, 0xFFD890, 0.10F + 0.30F * (1 - budget));
         if (p.mood() == 2) edges(g, w, h, 0xC03020, 0.22F);
 
-        int cx = w / 2, y = 20;
-        eye(g, cx, y, notice, mood);
-        String word = p.mood() == 2 ? "Тревога! Ещё " + p.seconds() + " с" : p.mood() == 1 ? "Тебя замечают: " + Math.round(p.notice() * 100) + "%"
-                : p.notice() > 0.04F ? "На тебя косятся: " + Math.round(p.notice() * 100) + "%" : p.mood() == 3 ? "Настороже ещё " + p.seconds() + " с" : "Тебя не видят";
-        plate(g, font, word, cx, y + 14, mood == VIOLET ? PALE : mood);
+        int cx = w / 2, y = 18;
+        // where nobody can see you there is nothing to say about it
+        if (p.inside() || p.mood() != 0 || p.notice() > 0.04F) {
+            eye(g, cx, y, notice, mood);
+            String word = p.mood() == 2 ? "Тревога, " + p.seconds() + " с" : p.mood() == 1 || p.notice() > 0.04F ? Math.round(p.notice() * 100) + "%" : p.mood() == 3 ? "Ищут, " + p.seconds() + " с" : "";
+            if (!word.isEmpty()) g.drawCenteredString(font, Ink.of(word), cx, y + 13, mood == VIOLET ? PALE : mood);
+        }
         if (notice > 0.04F && !Float.isNaN(p.toward())) pointer(g, cx, h / 2, p.toward() - mc.player.getViewYRot(pt), mood, Mth.clamp(notice * 1.6F, 0.25F, 1));
 
-        // in a narrow window the card stands above the line of the pockets
-        task(g, mc, font, p, pt, w, h, w / 2 + 150 > w - 174 ? h - 66 : h - 6);
+        task(g, mc, font, p, pt, w, h, h - 6);
         Notes.render(g, mc, w);
-
-        // what the light does to you, in words, and how much is left
-        boolean eats = p.inside() && p.light() >= 5;
-        int bw = 150, bx = cx - bw / 2, by = h - 34;
-        UiTheme.bar(g, bx, by - 1, bw, 6, budget, budget < 0.25F ? RED : eats ? AMBER : VIOLET);
-        String state = eats ? "Свет жжёт! Выдержишь ещё " + p.burn() + " с" : !p.inside() ? "За барьером ты в безопасности" : p.budget() < 0.99F ? "Ты в тени, силы возвращаются" : "Ты в тени";
-        plate(g, font, state, cx, by - 12, eats ? budget < 0.25F ? RED : AMBER : PALE);
-        // the pockets
-        String pockets = "Карманы " + p.carried() + "/" + p.most();
-        int pw = font.width(Ink.of(pockets)) + 6 + p.most() * 10, px = cx - pw / 2, py = by - 26;
-        g.fill(px - 3, py - 2, px + pw + 1, py + 10, GROOVE);
-        g.drawString(font, Ink.of(pockets), px, py, p.carried() > 0 ? AMBER : PALE, false);
-        px += font.width(Ink.of(pockets)) + 6;
-        for (int i = 0; i < p.most(); i++) {
-            UiTheme.disc(g, px + i * 10 + 4, py + 4, 3, i < p.carried() ? AMBER : 0xFF3A3048);
-            if (i >= p.carried()) UiTheme.disc(g, px + i * 10 + 4, py + 4, 2, 0xFF140D20);
-        }
+        bag(g, font, p, h);
         skills(g, font, p, cx, h);
+        // how long the light can still be borne: only while it matters
+        if (p.inside() || budget < 0.985F) {
+            boolean eats = p.inside() && p.light() >= 5, low = budget < 0.25F;
+            int bw = 92, bx = cx - bw / 2 + 7, by = h - 44;
+            icon(g, 4, bx - 17, by - 5, 14, low && System.currentTimeMillis() / 250 % 2 == 0 ? 0.5F : eats ? 1 : 0.55F);
+            UiTheme.bar(g, bx, by - 3, bw, 11, budget, low ? 0xFFA84434 : eats ? 0xFFA87C38 : 0xFF6E55A0);
+            var name = Ink.of("Сила тени");
+            g.pose().pushPose();
+            g.pose().translate(bx + bw / 2F, by - 1, 0);
+            g.pose().scale(0.8F, 0.8F, 1);
+            g.drawString(font, name, -font.width(name) / 2, 0, PALE, false);
+            g.pose().popPose();
+        }
         if (!p.hint().isEmpty()) plate(g, font, p.hint(), cx, h / 2 + 14, AMBER);
     }
 
@@ -157,25 +165,56 @@ public final class StealthHud implements IGuiOverlay {
         g.drawString(font, Ink.of(menu), x + w - font.width(Ink.of(menu)), y - 11, 0xFFA79BBE, true);
     }
 
-    private static final String[] SKILLS = {"Уйти во тьму", "Проскользнуть", "Прохлада"};
+    private static final net.minecraft.resources.ResourceLocation ICONS = FadedWorld.id("textures/gui/act1/icons.png");
+    private static final int[] REST = {45, 18, 60};
 
-    /** At the bottom, in place of the hotbar: the key, the name, and how long it still rests. */
-    private static void skills(GuiGraphics g, Font font, StealthPacket p, int cx, int h) {
-        int n = 0, w = 0, gap = 4;
-        for (int i = 0; i < p.skills().length && i < SKILLS.length; i++) if (p.skills()[i] >= 0) {
-            n++;
-            w += font.width(Ink.of(SKILLS[i])) + 24;
+    /** 0 hide, 1 dash, 2 cool, 3 the bag, 4 the light; drawn by tools/models/act1_icons.py. */
+    static void icon(GuiGraphics g, int i, int x, int y, int size, float k) {
+        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+        g.setColor(k, k, k, 1);
+        g.blit(ICONS, x, y, size, size, i * 32, 0, 32, 32, 160, 32);
+        g.setColor(1, 1, 1, 1);
+    }
+
+    private static int oldCarried;
+    private static long bumped;
+
+    /** Lower left: the bag and how full it is; it hops when something falls into it. */
+    private static void bag(GuiGraphics g, Font font, StealthPacket p, int h) {
+        long now = System.currentTimeMillis();
+        if (p.carried() != oldCarried) {
+            oldCarried = p.carried();
+            bumped = now;
         }
-        if (n == 0) return;
-        int x = cx - (w + gap * (n - 1)) / 2, y = h - 20;
-        for (int i = 0; i < p.skills().length && i < SKILLS.length; i++) {
+        float hop = Math.max(0, 1 - (now - bumped) / 350F);
+        icon(g, 3, 8, h - 32 - Math.round(4 * Mth.sin(hop * Mth.PI)), 24, 1);
+        g.drawString(font, Ink.of(p.carried() + "/" + p.most()), 36, h - 21, p.carried() >= p.most() ? AMBER : PALE, true);
+    }
+
+    /** At the bottom, in place of the hotbar: a round picture for each skill with its key; while it rests, the seconds, and the rim fills again. */
+    private static void skills(GuiGraphics g, Font font, StealthPacket p, int cx, int h) {
+        int n = 0;
+        for (int i = 0; i < p.skills().length && i < REST.length; i++) if (p.skills()[i] >= 0) n++;
+        int x = cx - (n * 30 - 30) / 2, y = h - 19;
+        for (int i = 0; i < p.skills().length && i < REST.length; i++) {
             int rest = p.skills()[i];
             if (rest < 0) continue;
-            int bw = font.width(Ink.of(SKILLS[i])) + 24;
-            UiTheme.shade(g, x, y, bw, 15);
-            g.drawString(font, Ink.of(String.valueOf(rest == 0 ? i + 1 : rest)), x + 6, y + 4, rest == 0 ? AMBER : 0xFF8A7FA0, false);
-            g.drawString(font, Ink.of(SKILLS[i]), x + 20, y + 4, rest == 0 ? PALE : 0xFF6F6585, false);
-            x += bw + gap;
+            UiTheme.disc(g, x, y, 13, rest == 0 ? UiTheme.SILVER : UiTheme.SILVER_DIM);
+            UiTheme.disc(g, x, y, 12, 0xFF1A1228);
+            icon(g, i, x - 8, y - 8, 16, rest == 0 ? 1 : 0.35F);
+            if (rest > 0) {
+                int full = Math.round((1 - rest / (float) REST[i]) * 40);
+                for (int k = 0; k < full; k++) {
+                    double a = -Math.PI / 2 + k * Math.PI / 20;
+                    int dx = (int) Math.round(Math.cos(a) * 12.5), dy = (int) Math.round(Math.sin(a) * 12.5);
+                    g.fill(x + dx, y + dy, x + dx + 1, y + dy + 1, VIOLET);
+                }
+                g.drawCenteredString(font, Ink.of(String.valueOf(rest)), x, y - 4, PALE);
+            } else {
+                UiTheme.disc(g, x + 10, y + 9, 5, 0xFF1A1228);
+                g.drawCenteredString(font, Ink.of(String.valueOf(i + 1)), x + 11, y + 5, 0xFFA79BBE);
+            }
+            x += 30;
         }
     }
 

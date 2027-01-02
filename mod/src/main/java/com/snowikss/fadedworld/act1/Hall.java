@@ -65,13 +65,13 @@ final class Hall {
         put(level, e.getKey(), e.getValue());
         BlockPos p = at(e.getKey());
         level.sendParticles(ParticleTypes.POOF, p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5, 4, 0.3, 0.3, 0.3, 0.01);
-        level.playSound(null, p, SoundEvents.DEEPSLATE_BRICKS_PLACE, SoundSource.BLOCKS, 0.7F, 0.8F);
+        level.playSound(null, p, com.snowikss.fadedworld.registry.ModSounds.act1("build"), SoundSource.BLOCKS, 0.8F, 1);
         s.setDirty();
         if (s.raised < plan.size()) return;
         s.raised = -1;
         s.stage++;
         Act1.perks(s);
-        level.playSound(null, p, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1, 0.6F);
+        level.playSound(null, p, com.snowikss.fadedworld.registry.ModSounds.act1("stage"), SoundSource.BLOCKS, 1, 1);
         for (ServerPlayer o : level.players()) Act1.say(o, "Ратуша, часть " + s.stage + " из " + TownHall.STAGES + ": " + GIFTS[s.stage - 1], ChatFormatting.LIGHT_PURPLE);
     }
 

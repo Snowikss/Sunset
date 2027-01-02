@@ -123,11 +123,11 @@ final class Land {
             paint(level, map, c, true);
             Vec3 v = middle(c);
             level.sendParticles(ModParticles.DARK_WISP.get(), v.x, v.y + 0.3, v.z, 24, 1.6, 0.2, 1.6, 0.02);
-            level.playSound(null, BlockPos.containing(v), SoundEvents.SCULK_BLOCK_SPREAD, SoundSource.BLOCKS, 1, 0.8F);
+            level.playSound(null, BlockPos.containing(v), com.snowikss.fadedworld.registry.ModSounds.act1("land"), SoundSource.BLOCKS, 0.8F, 1);
             if (c.equals(LandPlan.CRACK_LAND) && !state.cracked) {
                 state.cracked = true;
                 crack(level, map);
-                level.playSound(null, new BlockPos(LandPlan.CRACK.x(), 65, LandPlan.CRACK.z()), SoundEvents.GLASS_BREAK, SoundSource.BLOCKS, 3, 0.5F);
+                level.playSound(null, new BlockPos(LandPlan.CRACK.x(), 65, LandPlan.CRACK.z()), com.snowikss.fadedworld.registry.ModSounds.act1("tear"), SoundSource.BLOCKS, 1, 1);
                 tell(level, "Барьер треснул: на юго-западе новая дыра.");
             }
         }
@@ -232,7 +232,7 @@ final class Land {
         DARK.put(i, level.getGameTime() + OUT);
         Talk.lampOut(p);
         Spot s = LandPlan.LANTERNS.get(i);
-        level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.6F, 0.6F);
+        level.playSound(null, pos, com.snowikss.fadedworld.registry.ModSounds.act1("lamp_out"), SoundSource.BLOCKS, 1, 0.9F);
         level.sendParticles(ParticleTypes.SMOKE, s.x() + 0.5, 64.5 + s.y(), s.z() + 0.5, 16, 0.3, 0.3, 0.3, 0.01);
         Act1.say(p, "Фонарь погас на две минуты. Успеет земля дойти до него, не зажжётся больше никогда.", ChatFormatting.LIGHT_PURPLE);
         return true;

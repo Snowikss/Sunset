@@ -2,12 +2,12 @@
 # A look at one new thing in the real client, without the long check: only the pictures whose names begin with a word of ONLY (Shots.java).
 # Runs by itself only when this very file changes in a commit marked [film] (.github/workflows/shoot.yml). The pictures go to the log: SHOT name base64.
 set -uo pipefail
-# act1: the stealth of act 1, from a fresh world; the screen in words; the three shadows; the land; the town hall and the opening; the Darkness at home; the raids; the circle with tokens and locks; the curtain of light
+# act1: the stealth of act 1, from a fresh world; the screen in words; the three shadows; the land; the town hall and the opening; the Darkness at home; the raids; the circle with pictures of skills; the curtain of light
 ONLY="${1:-act1}"
 SELF="$(realpath "$0")"
 cd "$(dirname "$0")/../mod"
 mkdir -p run
-printf 'lang:ru_ru\nonboardAccessibility:false\ntutorialStep:none\npauseOnLostFocus:false\nrenderDistance:4\nmaxFps:30\nsoundCategory_master:0.0\n' > run/options.txt
+printf 'lang:ru_ru\nonboardAccessibility:false\ntutorialStep:none\npauseOnLostFocus:false\nrenderDistance:4\nmaxFps:30\noverrideWidth:1280\noverrideHeight:720\nguiScale:3\nsoundCategory_master:0.0\n' > run/options.txt
 LIBGL_ALWAYS_SOFTWARE=1 timeout 1200 xvfb-run -a -s '-screen 0 1920x1080x24' ./gradlew runClient -Pshots="$ONLY" --no-daemon > client.out 2>&1
 FAIL=0
 for want in "Pack test: open true, inside 8" "Pack test: off true, things in it 8" "bag warps 10 5 false 0 0"; do

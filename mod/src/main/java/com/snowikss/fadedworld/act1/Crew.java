@@ -171,7 +171,7 @@ final class Crew {
         if ((grow += step) < GROW) return;
         grow = 0;
         flower(level, next, true);
-        level.playSound(null, at(next), SoundEvents.AZALEA_PLACE, SoundSource.NEUTRAL, 0.8F, 0.8F);
+        level.playSound(null, at(next), com.snowikss.fadedworld.registry.ModSounds.act1("flower"), SoundSource.NEUTRAL, 0.8F, 1);
         h.say("Расцвёл. Возьми с собой.");
     }
 
@@ -193,7 +193,7 @@ final class Crew {
             }
             flower(p.serverLevel(), f, false);
             SHIELD.put(p.getUUID(), FLOWER_SECONDS);
-            p.serverLevel().playSound(null, pos, SoundEvents.AZALEA_BREAK, SoundSource.PLAYERS, 0.8F, 1);
+            p.serverLevel().playSound(null, pos, com.snowikss.fadedworld.registry.ModSounds.act1("flower"), SoundSource.NEUTRAL, 0.8F, 1.15F);
             Act1.say(p, "Цветок тьмы с тобой: первые " + (int) FLOWER_SECONDS + " секунд свет деревни не жжёт.", net.minecraft.ChatFormatting.LIGHT_PURPLE);
             return true;
         }
@@ -293,7 +293,7 @@ final class Crew {
             carried = n;
             h.getNavigation().stop();
             h.say("Давай, донесу.");
-            level.playSound(null, h.blockPosition(), SoundEvents.BUNDLE_INSERT, SoundSource.NEUTRAL, 1, 0.6F);
+            level.playSound(null, h.blockPosition(), com.snowikss.fadedworld.registry.ModSounds.act1("take"), SoundSource.NEUTRAL, 1, 0.8F);
             return;
         }
         if (state.building && Hall.can(state)) {
@@ -328,7 +328,7 @@ final class Crew {
     static void click(ServerPlayer p, ShadeHelper h) {
         if (!Act1.isHere(p.level()) || BODY[h.kind] != h) return;
         Act1State state = Act1State.get(p.server);
-        p.serverLevel().playSound(null, h.blockPosition(), SoundEvents.ALLAY_AMBIENT_WITHOUT_ITEM, SoundSource.NEUTRAL, 0.8F, h.kind == 2 ? 0.5F : 0.8F);
+        p.serverLevel().playSound(null, h.blockPosition(), com.snowikss.fadedworld.registry.ModSounds.act1(h.kind == 0 ? "gardener" : h.kind == 1 ? "scout" : "porter"), SoundSource.NEUTRAL, 0.9F, 1);
         if (!home(state, h.kind)) {
             state.found |= 1 << h.kind;
             state.setDirty();

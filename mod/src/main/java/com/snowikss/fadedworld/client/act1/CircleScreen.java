@@ -10,6 +10,7 @@ import com.snowikss.fadedworld.network.CallingActionPacket;
 import com.snowikss.fadedworld.network.CirclePacket;
 import com.snowikss.fadedworld.network.Net;
 import com.snowikss.fadedworld.registry.ModEntities;
+import com.snowikss.fadedworld.registry.ModSounds;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -18,7 +19,6 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
@@ -33,7 +33,7 @@ import java.util.List;
 @OnlyIn(Dist.CLIENT)
 public final class CircleScreen extends Screen {
     private static final ResourceLocation CIRCLE = gui("circle"), LIT = gui("circle_lit"), TUNNEL = gui("tunnel"), HAND = gui("hand");
-    private static final int W = 1100, H = 619, CX = 550, CY = 292, FAR = 640, VIOLET = 0xB79AE8, AMBER = 0xF0C860, PALE = 0xFFE9E2F6, DIM = 0xFFA79BBE;
+    private static final int W = 1100, H = 619, CX = 550, CY = 292, FAR = 640, VIOLET = 0xB79AE8, AMBER = 0xF0C860, PALE = 0xFFD9D0E8, DIM = 0xFFA79BBE;
     /** Left upper corner and size of each lit sector in the picture, as tools/models/act1_menu.py prints them. */
     private static final int[][] BOX = {{443, 74, 215, 167}, {581, 105, 188, 188}, {581, 292, 188, 188}, {443, 344, 215, 167}, {332, 293, 188, 187}, {332, 105, 188, 187}};
     private static final String[] NAMES = {"Дом", "Тени", "Вылазки", "Воспоминания", "Умения", "Запасы"};
@@ -69,8 +69,8 @@ public final class CircleScreen extends Screen {
         Minecraft mc = Minecraft.getInstance();
         if (mc.screen instanceof CircleScreen s) s.pages = p.pages();
         else if (mc.screen == null) {
+            sound(greeted ? "circle.short" : "circle.open");
             mc.setScreen(new CircleScreen(p));
-            mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_BLOCK_RESONATE, 0.5F, 0.6F));
         }
     }
 
@@ -146,7 +146,9 @@ public final class CircleScreen extends Screen {
         float in = Mth.clamp((age + pt) / opening, 0, 1), ease = 1 - (1 - in) * (1 - in) * (1 - in);
         deep += ((chosen >= 0 ? 1 : 0) - deep) * Math.min(1, dt * 10);
         if (chosen < 0 && deep < 0.03F) shown = -1;
+        int was = over;
         over = under(mx, my);
+        if (over != was && over >= 0) sound("circle.over");
         g.fill(0, 0, width, height, (int) (ease * 250) << 24 | 0x0B0813);
         RenderSystem.enableBlend();
 
@@ -311,6 +313,9 @@ public final class CircleScreen extends Screen {
             if (faces[k] == null) faces[k] = List.of(ModEntities.SHADE_GARDENER, ModEntities.SHADE_SCOUT, ModEntities.SHADE_PORTER).get(k).get().create(minecraft.level);
             ShadeHelper who = faces[k];
             if (who != null) InventoryScreen.renderEntityInInventoryFollowsMouse(g, 0, Math.round(r * 0.9F), Math.max(4, Math.round(r * 1.75F / Math.max(1.7F, who.getBbHeight()))), (float) Math.sin(age * 0.05 + k) * 20, 0, who);
+        } else if (t.sign().startsWith("icon:")) {
+            int size = Math.round(r * 1.45F);
+            StealthHud.icon(g, t.sign().charAt(5) - '0', -size / 2, -size / 2, size, 1);
         } else if (t.sign().startsWith("item:")) {
             float k = r * 1.25F / 16;
             g.pose().pushPose();
@@ -358,7 +363,7 @@ public final class CircleScreen extends Screen {
         }
         if (chosen < 0) {
             if (i >= 0 && locked(i) == null) choose(i);
-            else if (i >= 0) click(0.5F);
+            else if (i >= 0) sound("circle.lock");
             return true;
         }
         if (i < 0) {
@@ -367,7 +372,7 @@ public final class CircleScreen extends Screen {
         }
         int what = tokens().get(i).action();
         if (what < 0) return true;
-        click(1);
+        sound("circle.pick");
         ask(what);
         // a scene is looked at, not read
         if (what == 20 || what >= 40) onClose();
@@ -381,7 +386,7 @@ public final class CircleScreen extends Screen {
 
     /** For the tests too. */
     public void choose(int i) {
-        click(i < 0 ? 0.7F : 0.9F);
+        sound(i < 0 ? "circle.back" : "circle.pick");
         chosen = i;
         if (i >= 0) {
             shown = i;
@@ -389,8 +394,8 @@ public final class CircleScreen extends Screen {
         }
     }
 
-    private void click(float pitch) {
-        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_BLOCK_HIT, pitch, 0.7F));
+    private static void sound(String name) {
+        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(ModSounds.act1(name), 1, 0.8F));
     }
 
     @Override

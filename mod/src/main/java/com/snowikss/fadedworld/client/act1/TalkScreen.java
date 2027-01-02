@@ -20,7 +20,7 @@ import java.util.List;
 /** A conversation: a light column on the right with the one who speaks, what has been said, and the answers. The world goes on behind it. */
 @OnlyIn(Dist.CLIENT)
 public final class TalkScreen extends Screen {
-    private static final int VIOLET = 0xFFB79AE8, PALE = 0xFFE9E2F6, AMBER = 0xFFF0C860, DIM = 0xFFA79BBE, SILVER = 0xFF9C90B4;
+    private static final int VIOLET = 0xFFB79AE8, PALE = 0xFFD9D0E8, AMBER = 0xFFF0C860, DIM = 0xFFA79BBE, SILVER = 0xFF9C90B4;
 
     private record Bubble(String text, boolean mine, String who) {}
 
@@ -159,7 +159,7 @@ public final class TalkScreen extends Screen {
             g.pose().popPose();
             int tx = x + fw + 10, ty = TOP + 16, tw = width - 10 - tx;
             for (FormattedCharSequence l : font.split(Ink.big(who.getType().getDescription().getString()), tw)) {
-                g.drawString(font, l, tx, ty, PALE, true);
+                g.drawString(font, l, tx, ty, PALE, false);
                 ty += 14;
             }
             // how near you are, in words and as a thread
@@ -203,9 +203,9 @@ public final class TalkScreen extends Screen {
                 g.fill(x + 2, ry, x + w, ry + rh, 0x907E6AA8);
                 g.fill(x, ry + 1, x + 2, ry + rh - 1, AMBER);
             }
-            g.drawString(font, Ink.of(r.bye ? "Esc" : String.valueOf(i + 1)), x + 7, ry + 3, r.bye ? DIM : AMBER, true);
+            g.drawString(font, Ink.of(r.bye ? "Esc" : String.valueOf(i + 1)), x + 7, ry + 3, r.bye ? DIM : AMBER, false);
             List<FormattedCharSequence> lines = font.split(Ink.of(r.text), w - 30);
-            for (int k = 0; k < lines.size(); k++) g.drawString(font, lines.get(k), x + (r.bye ? 30 : 20), ry + 3 + k * 10, over ? 0xFFFFFFFF : r.bye ? DIM : PALE, true);
+            for (int k = 0; k < lines.size(); k++) g.drawString(font, lines.get(k), x + (r.bye ? 30 : 20), ry + 3 + k * 10, over ? 0xFFFFFFFF : r.bye ? DIM : PALE, false);
         }
     }
 

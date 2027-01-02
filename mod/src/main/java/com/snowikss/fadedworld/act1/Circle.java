@@ -76,12 +76,12 @@ public final class Circle {
         List<Token> skills = page(out);
         if (!Hall.finished(s)) skills.add(shut("Нужна ратуша"));
         else for (int i = 0; i < RaidPlan.SKILLS.length; i++) {
-            skills.add(level < RaidPlan.SKILL_AT[i] ? lock("Уровень " + RaidPlan.SKILL_AT[i]) : new Token(RaidPlan.SKILLS[i], "Клавиша " + (i + 1), "" + (i + 1), 1, -1));
+            skills.add(level < RaidPlan.SKILL_AT[i] ? lock("Уровень " + RaidPlan.SKILL_AT[i]) : new Token(RaidPlan.SKILLS[i], "Клавиша " + (i + 1), "icon:" + i, -1, -1));
         }
 
         List<Token> bag = page(out);
         bag.add(new Token("В запасе", "", "" + s.stock, -1, -1));
-        bag.add(new Token("Карманы", Act1.carried(p) + " из " + pockets, "" + Act1.carried(p), part(Act1.carried(p), pockets), -1));
+        bag.add(new Token("Карманы", Act1.carried(p) + " из " + pockets, "icon:3", part(Act1.carried(p), pockets), -1));
         Net.to(p, new CirclePacket(out));
     }
 

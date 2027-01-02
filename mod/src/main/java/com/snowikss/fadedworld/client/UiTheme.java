@@ -30,7 +30,7 @@ public final class UiTheme {
         }
     }
 
-    public static final int SILVER = 0xFFB6A8D0, SILVER_DIM = 0xFF5E4F7C, PALE = 0xFFE9E2F6;
+    public static final int SILVER = 0xFFB6A8D0, SILVER_DIM = 0xFF5E4F7C, PALE = 0xFFD9D0E8;
 
     /** The same panel on the other side of the Wall, in act 1: violet dusk, silver corners. */
     public static void shade(GuiGraphics g, int x, int y, int w, int h) {

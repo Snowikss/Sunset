@@ -9,10 +9,12 @@ from pathlib import Path
 
 import synth
 from effects import EFFECTS
+from act1 import ACT1, ACT1_MUSIC
 from epic import EPIC
 from music import TRACKS as CALM
 
-TRACKS = {**CALM, **EPIC}
+TRACKS = {**CALM, **EPIC, **ACT1_MUSIC}
+EFFECTS = {**EFFECTS, **ACT1}
 ASSETS = Path(__file__).resolve().parents[2] / 'mod/src/main/resources/assets/fadedworld'
 
 

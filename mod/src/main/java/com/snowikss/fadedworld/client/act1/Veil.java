@@ -44,6 +44,7 @@ public final class Veil {
             known = false;
             return;
         }
+        if (mc.player != null && near(mc) < 14 && (song == null || song.isStopped())) mc.getSoundManager().play(song = new Song());
         if (mc.level.getGameTime() % 5 != 0) return;
         for (int i = 0; i < COLUMNS; i++) {
             double a = i * Math.PI * 2 / COLUMNS, x = Math.cos(a) * Act1Map.RING, z = Math.sin(a) * Act1Map.RING;
@@ -130,6 +131,35 @@ public final class Veil {
         // gold below and in the folds, nearly white in the threads
         float white = Mth.clamp(thread * 0.6F + (float) near * 0.3F, 0, 1);
         vc.vertex(m, (float) x, (float) h, (float) z).color(tint[0], Mth.lerp(white, 0.74F, 0.95F) * tint[1], Mth.lerp(white, 0.38F, 0.80F) * tint[2], k).endVertex();
+    }
+
+    private static double near(Minecraft mc) {
+        return Math.abs(Math.hypot(mc.player.getX() - 0.5, mc.player.getZ() - 0.5) - Act1Map.RING) + Math.max(0, mc.player.getY() - FLOOR - TOP);
+    }
+
+    private static Song song;
+
+    private static final class Song extends net.minecraft.client.resources.sounds.AbstractTickableSoundInstance {
+        private Song() {
+            super(com.snowikss.fadedworld.registry.ModSounds.act1("veil"), net.minecraft.sounds.SoundSource.AMBIENT, net.minecraft.client.resources.sounds.SoundInstance.createUnseededRandom());
+            looping = true;
+            delay = 0;
+            volume = 0.01F;
+            relative = true;
+            attenuation = Attenuation.NONE;
+        }
+
+        @Override
+        public void tick() {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player == null || mc.level == null || !Act1.isHere(mc.level)) {
+                stop();
+                return;
+            }
+            float want = (float) Mth.clamp(1 - near(mc) / 14, 0, 1);
+            volume += Mth.clamp(want * want * 0.45F - volume, -0.02F, 0.02F);
+            if (volume < 0.004F && want == 0) stop();
+        }
     }
 
     private Veil() {}

@@ -82,7 +82,7 @@ final class Raids {
         if (!Hall.finished(s) || running()) return true;
         ServerLevel level = p.serverLevel();
         if (!HANDS.remove(p.getUUID())) HANDS.add(p.getUUID());
-        level.playSound(null, pos, SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.BLOCKS, 0.8F, HANDS.contains(p.getUUID()) ? 0.6F : 0.4F);
+        level.playSound(null, pos, com.snowikss.fadedworld.registry.ModSounds.act1("gate_touch"), SoundSource.BLOCKS, 1, HANDS.contains(p.getUUID()) ? 1 : 0.8F);
         long all = players(level), ready = level.players().stream().filter(o -> HANDS.contains(o.getUUID())).count();
         begins = ready > 0 && ready == all ? level.getGameTime() + GATHER : 0;
         for (ServerPlayer o : level.players()) {
@@ -129,7 +129,7 @@ final class Raids {
                 Act1.say(p, "Вылазка " + s.raids + ". Деревня уже не та, что была. Вынесите " + need + " припасов, пока время не вышло. Кого поймают, тот потеряет " + RaidPlan.CAUGHT + " секунд на всех.", ChatFormatting.LIGHT_PURPLE);
             }
         });
-        level.playSound(null, new BlockPos(GATE.x(), 65, GATE.z()), SoundEvents.PORTAL_TRIGGER, SoundSource.BLOCKS, 0.5F, 0.6F);
+        level.playSound(null, new BlockPos(GATE.x(), 65, GATE.z()), com.snowikss.fadedworld.registry.ModSounds.act1("gate_open"), SoundSource.BLOCKS, 1, 1);
     }
 
     static void brought(ServerLevel level, int things) {
@@ -154,7 +154,7 @@ final class Raids {
         s.setDirty();
         int now = RaidPlan.level(s.xp);
         for (ServerPlayer p : level.players()) {
-            p.playNotifySound(won ? SoundEvents.UI_TOAST_CHALLENGE_COMPLETE : SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 0.6F, 0.8F);
+            p.playNotifySound(com.snowikss.fadedworld.registry.ModSounds.act1(won ? "raid_won" : "raid_lost"), SoundSource.PLAYERS, 0.9F, 1);
             Act1.say(p, won ? "Вылазка удалась! Опыт +" + plus + (loud ? "." : ", из них за тишину " + RaidPlan.QUIET + ".") : "Время вышло, вынесено " + got + " из " + need + ". Опыт +" + plus + ".", won ? ChatFormatting.GOLD : ChatFormatting.GRAY);
             for (int i = had + 1; i <= now; i++) {
                 int skill = RaidPlan.opens(i);
@@ -186,7 +186,7 @@ final class Raids {
         if (n == 0) HIDDEN.put(p.getUUID(), now + RaidPlan.HIDE * 20L);
         if (n == 2) COOL.put(p.getUUID(), now + RaidPlan.COOL * 20L);
         level.sendParticles(ModParticles.DARK_WISP.get(), p.getX(), p.getY() + 1, p.getZ(), 24, 0.4, 0.8, 0.4, 0.03);
-        level.playSound(null, p.blockPosition(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.25F, n == 1 ? 1.5F : 0.6F);
+        level.playSound(null, p.blockPosition(), com.snowikss.fadedworld.registry.ModSounds.act1(n == 0 ? "hide" : n == 1 ? "dash" : "cool"), SoundSource.PLAYERS, 0.8F, 1);
     }
 
     /** Some blocks forward at once, never through a wall and never through the barrier. */
@@ -225,7 +225,7 @@ final class Raids {
         s.xp += RaidPlan.SHARD;
         s.setDirty();
         ServerLevel level = p.serverLevel();
-        level.playSound(null, p.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1, 0.6F);
+        level.playSound(null, p.blockPosition(), com.snowikss.fadedworld.registry.ModSounds.act1("shard"), SoundSource.PLAYERS, 1, 1);
         boolean whole = RaidPlan.site(s.shards) > site;
         for (ServerPlayer o : level.players()) Act1.say(o, whole ? "Воспоминание собрано. Она покажет его дома." : "Осколок воспоминания: " + RaidPlan.have(s.shards) + " из " + RaidPlan.SHARDS[site] + ".", ChatFormatting.LIGHT_PURPLE);
         if (whole) s.untold = site + 1;

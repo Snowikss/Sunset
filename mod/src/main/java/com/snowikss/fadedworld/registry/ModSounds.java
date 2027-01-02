@@ -182,6 +182,18 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> MUSIC_STORM = reg("music.storm");
     public static final RegistryObject<SoundEvent> MUSIC_FORTRESS = reg("music.fortress");
 
+    /** The sounds of act 1, made by tools/audio/act1.py. */
+    private static final java.util.Map<String, RegistryObject<SoundEvent>> ACT1 = new java.util.HashMap<>();
+    public static final RegistryObject<SoundEvent> MUSIC_VELVET = reg("music.velvet"), MUSIC_TIPTOE = reg("music.tiptoe");
+
+    static {
+        for (String n : java.util.List.of("circle.open", "circle.short", "circle.over", "circle.pick", "circle.back", "circle.lock", "note", "take", "give", "lamp_out", "lamp_lit", "flower", "build", "stage", "notice", "alarm", "calm", "caught", "land", "tear", "gate_touch", "gate_open", "raid_won", "raid_lost", "hide", "dash", "cool", "shard", "gardener", "scout", "porter", "lady", "veil")) ACT1.put(n, reg("act1." + n));
+    }
+
+    public static SoundEvent act1(String name) {
+        return ACT1.get(name).get();
+    }
+
     private static RegistryObject<SoundEvent> reg(String name) {
         return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(FadedWorld.id(name)));
     }

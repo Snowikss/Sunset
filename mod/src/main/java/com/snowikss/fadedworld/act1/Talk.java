@@ -254,7 +254,7 @@ public final class Talk {
         ServerPlayer a = server.getPlayerList().getPlayer(s.initiator()), b = s.partner() == null ? null : server.getPlayerList().getPlayer(s.partner());
         String line = npc.equals(DARKNESS) ? Act1Story.broken(v.sayKey(), Act1Story.clarity() + 0.25) : v.sayKey();
         if (who == lady) speaks = 30 + line.length();
-        who.level().playSound(null, who.blockPosition(), who == lady ? SoundEvents.ALLAY_AMBIENT_WITHOUT_ITEM : com.snowikss.fadedworld.registry.ModSounds.RAY_SONG.get(), SoundSource.NEUTRAL, 0.5F, who == lady ? 0.55F : 0.8F);
+        who.level().playSound(null, who.blockPosition(), who == lady ? com.snowikss.fadedworld.registry.ModSounds.act1("lady") : com.snowikss.fadedworld.registry.ModSounds.RAY_SONG.get(), SoundSource.NEUTRAL, who == lady ? 0.8F : 0.5F, who == lady ? 1 : 0.8F);
         String partner = b == null ? "" : b.getGameProfile().getName(), said = v.proposal() == null ? "" : v.proposal().textKey();
         if (a != null) Net.to(a, new TalkPacket(id, s.revision(), who.getId(), line, false, v.initiatorReplies().stream().map(o -> new TalkPacket.Answer(o.id(), o.textKey())).toList(),
                 partner, v.proposalAvailable() ? said : "", brain.relation(npc, a.getUUID())));

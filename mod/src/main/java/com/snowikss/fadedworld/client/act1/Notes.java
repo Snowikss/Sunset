@@ -42,6 +42,7 @@ public final class Notes {
             if (queue.isEmpty()) return;
             shown = queue.poll();
             since = now;
+            mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(com.snowikss.fadedworld.registry.ModSounds.act1("note"), 1, 0.7F));
             stay = Math.max(2600, shown.text().length() * 65);
         }
         long t = now - since;

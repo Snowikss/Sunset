@@ -59,7 +59,10 @@ public final class Soundscape {
         /** Under the ground. */
         DEEP(118 * 20, 70, 160, false),
         DAY(119 * 20, 150, 320, false),
-        NIGHT(120 * 20, 120, 260, false);
+        NIGHT(120 * 20, 120, 260, false),
+        /** Act 1: at home in the dark, and on tiptoe in the light. */
+        VELVET(110 * 20, 50, 110, false),
+        TIPTOE(82 * 20, 4, 10, true);
 
         final int length, gapMin, gapMax;
         /** Urgent pieces cut the calm ones short. */
@@ -92,6 +95,8 @@ public final class Soundscape {
                 case DEEP -> ModSounds.MUSIC_HOLLOW.get();
                 case DAY -> ModSounds.MUSIC_WARM_CIRCLE.get();
                 case NIGHT -> ModSounds.MUSIC_EMBER_NIGHT.get();
+                case VELVET -> ModSounds.MUSIC_VELVET.get();
+                case TIPTOE -> ModSounds.MUSIC_TIPTOE.get();
             };
         }
     }
@@ -270,6 +275,7 @@ public final class Soundscape {
         if (beast instanceof com.snowikss.fadedworld.entity.ExtinctEntity) return Track.SIEGE;
         if (beast != null) return beast.kind() == com.snowikss.fadedworld.game.Beasts.Kind.MOTH ? Track.MOTH : Track.RINGER;
         if (mc.level != null && com.snowikss.fadedworld.game.Finale.isHere(mc.level)) return null;
+        if (mc.level != null && com.snowikss.fadedworld.act1.Act1.isHere(mc.level)) return com.snowikss.fadedworld.client.act1.StealthHud.inLight() ? Track.TIPTOE : Track.VELVET;
         if (!inCoreWorld(mc)) return null;
         Phase phase = phase();
         if (phase == Phase.DORMANT || phase == Phase.COUNTDOWN) return null;

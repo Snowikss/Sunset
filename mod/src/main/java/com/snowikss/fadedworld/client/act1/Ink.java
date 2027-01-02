@@ -6,7 +6,7 @@ import net.minecraft.network.chat.Style;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
-/** The letters of act 1: round and a little old (Marmelad, SIL Open Font License, see assets/fadedworld/font). */
+/** The letters of act 1: round and quiet (Nunito, SIL Open Font License, see assets/fadedworld/font). */
 @OnlyIn(Dist.CLIENT)
 public final class Ink {
     private static final Style TEXT = Style.EMPTY.withFont(FadedWorld.id("act1")), BIG = Style.EMPTY.withFont(FadedWorld.id("act1_big"));
