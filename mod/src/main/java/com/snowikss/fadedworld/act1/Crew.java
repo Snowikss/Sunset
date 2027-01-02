@@ -296,6 +296,14 @@ final class Crew {
             level.playSound(null, h.blockPosition(), SoundEvents.BUNDLE_INSERT, SoundSource.NEUTRAL, 1, 0.6F);
             return;
         }
+        if (state.building && Hall.can(state)) {
+            boolean there = go(h, 2, TownHall.SITE, 0.8);
+            h.show(there, false);
+            if (!there) return;
+            face(h, new Vec3(0, h.getEyeY() + 1, 47));
+            if (h.tickCount % 8 < 4) Hall.work(level, state);
+            return;
+        }
         if (post == null || h.tickCount % 40 < 4) {
             Spot best = post == null ? beside(Act1Map.HOLES.get(0)) : post;
             double far = Double.MAX_VALUE;
@@ -327,7 +335,7 @@ final class Crew {
             p.serverLevel().sendParticles(ParticleTypes.HEART, h.getX(), h.getY() + h.getBbHeight() + 0.3, h.getZ(), 4, 0.4, 0.2, 0.4, 0);
             h.say(new String[]{"Ты меня видишь? Тогда веди домой.", "Свой! Наконец-то свой!", "Я думал, про меня забыли."}[h.kind]);
             String what = new String[]{"растит у домика цветы: с цветком свет какое-то время не жжёт. ПКМ по ней: пойдёт растить землю.", "следит с края за жителями: они светятся сквозь стены. ПКМ по нему: пойдёт искать припасы.",
-                    "ждёт у той дыры, что ближе к тебе. Подойди с припасами, он донесёт их сам."}[h.kind];
+                    "ждёт у той дыры, что ближе к тебе. Подойди с припасами, он донесёт их сам. ПКМ по нему: пусть строит ратушу."}[h.kind];
             for (ServerPlayer o : p.serverLevel().players()) Act1.say(o, NAMES[h.kind] + " теперь с вами: " + what, net.minecraft.ChatFormatting.LIGHT_PURPLE);
             return;
         }
@@ -340,7 +348,12 @@ final class Crew {
             state.setDirty();
             h.say(state.tending ? "Пойду, разбужу землю." : "Хорошо. Вернусь к цветам.");
         }
-        else h.say(carried > 0 ? "Несу, несу." : "Тащи сюда, дальше я сам.");
+        else if (Hall.finished(state)) h.say("Хороший дом вышел. Тёплый.");
+        else {
+            state.building = !state.building;
+            state.setDirty();
+            h.say(!state.building ? "Ладно, таскаю." : Hall.can(state) ? "Строить я люблю!" : "На часть дома надо " + TownHall.PRICE + " припасов. Жду.");
+        }
     }
 
     static String hint(ServerPlayer p) {
@@ -349,7 +362,7 @@ final class Crew {
             if (h == null || h.isRemoved() || h.distanceToSqr(p) > 16) continue;
             if (h.getBoundingBox().inflate(0.1).clip(eye, eye.add(look.scale(3.5))).isEmpty()) continue;
             Act1State s = Act1State.get(p.server);
-            return !home(s, h.kind) ? "ПКМ: позвать домой" : h.kind == 0 ? s.tending ? "ПКМ: пусть растит цветы" : "ПКМ: пусть растит землю" : h.kind == 1 ? s.searching ? "ПКМ: пусть следит" : "ПКМ: пусть ищет припасы" : "ПКМ: поговорить";
+            return !home(s, h.kind) ? "ПКМ: позвать домой" : h.kind == 0 ? s.tending ? "ПКМ: пусть растит цветы" : "ПКМ: пусть растит землю" : h.kind == 1 ? s.searching ? "ПКМ: пусть следит" : "ПКМ: пусть ищет припасы" : Hall.finished(s) ? "ПКМ: поговорить" : s.building ? "ПКМ: пусть носит припасы" : "ПКМ: пусть строит ратушу";
         }
         return "";
     }
@@ -390,6 +403,11 @@ final class Crew {
             BODY[i].moveTo(v.x, v.y, v.z, 180, 0);
         }
         flower(level, FLOWERS.get(0), true);
+    }
+
+    /** Somebody who waits for a word: the Porter, when there is enough to build with. */
+    static Vec3 idleBuilder(Act1State s) {
+        return BODY[2] != null && home(s, 2) && !s.building && Hall.can(s) ? BODY[2].position() : null;
     }
 
     static ShadeHelper helper(int kind) {

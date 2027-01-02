@@ -1580,6 +1580,7 @@ public final class CoreManager {
     }
 
     public static void onLogin(ServerPlayer p) {
+        if (com.snowikss.fadedworld.act1.Act1.own(p.server)) return;     // the world of act 1: nothing of act 0 is told there
         WorldState state = WorldState.get(p.server);
         PlayerRecord r = state.player(p.getUUID());
         r.name = p.getGameProfile().getName();
