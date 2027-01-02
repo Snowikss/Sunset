@@ -22,7 +22,7 @@ import java.util.List;
 
 /** The town hall in the game: what stands of it, what it costs and what it gives. The plan is {@link TownHall}. */
 final class Hall {
-    private static final String[] GIFTS = {"внутри стол с картой, с него видно землю сверху (ПКМ).", "в тёплом доме вы крепнете: на свету держитесь дольше.", "нашлась сумка побольше: в карманы влезает восемь припасов."};
+    private static final String[] GIFTS = {"врата рядом проснулись, можно на вылазку.", "в тёплом доме вы крепнете: на свету держитесь дольше.", "нашлась сумка побольше: в карманы влезает восемь припасов."};
 
     /** Stages that stand whole. */
     static int done(Act1State s) {
@@ -31,6 +31,11 @@ final class Hall {
 
     static boolean finished(Act1State s) {
         return s.stage >= TownHall.STAGES;
+    }
+
+    /** The gate wakes with the first part. */
+    static boolean gate(Act1State s) {
+        return s.stage >= 1;
     }
 
     /** He can lay a block now: a stage is paid for, or there is enough to pay for the next one. */

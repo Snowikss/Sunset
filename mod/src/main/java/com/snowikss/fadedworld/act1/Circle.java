@@ -11,16 +11,12 @@ import java.util.List;
 /** The circle menu of act 1, the server's half: what lies in the six sectors. */
 public final class Circle {
     /** Numbers of the buttons, see CallingActionPacket.ACT1. */
-    static final int OPEN = 10, ABOVE = 20, SHADE = 30, MEMORY = 40;
+    static final int OPEN = 10, SHADE = 30, MEMORY = 40;
     private static final String[] DO = {"Растит цветы у домика", "Растит землю", "Следит за жителями с края", "Ищет припасы", "Носит припасы от дыры", "Строит ратушу"};
     private static final String[] MEMORIES = {"Колодец", "Танец", "Первая ссора"};
 
     public static void act(ServerPlayer p, int what) {
         Act1State s = Act1State.get(p.server);
-        if (what == ABOVE && Hall.table(s)) {
-            if (!Act1.inside(p.position()) && !Raids.running()) Act1Story.overlook(p);
-            return;
-        }
         if (what >= MEMORY && what < MEMORY + RaidPlan.SHARDS.length) {
             int i = what - MEMORY;
             if (i < RaidPlan.site(s.shards) && !Act1.inside(p.position()) && !Raids.running()) Act1Story.memory(List.of(p), i);
@@ -45,7 +41,6 @@ public final class Circle {
         home.add(new Token("Земля", Land.taken() + " из " + LandPlan.GOAL, "" + Land.taken(), part(Land.taken(), LandPlan.GOAL), -1));
         home.add(new Token("Ратуша", "", Hall.percent(s) + "%", Hall.percent(s) / 100F, -1));
         if (Talk.lady() != null) home.add(new Token("Близость", "", "" + Talk.closeness(p.getUUID()), Talk.closeness(p.getUUID()) / 100F, -1));
-        home.add(!Hall.table(s) ? lock("Ратуша") : new Token("Сверху", calm ? "Взглянуть" : "Только из дома", "item:minecraft:spyglass", -1, calm ? ABOVE : -1));
 
         List<Token> shades = page(out);
         for (int k = 0; k < 3; k++) {
@@ -58,7 +53,7 @@ public final class Circle {
         }
 
         List<Token> raids = page(out);
-        if (!Hall.finished(s)) raids.add(shut("Нужна ратуша"));
+        if (!Hall.gate(s)) raids.add(shut("Нужна ратуша"));
         else {
             raids.add(new Token("Врата", Raids.running() ? Raids.line(s, p.level().getGameTime()) : "", "item:minecraft:lodestone", -1, -1));
             raids.add(new Token("Удачных", s.won + " из " + s.raids, "" + s.won, -1, -1));
@@ -74,7 +69,7 @@ public final class Circle {
         }
 
         List<Token> skills = page(out);
-        if (!Hall.finished(s)) skills.add(shut("Нужна ратуша"));
+        if (!Hall.gate(s)) skills.add(shut("Нужна ратуша"));
         else for (int i = 0; i < RaidPlan.SKILLS.length; i++) {
             skills.add(level < RaidPlan.SKILL_AT[i] ? lock("Уровень " + RaidPlan.SKILL_AT[i]) : new Token(RaidPlan.SKILLS[i], "Клавиша " + (i + 1), "icon:" + i, -1, -1));
         }

@@ -27,9 +27,9 @@ import java.util.UUID;
  */
 final class Crew {
     static final String[] NAMES = {"Плакальщица", "Рыскарь", "Прорва"};
-    /** Where each of them is lost, and with how many things brought home it lets itself be heard. */
+    /** Where each of them is lost, and with how many things brought home it lets itself be heard (from the first minute, one after the other). */
     private static final List<Spot> LOST = Act1Map.LOST;
-    private static final int[] HEARD = {2, 5, 9};
+    private static final int[] HEARD = {0, 0, 0};
     private static final Spot BED = new Spot(-5, 0, 41), DROP = new Spot(0, 0, 44);
     private static final List<Spot> FLOWERS = List.of(new Spot(-5, 0, 39), new Spot(-6, 0, 40), new Spot(-7, 0, 40));
     private static final double FLOWER_SECONDS = 20;
@@ -341,11 +341,14 @@ final class Crew {
         p.serverLevel().playSound(null, h.blockPosition(), com.snowikss.fadedworld.registry.ModSounds.act1(h.kind == 0 ? "gardener" : h.kind == 1 ? "scout" : "porter"), SoundSource.NEUTRAL, 0.9F, 1);
         if (!home(state, h.kind)) {
             state.found |= 1 << h.kind;
+            // they set to work by themselves
+            if (h.kind == 0) state.tending = true;
+            if (h.kind == 2) state.building = true;
             state.setDirty();
             p.serverLevel().sendParticles(ParticleTypes.HEART, h.getX(), h.getY() + h.getBbHeight() + 0.3, h.getZ(), 4, 0.4, 0.2, 0.4, 0);
             h.say(new String[]{"Ты меня видишь? Тогда веди домой.", "Свой! Наконец-то свой!", "Я думал, про меня забыли."}[h.kind]);
-            String what = new String[]{"растит у домика цветы: с цветком свет какое-то время не жжёт. ПКМ по ней: пойдёт растить землю.", "следит с края за жителями: они светятся сквозь стены. ПКМ по нему: пойдёт искать припасы.",
-                    "ждёт у той дыры, что ближе к тебе. Подойди с припасами, он донесёт их сам. ПКМ по нему: пусть строит ратушу."}[h.kind];
+            String what = new String[]{"пошла растить землю. ПКМ по ней: вернётся к цветам, с цветком свет какое-то время не жжёт.", "следит с края за жителями: они светятся сквозь стены. ПКМ по нему: пойдёт искать припасы.",
+                    "ждёт у той дыры, что ближе к тебе. Подойди с припасами, он донесёт их сам. Наберётся шесть, и он возьмётся за ратушу."}[h.kind];
             for (ServerPlayer o : p.serverLevel().players()) Act1.say(o, NAMES[h.kind] + " теперь с вами: " + what, net.minecraft.ChatFormatting.LIGHT_PURPLE);
             return;
         }

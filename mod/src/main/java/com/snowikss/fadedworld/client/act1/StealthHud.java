@@ -139,7 +139,8 @@ public final class StealthHud implements IGuiOverlay {
         pic.way = (float) (Math.atan2(-dx, dz) - Math.toRadians(mc.player.getViewYRot(pt)));
         var task = Ink.split(p.task(), 17, HudPicture.CARD - 98);
         pic.cardX = pic.half - 14 - HudPicture.CARD;
-        pic.cardY = HudPicture.FLOOR - 14 - Math.max(92, 58 + task.size() * 21);
+        pic.card = !p.task().isEmpty() || pic.raid; // nothing to do: no card
+        pic.cardY = HudPicture.FLOOR - 14 - (pic.card ? Math.max(92, 58 + task.size() * 21) : 0);
         boolean note = Notes.place(pic, mc);
         pic.step(dt);
         brush.paint(g, 0, pic::draw);
@@ -156,10 +157,12 @@ public final class StealthHud implements IGuiOverlay {
             if (rest > 0) Ink.draw(g, String.valueOf(rest), x, y, 18, PALE, 1, 0.5F);
             else Ink.draw(g, String.valueOf(i + 1), x + 21 * s, y + 19 * s, 15, 0xFFCFC4E2, 1, 0.5F);
         }
-        float tx = mid + (pic.cardX + 76) * s, ty = pic.cardY + 21;
-        for (int i = 0; i < task.size(); i++) Ink.draw(g, task.get(i), Ink.height(17), tx, (ty + i * 21 + Drawing.CY) * s, PALE, 1, 0);
-        Ink.draw(g, line, tx, (HudPicture.FLOOR - 44 + Drawing.CY) * s, 15, pic.raid ? AMBER : 0xFFB4A8CC, 1, 0);
-        Ink.draw(g, Math.round(Math.hypot(dx, dz)) + " м", mid + (pic.cardX + 40) * s, ((pic.cardY + HudPicture.FLOOR - 14) / 2 + 29 + Drawing.CY) * s, 14, PALE, 1, 0.5F);
+        if (pic.card) {
+            float tx = mid + (pic.cardX + 76) * s, ty = pic.cardY + 21;
+            for (int i = 0; i < task.size(); i++) Ink.draw(g, task.get(i), Ink.height(17), tx, (ty + i * 21 + Drawing.CY) * s, PALE, 1, 0);
+            Ink.draw(g, line, tx, (HudPicture.FLOOR - 44 + Drawing.CY) * s, 15, pic.raid ? AMBER : 0xFFB4A8CC, 1, 0);
+            Ink.draw(g, Math.round(Math.hypot(dx, dz)) + " м", mid + (pic.cardX + 40) * s, ((pic.cardY + HudPicture.FLOOR - 14) / 2 + 29 + Drawing.CY) * s, 14, PALE, 1, 0.5F);
+        }
         String menu = com.snowikss.fadedworld.client.ClientEvents.QUESTS_KEY.getTranslatedKeyMessage().getString().toUpperCase(java.util.Locale.ROOT) + ": круг";
         Ink.draw(g, menu, mid + (pic.half - 16) * s, (pic.cardY - 13 + Drawing.CY) * s, 17, 0xFFD2C8E6, 1, 1);
         if (note) Notes.words(g, pic, s);

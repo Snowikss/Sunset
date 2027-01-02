@@ -58,14 +58,14 @@ public final class StealthBrain {
                     2, 1, 0.5, 5, 0.5);
         }
 
-        // What the game runs on: in full darkness a watcher four blocks away needs about 6 seconds instead of 16.
+        // What the game runs on: a player has time to see that they are seen. By a lamp at 12 blocks some 8 seconds, close by about 2.
         public static Settings tuned() {
             Settings d = defaults();
-            return new Settings(d.maxNotice, d.visionRange, d.halfFovDegrees,
-                    d.closeDetectionSeconds, d.referenceDistance, d.referenceDetectionSeconds,
-                    d.maxLight, d.darkVisionRange, 0.28, d.sneakMultiplier,
-                    d.sprintMultiplier, d.resourceMultiplierPerItem, d.hearingRange,
-                    d.hearingCap, d.hearingBaseRate, d.alertMultiplier, d.decayPerSecond,
+            return new Settings(d.maxNotice, 20, 52,
+                    1.6, d.referenceDistance, 7.5,
+                    d.maxLight, d.darkVisionRange, 0.4, 0.4,
+                    1.4, 0.03, 6,
+                    d.hearingCap, 18, 1.3, 18,
                     d.suspiciousThreshold, d.calmThreshold, d.alarmTimeoutSeconds,
                     d.alertDurationSeconds, d.catchDistance, d.lightBudgetMaxSeconds,
                     d.brightLightFrom, d.normalLightFrom, d.brightDrainRate, d.normalDrainRate,

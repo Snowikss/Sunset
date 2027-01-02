@@ -26,10 +26,6 @@ final class Act1Story {
         for (String[] w : WORDS) Voices.sayTo(p, w[0], w[0].equals("core") ? w[1] : broken(w[1], 0.3), 76);
     }
 
-    static void overlook(ServerPlayer p) {
-        Cinema.play(List.of(p), "act1_land", new BlockPos(0, 65, 42), 220);
-    }
-
     private static final String[][] MEMORIES = {
             {"Здесь был колодец. К нему ходили днём и ночью.", "Днём наливали те, кто любит солнце. Ночью приходили мои.", "И никто не закрывал его крышкой."},
             {"Здесь плясали, когда сменялась очередь.", "Свет уходил спать, и я укрывала его.", "Потом он просыпался и будил меня. Мы так и жили."},

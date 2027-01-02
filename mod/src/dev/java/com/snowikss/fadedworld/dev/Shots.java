@@ -1713,7 +1713,7 @@ public final class Shots {
                 until(() -> com.snowikss.fadedworld.act1.Act1.alerted() != null, 700, () -> {
                     t[0] = l.getServer().getTickCount() - from;
                     com.snowikss.fadedworld.game.Scheduler.later(4, () -> snap("act1_seen"));
-                    until(() -> com.snowikss.fadedworld.act1.Act1.status(p).contains("alarm true"), 200, () -> {
+                    until(() -> com.snowikss.fadedworld.act1.Act1.status(p).contains("alarm true"), 400, () -> {
                         t[1] = l.getServer().getTickCount() - from;
                         com.snowikss.fadedworld.game.Scheduler.later(5, () -> snap("act1_alarm"));
                         until(() -> com.snowikss.fadedworld.act1.Act1.status(p).contains("inside false"), 300, () -> com.snowikss.fadedworld.game.Scheduler.later(5, () -> {

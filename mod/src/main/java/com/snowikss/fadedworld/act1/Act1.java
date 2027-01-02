@@ -207,7 +207,7 @@ public final class Act1 {
                 if (now != null && isHere(now.level())) Act1Story.opening(now);
             });
         }
-        say(p, "Акт 1, проба. За барьером деревня света: вынеси оттуда " + GOAL + " припасов сюда, в домик, и верни земле тьму. Что делать, написано слева вверху.", ChatFormatting.LIGHT_PURPLE);
+        say(p, "Акт 1, проба. За барьером деревня света: вынеси оттуда " + GOAL + " припасов сюда, в домик, и верни земле тьму. Куда идти, покажет стрелка справа внизу.", ChatFormatting.LIGHT_PURPLE);
         say(p, "ПКМ по бочке: взять. ПКМ по фонарю: погасить. На свету тебя видят быстрее и ты выгораешь, в тени отдыхаешь." + (own(p.server) ? "" : " Выйти: /act1 leave"), ChatFormatting.GRAY);
         return null;
     }
@@ -637,11 +637,6 @@ public final class Act1 {
             CLICKED.put(p.getUUID(), now + 10);
             return;
         }
-        if (raid == null && Hall.table(Act1State.get(p.server), pos)) {
-            CLICKED.put(p.getUUID(), now + 40);
-            Act1Story.overlook(p);
-            return;
-        }
         Spot chest = chest(pos), lamp = lamp(pos);
         if (chest != null) {
             int left = LEFT.getOrDefault(chest, 0), have = CARRIED.getOrDefault(p.getUUID(), 0);
@@ -706,7 +701,6 @@ public final class Act1 {
         if (!shade.isEmpty()) return shade;
         if (!(p.pick(REACH, 1, false) instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) return "";
         if (raid == null && Crew.flowerAt(hit.getBlockPos())) return "ПКМ: взять цветок";
-        if (raid == null && Hall.table(Act1State.get(p.server), hit.getBlockPos())) return "ПКМ: взглянуть сверху";
         String gate = Raids.hint(Act1State.get(p.server), p, hit.getBlockPos());
         if (!gate.isEmpty()) return gate;
         Spot chest = chest(hit.getBlockPos());
@@ -797,7 +791,7 @@ public final class Act1 {
         } else if (now % 8 < STEP) tear(level);
         if (raid == null && Hall.finished(state) && Land.taken() >= LandPlan.GOAL && !state.done) {
             state.done = true;
-            for (ServerPlayer o : level.players()) say(o, "Земля ваша, ратуша стоит! Можно бегать дальше, начать заново: /act1 reset", ChatFormatting.GOLD);
+            for (ServerPlayer o : level.players()) say(o, "Земля ваша, ратуша стоит!", ChatFormatting.GOLD);
         }
         if (raid == null) Crew.tick(level, state, active.values(), STEP);
         Raids.tick(level, state);
@@ -977,7 +971,7 @@ public final class Act1 {
                 (int) Math.ceil(b.remainingSeconds() / (light >= settings.brightLightFrom() ? settings.brightDrainRate() : settings.normalDrainRate()) + Crew.shield(p)), todo.what, (float) todo.where.x, (float) todo.where.z,
                 Raids.line(Act1State.get(p.server), level.getGameTime()), Raids.part(Act1State.get(p.server)), Raids.skills(Act1State.get(p.server), p.getUUID(), level.getGameTime())));
         // a thin light over the place to go to, for this player only
-        if (p.tickCount % 12 < STEP) for (int i = 0; i < 5; i++) level.sendParticles(p, ParticleTypes.END_ROD, true, todo.where.x, todo.where.y + 1.2 + i * 0.7, todo.where.z, 1, 0.05, 0.2, 0.05, 0);
+        if (!todo.what.isEmpty() && p.tickCount % 12 < STEP) for (int i = 0; i < 5; i++) level.sendParticles(p, ParticleTypes.END_ROD, true, todo.where.x, todo.where.y + 1.2 + i * 0.7, todo.where.z, 1, 0.05, 0.2, 0.05, 0);
         if (DEBUG.contains(p.getUUID())) {
             p.displayClientMessage(Component.literal(String.format(java.util.Locale.ROOT, "заметность %.0f · свет %d · запас %.0f/%.0f с · до ближайшего %.1f · без вида %.0f с",
                     notice, light, b.remainingSeconds(), b.maxSeconds(), nearest(p), village.unseenSeconds())), true);
@@ -1006,8 +1000,11 @@ public final class Act1 {
         String calls = in || have > 0 ? "" : Talk.calls(p, Act1State.get(p.server));
         if (!calls.isEmpty()) return new Todo(calls, Talk.at(calls));
         if (!in && have == 0 && idle != null) return new Todo("Скажи Прорве строить ратушу", idle);
+        Act1State now = Act1State.get(p.server);
+        if (!in && have == 0 && Hall.gate(now) && now.raids == 0) return new Todo("Врата проснулись: положи руки на камень", feet(Raids.GATE));
+        // all that had to be shown has been shown: the card goes away
+        if (!in && have == 0 && Hall.finished(now)) return new Todo("", feet(Raids.GATE));
         if (!in && have == 0 && !Raids.running() && Land.burning() != null) return new Todo("Фонарь жжёт нашу землю, погаси", feet(Land.burning()).add(0, -2, 0));
-        if (!in && have == 0 && !Raids.running() && Act1State.get(p.server).done) return new Todo("Врата ждут: новая вылазка", feet(Raids.GATE));
         if (!in) return have > 0 ? new Todo("Отнеси припасы в домик", feet(Act1Map.SCRAP)) : new Todo("Проберись в деревню через дыру", closest(p, holes));
         if (village.isAlarm()) return new Todo("Беги через дыру или прячься", closest(p, holes));
         List<Spot> full = map.chests.stream().filter(s -> LEFT.getOrDefault(s, 0) > 0).toList();

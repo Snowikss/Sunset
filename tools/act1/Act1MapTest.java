@@ -80,7 +80,7 @@ public final class Act1MapTest {
         for (int seed = 1; seed <= 300; seed++) { m = new Act1Map(seed * 7919, seed % 5); if (m.chests.toString().equals(first)) same++; check("walkers " + seed, m.routes.size() == 6 + seed % 5); place(seed); }
         quiet = false; check("every number gives another village, fallen back " + same, same < 3); m = new Act1Map();
         StealthBrain b = new StealthBrain(StealthBrain.Settings.tuned());
-        for (int[] c : new int[][]{{15,4},{15,12},{7,8},{4,8},{0,4},{0,2}}) { double n = 0, t = 0; while (n < 100 && t < 60) { n += b.gain(n, 0.05, c[1], 0, true, c[0], false, false, 0, false); t += 0.05; } System.out.printf("light %d, %d blocks: seen after %.1f s, sneaking %.1f%n", c[0], c[1], t, t * 2); if (c[0] == 0 && c[1] == 4) check("darkness close by", t > 4 && t < 9); }
+        for (int[] c : new int[][]{{15,4},{15,12},{7,8},{4,8},{0,4},{0,2}}) { double n = 0, t = 0; while (n < 100 && t < 60) { n += b.gain(n, 0.05, c[1], 0, true, c[0], false, false, 0, false); t += 0.05; } System.out.printf("light %d, %d blocks: seen after %.1f s, sneaking %.1f%n", c[0], c[1], t, t * 2); if (c[0] == 0 && c[1] == 4) check("darkness close by", t > 6 && t < 14); }
         System.out.println(bad == 0 ? "MAP OK" : "MAP BAD " + bad); if (bad > 0) System.exit(1);
     }
 }

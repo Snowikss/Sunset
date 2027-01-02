@@ -70,7 +70,7 @@ final class Raids {
     static String hint(Act1State s, ServerPlayer p, BlockPos pos) {
         if (memory(pos)) return shardLeft(s) ? "ПКМ: вспомнить" : "";
         if (Act1.away() || !stone(pos)) return "";
-        return !Hall.finished(s) ? "Врата спят: достройте ратушу" : running() ? "Вылазка уже идёт" : HANDS.contains(p.getUUID()) ? "ПКМ: передумать" : "ПКМ: на вылазку " + (s.raids + 1);
+        return !Hall.gate(s) ? "Врата спят: нужна первая часть ратуши" : running() ? "Вылазка уже идёт" : HANDS.contains(p.getUUID()) ? "ПКМ: передумать" : "ПКМ: на вылазку " + (s.raids + 1);
     }
 
     /** A hand on the stone. True if the click was for this. */
@@ -81,7 +81,7 @@ final class Raids {
             return true;
         }
         if (Act1.away() || !stone(pos)) return false;
-        if (!Hall.finished(s) || running()) return true;
+        if (!Hall.gate(s) || running()) return true;
         ServerLevel level = p.serverLevel();
         if (!HANDS.remove(p.getUUID())) HANDS.add(p.getUUID());
         level.playSound(null, pos, com.snowikss.fadedworld.registry.ModSounds.act1("gate_touch"), SoundSource.BLOCKS, 1, HANDS.contains(p.getUUID()) ? 1 : 0.8F);
