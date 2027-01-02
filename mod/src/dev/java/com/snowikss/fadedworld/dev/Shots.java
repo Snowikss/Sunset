@@ -1492,15 +1492,15 @@ public final class Shots {
         if (at < 6) {
             float k = at / 6;
             k = k * k * (3 - 2 * k);
-            look(mc, 0.5 + 5 * Math.sin(k * 2.2), 73 - 7.5 * k, 31 - 20 * k, 180 + 14 * (float) Math.sin(k * 3), 22 - 16 * k);
+            look(mc, 1.5 - k, 73.5 - 4.5 * k, 31 - 19 * k, 180 + 10 * (float) Math.sin(k * 3), 24 - 4 * k);
         } else if (at < 9) {
             float k = (at - 6) / 3;
-            look(mc, -7.5 - 1.5 * k, 64, 3.5 + 1.5 * k, 65 + 8 * k, -14);           // the house in the west and its lamp
+            look(mc, -7.6 - 1.2 * k, 64.2, 6.6 + 1.2 * k, 76 + 4 * k, -14);           // the house in the west and its lamp
         } else if (at < 18) {
             int kind = (int) ((at - 9) / 3);
             if ((reel - 270) % 90 == 0) turned = Float.NaN;
             for (var v : mc.level.entitiesForRendering()) if (v instanceof com.snowikss.fadedworld.act1.LightVillager one && Math.floorMod(one.kind(), 3) == kind) {
-                float pt = mc.getFrameTime(), body = net.minecraft.util.Mth.rotLerp(pt, one.yBodyRotO, one.yBodyRot) + 24;
+                float pt = mc.getFrameTime(), body = net.minecraft.util.Mth.rotLerp(pt, one.yBodyRotO, one.yBodyRot) + (kind == 2 ? -28 : 24);
                 turned = Float.isNaN(turned) ? body : turned + net.minecraft.util.Mth.wrapDegrees(body - turned) * 0.08F;
                 double a = Math.toRadians(turned), d = 3.1;
                 look(mc, net.minecraft.util.Mth.lerp(pt, one.xo, one.getX()) - Math.sin(a) * d, one.getY() - 0.1, net.minecraft.util.Mth.lerp(pt, one.zo, one.getZ()) + Math.cos(a) * d, turned + 180, 12);

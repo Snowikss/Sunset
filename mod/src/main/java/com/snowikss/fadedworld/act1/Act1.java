@@ -55,7 +55,7 @@ import java.util.UUID;
  */
 public final class Act1 {
     public static final ResourceKey<Level> DIMENSION = ResourceKey.create(Registries.DIMENSION, FadedWorld.id("act1_test"));
-    private static final int PLAN = 9, GROUND = 64, STEP = 4, FLAGS = 2 | 16;
+    private static final int PLAN = 10, GROUND = 64, STEP = 4, FLAGS = 2 | 16;
     static final int IN_CHEST = 2, GOAL = 24, REFILL = 20 * 150, LAMP_OUT = 20 * 45;
     /** The folder of the world that is for act 1 alone: whoever comes in there is in act 1 at once. A server with this level-name does the same. */
     public static final String WORLD = "fadedworld_act1";
@@ -376,7 +376,7 @@ public final class Act1 {
         return switch (p) {
             case PAVED -> Blocks.MUD_BRICKS.defaultBlockState();
             case PAVED_WORN -> Blocks.PACKED_MUD.defaultBlockState();
-            case PAVED_RIM -> Blocks.CUT_SANDSTONE.defaultBlockState();
+            case PAVED_RIM -> Blocks.BRICKS.defaultBlockState();
             case WORN -> Blocks.DIRT_PATH.defaultBlockState();
             case PEBBLES -> Blocks.COARSE_DIRT.defaultBlockState();
             case SOIL -> Blocks.ROOTED_DIRT.defaultBlockState();

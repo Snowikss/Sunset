@@ -81,7 +81,7 @@ public final class Garden {
         int sx = h.dz(), sz = h.dx();                                  // along the front
         for (int k = 4; k <= 7; k++) for (int w = -1; w <= 1; w++) {
             if (Math.abs(w) == 1 && r.nextInt(5) < k - 4) continue;
-            floor(h.x() + h.dx() * k + sx * w, h.z() + h.dz() * k + sz * w, r.nextInt(3) == 0 ? Plant.PEBBLES : Plant.WORN);
+            floor(h.x() + h.dx() * k + sx * w, h.z() + h.dz() * k + sz * w, r.nextInt(6) == 0 ? Plant.PEBBLES : Plant.WORN);
         }
         floor(h.x() - h.dx() * 4, h.z() - h.dz() * 4, Plant.WORN);
         for (int a = -4; a <= 4; a++) for (int b = -4; b <= 4; b++) {
@@ -115,10 +115,10 @@ public final class Garden {
     private void ways() {
         map.tiles.forEach((s, t) -> {
             if (t != Tile.PATH || all.containsKey(s)) return;
-            if (r.nextInt(8) == 0) all.put(s, Plant.PEBBLES);
+            if (r.nextInt(20) == 0) all.put(s, Plant.PEBBLES);
             for (int[] d : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
                 int x = s.x() + d[0], z = s.z() + d[1];
-                if (r.nextInt(100) < 34 && Act1Map.inside(x, z) && map.at(x, -1, z) == Tile.GRASS && !all.containsKey(new Spot(x, 0, z))) all.putIfAbsent(new Spot(x, -1, z), r.nextInt(4) == 0 ? Plant.PEBBLES : Plant.WORN);
+                if (r.nextInt(100) < 34 && Act1Map.inside(x, z) && map.at(x, -1, z) == Tile.GRASS && !all.containsKey(new Spot(x, 0, z))) all.putIfAbsent(new Spot(x, -1, z), r.nextInt(12) == 0 ? Plant.PEBBLES : Plant.WORN);
             }
         });
     }

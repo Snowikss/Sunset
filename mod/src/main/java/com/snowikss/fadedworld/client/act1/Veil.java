@@ -10,12 +10,14 @@ import com.snowikss.fadedworld.FadedWorld;
 import com.snowikss.fadedworld.act1.Act1;
 import com.snowikss.fadedworld.act1.Act1Map;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.DimensionSpecialEffects;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.RegisterDimensionSpecialEffectsEvent;
 import net.minecraftforge.client.event.RegisterShadersEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.event.TickEvent;
@@ -139,6 +141,22 @@ public final class Veil {
         @SubscribeEvent
         public static void shaders(RegisterShadersEvent e) throws IOException {
             e.registerShader(new ShaderInstance(e.getResourceProvider(), FadedWorld.id("veil"), DefaultVertexFormat.POSITION_TEX_COLOR), s -> shader = s);
+        }
+
+        /** The sky of act 1 is that of any night, only without the square clouds: they would cut through the dome. */
+        @SubscribeEvent
+        public static void sky(RegisterDimensionSpecialEffectsEvent e) {
+            e.register(FadedWorld.id("act1"), new DimensionSpecialEffects(Float.NaN, true, DimensionSpecialEffects.SkyType.NORMAL, false, false) {
+                @Override
+                public Vec3 getBrightnessDependentFogColor(Vec3 color, float day) {
+                    return color.multiply(day * 0.94F + 0.06F, day * 0.94F + 0.06F, day * 0.91F + 0.09F);
+                }
+
+                @Override
+                public boolean isFoggyAt(int x, int z) {
+                    return false;
+                }
+            });
         }
 
         private Setup() {}
