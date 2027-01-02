@@ -1280,6 +1280,14 @@ public final class Shots {
         }));
         SHOTS.add(new Shot("acts_1", 500, (l, p, c) -> com.snowikss.fadedworld.game.Scheduler.later(480, () -> snap("acts_late"))));
         SHOTS.add(new Shot("acts_z", 40, (l, p, c) -> reel = 0));
+        SHOTS.add(new Shot("acts_y", 40, (l, p, c) -> {
+            p.setGameMode(GameType.SPECTATOR);
+            p.connection.teleport(-5.5, 64, 31, -165, 0);
+            com.snowikss.fadedworld.game.Scheduler.later(20, () -> {
+                sneak = true;
+                reel = 0;
+            });
+        }));
         SHOTS.add(new Shot("act1_0", 160, (l, p, c) -> act1(l, p, 0)));
         SHOTS.add(new Shot("act1_1", 900, (l, p, c) -> act1(l, p, 1)));
         SHOTS.add(new Shot("act1_2", 1500, (l, p, c) -> act1(l, p, 2)));
@@ -1340,15 +1348,47 @@ public final class Shots {
                 List.of(new T("В запасе", "", "12", -1, -1).t(), new T("Карманы", "3 из 8", "icon:3", 0.375F, -1).t()));
     }
 
+    /** The second film: the screen while one sneaks, with made-up news from the server. */
+    private static volatile boolean sneak;
+
+    private static float between(float at, float a, float b) {
+        return net.minecraft.util.Mth.clamp((at - a) / (b - a), 0, 1);
+    }
+
+    private static void sneak(Minecraft mc) {
+        float at = reel / 30F, go = between(at, 0, 8), k = go * go * (3 - 2 * go), yaw = -165 - 40 * k - 20 * between(at, 8, 15);
+        double x = -5.5 + 8.5 * k, z = 31 - 25 * k;
+        mc.player.setPos(x, 64, z);
+        mc.player.xo = mc.player.xOld = x;
+        mc.player.yo = mc.player.yOld = 64;
+        mc.player.zo = mc.player.zOld = z;
+        mc.player.setYRot(yaw);
+        mc.player.yRotO = yaw;
+        mc.player.setXRot(2);
+        mc.player.xRotO = 2;
+        com.snowikss.fadedworld.client.act1.CircleScreen.film = 1 / 30F;
+        boolean in = at > 2 && at < 11.5F;
+        int mood = at < 5 ? 0 : at < 8.6F ? 1 : at < 11.5F ? 2 : at < 13.4F ? 3 : 0;
+        float notice = at < 5 ? 0 : at < 7 ? 0.6F * between(at, 5, 7) : at < 8 ? 0.6F - 0.35F * between(at, 7, 7.6F) : at < 11.5F ? 0.25F + 0.75F * between(at, 8, 8.6F) : 0;
+        float budget = at < 3 ? 1 : at < 11.5F ? 1 - 0.85F * between(at, 3, 11.5F) : 0.15F + 0.85F * between(at, 11.8F, 14.8F);
+        int carried = at > 13.2F ? 0 : at > 4.9F ? 3 : at > 4.2F ? 2 : at > 3.5F ? 1 : 0, rest = at < 7 ? 0 : Math.max(0, 45 - (int) ((at - 7) * 7)), dash = at < 9.4F ? 0 : Math.max(0, 18 - (int) ((at - 9.4F) * 5));
+        com.snowikss.fadedworld.client.act1.StealthHud.puppet = new com.snowikss.fadedworld.network.StealthPacket(notice, mood, mood == 2 ? (int) (20 - at) : (int) (40 - at), at < 5 ? Float.NaN : yaw + 50 * (float) Math.sin(at * 0.9), budget, at > 3 ? 9 : 3, in,
+                carried, 8, at > 13.2F ? 20 : 17, 24, 41, 60, 60, "", 0, at < 3.5F ? "Загляни в сундук у дома" : at < 13.2F ? "Возьми ещё или выноси" : "Кто-то плачет в темноте, найди", 4, -6, "", 0, new int[]{rest, dash, 0});
+        if (reel == 399) com.snowikss.fadedworld.client.act1.Notes.onPacket(new com.snowikss.fadedworld.network.NotePacket("Три находки уже дома. Хорошая работа, тень.", 0xB79AE8));
+    }
+
     @SubscribeEvent
     public static void frame(TickEvent.RenderTickEvent e) {
         if (reel < 0) return;
         Minecraft mc = Minecraft.getInstance();
-        if (e.phase == TickEvent.Phase.START) reel(mc);
-        else {
-            photo(mc, String.format("reel_%04d", reel));
-            if (++reel > 565) {
+        if (e.phase == TickEvent.Phase.START) {
+            if (sneak) sneak(mc);
+            else reel(mc);
+        } else {
+            photo(mc, String.format(sneak ? "sneak_%04d" : "reel_%04d", reel));
+            if (++reel > (sneak ? 480 : 565)) {
                 reel = -1;
+                com.snowikss.fadedworld.client.act1.StealthHud.puppet = null;
                 com.snowikss.fadedworld.client.act1.CircleScreen.film = 0;
                 com.snowikss.fadedworld.client.act1.CircleScreen.puppet = null;
                 FadedWorld.LOGGER.info("Acts test: reel");

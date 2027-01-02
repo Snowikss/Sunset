@@ -1,4 +1,4 @@
-import com.snowikss.fadedworld.client.act1.CirclePicture;
+import com.snowikss.fadedworld.client.act1.*;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.util.*;
@@ -6,18 +6,19 @@ import java.util.stream.IntStream;
 import javax.imageio.ImageIO;
 
 /** Draws the circle menu without the game. Look OUT TEXTURES scale "what,from,to,fps" ...: what = open | rest:over | in:sector:over */
-public final class Look implements CirclePicture.Pen {
-    int[][] tex = new int[CirclePicture.TEXTURES.length][]; int[] tw = new int[tex.length], th = new int[tex.length];
+public final class Look implements Drawing.Pen {
+    int[][] tex = new int[Drawing.TEXTURES.length][]; int[] tw = new int[tex.length], th = new int[tex.length];
     record Q(int t, float[] p, float[] u, int c, boolean add) {}
     List<Q> list = new ArrayList<>();
     public void quad(int t, float[] p, float[] u, int c, boolean add) { list.add(new Q(t, p.clone(), u.clone(), c, add)); }
 
     public static void main(String[] a) throws Exception {
         Look l = new Look();
-        for (int i = 0; i < l.tex.length; i++) { BufferedImage im = ImageIO.read(new File(a[1], CirclePicture.TEXTURES[i] + ".png")); l.tw[i] = im.getWidth(); l.th[i] = im.getHeight(); l.tex[i] = im.getRGB(0, 0, l.tw[i], l.th[i], null, 0, l.tw[i]); }
+        for (int i = 0; i < l.tex.length; i++) { BufferedImage im = ImageIO.read(new File(a[1], Drawing.TEXTURES[i] + ".png")); l.tw[i] = im.getWidth(); l.th[i] = im.getHeight(); l.tex[i] = im.getRGB(0, 0, l.tw[i], l.th[i], null, 0, l.tw[i]); }
         float s = Float.parseFloat(a[2]); int H = Math.round(619 * s), W = Math.round(1100 * s);
         for (int j = 3; j < a.length; j++) {
             String[] w = a[j].split(","), what = w[0].split(":"); float from = Float.parseFloat(w[1]), to = Float.parseFloat(w[2]), fps = Float.parseFloat(w[3]);
+            if (what[0].equals("hud")) { l.hud(a[0], Integer.parseInt(what[1]), W, H, s); continue; }
             CirclePicture c = new CirclePicture(l); c.shut[5] = c.shut[3] = what[0].equals("lock"); int n = 0;
             for (float t = 0; t <= to + 0.001F; t += 1 / 60F) {
                 if (what[0].equals("rest") || what[0].equals("lock")) { c.over = Integer.parseInt(what[1]); c.mouseX = (float) Math.cos(CirclePicture.way(c.over)) * 150; c.mouseY = (float) Math.sin(CirclePicture.way(c.over)) * 150; }
@@ -28,9 +29,18 @@ public final class Look implements CirclePicture.Pen {
         }
     }
 
+    void hud(String out, int k, int W, int H, float s) throws Exception {
+        HudPicture h = new HudPicture(this); h.half = W / 2F / s; h.cardX = h.half - 274; h.cardY = HudPicture.FLOOR - 14 - 92; h.way = 2; h.part = 0.4F; h.full = 0.33F;
+        h.rest = new float[]{0, 0.4F, k == 2 ? 0.8F : 0};
+        if (k >= 1) { h.inside = true; h.eats = true; h.notice = 0.5F; h.mood = 1; h.toward = 0.8F; h.budget = 0.62F; h.noteX = h.half - 290; h.noteY = HudPicture.TOP + 14; h.noteBottom = h.noteY + 52; h.noteSeen = 1; }
+        if (k == 2) { h.mood = 2; h.budget = 0.2F; h.toward = -1.5F; h.packed = true; h.full = 1; }
+        for (int i = 0; i < 130; i++) { h.step(1 / 60F); if (k == 1 && i == 118) h.fill(); }
+        list.clear(); h.draw(); save(W, H, s, new File(out, "hud_" + k + ".png"));
+    }
+
     void save(int W, int H, float s, File f) throws Exception {
         float[] px = new float[W * H * 3];
-        for (int i = 0; i < W * H; i++) { px[i * 3] = 70; px[i * 3 + 1] = 90; px[i * 3 + 2] = 80; }
+        for (int i = 0; i < W * H; i++) { float sky = i < W * H / 2 ? 1 : 0.6F; px[i * 3] = 74 * sky; px[i * 3 + 1] = 66 * sky; px[i * 3 + 2] = 70 * sky; }
         int bands = 8;
         IntStream.range(0, bands).parallel().forEach(b -> { for (Q q : list) { tri(px, W, H, s, q, 0, 1, 2, H * b / bands, H * (b + 1) / bands); tri(px, W, H, s, q, 0, 2, 3, H * b / bands, H * (b + 1) / bands); } });
         BufferedImage im = new BufferedImage(W, H, BufferedImage.TYPE_INT_RGB);

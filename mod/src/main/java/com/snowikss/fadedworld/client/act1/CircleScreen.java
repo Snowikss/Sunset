@@ -1,13 +1,5 @@
 package com.snowikss.fadedworld.client.act1;
 
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexFormat;
-import com.snowikss.fadedworld.FadedWorld;
 import com.snowikss.fadedworld.act1.ShadeHelper;
 import com.snowikss.fadedworld.client.ClientEvents;
 import com.snowikss.fadedworld.network.CallingActionPacket;
@@ -19,7 +11,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
-import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -28,7 +19,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
-import org.joml.Matrix4f;
 
 import java.util.List;
 
@@ -39,7 +29,6 @@ import java.util.List;
 @OnlyIn(Dist.CLIENT)
 public final class CircleScreen extends Screen {
     private static final int AMBER = 0xFFF2C472, PALE = 0xFFE4DCF2, DIM = 0xFFA79BBE;
-    private static final ResourceLocation[] TEXTURES = new ResourceLocation[CirclePicture.TEXTURES.length];
     private static final String[] NAMES = {"Дом", "Тени", "Вылазки", "Воспоминания", "Умения", "Запасы"};
     private static final String[] WHERE = {"земля, ратуша и мы", "кто с тобой и чем занят", "за барьер и обратно", "то, что всплыло", "чему ты научишься", "что в карманах и дома"};
     /** Heights of the letters in the measure of the picture. */
@@ -166,26 +155,13 @@ public final class CircleScreen extends Screen {
             }
         } else pic.all = Math.min(1, pic.all + dt * 8);
 
-        g.flush();
-        g.pose().pushPose();
-        g.pose().translate(width / 2F, CirclePicture.CY * s, 0);
-        g.pose().scale(s, s, 1);
-        brush.begin(g.pose().last().pose());
-        pic.draw();
-        brush.end();
-        g.pose().popPose();
+        brush.paint(g, 0, pic::draw);
 
         if (pic.deep > 0.02F && !leaving) {
             for (int i = 0; i < pic.tokens; i++) token(g, list.get(i), i, s);
             g.flush();
         }
-        g.pose().pushPose();
-        g.pose().translate(width / 2F, CirclePicture.CY * s, 300);
-        g.pose().scale(s, s, 1);
-        brush.begin(g.pose().last().pose());
-        pic.over();
-        brush.end();
-        g.pose().popPose();
+        brush.paint(g, 300, pic::over);
         words(g, s);
     }
 
@@ -203,24 +179,8 @@ public final class CircleScreen extends Screen {
         if (seen > 0.05F) text(g, t.title(), x, y + (CirclePicture.TOKEN + 12) * k, LINE, hot ? AMBER : pic.barred[i] ? DIM : PALE, seen);
     }
 
-    /** Letters `size` high in the measure of the picture, so that they fit it in every window, yet drawn point for point; x, y = their middle. */
     private void text(GuiGraphics g, String c, float x, float y, float size, int argb, float seen) {
-        int alpha = Math.round((argb >>> 24) * seen * pic.all);
-        if (alpha < 8 || c.isEmpty()) return;
-        float one = (float) minecraft.getWindow().getGuiScale();
-        int n = Ink.points(size * scale() * one);
-        Component t = Ink.points(c, n);
-        g.pose().pushPose();
-        g.pose().translate(0, 0, 310);
-        g.pose().scale(1 / one, 1 / one, 1);
-        g.drawString(font, t, Math.round(x * one - font.width(t) / 2F), Math.round(y * one + 3 - 0.52F * n), alpha << 24 | argb & 0xFFFFFF, true);
-        g.pose().popPose();
-    }
-
-    /** How wide that is in the measure of the picture. */
-    private float wide(String c, float size) {
-        float k = scale() * (float) minecraft.getWindow().getGuiScale();
-        return font.width(Ink.points(c, Ink.points(size * k))) / k;
+        Ink.draw(g, c, x, y, size, argb, seen * pic.all, 0.5F);
     }
 
     /** What the plate says now; it keeps its words while it closes. */
@@ -236,7 +196,7 @@ public final class CircleScreen extends Screen {
         line = token ? list.get(pic.over).about() : pic.chosen < 0 ? by == null ? WHERE[i] : by : "";
         nameTint = by != null ? DIM : AMBER;
         lineTint = token && list.get(pic.over).action() >= 0 ? AMBER : PALE;
-        pic.words = Math.max(46, Math.max(wide(name, NAME), wide(line, LINE)) / 2 + 8);
+        pic.words = Math.max(46, Math.max(Ink.wide(name, NAME), Ink.wide(line, LINE)) / 2 + 14);
     }
 
     private void words(GuiGraphics g, float s) {
@@ -277,7 +237,7 @@ public final class CircleScreen extends Screen {
             g.renderItem(new ItemStack(BuiltInRegistries.ITEM.get(new ResourceLocation(t.sign().substring(5)))), -8, -8);
             g.pose().popPose();
         } else {
-            letters = Math.min(34, 34 * 62 / Math.max(1, wide(t.sign(), 34)));
+            letters = Math.min(34, 34 * 62 / Math.max(1, Ink.wide(t.sign(), 34)));
         }
     }
 
@@ -354,53 +314,5 @@ public final class CircleScreen extends Screen {
             return true;
         }
         return super.keyPressed(key, scan, mods);
-    }
-
-    /** Gives the quads of the picture to the game, as many at once as have the same texture and the same way of mixing. */
-    private static final class Brush implements CirclePicture.Pen {
-        private Matrix4f at;
-        private BufferBuilder buf;
-        private int texture = -1;
-        private boolean add;
-
-        void begin(Matrix4f m) {
-            at = m;
-            texture = -1;
-            RenderSystem.disableDepthTest();
-            RenderSystem.disableCull();
-            RenderSystem.enableBlend();
-            RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
-            RenderSystem.setShaderColor(1, 1, 1, 1);
-        }
-
-        private void send() {
-            if (texture < 0) return;
-            if (TEXTURES[texture] == null) TEXTURES[texture] = FadedWorld.id("textures/gui/act1/" + CirclePicture.TEXTURES[texture] + ".png");
-            RenderSystem.setShaderTexture(0, TEXTURES[texture]);
-            if (add) RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
-            else RenderSystem.defaultBlendFunc();
-            BufferUploader.drawWithShader(buf.end());
-        }
-
-        @Override
-        public void quad(int t, float[] xy, float[] uv, int argb, boolean more) {
-            if (argb >>> 24 < 2) return;
-            if (t != texture || more != add) {
-                send();
-                texture = t;
-                add = more;
-                buf = Tesselator.getInstance().getBuilder();
-                buf.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-            }
-            for (int i = 0; i < 8; i += 2) buf.vertex(at, xy[i], xy[i + 1], 0).uv(uv[i], uv[i + 1]).color(argb >> 16 & 255, argb >> 8 & 255, argb & 255, argb >>> 24).endVertex();
-        }
-
-        void end() {
-            send();
-            texture = -1;
-            RenderSystem.defaultBlendFunc();
-            RenderSystem.enableCull();
-            RenderSystem.enableDepthTest();
-        }
     }
 }

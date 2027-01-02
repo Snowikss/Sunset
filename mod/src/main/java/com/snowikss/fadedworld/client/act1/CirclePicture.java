@@ -5,25 +5,12 @@ package com.snowikss.fadedworld.client.act1;
  * (tools/act1/circle). Its measure is a picture 1100 x 619 with the centre of the circle at 550, 292; x and y here count from that centre, z goes away from the eyes.
  * The clock `t` is the entrance: 0 = nothing, {@link #READY} = the hands may move, {@link #WHOLE} = all stands.
  */
-public final class CirclePicture {
-    public interface Pen {
-        /** Four corners in turn, x y each, and the same four in the texture, 0..1. */
-        void quad(int texture, float[] xy, float[] uv, int argb, boolean add);
-    }
-
-    public static final int TUNNEL = 0, PLATES = 1, THINGS = 2, RIM = 3, FLAG = 4, PLAQUE = 5, STONES = 6, GLOW = 7, DISC = 8;
-    public static final String[] TEXTURES = {"tunnel", "plates", "things", "rim", "flag", "plaque", "stones", "glow", "disc"};
-    public static final int H = 619, CY = 292;
-    public static final float SHORT = 1.0F, READY = 2.15F, WHOLE = 2.7F, TOKEN = 47, ORBIT = 141;
-    private static final int VIOLET = 0xA98AF0, LILAC = 0xD6C4FF, AMBER = 0xFFBE62, WHITE = 0xFFFFFF;
-    /** x, y, width and height of each thing in the picture, and its size in the sheet. */
-    private static final float[][] THING = {{491.4F, 103.9F, 119.1F, 97.4F, 181, 148}, {640.8F, 179.6F, 90.1F, 97.4F, 137, 148}, {631.6F, 307.2F, 105.9F, 113.2F, 161, 172},
-            {482.2F, 375.7F, 134.2F, 113.2F, 204, 172}, {365.8F, 307.2F, 98, 109.9F, 149, 167}, {358.6F, 179.6F, 103.3F, 100, 157, 152}};
+public final class CirclePicture extends Drawing {
+        public static final float SHORT = 1.0F, READY = 2.15F, WHOLE = 2.7F, TOKEN = 47, ORBIT = 141;
     private static final int[] TINT = {AMBER, LILAC, AMBER, VIOLET, AMBER, VIOLET};
     private static final String[] PALM = {".....#.....", "...#.#.#...", "...#.#.#...", "...#.#.#.#.", "...#.#.#.#.", "#..#.#.#.#.", "##.#######.", ".#########.", "..########.", "..#######..", "...#####..."};
 
-    private final Pen pen;
-    private final float[] q = new float[8], w = new float[8], a = new float[3], b = new float[3];
+    private final float[] a = new float[3], b = new float[3];
     /** What the screen tells: the half width of the window, where the mouse is, what lies under it, which sector is open, which are shut. */
     public float half = 550, mouseX, mouseY;
     public int over = -1, chosen = -1, shown = -1;
@@ -33,8 +20,7 @@ public final class CirclePicture {
     public final float[] part = new float[12];
     public final boolean[] barred = new boolean[12], press = new boolean[12];
     public float t, time, deep;
-    /** How much of everything is seen; the hand already stands at its place; the half width the words below need, 0 = none. */
-    public float all = 1;
+    /** The hand already stands at its place; the half width the words below need, 0 = none. */
     public boolean brief;
     public float words;
     private float plate;
@@ -43,7 +29,7 @@ public final class CirclePicture {
     private int waveX, waveY, waveTint;
 
     public CirclePicture(Pen pen) {
-        this.pen = pen;
+        super(pen);
     }
 
     // ------------------------------------------------------------------ the clock
@@ -390,15 +376,6 @@ public final class CirclePicture {
         }
     }
 
-    private void ringOf(float x, float y, float r0, float r1, float an, int rgb, float k) {
-        int n = 30;
-        for (int i = 0; i < n; i++) {
-            float a0 = an + i * 6.28319F / n, a1 = an + (i + 1) * 6.28319F / n, u0 = (i % 10) / 10F * 0.25F, u1 = (i % 10 + 1) / 10F * 0.25F;
-            set(x + cos(a0) * r0, y + sin(a0) * r0, x + cos(a1) * r0, y + sin(a1) * r0, x + cos(a1) * r1, y + sin(a1) * r1, x + cos(a0) * r1, y + sin(a0) * r1, u0, 0.43F, u1, 0.43F, u1, 0.86F, u0, 0.86F);
-            pen.quad(RIM, q, w, tone(rgb, k), false);
-        }
-    }
-
     /** Two banners; the wind goes down along them. */
     private void flags() {
         for (int side = -1; side <= 1; side += 2) {
@@ -433,7 +410,7 @@ public final class CirclePicture {
                 for (int half = 0; half < 2; half++) {
                     float r1 = r + (half == 0 ? -thick : thick), ox = w3[n][1], oy = w3[n][2];
                     set(ox + cos(a0) * r, oy + sin(a0) * r, ox + cos(a1) * r, oy + sin(a1) * r, ox + cos(a1) * r1, oy + sin(a1) * r1, ox + cos(a0) * r1, oy + sin(a0) * r1, 0.62F, 0.5F, 0.62F, 0.5F, 1, 0.5F, 1, 0.5F);
-                    pen.quad(GLOW, q, this.w, tone(rgb, f), true);
+                    pen.quad(GLOW, q, w, tone(rgb, f), true);
                 }
             }
         }
@@ -537,120 +514,11 @@ public final class CirclePicture {
         }
     }
 
-    // ------------------------------------------------------------------ strokes
-
     private void corner(int n, float x, float y, float z, float u, float v) {
         put(x, y, z, a);
         q[n * 2] = a[0];
         q[n * 2 + 1] = a[1];
         w[n * 2] = u;
         w[n * 2 + 1] = v;
-    }
-
-    private void set(float... n) {
-        System.arraycopy(n, 0, q, 0, 8);
-        System.arraycopy(n, 8, w, 0, 8);
-    }
-
-    private void spot(float x, float y, float r, int rgb, float k) {
-        if (k > 0.015F) turned(GLOW, x, y, r, r, 0, 0, 0, 1, 1, rgb, k, true);
-    }
-
-    /** Only the soft part of the glow, without its bright heart. */
-    private void glowAt(float x, float y, float r, int rgb, float k, boolean whole) {
-        if (k <= 0.01F) return;
-        for (int i = 0; i < 4; i++) {
-            float sx = i == 0 || i == 3 ? -1 : 1, sy = i < 2 ? -1 : 1;
-            set(x, y, x + sx * r, y, x + sx * r, y + sy * r, x, y + sy * r, 0.5F + 0.15F, 0.5F + 0.02F, 1, 0.5F, 1, 1, 0.5F, 1);
-            w[0] = 0.5F + 0.14F;
-            w[1] = 0.5F + 0.14F;
-            w[2] = 1;
-            w[3] = 0.5F + 0.14F;
-            w[6] = 0.5F + 0.14F;
-            w[7] = 1;
-            pen.quad(GLOW, q, w, tone(rgb, k), true);
-        }
-    }
-
-    private void sprite(int tex, float x, float y, float hw, float hh, float an, int rgb, float k, boolean add) {
-        turned(tex, x, y, hw, hh, an, 0, 0, 1, 1, rgb, k, add);
-    }
-
-    private void turned(int tex, float x, float y, float hw, float hh, float an, float u0, float v0, float u1, float v1, int rgb, float k, boolean add) {
-        if (k <= 0.004F) return;
-        float c = an == 0 ? 1 : cos(an), s = an == 0 ? 0 : sin(an);
-        set(x - hw * c + hh * s, y - hw * s - hh * c, x + hw * c + hh * s, y + hw * s - hh * c, x + hw * c - hh * s, y + hw * s + hh * c, x - hw * c - hh * s, y - hw * s + hh * c, u0, v0, u1, v0, u1, v1, u0, v1);
-        pen.quad(tex, q, w, tone(rgb, k), add);
-    }
-
-    private void flat(float x0, float y0, float x1, float y1, int rgb, float k) {
-        if (k <= 0.004F) return;
-        set(x0, y0, x1, y0, x1, y1, x0, y1, 0.5F, 0.5F, 0.5F, 0.5F, 0.5F, 0.5F, 0.5F, 0.5F);
-        pen.quad(DISC, q, w, tone(rgb, k), false);
-    }
-
-    /** A thin soft line of light. */
-    private void stroke(float x0, float y0, float x1, float y1, float r, int rgb, float k) {
-        stroke(x0, y0, x1, y1, r, rgb, k, 0.5F);
-    }
-
-    /** With an end below 0.5 it grows thin towards both ends. */
-    private void stroke(float x0, float y0, float x1, float y1, float r, int rgb, float k, float end) {
-        if (k <= 0.015F) return;
-        float dx = x1 - x0, dy = y1 - y0, l = (float) Math.hypot(dx, dy);
-        if (l < 0.01F) return;
-        float nx = -dy / l * r, ny = dx / l * r;
-        set(x0 + nx, y0 + ny, x1 + nx, y1 + ny, x1 - nx, y1 - ny, x0 - nx, y0 - ny, end, 0.22F, 1 - end, 0.22F, 1 - end, 0.78F, end, 0.78F);
-        pen.quad(GLOW, q, w, tone(rgb, k), true);
-    }
-
-    // ------------------------------------------------------------------ numbers
-
-    private int tone(int rgb, float k) {
-        return Math.round(clamp(k, 0, 1) * all * 255) << 24 | rgb & 0xFFFFFF;
-    }
-
-    private static int mix(int a, int b, float k) {
-        k = clamp(k, 0, 1);
-        int r = Math.round(lerp(k, a >> 16 & 255, b >> 16 & 255)), g = Math.round(lerp(k, a >> 8 & 255, b >> 8 & 255)), c = Math.round(lerp(k, a & 255, b & 255));
-        return r << 16 | g << 8 | c;
-    }
-
-    private static float sin(float a) {
-        return (float) Math.sin(a);
-    }
-
-    private static float cos(float a) {
-        return (float) Math.cos(a);
-    }
-
-    private static float clamp(float v, float a, float b) {
-        return v < a ? a : Math.min(v, b);
-    }
-
-    private static float lerp(float k, float a, float b) {
-        return a + (b - a) * k;
-    }
-
-    private static float frac(float v) {
-        return v - (float) Math.floor(v);
-    }
-
-    private static float ramp(float v, float a, float b) {
-        return clamp((v - a) / (b - a), 0, 1);
-    }
-
-    private static float ease(float k) {
-        return 1 - (1 - k) * (1 - k) * (1 - k);
-    }
-
-    private static float smooth(float k) {
-        return k * k * (3 - 2 * k);
-    }
-
-    /** Comes a little too far and returns. */
-    private static float bounce(float k) {
-        float p = k - 1;
-        return k <= 0 ? 0 : 1 + 2.4F * p * p * p + 1.4F * p * p;
     }
 }

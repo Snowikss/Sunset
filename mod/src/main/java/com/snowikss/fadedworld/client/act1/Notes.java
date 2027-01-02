@@ -4,7 +4,6 @@ import com.snowikss.fadedworld.client.UiTheme;
 import com.snowikss.fadedworld.network.NotePacket;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraftforge.api.distmarker.Dist;
@@ -34,28 +33,42 @@ public final class Notes {
         shown = null;
     }
 
-    static void render(GuiGraphics g, Minecraft mc, int w) {
+    private static List<FormattedCharSequence> text = List.of();
+    private static final float WIDE = 300, LETTERS = 16, LINE = 20;
+
+    /** Where the card is now; false = there is none. */
+    static boolean place(HudPicture pic, Minecraft mc) {
         long now = System.currentTimeMillis();
-        int stay = shown == null ? 0 : Math.max(2600, shown.text().length() * (queue.isEmpty() ? 65 : 40));
+        pic.noteSeen = 0;
+        int stay = shown == null ? 0 : stay();
         if (shown != null && now - since > IN + stay + OUT) shown = null;
         if (shown == null) {
-            if (queue.isEmpty()) return;
+            if (queue.isEmpty()) return false;
             shown = queue.poll();
             since = now;
             mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(com.snowikss.fadedworld.registry.ModSounds.act1("note"), 1, 0.7F));
-            stay = Math.max(2600, shown.text().length() * 65);
+            stay = stay();
         }
         long t = now - since;
-        float in = Mth.clamp(t / (float) IN, 0, 1), out = Mth.clamp((t - IN - stay) / (float) OUT, 0, 1), b = in - 1;
-        float k = (1 + 2.4F * b * b * b + 1.4F * b * b) * (1 - out * out);
-        int cw = Math.min(190, w / 2 - 64);
-        List<FormattedCharSequence> text = mc.font.split(Ink.of(shown.text()), cw - 36);
-        int h = Math.max(26, text.size() * 10 + 10), x = Math.round(w - 6 - cw + (1 - k) * (cw + 12)), y = 6;
-        UiTheme.shade(g, x, y, cw, h);
-        float flash = 1 - (t - IN) / 900F;
-        if (t > IN && flash > 0) g.fill(x + 1, y + 1, x + cw - 1, y + h - 1, (int) (60 * flash) << 24 | 0xB79AE8);
-        UiTheme.crescent(g, x + 15, y + h / 2, 7, 0xFF000000 | shown.colour());
-        for (int i = 0; i < text.size(); i++) g.drawString(mc.font, text.get(i), x + 29, y + (h - text.size() * 10) / 2 + 1 + i * 10, UiTheme.PALE, false);
+        float in = Mth.clamp(t / (float) IN, 0, 1), out = Mth.clamp((t - IN - stay) / (float) OUT, 0, 1), b = in - 1, k = (1 + 2.4F * b * b * b + 1.4F * b * b) * (1 - out * out);
+        text = Ink.split(shown.text(), LETTERS, WIDE - 76);
+        pic.noteX = pic.half - 14 - WIDE + (1 - k) * 60;
+        pic.noteY = HudPicture.TOP + 14;
+        pic.noteBottom = pic.noteY + Math.max(46, text.size() * LINE + 22);
+        pic.noteSeen = Math.min(in * 1.6F, 1 - out);
+        pic.noteFlash = t < IN ? in : Math.max(0, 1 - (t - IN) / 900F);
+        pic.noteTint = shown.colour() & 0xFFFFFF;
+        return true;
+    }
+
+    private static int stay() {
+        return Math.max(2600, shown.text().length() * (queue.isEmpty() ? 65 : 40));
+    }
+
+    static void words(GuiGraphics g, HudPicture pic, float s) {
+        float y = (pic.noteY + pic.noteBottom) / 2 - (text.size() - 1) * LINE / 2;
+        for (int i = 0; i < text.size(); i++)
+            Ink.draw(g, text.get(i), Ink.height(LETTERS), g.guiWidth() / 2F + (pic.noteX + 58) * s, (y + i * LINE + Drawing.CY) * s, UiTheme.PALE, pic.noteSeen, 0);
     }
 
     private Notes() {}

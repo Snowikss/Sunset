@@ -58,10 +58,11 @@ grep -q "All shots saved" client.out || { echo "=== the client did not finish"; 
 grep -E "Exception|Caused by|ERROR|Unable to|Missing textures|FileNotFound" client.out | grep -iE "fadedworld|snowikss" | head -30
 grep -oE "(Might|Glutton|Beast|Finale) test: .*|Horde fight: .*" client.out
 grep -oE "(Pack|Pack test|Waking|Border): .*" client.out
-if ls run/shots/reel_*.png > /dev/null 2>&1; then
-  ffmpeg -v error -y -framerate 30 -pattern_type glob -i 'run/shots/reel_*.png' -c:v libx264 -preset slow -crf 17 -pix_fmt yuv420p reel.mp4 && { echo "BEGIN reel.mp4"; base64 -w 4000 reel.mp4; echo "END reel.mp4"; }
-  rm -f run/shots/reel_*.png
-fi
+for n in reel sneak; do
+  ls run/shots/${n}_*.png > /dev/null 2>&1 || continue
+  ffmpeg -v error -y -framerate 30 -pattern_type glob -i "run/shots/${n}_*.png" -c:v libx264 -preset slow -crf 17 -pix_fmt yuv420p $n.mp4 && { echo "BEGIN $n.mp4"; base64 -w 4000 $n.mp4; echo "END $n.mp4"; }
+  rm -f run/shots/${n}_*.png
+done
 for f in run/shots/*.png; do
   [ -f "$f" ] && convert "$f" -quality 92 shot.jpg && echo "SHOT $(basename "$f" .png) $(base64 -w0 shot.jpg)"
 done
