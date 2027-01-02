@@ -202,6 +202,13 @@ if join; then
   AT=$(grep -oE "Citadel at .*" server/server.out | tail -1 | grep -oE -- "-?[0-9]+" | tr '\n' ' '); read -r CX CY CZ <<< "$AT"
   send "execute in minecraft:overworld positioned $((CX + 36)) 0 $CZ positioned over motion_blocking_no_leaves run tp Keeper ~ ~0.1 ~ facing $CX $CY $CZ" 7
   shot shaders_citadel1; sleep 2; shot shaders_citadel2; sleep 6
+  # the village of act 1 under the shaders: its houses are drawn from a buffer of our own
+  send "execute as Keeper run act1 start" 30
+  send "gamemode spectator Keeper" 1
+  send "execute in fadedworld:act1_test run tp Keeper 1 69 21 180 14" 8; shot shaders_village
+  send "execute in fadedworld:act1_test run tp Keeper -9 65.2 5 62 -8" 5; shot shaders_village_house
+  send "execute as Keeper run act1 leave" 8
+  send "gamemode creative Keeper" 1
   stand 1 12 0.1 4
   # small events with a real player, by day and with nobody hostile near
   send "core admin night end"
