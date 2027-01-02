@@ -1,0 +1,186 @@
+"""Act 1: the Light itself when it stands up. The boss, after Alex's picture: armour of dark stone over a fire, a burning ball for a head.
+Run: python3 tools/models/giant.py. About 5 blocks high as modelled, drawn 1.45 times as large."""
+import math
+import numpy as np
+from kit import Model, noise, ramp, _hash
+from mobs import speck, Z3
+from workers import aim, slab, cells
+from radiants import sun, ember, stone_, drum, GOLD
+
+HEAD, HEART = np.array((0, -48, -4.)), np.array((0, -24, -9.5))
+R = 10.6
+
+
+def lit(rgb, px):
+    """The fire of the head and of the heart falls on the stone around."""
+    for at, k, far in ((HEAD, 2.0, 15), (HEART, .9, 8)):
+        d = at - px.p; l = np.linalg.norm(d, axis=1)
+        f = np.clip((d / l[:, None] * px.n).sum(1) + .15, 0, 1) * k / (1 + (l / far) ** 2.4)
+        rgb = rgb + (f * (.5 + .5 * px.ao))[:, None] * np.array((190, 104, 34)) * (.6 + rgb.mean(1, keepdims=True) / 120)
+    return rgb
+
+
+def rock(seed, lo, hi, line=0):
+    """Stone in square patches; line: how many cracks run down a face, always along the grid, as if it had been built."""
+    base = stone_(seed, lo, hi, 0)
+    def mat(px):
+        rgb, glow = lit(base(px)[0], px), Z3(len(px.p))
+        if line and px.face in ('north', 'south', 'east', 'west') and px.w > 2.4 and px.h > 4:
+            W, H = int(px.w * 2), int(px.h * 2)
+            i, j = np.floor(px.u * 2).astype(int), np.floor(px.v * 2).astype(int)
+            rng = np.random.default_rng(seed * 1000 + px.seed * 7 + len(px.face) + ord(px.face[0]))
+            if rng.random() < .8:
+                on = np.zeros((H + 2, W + 2), bool)
+                for _ in range(line):
+                    x, y = rng.integers(1, max(2, W - 2)), rng.integers(0, max(1, H // 3))
+                    while y < H:
+                        n = rng.integers(3, 9); on[y:y + n, x:x + 1 + (rng.random() < .3)] = True; y += n
+                        if y >= H or rng.random() < .22: break
+                        k = int(rng.integers(-7, 8)); nx = int(np.clip(x + k, 0, W - 1)); on[min(y, H), min(x, nx):max(x, nx) + 1] = True; x = nx
+                m = on[np.clip(j, 0, H), np.clip(i, 0, W)]
+                near = np.zeros_like(on); near[1:] |= on[:-1]; near[:-1] |= on[1:]; near[:, 1:] |= on[:, :-1]; near[:, :-1] |= on[:, 1:]
+                rim = near[np.clip(j, 0, H), np.clip(i, 0, W)] & ~m
+                rgb[rim] = rgb[rim] * .8 + (34, 15, 3)
+                c = ramp(cells(px, 303, .5), (255, 150, 40), (255, 222, 130))
+                rgb[m] = c[m] * .36; glow[m] = c[m] * .64
+        return rgb, None, glow
+    return mat
+
+
+STONE = rock(511, (44, 37, 48), (92, 80, 94))
+CRACK = rock(521, (42, 35, 46), (88, 76, 90), 1)
+CRACK2 = rock(531, (40, 34, 44), (82, 72, 86), 2)
+DEEP = rock(541, (24, 19, 27), (46, 38, 48))
+PLATE = rock(551, (58, 49, 60), (112, 98, 110))
+
+
+def hot(px):
+    """White heat: eyes, heart, the spike of the crown."""
+    c = ramp(cells(px, 561, .5), (255, 214, 120), (255, 250, 226))
+    return c * .3, None, c * .75
+
+
+def eye(side):
+    def mat(px):
+        rgb, _, glow = PLATE(px)
+        if px.face == 'north':
+            x, y = (px.fu - .5) * px.w * side, (px.fv - .5) * px.h       # x grows outward
+            x, y = np.floor(x * 2) / 2 + .25, np.floor(y * 2) / 2 + .25
+            mid = .1 - x * .25                                        # the inner corner hangs lower: a frown
+            m = (np.abs(x) < 2.3) & (np.abs(y - mid) < .95 - .1 * np.abs(x + .3))
+            edge = (np.abs(x) < 3) & (np.abs(y - mid) < 1.7) & ~m
+            rgb[edge] = rgb[edge] * .35
+            rgb[m] = (90, 78, 50); glow[m] = (200, 186, 140)
+        return rgb, None, glow
+    return mat
+
+
+def cloak(px):
+    """A mantle of stone sheets, its lower edge still burning."""
+    rgb, _, glow = CRACK(px)
+    rgb *= (1 - .12 * (np.floor(px.u * .7 + px.seed) % 2))[:, None]
+    k = px.v > px.h - .6 - 2 * cells(px, 571, .5)
+    if px.face not in ('up', 'down') and 'hem' in px.part:
+        rgb[k] = (110, 52, 18); glow[k] = (170, 88, 28)
+    return rgb, None, glow
+
+
+def giant():
+    m = Model('light_giant', (512, 256))
+    r = m.root
+    # ---- legs: pillars that come out of the fire under the mantle
+    for s, n in ((-1, 'r'), (1, 'l')):
+        a, L = aim(r, f'leg_{n}', (5.5 * s, -7, 0), (6.6 * s, 8, -1.5)); a.box(-3, -1, -3, 6, L + 1, 6, sun).box(-3.8, 1, -3.9, 7.6, L - 4, 7.8, CRACK)
+        k, L = aim(a, f'shin_{n}', (6.6 * s, 8, -1.5), (7.2 * s, 20.5, .5))
+        k.box(-2.6, -1, -2.6, 5.2, L + 1, 5.2, sun).box(-4.3, 2.4, -4.5, 8.6, L - 2, 9, CRACK2).box(-3.4, -2.4, -5.6, 6.8, 5.2, 3, PLATE)
+        f = k.part(f'foot_{n}', (0, L - .4, 0), (-9.1, 0, 2 * s)).box(-4.9, 0, -8, 9.8, 4, 13, STONE)
+        for i in range(3): f.box(-4.7 + i * 3.25, 1, -10.4 + abs(i - 1) * .8, 2.9, 3, 3.4, PLATE)
+    hips = r.part('hips', (0, -8, 0))
+    hips.box(-7, -4, -4.5, 14, 7, 9, sun).box(-8.4, -5, -5.6, 16.8, 3, 11.2, PLATE).box(-7.8, -2.4, -5, 15.6, 3, 10, STONE)
+    hips.box(-2.4, -5.6, -7, 4.8, 4.4, 1.8, GOLD).box(-1.3, -4.5, -7.4, 2.6, 2.3, .8, hot)
+    # sheets of the mantle below the belt, open in front
+    for i in range(13):
+        a = math.radians(38 + i * 284 / 12 + 180); x, z = math.sin(a), math.cos(a); up = (i * 3 % 4) * 1.5
+        p, L = aim(hips, f'sheet{i}', (8 * x, -12, 5.4 * z), (12.2 * x, 4, 9.4 * z + (1.5 if z > 0 else 0)), (x, 0, z)); p.box(-2.7, 0, -.7, 5.4, L + .4, 1.4, cloak)
+        q, L = aim(p, f'sheet_hem{i}', (12.2 * x, 4, 9.4 * z + (1.5 if z > 0 else 0)), (14.2 * x, 15.5 + up, 11.6 * z + (3.4 if z > 0 else 0)), (x, 0, z)); q.box(-2.9, 0, -.6, 5.8, L, 1.2, cloak)
+    for s, n in ((-1, 'r'), (1, 'l')): slab(hips, f'tasset_{n}', (3.6 * s, -10, -6.2), (4.6 * s, 3, -8.6), 5.2, 1.5, CRACK, (0, 0, -1))
+    slab(hips, 'loin', (0, -9.6, -6.4), (0, 6.5, -8), 3.4, 1, cloak, (0, 0, -1))
+    # ---- torso: a furnace in armour
+    t = r.part('torso', (0, -12, 0), (4, 0, 0))
+    t.box(-6.5, -21, -4.5, 13, 22, 9, sun).box(-7.2, -5.6, -5.6, 14.4, 4.6, 11, CRACK).box(-8, -10.5, -6.2, 16, 4.6, 12, CRACK2)
+    for s, n in ((-1, 'r'), (1, 'l')):
+        t.part(f'breast_{n}', (6.3 * s, -16, -4.6), (-7, -11 * s, 3 * s)).box(-4, -6, -3.6, 8, 10.6, 5, CRACK2)
+        t.part(f'flank_{n}', (9.4 * s, -14, .5), (0, 0, -6 * s)).box(-2.2, -7, -5.2, 4.4, 12.5, 11, CRACK)
+        t.part(f'rib_{n}', (4.6 * s, -6.6, -6.2), (0, -6 * s, -10 * s)).box(-3.3, -1.5, -1, 6.6, 2.8, 2, PLATE)
+        t.part(f'back_{n}', (5.2 * s, -13, 5.6), (5, 8 * s, 0)).box(-4.9, -8, -1.4, 9.8, 15, 3, CRACK2)
+    for i in range(5): t.part(f'spine{i}', (0, -20 + i * 4.4, 7.4), (-30, 0, 0)).box(-1.2, -2.8 + i * .2, -.9, 2.4, 5 - i * .5, 1.8, PLATE)
+    # the heart: a square frame with a white square in it, lines of fire run off it
+    c = t.part('heart', (0, -13, -8.1), (-6, 0, 0))
+    c.box(-3.1, -3.1, .4, 6.2, 6.2, 1.4, DEEP).box(-1.7, -1.7, -.2, 3.4, 3.4, 1, hot)
+    for s in (-1, 1): c.box(2.5 * s - .6, -3.1, -.5, 1.2, 6.2, 1.5, ember).box(-1.9, 2.5 * s - .6, -.5, 3.8, 1.2, 1.5, ember)
+    c.box(-.55, -8.4, .1, 1.1, 5.4, .9, ember).box(-.55, 3.1, .2, 1.1, 7, .9, ember)
+    for s in (-1, 1): c.box(5.0 * s - 2, -1.9, .1, 4, .8, .8, ember).box(4.8 * s - 1.8, 1.3, .2, 3.6, .8, .8, ember).box((6.9 * s) - .4, -5, .2, .8, 3.9, .8, ember)
+    # collar: blocks that do not quite touch
+    for i, (a, y, w, h, tilt) in enumerate(((-38, -21.6, 6, 4.6, -14), (38, -21.2, 6.4, 4, -12), (-84, -22.8, 7, 6, -16), (84, -22.4, 7, 6.6, -18), (-132, -23.6, 7, 7.4, -14), (132, -23.2, 7, 6.6, -14), (180, -24, 7.4, 8.4, -12), (0, -21, 6, 3.4, -10))):
+        t.part(f'collar{i}', (0, y - 1.2, .6), (0, -a, 0)).part(f'collar{i}_a', (0, 0, -7.4), (-tilt, 0, 0)).box(-w / 2, -h / 2, -1.3, w, h, 2.4, (CRACK, PLATE)[i % 2])
+    # ---- the cape from the shoulders
+    for i in range(9):
+        k = (i - 4) / 4
+        p, L = aim(t, f'cape{i}', (13 * k, -33.5 + 1.2 * abs(k), 6.2 - 2.4 * abs(k)), (17.5 * k, -8, 13.6 - 4.4 * k * k), (0, 0, 1)); p.box(-2.3, 0, -.6, 4.6, L + .5, 1.2, cloak)
+        q, L = aim(p, f'cape_hem{i}', (17.5 * k, -8, 13.6 - 4.4 * k * k), (19.5 * k, 14 - (i * 5 % 4) * 1.6, 18 - 5 * k * k), (0, 0, 1)); q.box(-2.55, 0, -.5, 5.1, L, 1, cloak)
+    # ---- arms: between the plates there is only fire
+    for s, n in ((-1, 'r'), (1, 'l')):
+        sh, el, wr = np.array((14.2 * s, -31, -.5)), np.array((20.2 * s, -16.5, 1)), np.array((20.4 * s, .5, -6.5))
+        p = t.part(f'pad_{n}', (13.6 * s, -20.5, -.2), (0, 0, 19 * s))
+        p.box(-6.2, -1.8, -6.8, 12.4, 3.6, 13.6, CRACK).box(-5, -4, -5.6, 10, 2.4, 11.2, STONE).box(-3.4, -5.8, -4, 6.8, 2, 8, PLATE).box(4.6 if s > 0 else -7.2, .4, -4.4, 2.6, 5, 8.8, CRACK)
+        p.part(f'horn_{n}', (3.2 * s, -4.6, 0), (0, 0, 20 * s)).box(-1.3, -6.4, -1.4, 2.6, 6.6, 2.8, PLATE).box(-.8, -8, -.9, 1.6, 2, 1.8, ember)
+        a, L = aim(t, f'arm_{n}', sh, el); a.box(-2.4, 0, -2.4, 4.8, L + 1, 4.8, sun).box(-3.9, 3, -4, 7.8, L - 6, 8, CRACK2)
+        f, L = aim(a, f'fore_{n}', el, wr); f.box(-2.2, -1, -2.2, 4.4, L, 4.4, sun).box(-4, 1.6, -4.1, 8, 4, 8.2, PLATE).box(-4.7, 6, -4.8, 9.4, L - 7, 9.6, CRACK2).box(-5.1, L - 2.4, -5.2, 10.2, 1.8, 10.4, GOLD)
+        slab(f, f'fin_{n}', el + (1.8 * s, -1, 3.8), el + (3.4 * s, 9, 2.6), 2.2, 3, PLATE, (s, 0, 0), 1.2)
+        h = f.part(f'hand_{n}', (0, L + .2, 0), (8, 0, 0)).box(-3.9, 0, -3, 7.8, 5.4, 6, STONE).box(-2.4, 1, -3.5, 4.8, 3, .8, ember)
+        for i in range(4):
+            g = h.part(f'finger_{n}{i}', (-2.95 + i * 1.97, 5, .2), (-16 - 4 * i, 0, 0)).box(-.95, 0, -1.05, 1.9, 5, 2.1, PLATE)
+            g.part(f'finger_{n}{i}b', (0, 4.7, 0), (-28, 0, 0)).box(-.85, 0, -.95, 1.7, 4.2, 1.9, CRACK if i % 2 else STONE)
+        g = h.part(f'thumb_{n}', (-3.6 * s, 1.4, -1.6), (-22, 0, 34 * s)).box(-1, 0, -1, 2, 3.6, 2, PLATE); g.part(f'thumb_{n}b', (0, 3.3, 0), (-20, 0, -18 * s)).box(-.9, 0, -.9, 1.8, 2.8, 1.8, STONE)
+    # ---- head: the ball of the Core
+    inv = np.linalg.inv(t.world)
+    nk = t.part('neck', inv[:3, :3] @ (np.array((0, -34, -1.5)) - t.world[:3, 3]), (-4, 0, 0)).box(-2.4, -6, -2.4, 4.8, 8, 4.8, sun)
+    h = nk.part('head', (0, HEAD[1] + 34, HEAD[2] + 1.5))
+    b = h.part('ball', (0, 0, 0))
+    n = 11
+    for i in range(n):
+        y = (i + .5) / n * 2 - 1; drum(b, f'ball{i}_', R * (i / n * 2 - 1), 2 * R / n, 2 * R * math.sqrt(1 - y * y) * 1.02, sun)
+
+    def plate(name, yaw, pitch, w, hh, mat, t=1.5, roll=0, far=0.0, x=0, y=0):
+        """A plate on the ball: yaw to its left, pitch up; far: how far it has come off."""
+        h.part(name, (0, 0, 0), (-pitch, -yaw, 0)).part(name + '_p', (x, y, -R - far), (0, 0, roll)).box(-w / 2, -hh / 2, -t + .7, w, hh, t, mat)
+    plate('eye_r', -24, 0, 7, 4.8, eye(-1), 2.2, 9); plate('eye_l', 24, 0, 7, 4.8, eye(1), 2.2, -9)
+    plate('brow_r', -40, 21, 9.4, 4.6, CRACK, 2.4, 12); plate('brow_l', 50, 17, 5.8, 4.8, PLATE, 2.4, -14)
+    plate('temple_r', -66, -2, 5.6, 9, CRACK2, 2.2, 4, .2); plate('temple_l', 70, 0, 5, 7.6, CRACK, 2.2, -5, .2)
+    plate('cheek_r', -40, -23, 7.8, 4.8, CRACK, 2, -16); plate('cheek_r2', -21, -32, 3.6, 4.4, PLATE, 1.8, -10)
+    plate('jaw_l', 26, -36, 8, 3.2, PLATE, 2.2, 14); plate('jaw_l2', 54, -28, 3.8, 3.2, STONE, 1.8, 20)
+    plate('top_r', -62, 52, 6, 4.6, PLATE, 1.9, 10); plate('top_l', 76, 44, 4.6, 5, STONE, 1.9, -8)
+    for i, (yaw, pitch, w, hh) in enumerate(((180, 10, 8, 7), (-142, -8, 6, 6.6), (140, -6, 6.4, 6), (-140, 34, 6.4, 5), (150, 40, 6, 5.4), (180, -34, 7, 4.6), (-105, -26, 5, 4.6), (108, 28, 5, 5))): plate(f'back_plate{i}', yaw, pitch, w, hh, (CRACK2, PLATE, STONE)[i % 3], 1.9, 7 * (i % 3 - 1))
+    for i, (yaw, pitch, far, a) in enumerate(((-96, 30, 4.6, 20), (-112, 4, 6.5, -24), (100, -18, 6.2, 30), (-60, 66, 6.5, 12), (78, 62, 7.5, -30), (-84, -34, 5.4, 44))): plate(f'loose{i}', yaw, pitch, 2.4 + i % 3 * .9, 3.8 - i % 2, (PLATE, CRACK)[i % 2], 2.2, a, far)
+    for i, (yaw, pitch, far) in enumerate(((-70, 44, 7), (88, 8, 8), (-120, -18, 8), (60, 74, 9), (118, 38, 7), (-40, -56, 6))): plate(f'spark{i}', yaw, pitch, 1.1, 1.1, ember, 1.1, 30 * i, far)
+    # the crown: a broken hoop that hangs over the brow, a spike in the middle
+    cr = h.part('crown', (0, -R - 1.6, -.5), (-14, 0, 0))
+    for i in range(-5, 7):
+        if i in (-3, 5): continue
+        a = i * 17; g = cr.part(f'hoop{i + 5}', (0, 0, 3), (0, -a, 0)); hh = 2.2 + (i * 7 % 3) * .4
+        g.box(-1.7, -hh, -12, 3.4, hh, 1.6, STONE).box(-1.65, -.1, -11.9, 3.3, .9, 1.4, ember)
+        if i in (-5, 3, -1): g.box(-1.2, -hh - 3.8, -12.3, 2.4, 4.8, 2.1, PLATE)
+    g = cr.part('spike', (0, 0, -9.6))
+    for s in (-1, 1): g.box(1.35 * s - .7, -8, -.7, 1.4, 7, 2, PLATE)
+    g.box(-.7, -10.5, -.4, 1.4, 12.5, 1.4, hot).box(-1.9, -1.6, -.9, 3.8, 2.8, 2, ember).box(-.45, 2, -.3, .9, 1.9, .9, hot)
+    # two thin orbits
+    for j, (rx, rz, tilt) in enumerate(((18.5, 17, (11, 0, 9)), (16, 13, (30, 0, -34)))):
+        o = h.part(f'orbit{j}', ((0, 5, 0), (5, -1, 7))[j], tilt); q = 28
+        P = lambda i: np.array((rx * math.sin(2 * math.pi * i / q), 0, rz * math.cos(2 * math.pi * i / q)))
+        for i in range(q):
+            if j == 1 and i in (20, 21): continue
+            A, B = ((o.world @ np.append(P(k), 1))[:3] for k in (i, i + 1)); slab(o, f'orbit{j}_{i}', A, B, .75, .45, hot, o.world[:3, 1], .08)
+    m.build()
+
+
+if __name__ == '__main__': giant()

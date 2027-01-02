@@ -1073,6 +1073,33 @@ public class Preview {
         return end();
     }
 
+    // ---- act 1, tools/models/giant.py: the Light when it stands up
+    static final double GIANT = 1.65;
+    static void giant(String pose, double x, double y, double z, double yaw) throws Exception {
+        ModelPart root = com.snowikss.fadedworld.client.model.mesh.LightGiantMesh.create().bakeRoot();
+        for (String one : pose.split(";")) {
+            String[] q = one.trim().split(" +"); if (q.length < 4) continue;
+            ModelPart p = Objects.requireNonNull(part(root, q[0]), q[0]); boolean mv = q[1].equals("+"); int o = mv ? 2 : 1;
+            float a = Float.parseFloat(q[o]), b = Float.parseFloat(q[o + 1]), c = Float.parseFloat(q[o + 2]), d = (float) Math.PI / 180;
+            if (mv) { p.x += a; p.y += b; p.z += c; } else { p.xRot += a * d; p.yRot += b * d; p.zRot += c * d; }
+        }
+        entity(root, "light_giant", 512, 256, x, y, z, yaw, GIANT, false);
+    }
+
+    /** 0 from below, as on Alex's picture; 1 whole, with the three shadows at its feet; 2 turned about; 3 the head alone. */
+    static BufferedImage giantShot(int kind, double yaw, String pose, int w, int h) throws Exception {
+        switch (kind) {
+            case 0 -> begin(w, h, new double[]{-.7, 4.2, 8}, new double[]{.1, 7.0, 0}, 47, 0x0A070A);
+            case 1 -> begin(w, h, new double[]{0, 1.7, 18}, new double[]{0, 4.6, 0}, 33, 0x0C090C);
+            default -> begin(w, h, new double[]{0, 4.2, 19}, new double[]{0, 4.8, 0}, 33, 0x141017);
+        }
+        ambient = kind > 1 ? .95F : .72F; lamp = new double[]{0, 6.4, 3, kind > 1 ? .5 : .8};
+        ground("gloom_grass_top", 0, 0, 9);
+        giant(pose, 0, 0, kind == 1 ? -2 : 0, yaw);
+        if (kind == 1) { worker(0, -3.0, 1.6, 148); worker(1, .5, 3.0, 160); worker(2, 3.5, 1.4, 212); }
+        return end();
+    }
+
     static BufferedImage radiantShot(String name, String pose, double yaw, int w, int h) throws Exception {
         begin(w, h, new double[]{0, 1.9, 6.4}, new double[]{0, 1.5, 0}, 38, 0x17131F);
         ambient = .95F; lamp = new double[]{1.5, 2.6, 2.6, .3};
@@ -1797,6 +1824,9 @@ public class Preview {
                 }
                 case "waterfall" -> waterfall(1600, 1200, new double[]{-.9, 1.8, 5.3}, new double[]{-.42, 1.3, 0}, 33);
                 case "waterfall_near" -> waterfall(900, 900, new double[]{-.5, 1.9, 3.2}, new double[]{0, 1.45, 0}, 32);
+                case "giant" -> row(giantShot(2, 24, "", 700, 900), giantShot(2, 90, "", 560, 900), giantShot(2, 205, "", 700, 900));
+                case "giant_low" -> giantShot(0, 14, "head 4 -6 -3", 1200, 1200);
+                case "giant_full" -> giantShot(1, 12, "head 10 0 -4; arm_r -14 0 10; fore_r -14 0 0; arm_l -20 0 0; fore_l -46 0 24; leg_r -8 0 0; leg_l 7 0 0", 1500, 1300);
                 case "umbra_face" -> { bright = 1.1F; yield row(umbraShot(0, 0, 1.85, 1.9, 700, 700), umbraShot(35, 2, 1.85, 1.9, 700, 700)); }
                 case "outside" -> {
                     begin(1500, 860, new double[]{.2, 1.6, 7.6}, new double[]{.1, 1.45, 0}, 44, 0x07060B);

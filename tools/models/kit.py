@@ -108,6 +108,40 @@ class Part:
         return self
 
 
+_JOB = None
+
+
+def _faces(index):
+    """Every painted face of one box: corner in the texture, colours, glow."""
+    self, occ = _JOB
+    b = self.boxes[index]
+    out = []
+    M = b.part.world
+    for name, fu, fv, w, h, o, U, V, N in b.faces():
+        # every pixel the face touches, also the ones a size that is not a multiple of 1/D only cuts
+        x0, y0 = math.floor((b.uv[0] + fu) * D + 1e-6), math.floor((b.uv[1] + fv) * D + 1e-6)
+        nu, nv = math.ceil((b.uv[0] + fu + w) * D - 1e-6) - x0, math.ceil((b.uv[1] + fv + h) * D - 1e-6) - y0
+        if nu <= 0 or nv <= 0: continue
+        jj, ii = np.mgrid[0:nv, 0:nu]
+        u, v = np.minimum((ii.ravel() + .5) / D, w - .01), np.minimum((jj.ravel() + .5) / D, h - .01)
+        L = np.array(o) + u[:, None] * U + v[:, None] * V
+        P = L @ M[:3, :3].T + M[:3, 3]
+        n = np.repeat((M[:3, :3] @ N)[None], len(P), 0)
+        shade = self.ao(P, n, occ) if min(b.s) >= 0.4 else np.ones(len(P))
+        px = Px(p=P, local=L, n=n, u=u, v=v, w=w, h=h, fu=u / max(w, .01), fv=v / max(h, .01), face=name, ao=shade,
+                edge=np.minimum.reduce([u, v, w - u, h - v]), seed=b.seed, box=b, part=b.part.name)
+        res = b.mat(px)
+        rgb, a, glow = (res + (None, None))[:3]
+        rgb = np.asarray(rgb, float) * (0.42 + 0.58 * shade)[:, None]
+        block = np.concatenate([rgb, np.full((len(P), 1), 255.) if a is None else np.asarray(a, float).reshape(-1, 1)], 1)
+        shine = None
+        if glow is not None:
+            g = np.concatenate([glow, np.where(glow.max(1) > 4, 255., 0.)[:, None]], 1)
+            shine = g.reshape(nv, nu, 4)
+        out.append((x0, y0, block.reshape(nv, nu, 4), shine))
+    return out
+
+
 class Model:
     def __init__(self, name, size):
         self.name, self.size = name, size
@@ -160,29 +194,18 @@ class Model:
         W, H = self.size
         img, eyes = np.zeros((H * D, W * D, 4)), np.zeros((H * D, W * D, 4))
         occ = self.occluders()
-        for b in self.boxes:
-            M = b.part.world
-            for name, fu, fv, w, h, o, U, V, N in b.faces():
-                # every pixel the face touches, also the ones a size that is not a multiple of 1/D only cuts
-                x0, y0 = math.floor((b.uv[0] + fu) * D + 1e-6), math.floor((b.uv[1] + fv) * D + 1e-6)
-                nu, nv = math.ceil((b.uv[0] + fu + w) * D - 1e-6) - x0, math.ceil((b.uv[1] + fv + h) * D - 1e-6) - y0
-                if nu <= 0 or nv <= 0: continue
-                jj, ii = np.mgrid[0:nv, 0:nu]
-                u, v = np.minimum((ii.ravel() + .5) / D, w - .01), np.minimum((jj.ravel() + .5) / D, h - .01)
-                L = np.array(o) + u[:, None] * U + v[:, None] * V
-                P = L @ M[:3, :3].T + M[:3, 3]
-                n = np.repeat((M[:3, :3] @ N)[None], len(P), 0)
-                shade = self.ao(P, n, occ) if min(b.s) >= 0.4 else np.ones(len(P))
-                px = Px(p=P, local=L, n=n, u=u, v=v, w=w, h=h, fu=u / max(w, .01), fv=v / max(h, .01), face=name, ao=shade,
-                        edge=np.minimum.reduce([u, v, w - u, h - v]), seed=b.seed, box=b, part=b.part.name)
-                res = b.mat(px)
-                rgb, a, glow = (res + (None, None))[:3]
-                rgb = np.asarray(rgb, float) * (0.42 + 0.58 * shade)[:, None]
-                block = np.concatenate([rgb, np.full((len(P), 1), 255.) if a is None else np.asarray(a, float).reshape(-1, 1)], 1)
-                img[y0:y0 + nv, x0:x0 + nu] = block.reshape(nv, nu, 4)
-                if glow is not None:
-                    g = np.concatenate([glow, np.where(glow.max(1) > 4, 255., 0.)[:, None]], 1)
-                    eyes[y0:y0 + nv, x0:x0 + nu] = g.reshape(nv, nu, 4)
+        global _JOB
+        _JOB = self, occ
+        many = len(self.boxes) > 120 and hasattr(os, 'fork')
+        if many:                                                                  # big models: the boxes do not depend on each other
+            import multiprocessing as mp
+            with mp.get_context('fork').Pool(min(4, os.cpu_count() or 1)) as pool: done = pool.map(_faces, range(len(self.boxes)), 4)
+        else: done = [_faces(i) for i in range(len(self.boxes))]
+        for patches in done:
+            for x0, y0, block, g in patches:
+                nv, nu = block.shape[:2]
+                img[y0:y0 + nv, x0:x0 + nu] = block
+                if g is not None: eyes[y0:y0 + nv, x0:x0 + nu] = g
         os.makedirs(TEX, exist_ok=True)
         Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).save(os.path.join(TEX, self.name + '.png'))
         Image.fromarray(np.clip(eyes, 0, 255).astype(np.uint8)).save(os.path.join(TEX, self.name + '_eyes.png'))
