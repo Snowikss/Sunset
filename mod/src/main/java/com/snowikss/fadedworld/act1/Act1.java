@@ -57,7 +57,7 @@ public final class Act1 {
     public static final ResourceKey<Level> DIMENSION = ResourceKey.create(Registries.DIMENSION, FadedWorld.id("act1_test"));
     /** The land of the raids, see RaidLand and RaidBuild. */
     public static final ResourceKey<Level> RAID = ResourceKey.create(Registries.DIMENSION, FadedWorld.id("act1_raid"));
-    private static final int PLAN = 12, GROUND = 64, STEP = 4, FLAGS = 2 | 16;
+    private static final int PLAN = 13, GROUND = 64, STEP = 4, FLAGS = 2 | 16;
     static final int IN_CHEST = 2, GOAL = 24, REFILL = 20 * 150, LAMP_OUT = 20 * 45;
     /** The folder of the world that is for act 1 alone: whoever comes in there is in act 1 at once. A server with this level-name does the same. */
     public static final String WORLD = "fadedworld_act1";
@@ -553,9 +553,9 @@ public final class Act1 {
             case ALLIUM -> Blocks.ALLIUM.defaultBlockState();
             case BLUET -> Blocks.AZURE_BLUET.defaultBlockState();
             case PETALS -> Blocks.PINK_PETALS.defaultBlockState().setValue(net.minecraft.world.level.block.PinkPetalsBlock.AMOUNT, 4);
-            case WHEAT -> Blocks.WHEAT.defaultBlockState().setValue(net.minecraft.world.level.block.CropBlock.AGE, 6);
-            case CARROT -> Blocks.CARROTS.defaultBlockState().setValue(net.minecraft.world.level.block.CropBlock.AGE, 7);
-            case BEET -> Blocks.BEETROOTS.defaultBlockState().setValue(net.minecraft.world.level.block.BeetrootBlock.AGE, 3);
+            case WHEAT -> ModBlocks.BED_WHEAT.get().defaultBlockState();
+            case CARROT -> ModBlocks.BED_CARROTS.get().defaultBlockState();
+            case BEET -> ModBlocks.BED_BEETS.get().defaultBlockState();
             case ROSE -> Blocks.ROSE_BUSH.defaultBlockState();
             case ROSE_TOP -> upper(Blocks.ROSE_BUSH);
             case LILAC -> Blocks.LILAC.defaultBlockState();

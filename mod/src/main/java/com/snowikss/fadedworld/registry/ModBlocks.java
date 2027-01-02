@@ -46,6 +46,11 @@ public final class ModBlocks {
     public static final RegistryObject<DarknessBlock> SHADED_STONE = BLOCKS.register("shaded_stone", () -> new DarknessBlock(
             BlockBehaviour.Properties.copy(Blocks.STONE).mapColor(MapColor.COLOR_BLACK), () -> Blocks.STONE));
 
+    /** What grows on the beds of act 1: looks like a crop, but needs no field and no light and never falls out. */
+    public static final RegistryObject<Block> BED_WHEAT = BLOCKS.register("bed_wheat", () -> new Block(BlockBehaviour.Properties.copy(Blocks.DANDELION).noCollission().noOcclusion().noLootTable().sound(SoundType.CROP)));
+    public static final RegistryObject<Block> BED_CARROTS = BLOCKS.register("bed_carrots", () -> new Block(BlockBehaviour.Properties.copy(Blocks.DANDELION).noCollission().noOcclusion().noLootTable().sound(SoundType.CROP)));
+    public static final RegistryObject<Block> BED_BEETS = BLOCKS.register("bed_beets", () -> new Block(BlockBehaviour.Properties.copy(Blocks.DANDELION).noCollission().noOcclusion().noLootTable().sound(SoundType.CROP)));
+
     public static final RegistryObject<DarknessBlock> ASH_SOIL = BLOCKS.register("ash_soil", () -> new DarknessBlock(
             BlockBehaviour.Properties.copy(Blocks.DIRT).mapColor(MapColor.COLOR_GRAY), () -> Blocks.DIRT));
 
