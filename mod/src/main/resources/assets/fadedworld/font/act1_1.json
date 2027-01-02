@@ -1,1 +1,1 @@
-{"providers":[{"type":"ttf","file":"fadedworld:nunito.ttf","size":10,"oversample":1,"shift":[0,0.5]},{"type":"reference","id":"minecraft:include/default"}]}
+{"providers":[{"type":"space","advances":{" ":3.0}},{"type":"ttf","file":"fadedworld:nunito.ttf","size":10,"oversample":1,"shift":[0,0.5]},{"type":"reference","id":"minecraft:include/default"}]}

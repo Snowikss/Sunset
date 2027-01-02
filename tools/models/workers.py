@@ -19,6 +19,41 @@ def aim(parent, name, a, b, out=(0, 0, 1)):
     return parent.part(name, at, [math.degrees(r) for r in rot]), L
 
 
+def unit(v): v = np.array(v, float); return v / np.linalg.norm(v)
+
+
+def limb(parent, n, sh, el, wr):
+    """An arm with a true elbow: both bones share the hinge (their x axis), so neither is rolled about itself and xRot only
+    bends. aim() alone rolls a forearm that points forward by chance, for out=(0, 0, 1) is then almost its own axis."""
+    sh, el, wr = (np.array(v, float) for v in (sh, el, wr)); u, f = unit(el - sh), unit(wr - el)
+    x = np.cross(f, u) + .12 * np.array([1, 0, 0]); x = unit(x)
+    a, A = aim(parent, f'arm_{n}', sh, el, np.cross(x, u)); b, B = aim(a, f'fore_{n}', el, wr, np.cross(x, f))
+    return a, A, b, B
+
+
+def unrolled(upper, a, b):
+    """The out for aim() that gives a forearm a to b the same roll as its upper arm."""
+    u, f = upper.world[:3, 1], unit(np.array(b, float) - np.array(a, float)); z = upper.world[:3, 2]
+    return z - (u + f) * (z @ f) / (1 + u @ f)
+
+
+def palm(fore, n, at, point, face, mat, w=1.9, L=1.6, t=1.2, count=4, fw=.44, fl=2.1, curl=(-10, -14), thumb=(20, 0), spread=2):
+    """A hand at the wrist: point = where the fingers go, face = where the palm looks. The thumb is on the right side of it."""
+    g, _ = aim(fore, f'hand_{n}', at, np.array(at, float) + unit(point), -np.array(face, float)); g.box(-w / 2, -.3, -t / 2, w, L + .3, t, mat)
+    k = g.part(f'palm_{n}', (0, L - .1, 0)); step = (w - fw) / max(1, count - 1)
+    for i in range(count):
+        q = k.part(f'finger_{n}{i}', ((i - (count - 1) / 2) * step, 0, .1), (curl[0], 0, -spread * (i - (count - 1) / 2))); l = fl * (.50, .58, .60, .54)[i % 4 if n == 'r' else 3 - i % 4]
+        q.box(-fw / 2, 0, -fw / 2, fw, l, fw, mat); q.part(f'finger_{n}{i}b', (0, l - .08, 0), (curl[1], 0, 0)).box(-fw / 2 + .03, 0, -fw / 2 + .03, fw - .06, fl * .46, fw - .06, mat)
+    o = -1 if n == 'r' else 1
+    h = g.part(f'thumb_{n}', (o * (w / 2 - .1), .35, -t * .2), (-thumb[0], 0, -o * (34 - thumb[1]))); h.box(-.3, 0, -.3, .6, fl * .42, .6, mat).part(f'thumb_{n}b', (0, fl * .4, 0), (-thumb[0] * .8, 0, o * 24)).box(-.26, 0, -.26, .52, fl * .34, .52, mat)
+    return g
+
+
+def holds(at, point, face, L=1.6, t=1.2, r=.5):
+    """Where the wrist is when the hand has a staff of radius r at this point."""
+    return np.array(at, float) - unit(point) * (L + r * .3) - unit(face) * (t / 2 + r * .95)
+
+
 def slab(parent, name, a, b, w, t, mat, out=(0, 0, 1), over=0.0):
     """A box of width w and thickness t from a to b; over lengthens both ends."""
     p, L = aim(parent, name, a, b, out)
@@ -271,14 +306,17 @@ def gardener():
     for i, (x, y, a) in enumerate(((1.2, -3.0, 40), (4.6, -3.7, -35), (5.3, -.6, -70), (5.2, 1.1, 60))):
         hat.part(f'leaf{i}', (x, y, -3.3), (10, -20, a)).box(-.5, -1.1, -.25, 1, 2.2, .5, LEAF)
     # the right hand carries the can, the left one holds up what she has just grown
-    for s, n, el, wr in ((-1, 'r', (-5.0, -1.2, .3), (-5.6, 7.2, -1.2)), (1, 'l', (5.4, -1.8, .2), (6.6, -4.2, -6.2))):
-        a, L = aim(t, f'arm_{n}', (3.3 * s, -11, 0), el)
+    P = (6.5, -5.0, -7.6); pt, fc = (-.15, -.1, -1), (-1, 0, .15)
+    for s, n, el, wr in ((-1, 'r', (-5.3, -1.2, .6), holds((-5.6, 9.9, -1.2), (0, 1, 0), (1, 0, 0), 1.5, 1.1, .4)), (1, 'l', (5.2, -1.8, .4), holds(P, pt, fc, 1.5, 1.1, .3))):
+        if s < 0: a, L = aim(t, f'arm_{n}', (3.3 * s, -11, 0), el); f, K = aim(a, f'fore_{n}', el, wr)
+        else: a, L, f, K = limb(t, n, (3.3 * s, -11, 0), el, wr)
         a.box(-1.45, -.6, -1.5, 2.9, 3.4, 3, CREAM).box(-1.15, 2.6, -1.2, 2.3, L - 3.4, 2.4, CREAM).box(-1.4, L - 1.5, -1.45, 2.8, 2, 2.9, PLUM)
-        f, L = aim(a, f'fore_{n}', el, wr)
+        L = K
         f.box(-.85, 0, -.85, 1.7, L - 1.5, 1.7, ARM).box(-1.2, L - 2.2, -1.2, 2.4, 2.4, 2.4, GLOVE)
-        g = f.part(f'hand_{n}', (0, L, 0), (0, 0, 0) if s < 0 else (-30, 0, 0)).box(-1, 0, -.6, 2, 1.5, 1.2, GLOVE)
-        fingers(g.part(f'palm_{n}', (0, 1.4, 0)), n, 4, .45, 3.0 if s < 0 else 2.4, GLOVE, 3, -30 if s < 0 else -48)
-        if s > 0: flower(g, 'gift', (6.9, -4.6, -7.8), (8.6, -11.6, -8.6), 3, 1.15)
+        if s > 0:
+            g = palm(f, n, wr, pt, fc, GLOVE, w=1.9, L=1.5, t=1.1, fw=.42, fl=2.1, curl=(-44, -100), thumb=(50, 30), spread=0)
+            flower(g, 'gift', (6.4, -2.9, -7.4), (8.0, -11.6, -8.6), 3, 1.15); break
+        palm(f, n, wr, (0, 1, 0), (1, 0, 0), GLOVE, w=1.9, L=1.5, t=1.1, fw=.42, fl=2.3, curl=(-40, -100), thumb=(50, 30), spread=0)
     fr = [p for p in m.parts if p.name == 'hand_r'][0]
     w = aim(fr, 'can', (-5.6, 9.4, -1.2), (-5.6, 20, -1.2), (.45, 0, 1))[0]
     w.box(-.4, 0, -2.5, .8, .8, 5, BRASS).box(-.4, .5, -2.9, .8, 3.2, .8, BRASS).box(-.4, .5, 2.1, .8, 3.2, .8, BRASS)

@@ -2,7 +2,7 @@
 is the mood of the whole house. They stand on the plan of Act1Map.house: 7 x 7 blocks, walls 3 blocks high and one thick, a way
 in at the front (-z) and one at the back.
 Here 8 units are one block (the game draws them at scale 2). Run: python3 tools/models/candlehouses.py [tall stub goose lamp]."""
-import sys, math
+import sys, math, os, struct
 import numpy as np
 import kit
 from kit import Model, noise, ramp, _hash
@@ -290,9 +290,68 @@ def ivy(h, p, x, y0, y1, z, n, mat=LEAF, spread=2.4):
         y = y0 + (y1 - y0) * i / n; q = p.part(h.id('ivy'), (x + spread * 2 * (rnd(i, h.n) - .5) * (1 - .5 * i / n), -y, z - .7), (8, 30 * (rnd(i, 3) - .5), 90 * rnd(i, 5))); w = 1.6 + 1.4 * rnd(i, 7); q.box(-w / 2, -w / 2, -.35, w, w, .6, mat)
 
 
+# ---- light enough for the game ------------------------------------------------------------------------------------
+LIVE = {'wick', 'sign', 'lamp_door', 'vane'} | {f'thread{i}' for i in range(8)}
+_SEEN = None
+
+
+def _seen(i):
+    """Which faces of box i can be seen at all, from the street or from the room inside."""
+    boxes, inv, lo, hi, dirs = _SEEN; b = boxes[i]; M = b.part.world; out = []
+    for name, fu, fv, w, h, o, U, V, N in b.faces():
+        g = [.04, .28, .5, .72, .96]; P = np.array([np.array(o) + a * w * U + c * h * V for a in g for c in g]) @ M[:3, :3].T + M[:3, 3]; n = M[:3, :3] @ N; P = P + n * .04
+        D = dirs[dirs @ n > .03]; ok = False
+        keep = np.arange(len(boxes)) != i
+        for k in range(0, len(D), 12):
+            d = D[k:k + 12]; O = np.repeat(P, len(d), 0); R = np.tile(d, (len(P), 1)); near = np.full(len(O), 1e9)
+            o2 = np.einsum('bij,nj->bni', inv[keep][:, :3, :3], O) + inv[keep][:, None, :3, 3]; r2 = np.einsum('bij,nj->bni', inv[keep][:, :3, :3], R); r2 = np.where(np.abs(r2) < 1e-9, 1e-9, r2)
+            a, c = (lo[keep][:, None] - o2) / r2, (hi[keep][:, None] - o2) / r2; t0, t1 = np.minimum(a, c).max(2), np.maximum(a, c).min(2)
+            near = np.where((t0 < t1) & (t1 > 1e-3), np.maximum(t0, 0), 1e9).min(0)
+            away = near > 1e8
+            away &= ~((R[:, 1] > 0) & (O[:, 1] + R[:, 1] * 400 > 24) & (O[:, 1] > 23.9))                # under the ground nobody stands
+            if away.any(): ok = True; break
+            for f in (.25, .5, .75, .98):
+                q = O + R * (near * f)[:, None]
+                if ((np.abs(q[:, 0]) < 20.5) & (np.abs(q[:, 2]) < 20.5) & (q[:, 1] > 1.5) & (q[:, 1] < 23.5) & (near > .2)).any(): ok = True; break
+            if ok: break
+        out.append(ok)
+    return out
+
+
+def finish(h):
+    """Paints the house, then writes it in two pieces: the quads that never move and are ever seen (houses/<name>.bin, for the
+    mesh of the chunk or one buffer) and a small mesh of what lives: flame, sign, lamp, vane, threads."""
+    import multiprocessing as mp
+    from PIL import Image
+    global _SEEN
+    m = h.m; m.pack(); m.paint(); m.java('Live', LIVE)
+    alive = lambda p: p.name in LIVE or (p.parent is not None and alive(p.parent))
+    boxes = [b for b in m.boxes if not alive(b.part)]; rng = np.random.default_rng(3); d = rng.normal(size=(96, 3)); d /= np.linalg.norm(d, axis=1)[:, None]
+    _SEEN = boxes, np.array([np.linalg.inv(b.part.world) for b in boxes]), np.array([b.o for b in boxes]), np.array([b.o + b.s for b in boxes]), d
+    with mp.get_context('fork').Pool(4) as pool: seen = pool.map(_seen, range(len(boxes)), 4)
+    base, eyes = (np.asarray(Image.open(os.path.join(kit.TEX, m.name + e + '.png')), float) for e in ('', '_eyes'))
+    W, H = m.size; out = []; faces = 0
+    for b, ok in zip(boxes, seen):
+        M = b.part.world
+        for (name, fu, fv, w, hh, o, U, V, N), see in zip(b.faces(), ok):
+            faces += 1
+            if not see: continue
+            u0, v0 = b.uv[0] + fu, b.uv[1] + fv; x0, y0, x1, y1 = (int(round(v * kit.D)) for v in (u0, v0, u0 + w, v0 + hh)); cut = (slice(y0, max(y1, y0 + 1)), slice(x0, max(x1, x0 + 1)))
+            g = eyes[cut][..., :3].mean(); a = base[cut][..., :3].mean(); light = min(15, int(round(21 * g / max(1, a + g))))
+            q = []
+            for s, t in ((0, 0), (0, 1), (1, 1), (1, 0)):
+                p = M[:3, :3] @ (np.array(o) + s * w * U + t * hh * V) + M[:3, 3]; q += [-p[0] / 8, (24 - p[1]) / 8, p[2] / 8, (u0 + s * w) / W, (v0 + t * hh) / H]
+            n = M[:3, :3] @ N; out.append(struct.pack('>23fB', *q, -n[0], -n[1], n[2], light))
+    d = os.path.join(kit.MAIN, 'resources', 'assets', 'fadedworld', 'houses'); os.makedirs(d, exist_ok=True)
+    open(os.path.join(d, m.name + '.bin'), 'wb').write(struct.pack('>i', len(out)) + b''.join(out))
+    # one picture for the atlas of the blocks: the glow is laid in, how much a quad shines by itself stands in its last byte
+    full = base.copy(); full[..., :3] = np.clip(base[..., :3] + eyes[..., :3], 0, 255); t = os.path.join(kit.TEX, '..', 'block'); Image.fromarray(full.astype(np.uint8)).save(os.path.join(t, m.name + '.png'))
+    print(f'{m.name}: {faces} faces, {len(out)} are ever seen')
+
+
 # ==== the house of the mirrors: narrow, two floors, a roof like a hat =============================================
 def tall():
-    h = House('candle_house_tall', (512, 400))
+    h = House('candle_house_tall', (512, 320))
     br = ((-26, 6, -19, 21), (26, 6, 19, 21))
     p0 = frame_wall(h, 0, CREAM, door=True, posts=(-17,), braces=())
     p2 = frame_wall(h, 2, CREAM, door=True, posts=(-17, 17), braces=br)
@@ -335,7 +394,7 @@ def tall():
     # prisms on threads under the eaves
     for i in range(6): q = h.r.part(f'thread{i}', (-33.5, -38.5, -25 + i * 10)); L = 3 + 3 * rnd(i, 6); q.box(-.1, 0, -.1, .2, L, .2, GOLD).part(f'glass{i}', (0, L + .8, 0), (0, 45, 45)).box(-.9, -.9, -.5, 1.8, 1.8, 1, prism)
     ivy(h, p0, -25.5, 4, 26, -28.6, 15); ivy(h, p1, 24, 3, 22, -28.6, 12)
-    h.m.build()
+    finish(h)
 
 
 def spire(h, name, at, base, tiers, mat, t=1.6, over=.8, rag=True, wob=.5, step=.5):
@@ -357,7 +416,7 @@ def spire(h, name, at, base, tiers, mat, t=1.6, over=.8, rag=True, wob=.5, step=
 
 # ==== the burnt-down one: round-shouldered, the whole roof is wax, the whole house is a candle ====================
 def stub():
-    h = House('candle_house_stub', (512, 400))
+    h = House('candle_house_stub', (512, 384))
     p0 = frame_wall(h, 0, BUTTER, door=True, posts=()); p2 = frame_wall(h, 2, BUTTER, door=True, posts=(16,)); p1 = frame_wall(h, 1, BUTTER, posts=(-14, 14)); p3 = frame_wall(h, 3, BUTTER, posts=(0,))
     window(h, p0, -16, 8.5, 10, 10, -28, (WHITES, PINKS, WHITES), DOORO); window(h, p0, 16, 8.5, 8, 9, -28, None, DOORO)
     window(h, p1, 0, 8.5, 11, 9, -28, (PINKS, WHITES), None); window(h, p3, -13, 8.5, 8, 9, -28, None, DOORO); window(h, p3, 13, 8.5, 8, 9, -28, (BLUES, WHITES)); window(h, p2, -15, 9, 8, 8, -28, None, DOORO)
@@ -399,12 +458,12 @@ def stub():
     # a bench and a tub by the wall
     b = p1.part('bench', (15, 0, -33)); b.box(-7, -4.4, -2, 14, .9, 4, PLANK).box(-6, -3.6, -1.6, 1, 3.6, 3.2, BEAM).box(5, -3.6, -1.6, 1, 3.6, 3.2, BEAM).box(-7, -9, 1.6, 14, 2, .7, PLANK).box(-6, -8, 1.5, 1, 4, .9, BEAM).box(5, -8, 1.5, 1, 4, .9, BEAM)
     ivy(h, p3, -24, 3, 20, -28.6, 12); ivy(h, p2, 23, 3, 22, -28.6, 14)
-    h.m.build()
+    finish(h)
 
 
 # ==== the one under the thatch: low, wide, half of it belongs to the goose =========================================
 def goose():
-    h = House('candle_house_goose', (512, 400))
+    h = House('candle_house_goose', (512, 312))
     br = ((-25, 6, -19, 20), (25, 6, 19, 20))
     p0 = frame_wall(h, 0, CREAM, door=True, posts=(-18,)); p2 = frame_wall(h, 2, CREAM, door=True, posts=(17,)); p1 = frame_wall(h, 1, ROSE, posts=(-12, 12), braces=br); p3 = frame_wall(h, 3, ROSE, posts=(-12, 12), braces=br)
     window(h, p0, 16, 8, 10, 8.5, -28, (WHITES, PINKS, BLUES), DOORR); window(h, p1, 0, 8.5, 10, 9, -28, (PINKS, WHITES), DOORR); window(h, p3, 0, 8.5, 10, 9, -28, (BLUES, WHITES), DOORR); window(h, p2, -15, 9, 8, 8, -28, None, DOORR)
@@ -451,12 +510,12 @@ def goose():
         s.box(-.35, 3.4, -2.4, .7, 2.6, 5, DOWN).box(-.35, 1.0, -3.4, .7, 3.2, 1.3, DOWN).box(-.35, .6, -4.3, .7, 1.2, 2, DOWN).box(-.3, 1.0, -5.2, .6, .6, 1.0, OCHRE).box(-.35, 2.8, 2.2, .7, 1.4, 1.5, DOWN).box(-.3, 6, -.6, .6, 1.2, .5, OCHRE).box(-.3, 6, .7, .6, 1.2, .5, OCHRE).box(-.5, 3.9, -.6, 1, 1.2, 2.4, LINEN)
     sign(h, p0, -23.5, 20.6, -28.5, draw); lantern(p0, 'lamp_door', (-6.8, -19, -33.5), 1.15)
     ivy(h, p2, -24.5, 3, 20, -28.6, 12)
-    h.m.build()
+    finish(h)
 
 
 # ==== a street lamp: the place of the fence posts and the lamp of the game =========================================
 def lamp():
-    h = House('candle_house_lamp', (96, 64)); r = h.r
+    h = House('candle_house_lamp', (96, 32)); r = h.r
     drum(r, 'foot', -1.4, 1.4, 6.4, WOOD); drum(r, 'step', -2.6, 1.3, 4.4, GOLD); drum(r, 'post', -15, 12.6, 1.8, BEAM); drum(r, 'knot', -8.6, 1, 2.6, GOLD); drum(r, 'cup', -16.6, 1.8, 3.6, GOLD)
     for i in range(4): q = r.part(f'curl{i}', (0, -14.6, 0), (0, 90 * i + 45, 0)); slab(q, f'curla{i}', (q.world @ np.array((0, 0, -.8, 1)))[:3], (q.world @ np.array((0, -2, -3, 1)))[:3], .6, .6, GOLD, q.world[:3, 0])
     drum(r, 'plate', -17.4, .9, 5.6, GOLD)
@@ -464,7 +523,7 @@ def lamp():
         for b in (-1, 1): r.box(a * 2.3 - .3, -23.4, b * 2.3 - .3, .6, 6.1, .6, GOLD)
     c = r.part('candle', (0, -17.4, 0)); drum(c, 'stub', -2.4, 2.4, 2.4, lit_wax(24 - 20, 6)); flame(c, (0, -2.4, 0), .62)
     drum(r, 'lid', -24.2, .9, 6.6, GOLD); drum(r, 'hat', -25.6, 1.5, 4.6, TEAL); drum(r, 'cap', -26.8, 1.3, 2.4, GOLD); r.box(-.3, -28.4, -.3, .6, 1.8, .6, GOLD)
-    h.m.build()
+    finish(h)
 
 
 if __name__ == '__main__':

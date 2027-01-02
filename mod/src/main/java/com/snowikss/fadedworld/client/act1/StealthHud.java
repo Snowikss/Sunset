@@ -153,7 +153,7 @@ public final class StealthHud implements IGuiOverlay {
         Ink.draw(g, line, tx, (HudPicture.FLOOR - 44 + Drawing.CY) * s, 15, pic.raid ? AMBER : 0xFFB4A8CC, 1, 0);
         Ink.draw(g, Math.round(Math.hypot(dx, dz)) + " м", mid + (pic.cardX + 40) * s, ((pic.cardY + HudPicture.FLOOR - 14) / 2 + 29 + Drawing.CY) * s, 14, PALE, 1, 0.5F);
         String menu = com.snowikss.fadedworld.client.ClientEvents.QUESTS_KEY.getTranslatedKeyMessage().getString().toUpperCase(java.util.Locale.ROOT) + ": круг";
-        Ink.draw(g, menu, mid + (pic.half - 16) * s, (pic.cardY - 13 + Drawing.CY) * s, 14, 0xFFB4A8CC, 1, 1);
+        Ink.draw(g, menu, mid + (pic.half - 16) * s, (pic.cardY - 13 + Drawing.CY) * s, 17, 0xFFD2C8E6, 1, 1);
         if (note) Notes.words(g, pic, s);
         Ink.draw(g, p.hint(), mid, h / 2F + 40 * s, 18, AMBER, 1, 0.5F);
     }

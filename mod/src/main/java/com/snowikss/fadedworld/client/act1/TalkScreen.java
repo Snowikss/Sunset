@@ -251,7 +251,7 @@ public final class TalkScreen extends Screen {
         }
         sent = true;
         if (r.kind == TalkPacket.CHOOSE) tell(r.text, true, "");
-        Net.CHANNEL.sendToServer(new TalkActionPacket(now.id(), now.revision(), r.kind, r.id));
+        if (CircleScreen.film == 0) Net.CHANNEL.sendToServer(new TalkActionPacket(now.id(), now.revision(), r.kind, r.id));
     }
 
     @Override

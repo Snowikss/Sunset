@@ -1301,7 +1301,7 @@ public final class Shots {
                 reel = 0;
             });
         }));
-        SHOTS.add(new Shot("acts_w", 40, (l, p, c) -> {
+        SHOTS.add(new Shot("acts_w", 140, (l, p, c) -> {
             p.setGameMode(GameType.SPECTATOR);
             p.connection.teleport(0.5, 72, 30.5, 180, 20);
             com.snowikss.fadedworld.game.Scheduler.later(60, () -> {

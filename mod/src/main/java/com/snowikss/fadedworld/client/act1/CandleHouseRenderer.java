@@ -11,10 +11,12 @@ import com.mojang.math.Axis;
 import com.snowikss.fadedworld.FadedWorld;
 import com.snowikss.fadedworld.act1.CandleHouseBlock;
 import com.snowikss.fadedworld.client.model.CandleHouse;
-import com.snowikss.fadedworld.client.model.mesh.CandleHouseGooseMesh;
-import com.snowikss.fadedworld.client.model.mesh.CandleHouseLampMesh;
-import com.snowikss.fadedworld.client.model.mesh.CandleHouseStubMesh;
-import com.snowikss.fadedworld.client.model.mesh.CandleHouseTallMesh;
+import com.snowikss.fadedworld.client.model.HouseQuads;
+import com.snowikss.fadedworld.client.model.mesh.CandleHouseGooseLiveMesh;
+import com.snowikss.fadedworld.client.model.mesh.CandleHouseLampLiveMesh;
+import com.snowikss.fadedworld.client.model.mesh.CandleHouseStubLiveMesh;
+import com.snowikss.fadedworld.client.model.mesh.CandleHouseTallLiveMesh;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -28,20 +30,19 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.IdentityHashMap;
-import java.util.List;
-import java.util.Set;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
 
 /**
- * The houses and lamps of the Light's village. A house has up to a thousand boxes, so all that stands still is given to the graphics card once
+ * The houses and lamps of the Light's village. A house has up to four thousand faces, so all that stands still is given to the graphics card once
  * and only the flames, signs and glass are drawn part by part.
  */
 @OnlyIn(Dist.CLIENT)
 public final class CandleHouseRenderer implements BlockEntityRenderer<CandleHouseBlock.Body> {
-    private static final String[] NAMES = {"tall", "stub", "goose", "lamp"}, MOVES = {"flame", "sign", "lamp_door", "vane", "thread0", "thread1", "thread2", "thread3", "thread4", "thread5", "thread6", "thread7"};
-    private static final int LIGHT = LightTexture.pack(11, 5);
+    private static final String[] NAMES = {"tall", "stub", "goose", "lamp"};
+    /** The village is never darker than this, whatever the night does. */
+    private static final int DIM = 10;
     /** For measuring what the houses cost. */
     public static boolean off;
     private final Look[] looks = new Look[NAMES.length];
@@ -50,38 +51,35 @@ public final class CandleHouseRenderer implements BlockEntityRenderer<CandleHous
 
     private static final class Look {
         final ModelPart root;
-        final List<ModelPart> all;
-        final RenderType skin, glow;
+        final RenderType stone, skin, glow;
         final VertexBuffer still;
 
         Look(int kind) {
             root = (switch (kind) {
-                case 0 -> CandleHouseTallMesh.create();
-                case 1 -> CandleHouseStubMesh.create();
-                case 2 -> CandleHouseGooseMesh.create();
-                default -> CandleHouseLampMesh.create();
+                case 0 -> CandleHouseTallLiveMesh.create();
+                case 1 -> CandleHouseStubLiveMesh.create();
+                case 2 -> CandleHouseGooseLiveMesh.create();
+                default -> CandleHouseLampLiveMesh.create();
             }).bakeRoot();
-            all = root.getAllParts().toList();
+            stone = RenderType.entityCutoutNoCull(FadedWorld.id("textures/block/candle_house_" + NAMES[kind] + ".png"));
             skin = RenderType.entityCutoutNoCull(FadedWorld.id("textures/entity/candle_house_" + NAMES[kind] + ".png"));
             glow = RenderType.eyes(FadedWorld.id("textures/entity/candle_house_" + NAMES[kind] + "_eyes.png"));
-            List<ModelPart> moving = new ArrayList<>();
-            for (ModelPart p : all) for (String n : MOVES) if (p.hasChild(n)) moving.add(p.getChild(n));
-            for (ModelPart p : moving) p.visible = false;
+            HouseQuads q;
+            try (InputStream in = Minecraft.getInstance().getResourceManager().open(FadedWorld.id("houses/candle_house_" + NAMES[kind] + ".bin"))) {
+                q = HouseQuads.read(in);
+            } catch (IOException ex) {
+                throw new UncheckedIOException(ex);
+            }
             BufferBuilder b = new BufferBuilder(1 << 20);
             b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.NEW_ENTITY);
-            root.render(new PoseStack(), b, LIGHT, OverlayTexture.NO_OVERLAY);
+            for (int i = 0; i < q.count; i++) {
+                int o = i * HouseQuads.STRIDE, light = LightTexture.pack(Math.max(DIM, q.light[i]), 5);
+                for (int k = o; k < o + 20; k += 5) b.vertex(q.data[k], q.data[k + 1], q.data[k + 2], 1, 1, 1, 1, q.data[k + 3], q.data[k + 4], OverlayTexture.NO_OVERLAY, light, q.data[o + 20], q.data[o + 21], q.data[o + 22]);
+            }
             still = new VertexBuffer(VertexBuffer.Usage.STATIC);
             still.bind();
             still.upload(b.end());
             VertexBuffer.unbind();
-            for (ModelPart p : moving) p.visible = true;
-            // from now on only what moves, and what it hangs on without its own boxes
-            Set<ModelPart> live = Collections.newSetFromMap(new IdentityHashMap<>());
-            for (ModelPart p : moving) live.addAll(p.getAllParts().toList());
-            for (ModelPart p : all) if (!live.contains(p)) {
-                p.skipDraw = true;
-                if (p.getAllParts().noneMatch(live::contains)) p.visible = false;
-            }
         }
 
         void still(RenderType type, Matrix4f at) {
@@ -103,24 +101,24 @@ public final class CandleHouseRenderer implements BlockEntityRenderer<CandleHous
         Matrix3f eye = new Matrix3f(ps.last().pose());
         ps.pushPose();
         ps.translate(0.5, lamp ? -CandleHouseBlock.HEAD : -CandleHouseBlock.ROOF, 0.5);
-        PoseStack own = new PoseStack(); // how the house itself is turned
+        PoseStack own = new PoseStack(); // how the house itself is turned; its front looks north
         own.mulPose(Axis.YP.rotationDegrees(180 - s.getValue(CandleHouseBlock.FACING).toYRot()));
-        own.scale(-2, -2, 2);
-        ps.mulPoseMatrix(own.last().pose());
-        ps.last().normal().mul(own.last().normal());
-        ps.translate(0, -1.5, 0);
+        ps.mulPose(Axis.YP.rotationDegrees(180 - s.getValue(CandleHouseBlock.FACING).toYRot()));
 
-        // the boxes lie in the card as they were made, so the light is turned to them
+        // the quads lie in the card as they were made, so the light is turned to them
         Lighting.setupLevel(new Matrix4f(new Matrix3f(own.last().normal()).transpose()));
-        l.still(l.skin, ps.last().pose());
+        if (!lit) RenderSystem.setShaderColor(0.42F, 0.42F, 0.5F, 1);    // a lamp somebody has put out
+        l.still(l.stone, ps.last().pose());
+        RenderSystem.setShaderColor(1, 1, 1, 1);
         Lighting.setupLevel(new Matrix4f(eye)); // as the level itself had it
-        if (lit) l.still(l.glow, ps.last().pose());
 
-        l.all.forEach(ModelPart::resetPose);
-        float time = e.getLevel().getGameTime() % 100000 + pt + e.getBlockPos().getX() * 7 + e.getBlockPos().getZ() * 3;
-        if (lit) CandleHouse.live(l.root, time, StealthHud.alarm());
         if (lit || !lamp) {
-            l.root.render(ps, buffers.getBuffer(l.skin), LIGHT, OverlayTexture.NO_OVERLAY);
+            ps.scale(-2, -2, 2);
+            ps.translate(0, -1.5, 0);
+            l.root.getAllParts().forEach(ModelPart::resetPose);
+            float time = e.getLevel().getGameTime() % 100000 + pt + e.getBlockPos().getX() * 7 + e.getBlockPos().getZ() * 3;
+            CandleHouse.live(l.root, time, StealthHud.alarm());
+            l.root.render(ps, buffers.getBuffer(l.skin), LightTexture.pack(11, 5), OverlayTexture.NO_OVERLAY);
             l.root.render(ps, buffers.getBuffer(l.glow), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
         }
         ps.popPose();
