@@ -1422,32 +1422,57 @@ public class Preview {
         for (int i = 0; i < 3; i++) { p[0][i] = c[i] - a[i] - b[i]; p[1][i] = c[i] + a[i] - b[i]; p[2][i] = c[i] + a[i] + b[i]; p[3][i] = c[i] - a[i] + b[i]; }
         quad(p, new double[][]{{-1, -1}, {1, -1}, {1, 1}, {-1, 1}}, (u, v) -> { double d = Math.max(0, 1 - Math.hypot(u, v)); return (int) (255 * Math.min(1, d * d * k)) << 24 | rgb & 0xFFFFFF; }, new double[]{1, 1, 1}, 2);
     }
+    static final String[] HOUSES = {"tall", "stub", "goose", "lamp"};
+    static final int[][] HOUSE_TEX = {{512, 400}, {512, 400}, {512, 400}, {96, 64}};
+    static final ModelPart[] HOUSE = new ModelPart[4];
+    static ModelPart part2(ModelPart p, String n) { try { return p.getChild(n); } catch (Exception e) { return null; } }
+    /** age moves the flame, the sign and the threads of glass. */
+    static void house(int k, double x, double z, double yaw, float age) throws Exception {
+        String n = HOUSES[k];
+        if (HOUSE[k] == null) HOUSE[k] = ((net.minecraft.client.model.geom.builders.LayerDefinition) Class.forName("com.snowikss.fadedworld.client.model.mesh.CandleHouse" + Character.toUpperCase(n.charAt(0)) + n.substring(1) + "Mesh").getMethod("create").invoke(null)).bakeRoot();
+        ModelPart r = HOUSE[k]; r.getAllParts().forEach(ModelPart::resetPose);
+        com.snowikss.fadedworld.client.model.CandleHouse.live(r, age + k * 31, 0);
+        entity(r, "candle_house_" + n, HOUSE_TEX[k][0], HOUSE_TEX[k][1], x, 0, z, yaw, 2, false);
+    }
+    static BufferedImage houseShot(int k, double yaw, boolean near) throws Exception {
+        double tall = k == 0 ? 6.2 : k == 1 ? 5 : 4.4;
+        begin(640, 720, near ? new double[]{1.5, 2.4, 10.5} : new double[]{0, 4.2, 24}, near ? new double[]{.3, 2.2, 0} : new double[]{0, tall * .86, 0}, near ? 38 : 31, 0x3A2A38);
+        tint = new double[]{1, .93, .86}; ambient = .86F; lamp = new double[]{3, 4, 9, 1.4};
+        street(0, 0, 8); house(k, 0, 0, yaw, 20);
+        return end();
+    }
     /** An evening in the village of the Light, 25 frames a second. hush 0..1: everybody has felt somebody. */
+    static boolean wide = Boolean.getBoolean("wide");
     static BufferedImage villageFilm(int f) throws Exception {
         float age = f * 20 / 25F, hush = ease((f - 168) / 12.0);
         double in = ease(f / 245.0), push = ease((f - 168) / 40.0);
-        begin(1280, 720, new double[]{-.5 + .6 * in, 1.75, 8.9 - .7 * in - .9 * push}, new double[]{.05 * in, 1.62, 0}, 28.5, 0);
+        if (wide) { double k = ease(f / 250.0); begin(1280, 720, new double[]{-5.5 + 5.2 * k, 8.6 - 5.6 * k, 20.5 - 6.5 * k}, new double[]{.4, 5.0 - 1.6 * k, -6}, 42, 0); hush = 0; }
+        else begin(1280, 720, new double[]{-.5 + .6 * in, 1.75, 8.9 - .7 * in - .9 * push}, new double[]{.05 * in, 1.62, 0}, 28.5, 0);
         for (int y = 0; y < H; y++) { double k = Math.min(1, y / (H * .62)), q = k * k; float r = (float) (38 + 178 * q), g = (float) (34 + 84 * q), b = (float) (64 + 12 * q);
             for (int x = 0; x < W; x++) { double e = 1 - .25 * Math.abs(x / (double) W - .55); int i = (y * W + x) * 3; color[i] = (float) (r * e); color[i + 1] = (float) (g * e); color[i + 2] = (float) (b * e); } }
         tint = new double[]{1, .9, .82}; ambient = .80F - .10F * hush; lamp = new double[]{.2, 2.7, 3.2, .75 + .03 * Math.sin(age * .5)};
-        street(0, -1, 9);
+        for (int i = 0; i < 90; i++) { double x = -34 + 68 * rnd(i, 1, 81), y = 9 + 20 * rnd(i, 2, 82); shine(x, y, -34, .10 + .12 * rnd(i, 3, 83), 0xFFE8C8, .5 + .5 * Math.sin(age * .08 + i * 2)); }
+        street(0, -4, wide ? 31 : 15);
         // roofs against the sky, far off: only their outline, the houses themselves are not made yet
         double[][] roofs = {{-9.5, 3.4, 2.2}, {-6.0, 2.6, 1.6}, {-3.2, 3.6, 2.0}, {.4, 2.7, 1.8}, {3.6, 3.8, 2.1}, {7.2, 2.8, 2.2}, {10.4, 3.5, 2}};
-        for (int i = 0; i < roofs.length; i++) { double x = roofs[i][0], t = roofs[i][1], w = roofs[i][2], z = -12 - i % 2; int c = i % 2 == 0 ? 0xFF4A2F38 : 0xFF5E3A3C;
+        for (int i = 0; i < roofs.length; i++) { double x = roofs[i][0] * 2.6, t = roofs[i][1] * 2.1, w = roofs[i][2] * 1.9, z = -27 - i % 2; int c = i % 2 == 0 ? 0xFF4A2F38 : 0xFF5E3A3C;
             quad(new double[][]{{x - w, 0, z}, {x + w, 0, z}, {x + w, t * .62, z}, {x - w, t * .62, z}}, new double[][]{{0, 0}, {1, 0}, {1, 1}, {0, 1}}, (u, v) -> c, new double[]{1, 1, 1}, 0);
             quad(new double[][]{{x - w - .3, t * .6, z + .05}, {x + w + .3, t * .6, z + .05}, {x + .25, t * 1.25, z + .05}, {x - .25, t * 1.25, z + .05}}, new double[][]{{0, 0}, {1, 0}, {1, 1}, {0, 1}}, (u, v) -> c - 0x0A0806, new double[]{1, 1, 1}, 0);
             for (int j = 0; j < 2; j++) { double wx = x - w * .45 + j * w * .9, wy = t * .36; quad(new double[][]{{wx - .16, wy - .22, z + .1}, {wx + .16, wy - .22, z + .1}, {wx + .16, wy + .22, z + .1}, {wx - .16, wy + .22, z + .1}}, new double[][]{{0, 0}, {1, 0}, {1, 1}, {0, 1}}, (u, v) -> Math.abs(u - .5) < .07 || Math.abs(v - .5) < .05 ? 0xFF6A3A24 : 0xFFFFC46A, new double[]{1, 1, 1}, 0); shine(wx, wy, z + .2, .8, 0xFF9A40, .5); } }
-        // a low wall of field stones
-        for (int i = 0; i < 26; i++) for (int j = 0; j < 2; j++) { double x = -8.4 + i * .66 + (j % 2) * .33, h = .36 + .05 * rnd(i, j, 61); if (Math.abs(x + .1) < .95) continue;
-            prop(x, j * .38, -3.5 - .08 * rnd(i, j, 62), x + .63, j * .38 + h, -3.05 + .1 * rnd(i, j, 63), new int[]{0x8C7668, 0x9A8674, 0x7C6A62, 0xA08C70}[(int) (rnd(i, j, 64) * 3.99)], 0, i * 7 + j); }
+        house(0, -7.6, -9.2, 24, age); house(1, .7, -13.2, -3, age); house(2, 8.6, -9.0, -24, age);
         // posts, a rope of little lights between them
         double[][] posts = {{-4.1, -2.4}, {0 - 1.25, -3.2}, {1.15, -3.2}, {4.1, -2.4}};
-        for (double[] p : posts) { prop(p[0] - .09, 0, p[1] - .09, p[0] + .09, 3.05, p[1] + .09, 0x6A4530, 0, 5); prop(p[0] - .15, 0, p[1] - .15, p[0] + .15, .22, p[1] + .15, 0x8A7466, 0, 6); prop(p[0] - .14, 3.0, p[1] - .14, p[0] + .14, 3.12, p[1] + .14, 0xC08A34, 0, 7); }
+for (double[] p : posts) house(3, p[0], p[1], 0, age);
         for (int i = 0; i < 3; i++) { double[] a = posts[i], b = posts[i + 1]; double[] old = null;
-            for (int j = 0; j <= 10; j++) { double k = j / 10.0, y = 2.98 - 1.9 * k * (1 - k) * (i == 1 ? .6 : 1) + .02 * Math.sin(age * .07 + j), sw = .05 * Math.sin(age * .06 + j * .8 + i); double[] p = {a[0] + (b[0] - a[0]) * k, y, a[1] + (b[1] - a[1]) * k + sw};
+            for (int j = 0; j <= 10; j++) { double k = j / 10.0, y = 3.0 - 1.9 * k * (1 - k) * (i == 1 ? .6 : 1) + .02 * Math.sin(age * .07 + j), sw = .05 * Math.sin(age * .06 + j * .8 + i); double[] p = {a[0] + (b[0] - a[0]) * k, y, a[1] + (b[1] - a[1]) * k + sw};
                 if (old != null) { double[] o = old; quad(new double[][]{{o[0], o[1] - .018, o[2]}, {p[0], p[1] - .018, p[2]}, {p[0], p[1] + .018, p[2]}, {o[0], o[1] + .018, o[2]}}, new double[][]{{0, 0}, {1, 0}, {1, 1}, {0, 1}}, (u, v) -> 0xFF4A3026, new double[]{1, 1, 1}, 0); }
                 old = p;
                 if (j % 2 == 1) { double q = (.92 + .08 * Math.sin(age * .4 + j * 3 + i)) * (1 - .55 * hush); prop(p[0] - .055, p[1] - .2, p[2] - .055, p[0] + .055, p[1] - .06, p[2] + .055, j % 4 == 1 ? 0xFFD080 : 0xFFB45C, q, 9); prop(p[0] - .07, p[1] - .07, p[2] - .07, p[0] + .07, p[1] - .02, p[2] + .07, 0xB07A30, 0, 8); shine(p[0], p[1] - .13, p[2] + .1, .42, 0xFF9C3C, .55 * q); } } }
+        // the breath of the big candles: light on the air, sparks going up
+        for (double[] c : new double[][]{{-5.43, 11.9, -9.5, 2.6}, {.9, 9.6, -13.2, 3.4}, {10.44, 9.1, -10.1, 2.3}}) {
+            shine(c[0], c[1], c[2] + 1, c[3] * (1 + .04 * Math.sin(age * .4 + c[0])), 0xFF9A3C, .42);
+            for (int i = 0; i < 9; i++) { double t = age * .011 + rnd(i, (int) c[3], 91), q = t - Math.floor(t); shine(c[0] + .9 * q * Math.sin(i * 2 + age * .03), c[1] + .4 + 3.2 * q, c[2] + .9 * q * Math.cos(i * 3), .07, 0xFFB860, 2.2 * (1 - q)); }
+        }
         // the three of them
         double go = 118, a = Math.min(f, go) / go, lx = -4.9 + 3.35 * a; float stopL = ease((go - f) / 8);
         double gb = 138, b = Math.max(0, Math.min(f - 14, gb - 14)) / (gb - 14), bx = 5.0 - 3.35 * b; float stopB = f < 14 ? 1 : ease((gb - f) / 8);
@@ -2145,6 +2170,7 @@ public class Preview {
                 case "mobs" -> { bright = 1.15F; yield row(mobShot("weeper", 8, 100, 0, 0, 480, 860, 5.0), mobShot("weeper", 40, 157, .7F, 0, 560, 860, 5.0), mobShot("whisperer", 0, 100, 0, 0, 480, 860, 5.0), mobShot("whisperer", 40, 150, .5F, 0, 480, 860, 5.0)); }
                 case "gentle" -> gentle();
                 case "rad4", "rad5" -> { String k = s.equals("rad4") ? "moth_deer" : "lamp_cat"; yield row(radiantShot(k, "", 0, 480, 600), radiantShot(k, "", 50, 480, 600), radiantShot(k, "", 90, 480, 600), radiantShot(k, "", 150, 480, 600), radiantShot(k, s.equals("rad4") ? CALM : "", -35, 480, 600)); }
+                case "house0", "house1", "house2" -> { int k = s.charAt(5) - '0'; yield row(houseShot(k, 28, false), houseShot(k, -145, false), houseShot(k, 14, true)); }
                 case "candle_arms" -> { BufferedImage[] o = new BufferedImage[6]; for (int j = 0; j < 6; j++) { int k = j / 2;
                     begin(520, 520, new double[]{j % 2 == 0 ? .5 : -3.4, new double[]{2.0, 1.5, 1.3}[k], j % 2 == 0 ? 7.5 : 6.6}, new double[]{0, new double[]{1.75, 1.15, .95}[k], 0}, 13.5, 0x3A2A30); ambient = .96F; tint = new double[]{1, .93, .84}; lamp = new double[]{1.8, 2.8, 2.8, .45};
                     candle(k, 0, 0, 0, 31, 0, 0, 0, 0, 0); o[j] = end(); } yield row(o); }
