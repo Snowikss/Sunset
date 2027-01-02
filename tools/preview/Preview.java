@@ -749,6 +749,10 @@ public class Preview {
         float work, load;
         public float workAmount(float p) { return work; }
         public float loadAmount(float p) { return load; }
+        int job, rest; float idle;
+        public int jobKind() { return job; }
+        public int idleKind() { return rest; }
+        public float idleAmount(float p) { return idle; }
     }
     static final ModelPart[] SHADES = {com.snowikss.fadedworld.client.model.mesh.ShadeGardenerMesh.create().bakeRoot(), com.snowikss.fadedworld.client.model.mesh.ShadeScoutMesh.create().bakeRoot(), com.snowikss.fadedworld.client.model.mesh.ShadePorterMesh.create().bakeRoot()};
     static final List<net.minecraft.client.model.HierarchicalModel<Shade>> SHADE = List.of(new ShadeGardenerModel<>(SHADES[0]), new ShadeScoutModel<>(SHADES[1]), new ShadePorterModel<>(SHADES[2]));
@@ -763,8 +767,9 @@ public class Preview {
 
     static final com.snowikss.fadedworld.client.model.ShadeNamelessModel<Shade> LITTLE = new com.snowikss.fadedworld.client.model.ShadeNamelessModel<>(com.snowikss.fadedworld.client.model.ShadeNamelessModel.createBodyLayer().bakeRoot());
     static double LITTLE_Y = 0;
+    static int LITTLE_DYE = 0, LITTLE_JOB = 0, LITTLE_REST = 0; static float LITTLE_IDLE = 0;
     static void little(double x, double z, double yaw, float age, float swing, float walk, float work, float load, float look) throws Exception {
-        Shade e = new Shade(); e.work = work; e.load = load; LITTLE.prepareMobModel(e, swing, walk, 0); LITTLE.setupAnim(e, swing, walk, age, look, 0); entity(LITTLE.root(), "shade_nameless", 128, 64, x, LITTLE_Y, z, yaw, 1, false);
+        Shade e = new Shade(); e.work = work; e.load = load; e.job = LITTLE_JOB; e.rest = LITTLE_REST; e.idle = LITTLE_IDLE; LITTLE.prepareMobModel(e, swing, walk, 0); LITTLE.setupAnim(e, swing, walk, age, look, 0); entity(LITTLE.root(), "shade_nameless" + new String[]{"", "_1", "_2"}[LITTLE_DYE], 256, 64, x, LITTLE_Y, z, yaw, 1, false);
     }
     static void worker(int kind, double x, double z, double yaw) throws Exception { worker(kind, x, z, yaw, 60, 0, 0, kind == 1 ? .001F : 0, 0); }
 
@@ -948,6 +953,20 @@ public class Preview {
         for (int i = 0; i < 10; i++) shine(7 * (rnd(i, 1, 88) - .5) + .3 * Math.sin(age * .03 + i), .4 + 1.8 * rnd(i, 2, 88), 23 + 3 * rnd(i, 3, 88), .025, 0xC8E8FF, 1);
         return end();
     }
+
+    /** The nameless shades at their jobs: the camera goes along them. 25 frames a second, 0..275. */
+    static BufferedImage jobsFilm(int f) throws Exception {
+        plan(); HOME.removeIf(t -> Math.hypot(t.x + 5, t.z - 21) < 5.5 || t.x > -8 && t.x < 9 && t.z > 19.5 && t.z < 34 && !t.n.equals("lamp"));
+        float age = f * .8F; double k = ease((f - 12) / 250.0), cx = -4.3 + 8.4 * k;
+        begin(1280, 720, new double[]{cx + .3, 1.15, 28.0}, new double[]{cx, .55, 24}, 33, 0); night(new double[]{cx - 1, 2.6, 26, .9}); homeWorld(200, 3, age, true, 32);
+        dusk("pool2", -7.4, 0, 20.4, -14, 1, 1, age); dusk("menhir", -3.1, 0, 22.9, 20, .8, 1, age); dusk("blooms", -.9, 0, 23.5, 0, 1, 1, age); dusk("lamp", 3.0, 0, 21.8, 0, 1, 1, age); dusk("piece", -4.95, 0, 25.3, 10, 1, 1, age);
+        for (int i = 0; i < 3; i++) prop(1.3 + .32 * i, 0, 23.9, 1.55 + .32 * i, .62 + .12 * (i % 2), 24.15, 0x5A4A78, 0, 3); prop(1.15, .30, 24.15, 2.3, .42, 24.22, 0x7A68A0, 0, 3);
+        job(1, 0, 1, -4.6, 24.6, 35, age, 1); job(2, 2, 1, -2.25, 23.75, 72, age, 1); job(3, 0, 1, -.1, 24.3, 82, age + 20, 1); job(4, 1, 1, 1.05, 24.55, -58, age, 1); job(5, 2, 1, 3.2, 23.9, 30, age, 1); job(6, 0, 1, 4.9, 24.3, 22, age + 62 - 190 + 130, 1);
+        LITTLE_IDLE = 1; LITTLE_REST = 1; LITTLE_DYE = 1; little(-1.55, 25.4, 22, age, 0, 0, 0, 0, 0); LITTLE_REST = 2; LITTLE_DYE = 2; little(2.35, 25.5, -12, age, 0, 0, 0, 0, 0); LITTLE_IDLE = LITTLE_REST = LITTLE_DYE = 0;
+        for (int i = 0; i < 12; i++) shine(11 * (rnd(i, 1, 88) - .5) + .3 * Math.sin(age * .03 + i), .4 + 1.8 * rnd(i, 2, 88), 23 + 3 * rnd(i, 3, 88), .025, 0xC8E8FF, 1);
+        return end();
+    }
+    static void job(int j, int dye, float work, double x, double z, double yaw, float age, float scale) throws Exception { LITTLE_JOB = j; LITTLE_DYE = dye; little(x, z, yaw, age, 0, 0, work, 0, 0); LITTLE_JOB = LITTLE_DYE = 0; }
 
     /** One frame, 25 a second. */
     static BufferedImage beingFilm(int kind, int f) throws Exception {
@@ -2406,6 +2425,7 @@ for (double[] p : posts) house(3, p[0], p[1], 0, age);
             if (s.startsWith("room_")) { String[] q = s.split("_"); ImageIO.write(roomShot(Integer.parseInt(q[1]), Float.parseFloat(q[2]), 960, 720), "png", new File(out, s + ".png")); continue; }
             if (s.startsWith("home:")) { int k = Integer.parseInt(s.substring(5)); ImageIO.write(homeShot(k, 1600, 900), "png", new File(out, "home" + k + ".png")); continue; }
             if (s.startsWith("beastf_")) { String[] q = s.split("_"); for (int f = Integer.parseInt(q[1]); f < Integer.parseInt(q[2]); f += Integer.getInteger("step", 1)) ImageIO.write(beastFilm(f), "png", new File(out, String.format("f%04d.png", f))); continue; }
+            if (s.startsWith("jobsf_")) { String[] q = s.split("_"); for (int f = Integer.parseInt(q[1]); f < Integer.parseInt(q[2]); f += Integer.getInteger("step", 1)) ImageIO.write(jobsFilm(f), "png", new File(out, String.format("f%04d.png", f))); continue; }
             if (s.startsWith("beast_")) { ImageIO.write(beastSheet(s.substring(6)), "png", new File(out, s + ".png")); continue; }
             if (s.startsWith("dusk:")) { String[] q = s.split(":"); ImageIO.write(duskShot(q[1], Double.parseDouble(q[2]), Double.parseDouble(q[3]), Double.parseDouble(q[4])), "png", new File(out, q[1] + "_" + q[2] + ".png")); continue; }
             if (s.startsWith("village_")) {  // village_<first frame>_<last frame>
@@ -2708,6 +2728,13 @@ for (double[] p : posts) house(3, p[0], p[1], 0, age);
                 case "classes_front" -> row(classShot(0, 2), classShot(1, 2), classShot(2, 2), classShot(3, 2));
                 case "little" -> { begin(1800, 1000, new double[]{0, 1.1, 8}, new double[]{0, .15, 0}, 15, 0x3A3658); ambient = 1; float[][] st = {{0, 0, 0, 0, 20}, {0, 0, 0, 1, 30}, {1.43F, 1, 0, 0, 40}, {0, 1, 0, 1, 50}, {0, 0, 1, 0, 60}};
                     for (int a1 = 0; a1 < 5; a1++) for (int a2 = 0; a2 < 2; a2++) { double up = a2 == 0 ? .3 : -.85; float[] q = st[a1]; LITTLE_Y = up; little(-1.56 + .78 * a1, 0, a2 == 0 ? 18 : 100, q[4], q[0], q[1], q[2], q[3], 0); } LITTLE_Y = 0; yield end(); }
+                case "jobs" -> { begin(2000, 1700, new double[]{0, .9, 9}, new double[]{0, -.2, 0}, 33, 0x3A3658); ambient = 1;
+                    float[][] when = {{0, 14, 32, 40}, {0, 6, 16.5F, 22}, {0, 30, 40, 70}, {0, 2, 8, 12}, {0, 10, 25, 40}, {0, 60, 60, 60}};
+                    for (int j = 1; j < 7; j++) for (int a2 = 0; a2 < 5; a2++) { LITTLE_JOB = j; LITTLE_DYE = j % 3; LITTLE_Y = 1.0 - .87 * a2; little(-2.25 + .9 * (j - 1), 0, new double[]{20, 150, 75, 75, 20}[a2], a2 < 2 ? 20 : when[j - 1][a2 - 1], 0, 0, a2 < 2 ? 0 : 1, 0, 0); }
+                    LITTLE_Y = 0; LITTLE_JOB = LITTLE_DYE = 0; yield end(); }
+                case "idles" -> { begin(1500, 900, new double[]{0, .9, 9}, new double[]{0, .25, 0}, 15, 0x3A3658); ambient = 1;
+                    for (int j = 0; j < 3; j++) for (int a2 = 0; a2 < 2; a2++) { LITTLE_IDLE = 1; LITTLE_REST = j; LITTLE_DYE = j; LITTLE_Y = .3 - .95 * a2; little(-.9 + .9 * j, 0, a2 == 0 ? 20 : 85, 32, 0, 0, 0, 0, 0); }
+                    LITTLE_Y = LITTLE_IDLE = 0; LITTLE_REST = LITTLE_DYE = 0; yield end(); }
                 case "loots" -> { begin(1920, 420, new double[]{0, 1.5, 7}, new double[]{0, .27, 0}, 10.5, 0x241A18); ambient = .95F; tint = new double[]{1.05, .98, .9}; for (int li = 0; li < 8; li++) dusk("loot_" + LOOT[li], -2.45 + .7 * li, 0, 0, 24, 1, 1, 10); yield end(); }
                 case "dusk_arms" -> row(weaponShot("dusk_blade", 0, 4, 11, 420, 900), weaponShot("dusk_blade", 40, 4, 11, 330, 900), weaponShot("dusk_bow", 0, 8, 17, 420, 900), weaponShot("dusk_bow_0", 0, 8, 17, 740, 900), weaponShot("dusk_bow_2", 0, 8, 17, 740, 900));
                 case "dusk_arms_held" -> row(handShot("dusk_blade", 640, 400), handShot("dusk_bow", 640, 400), handShot("dusk_bow_2", 640, 400), knightShot(false, "hclf", "dusk_blade", 30, .2, 930, 400));
