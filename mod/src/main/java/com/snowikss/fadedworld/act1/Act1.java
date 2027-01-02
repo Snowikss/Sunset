@@ -746,8 +746,19 @@ public final class Act1 {
     // ------------------------------------------------------------------ time
 
     static void tick(MinecraftServer server) {
+        if (server.getTickCount() % STEP != 0) return;
         ServerLevel level = level(server);
-        if (level == null || level.players().isEmpty() || server.getTickCount() % STEP != 0) return;
+        // nobody is hungry here, whatever else goes on; and whoever was left in the other of our two worlds is fetched
+        for (ServerPlayer p : new ArrayList<>(server.getPlayerList().getPlayers())) if (isHere(p.level())) {
+            full(p);
+            if (level != null && p.level() != level && p.isAlive() && !LEAVING.contains(p.getUUID())) {
+                ready(level);
+                weigh(p, 0);
+                CARRIED.remove(p.getUUID());
+                toHut(p, level);
+            }
+        }
+        if (level == null || level.players().isEmpty()) return;
         ready(level);
         if (builder != null && raid == null && builder.work(1700)) builder = null;
         long now = level.getGameTime();
@@ -814,9 +825,14 @@ public final class Act1 {
         }
     }
 
+    private static void full(ServerPlayer p) {
+        p.getFoodData().setFoodLevel(20);
+        p.getFoodData().setSaturation(20);
+        p.getFoodData().setExhaustion(0);
+    }
+
     /** Nobody gets hungry here or walks off into the empty land. */
     private static void keep(ServerPlayer p) {
-        p.getFoodData().setFoodLevel(20);
         double d = Math.hypot(p.getX(), p.getZ());
         if (p.isSpectator() || p.isCreative()) return;
         int edge = raid != null ? RaidLand.REACH - 1 : Act1Map.EDGE;
