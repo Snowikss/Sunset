@@ -18,6 +18,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 @OnlyIn(Dist.CLIENT)
 public final class ShadeHelperRenderer extends MobRenderer<ShadeHelper, EntityModel<ShadeHelper>> {
     private final ResourceLocation skin;
+    private ResourceLocation[] skins;
 
     private ShadeHelperRenderer(EntityRendererProvider.Context c, EntityModel<ShadeHelper> model, String name, float shadow) {
         super(c, model, shadow);
@@ -44,7 +45,9 @@ public final class ShadeHelperRenderer extends MobRenderer<ShadeHelper, EntityMo
     }
 
     public static ShadeHelperRenderer nameless(EntityRendererProvider.Context c) {
-        return new ShadeHelperRenderer(c, new com.snowikss.fadedworld.client.model.ShadeNamelessModel<>(c.bakeLayer(com.snowikss.fadedworld.client.model.ShadeNamelessModel.LAYER)), "shade_nameless", 0.3F);
+        ShadeHelperRenderer r = new ShadeHelperRenderer(c, new com.snowikss.fadedworld.client.model.ShadeNamelessModel<>(c.bakeLayer(com.snowikss.fadedworld.client.model.ShadeNamelessModel.LAYER)), "shade_nameless", 0.3F);
+        r.skins = new ResourceLocation[]{r.skin, FadedWorld.id("textures/entity/shade_nameless_1.png"), FadedWorld.id("textures/entity/shade_nameless_2.png")};
+        return r;
     }
 
     public static ShadeHelperRenderer lady(EntityRendererProvider.Context c) {
@@ -53,6 +56,6 @@ public final class ShadeHelperRenderer extends MobRenderer<ShadeHelper, EntityMo
 
     @Override
     public ResourceLocation getTextureLocation(ShadeHelper e) {
-        return skin;
+        return skins == null ? skin : skins[Math.floorMod(e.look(), skins.length)];
     }
 }

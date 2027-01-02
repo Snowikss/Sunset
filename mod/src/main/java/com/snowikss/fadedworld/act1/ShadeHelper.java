@@ -23,15 +23,16 @@ import net.minecraft.world.level.Level;
 /** One of the three shadows of act 1, or the Darkness herself. They have no will of their own: {@link Crew} sends them about, {@link Talk} speaks for her. */
 public class ShadeHelper extends PathfinderMob implements ShadeWorker, Speaker {
     public static final int GARDENER = 0, SCOUT = 1, PORTER = 2, LADY = 3, NAMELESS = 4;
-    private static final EntityDataAccessor<Integer> JOB = SynchedEntityData.defineId(ShadeHelper.class, EntityDataSerializers.INT), LOOK = SynchedEntityData.defineId(ShadeHelper.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> JOB = SynchedEntityData.defineId(ShadeHelper.class, EntityDataSerializers.INT), LOOK = SynchedEntityData.defineId(ShadeHelper.class, EntityDataSerializers.INT),
+            IDLE = SynchedEntityData.defineId(ShadeHelper.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> WORK = SynchedEntityData.defineId(ShadeHelper.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> LOAD = SynchedEntityData.defineId(ShadeHelper.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> CHORE = SynchedEntityData.defineId(ShadeHelper.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<String> WORDS = SynchedEntityData.defineId(ShadeHelper.class, EntityDataSerializers.STRING);
 
     public final int kind;
-    private float work, workO, load, loadO, busy, busyO;
-    private int chore;
+    private float work, workO, load, loadO, busy, busyO, calm, calmO;
+    private int chore, pastime;
     private int silentAt;
 
     public ShadeHelper(EntityType<? extends ShadeHelper> type, Level level, int kind) {
@@ -54,6 +55,7 @@ public class ShadeHelper extends PathfinderMob implements ShadeWorker, Speaker {
         entityData.define(CHORE, 0);
         entityData.define(JOB, 0);
         entityData.define(LOOK, 0);
+        entityData.define(IDLE, 0);
     }
 
     void show(boolean work, boolean load) {
@@ -75,8 +77,24 @@ public class ShadeHelper extends PathfinderMob implements ShadeWorker, Speaker {
         entityData.set(LOOK, n);
     }
 
+    @Override
     public int jobKind() {
         return entityData.get(JOB);
+    }
+
+    /** It has settled down: 1 sits, 2 naps, 3 plays; 0 = it is up. */
+    void idle(int what) {
+        entityData.set(IDLE, what);
+    }
+
+    @Override
+    public int idleKind() {
+        return pastime;
+    }
+
+    @Override
+    public float idleAmount(float partial) {
+        return soft(Mth.lerp(partial, calmO, calm));
     }
 
     public int look() {
@@ -95,6 +113,10 @@ public class ShadeHelper extends PathfinderMob implements ShadeWorker, Speaker {
             workO = work;
             loadO = load;
             busyO = busy;
+            calmO = calm;
+            int rest = entityData.get(IDLE);
+            calm = Mth.approach(calm, rest != 0 && rest == pastime + 1 ? 1 : 0, 0.08F);
+            if (calm == 0 && rest > 0) pastime = rest - 1;
             // one thing is put away before the next is taken up
             int next = entityData.get(CHORE);
             busy = Mth.approach(busy, next == chore && next != 0 ? 1 : 0, 0.08F);

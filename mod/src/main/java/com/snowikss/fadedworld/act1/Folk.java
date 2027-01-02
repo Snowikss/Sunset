@@ -81,7 +81,12 @@ final class Folk {
                 o.to = null;
                 o.load = 0;
             }
-            o.body.job(job(s, o));
+            if (o.body.jobKind() != job(s, o)) {
+                // it changes its clothes in a puff of dusk
+                level.sendParticles(ModParticles.DARK_WISP.get(), o.body.getX(), o.body.getY() + 0.5, o.body.getZ(), 24, 0.25, 0.35, 0.25, 0.02);
+                o.body.job(job(s, o));
+            }
+            o.body.idle(0);
             live(level, s, o, step);
         }
     }
@@ -245,7 +250,8 @@ final class Folk {
             return;
         }
         if (!go(o, o.to, 0.6)) return;
-        if ((o.clock += step) > 20 * (8 + h.getId() % 9)) o.to = null;
+        h.idle(1 + Math.floorMod(h.getId() + o.to.x(), 3));
+        if ((o.clock += step) > 20 * (14 + h.getId() % 12)) o.to = null;
     }
 
     // ------------------------------------------------------------------ the player
