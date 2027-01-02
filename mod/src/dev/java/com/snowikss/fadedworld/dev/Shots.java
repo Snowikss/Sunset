@@ -1291,6 +1291,7 @@ public final class Shots {
         SHOTS.add(new Shot("act1_a", 130, (l, p, c) -> act1(l, p, 10)));
         SHOTS.add(new Shot("act1_b", 300, (l, p, c) -> act1(l, p, 11)));
         SHOTS.add(new Shot("act1_c", 160, (l, p, c) -> act1(l, p, 12)));
+        SHOTS.add(new Shot("act1_d", 420, (l, p, c) -> act1(l, p, 13)));
         SHOTS.add(new Shot("act1_4", 60, (l, p, c) -> act1(l, p, 4)));
     }
 
@@ -1407,6 +1408,18 @@ public final class Shots {
                     }));
                     com.snowikss.fadedworld.game.Scheduler.later(150, () -> mc.execute(() -> FadedWorld.LOGGER.info("Act1 test: talk {}, window {}",
                             com.snowikss.fadedworld.act1.Act1.talked(p), mc.screen instanceof com.snowikss.fadedworld.client.act1.TalkScreen)));
+                });
+            }
+            // the old Ray comes down to the stone
+            case 13 -> {
+                mc.execute(() -> mc.setScreen(null));
+                p.connection.teleport(8.5, 64, 53.5, -115, -4);
+                until(() -> com.snowikss.fadedworld.act1.Act1.ray() != null && com.snowikss.fadedworld.act1.Act1.ray().low(), 330, () -> {
+                    snap("act1_ray");
+                    boolean low = com.snowikss.fadedworld.act1.Act1.ray().low();
+                    com.snowikss.fadedworld.act1.Act1.ray().interact(p, net.minecraft.world.InteractionHand.MAIN_HAND);
+                    com.snowikss.fadedworld.game.Scheduler.later(50, () -> mc.execute(() -> FadedWorld.LOGGER.info("Act1 test: ray low {}, window {}", low,
+                            mc.screen instanceof com.snowikss.fadedworld.client.act1.TalkScreen)));
                 });
             }
             // the town hall; the land from its table; the opening

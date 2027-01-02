@@ -10,4 +10,4 @@ java -cp "$OUT" com.snowikss.fadedworld.act1.Act1MapTest | sed '/^OK /d'
 java -cp "$OUT" com.snowikss.fadedworld.act1.TerritoryBrainTest | sed '/^OK/d'
 java -cp "$OUT" com.snowikss.fadedworld.act1.LandPlanTest
 java -cp "$OUT" com.snowikss.fadedworld.act1.DialogueBrainTest | sed '/^OK/d'
-java -cp "$OUT" com.snowikss.fadedworld.act1.TalkTest darkness
+java -cp "$OUT" com.snowikss.fadedworld.act1.TalkTest darkness ray

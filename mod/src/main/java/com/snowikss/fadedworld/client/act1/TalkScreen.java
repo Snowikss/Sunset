@@ -107,8 +107,10 @@ public final class TalkScreen extends Screen {
         g.fillGradient(x + 1, 0, width, top, 0xFF2A1F3E, 0xFF140E20);
         if (minecraft.level != null && minecraft.level.getEntity(now.entity()) instanceof LivingEntity who) {
             g.enableScissor(x + 1, 0, width, top);
-            float size = top * 0.95F;
-            int ex = x + w / 2, ey = (int) (size * (who.getBbHeight() + 0.55F)) - (int) (size * 0.12F);
+            // a wide one is shown whole, the others down to the chest
+            boolean wide = who.getBbWidth() > 2;
+            float size = wide ? w * 0.13F : top * 0.95F;
+            int ex = x + w / 2, ey = wide ? top * 3 / 5 : (int) (size * (who.getBbHeight() + 0.43F));
             InventoryScreen.renderEntityInInventoryFollowsMouse(g, ex, ey, (int) size, (float) Math.sin(age * 0.03) * 12 + 18, -6, who);
             g.disableScissor();
             g.drawString(font, who.getType().getDescription(), x + 8, top - 12, PALE, true);

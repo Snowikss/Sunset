@@ -212,6 +212,7 @@ public final class ClientEvents {
             e.registerEntityRenderer(ModEntities.EXTINCT.get(), DarkMobRenderers.Extinct::new);
             e.registerEntityRenderer(ModEntities.MENDER.get(), DarkMobRenderers.Mender::new);
             e.registerEntityRenderer(ModEntities.HILLOCK.get(), DarkMobRenderers.Hillock::new);
+            e.registerEntityRenderer(ModEntities.OLD_RAY.get(), DarkMobRenderers.SkyRay::new);
             e.registerEntityRenderer(ModEntities.SKY_RAY.get(), DarkMobRenderers.SkyRay::new);
             for (int k = 0; k < ModEntities.FAUNA.size(); k++) {
                 int kind = k;

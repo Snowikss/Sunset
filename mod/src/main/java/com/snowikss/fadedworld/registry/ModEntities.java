@@ -260,6 +260,13 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .noSave()
                     .build("shawled"));
+    public static final RegistryObject<EntityType<com.snowikss.fadedworld.act1.OldRay>> OLD_RAY = ENTITIES.register("old_ray",
+            () -> EntityType.Builder.<com.snowikss.fadedworld.act1.OldRay>of(com.snowikss.fadedworld.act1.OldRay::new, MobCategory.MISC)
+                    .sized(3.0F, 1.0F)
+                    .clientTrackingRange(12)
+                    .updateInterval(2)
+                    .noSave()
+                    .build("old_ray"));
 
     @SubscribeEvent
     public static void attributes(EntityAttributeCreationEvent event) {
@@ -280,6 +287,7 @@ public final class ModEntities {
         WONDERS.forEach(w -> event.put(w.get(), com.snowikss.fadedworld.entity.WonderEntity.createAttributes().build()));
         event.put(MENDER.get(), com.snowikss.fadedworld.entity.MenderEntity.createAttributes().build());
         event.put(HILLOCK.get(), com.snowikss.fadedworld.entity.HillockEntity.createAttributes().build());
+        event.put(OLD_RAY.get(), com.snowikss.fadedworld.entity.SkyRayEntity.createAttributes().build());
         event.put(SKY_RAY.get(), com.snowikss.fadedworld.entity.SkyRayEntity.createAttributes().build());
         for (int k = 0; k < FAUNA.size(); k++) event.put(FAUNA.get(k).get(), com.snowikss.fadedworld.entity.FaunaEntity.createAttributes(k).build());
         event.put(CANDLER.get(), com.snowikss.fadedworld.entity.CandlerEntity.createAttributes().build());

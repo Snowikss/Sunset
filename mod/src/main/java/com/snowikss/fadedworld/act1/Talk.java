@@ -13,6 +13,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.Vec3;
 
 import java.io.IOException;
@@ -27,7 +28,10 @@ import java.util.UUID;
 
 /** Conversations of act 1: who can be talked to, what is asked for and what comes of it. What may be said when is decided by {@link DialogueBrain}. */
 public final class Talk {
-    static final String DARKNESS = "darkness";
+    static final String DARKNESS = "darkness", RAY = "ray";
+    /** Where the Ray comes down to, and how much land it takes until he looks at us at all. */
+    static final Spot PERCH = new Spot(12, 0, 50);
+    private static final int SEEN_FROM = 12;
     private static final Spot AT = new Spot(-2, 0, 46);
     private static final double NEAR = 6;
     /** Flags that describe the moment and are not kept. */
@@ -35,6 +39,8 @@ public final class Talk {
 
     private static DialogueBrain brain;
     private static ShadeHelper lady;
+    private static OldRay ray;
+    private static boolean loud;
     private static final Map<String, Long> SESSION = new HashMap<>();
     private static final Map<UUID, Long> RESTS = new HashMap<>(), PULLED = new HashMap<>();
     private static final Map<UUID, Boolean> LAMP = new HashMap<>(), HAUL = new HashMap<>();
@@ -43,6 +49,8 @@ public final class Talk {
     static void clear() {
         brain = null;
         lady = null;
+        ray = null;
+        loud = false;
         SESSION.clear();
         RESTS.clear();
         PULLED.clear();
@@ -53,10 +61,11 @@ public final class Talk {
 
     static void discard() {
         if (lady != null) lady.discard();
+        if (ray != null) ray.discard();
     }
 
     static void ready(Act1State state) {
-        brain = new DialogueBrain(List.of(TalkScript.read(DARKNESS, text(DARKNESS))));
+        brain = new DialogueBrain(List.of(TalkScript.read(DARKNESS, text(DARKNESS)), TalkScript.read(RAY, text(RAY))));
         for (String id : state.talk.getAllKeys()) {
             CompoundTag t = state.talk.getCompound(id);
             UUID p = UUID.fromString(id);
@@ -79,7 +88,7 @@ public final class Talk {
         brain.snapshot().playerFacts().forEach((p, facts) -> {
             CompoundTag t = new CompoundTag();
             StringBuilder flags = new StringBuilder();
-            for (Fact f : facts) if (f.kind() == FactKind.FLAG && !f.key().startsWith("has_") && !f.key().equals("rested") && !f.key().equals("finished")) flags.append(f.key()).append(' ');
+            for (Fact f : facts) if (f.kind() == FactKind.FLAG && !f.key().startsWith("has_") && !f.key().startsWith("saw_") && !f.key().equals("rested") && !f.key().equals("finished")) flags.append(f.key()).append(' ');
             t.putString("flags", flags.toString());
             for (String npc : brain.trees().keySet()) t.putInt("rel_" + npc, brain.relation(npc, p));
             all.put(p.toString(), t);
@@ -112,6 +121,13 @@ public final class Talk {
             lady.setYBodyRot(200);
             level.addFreshEntity(lady);
         }
+        if (Land.taken() >= SEEN_FROM && (ray == null || ray.isRemoved() || ray.level() != level)) {
+            ray = ModEntities.OLD_RAY.get().create(level);
+            ray.moveTo(40, 64 + 26, 50, 90, 0);
+            level.addFreshEntity(ray);
+        }
+        // whoever waits at the stone is noticed from above
+        if (ray != null) ray.wanted(SESSION.containsKey(RAY) || level.getNearestPlayer(PERCH.x() + 0.5, 64, PERCH.z() + 0.5, 4.5, q -> !q.isSpectator()) != null);
         for (var e : new ArrayList<>(SESSION.entrySet())) {
             long id = e.getValue();
             if (!brain.isActive(id)) {
@@ -120,8 +136,8 @@ public final class Talk {
             }
             var s = brain.view(id).session();
             ServerPlayer p = level.getServer().getPlayerList().getPlayer(s.initiator());
-            ShadeHelper who = body(e.getKey());
-            if (p == null || who == null || p.level() != level || p.distanceTo(who) > NEAR + 2) end(level.getServer(), e.getKey(), id, s.initiator(), s.partner());
+            Mob who = body(e.getKey());
+            if (p == null || who == null || p.level() != level || p.distanceTo(who) > NEAR + 3) end(level.getServer(), e.getKey(), id, s.initiator(), s.partner());
         }
         if (lady == null) return;
         if (speaks > 0) speaks -= 4;
@@ -131,8 +147,8 @@ public final class Talk {
         if (near != null) Crew.face(lady, near.getEyePosition());
     }
 
-    private static ShadeHelper body(String npc) {
-        return lady;
+    private static Mob body(String npc) {
+        return npc.equals(RAY) ? ray : lady;
     }
 
     private static void end(MinecraftServer server, String npc, long id, UUID... to) {
@@ -143,20 +159,21 @@ public final class Talk {
 
     // ------------------------------------------------------------------ the conversation
 
-    static void click(ServerPlayer p, ShadeHelper h) {
-        if (h != lady || brain == null) return;
-        String npc = DARKNESS;
+    static void click(ServerPlayer p, Mob h) {
+        if (brain == null || h != lady && h != ray) return;
+        String npc = h == ray ? RAY : DARKNESS;
         Long open = SESSION.get(npc);
         if (open != null && brain.isActive(open)) {
             var s = brain.view(open).session();
             if (p.getUUID().equals(s.initiator()) || p.getUUID().equals(s.partner())) send(p.server, npc);
-            else Act1.say(p, "Она сейчас говорит не с тобой.", ChatFormatting.GRAY);
+            else Act1.say(p, "Сейчас идёт разговор с другим.", ChatFormatting.GRAY);
             return;
         }
         ServerPlayer other = null;
         for (ServerPlayer o : p.serverLevel().players()) if (o != p && !o.isSpectator() && o.distanceTo(h) < NEAR) other = o;
         moment(p);
         if (other != null) moment(other);
+        if (h == ray) brain.setPlayerFlag(p.getUUID(), "ray_met", true);
         SESSION.put(npc, brain.start(npc, p.getUUID(), other == null ? null : other.getUUID()));
         send(p.server, npc);
     }
@@ -169,6 +186,8 @@ public final class Talk {
         brain.setPlayerFlag(id, "has_lamp", flag(id, "want_lamp") && LAMP.getOrDefault(id, false));
         brain.setPlayerFlag(id, "has_haul", flag(id, "want_haul") && HAUL.getOrDefault(id, false));
         brain.setPlayerFlag(id, "rested", RESTS.getOrDefault(id, Long.MIN_VALUE) > now);
+        brain.setPlayerFlag(id, "saw_alarm", loud);
+        brain.setPlayerFlag(id, "saw_all", Act1State.get(p.server).found == 7);
         brain.setPlayerFlag(id, "finished", Hall.finished(Act1State.get(p.server)));
     }
 
@@ -226,11 +245,11 @@ public final class Talk {
         long id = SESSION.get(npc);
         var v = brain.view(id);
         var s = v.session();
-        ShadeHelper who = body(npc);
+        Mob who = body(npc);
         ServerPlayer a = server.getPlayerList().getPlayer(s.initiator()), b = s.partner() == null ? null : server.getPlayerList().getPlayer(s.partner());
         String line = npc.equals(DARKNESS) ? Act1Story.broken(v.sayKey(), Act1Story.clarity() + 0.25) : v.sayKey();
-        speaks = 30 + line.length();
-        who.level().playSound(null, who.blockPosition(), SoundEvents.ALLAY_AMBIENT_WITHOUT_ITEM, SoundSource.NEUTRAL, 0.5F, 0.55F);
+        if (who == lady) speaks = 30 + line.length();
+        who.level().playSound(null, who.blockPosition(), who == lady ? SoundEvents.ALLAY_AMBIENT_WITHOUT_ITEM : com.snowikss.fadedworld.registry.ModSounds.RAY_SONG.get(), SoundSource.NEUTRAL, 0.5F, who == lady ? 0.55F : 0.8F);
         String partner = b == null ? "" : b.getGameProfile().getName(), said = v.proposal() == null ? "" : v.proposal().textKey();
         if (a != null) Net.to(a, new TalkPacket(id, s.revision(), who.getId(), line, false, v.initiatorReplies().stream().map(o -> new TalkPacket.Answer(o.id(), o.textKey())).toList(),
                 partner, v.proposalAvailable() ? said : "", brain.relation(npc, a.getUUID())));
@@ -250,6 +269,14 @@ public final class Talk {
         if (things >= most && flag(p.getUUID(), "want_haul")) HAUL.put(p.getUUID(), true);
     }
 
+    static void alarm() {
+        loud = true;
+    }
+
+    static OldRay ray() {
+        return ray;
+    }
+
     static double weight(UUID p) {
         return flag(p, "q_lamp") ? 0.015 : 0.045;
     }
@@ -267,14 +294,16 @@ public final class Talk {
         UUID id = p.getUUID();
         if (!home(s) || lady == null) return "";
         if (!flag(id, "met")) return "В домике кто-то есть. Поговори";
+        if (ray != null && brain.relation(RAY, id) == 0 && !flag(id, "ray_met")) return "Кто-то кружит над домом. Встань у камня";
         moment(p);
         if (flag(id, "want_flower") && !flag(id, "q_flower") && flag(id, "has_flower")) return "Отнеси ей цветок";
         if (!flag(id, "q_lamp") && flag(id, "has_lamp") || !flag(id, "q_haul") && flag(id, "has_haul")) return "Она ждёт, загляни";
         return "";
     }
 
-    static Vec3 at() {
-        return Act1.feet(AT);
+    /** Where the panel should point while it calls. */
+    static Vec3 at(String calls) {
+        return Act1.feet(calls.startsWith("Кто-то кружит") ? PERCH : AT);
     }
 
     static ShadeHelper lady() {
