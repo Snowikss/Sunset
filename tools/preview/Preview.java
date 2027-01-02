@@ -843,6 +843,210 @@ public class Preview {
         "torso 20 0 0; head -18 0 0; arm_l -40 0 6; fore_l 8 0 0; hand_l 14 0 0; arm_r 42 0 8; fore_r -40 0 0; leg_r 30 0 0; shin_r 10 0 0; leg_l -36 0 0; shin_l 24 0 0; hips 6 0 0"};
     static final String[] RADIANT = {"lamplighter", "hound", "bellringer", "knight"};
 
+    static class Being extends net.minecraft.world.entity.Entity implements LightBeing {
+        float strike, alert;
+        public float strikeAmount(float p) { return strike; }
+        public float alertAmount(float p) { return alert; }
+    }
+    static final String[] BEINGS = {"lamplighter", "hound", "bellringer", "knight", "moth_deer", "lamp_cat"};
+
+    static void being(int kind, double x, double y, double z, double yaw, float age, float swing, float walk, float strike, float alert) throws Exception {
+        ModelPart[] r = {null};
+        LightBeingModel<Being> m = switch (kind) {
+            case 0 -> new LightLamplighterModel<>(LightLamplighterModel.createBodyLayer().bakeRoot());
+            case 1 -> new LightHoundModel<>(LightHoundModel.createBodyLayer().bakeRoot());
+            case 2 -> new LightBellringerModel<>(LightBellringerModel.createBodyLayer().bakeRoot());
+            case 3 -> new LightKnightModel<>(LightKnightModel.createBodyLayer().bakeRoot());
+            case 4 -> new LightMothDeerModel<>(LightMothDeerModel.createBodyLayer().bakeRoot());
+            default -> new LightLampCatModel<>(LightLampCatModel.createBodyLayer().bakeRoot());
+        };
+        Being e = new Being(); e.strike = strike; e.alert = alert;
+        m.prepareMobModel(e, swing, walk, 0);
+        m.setupAnim(e, swing, walk, age, 0, 0);
+        BufferedImage t = ImageIO.read(new File(ASSETS + "textures/entity/light_" + BEINGS[kind] + ".png"));
+        entity(m.root(), "light_" + BEINGS[kind], t.getWidth() / 2, t.getHeight() / 2, x, y, z, yaw, 1, false);
+    }
+
+    /** A shadow that gets it: pressed flat by flat (0..1), its hat thrown up by hat pixels. */
+    static void victim(int kind, double x, double y, double z, double yaw, float age, float flat, float hat, float look) throws Exception {
+        Shade e = new Shade(); e.work = look;
+        var m = SHADE.get(kind);
+        m.prepareMobModel(e, 0, 0, 0);
+        m.setupAnim(e, 0, 0, age, 0, 0);
+        ModelPart r = SHADES[kind];
+        r.yScale = 1 - .62F * flat; r.xScale = r.zScale = 1 + .22F * flat; r.y = 24 * .62F * flat;
+        if (hat > 0) { ModelPart h = part(r, "hat"); h.y -= hat; h.zRot += hat * .09F; }
+        entity(r, new String[]{"shade_gardener", "shade_scout", "shade_porter"}[kind], kind == 2 ? 320 : 160, kind == 2 ? 176 : 128, x, y, z, yaw, 1, false);
+    }
+
+    /** One frame, 25 a second. */
+    static BufferedImage beingFilm(int kind, int f) throws Exception {
+        float age = f * 20 / 25F;
+        double go = new double[]{46, 30, 54, 50, 40, 46}[kind], from = new double[]{-3.6, -5, -3.4, -3.8, -3.2, -2.2}[kind], stop = new double[]{-1.1, -1.9, -.5, -1.0, -.3, 0}[kind];
+        double k = Math.min(1, age / go), x = from + (stop - from) * k, since = age - go;
+        float slow = ease((go - age) / 4), full = new float[]{.45F, 1, .3F, .4F, .45F, .2F}[kind], walk = full * slow, swing = Math.min(age, (float) go) * full;
+        begin(960, 720, new double[]{0, 1.8, 7.6}, new double[]{kind == 1 ? .2 : 0, new double[]{1.72, 1.45, 1.35, 1.35, 1.1, 1.1}[kind], 0}, new double[]{37, 35, 31, 32, 31, 22}[kind], 0x100D15);
+        ambient = 1; lamp = new double[]{.3, 2.8, 4.4, .9};
+        ground("gloom_grass_top", 0, 0, 8);
+        double yaw = -90 + 32 * ease((since + 4) / 8);
+        float period = new float[]{34, 36, 40, 40, 1, 1}[kind], at = (float) since - 10, s = kind < 4 && at > 0 && at < period * 2 ? (at % period) / (period - 6) : 0;
+        if (s >= 1) s = 0;
+        int blow = (int) (at / period);
+        float sinceHit = at - blow * period - .53F * (period - 6);
+        boolean struck = at > 0 && blow < 2 && sinceHit > 0;
+        switch (kind) {
+            case 0 -> {
+                being(0, x, 0, 0, yaw - 12, age, swing, walk, s, 0);
+                float flat = struck ? 1 - ease(sinceHit / 11) : 0;
+                if (struck && sinceHit > 3) flat += .22F * (float) (Math.sin(sinceHit * .9) * Math.exp(-sinceHit * .12));
+                victim(1, 1.35, 0, .45, 62, age, Math.max(-.2F, flat), 0, 0);
+            }
+            case 1 -> {
+                float track = ease((since - 0) / 5) * ease((16 - since) / 5);
+                float fly = s > .45F ? ease((s - .45) / .3) : 0;
+                double hop = s > .45F && s < .95F ? Math.sin((s - .45) / .5 * Math.PI) : 0;
+                double ahead = at < 0 ? 0 : Math.min(blow, 1) * 1.5 + (blow < 2 ? fly * 1.5 : 1.5);
+                being(1, x + ahead, hop * .55, ahead * .1, -74, age, swing, walk, s, track);
+            }
+            case 2 -> {
+                being(2, x, 0, 0, yaw + 44, age, swing, walk, s, 0);
+                if (struck) for (int i = 0; i < 3; i++) { double q = sinceHit * .17 - i * .35; if (q > 0 && q < 3.4) wave(x, .03 + i * .01, 0, .6 + q, .9 + q * 1.06, .8 * (1 - q / 3.4), 0xFFC060); }
+                float up = struck && sinceHit > 6 && sinceHit < 22 ? (float) Math.sin((sinceHit - 6) / 16 * Math.PI) : 0;
+                victim(0, 2.0, up * .22, -.3, 48, age, 0, up * 15, 0);
+            }
+            case 3 -> {
+                being(3, x, 0, 0, yaw - 8, age, swing, walk, s, ease(since / 6) * ease((8 - at) / 6));
+                double slide = (blow >= 1 && at > 0 ? .6 : 0) + (struck ? ease(sinceHit / 9) * .6 : blow >= 2 ? .6 : 0);
+                float tip = struck ? (float) (Math.sin(sinceHit * .5) * Math.exp(-sinceHit * .14)) : 0;
+                victim(2, .95 + slide, Math.max(0, tip) * .14, .1, 58, age, tip * .12F, 0, 0);
+            }
+            case 4 -> {
+                float scare = ease((since - 46) / 3);
+                being(4, x, scare * .12 * Math.max(0, Math.sin((since - 46) * .5) * Math.exp(-(since - 46) * .1)), 0, -90 + 62 * ease((since + 4) / 10), since < 0 ? age : (float) (since * 1.0 + 10), swing, walk, 0, scare);
+            }
+            default -> being(5, x, 0, .6, -90 + 66 * ease((since + 2) / 10), age, swing, walk, 0, ease((since - 34) / 10));
+        }
+        return end();
+    }
+
+    // ---- act 1, tools/models/darkness.py: a quiet picture, the Darkness washing her hair by a waterfall
+    static final String STILL = "tools/preview/still/";
+    static BufferedImage blockTex(String n) throws Exception { return ImageIO.read(new File(ASSETS + "textures/block/" + n + ".png")); }
+
+    static double rnd(int x, int y, int s) { int h = x * 374761393 + y * 668265263 + s * 1274126177; h = (h ^ h >>> 13) * 1274126177; return ((h ^ h >>> 16) & 0xFFFF) / 65535.0; }
+    static double soft(double x, double y, int s) {
+        int i = (int) Math.floor(x), j = (int) Math.floor(y); double a = x - i, b = y - j; a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b);
+        return (rnd(i, j, s) * (1 - a) + rnd(i + 1, j, s) * a) * (1 - b) + (rnd(i, j + 1, s) * (1 - a) + rnd(i + 1, j + 1, s) * a) * b;
+    }
+
+    /** A box of rock in world blocks, the texture laid by the world; far rock sinks into the night. */
+    static void rock(BufferedImage side, BufferedImage top, double x0, double y0, double z0, double x1, double y1, double z1) {
+        Shader s = (u, v) -> side.getRGB(Math.floorMod((int) Math.floor(u * 16), 16), Math.floorMod((int) Math.floor(v * 16), 16)), t = (u, v) -> top.getRGB(Math.floorMod((int) Math.floor(u * 16), 16), Math.floorMod((int) Math.floor(v * 16), 16));
+        double q = .5;
+        for (double a = x0; a < x1 - 1e-6; a += q) for (double b = y0; b < y1 - 1e-6; b += q) {
+            double a1 = Math.min(x1, a + q), b1 = Math.min(y1, b + q);
+            quad(new double[][]{{a, b1, z1}, {a1, b1, z1}, {a1, b, z1}, {a, b, z1}}, new double[][]{{a, -b1}, {a1, -b1}, {a1, -b}, {a, -b}}, s, dim(new double[]{0, 0, 1}, a, b, z1), 0);
+        }
+        for (double a = z0; a < z1 - 1e-6; a += q) for (double b = y0; b < y1 - 1e-6; b += q) for (double x : new double[]{x0, x1}) {
+            double a1 = Math.min(z1, a + q), b1 = Math.min(y1, b + q);
+            quad(new double[][]{{x, b1, a}, {x, b1, a1}, {x, b, a1}, {x, b, a}}, new double[][]{{a, -b1}, {a1, -b1}, {a1, -b}, {a, -b}}, s, dim(new double[]{x == x0 ? -1 : 1, 0, 0}, x, b, a), 0);
+        }
+        for (double a = x0; a < x1 - 1e-6; a += q) for (double b = z0; b < z1 - 1e-6; b += q) {
+            double a1 = Math.min(x1, a + q), b1 = Math.min(z1, b + q);
+            quad(new double[][]{{a, y1, b}, {a1, y1, b}, {a1, y1, b1}, {a, y1, b1}}, new double[][]{{a, b}, {a1, b}, {a1, b1}, {a, b1}}, t, dim(new double[]{0, 1, 0}, a, y1, b), 0);
+        }
+    }
+    static double[] dim(double[] n, double x, double y, double z) {
+        double[] l = shade(n, new double[]{x, y, z}); double k = Math.max(.42, Math.min(1, 1 + (z + .5) * .14)) + 1.1 * Math.exp(-Math.hypot(Math.hypot(x + 2.5, z + 3.2), (y - 1.2) * .5) * .75);
+        return new double[]{l[0] * k * .92, l[1] * k * .97, l[2] * k * 1.22};
+    }
+
+    static void stillWoman(double x, double y, double z, double yaw, double mirror) throws Exception {
+        ModelPart root = com.snowikss.fadedworld.client.model.mesh.DarknessWaterMesh.create().bakeRoot();
+        ModelPart face = part(root, "face"); face.xScale = face.yScale = face.zScale = .5F;
+        double a = Math.toRadians(180 - yaw), c = Math.cos(a), s = Math.sin(a), k = 1 / 16.0;
+        List<Face> f = new ArrayList<>();
+        collect(root, mul(new double[][]{{c, 0, s, x}, {0, 1, 0, y}, {-s, 0, c, z}}, new double[][]{{-k, 0, 0, 0}, {0, -k, 0, 1.5}, {0, 0, k, 0}}), f);
+        Tex t = new Tex(ImageIO.read(new File(STILL + "darkness_water.png")), 256, 256), e = new Tex(ImageIO.read(new File(STILL + "darkness_water_eyes.png")), 256, 256);
+        for (int pass = 0; pass < 2; pass++) for (Face q : f) {
+            double[][] p = q.p;
+            if (mirror > -1e8) { p = new double[4][]; for (int i = 0; i < 4; i++) p[i] = new double[]{q.p[i][0], 2 * mirror - q.p[i][1], q.p[i][2]}; if (Math.max(Math.max(p[0][1], p[1][1]), Math.max(p[2][1], p[3][1])) > mirror) continue; }
+            double[] l = shade(q.n, q.p[0]), cool = {l[0] * .97, l[1] * .97, l[2] * 1.05};
+            quad(p, q.uv, pass == 0 ? t : e, pass == 0 ? cool : new double[]{1, 1, 1}, pass * 2);
+        }
+    }
+
+    static void flat(double x0, double z0, double x1, double z1, double y, Shader s, int mode) {
+        quad(new double[][]{{x0, y, z0}, {x1, y, z0}, {x1, y, z1}, {x0, y, z1}}, new double[][]{{x0, z0}, {x1, z0}, {x1, z1}, {x0, z1}}, s, new double[]{1, 1, 1}, mode);
+    }
+    static int argb(double a, double r, double g, double b) { return (int) (255 * Math.max(0, Math.min(1, a))) << 24 | (int) Math.max(0, Math.min(255, r)) << 16 | (int) Math.max(0, Math.min(255, g)) << 8 | (int) Math.max(0, Math.min(255, b)); }
+
+    static BufferedImage waterfall(int w, int h, double[] from, double[] to, double fov) throws Exception {
+        begin(w, h, from, to, fov, 0x0B0B16);
+        ambient = .80F; lamp = new double[]{-.7, 2.7, 2.3, 1.15};
+        double wy = .42;
+        BufferedImage stone = blockTex("shaded_stone"), moss = blockTex("gloom_grass_top"), side = blockTex("gloom_grass_side");
+        // the sky over the cliff
+        for (int i = 0; i < 90; i++) { double x = -14 + 28 * rnd(i, 1, 5), y = 4 + 8 * rnd(i, 2, 5), r = .018 + .03 * rnd(i, 3, 5), b = 90 + 150 * rnd(i, 4, 5);
+            quad(new double[][]{{x - r, y + r, -11}, {x + r, y + r, -11}, {x + r, y - r, -11}, {x - r, y - r, -11}}, new double[][]{{0, 0}, {1, 0}, {1, 1}, {0, 1}}, (u, v) -> argb(1, b * .85, b * .85, b), new double[]{1, 1, 1}, 0); }
+        // cliff in steps, a gap for the fall at x -3.4 .. -1.4
+        for (int i = -9; i < 9; i++) {
+            boolean gap = i >= -4 && i < -1;
+            double top = gap ? 4.5 : 5 + Math.floor(3 * rnd(i, 7, 3)) * .5 + Math.abs(i + 2.5) * .12, z = gap ? -4.4 : -3.9 + Math.floor(rnd(i, 8, 3) * 3) * .5;
+            rock(stone, moss, i, -1, z - 2, i + 1, top, z);
+            if (!gap && rnd(i, 9, 3) > .35) rock(stone, moss, i, -1, z, i + 1, 1 + Math.floor(rnd(i, 10, 3) * 5) * .5, z + .5);
+        }
+        rock(stone, moss, -6.5, -1, -3.2, -4.5, 1.1, -1.6); rock(stone, moss, -4.9, -1, -3.3, -4, .75, -2.2); rock(stone, moss, -1, -1, -3.4, .2, 1.3, -2.4);
+        // her bank
+        rock(stone, moss, -.2, -1, -2.6, 6, .88, .3); rock(stone, moss, 1.0, -1, .2, 6, .88, .9); rock(stone, moss, 2, -1, .9, 6, .8, 1.9); rock(stone, moss, 1.9, .8, -2.8, 5, 1.6, -1.2);
+        rock(stone, moss, -2.0, -1, 1.7, -1.4, .56, 2.2); rock(stone, moss, -4.2, -1, .4, -3.3, .62, 1.2);
+        // pale flowers of the quiet grove
+        BufferedImage petal = blockTex("quiet_petal"), stem = blockTex("quiet_stem");
+        double[][] fl = {{1.55, .88, -.5, .9}, {1.9, .88, .3, .7}, {2.5, .88, -.2, 1.15}, {2.1, .88, -1.0, 1.0}, {2.9, .88, .6, .8}, {1.3, .88, -1.6, .8}, {3.3, .88, -.7, 1.1}, {-5.3, 1.1, -2, .9}, {-4.8, 1.1, -2.6, .7}, {-.5, 1.3, -2.8, .8}, {2.7, 1.6, -2, .7}, {3.6, 1.6, -1.7, .9}};
+        for (double[] p : fl) {
+            double s = p[3] * .5;
+            rock(stem, stem, p[0] - .02, p[1], p[2] - .02, p[0] + .02, p[1] + s, p[2] + .02);
+            for (int i = 0; i < 4; i++) { double a = i * Math.PI / 2 + p[0]; double px = p[0] + Math.cos(a) * .09, pz = p[2] + Math.sin(a) * .09; rock(petal, petal, px - .045, p[1] + s - .02, pz - .045, px + .045, p[1] + s + .03 + .05 * (i % 2), pz + .045); }
+            quad(new double[][]{{p[0] - .3, p[1] + s + .3, p[2] + .08}, {p[0] + .3, p[1] + s + .3, p[2] + .08}, {p[0] + .3, p[1] + s - .3, p[2] + .08}, {p[0] - .3, p[1] + s - .3, p[2] + .08}}, new double[][]{{-1, -1}, {1, -1}, {1, 1}, {-1, 1}}, (u, v) -> argb(Math.pow(Math.max(0, 1 - Math.hypot(u, v)), 2) * .55, 170, 140, 230), new double[]{1, 1, 1}, 2);
+        }
+        double hx = .28, hy = .0, hz = .02, turn = YAW;
+        stillWoman(hx, hy, hz, turn, wy);
+        stillWoman(hx, hy, hz, turn, -1e9);
+        // the fall: streaks in pixels, whiter at the edges of the steps
+        for (int lay = 0; lay < 2; lay++) {
+            int l = lay; double fz = -3.7 + lay * .18, fx = -4 + lay * .25, fw = 3 - lay * .5;
+            quad(new double[][]{{fx, 4.65 - lay * .1, fz}, {fx + fw, 4.65 - lay * .1, fz}, {fx + fw, wy, fz + .25}, {fx, wy, fz + .25}}, new double[][]{{0, 0}, {fw, 0}, {fw, 4.2}, {0, 4.2}}, (u, v) -> {
+                int x = (int) Math.floor(u * 16), y = (int) Math.floor(v * 16);
+                double n = soft(x * .8, y * .07 + rnd(x, 0, 9) * 3, 11 + l) * .6 + soft(x * .33, y * .16, 21 + l) * .4, k = Math.pow(n, 1.8) * 1.5, foam = Math.max(0, v - 3.2) * .5;
+                k = Math.min(1, k + foam * soft(x * .5, y * .5, 31));
+                double edge = Math.min(1, Math.min(u, fw - u) * 4 + rnd(x, y / 6, 41) * .5);
+                return argb((l == 0 ? .92 : .5 * n + foam * .4) * edge, 50 + 170 * k, 66 + 165 * k, 118 + 135 * k);
+            }, new double[]{.92, .92, 1}, 1);
+        }
+        double bx = -2.5, bz = -3.2, ta = Math.toRadians(180 - turn), cx = hx - Math.cos(ta) * 8.6 / 16 - Math.sin(ta) * 9 / 16, cz = hz + Math.sin(ta) * 8.6 / 16 - Math.cos(ta) * 9 / 16;
+        // the pool: quiet, darker near us, rings round the fall, her feet and the hair
+        for (double x = -9; x < 6; x += .5) for (double z = -4; z < 5.5; z += .5) flat(x, z, x + .5, z + .5, wy, (u, v) -> {
+            double a = Math.floor(u * 16) / 16, b = Math.floor(v * 16) / 16;
+            double d = Math.hypot(a - bx, (b - bz) * 1.25), e = Math.hypot(a - cx, b - cz);
+            double rip = Math.sin(d * 9 - soft(a * 2, b * 2, 51) * 3) * Math.exp(-d * .42), rip2 = Math.sin(e * 19) * Math.exp(-e * 1.5) * (e < .12 ? 0 : 1);
+            double n = soft(a * 1.2, b * 5, 52) * .5 + soft(a * 3, b * 9, 53) * .5, glint = n > .74 ? .28 : 0;
+            double k = .16 + .10 * n + glint * .7 + Math.max(0, rip) * .45 + Math.max(0, rip2) * .55 + Math.max(0, 1.25 - d) * .8;
+            return argb(.60 + .3 * Math.min(1, Math.max(0, rip) + Math.max(0, 1.2 - d)) + .2 * Math.max(0, rip2), 22 + 190 * k, 30 + 195 * k, 62 + 200 * k);
+        }, 1);
+        // petals on the water, drops from the hair, mist over the fall
+        for (int i = 0; i < 9; i++) { double x = -3 + 4 * rnd(i, 1, 61), z = .9 + 2.2 * rnd(i, 2, 61); if (x > .7 && z < 2) continue; flat(x, z, x + .11, z + .07, wy + .012, (u, v) -> 0xFFC8B4E6, 0); }
+        for (int i = 0; i < 10; i++) {
+            double x = cx - .12 + .26 * rnd(i, 1, 71), y = wy + .03 + .62 * rnd(i, 2, 71), z = cz + .1 * rnd(i, 3, 71) + .12, r = .007, g = .022;
+            quad(new double[][]{{x - r, y + g, z}, {x + r, y + g, z}, {x + r, y - g, z}, {x - r, y - g, z}}, new double[][]{{0, 0}, {1, 0}, {1, 1}, {0, 1}}, (u, v) -> argb(.8, 190, 205, 245), new double[]{1, 1, 1}, 1);
+        }
+        for (int i = 0; i < 16; i++) {
+            double x = -4.4 + 3.8 * rnd(i, 1, 81), y = wy + .1 + 1.1 * rnd(i, 2, 81) * rnd(i, 3, 81), z = -3 + 1.2 * rnd(i, 4, 81), r = .7 + .8 * rnd(i, 5, 81);
+            quad(new double[][]{{x - r, y + r * .6, z}, {x + r, y + r * .6, z}, {x + r, y - r * .6, z}, {x - r, y - r * .6, z}}, new double[][]{{-1, -1}, {1, -1}, {1, 1}, {-1, 1}}, (u, v) -> argb(Math.pow(Math.max(0, 1 - Math.hypot(u, v)), 2) * .22, 150, 165, 215), new double[]{1, 1, 1}, 2);
+        }
+        return end();
+    }
+    static double YAW = Double.parseDouble(System.getProperty("yaw", "34"));
+
     static BufferedImage radiantShot(String name, String pose, double yaw, int w, int h) throws Exception {
         begin(w, h, new double[]{0, 1.9, 6.4}, new double[]{0, 1.5, 0}, 38, 0x17131F);
         ambient = .95F; lamp = new double[]{1.5, 2.6, 2.6, .3};
@@ -1393,6 +1597,12 @@ public class Preview {
                 for (int f = 0; f < 150; f++) ImageIO.write(armShot(0, 2, f, 480, 480), "png", new File(out, String.format("arm%03d.png", f)));
                 continue;
             }
+            if (s.startsWith("light")) {     // light<kind>_<first frame>_<last frame>
+                String[] q = s.substring(5).split("_");
+                int step = Integer.getInteger("step", 1);
+                for (int f = Integer.parseInt(q[1]); f < Integer.parseInt(q[2]); f += step) ImageIO.write(beingFilm(Integer.parseInt(q[0]), f), "png", new File(out, String.format("light%s_%03d.png", q[0], f)));
+                continue;
+            }
             if (s.startsWith("film")) {      // film<kind>_<first frame>_<last frame>
                 String[] q = s.substring(4).split("_");
                 int step = Integer.getInteger("step", 1);
@@ -1559,6 +1769,8 @@ public class Preview {
                     umbra(-.35, -1.2, 10, 157, 0, 0, 4);
                     yield end();
                 }
+                case "waterfall" -> waterfall(1600, 1200, new double[]{-.9, 1.8, 5.3}, new double[]{-.42, 1.3, 0}, 33);
+                case "waterfall_near" -> waterfall(900, 900, new double[]{-.5, 1.9, 3.2}, new double[]{0, 1.45, 0}, 32);
                 case "umbra_face" -> { bright = 1.1F; yield row(umbraShot(0, 0, 1.85, 1.9, 700, 700), umbraShot(35, 2, 1.85, 1.9, 700, 700)); }
                 case "outside" -> {
                     begin(1500, 860, new double[]{.2, 1.6, 7.6}, new double[]{.1, 1.45, 0}, 44, 0x07060B);

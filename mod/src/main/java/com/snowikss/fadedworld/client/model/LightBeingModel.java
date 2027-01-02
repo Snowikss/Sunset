@@ -1,0 +1,120 @@
+package com.snowikss.fadedworld.client.model;
+
+import net.minecraft.client.model.HierarchicalModel;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/** Common ground of the creatures of the Light: parts by name and poses written as text, mixed in by weight. */
+public abstract class LightBeingModel<T extends Entity & LightBeing> extends HierarchicalModel<T> {
+    protected final ModelPart root;
+    private final Map<String, ModelPart> parts = new HashMap<>();
+    protected float strike, alert;
+
+    protected LightBeingModel(ModelPart root) {
+        this.root = root;
+    }
+
+    /** "torso/arm_r/fore_r": every part on the way becomes known by its own name. */
+    protected final void know(String... paths) {
+        for (String path : paths) {
+            ModelPart p = root;
+            for (String n : path.split("/")) parts.put(n, p = p.getChild(n));
+        }
+    }
+
+    protected final ModelPart part(String name) {
+        ModelPart p = parts.get(name);
+        if (p == null) throw new IllegalArgumentException("Unknown part " + name);
+        return p;
+    }
+
+    protected final ModelPart[] row(String parent, String name, int count) {
+        ModelPart[] out = new ModelPart[count];
+        for (int i = 0; i < count; i++) out[i] = part(parent).getChild(name + i);
+        return out;
+    }
+
+    /** One line of a pose: degrees added to the rest pose, or a shift in pixels ("body + 0 2 0"). */
+    protected record Turn(ModelPart part, boolean move, float x, float y, float z) {}
+
+    protected final Turn[] pose(String text) {
+        String[] lines = text.split(";");
+        Turn[] out = new Turn[lines.length];
+        for (int i = 0; i < lines.length; i++) {
+            String[] q = lines[i].trim().split(" +");
+            boolean move = q[1].equals("+");
+            int k = move ? 2 : 1;
+            out[i] = new Turn(part(q[0]), move, Float.parseFloat(q[k]), Float.parseFloat(q[k + 1]), Float.parseFloat(q[k + 2]));
+        }
+        return out;
+    }
+
+    protected static void add(Turn[] pose, float k) {
+        if (k == 0) return;
+        for (Turn t : pose) {
+            if (t.move) {
+                t.part.x += t.x * k;
+                t.part.y += t.y * k;
+                t.part.z += t.z * k;
+            } else {
+                t.part.xRot += t.x * k * Mth.DEG_TO_RAD;
+                t.part.yRot += t.y * k * Mth.DEG_TO_RAD;
+                t.part.zRot += t.z * k * Mth.DEG_TO_RAD;
+            }
+        }
+    }
+
+    protected static float smooth(float v) {
+        float k = Mth.clamp(v, 0, 1);
+        return k * k * (3 - 2 * k);
+    }
+
+    /** The lift before the blow. */
+    protected final float lift() {
+        return smooth(strike / 0.40F) * (1 - smooth((strike - 0.45F) / 0.09F));
+    }
+
+    /** The blow itself and the slow way back. */
+    protected final float hit() {
+        return smooth((strike - 0.45F) / 0.09F) * (1 - smooth((strike - 0.70F) / 0.30F));
+    }
+
+    /** 1 right after the hit, then it dies away: for things that shake. */
+    protected final float shock() {
+        return strike < 0.53F || strike >= 1 ? 0 : (float) Math.pow(1 - (strike - 0.53F) / 0.47F, 2);
+    }
+
+    protected static void flicker(ModelPart[] flames, float t) {
+        for (int i = 0; i < flames.length; i++) {
+            flames[i].yScale = 1 + 0.16F * Mth.sin(t * 0.45F + i * 2.1F) + 0.08F * Mth.sin(t * 0.83F + i);
+            flames[i].zRot += 0.06F * Mth.sin(t * 0.31F + i * 1.3F);
+        }
+    }
+
+    protected static void wave(ModelPart[] cloth, float t, float speed, float amount, float out) {
+        for (int i = 0; i < cloth.length; i++) cloth[i].xRot += out + amount * Mth.sin(t * speed + i * 1.1F);
+    }
+
+    @Override
+    public final ModelPart root() {
+        return root;
+    }
+
+    @Override
+    public void prepareMobModel(T e, float limbSwing, float limbAmount, float partial) {
+        strike = e.strikeAmount(partial);
+        alert = e.alertAmount(partial);
+    }
+
+    @Override
+    public final void setupAnim(T e, float limbSwing, float limbAmount, float age, float yaw, float pitch) {
+        root.getAllParts().forEach(ModelPart::resetPose);
+        animate(age + e.getId() * 27, limbSwing, limbAmount, Mth.clamp(yaw, -60, 60) * Mth.DEG_TO_RAD, pitch * Mth.DEG_TO_RAD);
+    }
+
+    protected abstract void animate(float t, float swing, float amount, float yaw, float pitch);
+}
