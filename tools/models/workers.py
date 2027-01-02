@@ -481,9 +481,9 @@ def bit(px):
     t = .5 * cells(px, 291, .5) + .5 * noise(px.p, .6, 292); rgb = ramp(t, (70, 92, 176), (136, 176, 240), (226, 240, 255)); return rgb * .45, None, rgb * .6
 
 
-def nameless():
+def nameless(build=True):
     """The smallest of them: nobody has given it a name, so the label on its neck is blank. It carries what it finds against its chest."""
-    m = Model('shade_nameless', (128, 64)); r = m.root; b = r.part('body', (0, 24, 0)); W = starry
+    m = Model('shade_nameless', (256, 64)); r = m.root; b = r.part('body', (0, 24, 0)); W = starry
     for i, (y, h, w) in enumerate(((-1.7, 1.7, 7.4), (-3.9, 2.3, 7.0), (-6.2, 2.4, 6.2), (-7.8, 1.7, 5.2))):
         for j in range(3): b.part(f'skirt{i}_{j}', (0, 0, 0), (0, 60 * j, 0)).box(-w / 2, y - .01 * j, -w * .29, w, h + .02 * j, w * .58, W)
     for i in range(12):
@@ -501,8 +501,9 @@ def nameless():
         a.box(-.95, -.4, -.95, 1.9, A + .5, 1.9, NIGHTCLOTH); f.box(-.9, -.2, -.9, 1.8, F - .1, 1.8, NIGHTCLOTH).box(-1.05, F - .7, -1.05, 2.1, .7, 2.1, W)
         palm(f, n, wr, (-s * .8, -.15, -.5), (-s * .5, 0, .9), MITT, w=1.2, L=.8, t=.9, count=2, fw=.55, fl=1.1)
     g = b.part('gift', (0, -5.7, -5.0), (14, 30, 8)); g.box(-1.1, -1.3, -1.0, 2.2, 2.6, 2.0, bit).part('gift1', (.3, -.9, .2), (20, 30, 30)).box(-.8, -.9, -.8, 1.6, 1.8, 1.6, bit); m.worn |= {'gift', 'gift1', 'lid_r', 'lid_l'}
-    m.build()
+    if build: m.build()
+    return m
 
 
 if __name__ == '__main__':
-    for n in sys.argv[1:] or ('gardener', 'scout', 'porter', 'nameless'): globals()[n]()
+    for n in sys.argv[1:] or ('gardener', 'scout', 'porter'): globals()[n]()
