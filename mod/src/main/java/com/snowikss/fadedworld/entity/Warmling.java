@@ -25,7 +25,7 @@ import net.minecraft.world.phys.Vec3;
 public class Warmling extends PathfinderMob implements Speaker {
     public static final int CALM = 0, SIT = 1, JOY = 2, SULK = 3, POINT = 4, EAT = 5, COOK = 6, BUILD = 7, TEND = 8, SORRY = 9, PURR = 10, WAIT = 11, WONDER = 12;
     /** What it asks; the player answers with one of two plates (client/Choices). */
-    public static final int NOTHING = 0, MAY_WE_IN = 1, FORGIVE = 2;
+    public static final int NOTHING = 0, MAY_WE_IN = 1, FORGIVE = 2, HELP = 8, EAT_WITH_US = 9;
     public static final int UNARMED = 0, POT = 1, FORGED = 2;
     /** How long it takes to get ready; the drawing (WarmlingModel.gear) follows the same clock. */
     public static final int ARMING = 66;

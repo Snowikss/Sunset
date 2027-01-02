@@ -330,5 +330,9 @@
   "block.fadedworld.night_curtain": "Полог",
   "effect.fadedworld.unseen": "Неузнанный",
   "effect.fadedworld.untwisted": "Неискажённый",
-  "effect.fadedworld.her_eyes": "Её глаза"
+  "effect.fadedworld.her_eyes": "Её глаза",
+  "block.fadedworld.village_chair": "Большой стул",
+  "block.fadedworld.village_board": "Доска «Как это вышло»",
+  "block.fadedworld.village_mud_keeper": "Глиняный Хранитель",
+  "block.fadedworld.village_mound": "Горка золы"
 }

@@ -17,7 +17,7 @@ ROWS = {'cobble': (4, 6), 'bricks': (4, 8), 'deepslate': (4, 8), 'sand': (6, 16)
 
 T = 'fadedworld:block/'
 COMMON = {'metal': 'village_metal', 'red': 'village_red', 'pale': 'village_pale', 'blue': 'village_blue', 'leaf': 'village_leaf', 'soil': 'village_soil', 'straw': 'nest_roof',
-          'glow': 'nest_glow', 'dark': 'nest_dark', 'water': 'village_water', 'bread': 'village_bread', 'clay': 'village_stone_clay'}
+          'glow': 'nest_glow', 'dark': 'nest_dark', 'water': 'village_water', 'bread': 'village_bread', 'clay': 'village_stone_clay', 'mud': 'village_mud', 'ash': 'village_ash'}
 
 
 def textures():
@@ -33,6 +33,8 @@ def textures():
     tile('village_leaf', ((52, 92, 40), (84, 134, 58), (122, 168, 82)), 384)
     tile('village_soil', ((58, 40, 28), (82, 58, 40), (98, 72, 50)), 385)
     tile('village_water', ((40, 74, 128), (62, 104, 164), (96, 140, 194)), 386)
+    tile('village_mud', ((66, 48, 36), (96, 70, 50), (122, 92, 66)), 388)
+    tile('village_ash', ((92, 86, 84), (128, 120, 116), (160, 150, 142)), 389)
     tile('village_bread', ((150, 92, 42), (198, 134, 66), (224, 172, 102)), 387)
 
 
@@ -205,12 +207,64 @@ def statue():
     return o + [el([5, 4, 2.6], [7, 5.2, 4], '#leaf'), el([5.5, 5.2, 2.9], [6.5, 6.1, 3.8], '#red'), el([9.5, 4, 2.8], [11.5, 4.8, 4], '#leaf'), el([10, 4.8, 3], [11, 5.8, 3.8], '#blue')]
 
 
+def chair():
+    """A chair for somebody big, made by somebody small: every board from another place, one leg longer, a flame cut into the back."""
+    o = [el([2, 0, 2], [4, 8, 4], L), el([12, 0, 2.3], [14, 8, 4.3], L), el([2, 0, 12], [4, 27, 14], L), el([12, 0, 12], [14, 25.5, 14], L), el([11.6, 0, 1.9], [14.4, .9, 4.7], S)]
+    o += [el([1.5, 8, 1.5], [14.5, 9.25, 14.2], W), el([2.4, 9.25, 2.4], [13.6, 10.4, 12], '#red'), el([2, 9.1, 2], [5, 10.6, 5], '#pale', faces='up north west'), el([2.6, 3, 4], [3.4, 4, 12], W), el([12.6, 3.6, 4], [13.4, 4.6, 12], W), el([4, 4.4, 2.7], [12, 5.4, 3.5], W)]
+    # the back: three boards, none of them straight, with a small burning heart
+    o += [el([1.4, 13, 11.6], [14.6, 16.5, 12.6], W), el([1, 17.6, 11.7], [14.2, 21, 12.7], W), el([1.8, 21.8, 11.6], [14.9, 24.6, 12.6], W)]
+    o += [el([6.4, 17.9, 11.3], [9.6, 20.2, 11.8], '#glow'), el([7.2, 20.2, 11.3], [8.9, 21.4, 11.8], '#glow'), el([7.8, 21.4, 11.3], [8.5, 22.4, 11.8], '#glow')]
+    # arms, and things tied on for beauty
+    o += [el([1.2, 13.4, 3], [3.6, 14.5, 12], W), el([12.4, 13.1, 3], [14.8, 14.2, 12], W), el([1.8, 9.2, 3], [3, 13.4, 4.2], L), el([13, 9.2, 3], [14.2, 13.1, 4.2], L)]
+    return o + [el([1.7, 27, 11.7], [4.3, 28.4, 14.3], '#straw'), el([11.7, 25.5, 11.7], [14.3, 26.9, 14.3], '#blue'), el([4, 24.6, 12], [5.5, 26, 13], '#red'), el([9, 24.6, 12], [10.6, 26.3, 13], '#leaf')]
+
+
+def board():
+    """A notice board under a straw roof, full of scraps with drawings."""
+    o = [el([.5, 0, 7.2], [2.3, 19, 9], L), el([13.7, 0, 7.2], [15.5, 18, 9], L), el([0, 0, 6.2], [2.8, 1, 10], S), el([13.2, 0, 6.2], [16, 1, 10], S), el([1.5, 5.5, 7.6], [14.5, 17, 8.6], W), el([1, 5, 7.2], [15, 6, 9], L), el([1, 16.4, 7.2], [15, 17.4, 9], L)]
+    o += [el([-1.5, 18, 4.6], [17.5, 19.2, 11.6], '#straw'), el([-.8, 19.2, 6], [16.8, 20.3, 10.2], '#straw'), el([-1.2, 20.1, 7.4], [17.2, 20.9, 8.8], W)]
+    notes = ((2.3, 11.4, 3.8, 4.4), (6.7, 12.4, 3, 3.5), (10.4, 10.8, 3.4, 4.9), (2.8, 6.6, 3, 3.8), (6.3, 6.5, 3.6, 5), (10.7, 6.5, 2.8, 3.4))
+    for i, (x, y, w, h) in enumerate(notes):
+        z = 7.25 + .08 * (i % 2)
+        o += [el([x, y, z], [x + w, y + h, 7.6], '#pale'), el([x + w / 2 - .35, y + h - .8, z - .35], [x + w / 2 + .35, y + h - .1, z], ('#red', '#blue', '#glow')[i % 3])]
+        # a tiny figure that has come to grief, each in its own way
+        cx, t = x + w / 2, z - .06
+        d = lambda a, b, c, e: el([a, b, t], [c, e, z], '#dark', faces='north')
+        if i % 3 == 0: o += [d(cx - .4, y + h - 2, cx + .4, y + h - 1.2), d(cx - .2, y + 1.2, cx + .2, y + h - 2), d(cx - 1, y + 1.9, cx + 1, y + 2.2), d(x + .5, y + .5, x + w - .5, y + .8)]
+        elif i % 3 == 1: o += [d(x + .5, y + .7, x + 1.3, y + 1.5), d(x + 1.3, y + .95, x + w - .5, y + 1.25), d(cx - .2, y + 1.9, cx + .2, y + 2.6)]
+        else: o += [d(cx - .4, y + .7, cx + .4, y + 1.5), d(cx - .2, y + 1.5, cx + .2, y + 2.7), d(cx - 1, y + 2.6, cx - .2, y + 2.9), d(cx + .2, y + 2.6, cx + 1, y + 2.9)]
+    return o + [el([13.2, 1, 5], [14.8, 3.8, 6.6], '#pale'), el([13.7, 3.8, 5.5], [14.3, 4.9, 6.1], '#glow')]
+
+
+def mud_keeper():
+    """Somebody big and dear, from memory, out of mud. The nose was done last."""
+    m = '#mud'
+    o = [el([1.5, 0, 2], [14.5, 1.4, 14.5], m), el([3, 1.4, 3.5], [13, 2.3, 13], m), el([4.2, 2.3, 6], [7.4, 8.4, 10], m), el([8.5, 2.3, 5.6], [11.6, 8, 9.8], m), el([4, 2.3, 4.6], [7.4, 3.7, 6.4], m), el([8.6, 2.3, 4], [11.9, 3.7, 6], m)]
+    o += [el([3.6, 8, 5.4], [12.2, 17, 11], m), el([3.2, 9, 5], [12.6, 12.4, 11.4], m), el([1.2, 9.6, 6.4], [3.8, 16.4, 9.4], m)]
+    # the right hand is raised: it waves
+    o += [el([12, 14, 6.4], [14.6, 17, 9.2], m), el([12.6, 16.6, 6.6], [15, 23.4, 9], m), el([12.2, 23, 6.4], [15.4, 25.6, 9.2], m)]
+    o += [el([3.6, 17, 4.2], [12.4, 24.6, 12], m), el([4.2, 24.6, 5], [11.6, 25.8, 11.4], m), el([6.8, 19.4, 2], [9.2, 21.8, 4.4], m), el([4.8, 21.2, 3.8], [6.4, 23, 4.4], '#pale'), el([9.4, 21.5, 3.8], [11.4, 23.6, 4.4], '#pale'), el([5.4, 21.5, 3.5], [6.1, 22.3, 4], '#dark'), el([10.2, 22.1, 3.5], [11, 22.9, 4], '#dark')]
+    o += [el([5.2, 18.1, 3.9], [10.8, 18.7, 4.4], '#dark', faces='north'), el([10.2, 18.5, 3.9], [11, 19.3, 4.4], '#dark', faces='north')]
+    # straw for hair, a flower, a button
+    o += [el([3.2, 25.2, 4.4], [12.8, 26.6, 12.2], '#straw'), el([5, 26.6, 6], [7, 28.4, 8], '#straw'), el([8.5, 26.6, 7], [10, 27.9, 9], '#straw'), el([11.6, 25.6, 4], [12.6, 28, 5], '#leaf'), el([11, 27.6, 3.4], [13.2, 29.4, 5.6], '#red')]
+    return o + [el([7.4, 14, 4.9], [8.8, 15.4, 5.5], '#glow'), el([7.4, 10.4, 4.6], [8.8, 11.8, 5.1], '#blue'), el([1.8, 1.4, 3], [3, 2.2, 4.4], m), el([13, 1.4, 10], [14.2, 2.4, 11.6], m)]
+
+
+def mound():
+    """A little heap of ash with a carrot, a candle and a crooked stick."""
+    o = [el([1, 0, 2.5], [15, 1.6, 13.5], '#ash'), el([2.4, 1.6, 3.6], [13.6, 3, 12.4], '#ash'), el([4, 3, 5], [12, 4.2, 11], '#ash'), el([2.4, 0, 1.2], [8, 1, 3], '#ash'), el([9, 0, 13], [13.6, 1.1, 15], '#ash')]
+    o += [el([7.3, 4, 10.2], [8.7, 15, 11.6], L), el([4, 10.6, 10.4], [12.2, 12, 11.4], L), el([4.4, 9.2, 9.9], [5.4, 11.4, 10.4], '#red'), el([7, 11.8, 10], [9, 12.5, 11.8], '#pale')]
+    o += [el([10.4, 3, 4.6], [12, 6, 6.2], '#pale'), el([10.9, 6, 5.1], [11.5, 7.3, 5.7], '#glow'), el([3.6, 3, 4.8], [4.8, 3.9, 8.6], '#bread'), el([3.9, 3.2, 3.6], [4.5, 3.8, 4.8], '#bread'), el([3.4, 3.1, 8.6], [5, 4, 9.8], '#leaf')]
+    return o + [el([7, 4.2, 6], [8, 5, 7], '#blue'), el([6, 4.2, 7.4], [7, 5, 8.4], '#red')]
+
+
 #        makes, depends on wood, on stone, ru, en
 PIECES = {'fire_pit': (fire_pit, 0, 1, 'Костёр с котелком', 'Campfire with a Pot'), 'stump': (stump, 1, 0, 'Пенёк', 'Stump Seat'), 'bench': (bench, 1, 0, 'Лавочка', 'Little Bench'), 'table': (table, 1, 0, 'Маленький стол', 'Little Table'),
           'well': (well, 1, 1, 'Маленький колодец', 'Little Well'), 'steps': (steps, 0, 1, 'Каменные следки', 'Stepping Stones'), 'lamp': (lamp, 1, 0, 'Фонарик на столбе', 'Little Lamp Post'), 'forge': (forge, 1, 1, 'Маленькая кузня', 'Little Forge'),
           'anvil': (anvil, 1, 0, 'Маленькая наковальня', 'Little Anvil'), 'rack': (rack, 1, 0, 'Стойка с мечами', 'Little Sword Rack'), 'woodpile': (woodpile, 1, 0, 'Поленница', 'Woodpile'), 'stall': (stall, 1, 0, 'Прилавок', 'Little Stall'),
           'garden': (garden, 1, 0, 'Грядка', 'Garden Bed'), 'birdhouse': (birdhouse, 1, 0, 'Птичий домик', 'Birdhouse'), 'clothesline': (clothesline, 1, 0, 'Бельевая верёвка', 'Clothesline'), 'signpost': (signpost, 1, 0, 'Указатель', 'Signpost'),
-          'oven': (oven, 0, 1, 'Маленькая печь', 'Little Oven'), 'counter': (counter, 1, 0, 'Кухонный столик', 'Kitchen Counter'), 'barrel': (barrel, 1, 0, 'Бочонок', 'Little Barrel'), 'statue': (statue, 0, 1, 'Каменная фигура', 'Stone Figure')}
+          'oven': (oven, 0, 1, 'Маленькая печь', 'Little Oven'), 'counter': (counter, 1, 0, 'Кухонный столик', 'Kitchen Counter'), 'barrel': (barrel, 1, 0, 'Бочонок', 'Little Barrel'), 'statue': (statue, 0, 1, 'Каменная фигура', 'Stone Figure'),
+          'chair': (chair, 1, 0, 'Большой стул', 'Big Chair'), 'board': (board, 1, 0, 'Доска «Как это вышло»', 'Board of Odd Ends'), 'mud_keeper': (mud_keeper, 0, 0, 'Глиняный Хранитель', 'Mud Keeper'), 'mound': (mound, 0, 0, 'Горка золы', 'Heap of Ash')}
 
 
 def dump(path, o):

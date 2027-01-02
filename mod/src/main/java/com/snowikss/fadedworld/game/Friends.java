@@ -111,7 +111,7 @@ public final class Friends {
     }
 
     static boolean busy(Warmling w) {
-        if (w == escort || Guests.has(w)) return true;
+        if (w == escort || Guests.has(w) || Capers.has(w) || Together.has(w)) return true;
         for (Rescuers r : RESCUES.values()) if (r.who.contains(w)) return true;
         return false;
     }

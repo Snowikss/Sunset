@@ -211,6 +211,11 @@ public final class ModBlocks {
         piece("counter", 15, 12, true, false, 0, 0);
         piece("barrel", 9, 10, true, false, 0, 0);
         piece("statue", 13, 16, true, false, 0, 7);
+        piece("chair", 13, 9, true, false, 0, 0);
+        VILLAGE.put("board", BLOCKS.register("village_board", () -> new com.snowikss.fadedworld.game.SillyBoardBlock(
+                BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(0.6F).sound(SoundType.WOOD).noOcclusion(), 15, 16)));
+        piece("mud_keeper", 12, 16, true, false, 0, 0);
+        piece("mound", 14, 4, false, false, 0, 5);
     }
 
     /** What stands only beyond the Wall (see game/NightBlocks). */

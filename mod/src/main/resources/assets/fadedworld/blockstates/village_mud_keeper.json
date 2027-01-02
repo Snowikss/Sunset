@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"fadedworld:block/village/village_mud_keeper","y":0},"facing=east":{"model":"fadedworld:block/village/village_mud_keeper","y":90},"facing=south":{"model":"fadedworld:block/village/village_mud_keeper","y":180},"facing=west":{"model":"fadedworld:block/village/village_mud_keeper","y":270}}}

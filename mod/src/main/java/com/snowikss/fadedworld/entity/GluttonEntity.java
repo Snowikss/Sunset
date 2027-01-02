@@ -46,6 +46,9 @@ public class GluttonEntity extends DarkMonster {
 
     private float open, openOld, reach, reachOld;   // client
     private int phaseLeft, again = 30;
+    /** One that is afraid of Keepers; ticks since it saw one. */
+    private boolean coward, bribed;
+    private int fright;
 
     public GluttonEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -139,9 +142,83 @@ public class GluttonEntity extends DarkMonster {
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
     }
 
+    public void setCoward() {
+        coward = true;
+    }
+
+    public boolean isCoward() {
+        return coward;
+    }
+
+    @Override
+    public boolean canAttack(LivingEntity target) {
+        return !coward && super.canAttack(target);
+    }
+
+    @Override
+    public void setTarget(LivingEntity target) {
+        super.setTarget(coward ? null : target);
+    }
+
+    @Override
+    public void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putBoolean("Coward", coward);
+    }
+
+    @Override
+    public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        coward = tag.getBoolean("Coward");
+    }
+
+    /** Huge, slow, and it has just noticed that somebody is there. */
+    private void cower() {
+        ServerLevel level = (ServerLevel) level();
+        Player p = level.getNearestPlayer(this, fright == 0 ? 10 : 48);
+        if (fright == 0) {
+            if (p == null || p.isSpectator() || !hasLineOfSight(p)) return;
+            fright = 1;
+            getNavigation().stop();
+            level.playSound(null, blockPosition(), ModSounds.GLUTTON_HURT.get(), SoundSource.HOSTILE, 1.0F, 1.9F);
+        }
+        fright++;
+        if (fright % 4 == 0) level.sendParticles(ParticleTypes.SPLASH, getX(), getY() + getBbHeight(), getZ(), 5, 0.4, 0.1, 0.4, 0.1);
+        if (fright < 28) {
+            if (p != null) getLookControl().setLookAt(p, 30, 30);
+            return;
+        }
+        if (p == null || fright > 600 || distanceToSqr(p) > 28 * 28) {
+            level.sendParticles(ModParticles.DARK_WISP.get(), getX(), getY() + 1.2, getZ(), 40, 0.6, 1, 0.6, 0.03);
+            discard();
+            return;
+        }
+        if (fright % 15 == 13) {
+            Vec3 away = net.minecraft.world.entity.ai.util.DefaultRandomPos.getPosAway(this, 16, 7, p.position());
+            if (away != null) getNavigation().moveTo(away.x, away.y, away.z, 1.15);
+        }
+    }
+
+    /** It gives away what it has, if only nobody hits it again. */
+    private void bribe(DamageSource source) {
+        fright = Math.max(fright, 28);
+        if (bribed || !(source.getEntity() instanceof ServerPlayer p)) return;
+        bribed = true;
+        var item = new net.minecraft.world.entity.item.ItemEntity(level(), getX(), getY() + 1.4, getZ(), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GOLD_INGOT, 1 + random.nextInt(2)));
+        Vec3 to = p.position().subtract(position()).multiply(1, 0, 1);
+        item.setDeltaMovement(to.scale(0.2 / Math.max(1, to.length())).add(0, 0.3, 0));
+        item.setDefaultPickUpDelay();
+        level().addFreshEntity(item);
+        p.displayClientMessage(net.minecraft.network.chat.Component.literal("Кажется, это взятка.").withStyle(net.minecraft.ChatFormatting.GRAY), true);
+    }
+
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
+        if (coward) {
+            cower();
+            return;
+        }
         if (again > 0) again--;
         if (phaseLeft == 0 || --phaseLeft > 0) return;
         if (entityData.get(PHASE) == REACH) {
@@ -186,7 +263,9 @@ public class GluttonEntity extends DarkMonster {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        return super.hurt(source, amount * softness());
+        boolean hit = super.hurt(source, amount * softness());
+        if (hit && coward && !level().isClientSide && isAlive()) bribe(source);
+        return hit;
     }
 
     @Override

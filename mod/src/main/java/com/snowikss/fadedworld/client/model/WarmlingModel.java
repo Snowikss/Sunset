@@ -176,6 +176,18 @@ public class WarmlingModel extends HierarchicalModel<Warmling> {
             float going = ease(limbAmount, 0.02F, 0.14F);
             for (int i = 0; i < moving.length; i++) blend(moving[i], WALK[i], going);
         }
+        // it copies somebody who crouches, or swings an empty hand
+        if (e.isShiftKeyDown()) {
+            body.y += 2.6F;
+            body.xRot += 0.35F;
+            head.xRot -= 0.2F;
+            legR.z += 1;
+            legL.z += 1;
+        }
+        if (attackTime > 0 && !e.isArmed()) {
+            armR.xRot -= Mth.sin(attackTime * Mth.PI) * 1.9F;
+            body.yRot -= Mth.sin(attackTime * Mth.TWO_PI) * 0.35F;
+        }
         gear(e, e.armed(age - (int) age), t, limbAmount);
         hammer.visible = e.mood() == Warmling.BUILD;
         snack.visible = e.mood() == Warmling.EAT;

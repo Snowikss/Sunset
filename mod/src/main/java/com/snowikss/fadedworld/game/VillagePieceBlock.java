@@ -85,6 +85,15 @@ public class VillagePieceBlock extends HorizontalDirectionalBlock {
         return defaultBlockState().setValue(FACING, ctx.getHorizontalDirection().getOpposite());
     }
 
+    /** Stumps and benches are for everybody. */
+    @Override
+    public net.minecraft.world.InteractionResult use(BlockState s, Level level, BlockPos pos, net.minecraft.world.entity.player.Player p, net.minecraft.world.InteractionHand hand,
+                                                     net.minecraft.world.phys.BlockHitResult hit) {
+        if (!seat || hand != net.minecraft.world.InteractionHand.MAIN_HAND || !p.getMainHandItem().isEmpty() || p.isSecondaryUseActive() || p.isPassenger()) return net.minecraft.world.InteractionResult.PASS;
+        if (p instanceof net.minecraft.server.level.ServerPlayer sp && !Together.sitDown(sp, pos, s)) return net.minecraft.world.InteractionResult.PASS;
+        return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
     @Override
     public VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) {
         return shape;

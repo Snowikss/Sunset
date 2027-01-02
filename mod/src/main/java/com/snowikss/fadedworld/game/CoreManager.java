@@ -489,6 +489,7 @@ public final class CoreManager {
             FightBar.everySecond(server);
             CoreRecipes.everySecond(server, state);
             Settlers.everySecond(server, state);
+            Capers.world(server, state);
             Quiet.everySecond(server, state);
             Scars.everySecond(server, state);
             Passage.everySecond(server, state);
@@ -943,6 +944,7 @@ public final class CoreManager {
             Trades.open(p);
             return;
         }
+        if (Capers.touch(p, stack)) return;
         if (stack.isEmpty() && Callings.ask(p)) return;
         switch (state.phase) {
             case DORMANT, COUNTDOWN -> {
@@ -1051,6 +1053,7 @@ public final class CoreManager {
         TaskPool.Entry e = TaskPool.find(stack);
         if (e == null) {
             refuse(p, state, "Ядро не принимает это.");
+            Capers.poke(p);
             return;
         }
         if (state.stagePoints >= cost) {

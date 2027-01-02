@@ -37,7 +37,22 @@ final class Household {
     private static final Map<UUID, Vec3> PLACES = new HashMap<>();
     private static final int GUESTS = 4, LONGER = 20;
     private static final double COMES = 8;
-    private static int longer;
+    private static int longer, waited;
+    /** Those who were invited and said yes: for them the two strongest drag a real chair. */
+    private static final java.util.Set<UUID> HONOUR = new java.util.LinkedHashSet<>();
+
+    static void honour(ServerPlayer p) {
+        HONOUR.add(p.getUUID());
+    }
+
+    /** Somebody cooks right now and there is still time to call a guest. */
+    static boolean cooking() {
+        return fire != null && !eating;
+    }
+
+    static BlockPos hearth() {
+        return fire;
+    }
 
     static void clear() {
         for (StoolEntity e : STOOLS.values()) {
@@ -47,10 +62,12 @@ final class Household {
         STOOLS.clear();
         PLACES.clear();
         longer = 0;
+        waited = 0;
         cook = null;
         fire = null;
         left = 0;
         eating = false;
+        HONOUR.clear();
     }
 
     static void stock(WorldState s, int n) {
@@ -105,6 +122,11 @@ final class Household {
             level.sendParticles(ParticleTypes.CLOUD, fire.getX() + 0.5, fire.getY() + 1.1, fire.getZ() + 0.5, 2, 0.12, 0.05, 0.12, 0.01);
             if (left % 5 == 0) level.playSound(null, fire, SoundEvents.CAMPFIRE_CRACKLE, SoundSource.NEUTRAL, 0.7F, 1.4F);
             if (left > 0) return;
+            // A guest is being called just now.
+            if (Together.asking() && waited++ < 25) {
+                left = 1;
+                return;
+            }
             eating = true;
             left = EATING;
             feast = s.settlers.getInt("pantry") > 0;
@@ -121,7 +143,7 @@ final class Household {
             if (!free(w)) continue;
             w.errand = 2;
             if (carries(w)) continue;
-            Vec3 seat = i < seats.size() ? seats.get(i) : beside(level, table, w).add((i % 3 - 1) * 0.9, 0, 0);
+            Vec3 seat = i < seats.size() && !Together.taken(level, seats.get(i)) ? seats.get(i) : beside(level, table, w).add((i % 3 - 1) * 0.9, 0, 0);
             if (w.mood() != Warmling.EAT && w.distanceToSqr(seat) > 4) {
                 Settlers.walk(w, seat, 1.4);
                 continue;
@@ -141,7 +163,7 @@ final class Household {
     // ------------------------------------------------------------------ a stool for whoever has come
 
     private static boolean carries(Warmling w) {
-        for (StoolEntity e : STOOLS.values()) if (e.carrier() == w) return true;
+        for (StoolEntity e : STOOLS.values()) if (e.carrier() == w || e.helper() == w) return true;
         return false;
     }
 
@@ -152,7 +174,9 @@ final class Household {
             StoolEntity e = STOOLS.get(p.getUUID());
             if (e == null) {
                 if (left > 5 && STOOLS.size() < GUESTS && p.isAlive() && !p.isSpectator() && !p.isPassenger() && !Rescue.isFallen(p.getUUID())
-                        && p.distanceToSqr(Vec3.atCenterOf(table)) < COMES * COMES) bring(level, p, table, seats, tops);
+                        && p.distanceToSqr(Vec3.atCenterOf(table)) < (HONOUR.contains(p.getUUID()) ? 24 * 24 : COMES * COMES)) bring(level, p, table, seats, tops);
+                // Somebody who said yes is still on the way.
+                if (HONOUR.contains(p.getUUID()) && p.isAlive() && p.distanceToSqr(Vec3.atCenterOf(table)) < 64 * 64) wait = true;
                 continue;
             }
             Warmling w = e.carrier();
@@ -161,20 +185,36 @@ final class Household {
                 Vec3 at = PLACES.get(p.getUUID());
                 w.lookFor(at, 30);
                 double dx = w.getX() - at.x, dz = w.getZ() - at.z;
-                if (dx * dx + dz * dz > 1.4 && w.distanceToSqr(at) < 20 * 20 && e.tickCount < 240) {
+                Warmling second = e.helper();
+                if (second != null) {
+                    // side by side, one on each side of the chair
+                    Vec3 way = at.subtract(w.position().add(second.position()).scale(0.5)).multiply(1, 0, 1);
+                    Vec3 side = way.lengthSqr() < 0.3 ? new Vec3(0.75, 0, 0) : new Vec3(-way.z, 0, way.x).normalize().scale(0.75);
+                    second.lookFor(at, 30);
+                    second.errand = 2;
+                    if (way.lengthSqr() > 1.2 && e.tickCount < 400) {
+                        Settlers.walk(w, at.add(side), 1.05);
+                        Settlers.walk(second, at.subtract(side), 1.05);
+                        if (e.tickCount % 60 < 20) level.playSound(null, e.blockPosition(), SoundEvents.WOOD_STEP, SoundSource.NEUTRAL, 0.6F, 0.7F);
+                        continue;
+                    }
+                    second.getNavigation().stop();
+                    second.setMood(Warmling.JOY, 40);
+                } else if (dx * dx + dz * dz > 1.4 && w.distanceToSqr(at) < 20 * 20 && e.tickCount < 240) {
                     Settlers.walk(w, at, 1.5);
                     continue;
                 }
                 w.getNavigation().stop();
                 e.put(at, (float) Math.toDegrees(Math.atan2(table.getZ() + 0.5 - at.z, table.getX() + 0.5 - at.x)) - 90);
                 w.setMood(Warmling.JOY, 40);
-                Settlers.say(w, "folk.m.stool", 2, p);
+                Settlers.say(w, second == null ? "folk.m.stool" : HONOUR.size() > 1 ? "folk.din.both" : "folk.din.you", 2, p);
             } else if (p.getVehicle() == e) {
                 wait = true;
                 if (!e.getTags().contains("used")) {
                     e.addTag("used");
                     Warmling next = nearest(level, p.position());
                     if (next != null) Settlers.say(next, "folk.m.seated", 1, p);
+                    if (e.shape() == StoolEntity.CHAIR) Together.fed(p);
                 }
                 if (left % 4 != 0) continue;
                 p.getFoodData().eat(feast ? 2 : 1, 0.4F);
@@ -201,9 +241,27 @@ final class Household {
         Warmling w = at == null ? null : nearest(level, p.position());
         StoolEntity e = w == null ? null : ModEntities.STOOL.get().create(level);
         if (e == null) return;
+        Warmling second = null;
+        if (HONOUR.contains(p.getUUID())) {
+            for (Warmling o : Settlers.ALIVE) if (o != w && free(o) && o.level() == level && !carries(o) && (second == null || o.distanceToSqr(w) < second.distanceToSqr(w))) second = o;
+            if (second != null) {
+                e.setShape(StoolEntity.CHAIR);
+                second.stopHop();
+                second.setMood(Warmling.CALM, 0);
+                // They fetch it from behind somewhere: the chair appears a few steps away from the table.
+                Vec3 out = at.subtract(Vec3.atBottomCenterOf(table)).multiply(1, 0, 1).normalize();
+                Vec3 from = at.add(out.scale(4.5));
+                BlockPos q = BlockPos.containing(from);
+                if (Guests.free(level, q) && !level.getBlockState(q.below()).getCollisionShape(level, q.below()).isEmpty()) {
+                    Vec3 side = new Vec3(-out.z, 0, out.x).scale(0.75);
+                    w.setPos(from.add(side));
+                    second.setPos(from.subtract(side));
+                }
+            }
+        }
         w.stopHop();
         w.setMood(Warmling.CALM, 0);
-        e.carry(w);
+        e.carry(w, second);
         level.addFreshEntity(e);
         STOOLS.put(p.getUUID(), e);
         PLACES.put(p.getUUID(), at);
@@ -244,6 +302,11 @@ final class Household {
         left = EATING;
         feast = true;
         return true;
+    }
+
+    /** For the tests: how many chairs for the big stand. */
+    static long chairs() {
+        return STOOLS.values().stream().filter(e -> e.shape() == StoolEntity.CHAIR && e.carrier() == null).count();
     }
 
     /** For the tests: how many stools stand, and how many are sat on. */

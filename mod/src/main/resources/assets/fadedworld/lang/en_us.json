@@ -330,5 +330,9 @@
   "block.fadedworld.night_curtain": "Drape",
   "effect.fadedworld.unseen": "Unrecognised",
   "effect.fadedworld.untwisted": "Untwisted",
-  "effect.fadedworld.her_eyes": "Her Eyes"
+  "effect.fadedworld.her_eyes": "Her Eyes",
+  "block.fadedworld.village_chair": "Big Chair",
+  "block.fadedworld.village_board": "Board of Odd Ends",
+  "block.fadedworld.village_mud_keeper": "Mud Keeper",
+  "block.fadedworld.village_mound": "Heap of Ash"
 }

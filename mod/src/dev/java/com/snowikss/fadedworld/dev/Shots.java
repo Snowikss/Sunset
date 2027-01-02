@@ -236,6 +236,8 @@ public final class Shots {
     private static final List<Shot> SHOTS = new ArrayList<>();
     /** Runs every client tick: keeps the client believing what the current picture needs. */
     private static Runnable hold = () -> { };
+    private static final String[] CAPERS = {"chair", "seat", "funeral", "alive", "board", "screen", "ask", "peek", "sorry", "coward"};
+    private static final int[] CAPERS_WAIT = {190, 200, 90, 70, 50, 25, 50, 90, 50, 70};
     private static final String[] NEWS = {"fight", "fight_far", "orders", "pin", "marks", "edge", "diary", "foes", "banner", "warning", "stool", "meal", "fire_day", "fire_dead", "fire_night", "end"};
     private static final int[] NEWS_WAIT = {200, 60, 30, 60, 60, 40, 30, 60, 50, 40, 150, 150, 80, 60, 80, 5};
     private static final boolean ON = !System.getProperty("fadedworld.shots", "").isEmpty();
@@ -340,6 +342,10 @@ public final class Shots {
         for (int k = 0; k < NEWS.length; k++) {
             int view = k;
             SHOTS.add(new Shot("news_" + NEWS[k], NEWS_WAIT[k], (l, p, c) -> news(l, p, c, view)));
+        }
+        for (int k = 0; k < CAPERS.length; k++) {
+            int view = k;
+            SHOTS.add(new Shot("caper_" + CAPERS[k], CAPERS_WAIT[k], (l, p, c) -> caper(l, p, c, view)));
         }
         SHOTS.add(new Shot("plumb", 230, Shots::plumb));
         SHOTS.add(new Shot("plumb_dig", 70, Shots::plumbDig));
@@ -2912,6 +2918,137 @@ public final class Shots {
             }
         }
     }
+
+    /** The small jokes of the neighbours and what they do together with a Keeper, each staged by itself. */
+    private static void caper(ServerLevel l, ServerPlayer p, BlockPos c, int view) {
+        Minecraft mc = Minecraft.getInstance();
+        var s = com.snowikss.fadedworld.data.WorldState.get(l.getServer());
+        BlockPos g = c.above(75);
+        Vec3 o = Vec3.atBottomCenterOf(g);
+        Runnable bare = () -> {
+            p.stopRiding();
+            com.snowikss.fadedworld.game.Settlers.testMealEnd(s);
+            l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(60)).forEach(Mob::discard);
+            l.getEntitiesOfClass(com.snowikss.fadedworld.entity.StoolEntity.class, p.getBoundingBox().inflate(60)).forEach(net.minecraft.world.entity.Entity::discard);
+            for (BlockPos q : BlockPos.betweenClosed(g.offset(-20, -1, -20), g.offset(20, 9, 20)))
+                l.setBlock(q, (q.getY() >= g.getY() ? net.minecraft.world.level.block.Blocks.AIR : net.minecraft.world.level.block.Blocks.GRASS_BLOCK).defaultBlockState(), 2);
+        };
+        switch (CAPERS[view]) {
+            case "chair" -> {
+                if (s.prelude) {
+                    com.snowikss.fadedworld.game.CoreManager.reveal(l.getServer(), s);
+                    mc.execute(com.snowikss.fadedworld.client.fx.Cinema::stop);
+                    com.snowikss.fadedworld.game.Cinema.skipped(p, "prologue");
+                    s.corePos = c;
+                    s.radius = Math.max(s.targetRadius, 40);
+                }
+                s.phase = com.snowikss.fadedworld.data.Phase.GATHERING;
+                var r = s.player(p.getUUID());
+                r.hasEcho = false;
+                r.hasWisp = false;
+                FadedWorld.LOGGER.info("Caper test: missing lines {}", com.snowikss.fadedworld.game.Capers.missing());
+                com.snowikss.fadedworld.game.Scheduler.later(120, () -> {
+                    bare.run();
+                    l.setDayTime(3000);
+                    p.setGameMode(GameType.SURVIVAL);
+                    p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                    p.getFoodData().setFoodLevel(8);
+                    mc.execute(() -> {
+                        mc.setScreen(null);
+                        mc.options.hideGui = true;
+                        mc.getWindow().setWindowed(1280, 720);
+                    });
+                    stand(p, o.add(-5.5, 0, 4.5), -125, 20);
+                    com.snowikss.fadedworld.game.Settlers.testMeal(l, s, g);
+                    com.snowikss.fadedworld.game.Settlers.testHonour(p);
+                });
+            }
+            case "seat" -> com.snowikss.fadedworld.game.Scheduler.later(100, () -> {
+                long stands = com.snowikss.fadedworld.game.Settlers.testChairs();
+                stool = l.getEntitiesOfClass(com.snowikss.fadedworld.entity.StoolEntity.class, p.getBoundingBox().inflate(20)).stream().findFirst().orElse(null);
+                if (stool != null) {
+                    stool.interact(p, net.minecraft.world.InteractionHand.MAIN_HAND);
+                    float yaw = (float) Math.toDegrees(Math.atan2(g.getZ() + 0.5 - stool.getZ(), g.getX() + 0.5 - stool.getX())) - 90;
+                    mc.execute(() -> {
+                        mc.player.setYRot(yaw);
+                        mc.player.setXRot(12);
+                    });
+                }
+                com.snowikss.fadedworld.game.Scheduler.later(60, () -> FadedWorld.LOGGER.info("Caper test: big chairs {}, sits {}, food {}", stands, stool != null && p.getVehicle() == stool, p.getFoodData().getFoodLevel()));
+            });
+            case "funeral" -> {
+                bare.run();
+                stand(p, o.add(1.2, 0, 7.5), 172, 14);
+                com.snowikss.fadedworld.game.Settlers.testFolk(l, g);
+                boolean began = com.snowikss.fadedworld.game.Capers.testFuneral(l, p, o);
+                com.snowikss.fadedworld.game.Scheduler.later(70, () -> FadedWorld.LOGGER.info("Caper test: mourn {}, {}", began, com.snowikss.fadedworld.game.Capers.testState()));
+            }
+            case "alive" -> {
+                stand(p, o.add(1, 0, 4.2), 168, 14);
+                com.snowikss.fadedworld.game.Scheduler.later(160, () -> FadedWorld.LOGGER.info("Caper test: after that {}", com.snowikss.fadedworld.game.Capers.testState()));
+            }
+            case "board" -> {
+                bare.run();
+                com.snowikss.fadedworld.game.Settlers.testFolk(l, g);
+                com.snowikss.fadedworld.game.Capers.testNotes(s, "Хранитель");
+                String[] names = {"board", "mud_keeper", "chair"};
+                for (int i = 0; i < 3; i++) l.setBlock(g.offset(i * 2 - 2, 0, 0), com.snowikss.fadedworld.registry.ModBlocks.VILLAGE.get(names[i]).get().defaultBlockState()
+                        .setValue(com.snowikss.fadedworld.game.VillagePieceBlock.FACING, net.minecraft.core.Direction.SOUTH), 3);
+                stand(p, o.add(0, 0, 3.2), 180, 22);
+            }
+            case "screen" -> {
+                BlockPos b = g.offset(-2, 0, 0);
+                l.getBlockState(b).use(l, p, net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(b), net.minecraft.core.Direction.SOUTH, b, false));
+                com.snowikss.fadedworld.game.Scheduler.later(15, () -> mc.execute(() -> FadedWorld.LOGGER.info("Caper test: board opens {}", mc.screen instanceof com.snowikss.fadedworld.client.BoardScreen)));
+            }
+            case "ask" -> {
+                mc.execute(() -> mc.setScreen(null));
+                bare.run();
+                com.snowikss.fadedworld.game.Settlers.testFolk(l, g);
+                stand(p, o.add(0.5, 0, -1.2), 180, 16);
+                com.snowikss.fadedworld.game.Scheduler.later(12, () -> com.snowikss.fadedworld.game.Together.testInvite(p));
+                com.snowikss.fadedworld.game.Scheduler.later(62, () -> FadedWorld.LOGGER.info("Caper test: invitation taken {}", com.snowikss.fadedworld.game.Together.testAnswer(p)));
+            }
+            case "peek" -> {
+                bare.run();
+                for (BlockPos q : BlockPos.betweenClosed(g.offset(-3, 0, -3), g.offset(3, 3, 3))) {
+                    int dx = Math.abs(q.getX() - g.getX()), dz = Math.abs(q.getZ() - g.getZ()), y = q.getY() - g.getY();
+                    boolean window = q.getZ() == g.getZ() - 3 && dx <= 1 && (y == 1 || y == 2);
+                    if (y == 3 || dx == 3 || dz == 3) l.setBlock(q, (window ? net.minecraft.world.level.block.Blocks.GLASS : net.minecraft.world.level.block.Blocks.SPRUCE_PLANKS).defaultBlockState(), 2);
+                }
+                l.setBlock(g.offset(2, 2, 0), net.minecraft.world.level.block.Blocks.LANTERN.defaultBlockState().setValue(net.minecraft.world.level.block.LanternBlock.HANGING, true), 3);
+                stand(p, o.add(0, 0, 1.6), 0, 0);
+                com.snowikss.fadedworld.game.Scheduler.later(20, () -> {
+                    peeker = com.snowikss.fadedworld.game.Outside.testPeek(p);
+                    stand(p, o.add(0, 0, 1.6), 180, -4);
+                });
+                com.snowikss.fadedworld.game.Scheduler.later(80, () -> FadedWorld.LOGGER.info("Caper test: at the window {}", peeker != null && peeker.isPeeking()));
+            }
+            case "sorry" -> {
+                if (peeker == null) return;
+                stand(p, peeker.position().add(2.2, 0, -2.6), 40, -8);
+                com.snowikss.fadedworld.game.Scheduler.later(60, () -> FadedWorld.LOGGER.info("Caper test: caught {}, says {}", !peeker.isPeeking(), peeker.speech()));
+            }
+            default -> {
+                bare.run();
+                stand(p, o.add(0, 0, 6), 180, 4);
+                var m = ModEntities.GLUTTON.get().create(l);
+                if (m == null) return;
+                m.setCoward();
+                m.moveTo(o.x, o.y, o.z, 0, 0);
+                l.addFreshEntity(m);
+                com.snowikss.fadedworld.game.Scheduler.later(30, () -> {
+                    m.setTarget(p);
+                    m.hurt(l.damageSources().playerAttack(p), 2);
+                    boolean gold = !l.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, m.getBoundingBox().inflate(3), e -> e.getItem().is(net.minecraft.world.item.Items.GOLD_INGOT)).isEmpty();
+                    double before = m.distanceTo(p);
+                    com.snowikss.fadedworld.game.Scheduler.later(35, () -> FadedWorld.LOGGER.info("Caper test: bribe {}, peaceful {}, runs {}", gold, m.getTarget() == null, m.distanceTo(p) > before));
+                });
+            }
+        }
+    }
+
+    private static com.snowikss.fadedworld.entity.SurveyorEntity peeker;
 
     private static String tale(ServerLevel l, ServerPlayer p, com.snowikss.fadedworld.data.WorldState s, String what) {
         return com.snowikss.fadedworld.game.Tale.admin(l.getServer(), what);

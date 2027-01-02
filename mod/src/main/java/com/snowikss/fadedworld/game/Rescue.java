@@ -247,6 +247,7 @@ public final class Rescue {
         p.getFoodData().setFoodLevel(Math.max(p.getFoodData().getFoodLevel(), 14));
         p.displayClientMessage(Component.literal("Ты очнулся у Ядра. Тьма запомнила тебя.").withStyle(ChatFormatting.DARK_GRAY), false);
         Callings.woke(p, dark);
+        Capers.returned(p);
         if (state.corePos != null) {
             level.playSound(null, state.corePos, ModSounds.CORE_HUM.get(), SoundSource.BLOCKS, 1.0F, 0.9F);
         }

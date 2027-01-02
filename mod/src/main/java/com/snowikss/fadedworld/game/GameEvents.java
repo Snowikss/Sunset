@@ -249,7 +249,7 @@ public final class GameEvents {
         if (state.phase.ordinal() <= Phase.FIRST_NIGHT.ordinal()) {
             e.setResult(Player.BedSleepingProblem.OTHER_PROBLEM);
             sp.displayClientMessage(Component.literal("Не спится. Кажется, кто-то смотрит из темноты.").withStyle(ChatFormatting.DARK_GRAY), true);
-        }
+        } else if (e.getResultStatus() == null && e.getOptionalPos().isPresent()) Capers.asleep(sp, e.getPos());
     }
 
     @SubscribeEvent
@@ -326,7 +326,9 @@ public final class GameEvents {
         if (!(e.getPlayer() instanceof ServerPlayer sp)) return;
         Quiet.loud(sp, 18);
         Horde.dug(sp, e.getPos());
-        if (!e.isCanceled()) Callings.reaped(sp, e.getState(), e.getPos());
+        if (e.isCanceled()) return;
+        Callings.reaped(sp, e.getState(), e.getPos());
+        Together.chopped(sp, e.getPos(), e.getState());
     }
 
     /** Those who sneak with something in hand still reach what grows in the quiet place. */
@@ -359,6 +361,7 @@ public final class GameEvents {
             if (sp.isRemoved() || sp.hasDisconnected()) return;
             if (WorldState.get(sp.server).corePos != null) Rescue.toCore(sp);
             Callings.respawned(sp);
+            Capers.returned(sp);
         });
     }
 
@@ -451,8 +454,12 @@ public final class GameEvents {
             if (LightItems.holdingDarkBlade(killer)) DarknessMind.add(WorldState.get(killer.server), "blade", 6);
         }
         if (e.getEntity() instanceof ServerPlayer sp) {
-            if (WispGifts.saves(sp, e.getSource()) || Finale.onDeath(sp) || Rescue.onDeath(sp, e.getSource())) e.setCanceled(true);
-            else Callings.died(sp);
+            if (WispGifts.saves(sp, e.getSource()) || Finale.onDeath(sp)) e.setCanceled(true);
+            else {
+                Capers.died(sp, e.getSource());
+                if (Rescue.onDeath(sp, e.getSource())) e.setCanceled(true);
+            }
+            if (!e.isCanceled()) Callings.died(sp);
         } else if (e.getSource().getEntity() instanceof ServerPlayer killer && LightItems.holdingDarkBlade(killer)
                 && e.getEntity() instanceof DarkMonster && Rays.has(killer, "ls3") && killer.getRandom().nextFloat() < 0.25F) {
             e.getEntity().spawnAtLocation(new net.minecraft.world.item.ItemStack(com.snowikss.fadedworld.registry.ModItems.SMOLDERING_EMBER.get()));

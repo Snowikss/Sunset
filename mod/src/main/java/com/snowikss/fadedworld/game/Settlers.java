@@ -96,6 +96,8 @@ public final class Settlers {
         Mischief.clear();
         Guests.clear();
         CoreTalk.clear();
+        Capers.clear();
+        Together.clear();
     }
 
     // ------------------------------------------------------------------ what is remembered
@@ -242,6 +244,8 @@ public final class Settlers {
         Mischief.everySecond(level, state, t, calm);
         Guests.everySecond(level, state, t, calm);
         Friends.everySecond(level, state, calm);
+        Capers.everySecond(level, state, t, calm);
+        Together.everySecond(level, state, calm, circle);
         Village.everySecond(level, state, !loud && (t < 12000 || t > 23600) && state.phase != Phase.IGNITING);
         if (awake(state, STARS) && t >= 13200 && t < bedtime(STARS) && !loud && !level.isRaining() && RANDOM.nextInt(70 - 15 * depth(state, STARS)) == 0) fallingStar(level, state);
     }
@@ -468,7 +472,7 @@ public final class Settlers {
     }
 
     /** Only wild ground: nothing built within two blocks, open sky, not under the feet at the Core. */
-    private static BlockPos homeSpot(ServerLevel level, WorldState state) {
+    static BlockPos homeSpot(ServerLevel level, WorldState state) {
         double far = Math.max(9, Math.min(CoreManager.safeRadius(state, state.radius) - 1, 24));
         for (int attempt = 0; attempt < 60; attempt++) {
             BlockPos q = openSpot(level, state, 7, far, 1);
@@ -548,7 +552,7 @@ public final class Settlers {
         walk(w, door, hurry ? 1.7 : 1.1);
     }
 
-    private static void vanish(ServerLevel level, Warmling w, int seconds) {
+    static void vanish(ServerLevel level, Warmling w, int seconds) {
         level.sendParticles(ParticleTypes.WHITE_ASH, w.getX(), w.getY() + 0.4, w.getZ(), 40, 0.25, 0.4, 0.25, 0.02);
         level.playSound(null, w.blockPosition(), SettlerSounds.puff(), SoundSource.NEUTRAL, 0.3F, 1.7F);
         INSIDE[w.kind()] = level.getGameTime() + seconds * 20L;
@@ -591,7 +595,7 @@ public final class Settlers {
         }
         if (circle != null) {
             List<Vec3> seats = circle.equals(Village.built(state, Village.FIRE)) ? Village.seats(level, state, circle) : List.of();
-            if (seats.size() > kind) {
+            if (seats.size() > kind && !Together.taken(level, seats.get(kind))) {
                 Vec3 seat = seats.get(kind);
                 if (w.mood() != Warmling.SIT && !sit(w, seat, circle, 40)) walk(w, seat, 1.2);
                 else sit(w, seat, circle, 40);
@@ -868,7 +872,7 @@ public final class Settlers {
         if (ALIVE[kind] != w) return;
         ServerLevel level = p.serverLevel();
         WorldState state = WorldState.get(p.server);
-        if (Mischief.onTouch(p, w) || Guests.answer(level, p, w, true)) return;
+        if (Mischief.onTouch(p, w) || Guests.answer(level, p, w, true) || Together.answer(p, w, true)) return;
         if (p.isShiftKeyDown() && p.getMainHandItem().isEmpty() && w.tagLeft == 0 && !w.isArmed()) {
             Mischief.pet(p, w);
             return;
@@ -953,6 +957,7 @@ public final class Settlers {
     public static void onChoice(ServerPlayer p, Warmling w, boolean first) {
         if (ALIVE[w.kind()] != w || w.choice() == Warmling.NOTHING) return;
         if (w.choice() == Warmling.MAY_WE_IN) Guests.answer(p.serverLevel(), p, w, first);
+        else if (w.choice() == Warmling.HELP || w.choice() == Warmling.EAT_WITH_US) Together.answer(p, w, first);
         else Mischief.answer(p, w, first);
     }
 
@@ -1075,7 +1080,10 @@ public final class Settlers {
 
     public static void tick(MinecraftServer server) {
         WorldState ws = WorldState.get(server);
-        if (ws.corePos != null) Defence.tick(server.overworld(), ws);
+        if (ws.corePos != null) {
+            Defence.tick(server.overworld(), ws);
+            Capers.tick(server.overworld());
+        }
         Warmling runner = ALIVE[PLAY];
         if (runner != null && !runner.isRemoved() && runner.tagLeft > 0) {
             runner.tagLeft--;
@@ -1411,15 +1419,29 @@ public final class Settlers {
     public static boolean testMeal(ServerLevel level, WorldState state, BlockPos table) {
         Village.testStand(level, state, Village.TABLE, table);
         Village.testStand(level, state, Village.FIRE, table.offset(6, 0, -2));
+        return testFolk(level, table) && Household.mealNow(level, state);
+    }
+
+    /** All of them in a row, with nothing to do. */
+    public static boolean testFolk(ServerLevel level, BlockPos at) {
         for (int i = 0; i < KINDS; i++) {
             Warmling w = ModEntities.WARMLING.get().create(level);
             if (w == null) return false;
             w.setKind(i);
-            w.moveTo(table.getX() + i - 3.5, table.getY(), table.getZ() - 4.5, 0, 0);
+            w.moveTo(at.getX() + i - 3.5, at.getY(), at.getZ() - 4.5, 0, 0);
             level.addFreshEntity(w);
             ALIVE[i] = w;
         }
-        return Household.mealNow(level, state);
+        return true;
+    }
+
+    /** This guest of the meal has been invited. */
+    public static void testHonour(ServerPlayer p) {
+        Household.honour(p);
+    }
+
+    public static long testChairs() {
+        return Household.chairs();
     }
 
     public static String testMealReport() {
@@ -1454,6 +1476,7 @@ public final class Settlers {
                 "hit", "sulk", "forgiven", "0.listen", "0.tied", "0.pass", "0.alone", "0.online", "0.away", "4.tag", "4.caught", "4.won", "v.give", "v.enough", "v.moved", "v.here", "m.give", "m.cook", "m.ready", "m.feast", "m.after", "m.stool", "m.seated", "m.tend", "m.field", "g.knock", "g.whisper", "g.later", "g.no", "g.in", "g.thanks", "g.seat", "g.ours", "g.chest", "g.furnace", "g.bench", "g.bed", "g.flower", "g.books", "g.thing", "t.grab", "t.away", "t.caught", "t.sorry", "t.never", "t.forgiven", "p.pet", "h.go", "h.got", "h.lost", "d.arm", "d.bite", "d.dizzy", "d.won", "d.panic", "f.wish", "f.thanks", "f.never", "f.dont", "f.wait", "f.tug", "f.run", "f.lifted", "6.rain", "7.sky", "7.star", "chat.0")) {
             if (!Lines.INSTANCE.has("folk." + k)) missing.add(k);
         }
+        missing.addAll(Capers.missing());
         for (int i = 0; i < Village.plans(); i++) for (String k : List.of("plan", "want", "done")) if (!Lines.INSTANCE.has("folk.v" + i + "." + k)) missing.add("v" + i + "." + k);
         for (int i = 0; i < KINDS; i++) for (String k : List.of("wake", "idle", "hint", "got")) if (!Lines.INSTANCE.has("folk." + i + "." + k)) missing.add(i + "." + k);
         return "Life: " + out + " out, " + homes + " homes, " + state.settlers.getLongArray("flowers").length + " flowers, " + BIRDS_ALIVE.size() + " birds, circle "

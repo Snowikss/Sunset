@@ -59,6 +59,7 @@ public final class Shades {
         else if (!fights && RANDOM.nextInt(3) == 0 && none(level, p, ModEntities.FOLDED.get())) type = ModEntities.FOLDED.get();
         DarkMonster m = FearDirector.spawnNear(level, state, p, type, 0, fights ? 0.9 : 0.7);
         if (m != null) m.setWary(true);
+        if (m instanceof com.snowikss.fadedworld.entity.GluttonEntity g && RANDOM.nextInt(4) == 0) g.setCoward();
         // Skulkers do not come alone.
         if (m != null && type == ModEntities.SKULKER.get() && state.stage >= 1) {
             DarkMonster second = FearDirector.spawnNear(level, state, p, type, 0, 0.9);

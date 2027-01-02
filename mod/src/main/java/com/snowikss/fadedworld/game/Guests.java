@@ -84,7 +84,7 @@ public final class Guests {
 
     // ------------------------------------------------------------------ whose door
 
-    private static boolean roofed(ServerLevel level, BlockPos q) {
+    static boolean roofed(ServerLevel level, BlockPos q) {
         return level.getHeight(Heightmap.Types.MOTION_BLOCKING, q.getX(), q.getZ()) > q.getY() + 2;
     }
 
@@ -111,7 +111,7 @@ public final class Guests {
         return best;
     }
 
-    private static boolean free(ServerLevel level, BlockPos q) {
+    static boolean free(ServerLevel level, BlockPos q) {
         return level.getBlockState(q).getCollisionShape(level, q).isEmpty() && level.getBlockState(q.above()).getCollisionShape(level, q.above()).isEmpty();
     }
 

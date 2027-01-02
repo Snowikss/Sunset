@@ -82,6 +82,9 @@ public final class WispMoods {
         /** 0..1, how much the Darkness around frightens it; when it last told of it. */
         double fear;
         private int fearTold = -10000;
+        /** A small scene of its own: where it is then, until when. */
+        private Vec3 stage;
+        private int stageUntil = -1, jealousAt = -10000;
         /** It stayed at the Wall, its Keeper is out there. */
         boolean away;
         /** In a fight: it hangs at the side of the foe, not behind the Keeper's back; until when that is settled. */
@@ -303,8 +306,11 @@ public final class WispMoods {
             if (m.foe != null && !m.foe.isAlive()) {
                 m.foe = null;
                 m.foeUntil = t;
-                w.loopTicks = 30;
-                w.chirp(1.5F);
+                if (p.getHealth() < p.getMaxHealth() * 0.35F) faint(w, p, l);
+                else {
+                    w.loopTicks = 30;
+                    w.chirp(1.5F);
+                }
             } else if (m.foe != null && m.foe.level() == l && m.foe.distanceToSqr(p) < 16 * 16) {
                 w.setMood(EmberWisp.FIGHT);
                 w.lookAt(m.foe.getEyePosition());
@@ -328,6 +334,14 @@ public final class WispMoods {
         }
         w.setMood(t < m.dodgeUntil ? EmberWisp.WORK : EmberWisp.CALM);
         if (t < m.petUntil && t >= m.dodgeUntil) return petted(w, p);
+        if (t < m.stageUntil && m.stage != null && m.stage.distanceToSqr(p.position()) < 64) {
+            w.loopTicks = 0;
+            if (t == m.stageUntil - 1 && m.moment == WispFace.SLEEP) {       // comes round and remembers where it is
+                moment(w, WispFace.FRIGHT, 24);
+                w.chirp(1.8F);
+            }
+            return m.stage;
+        }
         if (t % 3 == 0) meet(w, p, l);
         if (t < m.companyUntil && m.company.isAlive()) {
             if (w.loopTicks > 0) w.loopTicks--;
@@ -798,6 +812,55 @@ public final class WispMoods {
     }
 
     /** What to do next. Rest at the shoulder comes between any two games. */
+    /** It held on until the last foe was down, and now it is its own turn to fall. */
+    private static void faint(EmberWisp w, ServerPlayer p, ServerLevel l) {
+        Mind m = w.mind;
+        Vec3 look = flat(p.getViewVector(1), p);
+        m.stage = p.position().add(look.scale(1.7)).add(0, 0.12, 0);
+        m.stageUntil = w.tickCount + 76;
+        moment(w, WispFace.SLEEP, 76);
+        w.chirp(0.5F);
+        w.lookAt(null);
+        l.sendParticles(ParticleTypes.SMOKE, w.getX(), w.getY() + 0.3, w.getZ(), 10, 0.08, 0.08, 0.08, 0.01);
+        p.displayClientMessage(LightFolk.quiet("Огонёк упал в обморок. Бой уже кончился, но до него дошло только сейчас."), true);
+    }
+
+    /** Somebody else is being stroked. It comes between, by pure chance. */
+    static void jealous(ServerPlayer p, LivingEntity other) {
+        EmberWisp w = Companions.wispOf(p);
+        if (w == null || w.level() != p.level() || w.distanceToSqr(p) > 144 || w.tickCount - w.mind.jealousAt < 20 * 180 || w.tickCount <= w.mind.foeUntil) return;
+        Mind m = w.mind;
+        m.jealousAt = w.tickCount;
+        Scheduler.later(25, () -> {
+            if (w.isRemoved() || other.isRemoved() || p.hasDisconnected() || other.distanceToSqr(p) > 36) return;
+            Vec3 a = p.getEyePosition(), b = other.getEyePosition();
+            m.stage = a.lerp(b, 0.62).add(0, -0.05, 0);
+            m.stageUntil = w.tickCount + 60;
+            moment(w, WispFace.ANGER, 60);
+            w.lookAt(p.getEyePosition());
+            w.chirp(0.8F);
+            p.displayClientMessage(LightFolk.quiet("Огонёк втиснулся между вами. Случайно, конечно."), true);
+        });
+    }
+
+    /** Out of nowhere, with sparks. Whoever lives near knows what one says then. */
+    static void sneeze(EmberWisp w, ServerPlayer p, ServerLevel l) {
+        moment(w, WispFace.FRIGHT, 26);
+        w.chirp(1.2F);
+        l.sendParticles(ParticleTypes.LAVA, w.getX(), w.getY() + 0.3, w.getZ(), 4, 0.05, 0.05, 0.05, 0);
+        l.sendParticles(ParticleTypes.SMOKE, w.getX(), w.getY() + 0.3, w.getZ(), 8, 0.08, 0.08, 0.08, 0.03);
+        com.snowikss.fadedworld.entity.Warmling near = null;
+        for (var o : l.getEntitiesOfClass(com.snowikss.fadedworld.entity.Warmling.class, p.getBoundingBox().inflate(10, 4, 10)))
+            if (o.speechLeft == 0 && !o.isArmed() && o.sulk == 0 && (near == null || o.distanceToSqr(w) < near.distanceToSqr(w))) near = o;
+        if (near == null) return;
+        var who = near;
+        Scheduler.later(22, () -> {
+            if (who.isRemoved() || w.isRemoved()) return;
+            who.lookFor(w.position(), 50);
+            Settlers.say(who, "folk.sneeze", 1, p);
+        });
+    }
+
     private static void think(EmberWisp w, ServerPlayer p, ServerLevel l) {
         Mind m = w.mind;
         int t = w.tickCount;
@@ -806,6 +869,7 @@ public final class WispMoods {
             next(m, Idle.SHOULDER, t + 50 + RANDOM.nextInt(90));
             return;
         }
+        if (RANDOM.nextInt(16) == 0) sneeze(w, p, l);
         int roll = RANDOM.nextInt(10);
         if (roll < 4 && findCurious(m, p, l)) {
             next(m, Idle.INSPECT, t + 90 + RANDOM.nextInt(60));

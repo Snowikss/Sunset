@@ -79,6 +79,7 @@ public final class Outside {
         if (surveyor != null && server.getTickCount() % 400 < 20) {
             for (ServerPlayer p : level.players()) if (!of(p).getBoolean("met") && p.distanceToSqr(surveyor) < 64 * 64) surveyor.curious();
         }
+        if (server.getTickCount() % 1200 < 20) for (ServerPlayer p : level.players()) if (RANDOM.nextInt(7) == 0 && peek(level, state, p, false)) break;
         for (ServerPlayer p : level.players()) {
             if (p.isCreative() || p.isSpectator() || !p.isAlive() || Border.distToCenter(state, p.position()) < state.radius + 5 || !surface(level, p)) continue;
             CompoundTag t = of(p);
@@ -231,6 +232,86 @@ public final class Outside {
         int n = t.getInt("said");
         t.putInt("said", n + 1);
         return SurveyorTalk.TALK[n % SurveyorTalk.TALK.length];
+    }
+
+    // ------------------------------------------------------------------ at somebody's window
+
+    /** Three days between two visits to the same Keeper. Only by day, only to somebody who is at home and looks elsewhere. */
+    static boolean peek(ServerLevel level, WorldState state, ServerPlayer p, boolean now) {
+        long t = level.getDayTime() % 24000, day = level.getDayTime() / 24000 + 1;
+        if (!now && (t < 1000 || t > 11500 || NightEvents.isActive() || !p.isAlive() || p.isSpectator() || p.isSleeping() || of(p).getLong("peekDay") > day || !Guests.roofed(level, p.blockPosition())
+                || Border.distToCenter(state, p.position()) > CoreManager.safeRadius(state, state.radius))) return false;
+        if (surveyor != null && !surveyor.isRemoved() && level.getNearestPlayer(surveyor, 40) != null) return false;
+        Vec3[] best = null;
+        double near = 1e9;
+        BlockPos c = p.blockPosition();
+        for (BlockPos q : BlockPos.betweenClosed(c.offset(-9, -1, -9), c.offset(9, 3, 9))) {
+            var b = level.getBlockState(q);
+            if (!b.is(net.minecraftforge.common.Tags.Blocks.GLASS) && !b.is(net.minecraftforge.common.Tags.Blocks.GLASS_PANES)) continue;
+            for (net.minecraft.core.Direction out : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                BlockPos in = q.relative(out.getOpposite()), o = q.relative(out);
+                if (!Guests.roofed(level, in) || Guests.roofed(level, o) || !level.getBlockState(in).getCollisionShape(level, in).isEmpty()) continue;
+                for (int dy = 1; dy <= 2; dy++) {
+                    Vec3 at = Vec3.atBottomCenterOf(o.below(dy));
+                    if (stands(level, at) && unseen(p, at) && p.distanceToSqr(at) < near) {
+                        near = p.distanceToSqr(at);
+                        best = new Vec3[]{at, Vec3.atCenterOf(in)};
+                    }
+                }
+            }
+        }
+        if (best == null) {
+            Guests.House h = Guests.houseOf(level, c);
+            if (h == null) return false;
+            Vec3 at = Vec3.atBottomCenterOf(h.door().relative(h.out()));
+            if (!stands(level, at) || !now && !unseen(p, at)) return false;
+            best = new Vec3[]{at, Vec3.atCenterOf(h.door().relative(h.out().getOpposite()))};
+        }
+        SurveyorEntity s = ModEntities.SURVEYOR.get().create(level);
+        if (s == null) return false;
+        if (surveyor != null) surveyor.discard();
+        s.moveTo(best[0].x, best[0].y, best[0].z, (float) Math.toDegrees(Math.atan2(best[1].z - best[0].z, best[1].x - best[0].x)) - 90, 0);
+        s.peek(best[1]);
+        level.addFreshEntity(s);
+        surveyor = s;
+        of(p).putLong("peekDay", day + 3);
+        level.playSound(null, s.blockPosition(), ModSounds.SURVEYOR_WRITE.get(), SoundSource.NEUTRAL, 0.8F, 1);
+        return true;
+    }
+
+    private static boolean stands(ServerLevel level, Vec3 at) {
+        BlockPos under = BlockPos.containing(at).below();
+        return level.getBlockState(under).isFaceSturdy(level, under, net.minecraft.core.Direction.UP) && level.noCollision(ModEntities.SURVEYOR.get().getAABB(at.x, at.y, at.z));
+    }
+
+    private static boolean unseen(ServerPlayer p, Vec3 at) {
+        Vec3 to = at.add(0, 1.6, 0).subtract(p.getEyePosition());
+        return to.length() > 2.5 && to.normalize().dot(p.getViewVector(1)) < 0.45;
+    }
+
+    public static String window() {
+        return SurveyorTalk.WINDOW;
+    }
+
+    /** It is sorry, and here is something for the fright. */
+    public static String excuse(ServerPlayer p, SurveyorEntity s) {
+        int k = RANDOM.nextInt(5);
+        ItemStack gift = switch (k) {
+            case 0 -> new ItemStack(net.minecraft.world.item.Items.TORCH, 8);
+            case 1 -> new ItemStack(net.minecraft.world.item.Items.BREAD, 3);
+            case 2 -> new ItemStack(net.minecraft.world.item.Items.ARROW, 8);
+            case 3 -> new ItemStack(net.minecraft.world.item.Items.IRON_INGOT, 2);
+            default -> new ItemStack(ModItems.LIGHT_SHARD.get());
+        };
+        Scheduler.later(30, () -> {
+            if (!s.isRemoved() && !p.hasDisconnected()) hand(p, s.position().add(0, 1.4, 0), gift);
+        });
+        return SurveyorTalk.peek(p.getRandom(), new String[]{"факелы", "хлеб", "стрелы", "железо", "осколок Света"}[k]);
+    }
+
+    /** For the pictures: the one at the window now. */
+    public static SurveyorEntity testPeek(ServerPlayer p) {
+        return peek(p.serverLevel(), WorldState.get(p.server), p, true) ? surveyor : null;
     }
 
     // ------------------------------------------------------------------ what they give

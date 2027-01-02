@@ -132,6 +132,7 @@ public final class Horde {
             m.moveTo(v.x, v.y, v.z, RANDOM.nextFloat() * 360, 0);
             m.finalizeSpawn(level, level.getCurrentDifficultyAt(at), MobSpawnType.EVENT, null, null);
             m.applyDarknessStage(DarknessGrowth.stage(state));
+            if (m instanceof com.snowikss.fadedworld.entity.GluttonEntity g && RANDOM.nextInt(5) == 0) g.setCoward();
             level.addFreshEntity(m);
             level.sendParticles(ModParticles.DARK_WISP.get(), v.x, v.y + 0.8, v.z, 25, 0.4, 0.7, 0.4, 0.02);
             if (m.canAttack(p)) m.setTarget(p);

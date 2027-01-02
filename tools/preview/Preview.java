@@ -1211,6 +1211,22 @@ public class Preview {
         return o;
     }
 
+    /** What they make for a laugh: a chair for somebody big, a board, a likeness of mud, a heap of ash. */
+    static BufferedImage caperSheet() throws Exception {
+        String[] names = {"chair", "board", "mud_keeper", "mound"};
+        int w = 520, h = 600;
+        BufferedImage o = new BufferedImage(4 * w, h, BufferedImage.TYPE_INT_RGB);
+        for (int i = 0; i < names.length; i++) {
+            begin(w, h, new double[]{-1.5, 1.75, -2.9}, new double[]{.3, .72, 0}, 34, 0x1B1822);
+            ambient = .95F; lamp = new double[]{-1, 2, -1.6, .4};
+            ground("gloom_grass_top", 0, 0, 3);
+            block("village_" + names[i], 0, 0, 0);
+            warmling(new int[]{2, 0, 4, 7}[i], 0, 1.15, 0, i == 2 ? 180 : 220, 40, 0);
+            o.getGraphics().drawImage(end(), i * w, 0, null);
+        }
+        return o;
+    }
+
     /** The furniture for guests, the same way. */
     static BufferedImage guestSheet() throws Exception {
         String[] names = {"stool", "armchair", "sofa", "tea_table", "daybed", "floor_lamp", "shelf", "rug", "rocking_horse"};
@@ -1465,6 +1481,7 @@ public class Preview {
                 case "folk2" -> folkShot(4, 0);
                 case "folk3" -> folkShot(0, 25);
                 case "village" -> villageSheet();
+                case "capers" -> caperSheet();
                 case "guest" -> guestSheet();
                 case "stillkin_new" -> row(stillShot(0, 0, 420, 620), stillShot(0, 40, 420, 620), stillShot(0, 160, 420, 620), stillFace(0, 28));
                 case "stillkin_face" -> row(stillFace(0, 0), stillFace(0, 32), stillFace(0, 75), stillFace(2, 20));

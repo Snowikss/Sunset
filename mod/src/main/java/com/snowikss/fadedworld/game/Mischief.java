@@ -195,6 +195,7 @@ public final class Mischief {
     static void pet(ServerPlayer p, Warmling w) {
         ServerLevel level = p.serverLevel();
         gesture(p, GesturePacket.PET);
+        WispMoods.jealous(p, w);
         w.getNavigation().stop();
         w.errand = 3;
         w.lookFor(p.getEyePosition(), 60);

@@ -47,6 +47,10 @@ public class SurveyorEntity extends LightDweller implements Speaker {
     private int actLeft, done, speechLeft, choiceLeft, walkFor, alone;
     private double angle = Double.NaN;
     private UUID asked;
+    /** What it looks at through somebody's window, null when it is at its work. */
+    private net.minecraft.world.phys.Vec3 view;
+    private int viewLeft, caught;
+    private boolean excused;
     /** For the test: how many times each thing was done, and on which sides. */
     public final int[] did = new int[ACTS];
     public boolean wasIn, wasOut, unattended;
@@ -138,6 +142,10 @@ public class SurveyorEntity extends LightDweller implements Speaker {
     protected void live(ServerLevel level, WorldState state) {
         if (speechLeft > 0 && --speechLeft == 0) entityData.set(SPEECH, "");
         if (choiceLeft > 0 && --choiceLeft == 0) entityData.set(CHOICE, (byte) 0);
+        if (view != null) {
+            peek();
+            return;
+        }
         double d = Border.distToCenter(state, position());
         if (d < state.radius) wasIn = true;
         else wasOut = true;
@@ -184,6 +192,55 @@ public class SurveyorEntity extends LightDweller implements Speaker {
         }
     }
 
+    /** It stands at a window or a door and looks in. */
+    public void peek(net.minecraft.world.phys.Vec3 at) {
+        view = at;
+        viewLeft = 20 * 60;
+    }
+
+    public boolean isPeeking() {
+        return view != null && caught == 0;
+    }
+
+    private void peek() {
+        if (caught > 0) {
+            ServerPlayer p = nearest(12);
+            if (p != null) face(p.getX(), p.getZ(), p);
+            if (++caught > 150) {
+                view = null;
+                leave();
+            }
+            return;
+        }
+        setAct(LISTEN);
+        face(view.x, view.z, null);
+        ServerPlayer p = nearest(14);
+        if (--viewLeft <= 0 || NightEvents.isActive()) {
+            view = null;
+            leave();
+            return;
+        }
+        if (p == null) return;
+        double d = p.distanceToSqr(this);
+        if (d < 2.3 * 2.3 || d < 5 * 5 && hasLineOfSight(p)) {
+            notice(p);
+            return;
+        }
+        // Seen through the glass. It knows that it is seen.
+        net.minecraft.world.phys.Vec3 to = getEyePosition().subtract(p.getEyePosition());
+        if (!excused && viewLeft < 20 * 58 && to.normalize().dot(p.getViewVector(1)) > 0.96) {
+            excused = true;
+            say(Outside.window());
+        }
+    }
+
+    private void notice(ServerPlayer p) {
+        caught = 1;
+        setDeltaMovement(0, 0.36, 0);
+        setAct(TALK);
+        say(Outside.excuse(p, this), 150);
+    }
+
     private void begin(int act) {
         setAct(act);
         did[act]++;
@@ -222,6 +279,10 @@ public class SurveyorEntity extends LightDweller implements Speaker {
     protected InteractionResult mobInteract(Player who, InteractionHand hand) {
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         if (!(who instanceof ServerPlayer p)) return InteractionResult.SUCCESS;
+        if (view != null) {
+            if (caught == 0) notice(p);
+            return InteractionResult.CONSUME;
+        }
         if (leaves || choice() != 0) return InteractionResult.CONSUME;
         getNavigation().stop();
         boolean find = p.getMainHandItem().getItem() instanceof FindItem;

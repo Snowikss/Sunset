@@ -71,6 +71,11 @@ public class CoreBlock extends Block implements EntityBlock {
     }
 
     @Override
+    public void attack(BlockState state, Level level, BlockPos pos, Player player) {
+        if (player instanceof ServerPlayer sp && !level.isClientSide) Capers.poke(sp);
+    }
+
+    @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
         if (level.isClientSide || level.getServer() == null) return;
         WorldState ws = WorldState.get(level.getServer());
