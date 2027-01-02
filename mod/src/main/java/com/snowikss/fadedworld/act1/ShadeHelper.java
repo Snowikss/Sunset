@@ -1,0 +1,122 @@
+package com.snowikss.fadedworld.act1;
+
+import com.snowikss.fadedworld.client.model.ShadeWorker;
+import com.snowikss.fadedworld.entity.Speaker;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+
+/** One of the three shadows of act 1. It has no will of its own: {@link Crew} sends it about. */
+public class ShadeHelper extends PathfinderMob implements ShadeWorker, Speaker {
+    public static final int GARDENER = 0, SCOUT = 1, PORTER = 2;
+    private static final EntityDataAccessor<Boolean> WORK = SynchedEntityData.defineId(ShadeHelper.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> LOAD = SynchedEntityData.defineId(ShadeHelper.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<String> WORDS = SynchedEntityData.defineId(ShadeHelper.class, EntityDataSerializers.STRING);
+
+    public final int kind;
+    private float work, workO, load, loadO;
+    private int silentAt;
+
+    public ShadeHelper(EntityType<? extends ShadeHelper> type, Level level, int kind) {
+        super(type, level);
+        this.kind = kind;
+        setPersistenceRequired();
+        setMaxUpStep(1);
+    }
+
+    public static AttributeSupplier.Builder createAttributes() {
+        return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 20).add(Attributes.MOVEMENT_SPEED, 0.3).add(Attributes.FOLLOW_RANGE, 64).add(Attributes.KNOCKBACK_RESISTANCE, 1);
+    }
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(WORK, false);
+        entityData.define(LOAD, false);
+        entityData.define(WORDS, "");
+    }
+
+    void show(boolean work, boolean load) {
+        entityData.set(WORK, work);
+        entityData.set(LOAD, load);
+    }
+
+    void say(String words) {
+        entityData.set(WORDS, words);
+        silentAt = tickCount + 40 + words.length() * 2;
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (level().isClientSide) {
+            workO = work;
+            loadO = load;
+            work = Mth.approach(work, entityData.get(WORK) ? 1 : 0, 0.08F);
+            load = Mth.approach(load, entityData.get(LOAD) ? 1 : 0, 0.1F);
+        } else if (tickCount >= silentAt && !speech().isEmpty()) entityData.set(WORDS, "");
+    }
+
+    private static float soft(float k) {
+        return k * k * (3 - 2 * k);
+    }
+
+    @Override
+    public float workAmount(float partial) {
+        return soft(Mth.lerp(partial, workO, work));
+    }
+
+    @Override
+    public float loadAmount(float partial) {
+        return soft(Mth.lerp(partial, loadO, load));
+    }
+
+    @Override
+    public String speech() {
+        return entityData.get(WORDS);
+    }
+
+    @Override
+    public int choice() {
+        return 0;
+    }
+
+    @Override
+    protected InteractionResult mobInteract(Player p, InteractionHand hand) {
+        if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
+        if (p instanceof ServerPlayer s) Crew.click(s, this);
+        return InteractionResult.sidedSuccess(level().isClientSide);
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        return source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && super.hurt(source, amount);
+    }
+
+    @Override
+    public boolean isPushable() {
+        return false;
+    }
+
+    @Override
+    protected void doPush(Entity e) {}
+
+    @Override
+    public boolean removeWhenFarAway(double d) {
+        return false;
+    }
+}

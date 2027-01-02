@@ -235,8 +235,29 @@ public final class ModEntities {
                     .noSave()
                     .build("light_villager"));
 
+    /** Act 1, the three shadows. */
+    public static final RegistryObject<EntityType<com.snowikss.fadedworld.act1.ShadeHelper>> SHADE_GARDENER = ENTITIES.register("shade_gardener",
+            () -> EntityType.Builder.<com.snowikss.fadedworld.act1.ShadeHelper>of((t, l) -> new com.snowikss.fadedworld.act1.ShadeHelper(t, l, 0), MobCategory.MISC)
+                    .sized(0.7F, 2.3F)
+                    .clientTrackingRange(10)
+                    .noSave()
+                    .build("shade_gardener"));
+    public static final RegistryObject<EntityType<com.snowikss.fadedworld.act1.ShadeHelper>> SHADE_SCOUT = ENTITIES.register("shade_scout",
+            () -> EntityType.Builder.<com.snowikss.fadedworld.act1.ShadeHelper>of((t, l) -> new com.snowikss.fadedworld.act1.ShadeHelper(t, l, 1), MobCategory.MISC)
+                    .sized(0.7F, 1.7F)
+                    .clientTrackingRange(10)
+                    .noSave()
+                    .build("shade_scout"));
+    public static final RegistryObject<EntityType<com.snowikss.fadedworld.act1.ShadeHelper>> SHADE_PORTER = ENTITIES.register("shade_porter",
+            () -> EntityType.Builder.<com.snowikss.fadedworld.act1.ShadeHelper>of((t, l) -> new com.snowikss.fadedworld.act1.ShadeHelper(t, l, 2), MobCategory.MISC)
+                    .sized(1.3F, 2.4F)
+                    .clientTrackingRange(10)
+                    .noSave()
+                    .build("shade_porter"));
+
     @SubscribeEvent
     public static void attributes(EntityAttributeCreationEvent event) {
+        for (var t : java.util.List.of(SHADE_GARDENER, SHADE_SCOUT, SHADE_PORTER)) event.put(t.get(), com.snowikss.fadedworld.act1.ShadeHelper.createAttributes().build());
         event.put(LIGHT_VILLAGER.get(), com.snowikss.fadedworld.act1.LightVillager.createAttributes().build());
         event.put(KEEPER_BODY.get(), com.snowikss.fadedworld.entity.KeeperBody.createAttributes().build());
         event.put(WHISPERER.get(), WhispererEntity.createAttributes().build());

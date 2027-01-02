@@ -57,8 +57,8 @@ import java.util.UUID;
  */
 public final class Act1 {
     public static final ResourceKey<Level> DIMENSION = ResourceKey.create(Registries.DIMENSION, FadedWorld.id("act1_test"));
-    private static final int PLAN = 1, GROUND = 64, STEP = 4, FLAGS = 2 | 16;
-    private static final int POCKETS = 6, IN_CHEST = 2, GOAL = 12, REFILL = 20 * 150, LAMP_OUT = 20 * 45;
+    private static final int PLAN = 2, GROUND = 64, STEP = 4, FLAGS = 2 | 16;
+    private static final int POCKETS = 6, IN_CHEST = 2, GOAL = 18, REFILL = 20 * 150, LAMP_OUT = 20 * 45;
     private static final double REACH = 4.5;
     private static final UUID WEIGHT = UUID.fromString("5b0d5d5c-7e0b-4f0e-9a55-0c1f6c3c2a11");
 
@@ -106,17 +106,24 @@ public final class Act1 {
         for (Map<?, ?> m : List.of(BUDGETS, CARRIED, SEEN, LEFT, FULL_AT, LIT_AT, CLICKED)) m.clear();
         DEBUG.clear();
         LEAVING.clear();
+        Crew.clear();
+    }
+
+    /** Room for one of the shadows to stand. */
+    static boolean free(Spot s) {
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) if (map.at(s.x() + x, 0, s.z() + z) != Tile.AIR) return false;
+        return true;
     }
 
     private static BlockPos at(Spot s) {
         return new BlockPos(s.x(), GROUND + s.y(), s.z());
     }
 
-    private static Vec3 feet(Spot s) {
+    static Vec3 feet(Spot s) {
         return new Vec3(s.x() + 0.5, GROUND + s.y(), s.z() + 0.5);
     }
 
-    private static boolean inside(Vec3 p) {
+    static boolean inside(Vec3 p) {
         return Act1Map.inside(p.x - 0.5, p.z - 0.5);
     }
 
@@ -187,6 +194,7 @@ public final class Act1 {
         SEEN.remove(id);
         CLICKED.remove(id);
         LEAVING.remove(id);
+        Crew.forget(id);
     }
 
     /** Whoever logs out inside the village does not get away with what is in the pockets. */
@@ -222,6 +230,7 @@ public final class Act1 {
         weigh(p, 0);
         village.removePlayer(id);
         SEEN.remove(id);
+        Crew.forget(id);
         MinecraftServer server = p.server;
         Net.to(p, new FadePacket(1.0F, 8));
         p.playNotifySound(SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.5F, 0.5F);
@@ -236,7 +245,7 @@ public final class Act1 {
         });
     }
 
-    private static void say(ServerPlayer p, String text, ChatFormatting colour) {
+    static void say(ServerPlayer p, String text, ChatFormatting colour) {
         p.sendSystemMessage(Component.literal(text).withStyle(colour));
     }
 
@@ -316,6 +325,10 @@ public final class Act1 {
         if (map == null || p.isSpectator() || LEAVING.contains(p.getUUID())) return;
         long now = level.getGameTime();
         if (CLICKED.getOrDefault(p.getUUID(), 0L) > now) return;
+        if (Crew.use(p, pos)) {
+            CLICKED.put(p.getUUID(), now + 10);
+            return;
+        }
         Spot chest = chest(pos), lamp = lamp(pos);
         if (chest != null) {
             int left = LEFT.getOrDefault(chest, 0), have = CARRIED.getOrDefault(p.getUUID(), 0);
@@ -376,7 +389,10 @@ public final class Act1 {
     }
 
     private static String hint(ServerPlayer p) {
+        String shade = Crew.hint(p);
+        if (!shade.isEmpty()) return shade;
         if (!(p.pick(REACH, 1, false) instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) return "";
+        if (Crew.flowerAt(hit.getBlockPos())) return "ПКМ: взять цветок";
         Spot chest = chest(hit.getBlockPos());
         if (chest != null) {
             int left = LEFT.getOrDefault(chest, 0);
@@ -387,20 +403,31 @@ public final class Act1 {
     }
 
     private static void deposit(ServerPlayer p) {
-        int have = CARRIED.getOrDefault(p.getUUID(), 0);
-        if (have == 0 || p.distanceToSqr(feet(Act1Map.SCRAP)) > 3.2 * 3.2) return;
-        Act1State state = Act1State.get(p.server);
-        CARRIED.remove(p.getUUID());
+        if (p.distanceToSqr(feet(Act1Map.SCRAP)) > 3.2 * 3.2) return;
+        int have = take(p);
+        if (have > 0) bring(p.serverLevel(), have, "Осколок принял припасы");
+    }
+
+    /** Empties the pockets. */
+    static int take(ServerPlayer p) {
+        Integer have = CARRIED.remove(p.getUUID());
+        if (have == null) return 0;
         weigh(p, 0);
+        return have;
+    }
+
+    static void bring(ServerLevel level, int have, String how) {
+        Act1State state = Act1State.get(level.getServer());
         state.stock += have;
+        state.brought += have;
         state.setDirty();
         Vec3 c = Vec3.atCenterOf(at(Act1Map.SCRAP));
-        p.serverLevel().sendParticles(ModParticles.DARK_WISP.get(), c.x, c.y + 0.6, c.z, 20, 0.4, 0.4, 0.4, 0.02);
-        p.serverLevel().playSound(null, at(Act1Map.SCRAP), SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.BLOCKS, 0.6F, 0.7F);
-        for (ServerPlayer o : p.serverLevel().players()) say(o, "Осколок принял припасы: +" + have + ", всего " + state.stock + " из " + GOAL + ".", ChatFormatting.LIGHT_PURPLE);
+        level.sendParticles(ModParticles.DARK_WISP.get(), c.x, c.y + 0.6, c.z, 20, 0.4, 0.4, 0.4, 0.02);
+        level.playSound(null, at(Act1Map.SCRAP), SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.BLOCKS, 0.6F, 0.7F);
+        for (ServerPlayer o : level.players()) say(o, how + ": +" + have + ", всего " + state.stock + " из " + GOAL + ".", ChatFormatting.LIGHT_PURPLE);
         if (state.stock >= GOAL && !state.done) {
             state.done = true;
-            for (ServerPlayer o : p.serverLevel().players()) say(o, "Хватит! Этот кусок пройден. Можно бегать дальше, начать заново: /act1 reset", ChatFormatting.GOLD);
+            for (ServerPlayer o : level.players()) say(o, "Хватит! Этот кусок пройден. Можно бегать дальше, начать заново: /act1 reset", ChatFormatting.GOLD);
         }
     }
 
@@ -441,13 +468,14 @@ public final class Act1 {
             SEEN.clear();
         }
         for (Watch w : WATCHES) walk(level, w, active);
+        Crew.tick(level, Act1State.get(server), active.values(), STEP);
 
         for (ServerPlayer p : active.values()) {
             UUID id = p.getUUID();
             boolean in = inside(p.position());
             int light = lightAt(level, p);
             StealthBrain.LightBudget b = BUDGETS.computeIfAbsent(id, k -> new StealthBrain.LightBudget(settings));
-            b.tick(dt, light, in);
+            b.tick(dt, in && light >= settings.normalLightFrom() && Crew.shielded(p, dt) ? 0 : light, in);
             if (in && caught.contains(id)) thrownOut(p, "Поймали и выставили за барьер.");
             else if (in && b.isEmpty()) thrownOut(p, "Свет выжег тебя, ты очнулся у осколка.");
             else {
@@ -608,7 +636,7 @@ public final class Act1 {
         Todo todo = todo(p, in);
         Net.to(p, new StealthPacket((float) (notice / settings.maxNotice()), mood, seconds, toward, (float) (b.remainingSeconds() / b.maxSeconds()), light, in,
                 CARRIED.getOrDefault(p.getUUID(), 0), POCKETS, Act1State.get(p.server).stock, GOAL, hint(p),
-                (int) Math.ceil(b.remainingSeconds() / (light >= settings.brightLightFrom() ? settings.brightDrainRate() : settings.normalDrainRate())), todo.what, (float) todo.where.x, (float) todo.where.z));
+                (int) Math.ceil(b.remainingSeconds() / (light >= settings.brightLightFrom() ? settings.brightDrainRate() : settings.normalDrainRate()) + Crew.shield(p)), todo.what, (float) todo.where.x, (float) todo.where.z));
         // a thin light over the place to go to, for this player only
         if (p.tickCount % 12 < STEP) for (int i = 0; i < 5; i++) level.sendParticles(p, ParticleTypes.END_ROD, true, todo.where.x, todo.where.y + 1.2 + i * 0.7, todo.where.z, 1, 0.05, 0.2, 0.05, 0);
         if (DEBUG.contains(p.getUUID())) {
@@ -622,6 +650,8 @@ public final class Act1 {
     /** The next step, in plain words, and the place it is about. */
     private static Todo todo(ServerPlayer p, boolean in) {
         int have = CARRIED.getOrDefault(p.getUUID(), 0);
+        Spot lost = Crew.lostAt(Act1State.get(p.server));
+        if (!in && have == 0 && lost != null) return new Todo("Кто-то плачет в темноте, найди", feet(lost));
         if (!in) return have > 0 ? new Todo("Отнеси припасы в домик", feet(Act1Map.SCRAP)) : new Todo("Проберись в деревню через дыру", closest(p, Act1Map.HOLES));
         if (village.isAlarm()) return new Todo("Беги через дыру или прячься", closest(p, Act1Map.HOLES));
         List<Spot> full = map.chests.stream().filter(s -> LEFT.getOrDefault(s, 0) > 0).toList();
@@ -658,11 +688,13 @@ public final class Act1 {
         Settings keep = settings;
         Set<UUID> debug = new HashSet<>(DEBUG);
         for (Watch w : WATCHES) if (w.body != null) w.body.discard();
+        Crew.discard();
         clear();
         settings = keep;
         DEBUG.addAll(debug);
         Act1State state = Act1State.get(server);
-        state.stock = 0;
+        state.stock = state.brought = state.found = 0;
+        state.searching = false;
         state.done = false;
         if (state.built != 0) state.built = -1;
         state.setDirty();
@@ -701,6 +733,23 @@ public final class Act1 {
     public static void touch(ServerPlayer p, BlockPos pos) {
         CLICKED.remove(p.getUUID());
         onUse(p, pos);
+    }
+
+    /** All three shadows home at once, and where they are. */
+    public static void gather(ServerPlayer p) {
+        Crew.gather(p.serverLevel(), Act1State.get(p.server));
+    }
+
+    public static ShadeHelper shade(int kind) {
+        return Crew.helper(kind);
+    }
+
+    public static BlockPos flowerSpot() {
+        return Crew.flowerSpot();
+    }
+
+    public static double shield(ServerPlayer p) {
+        return Crew.shield(p);
     }
 
     /** Without players: builds the place, checks that it stands, lets the villagers think. */

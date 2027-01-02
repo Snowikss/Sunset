@@ -11,6 +11,11 @@ public final class Act1State extends SavedData {
     /** What has been carried out to the scrap, by everybody together. */
     int stock;
     boolean done;
+    /** Everything ever carried out; the stock can be spent, this only grows. */
+    int brought;
+    /** Which of the three shadows are home, a bit for each, and what the Scout does. */
+    int found;
+    boolean searching;
     /** Where each player came from and how they were: uuid -> dim, place, mode, food. */
     CompoundTag guests = new CompoundTag();
 
@@ -22,6 +27,9 @@ public final class Act1State extends SavedData {
         Act1State s = new Act1State();
         s.built = t.getInt("built");
         s.stock = t.getInt("stock");
+        s.brought = Math.max(s.stock, t.getInt("brought"));
+        s.found = t.getInt("found");
+        s.searching = t.getBoolean("searching");
         s.done = t.getBoolean("done");
         s.guests = t.getCompound("guests");
         return s;
@@ -32,6 +40,9 @@ public final class Act1State extends SavedData {
         t.putInt("built", built);
         t.putInt("stock", stock);
         t.putBoolean("done", done);
+        t.putInt("brought", brought);
+        t.putInt("found", found);
+        t.putBoolean("searching", searching);
         t.put("guests", guests.copy());
         return t;
     }

@@ -1277,6 +1277,8 @@ public final class Shots {
         SHOTS.add(new Shot("act1_1", 900, (l, p, c) -> act1(l, p, 1)));
         SHOTS.add(new Shot("act1_2", 1500, (l, p, c) -> act1(l, p, 2)));
         SHOTS.add(new Shot("act1_3", 60, (l, p, c) -> act1(l, p, 3)));
+        SHOTS.add(new Shot("act1_5", 120, (l, p, c) -> act1(l, p, 5)));
+        SHOTS.add(new Shot("act1_6", 1300, (l, p, c) -> act1(l, p, 6)));
         SHOTS.add(new Shot("act1_4", 60, (l, p, c) -> act1(l, p, 4)));
     }
 
@@ -1354,6 +1356,29 @@ public final class Shots {
                 });
             });
             case 3 -> p.connection.teleport(-5.5, 64, 23.5, -165, 0);
+            // the three shadows, two of them at work
+            case 5 -> {
+                com.snowikss.fadedworld.act1.Act1.gather(p);
+                p.connection.teleport(-0.5, 64, 42.5, 155, 8);
+            }
+            // the Porter carries a load home, a flower guards from the light
+            case 6 -> {
+                com.snowikss.fadedworld.act1.Act1.touch(p, com.snowikss.fadedworld.act1.Act1.flowerSpot());
+                double shield = com.snowikss.fadedworld.act1.Act1.shield(p);
+                p.connection.teleport(4.5, 64, 21.5, 0, 0);
+                com.snowikss.fadedworld.act1.Act1.touch(p, com.snowikss.fadedworld.act1.Act1.chestAt(1));
+                com.snowikss.fadedworld.act1.Act1.touch(p, com.snowikss.fadedworld.act1.Act1.chestAt(1));
+                var porter = com.snowikss.fadedworld.act1.Act1.shade(2);
+                com.snowikss.fadedworld.game.Scheduler.later(40, () -> {
+                    double after = com.snowikss.fadedworld.act1.Act1.shield(p);
+                    p.connection.teleport(porter.getX(), 64, porter.getZ() + 4, 180, 5);
+                    until(() -> com.snowikss.fadedworld.act1.Act1.status(p).contains("carried 0"), 60, () -> {
+                        com.snowikss.fadedworld.game.Scheduler.later(14, () -> snap("act1_porter"));
+                        until(() -> com.snowikss.fadedworld.act1.Act1.status(p).contains("stock 4"), 900, () -> FadedWorld.LOGGER.info(
+                                "Act1 test: shades, flower {}, used {}, porter brought [{}]", shield > 19, after < shield, com.snowikss.fadedworld.act1.Act1.status(p)));
+                    });
+                });
+            }
             default -> {
                 com.snowikss.fadedworld.act1.Act1.leave(p);
                 FadedWorld.LOGGER.info("Act1 test: home {}, mode {}, food {}, speed {}", p.level() == l, p.gameMode.getGameModeForPlayer().getName(), p.getFoodData().getFoodLevel(),

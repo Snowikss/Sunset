@@ -26,6 +26,9 @@ public final class Act1Map {
     public static final List<Spot> HOLES = List.of(new Spot(0, 0, 30), new Spot(-30, 0, -1), new Spot(21, 0, -21));
     public static final Spot START = new Spot(0, 0, 42), SCRAP = new Spot(0, 1, 47);
 
+    /** Where the three shadows are lost in the dark wood. */
+    public static final List<Spot> LOST = List.of(new Spot(-26, 0, 38), new Spot(-46, 0, 6), new Spot(41, 0, 21));
+
     public final Map<Spot, Tile> tiles = new LinkedHashMap<>();
     public final List<Spot> chests = new ArrayList<>(), lamps = new ArrayList<>();
     /** Where each villager walks, round and round. */
@@ -79,7 +82,7 @@ public final class Act1Map {
         for (int i = 0; i < 3000; i++) {
             int x = r.nextInt(EDGE * 2 + 1) - EDGE, z = r.nextInt(EDGE * 2 + 1) - EDGE, h = 4 + r.nextInt(4);
             double d = Math.hypot(x, z);
-            if (d < RING + 5 || d > EDGE - 2 || Math.abs(x) < 7 && z > 0 || crowded(x, z)) continue;
+            if (d < RING + 5 || d > EDGE - 2 || Math.abs(x) < 7 && z > 0 || crowded(x, z) || LOST.stream().anyMatch(s -> Math.hypot(s.x - x, s.z - z) < 5)) continue;
             for (int y = 0; y < h; y++) put(x, y, z, Tile.TRUNK);
             for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) for (int y = h - 1; y <= h + 1; y++) {
                 if (Math.abs(dx) + Math.abs(dz) + Math.abs(y - h) * 2 <= 3 && !tiles.containsKey(new Spot(x + dx, y, z + dz))) put(x + dx, y, z + dz, Tile.CROWN);
@@ -106,6 +109,17 @@ public final class Act1Map {
     private boolean crowded(int x, int z) {
         for (int dx = -3; dx <= 3; dx++) for (int dz = -3; dz <= 3; dz++) if (at(x + dx, 0, z + dz) == Tile.TRUNK) return true;
         return false;
+    }
+
+    /** From one place in the dark to another the straight way may cut through the light: then the next point of the way round it, else null. */
+    public static double[] around(double x, double z, double tx, double tz, double round) {
+        double dx = tx - x, dz = tz - z, len2 = dx * dx + dz * dz;
+        double k = len2 == 0 ? 0 : Math.max(0, Math.min(1, -(x * dx + z * dz) / len2));
+        if (Math.hypot(x + dx * k, z + dz * k) > RING + 1.8) return null;
+        double a = Math.atan2(z, x), turn = Math.atan2(tz, tx) - a;
+        turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+        a += Math.signum(turn) * Math.min(Math.abs(turn), 0.4);
+        return new double[]{Math.cos(a) * round, Math.sin(a) * round};
     }
 
     private void paths() {

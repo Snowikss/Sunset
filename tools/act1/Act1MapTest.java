@@ -19,6 +19,20 @@ public final class Act1MapTest {
                 q.add(new int[]{x, z}); } }
         return seen;
     }
+    /** The ways of the shadows: from place to place, never into the light. */
+    static void ways() {
+        List<Spot> to = new ArrayList<>(Act1Map.LOST);
+        to.add(new Spot(0, 0, 44)); to.add(new Spot(-34, 0, -4)); to.add(new Spot(26, 0, -22)); to.add(new Spot(-5, 0, 41)); to.add(new Spot(-3, 0, 34));
+        boolean out = true, there = true;
+        for (Spot a : to) for (Spot b : to) { double x = a.x(), z = a.z(); int n = 0;
+            while (Math.hypot(b.x() - x, b.z() - z) > 1 && n++ < 2000) {
+                double[] w = Act1Map.around(x, z, b.x(), b.z(), 33.5); double tx = w == null ? b.x() : w[0], tz = w == null ? b.z() : w[1], d = Math.hypot(tx - x, tz - z);
+                x += (tx - x) / Math.max(d, .5) * .5; z += (tz - z) / Math.max(d, .5) * .5; out &= Math.hypot(x, z) > Act1Map.RING + 1; }
+            there &= n < 400; }
+        check("the shadows come everywhere", there); check("the shadows stay out of the light", out);
+        Set<Long> dark = flood(0, 42, false);
+        for (Spot s : Act1Map.LOST) check("the lost one at " + s + " can be reached", dark.contains(key(s.x(), s.z())));
+    }
     static long key(int x, int z) { return (x + 1000L) * 10000 + z + 1000; }
 
     static Map<Spot, Integer> light(Set<Spot> out) {
@@ -33,6 +47,7 @@ public final class Act1MapTest {
     }
 
     public static void main(String[] a) {
+        ways();
         Set<Long> all = flood(Act1Map.START.x(), Act1Map.START.z(), false), in = flood(4, 4, true);
         check("start is free", free(Act1Map.START.x(), Act1Map.START.z()));
         check("the village is reachable from the hut", all.contains(key(4, 4)));
