@@ -1279,8 +1279,8 @@ public final class Shots {
             FadedWorld.LOGGER.info("Acts test: {}", com.snowikss.fadedworld.act1.Act1.status(p));
         }));
         SHOTS.add(new Shot("acts_1", 500, (l, p, c) -> com.snowikss.fadedworld.game.Scheduler.later(480, () -> snap("acts_late"))));
-        SHOTS.add(new Shot("acts_z", 40, (l, p, c) -> reel = 0));
-        SHOTS.add(new Shot("acts_y", 40, (l, p, c) -> {
+        SHOTS.add(new Shot("kept_z", 40, (l, p, c) -> reel = 0));
+        SHOTS.add(new Shot("kept_y", 40, (l, p, c) -> {
             p.setGameMode(GameType.SPECTATOR);
             p.connection.teleport(-5.5, 64, 31, -165, 0);
             com.snowikss.fadedworld.game.Scheduler.later(20, () -> {
@@ -1288,7 +1288,7 @@ public final class Shots {
                 reel = 0;
             });
         }));
-        SHOTS.add(new Shot("acts_x", 40, (l, p, c) -> {
+        SHOTS.add(new Shot("kept_x", 40, (l, p, c) -> {
             p.setGameMode(GameType.ADVENTURE);
             p.connection.teleport(-5.5, 64, 45.5, 0, 4);
             var who = ModEntities.SHAWLED.get().create(p.serverLevel());

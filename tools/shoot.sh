@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The houses of the village are still quads in one buffer since 2027-01-02.
+# Shots kept_* are films Veil has accepted or seen; call them acts_* to take them again.
 # A look at one new thing in the real client, without the long check: only the pictures whose names begin with a word of ONLY (Shots.java).
 # Runs by itself only when this very file changes in a commit marked [film] (.github/workflows/shoot.yml). The pictures go to the log: SHOT name base64.
 set -uo pipefail
