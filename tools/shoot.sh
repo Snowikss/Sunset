@@ -76,4 +76,4 @@ rm -rf run/shots
 # the second visit, whatever the first has shown: the buttons of the acts and the own world behind them
 if [ $# = 0 ] && [ "$ONLY" = act1 ]; then bash "$SELF" acts || FAIL=1; fi
 exit $FAIL
-# film: the nameless at home, the Light comes for its land, the giant on a better floor
+# film: the first meeting, the nameless in their clothes

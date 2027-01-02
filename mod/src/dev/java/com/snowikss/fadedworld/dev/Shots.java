@@ -1372,7 +1372,7 @@ public final class Shots {
                 reel = 0;
             });
         }));
-        SHOTS.add(new Shot("acts_siege", 400, (l, p, c) -> {
+        SHOTS.add(new Shot("kept_siege", 400, (l, p, c) -> {
             p.setGameMode(GameType.SPECTATOR);
             com.snowikss.fadedworld.act1.Act1.blind = true;
             for (int i = 0; i < 3; i++) com.snowikss.fadedworld.act1.Act1.take(p, i);
@@ -1385,7 +1385,7 @@ public final class Shots {
                 reel = 0;
             });
         }));
-        SHOTS.add(new Shot("acts_giant", 260, (l, p, c) -> {
+        SHOTS.add(new Shot("kept_giant", 260, (l, p, c) -> {
             p.setGameMode(GameType.CREATIVE);
             com.snowikss.fadedworld.act1.Act1.giant(p, 0);
             com.snowikss.fadedworld.game.Scheduler.later(10, () -> {
