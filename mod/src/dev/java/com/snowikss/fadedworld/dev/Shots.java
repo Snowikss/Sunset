@@ -237,7 +237,7 @@ public final class Shots {
     /** Runs every client tick: keeps the client believing what the current picture needs. */
     private static Runnable hold = () -> { };
     private static final String[] CAPERS = {"chair", "seat", "funeral", "alive", "board", "screen", "ask", "peek", "sorry", "coward"};
-    private static final int[] CAPERS_WAIT = {190, 200, 90, 70, 50, 25, 50, 90, 50, 70};
+    private static final int[] CAPERS_WAIT = {175, 200, 90, 70, 50, 25, 60, 120, 50, 70};
     private static final String[] NEWS = {"fight", "fight_far", "orders", "pin", "marks", "edge", "diary", "foes", "banner", "warning", "stool", "meal", "fire_day", "fire_dead", "fire_night", "end"};
     private static final int[] NEWS_WAIT = {200, 60, 30, 60, 60, 40, 30, 60, 50, 40, 150, 150, 80, 60, 80, 5};
     private static final boolean ON = !System.getProperty("fadedworld.shots", "").isEmpty();
@@ -2978,7 +2978,7 @@ public final class Shots {
             });
             case "funeral" -> {
                 bare.run();
-                stand(p, o.add(1.2, 0, 7.5), 172, 14);
+                stand(p, o.add(0.8, 0, 5.4), 172, 20);
                 com.snowikss.fadedworld.game.Settlers.testFolk(l, g);
                 boolean began = com.snowikss.fadedworld.game.Capers.testFuneral(l, p, o);
                 com.snowikss.fadedworld.game.Scheduler.later(70, () -> FadedWorld.LOGGER.info("Caper test: mourn {}, {}", began, com.snowikss.fadedworld.game.Capers.testState()));
@@ -2994,7 +2994,7 @@ public final class Shots {
                 String[] names = {"board", "mud_keeper", "chair"};
                 for (int i = 0; i < 3; i++) l.setBlock(g.offset(i * 2 - 2, 0, 0), com.snowikss.fadedworld.registry.ModBlocks.VILLAGE.get(names[i]).get().defaultBlockState()
                         .setValue(com.snowikss.fadedworld.game.VillagePieceBlock.FACING, net.minecraft.core.Direction.SOUTH), 3);
-                stand(p, o.add(0, 0, 3.2), 180, 22);
+                stand(p, o.add(0, 0, 4.2), 180, 14);
             }
             case "screen" -> {
                 BlockPos b = g.offset(-2, 0, 0);
@@ -3005,11 +3005,12 @@ public final class Shots {
                 mc.execute(() -> mc.setScreen(null));
                 bare.run();
                 com.snowikss.fadedworld.game.Settlers.testFolk(l, g);
-                stand(p, o.add(0.5, 0, -1.2), 180, 16);
+                mc.execute(() -> mc.options.hideGui = false);
+                stand(p, o.add(0.5, 0, -1.2), 180, 10);
                 com.snowikss.fadedworld.game.Scheduler.later(12, () -> com.snowikss.fadedworld.game.Together.testInvite(p));
-                com.snowikss.fadedworld.game.Scheduler.later(62, () -> FadedWorld.LOGGER.info("Caper test: invitation taken {}", com.snowikss.fadedworld.game.Together.testAnswer(p)));
+                com.snowikss.fadedworld.game.Scheduler.later(75, () -> FadedWorld.LOGGER.info("Caper test: invitation taken {}", com.snowikss.fadedworld.game.Together.testAnswer(p)));
             }
-            case "peek" -> {
+            case "peek" -> com.snowikss.fadedworld.game.Scheduler.later(25, () -> {
                 bare.run();
                 for (BlockPos q : BlockPos.betweenClosed(g.offset(-3, 0, -3), g.offset(3, 3, 3))) {
                     int dx = Math.abs(q.getX() - g.getX()), dz = Math.abs(q.getZ() - g.getZ()), y = q.getY() - g.getY();
@@ -3023,7 +3024,7 @@ public final class Shots {
                     stand(p, o.add(0, 0, 1.6), 180, -4);
                 });
                 com.snowikss.fadedworld.game.Scheduler.later(80, () -> FadedWorld.LOGGER.info("Caper test: at the window {}", peeker != null && peeker.isPeeking()));
-            }
+            });
             case "sorry" -> {
                 if (peeker == null) return;
                 stand(p, peeker.position().add(2.2, 0, -2.6), 40, -8);

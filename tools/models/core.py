@@ -5,7 +5,13 @@ OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'mod'
 
 def el(f, t, tex='#casing', rot=None, faces='north south east west up down'):
     (x0, y0, z0), (x1, y1, z1) = f, t
-    clip = lambda *v: [round(max(0, min(16, q)), 3) for q in v]
+
+    def clip(*v):
+        # beyond the block (taller than 16) the whole strip moves back onto the picture, otherwise it shrinks to a line and neighbours bleed in
+        u0, v0, u1, v1 = v
+        du, dv = (-min(a, b) if min(a, b) < 0 else min(0, 16 - max(a, b)) for a, b in ((u0, u1), (v0, v1)))
+        return [round(max(0, min(16, q)), 3) for q in (u0 + du, v0 + dv, u1 + du, v1 + dv)]
+
     uv = {'north': clip(16 - x1, 16 - y1, 16 - x0, 16 - y0), 'south': clip(x0, 16 - y1, x1, 16 - y0), 'west': clip(z0, 16 - y1, z1, 16 - y0),
           'east': clip(16 - z1, 16 - y1, 16 - z0, 16 - y0), 'up': clip(x0, z0, x1, z1), 'down': clip(x0, 16 - z1, x1, 16 - z0)}
     e = {'from': f, 'to': t, 'faces': {k: {'uv': uv[k], 'texture': tex} for k in faces.split()}}
