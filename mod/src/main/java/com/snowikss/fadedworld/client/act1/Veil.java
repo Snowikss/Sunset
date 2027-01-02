@@ -205,7 +205,9 @@ public final class Veil {
                 public void adjustLightmapColors(net.minecraft.client.multiplayer.ClientLevel level, float partial, float a, float b, float c, int block, int sky, org.joml.Vector3f colors) {
                     boolean raid = level.dimension() == Act1.RAID;
                     float gamma = Minecraft.getInstance().options.gamma().get().floatValue(), t = (block - 5) / 10F, dim = (raid ? 0.9F : 1.1F) * (0.90F + 0.25F * gamma) * (sky < 8 ? 0.85F : 1) * (1 + 0.06F * Math.min(block, 4));
-                    if (block < 5) colors.set(0.330F * dim, 0.380F * dim, 0.620F * dim);
+                    // the drawn things of the Darkness: no warm edge, their own colours, only more or less of them
+                    if (sky == COOL) colors.set(Mth.lerp(block / 15F, 0.36F, 1), Mth.lerp(block / 15F, 0.38F, 1), Mth.lerp(block / 15F, 0.60F, 1));
+                    else if (block < 5) colors.set(0.330F * dim, 0.380F * dim, 0.620F * dim);
                     else colors.set(Mth.lerp(t, 0.80F, 1), Mth.lerp(t, 0.60F, 0.92F), Mth.lerp(t, 0.36F, 0.74F));
                     colors.set(before(colors.x, gamma), before(colors.y, gamma), before(colors.z, gamma));
                 }
@@ -230,6 +232,9 @@ public final class Veil {
 
         private Setup() {}
     }
+
+    /** A sky light that nothing in this world has by itself; see CandleHouseRenderer. */
+    static final int COOL = 1;
 
     private static double near(Minecraft mc) {
         return Math.abs(Math.hypot(mc.player.getX() - 0.5, mc.player.getZ() - 0.5) - size) + Math.max(0, mc.player.getY() - floor - TOP * size / Act1Map.RING);

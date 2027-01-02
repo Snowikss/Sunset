@@ -24,10 +24,10 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public class CandleHouseBlock extends BaseEntityBlock {
     public static final int LAMP = 3, HEART = 4, HAY = 5, CHEST = 6, CHEST_EMPTY = 7, TREE = 8, LAUNDRY = 12, GARLAND = 13, CRATES = 15, FESTOON = 16, ROOF = 4;
     /** The things of the Darkness: a tree in three ages (TREE_HOUSE and the two after it), the homes of the shadows, the gate awake and asleep, plants and stones; and the beacon of the light, burning and out. */
-    public static final int TREE_HOUSE = 17, PORTER = 20, GARDENER = 21, SCOUT = 22, GATE = 23, GATE_ASLEEP = 24, DUSK_LAMP = 25, SEAT = 33, BEACON = 37, BEACON_OUT = 38;
+    public static final int TREE_HOUSE = 17, PORTER = 20, GARDENER = 21, SCOUT = 22, GATE = 23, GATE_ASLEEP = 24, DUSK_LAMP = 25, SEAT = 33, BEACON = 37, BEACON_OUT = 38, HEARTH = 39;
     /** The files of each kind: houses/, textures/block and textures/entity. */
     public static final String[] NAMES = {"candle_house_tall", "candle_house_stub", "candle_house_goose", "candle_house_lamp", "candle_heart", "candle_hay", "candle_chest", "candle_chest_empty", "candle_tree", "candle_stall", "candle_hives", "candle_cart", "candle_laundry", "candle_garland", "candle_bench", "candle_crates", "candle_festoon",
-            "dusk_tree0", "dusk_tree1", "dusk_tree2", "dusk_porter", "dusk_gardener", "dusk_scout", "dusk_gate", "dusk_gate_asleep", "dusk_lamp", "dusk_cap", "dusk_caps", "dusk_willow", "dusk_fir", "dusk_oak", "dusk_menhir", "dusk_blooms", "dusk_seat", "dusk_scorched", "dusk_pillar", "dusk_boat", "candle_beacon", "candle_beacon_out"};
+            "dusk_tree0", "dusk_tree1", "dusk_tree2", "dusk_porter", "dusk_gardener", "dusk_scout", "dusk_gate", "dusk_gate_asleep", "dusk_lamp", "dusk_cap", "dusk_caps", "dusk_willow", "dusk_fir", "dusk_oak", "dusk_menhir", "dusk_blooms", "dusk_seat", "dusk_scorched", "dusk_pillar", "dusk_boat", "candle_beacon", "candle_beacon_out", "dusk_hearth"};
     private static final VoxelShape POST = Block.box(5, 0, 5, 11, 16, 11);
     public static final IntegerProperty KIND = IntegerProperty.create("kind", 0, NAMES.length - 1);
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
@@ -56,7 +56,7 @@ public class CandleHouseBlock extends BaseEntityBlock {
 
     /** How high above the ground its block lies. */
     public static int height(int kind) {
-        return kind >= TREE_HOUSE ? kind == DUSK_LAMP || kind == SEAT || kind == HomeLand.BLOOMS ? 0 : 8 : kind < LAMP ? ROOF : kind <= HEART ? 2 : 0;
+        return kind == HEARTH ? 7 : kind >= TREE_HOUSE ? kind == DUSK_LAMP || kind == SEAT || kind == HomeLand.BLOOMS ? 0 : 8 : kind < LAMP ? ROOF : kind <= HEART ? 2 : 0;
     }
 
     /** It hangs between posts, its middle is empty air. */

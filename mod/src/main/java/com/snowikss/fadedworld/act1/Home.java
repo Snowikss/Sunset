@@ -28,7 +28,7 @@ import java.util.UUID;
  */
 final class Home {
     /** Raise it after any change of the land: the world is set anew. */
-    private static final int PLAN = 3;
+    private static final int PLAN = 4;
     private static final int CLICKS = 4, FORGET = 20 * 8, RIPE = 20 * 60 * 5, FLAGS = 2 | 16;
     /** Seconds in the beam until nothing is left of a shadow; seconds to get well behind a cover or on our own land. */
     private static final double BURN = 1.25, REST = 3;

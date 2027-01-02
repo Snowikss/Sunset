@@ -42,6 +42,8 @@ final class Hall {
     private static void show(ServerLevel level, Act1State s) {
         int age = Math.min(2, s.stage);
         Models.place(level, CandleHouseBlock.TREE_HOUSE + age, age > 0 ? CandleHouseBlock.TREE_HOUSE + age - 1 : -1, new Spot(0, HomeLand.FLAT, 0), net.minecraft.core.Direction.NORTH);
+        // her room: the hearth, the table, the chair
+        if (s.stage >= 1) Models.place(level, CandleHouseBlock.HEARTH, -1, new Spot(0, HomeLand.FLAT, 0), net.minecraft.core.Direction.NORTH);
         Raids.build(level, gate(s));
         // the last part brings a way of lamps to the door
         if (finished(s)) for (int z : new int[]{-12, -17}) for (int x : new int[]{-3, 3}) Models.place(level, CandleHouseBlock.DUSK_LAMP, -1, new Spot(x, HomeLand.FLAT, z), net.minecraft.core.Direction.NORTH);

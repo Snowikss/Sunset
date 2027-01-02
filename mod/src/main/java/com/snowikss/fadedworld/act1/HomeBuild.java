@@ -48,7 +48,7 @@ final class HomeBuild {
     private static BlockState skin(HomeLand.Skin s, boolean ours, int x, int z) {
         double n = HomeLand.hash(x, z, 50), wide = HomeLand.noise(x / 9.0, z / 9.0, 53);
         Block b = ours ? switch (s) {
-            case GRASS, MOSS -> wide + n * 0.12 < 0.40 ? ModBlocks.GLOOM_GRASS.get() : wide + n * 0.12 < 0.64 ? Blocks.WARPED_NYLIUM : Blocks.MYCELIUM;
+            case GRASS, MOSS -> wide + n * 0.12 < 0.22 ? ModBlocks.GLOOM_GRASS.get() : wide + n * 0.12 < 0.64 ? Blocks.WARPED_NYLIUM : Blocks.MYCELIUM;
             case PATH -> n < 0.25 ? Blocks.COARSE_DIRT : Blocks.ROOTED_DIRT;
             case PAVED -> n < 0.4 ? Blocks.COBBLED_DEEPSLATE : Blocks.DEEPSLATE_TILES;
             case FLOOR -> Blocks.DARK_OAK_PLANKS;

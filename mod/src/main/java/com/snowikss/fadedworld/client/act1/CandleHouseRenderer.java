@@ -87,6 +87,7 @@ public final class CandleHouseRenderer implements BlockEntityRenderer<CandleHous
                 case 36 -> com.snowikss.fadedworld.client.model.mesh.DuskBoatLiveMesh.create();
                 case 37 -> com.snowikss.fadedworld.client.model.mesh.CandleBeaconLiveMesh.create();
                 case 38 -> com.snowikss.fadedworld.client.model.mesh.CandleBeaconOutLiveMesh.create();
+                case 39 -> com.snowikss.fadedworld.client.model.mesh.DuskHearthLiveMesh.create();
                 default -> null;            // nothing on it moves
             };
             root = moving == null ? null : moving.bakeRoot();
@@ -99,14 +100,14 @@ public final class CandleHouseRenderer implements BlockEntityRenderer<CandleHous
             } catch (IOException ex) {
                 throw new UncheckedIOException(ex);
             }
-            for (int n = 0; n < DIM.length; n++) still[n] = card(q, DIM[n]);
+            for (int n = 0; n < DIM.length; n++) still[n] = card(q, DIM[n], sky(kind));
         }
 
-        private static VertexBuffer card(HouseQuads q, int dim) {
+        private static VertexBuffer card(HouseQuads q, int dim, int sky) {
             BufferBuilder b = new BufferBuilder(1 << 20);
             b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.NEW_ENTITY);
             for (int i = 0; i < q.count; i++) {
-                int o = i * HouseQuads.STRIDE, light = LightTexture.pack(Math.max(dim, q.light[i]), 5);
+                int o = i * HouseQuads.STRIDE, light = LightTexture.pack(Math.max(dim, q.light[i]), sky);
                 for (int k = o; k < o + 20; k += 5) b.vertex(q.data[k], q.data[k + 1], q.data[k + 2], 1, 1, 1, 1, q.data[k + 3], q.data[k + 4], OverlayTexture.NO_OVERLAY, light, q.data[o + 20], q.data[o + 21], q.data[o + 22]);
             }
             VertexBuffer out = new VertexBuffer(VertexBuffer.Usage.STATIC);
@@ -165,14 +166,24 @@ public final class CandleHouseRenderer implements BlockEntityRenderer<CandleHous
                 int i = Veil.land().beaconAt(e.getBlockPos().getX(), e.getBlockPos().getZ());
                 if (i >= 0) l.root.getChild("house").getChild("turn").yRot = (float) (com.snowikss.fadedworld.act1.HomeLand.angle(i, 0, Beams.seconds(pt)) + Math.PI / 2);
             }
-            l.root.render(ps, buffers.getBuffer(l.skin), LightTexture.pack(Math.max(DIM[dim], 4), 5), OverlayTexture.NO_OVERLAY);
+            l.root.render(ps, buffers.getBuffer(l.skin), LightTexture.pack(Math.max(DIM[dim], 4), sky(kind)), OverlayTexture.NO_OVERLAY);
             l.root.render(ps, buffers.getBuffer(l.glow), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
         }
         ps.popPose();
     }
 
+    /** What belongs to the night keeps its own colours in any light. */
+    private static boolean cool(int kind) {
+        return kind >= CandleHouseBlock.TREE_HOUSE && kind != CandleHouseBlock.BEACON && kind != CandleHouseBlock.BEACON_OUT && kind != com.snowikss.fadedworld.act1.HomeLand.SCORCHED && kind != com.snowikss.fadedworld.act1.HomeLand.MENHIR;
+    }
+
+    private static int sky(int kind) {
+        return cool(kind) ? Veil.COOL : 5;
+    }
+
     /** Which of DIM it is: by the light of the lamps on the two brightest of its four sides. */
     private static int dim(CandleHouseBlock.Body e, int kind) {
+        if (cool(kind)) return kind == CandleHouseBlock.HEARTH ? 2 : 1;
         int wide = kind < 3 || kind >= CandleHouseBlock.TREE_HOUSE && kind < CandleHouseBlock.DUSK_LAMP ? 5 : 1, first = 0, second = 0;
         net.minecraft.core.BlockPos foot = e.getBlockPos().below(CandleHouseBlock.height(kind) - 1);
         if (kind >= 3) foot = e.getBlockPos().below(CandleHouseBlock.height(kind));

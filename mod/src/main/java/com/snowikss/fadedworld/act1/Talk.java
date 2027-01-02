@@ -32,7 +32,7 @@ public final class Talk {
     /** Where the Ray comes down to, and how much land it takes until he looks at us at all. */
     static final Spot PERCH = HomeLand.PERCH;
     private static final int SEEN_FROM = 4;
-    private static final Spot AT = new Spot(-2, HomeLand.FLAT, 0);
+    private static final Spot AT = new Spot(0, HomeLand.FLAT, -1);
     private static final double NEAR = 6;
     /** Flags that describe the moment and are not kept. */
     private static final int RESTED = 20 * 60 * 5, PULL = 20 * 60 * 10;
@@ -151,7 +151,10 @@ public final class Talk {
         lady.show(speaks > 0, busy && speaks <= 0);
         ServerPlayer near = level.getNearestPlayer(lady.getX(), lady.getY(), lady.getZ(), 7, q -> !q.isSpectator()) instanceof ServerPlayer p ? p : null;
         HerDay.tick(level, lady, busy);
-        if (busy && near != null) Crew.face(lady, near.getEyePosition());
+        if (busy && near != null) {
+            if (HerDay.idle()) Crew.face(lady, near.getEyePosition());
+            else lady.getLookControl().setLookAt(near, 20, 20);
+        }
     }
 
     private static Mob body(String npc) {

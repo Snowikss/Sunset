@@ -1122,6 +1122,15 @@ public final class Act1 {
         return "stages " + s.stage + ", percent " + Hall.percent(s) + ", pockets " + pockets(p.server) + ", light " + (settings.lightBudgetMaxSeconds() > Settings.tuned().lightBudgetMaxSeconds());
     }
 
+    public static Vec3 beacon(int i) {
+        return feet(Home.land().beacons.get(i));
+    }
+
+    /** For the film of a fight. */
+    public static void strike(ServerPlayer p, net.minecraft.world.entity.Entity who) {
+        Foes.hit(p, who);
+    }
+
     /** For the film of the glade: one more thing stands there, on credit. 0, 1, 5 the parts of the house, 2 to 4 the homes of the shadows. */
     public static void grow(ServerPlayer p, int step) {
         Act1State s = Act1State.get(p.server);

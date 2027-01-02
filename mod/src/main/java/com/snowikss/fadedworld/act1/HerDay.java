@@ -10,24 +10,34 @@ import net.minecraft.world.phys.Vec3;
 
 /** What the Darkness does at home all day long: she cooks, sweeps, sees to the flowers and sits down for a while. Whoever speaks to her is heard out, then she goes on. */
 final class HerDay {
-    static final int NONE = 0, COOK = 1, SWEEP = 2, FLOWERS = 3, REST = 4;
+    static final int NONE = 0, COOK = 1, SWEEP = 2, FLOWERS = 3, REST = 4, TEA = 5, SHELVES = 6;
 
-    /** One thing to do: where she stands, what she looks at, and for how many seconds. */
-    private record Stop(int chore, Spot at, Spot to, int seconds) {}
+    /** One thing to do: the free place she walks to, where exactly she then stands and which way she looks (from houses/dusk_hearth_places.txt), for how many seconds. */
+    private record Stop(int chore, Spot at, double x, double z, float yaw, int seconds) {}
 
     private static final int F = HomeLand.FLAT;
+    private static final Spot IN = new Spot(0, F, -1);
     private static final Stop[] ROUND = {
-            new Stop(COOK, new Spot(1, F, 0), new Spot(3, F, 0), 40),
-            new Stop(REST, new Spot(-1, F, 1), new Spot(0, F, -5), 30),
-            new Stop(SWEEP, new Spot(0, F, -3), new Spot(0, F, -6), 14),
-            new Stop(SWEEP, new Spot(1, F, -8), new Spot(4, F, -10), 14),
-            new Stop(FLOWERS, new Spot(-5, F, -11), new Spot(-7, F, -12), 24),
-            new Stop(FLOWERS, new Spot(5, F, -12), new Spot(7, F, -13), 24)};
+            new Stop(COOK, IN, -1.79, -0.38, 102, 40), new Stop(TEA, IN, 1.30, 0.52, -68, 20), new Stop(REST, IN, 2.20, -0.47, 78, 45),
+            new Stop(SWEEP, IN, 0, -0.60, 0, 24), flowers(0), new Stop(SHELVES, IN, 1.31, 1.74, -37, 22), new Stop(COOK, IN, -1.79, -0.38, 102, 24), flowers(1), new Stop(REST, IN, 2.20, -0.47, 78, 30)};
+
+    /** The bed of flowers that is the n-th nearest to the door, seen from the side of the door. */
+    private static Stop flowers(int n) {
+        HomeLand land = Home.land();
+        Spot b = land.things.values().stream().filter(t -> t.kind() == HomeLand.BLOOMS).map(HomeLand.Thing::at).sorted(java.util.Comparator.comparingDouble(t -> Math.hypot(t.x(), t.z() + 9))).skip(n).findFirst().orElseThrow();
+        double a = Math.atan2(-9 - b.z(), -b.x()), x = b.x() + Math.cos(a) * 1.5, z = b.z() + Math.sin(a) * 1.5;
+        return new Stop(FLOWERS, land.on((int) Math.round(x), (int) Math.round(z)), x, z, (float) Math.toDegrees(Math.atan2(x - b.x(), b.z() - z)), 24);
+    }
 
     private static int stop, left, way;
 
     static void clear() {
         stop = left = way = 0;
+    }
+
+    /** On her way, not in the middle of a chore. */
+    static boolean idle() {
+        return left <= 0;
     }
 
     /** Every 4 ticks. `held`: somebody is talking to her. */
@@ -37,32 +47,49 @@ final class HerDay {
             return;
         }
         Stop s = ROUND[stop];
-        Vec3 to = Act1.feet(s.at);
-        double d = Math.hypot(to.x - she.getX(), to.z - she.getZ());
-        if (d > 1.1) {
+        Vec3 to = new Vec3(s.x + 0.5, Act1.feet(s.at).y, s.z + 0.5);
+        if (left <= 0) {
+            Vec3 foot = Act1.feet(s.at);
+            double d = Math.hypot(foot.x - she.getX(), foot.z - she.getZ());
             she.chore(NONE);
-            // whatever holds her up, after half a minute she is there
-            if ((way += 4) > 20 * 30) she.teleportTo(to.x, to.y, to.z);
-            else if (she.getNavigation().isDone() || way % 20 < 4) she.getNavigation().moveTo(to.x, to.y, to.z, 0.75);
-            return;
-        }
-        if (way > 0 || left <= 0) {
+            if (d > 1.3 || Math.abs(foot.y - she.getY()) > 1.5) {
+                // whatever holds her up, after half a minute she is there
+                if ((way += 4) > 20 * 30) she.teleportTo(foot.x, foot.y, foot.z);
+                else if (she.getNavigation().isDone() || way % 20 < 4) she.getNavigation().moveTo(foot.x, foot.y, foot.z, 0.75);
+                return;
+            }
             she.getNavigation().stop();
             way = 0;
-            if (left <= 0) left = s.seconds * 20;
+            left = s.seconds * 20;
+            return;
         }
-        she.chore(s.chore);
-        Crew.face(she, Act1.feet(s.to).add(0, 0.8, 0));
-        signs(level, she, s);
-        if ((left -= 4) <= 0) {
+        left -= 4;
+        // her place may lie between the furniture, where no path leads: the last step is made through it
+        boolean done = left < 24;
+        Vec3 want = done ? Act1.feet(s.at) : to, step = want.subtract(she.position());
+        boolean there = step.horizontalDistance() < 0.05;
+        she.noPhysics = true;
+        she.setNoGravity(true);
+        she.setDeltaMovement(Vec3.ZERO);
+        she.setYRot(net.minecraft.util.Mth.approachDegrees(she.getYRot(), s.yaw, 30));
+        she.setYBodyRot(she.getYRot());
+        she.setYHeadRot(she.getYRot());
+        she.chore(done || !there ? NONE : s.chore);
+        if (!there && (!done || left < 12)) she.setPos(she.position().add(step.scale(Math.min(1, 0.34 / step.length()))));
+        if (!done && there) signs(level, she, s);
+        if (left <= 0) {
+            Vec3 foot = Act1.feet(s.at);
+            she.setPos(foot.x, foot.y, foot.z);
+            she.noPhysics = false;
+            she.setNoGravity(false);
             left = 0;
-            she.chore(NONE);
             stop = (stop + 1) % ROUND.length;
         }
     }
 
     private static void signs(ServerLevel level, ShadeHelper she, Stop s) {
-        Vec3 v = she.position().add(Act1.feet(s.to).subtract(she.position()).normalize().scale(1.1));
+        double a = Math.toRadians(s.yaw);
+        Vec3 v = she.position().add(-Math.sin(a) * 0.8, 0, Math.cos(a) * 0.8);
         switch (s.chore) {
             case COOK -> {
                 if (left % 12 == 0) level.sendParticles(ModParticles.DARK_WISP.get(), v.x, v.y + 1.2, v.z, 2, 0.12, 0.1, 0.12, 0.01);
@@ -77,6 +104,9 @@ final class HerDay {
             case FLOWERS -> {
                 if (left % 16 == 0) level.sendParticles(ParticleTypes.FALLING_WATER, v.x, v.y + 0.9, v.z, 4, 0.2, 0.05, 0.2, 0);
                 if (left % 80 == 0) level.sendParticles(ParticleTypes.WITCH, v.x, v.y + 0.4, v.z, 3, 0.3, 0.2, 0.3, 0);
+            }
+            case TEA -> {
+                if (left % 16 == 0) level.sendParticles(ParticleTypes.CLOUD, v.x, v.y + 1.2, v.z, 0, 0, 0.03, 0, 1);
             }
             default -> {}
         }

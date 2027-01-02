@@ -307,13 +307,13 @@ public final class Arts {
     }
 
     @Mod.EventBusSubscriber(modid = FadedWorld.MODID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
-    public static final class Setup {
+    public static final class ShadeSetup {     // not Setup: the event bus tells listeners apart by package, simple name and method, and Veil has one
         @SubscribeEvent
-        public static void shaders(RegisterShadersEvent e) throws IOException {
+        public static void shade(RegisterShadersEvent e) throws IOException {
             e.registerShader(new ShaderInstance(e.getResourceProvider(), FadedWorld.id("shade"), DefaultVertexFormat.POSITION_TEX_COLOR), s -> shader = s);
         }
 
-        private Setup() {}
+        private ShadeSetup() {}
     }
 
     private Arts() {}

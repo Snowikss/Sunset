@@ -1283,6 +1283,7 @@ public final class Shots {
         SHOTS.add(new Shot("acts_zarts", 60, (l, p, c) -> {
             p.setGameMode(GameType.ADVENTURE);
             p.connection.teleport(9.5, 72, -18.5, 90, 0);
+            for (BlockPos q : BlockPos.betweenClosed(-2, 72, -25, 18, 81, -12)) if (!p.serverLevel().getBlockState(q).isAir()) p.serverLevel().setBlock(q, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2 | 16);
             com.snowikss.fadedworld.game.Scheduler.later(40, () -> {
                 arts = true;
                 reel = 0;
@@ -1317,6 +1318,17 @@ public final class Shots {
             com.snowikss.fadedworld.game.Scheduler.later(90, () -> {
                 clientTicks = serverTicks = 0;
                 glade = town = true;
+                reel = 0;
+            });
+        }));
+        SHOTS.add(new Shot("acts_fight", 200, (l, p, c) -> {
+            p.setGameMode(GameType.ADVENTURE);
+            for (int i = 0; i < 2; i++) com.snowikss.fadedworld.act1.Act1.take(p, i);
+            var b = com.snowikss.fadedworld.act1.Act1.beacon(2);
+            p.connection.teleport(b.x - 1, b.y + 1, b.z - 16, 0, 0);
+            com.snowikss.fadedworld.game.Scheduler.later(150, () -> {
+                clientTicks = serverTicks = 0;
+                fight = town = true;
                 reel = 0;
             });
         }));
@@ -1506,23 +1518,72 @@ public final class Shots {
         look(mc, x, y, z, (float) Math.toDegrees(Math.atan2(x - tx, tz - z)), (float) Math.toDegrees(Math.atan2(y - ty, Math.hypot(tx - x, tz - z))));
     }
 
+    private static volatile boolean fight;
+    private static double fx, fz;
+    private static float turnTo;
+    private static int cutAt;
+
+    /** The first guard, and somebody who keeps his feet moving: back while it strikes, in again when it is out of breath. */
+    private static void fight(Minecraft mc, float at) {
+        mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+        mc.options.hideGui = reel < 150;
+        var me = mc.player;
+        com.snowikss.fadedworld.act1.LightFoe foe = null;
+        for (var e : mc.level.entitiesForRendering()) if (e instanceof com.snowikss.fadedworld.act1.LightFoe f && f.isAlive() && (foe == null || me.distanceToSqr(f) < me.distanceToSqr(foe))) foe = f;
+        if (reel == 0) {
+            fx = me.getX();
+            fz = me.getZ();
+            turnTo = 0;
+            cutAt = 0;
+        }
+        if (foe != null) {
+            double dx = foe.getX() - fx, dz = foe.getZ() - fz, d = Math.max(0.1, Math.hypot(dx, dz)), step = 0, side = 0;
+            float want = (float) Math.toDegrees(Math.atan2(-dx, dz)), blow = foe.strikeAmount(0);
+            turnTo += net.minecraft.util.Mth.wrapDegrees(want - turnTo) * 0.2F;
+            if (at < 4) step = d > 9 ? 2.2 : 0;
+            else if (blow > 0.05 && blow < 0.6) { step = d < 4.6 ? -5 : 0; side = 1.5; }
+            else if (d > 2.2) step = 4.2;
+            else side = 1;
+            fx += (dx / d * step - dz / d * side) / 30;
+            fz += (dz / d * step + dx / d * side) / 30;
+            if (d < 3 && blow <= 0 && reel > cutAt) {
+                cutAt = reel + 20;
+                me.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+                int id = foe.getId();
+                mc.getSingleplayerServer().execute(() -> {
+                    var p = mc.getSingleplayerServer().getPlayerList().getPlayers().get(0);
+                    com.snowikss.fadedworld.act1.Act1.strike(p, p.level().getEntity(id));
+                });
+            }
+        }
+        double y = 64 + HILL.height((int) Math.floor(fx), (int) Math.floor(fz));
+        y = reel == 0 ? y : me.getY() + (y - me.getY()) * 0.35;
+        look(mc, fx, y, fz, turnTo, 14);
+        me.setYBodyRot(turnTo);
+        me.yHeadRot = me.yHeadRotO = turnTo;
+        if (reel % 90 == 0) FadedWorld.LOGGER.info("Acts test: fight at {}, foe {}, {}", reel, foe == null ? "none" : foe.getHealth() + " at " + Math.sqrt(me.distanceToSqr(foe)), com.snowikss.fadedworld.client.act1.Arts.state());
+    }
+
+    private static final com.snowikss.fadedworld.act1.HomeLand HILL = new com.snowikss.fadedworld.act1.HomeLand();
+
     /** Her glade: the house grows, one goes in, then the homes of the shadows rise and the way to the door is lit. */
     private static void glade(Minecraft mc, float at) {
-        int step = reel == 60 ? 0 : reel == 130 ? 1 : reel == 350 ? 2 : reel == 460 ? 3 : reel == 570 ? 4 : reel == 690 ? 5 : -1;
+        int step = reel == 60 ? 0 : reel == 130 ? 1 : reel == 500 ? 2 : reel == 610 ? 3 : reel == 720 ? 4 : reel == 840 ? 5 : -1;
         if (step >= 0) mc.getSingleplayerServer().execute(() -> com.snowikss.fadedworld.act1.Act1.grow(mc.getSingleplayerServer().getPlayerList().getPlayers().get(0), step));
         float k;
         if (at < 6) {
             k = at / 6;
             aim(mc, 5 - 4 * k, 75 - k, -27 + 3 * k, 0.5, 79, 0);
-        } else if (at < 9.5F) {                                   // in at the door, and a look around
-            k = (at - 6) / 3.5F;
-            look(mc, 0.5, 73.6, -12 + 11.5 * Math.min(1, k * 1.5), k < 0.6F ? 0 : (k - 0.6F) * 700, 4);
-        } else if (at < 21) {                                     // around it
-            k = (at - 9.5F) / 11.5F;
+        } else if (at < 14.5F) {                                  // in at the door, and a look around: she is busy there
+            k = (at - 6) / 8.5F;
+            float in = Math.min(1, k * 3), turn = k < 0.35F ? 0 : (k - 0.35F) / 0.65F;
+            look(mc, 0.5 + 0.7 * turn, 73.4, -12 + 10.2 * in * in * (3 - 2 * in), turn < 0.5F ? 50 * Math.min(1, turn * 4) : 50 - 100 * (turn - 0.5F) * 2, 8);
+        } else if (at < 26) {                                     // around it
+            k = (at - 14.5F) / 11.5F;
             double a = Math.toRadians(-120 - 210 * k);
             aim(mc, 0.5 + Math.cos(a) * 30, 86 - 3 * k, 2 + Math.sin(a) * 30, 0.5, 76, 2);
         } else {                                                  // the gate, and the way of lamps
-            k = (at - 21) / 5;
+            k = (at - 26) / 5;
             aim(mc, -9 + 9 * k, 74.5, -25 - 2 * k, -15 + 15 * k, 75 + k, -13 + 8 * k);
         }
     }
@@ -1541,7 +1602,7 @@ public final class Shots {
             look(mc, -6 + 10 * k, 96 - 10 * k, 14 - 22 * k, 196 + 8 * k, 24 - 2 * k);
         } else if (at < 10) {                                     // up the road, as one walks
             k = (at - 6) / 4;
-            look(mc, 10 + 9 * k, 73.2 - 3 * k, -15 - 9 * k, 215 - 20 * k, 2);
+            look(mc, 10 + 9 * k, 82 - 9 * k, -15 - 10 * k, 215 - 20 * k, 14 - 8 * k);
         } else if (at < 22) {                                     // around the lake, while it wakes
             k = (at - 10) / 12;
             k = k * k * (3 - 2 * k);
@@ -1563,6 +1624,10 @@ public final class Shots {
         float at = reel / 30F;
         if (land != null) {
             land(mc, at);
+            return;
+        }
+        if (fight) {
+            fight(mc, at);
             return;
         }
         if (glade) {
@@ -1676,15 +1741,15 @@ public final class Shots {
             else if (sneak) sneak(mc);
             else reel(mc);
         } else {
-            if (!town || valley || glade || land != null || reel < TOWN) photo(mc, String.format(land != null ? "land_%04d" : glade ? "glade_%04d" : valley ? "valley_%04d" : town ? "town_%04d" : door ? "door_%04d" : talker != 0 ? "talk_%04d" : arts ? "arts_%04d" : sneak ? "sneak_%04d" : "reel_%04d", reel));
-            if (++reel > (land != null ? 720 : glade ? 780 : valley ? 840 : town ? TOWN + 120 : door ? 165 : talker != 0 ? 390 : arts ? 660 : sneak ? 480 : 565)) {
+            if (!town || valley || glade || fight || land != null || reel < TOWN) photo(mc, String.format(land != null ? "land_%04d" : fight ? "fight_%04d" : glade ? "glade_%04d" : valley ? "valley_%04d" : town ? "town_%04d" : door ? "door_%04d" : talker != 0 ? "talk_%04d" : arts ? "arts_%04d" : sneak ? "sneak_%04d" : "reel_%04d", reel));
+            if (++reel > (land != null ? 720 : fight ? 660 : glade ? 930 : valley ? 840 : town ? TOWN + 120 : door ? 165 : talker != 0 ? 390 : arts ? 660 : sneak ? 480 : 565)) {
                 reel = -1;
                 door = false;
                 if (town) {
                     pace(mc, 50);
                     com.snowikss.fadedworld.client.act1.CandleHouseRenderer.off = false;
                 }
-                town = valley = glade = false;
+                town = valley = glade = fight = false;
                 land = null;
                 talker = 0;
                 arts = false;

@@ -569,12 +569,17 @@ public final class HomeLand extends Act1Map {
         return in(x, z) && free(x, z) && !kept(x, z) && !water(x, z) && gorge(x, z) > 5.5;
     }
 
+    /** From where one wakes the door of her house is to be seen. */
+    private static boolean lane(int x, int z, double wide) {
+        return Math.abs(x) < wide && z < -9 && z > -36;
+    }
+
     private void woods() {
         List<int[]> stems = new ArrayList<>();
         for (int i = 0; i < 40000; i++) {
             int x = r.nextInt(SIDE * 2 - 5) - SIDE + 3, z = r.nextInt(SIDE * 2 - 5) - SIDE + 3, where = part(x, z);
             double d = Math.hypot(x, z), thick = where == 2 ? 0.9 : where == 8 ? 0.45 : where == 7 || where == 9 ? 0.12 : 0.03 + 0.6 * smooth(0.44, 0.66, noise(x / 12.0, z / 12.0, 14));
-            if (d < GLADE - 4 || r.nextDouble() > thick || road(x, z) < 3 || !open(x, z) || Math.abs(d - WALL[0]) < 2 || Math.abs(d - WALL[1]) < 2 || Math.abs(d - WALL[2]) < 2) continue;
+            if (lane(x, z, 9) || d < GLADE - 4 || r.nextDouble() > thick || road(x, z) < 3 || !open(x, z) || Math.abs(d - WALL[0]) < 2 || Math.abs(d - WALL[1]) < 2 || Math.abs(d - WALL[2]) < 2) continue;
             double apart = where == 2 ? 5 : 5.8;
             if (stems.stream().anyMatch(s -> Math.hypot(s[0] - x, s[1] - z) < apart) || lost.stream().anyMatch(s -> Math.hypot(s.x() - x, s.z() - z) < 3) || beacons.stream().anyMatch(s -> Math.hypot(s.x() - x, s.z() - z) < 6)) continue;
             stems.add(new int[]{x, z});
@@ -612,7 +617,7 @@ public final class HomeLand extends Act1Map {
         for (int i = 0, n = 0; i < 6000 && n < 46; i++) {
             int x = r.nextInt(SIDE * 2 - 9) - SIDE + 5, z = r.nextInt(SIDE * 2 - 9) - SIDE + 5;
             double d = Math.hypot(x, z);
-            if (d < 17 || !open(x, z) || road(x, z) < 2 || road(x, z) > (n % 3 == 0 ? 99 : 5) || Math.abs(d - WALL[0]) < 3 || Math.abs(d - WALL[1]) < 3 || Math.abs(d - WALL[2]) < 3
+            if (lane(x, z, 10) || d < 19 || !open(x, z) || road(x, z) < 2 || road(x, z) > (n % 3 == 0 ? 99 : 5) || Math.abs(d - WALL[0]) < 3 || Math.abs(d - WALL[1]) < 3 || Math.abs(d - WALL[2]) < 3
                     || mushrooms.stream().anyMatch(s -> Math.hypot(s.x() - x, s.z() - z) < 9) || lost.stream().anyMatch(s -> Math.hypot(s.x() - x, s.z() - z) < 3)) continue;
             if (things.values().stream().anyMatch(s -> Math.hypot(s.at.x() - x, s.at.z() - z) < 4)) continue;
             boolean over = false;
@@ -651,7 +656,7 @@ public final class HomeLand extends Act1Map {
         for (int i = 0, n = 0; i < 4000 && n < 70; i++) {
             int x = r.nextInt(SIDE * 2 - 9) - SIDE + 5, z = r.nextInt(SIDE * 2 - 9) - SIDE + 5;
             double d = Math.hypot(x, z);
-            if (d < 12 || d > (n < 14 ? GLADE : SIDE - 4) || !open(x, z) || byHouse(x, z) || road(x, z) < 1.6 || skin(x, z) == Skin.BED || things.values().stream().anyMatch(s -> Math.hypot(s.at.x() - x, s.at.z() - z) < 3)) continue;
+            if (lane(x, z, 2.5) || d < 12 || d > (n < 14 ? GLADE : SIDE - 4) || !open(x, z) || byHouse(x, z) || road(x, z) < 1.6 || skin(x, z) == Skin.BED || things.values().stream().anyMatch(s -> Math.hypot(s.at.x() - x, s.at.z() - z) < 3)) continue;
             thing(BLOOMS, x, z);
             n++;
         }
