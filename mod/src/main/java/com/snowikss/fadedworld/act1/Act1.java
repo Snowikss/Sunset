@@ -877,6 +877,16 @@ public final class Act1 {
     private static void walk(ServerLevel level, Watch w, Map<UUID, ServerPlayer> active) {
         LightVillager v = w.body;
         StealthBrain.Watcher mind = village.addWatcher(v.getUUID());
+        // the people of the light never set foot outside the dome: at its edge they stop, look out and go back
+        double off = Math.hypot(v.getX() - 0.5, v.getZ() - 0.5), rim = (raid != null ? RaidLand.REACH : ring) - 1.6;
+        if (off > rim) {
+            double k = (rim - 0.4) / off;
+            Vec3 back = floor((v.getX() - 0.5) * k + 0.5, (v.getZ() - 0.5) * k + 0.5);
+            v.getNavigation().stop();
+            v.teleportTo(back.x, raid != null ? back.y : v.getY(), back.z);
+            v.setDeltaMovement(Vec3.ZERO);
+            w.pause = Math.max(w.pause, 30);
+        }
         // in a wide land only those who are near run to the noise
         boolean near = raid == null || village.searchTargets().stream().map(SEEN::get).anyMatch(s -> s != null && v.distanceToSqr(s) < 42 * 42);
         int state = village.isAlarm() && near ? 2 : mind.state() == StealthBrain.State.CALM ? 0 : 1;
@@ -898,7 +908,7 @@ public final class Act1 {
             if (w.pause > 0) {
                 w.pause -= STEP;
                 v.setYRot(Mth.approachDegrees(v.getYRot(), v.getYHeadRot(), 20));
-            } else if (v.getNavigation().isDone() && v.position().distanceTo(where) > 2) go(v, where, 0.62);
+            } else if (v.getNavigation().isDone() && v.position().distanceTo(where) > 2 && Math.hypot(where.x - 0.5, where.z - 0.5) < rim - 1) go(v, where, 0.62);
             return;
         }
         if (w.pause > 0) {
