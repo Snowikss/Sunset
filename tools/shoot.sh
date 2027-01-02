@@ -5,7 +5,7 @@
 # Runs by itself only when this very file changes in a commit marked [film] (.github/workflows/shoot.yml). The pictures go to the log: SHOT name base64.
 set -uo pipefail
 # acts: the buttons, the own world and the circle menu on film. act1: the stealth of act 1, from a fresh world; the screen in words; the three shadows; the land; the town hall and the opening; the Darkness at home; the raids; the circle with pictures of skills; the curtain of light
-ONLY="${1:-acts}" # act1 or acts
+ONLY="${1:-act1}" # act1 or acts
 SELF="$(realpath "$0")"
 cd "$(dirname "$0")/../mod"
 mkdir -p run

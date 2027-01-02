@@ -130,7 +130,7 @@ final class RaidBuild {
             case ROSE_TOP -> Act1.upper(Blocks.ROSE_BUSH);
             case MUSHROOM -> Blocks.BROWN_MUSHROOM.defaultBlockState();
             case LILY -> Blocks.LILY_PAD.defaultBlockState();
-            case REED -> Blocks.SUGAR_CANE.defaultBlockState();
+            case STEP -> Blocks.MUD_BRICK_SLAB.defaultBlockState();
         };
     }
 }

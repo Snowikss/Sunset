@@ -18,7 +18,7 @@ public final class RaidLand extends Act1Map {
     public enum Skin { GRASS, MEADOW, MOSS, WOODS, ROAD, STONES, PAVED, RIM, SOIL, SAND, BED, FLOOR, ROCK }
     /** What only looks like something: the village does not see it and nobody stumbles over it, but for the trees, rocks and rails. */
     public enum Deco { WATER, DECK, RAIL, STONE, MOSSY, OAK_LOG, BIRCH_LOG, DARK_LOG, OAK, BIRCH, DARK, BLOSSOM,
-        GRASS, TALL, TALL_TOP, FERN, FERN_TOP, WHEAT, SUN, SUN_TOP, DAISY, POPPY, CORNFLOWER, DANDELION, ALLIUM, TULIP, LILAC, LILAC_TOP, ROSE, ROSE_TOP, MUSHROOM, LILY, REED;
+        GRASS, TALL, TALL_TOP, FERN, FERN_TOP, WHEAT, SUN, SUN_TOP, DAISY, POPPY, CORNFLOWER, DANDELION, ALLIUM, TULIP, LILAC, LILAC_TOP, ROSE, ROSE_TOP, MUSHROOM, LILY, STEP;
         public boolean solid() {
             return this != WATER && ordinal() <= BLOSSOM.ordinal();
         }
@@ -56,6 +56,7 @@ public final class RaidLand extends Act1Map {
         rounds(hard);
         fields();
         woods();
+        steps();
         furnish();
         meadows();
     }
@@ -533,6 +534,22 @@ public final class RaidLand extends Act1Map {
         for (int[] b : at) for (int k = 0; k < b[2]; k++) set(b[0], k, b[1], Tile.PROP);
         props.add(new Prop(kind, x, z, dx, dz));
         return true;
+    }
+
+    /** Where a road goes up a block there is half a block before it: nobody has to jump on a road. */
+    private void steps() {
+        for (int x = -SIDE + 1; x < SIDE; x++) for (int z = -SIDE + 1; z < SIDE; z++) {
+            if (!paved(x, z) || !free(x, z)) continue;
+            for (int[] d : SIDES) if (paved(x + d[0], z + d[1]) && height(x + d[0], z + d[1]) == height(x, z) + 1 && free(x + d[0], z + d[1])) {
+                put(x, height(x, z), z, Deco.STEP);
+                break;
+            }
+        }
+    }
+
+    private boolean paved(int x, int z) {
+        Skin s = skin(x, z);
+        return s == Skin.ROAD || s == Skin.STONES || s == Skin.PAVED || s == Skin.RIM;
     }
 
     private void meadows() {
