@@ -50,8 +50,8 @@ import java.io.UncheckedIOException;
 @OnlyIn(Dist.CLIENT)
 public final class CandleHouseRenderer implements BlockEntityRenderer<CandleHouseBlock.Body> {
     private static final String[] NAMES = {"house_tall", "house_stub", "house_goose", "house_lamp", "heart", "hay", "chest", "chest_empty", "tree", "stall", "hives", "cart", "laundry", "garland", "bench", "crates", "festoon"};
-    /** The village is never darker than this, whatever the night does. */
-    private static final int DIM = 10;
+    /** A thing is given to the card once for each of these: how light it is where it stands. Windows and flames shine in all of them. */
+    private static final int[] DIM = {2, 6, 9, 12};
     /** For measuring what the houses cost. */
     public static boolean off;
     private final Look[] looks = new Look[NAMES.length];
@@ -61,7 +61,7 @@ public final class CandleHouseRenderer implements BlockEntityRenderer<CandleHous
     private static final class Look {
         final ModelPart root;
         final RenderType stone, skin, glow;
-        final VertexBuffer still;
+        final VertexBuffer[] still = new VertexBuffer[DIM.length];
 
         Look(int kind) {
             LayerDefinition moving = switch (kind) {
@@ -89,22 +89,27 @@ public final class CandleHouseRenderer implements BlockEntityRenderer<CandleHous
             } catch (IOException ex) {
                 throw new UncheckedIOException(ex);
             }
+            for (int n = 0; n < DIM.length; n++) still[n] = card(q, DIM[n]);
+        }
+
+        private static VertexBuffer card(HouseQuads q, int dim) {
             BufferBuilder b = new BufferBuilder(1 << 20);
             b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.NEW_ENTITY);
             for (int i = 0; i < q.count; i++) {
-                int o = i * HouseQuads.STRIDE, light = LightTexture.pack(Math.max(DIM, q.light[i]), 5);
+                int o = i * HouseQuads.STRIDE, light = LightTexture.pack(Math.max(dim, q.light[i]), 5);
                 for (int k = o; k < o + 20; k += 5) b.vertex(q.data[k], q.data[k + 1], q.data[k + 2], 1, 1, 1, 1, q.data[k + 3], q.data[k + 4], OverlayTexture.NO_OVERLAY, light, q.data[o + 20], q.data[o + 21], q.data[o + 22]);
             }
-            still = new VertexBuffer(VertexBuffer.Usage.STATIC);
-            still.bind();
-            still.upload(b.end());
+            VertexBuffer out = new VertexBuffer(VertexBuffer.Usage.STATIC);
+            out.bind();
+            out.upload(b.end());
             VertexBuffer.unbind();
+            return out;
         }
 
-        void still(RenderType type, Matrix4f at) {
+        void still(RenderType type, Matrix4f at, int dim) {
             type.setupRenderState();
-            still.bind();
-            still.drawWithShader(new Matrix4f(RenderSystem.getModelViewMatrix()).mul(at), RenderSystem.getProjectionMatrix(), RenderSystem.getShader());
+            still[dim].bind();
+            still[dim].drawWithShader(new Matrix4f(RenderSystem.getModelViewMatrix()).mul(at), RenderSystem.getProjectionMatrix(), RenderSystem.getShader());
             VertexBuffer.unbind();
             type.clearRenderState();
         }
@@ -127,7 +132,8 @@ public final class CandleHouseRenderer implements BlockEntityRenderer<CandleHous
         // the quads lie in the card as they were made, so the light is turned to them
         Lighting.setupLevel(new Matrix4f(new Matrix3f(own.last().normal()).transpose()));
         if (!lit) RenderSystem.setShaderColor(0.42F, 0.42F, 0.5F, 1);    // a lamp somebody has put out
-        l.still(l.stone, ps.last().pose());
+        int dim = dim(e, kind);
+        l.still(l.stone, ps.last().pose(), dim);
         RenderSystem.setShaderColor(1, 1, 1, 1);
         Lighting.setupLevel(new Matrix4f(eye)); // as the level itself had it
 
@@ -137,10 +143,26 @@ public final class CandleHouseRenderer implements BlockEntityRenderer<CandleHous
             l.root.getAllParts().forEach(ModelPart::resetPose);
             float time = e.getLevel().getGameTime() % 100000 + pt + e.getBlockPos().getX() * 7 + e.getBlockPos().getZ() * 3;
             CandleHouse.live(l.root, time, StealthHud.alarm());
-            l.root.render(ps, buffers.getBuffer(l.skin), LightTexture.pack(11, 5), OverlayTexture.NO_OVERLAY);
+            l.root.render(ps, buffers.getBuffer(l.skin), LightTexture.pack(Math.max(DIM[dim], 4), 5), OverlayTexture.NO_OVERLAY);
             l.root.render(ps, buffers.getBuffer(l.glow), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
         }
         ps.popPose();
+    }
+
+    /** Which of DIM it is: by the light of the lamps on the two brightest of its four sides. */
+    private static int dim(CandleHouseBlock.Body e, int kind) {
+        int wide = kind < 3 ? 5 : 1, first = 0, second = 0;
+        net.minecraft.core.BlockPos foot = e.getBlockPos().below(CandleHouseBlock.height(kind) - 1);
+        if (kind >= 3) foot = e.getBlockPos();
+        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            int n = e.getLevel().getBrightness(net.minecraft.world.level.LightLayer.BLOCK, foot.relative(d, wide));
+            if (n > first) {
+                second = first;
+                first = n;
+            } else second = Math.max(second, n);
+        }
+        int light = (first + second) / 2;
+        return light < 4 ? 0 : light < 7 ? 1 : light < 10 ? 2 : 3;
     }
 
     @Override

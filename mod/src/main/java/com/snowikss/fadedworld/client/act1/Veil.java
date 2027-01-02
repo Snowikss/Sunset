@@ -193,7 +193,7 @@ public final class Veil {
                 public void adjustLightmapColors(net.minecraft.client.multiplayer.ClientLevel level, float partial, float a, float b, float c, int block, int sky, org.joml.Vector3f colors) {
                     boolean raid = level.dimension() == Act1.RAID;
                     float gamma = Minecraft.getInstance().options.gamma().get().floatValue(), t = (block - 5) / 10F, dim = (raid ? 0.9F : 1.1F) * (0.90F + 0.25F * gamma) * (sky < 8 ? 0.85F : 1) * (1 + 0.06F * Math.min(block, 4));
-                    if (block < 5) colors.set(0.150F * dim, 0.165F * dim, 0.330F * dim);
+                    if (block < 5) colors.set(0.245F * dim, 0.280F * dim, 0.500F * dim);
                     else colors.set(Mth.lerp(t, 0.60F, 1), Mth.lerp(t, 0.43F, 0.90F), Mth.lerp(t, 0.27F, 0.72F));
                     colors.set(before(colors.x, gamma), before(colors.y, gamma), before(colors.z, gamma));
                 }

@@ -394,18 +394,13 @@ public final class Act1 {
         Crew.moved();
     }
 
-    /** For the films: a land of a raid with its people standing about. */
-    public static RaidLand raidLand(MinecraftServer server, int seed) {
-        RaidLand land = RaidBuild.film(server, seed);
-        ServerLevel level = server.getLevel(RAID);
-        for (int i = 0; i < land.routes.size(); i++) {
-            LightVillager v = com.snowikss.fadedworld.registry.ModEntities.LIGHT_VILLAGER.get().create(level);
-            Spot s = land.routes.get(i)[0];
-            v.moveTo(s.x() + 0.5, GROUND + s.y(), s.z() + 0.5, i * 77, 0);
-            v.setKind(i % 3);
-            level.addFreshEntity(v);
-        }
-        return land;
+    /** For the films: a raid into the land of this number. */
+    public static RaidLand raidLand(ServerPlayer p, int seed) {
+        Act1State s = Act1State.get(p.server);
+        s.seed = seed;
+        s.hard = 2;
+        Raids.begin(p.serverLevel(), s);
+        return raid;
     }
 
     /** For the films. */

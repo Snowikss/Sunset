@@ -1337,7 +1337,7 @@ public final class Shots {
         SHOTS.add(new Shot("acts_zland", 700, (l, p, c) -> {
             p.setGameMode(GameType.SPECTATOR);
             long before = System.nanoTime();
-            land = com.snowikss.fadedworld.act1.Act1.raidLand(p.server, 7919);
+            land = com.snowikss.fadedworld.act1.Act1.raidLand(p, 7919);
             FadedWorld.LOGGER.info("Acts test: the land of a raid stands after {} ms", (System.nanoTime() - before) / 1000000);
             p.teleportTo(p.server.getLevel(com.snowikss.fadedworld.act1.Act1.RAID), 0.5, 96, 60, 180, 20);
             com.snowikss.fadedworld.game.Scheduler.later(600, () -> {
@@ -1513,7 +1513,7 @@ public final class Shots {
             look(mc, 6 - 10 * k, 98 - 8 * k, 78 - 30 * k, 176 + 8 * k, 27 - 3 * k);
         } else if (at < 11) along(mc, 0, 0.99, 0.72, (at - 6) / 5, 0, 0, 2, 0);              // out of the woods
         else if (at < 15) along(mc, 4, 0.18, 0.55, (at - 11) / 4, 0, 0, 4, 0.2);           // over the river
-        else if (at < 19) along(mc, 5, 0.15, 0.3, (at - 15) / 4, -13, 40, 4, -0.3);        // behind the houses
+        else if (at < 19) along(mc, 1, 0.95, 0.55, (at - 15) / 4, 1.5, 12, 3, -0.3);        // among the gardens
         else along(mc, 2, 0.5, 0.06, (at - 19) / 5, 0.5, 0, 3, 0);                          // to the heart
     }
 

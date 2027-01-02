@@ -133,12 +133,4 @@ final class RaidBuild {
             case REED -> Blocks.SUGAR_CANE.defaultBlockState();
         };
     }
-
-    /** For the films: the whole land at once. */
-    static RaidLand film(net.minecraft.server.MinecraftServer server, int seed) {
-        ServerLevel level = server.getLevel(Act1.RAID);
-        RaidLand land = new RaidLand(seed, 2);
-        new RaidBuild(level, land).work(Integer.MAX_VALUE);
-        return land;
-    }
 }
