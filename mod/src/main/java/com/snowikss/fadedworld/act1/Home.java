@@ -28,7 +28,7 @@ import java.util.UUID;
  */
 final class Home {
     /** Raise it after any change of the land: the world is set anew. */
-    private static final int PLAN = 1;
+    private static final int PLAN = 3;
     private static final int CLICKS = 4, FORGET = 20 * 8, RIPE = 20 * 60 * 5, FLAGS = 2 | 16;
     /** Seconds in the beam until nothing is left of a shadow; seconds to get well behind a cover or on our own land. */
     private static final double BURN = 1.25, REST = 3;
@@ -110,8 +110,7 @@ final class Home {
     /** The body of a beacon, from the mound to its lamp. Where the lamp is the client reads from the block, see client/act1/Beams. */
     private static void beacon(ServerLevel level, int i, boolean lit) {
         Spot b = land.beacons.get(i);
-        for (int y = 0; y < HomeLand.LAMP; y++) level.setBlock(at(b).above(y), ModBlocks.CANDLE_POST.get().defaultBlockState(), FLAGS);
-        level.setBlock(at(b).above(HomeLand.LAMP), Act1.look(Act1Map.Tile.LAMP).setValue(CandleHouseBlock.LIT, lit), FLAGS);
+        Models.place(level, lit ? CandleHouseBlock.BEACON : CandleHouseBlock.BEACON_OUT, lit ? CandleHouseBlock.BEACON_OUT : CandleHouseBlock.BEACON, b, net.minecraft.core.Direction.NORTH);
     }
 
     private static void gift(ServerLevel level, Spot s, boolean there) {
@@ -129,7 +128,7 @@ final class Home {
                 done(level, s, -c[2] - 1);
                 break;
             }
-            HomeBuild.column(level, land, c[0], c[1], s.parts, s.ring);
+            HomeBuild.column(level, land, c[0], c[1], s.parts, s.ring, false);
             if (n % 9 == 0) {
                 double y = 64 + land.height(c[0], c[1]);
                 level.sendParticles(ModParticles.DARK_WISP.get(), c[0] + 0.5, y + 0.4, c[1] + 0.5, 3, 0.5, 0.4, 0.5, 0.02);
@@ -182,7 +181,7 @@ final class Home {
         s.ring = wall(s);
         s.setDirty();
         for (int r : new int[]{s.ring, old}) for (int x = -r - 1; x <= r + 1; x++) for (int z = -r - 1; z <= r + 1; z++) {
-            if (Math.round(Math.hypot(x, z)) == r) HomeBuild.column(level, land, x, z, s.parts, s.ring);
+            if (Math.round(Math.hypot(x, z)) == r) HomeBuild.column(level, land, x, z, s.parts, s.ring, false);
         }
         for (ServerPlayer p : level.players()) {
             level.playSound(null, p.blockPosition(), ModSounds.act1("tear"), SoundSource.BLOCKS, 1, 0.7F);

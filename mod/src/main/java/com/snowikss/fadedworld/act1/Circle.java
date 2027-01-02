@@ -26,6 +26,7 @@ public final class Circle {
             ShadeHelper h = Crew.helper(what - SHADE);
             if (h != null && Crew.home(s, what - SHADE)) Crew.click(p, h);
         }
+        if (!Act1.away()) Works.press(p, what);
         send(p);
     }
 
@@ -37,10 +38,11 @@ public final class Circle {
 
         // only names, numbers and what a click does: the rest is for the player to find out
         List<Token> home = page(out);
-        home.add(new Token("Вынесено", s.brought + " из " + Act1.GOAL, "" + s.brought, part(s.brought, Act1.GOAL), -1));
         home.add(new Token("Земля", Home.taken(s) + " из " + HomeLand.PARTS, "" + Home.taken(s), part(Home.taken(s), HomeLand.PARTS), -1));
         home.add(new Token("Ратуша", "", Hall.percent(s) + "%", Hall.percent(s) / 100F, -1));
         if (Talk.lady() != null) home.add(new Token("Близость", "", "" + Talk.closeness(p.getUUID()), Talk.closeness(p.getUUID()) / 100F, -1));
+
+        Works.houses(s, home);
 
         List<Token> shades = page(out);
         for (int k = 0; k < 3; k++) {
@@ -51,6 +53,8 @@ public final class Circle {
             boolean other = k == 0 ? s.tending : k == 1 ? s.searching : s.building, done = k == 2 && Hall.finished(s);
             shades.add(new Token(Crew.NAMES[k], DO[k * 2 + (other && !done ? 1 : 0)], "shade:" + k, -1, done ? -1 : SHADE + k));
         }
+
+        if (s.found == 7) shades.add(Works.hire(s));
 
         List<Token> raids = page(out);
         if (!Hall.gate(s)) raids.add(shut("Нужна ратуша"));
@@ -70,12 +74,17 @@ public final class Circle {
 
         List<Token> skills = page(out);
         if (!Hall.gate(s)) skills.add(shut("Нужна ратуша"));
-        else for (int i = 0; i < RaidPlan.SKILLS.length; i++) {
-            skills.add(level < RaidPlan.SKILL_AT[i] ? lock("Уровень " + RaidPlan.SKILL_AT[i]) : new Token(RaidPlan.SKILLS[i], "Клавиша " + (i + 1), "icon:" + i, -1, -1));
+        else {
+            for (int i = 0; i < RaidPlan.SKILLS.length; i++) {
+                skills.add(level < RaidPlan.SKILL_AT[i] ? lock("Уровень " + RaidPlan.SKILL_AT[i]) : new Token(RaidPlan.SKILLS[i], "Клавиша " + (i + 1), "icon:" + i, -1, -1));
+            }
+            Works.arts(s, skills);
         }
 
         List<Token> bag = page(out);
-        bag.add(new Token("В запасе", "", "" + s.stock, -1, -1));
+        bag.add(new Token("Осколки ночи", "Из них растут дома", "" + s.stock, -1, -1));
+        bag.add(new Token("Искры", "На них растут умения", "" + s.sparks, -1, -1));
+        bag.add(new Token("Памятки", "За ними приходят безымянные", "" + s.keeps, -1, -1));
         bag.add(new Token("Карманы", Act1.carried(p) + " из " + pockets, "icon:3", part(Act1.carried(p), pockets), -1));
         Net.to(p, new CirclePacket(out));
     }

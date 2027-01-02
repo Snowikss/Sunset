@@ -58,6 +58,14 @@ public final class StealthBrain {
                     2, 1, 0.5, 5, 0.5);
         }
 
+        /** Heard and noticed less (1 = as it is), and so many seconds in the light. */
+        public Settings with(double seen, double light) {
+            return new Settings(maxNotice, visionRange, halfFovDegrees, closeDetectionSeconds / seen, referenceDistance, referenceDetectionSeconds / seen, maxLight, darkVisionRange,
+                    darkRateMultiplier, sneakMultiplier, sprintMultiplier, resourceMultiplierPerItem, hearingRange * seen, hearingCap, hearingBaseRate, alertMultiplier, decayPerSecond,
+                    suspiciousThreshold, calmThreshold, alarmTimeoutSeconds, alertDurationSeconds, catchDistance, light, brightLightFrom, normalLightFrom, brightDrainRate, normalDrainRate,
+                    darkRecoveryRate, outsideRecoveryRate, fadeStartFraction);
+        }
+
         // What the game runs on: a player has time to see that they are seen. By a lamp at 12 blocks some 8 seconds, close by about 2.
         public static Settings tuned() {
             Settings d = defaults();

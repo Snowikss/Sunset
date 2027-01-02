@@ -29,6 +29,9 @@ public final class Act1State extends SavedData {
     int shards, shardRaid, untold;
     /** The home land: a bit for each part that is ours, the same for those that have bloomed, and which plan stands in the world. */
     int parts, painted, homeBuilt;
+    /** Besides the pieces of the night (stock): sparks and keepsakes; see Works for the houses, what was learnt, who was hired and what is being built (-1 = nothing). */
+    int sparks, keeps, hired, job = -1, strokes;
+    int[] houses = new int[WorksPlan.HOUSES.length], arts = new int[WorksPlan.ARTS.length];
     CompoundTag seen = new CompoundTag();
     /** What the players and those who talk remember of each other, see Talk. */
     CompoundTag talk = new CompoundTag();
@@ -65,6 +68,16 @@ public final class Act1State extends SavedData {
         s.seen = t.getCompound("seen");
         s.done = t.getBoolean("done");
         s.parts = t.getInt("parts");
+        int[] w = t.getIntArray("works");
+        if (w.length == 5) {
+            s.sparks = w[0];
+            s.keeps = w[1];
+            s.hired = w[2];
+            s.job = w[3];
+            s.strokes = w[4];
+        }
+        s.houses = java.util.Arrays.copyOf(t.getIntArray("houses"), s.houses.length);
+        s.arts = java.util.Arrays.copyOf(t.getIntArray("arts"), s.arts.length);
         s.painted = t.getInt("painted");
         s.homeBuilt = t.getInt("home_built");
         // what was played in the first village by the hut does not fit this world: it begins anew, only the guests find their way back
@@ -93,6 +106,9 @@ public final class Act1State extends SavedData {
         t.put("seen", seen.copy());
         t.put("talk", talk.copy());
         t.putInt("parts", parts);
+        t.putIntArray("works", new int[]{sparks, keeps, hired, job, strokes});
+        t.putIntArray("houses", houses.clone());
+        t.putIntArray("arts", arts.clone());
         t.putInt("painted", painted);
         t.putInt("home_built", homeBuilt);
         t.put("guests", guests.copy());

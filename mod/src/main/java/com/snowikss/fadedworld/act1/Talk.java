@@ -30,9 +30,9 @@ import java.util.UUID;
 public final class Talk {
     static final String DARKNESS = "darkness", RAY = "ray";
     /** Where the Ray comes down to, and how much land it takes until he looks at us at all. */
-    static final Spot PERCH = new Spot(15, HomeLand.FLAT, -9);
+    static final Spot PERCH = HomeLand.PERCH;
     private static final int SEEN_FROM = 4;
-    private static final Spot AT = new Spot(-3, HomeLand.FLAT, -13);
+    private static final Spot AT = new Spot(-2, HomeLand.FLAT, 0);
     private static final double NEAR = 6;
     /** Flags that describe the moment and are not kept. */
     private static final int RESTED = 20 * 60 * 5, PULL = 20 * 60 * 10;
@@ -49,6 +49,7 @@ public final class Talk {
     static void clear() {
         brain = null;
         lady = null;
+        HerDay.clear();
         ray = null;
         loud = false;
         SESSION.clear();
@@ -149,7 +150,8 @@ public final class Talk {
         boolean busy = SESSION.containsKey(DARKNESS);
         lady.show(speaks > 0, busy && speaks <= 0);
         ServerPlayer near = level.getNearestPlayer(lady.getX(), lady.getY(), lady.getZ(), 7, q -> !q.isSpectator()) instanceof ServerPlayer p ? p : null;
-        if (near != null) Crew.face(lady, near.getEyePosition());
+        HerDay.tick(level, lady, busy);
+        if (busy && near != null) Crew.face(lady, near.getEyePosition());
     }
 
     private static Mob body(String npc) {
@@ -283,6 +285,7 @@ public final class Talk {
     }
 
     static double weight(UUID p) {
+        if (Works.level(Act1State.get(net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer()), WorksPlan.SHOP) >= 2) return 0;
         return flag(p, "q_lamp") ? 0.015 : 0.045;
     }
 

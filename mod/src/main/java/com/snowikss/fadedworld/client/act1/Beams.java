@@ -48,20 +48,24 @@ public final class Beams {
         return SEEN[i] = out;
     }
 
+    static double seconds(float pt) {
+        return film >= 0 ? film : (Minecraft.getInstance().level.getGameTime() + pt) / 20.0;
+    }
+
     @SubscribeEvent
     public static void render(RenderLevelStageEvent e) {
         Minecraft mc = Minecraft.getInstance();
         if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL || Veil.view() == null || mc.level == null || mc.level.dimension() != Act1.DIMENSION) return;
         HomeLand land = Veil.land();
         Vec3 cam = e.getCamera().getPosition();
-        double time = film >= 0 ? film : (mc.level.getGameTime() + e.getPartialTick()) / 20.0;
+        double time = seconds(e.getPartialTick());
         BufferBuilder b = Tesselator.getInstance().getBuilder();
         b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
         for (int i = 0; i < HomeLand.PARTS; i++) {
             Spot s = land.beacons.get(i);
             if (Math.hypot(s.x() - cam.x, s.z() - cam.z) > 110) continue;
-            var lamp = mc.level.getBlockState(new BlockPos(s.x(), 64 + s.y() + HomeLand.LAMP, s.z()));
-            if (!lamp.is(ModBlocks.CANDLE_HOUSE.get()) || !lamp.getValue(CandleHouseBlock.LIT)) continue;
+            var lamp = mc.level.getBlockState(new BlockPos(s.x(), 64 + s.y() + CandleHouseBlock.height(CandleHouseBlock.BEACON), s.z()));
+            if (!lamp.is(ModBlocks.CANDLE_HOUSE.get()) || lamp.getValue(CandleHouseBlock.KIND) != CandleHouseBlock.BEACON) continue;
             ground(b, land, i, s, time, cam);
             for (int k = 0; k < HomeLand.arms(i); k++) air(b, land, i, s, HomeLand.angle(i, k, time), cam, (float) time);
         }

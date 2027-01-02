@@ -25,10 +25,12 @@ public class ShadeHelper extends PathfinderMob implements ShadeWorker, Speaker {
     public static final int GARDENER = 0, SCOUT = 1, PORTER = 2, LADY = 3;
     private static final EntityDataAccessor<Boolean> WORK = SynchedEntityData.defineId(ShadeHelper.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> LOAD = SynchedEntityData.defineId(ShadeHelper.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> CHORE = SynchedEntityData.defineId(ShadeHelper.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<String> WORDS = SynchedEntityData.defineId(ShadeHelper.class, EntityDataSerializers.STRING);
 
     public final int kind;
-    private float work, workO, load, loadO;
+    private float work, workO, load, loadO, busy, busyO;
+    private int chore;
     private int silentAt;
 
     public ShadeHelper(EntityType<? extends ShadeHelper> type, Level level, int kind) {
@@ -48,11 +50,17 @@ public class ShadeHelper extends PathfinderMob implements ShadeWorker, Speaker {
         entityData.define(WORK, false);
         entityData.define(LOAD, false);
         entityData.define(WORDS, "");
+        entityData.define(CHORE, 0);
     }
 
     void show(boolean work, boolean load) {
         entityData.set(WORK, work);
         entityData.set(LOAD, load);
+    }
+
+    /** What she is busy with, a number of {@link HerDay}. */
+    void chore(int what) {
+        entityData.set(CHORE, what);
     }
 
     void say(String words) {
@@ -66,6 +74,11 @@ public class ShadeHelper extends PathfinderMob implements ShadeWorker, Speaker {
         if (level().isClientSide) {
             workO = work;
             loadO = load;
+            busyO = busy;
+            // one thing is put away before the next is taken up
+            int next = entityData.get(CHORE);
+            busy = Mth.approach(busy, next == chore && next != 0 ? 1 : 0, 0.08F);
+            if (busy == 0) chore = next;
             work = Mth.approach(work, entityData.get(WORK) ? 1 : 0, 0.08F);
             load = Mth.approach(load, entityData.get(LOAD) ? 1 : 0, 0.1F);
         } else if (tickCount >= silentAt && !speech().isEmpty()) entityData.set(WORDS, "");
@@ -83,6 +96,15 @@ public class ShadeHelper extends PathfinderMob implements ShadeWorker, Speaker {
     @Override
     public float loadAmount(float partial) {
         return soft(Mth.lerp(partial, loadO, load));
+    }
+
+    /** For the picture: the thing she does, and how far she is in it, 0 to 1. */
+    public int chore() {
+        return chore;
+    }
+
+    public float choreAmount(float partial) {
+        return soft(Mth.lerp(partial, busyO, busy));
     }
 
     @Override

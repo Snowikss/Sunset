@@ -54,6 +54,20 @@ public final class Arts {
 
     private static int drawn;
 
+    /** It is asked for once more when the game has started without it. */
+    private static boolean ready() {
+        if (shader != null || tried) return shader != null;
+        tried = true;
+        try {
+            shader = new ShaderInstance(Minecraft.getInstance().getResourceManager(), FadedWorld.id("shade"), DefaultVertexFormat.POSITION_TEX_COLOR);
+        } catch (Exception e) {
+            FadedWorld.LOGGER.error("Acts test: the shade cannot be drawn, fadedworld", e);
+        }
+        return shader != null;
+    }
+
+    private static boolean tried;
+
     /** For the tests. */
     public static String state() {
         return "shader " + (shader != null) + ", now " + NOW.size() + ", drawn " + drawn;
@@ -174,7 +188,7 @@ public final class Arts {
 
     @SubscribeEvent
     public static void render(RenderLevelStageEvent e) {
-        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL || shader == null || NOW.isEmpty() || Veil.view() == null || !here()) return;
+        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL || NOW.isEmpty() || !ready() || Veil.view() == null || !here()) return;
         Minecraft mc = Minecraft.getInstance();
         float pt = e.getPartialTick();
         Vec3 cam = e.getCamera().getPosition();

@@ -49,7 +49,7 @@ import java.io.UncheckedIOException;
  */
 @OnlyIn(Dist.CLIENT)
 public final class CandleHouseRenderer implements BlockEntityRenderer<CandleHouseBlock.Body> {
-    private static final String[] NAMES = {"house_tall", "house_stub", "house_goose", "house_lamp", "heart", "hay", "chest", "chest_empty", "tree", "stall", "hives", "cart", "laundry", "garland", "bench", "crates", "festoon"};
+    private static final String[] NAMES = CandleHouseBlock.NAMES;
     /** A thing is given to the card once for each of these: how light it is where it stands. Windows and flames shine in all of them. */
     private static final int[] DIM = {2, 6, 9, 12};
     /** For measuring what the houses cost. */
@@ -77,14 +77,24 @@ public final class CandleHouseRenderer implements BlockEntityRenderer<CandleHous
                 case 12 -> CandleLaundryLiveMesh.create();
                 case 13 -> CandleGarlandLiveMesh.create();
                 case 16 -> CandleFestoonLiveMesh.create();
+                case 17 -> com.snowikss.fadedworld.client.model.mesh.DuskTree0LiveMesh.create();
+                case 18 -> com.snowikss.fadedworld.client.model.mesh.DuskTree1LiveMesh.create();
+                case 19 -> com.snowikss.fadedworld.client.model.mesh.DuskTree2LiveMesh.create();
+                case 20 -> com.snowikss.fadedworld.client.model.mesh.DuskPorterLiveMesh.create();
+                case 21 -> com.snowikss.fadedworld.client.model.mesh.DuskGardenerLiveMesh.create();
+                case 22 -> com.snowikss.fadedworld.client.model.mesh.DuskScoutLiveMesh.create();
+                case 25 -> com.snowikss.fadedworld.client.model.mesh.DuskLampLiveMesh.create();
+                case 36 -> com.snowikss.fadedworld.client.model.mesh.DuskBoatLiveMesh.create();
+                case 37 -> com.snowikss.fadedworld.client.model.mesh.CandleBeaconLiveMesh.create();
+                case 38 -> com.snowikss.fadedworld.client.model.mesh.CandleBeaconOutLiveMesh.create();
                 default -> null;            // nothing on it moves
             };
             root = moving == null ? null : moving.bakeRoot();
-            stone = RenderType.entityCutoutNoCull(FadedWorld.id("textures/block/candle_" + NAMES[kind] + ".png"));
-            skin = RenderType.entityCutoutNoCull(FadedWorld.id("textures/entity/candle_" + NAMES[kind] + ".png"));
-            glow = RenderType.eyes(FadedWorld.id("textures/entity/candle_" + NAMES[kind] + "_eyes.png"));
+            stone = RenderType.entityCutoutNoCull(FadedWorld.id("textures/block/" + NAMES[kind] + ".png"));
+            skin = RenderType.entityCutoutNoCull(FadedWorld.id("textures/entity/" + NAMES[kind] + ".png"));
+            glow = RenderType.eyes(FadedWorld.id("textures/entity/" + NAMES[kind] + "_eyes.png"));
             HouseQuads q;
-            try (InputStream in = Minecraft.getInstance().getResourceManager().open(FadedWorld.id("houses/candle_" + NAMES[kind] + ".bin"))) {
+            try (InputStream in = Minecraft.getInstance().getResourceManager().open(FadedWorld.id("houses/" + NAMES[kind] + ".bin"))) {
                 q = HouseQuads.read(in);
             } catch (IOException ex) {
                 throw new UncheckedIOException(ex);
@@ -125,6 +135,14 @@ public final class CandleHouseRenderer implements BlockEntityRenderer<CandleHous
         Matrix3f eye = new Matrix3f(ps.last().pose());
         ps.pushPose();
         ps.translate(0.5, -CandleHouseBlock.height(kind), 0.5);
+        // one that has just taken the place of another grows up out of the ground
+        long clock = e.getLevel().getGameTime();
+        if (e.seen != kind) {
+            e.since = e.seen < 0 ? clock - 100 : clock;
+            e.seen = kind;
+        }
+        float grown = Math.min(1, (clock - e.since + pt) / 16);
+        if (grown < 1 && kind >= CandleHouseBlock.TREE_HOUSE && kind < CandleHouseBlock.BEACON) ps.scale(0.8F + 0.2F * grown, 0.62F + 0.38F * (1 - (1 - grown) * (1 - grown)), 0.8F + 0.2F * grown);
         PoseStack own = new PoseStack(); // how the house itself is turned; its front looks north
         own.mulPose(Axis.YP.rotationDegrees(180 - s.getValue(CandleHouseBlock.FACING).toYRot()));
         ps.mulPose(Axis.YP.rotationDegrees(180 - s.getValue(CandleHouseBlock.FACING).toYRot()));
@@ -143,6 +161,10 @@ public final class CandleHouseRenderer implements BlockEntityRenderer<CandleHous
             l.root.getAllParts().forEach(ModelPart::resetPose);
             float time = e.getLevel().getGameTime() % 100000 + pt + e.getBlockPos().getX() * 7 + e.getBlockPos().getZ() * 3;
             CandleHouse.live(l.root, time, StealthHud.alarm());
+            if (kind == CandleHouseBlock.BEACON) {
+                int i = Veil.land().beaconAt(e.getBlockPos().getX(), e.getBlockPos().getZ());
+                if (i >= 0) l.root.getChild("house").getChild("turn").yRot = (float) (com.snowikss.fadedworld.act1.HomeLand.angle(i, 0, Beams.seconds(pt)) + Math.PI / 2);
+            }
             l.root.render(ps, buffers.getBuffer(l.skin), LightTexture.pack(Math.max(DIM[dim], 4), 5), OverlayTexture.NO_OVERLAY);
             l.root.render(ps, buffers.getBuffer(l.glow), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
         }
@@ -151,9 +173,9 @@ public final class CandleHouseRenderer implements BlockEntityRenderer<CandleHous
 
     /** Which of DIM it is: by the light of the lamps on the two brightest of its four sides. */
     private static int dim(CandleHouseBlock.Body e, int kind) {
-        int wide = kind < 3 ? 5 : 1, first = 0, second = 0;
+        int wide = kind < 3 || kind >= CandleHouseBlock.TREE_HOUSE && kind < CandleHouseBlock.DUSK_LAMP ? 5 : 1, first = 0, second = 0;
         net.minecraft.core.BlockPos foot = e.getBlockPos().below(CandleHouseBlock.height(kind) - 1);
-        if (kind >= 3) foot = e.getBlockPos();
+        if (kind >= 3) foot = e.getBlockPos().below(CandleHouseBlock.height(kind));
         for (net.minecraft.core.Direction d : net.minecraft.core.Direction.Plane.HORIZONTAL) {
             int n = e.getLevel().getBrightness(net.minecraft.world.level.LightLayer.BLOCK, foot.relative(d, wide));
             if (n > first) {

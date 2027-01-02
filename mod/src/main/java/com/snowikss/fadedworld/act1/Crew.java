@@ -32,8 +32,8 @@ final class Crew {
         return Home.land().lost.get(i);
     }
 
-    private static final Spot BED = new Spot(-8, HomeLand.FLAT, -15), DROP = new Spot(2, HomeLand.FLAT, -14), LOOKOUT = new Spot(-11, HomeLand.FLAT, -17);
-    private static final List<Spot> FLOWERS = List.of(new Spot(-8, HomeLand.FLAT, -17), new Spot(-9, HomeLand.FLAT, -16), new Spot(-10, HomeLand.FLAT, -15));
+    private static final Spot BED = new Spot(-11, HomeLand.FLAT, 4), DROP = new Spot(2, HomeLand.FLAT, -14), LOOKOUT = new Spot(-6, HomeLand.FLAT, 12);
+    private static final List<Spot> FLOWERS = List.of(new Spot(-12, HomeLand.FLAT, 2), new Spot(-13, HomeLand.FLAT, 1), new Spot(-12, HomeLand.FLAT, 6));
     private static final double FLOWER_SECONDS = 20;
     private static final int GROW = 20 * 40;
 
@@ -157,7 +157,7 @@ final class Crew {
         Vec3 v = Act1.feet(next);
         face(h, v);
         if (h.tickCount % 12 < step) level.sendParticles(ModParticles.DARK_WISP.get(), v.x, v.y + 0.2, v.z, 2, 0.15, 0.1, 0.15, 0.005);
-        if ((grow += step) < GROW) return;
+        if ((grow += step) < (Works.level(Act1State.get(level.getServer()), WorksPlan.FLOWERS) >= 1 ? GROW / 2 : GROW)) return;
         grow = 0;
         flower(level, next, true);
         level.playSound(null, at(next), com.snowikss.fadedworld.registry.ModSounds.act1("flower"), SoundSource.NEUTRAL, 0.8F, 1);
@@ -181,12 +181,22 @@ final class Crew {
                 return true;
             }
             flower(p.serverLevel(), f, false);
-            SHIELD.put(p.getUUID(), FLOWER_SECONDS);
+            double lasts = lasts(p);
+            SHIELD.put(p.getUUID(), lasts);
             p.serverLevel().playSound(null, pos, com.snowikss.fadedworld.registry.ModSounds.act1("flower"), SoundSource.NEUTRAL, 0.8F, 1.15F);
-            Act1.say(p, "Цветок тьмы с тобой: первые " + (int) FLOWER_SECONDS + " секунд свет деревни не жжёт.", net.minecraft.ChatFormatting.LIGHT_PURPLE);
+            Act1.say(p, "Цветок тьмы с тобой: первые " + (int) lasts + " секунд свет деревни не жжёт.", net.minecraft.ChatFormatting.LIGHT_PURPLE);
             return true;
         }
         return false;
+    }
+
+    private static double lasts(ServerPlayer p) {
+        return FLOWER_SECONDS * (Works.level(Act1State.get(p.server), WorksPlan.FLOWERS) >= 1 ? 1.75 : 1);
+    }
+
+    /** From the big flower house: one for the way. */
+    static void give(ServerPlayer p) {
+        SHIELD.put(p.getUUID(), lasts(p));
     }
 
     static boolean flowerAt(BlockPos pos) {
@@ -269,6 +279,15 @@ final class Crew {
             h.getNavigation().stop();
             h.say("Давай, донесу.");
             level.playSound(null, h.blockPosition(), com.snowikss.fadedworld.registry.ModSounds.act1("take"), SoundSource.NEUTRAL, 1, 0.8F);
+            return;
+        }
+        if (Works.waits(state)) {
+            Spot site = Works.PLACE[state.job];
+            boolean there = go(h, 2, new Spot(site.x() - Integer.signum(site.x()) * 3, site.y(), site.z() - Integer.signum(site.z()) * 3), 0.85);
+            h.show(there, false);
+            if (!there) return;
+            face(h, Act1.feet(site).add(0, 1.5, 0));
+            if (h.tickCount % 8 < 4) Works.work(level, state);
             return;
         }
         if (state.building && Hall.can(state)) {

@@ -19,6 +19,8 @@ public final class CandleHouse {
             thread.zRot += 0.07F * Mth.sin(t * 0.05F + i * 0.7F);
             thread.getChild("glass" + i).yRot += t * 0.02F * (i % 2 == 0 ? 1 : -1);
         }
+        ModelPart turn = child(house, "turn");
+        if (turn != null) turn.yRot += t * 0.035F;             // the lamp of a beacon looks round
         for (int i = 0; i < 3; i++) {                          // the hoops round the heart of the village
             ModelPart halo = child(house, "halo" + i);
             if (halo == null) break;

@@ -22,9 +22,9 @@ public final class HomeLand extends Act1Map {
     public enum Skin { GRASS, MOSS, PATH, PAVED, FLOOR, SHORE, BED, ROCK, SOIL }
 
     /** What stands on the ground. Up to CAP one cannot walk through it. */
-    public enum Bit { TRUNK, ROOT, ROCK, MOSSY, BRICK, BROKEN, PILLAR, TILE, PLANK, RAIL, WEB, STEM, CAP, LEAF, BLOOM, WATER, LILY, PICKLE, REED, GRASS, FERN, FERN_TOP, SPROUT, ROOTS, ALLIUM, ORCHID, BELL, CRYSTAL, BUSH, VINE, SLAB;
+    public enum Bit { TRUNK, ROOT, ROCK, MOSSY, BRICK, BROKEN, PILLAR, TILE, PLANK, RAIL, WEB, STEM, CAP, THING, LEAF, BLOOM, WATER, LILY, PICKLE, REED, GRASS, FERN, FERN_TOP, SPROUT, ROOTS, ALLIUM, ORCHID, BELL, CRYSTAL, BUSH, VINE, SLAB;
         public boolean solid() {
-            return ordinal() <= CAP.ordinal();
+            return ordinal() <= THING.ordinal();
         }
     }
 
@@ -37,6 +37,9 @@ public final class HomeLand extends Act1Map {
 
     /** Where one wakes, and where the gate to the raids stands. */
     public static final Spot WAKE = new Spot(0, FLAT, -19), GATE = new Spot(-15, FLAT, -13);
+    /** Where the houses of the shadows and the moon pool stand once they are built, and the stone of the Ray. */
+    public static final List<Spot> HOUSES = List.of(new Spot(-17, FLAT, 4), new Spot(-9, FLAT, 15), new Spot(13, FLAT, 12), new Spot(3, FLAT, 19));
+    public static final Spot PERCH = new Spot(15, FLAT, -9);
 
     public final Map<Spot, Bit> bits = new HashMap<>();
     /** Where the beacons stand, and where somebody waits by them, one to a part. */
@@ -68,6 +71,9 @@ public final class HomeLand extends Act1Map {
         giant();
         harbour();
         for (int i = 0; i < PARTS; i++) shelter(i);
+        for (Spot s : HOUSES) keep(s.x(), s.z(), 5.5);
+        keep(GATE.x(), GATE.z(), 5.5);
+        keep(PERCH.x(), PERCH.z(), 2);
         woods();
         mushrooms();
         gifts();
@@ -103,6 +109,12 @@ public final class HomeLand extends Act1Map {
 
     public double road(int x, int z) {
         return in(x, z) ? road[x + SIDE][z + SIDE] : 99;
+    }
+
+    /** Which beacon stands there, or -1. */
+    public int beaconAt(int x, int z) {
+        for (int i = 0; i < PARTS; i++) if (beacons.get(i).x() == x && beacons.get(i).z() == z) return i;
+        return -1;
     }
 
     /** Where the feet of somebody are who stands there. */
@@ -157,7 +169,7 @@ public final class HomeLand extends Act1Map {
         return ((n ^ n >>> 16) & 0xFFFFF) / (double) 0xFFFFF;
     }
 
-    private static double noise(double x, double z, int k) {
+    static double noise(double x, double z, int k) {
         int ix = (int) Math.floor(x), iz = (int) Math.floor(z);
         double fx = smooth(0, 1, x - ix), fz = smooth(0, 1, z - iz);
         double a = hash(ix, iz, k) * (1 - fx) + hash(ix + 1, iz, k) * fx, b = hash(ix, iz + 1, k) * (1 - fx) + hash(ix + 1, iz + 1, k) * fx;
@@ -441,9 +453,10 @@ public final class HomeLand extends Act1Map {
         Spot c = polar(0, 66);
         for (int i = 0; i < 11; i++) {
             double a = i * Math.PI * 2 / 11 + 0.28;
-            int x = (int) Math.round(c.x() + Math.cos(a) * 9), z = (int) Math.round(c.z() + Math.sin(a) * 9), y = height(x, z), tall = 4 + (int) (hash(x, z, 13) * 3);
+            int x = (int) Math.round(c.x() + Math.cos(a) * 9), z = (int) Math.round(c.z() + Math.sin(a) * 9), y = height(x, z);
             if (road(x, z) < 1.6) continue;
-            for (int p = 0; p < 2; p++) for (int k = -1; k < tall - p; k++) put(x + (Math.abs(Math.cos(a)) > 0.7 ? 0 : p), y + k, z + (Math.abs(Math.cos(a)) > 0.7 ? p : 0), hash(x + k, z + p, 13) < 0.3 ? Bit.MOSSY : Bit.ROCK);
+            for (int p = -1; p <= 1; p++) for (int k = 0; k < 3; k++) set(x + (Math.abs(Math.cos(a)) > 0.7 ? 0 : p), y + k, z + (Math.abs(Math.cos(a)) > 0.7 ? p : 0), Bit.THING);
+            things.put(key(x, z), new Thing(MENHIR, new Spot(x, y, z), Math.abs(Math.cos(a)) > 0.7 ? 1 : 0));
             keep(x, z, 2);
         }
     }
@@ -481,7 +494,7 @@ public final class HomeLand extends Act1Map {
         for (int i = -2; i <= 2; i++) for (int k = -2; k <= 2; k++) {
             int x = c.x() + i * 5 + k, z = c.z() + k * 5 - i;
             if (pond(x, z) > 3 || Math.hypot(x - beacons.get(5).x(), z - beacons.get(5).z()) < 4 || road(x, z) < 2) continue;
-            tree(x, z, 4, 1.9, true);
+            tree(x, z, WILLOW);
         }
         for (double a = 0; a < 7; a += 0.16) {
             int x = (int) Math.round(c.x() + Math.cos(a) * 14), z = (int) Math.round(c.z() + Math.sin(a) * 14);
@@ -558,56 +571,40 @@ public final class HomeLand extends Act1Map {
 
     private void woods() {
         List<int[]> stems = new ArrayList<>();
-        for (int i = 0; i < 14000; i++) {
+        for (int i = 0; i < 40000; i++) {
             int x = r.nextInt(SIDE * 2 - 5) - SIDE + 3, z = r.nextInt(SIDE * 2 - 5) - SIDE + 3, where = part(x, z);
-            double d = Math.hypot(x, z), thick = where == 2 ? 0.9 : where == 8 ? 0.30 : where == 7 || where == 9 ? 0.08 : where == 0 ? 0 : 0.02 + 0.22 * smooth(0.55, 0.8, noise(x / 12.0, z / 12.0, 14));
-            if (d < GLADE + 3 || r.nextDouble() > thick || road(x, z) < 2.8 || !open(x, z) || Math.abs(d - WALL[0]) < 2 || Math.abs(d - WALL[1]) < 2 || Math.abs(d - WALL[2]) < 2) continue;
-            double apart = where == 2 ? 5 : 8;
+            double d = Math.hypot(x, z), thick = where == 2 ? 0.9 : where == 8 ? 0.45 : where == 7 || where == 9 ? 0.12 : 0.03 + 0.6 * smooth(0.44, 0.66, noise(x / 12.0, z / 12.0, 14));
+            if (d < GLADE - 4 || r.nextDouble() > thick || road(x, z) < 3 || !open(x, z) || Math.abs(d - WALL[0]) < 2 || Math.abs(d - WALL[1]) < 2 || Math.abs(d - WALL[2]) < 2) continue;
+            double apart = where == 2 ? 5 : 5.8;
             if (stems.stream().anyMatch(s -> Math.hypot(s[0] - x, s[1] - z) < apart) || lost.stream().anyMatch(s -> Math.hypot(s.x() - x, s.z() - z) < 3) || beacons.stream().anyMatch(s -> Math.hypot(s.x() - x, s.z() - z) < 6)) continue;
             stems.add(new int[]{x, z});
-            boolean old = where == 2 && r.nextInt(4) == 0 || r.nextInt(14) == 0;
-            tree(x, z, old ? 11 + r.nextInt(5) : 6 + r.nextInt(4), old ? 4.2 : 2.7, r.nextInt(7) == 0);
+            double wet = Math.min(Math.min(lake(x, z), sea(x, z)), pond(x, z)), kind = noise(x / 15.0, z / 15.0, 23) + 0.25 * (hash(x, z, 24) - 0.5);
+            tree(x, z, wet < 7 && hash(x, z, 25) < 0.5 || where == 2 && hash(x, z, 25) < 0.14 ? WILLOW : kind < 0.5 ? FIR : OAK);
         }
     }
 
-    /** A stem that leans a little, some boughs, and a crown of balls at their ends. */
-    private void tree(int x, int z, int tall, double wide, boolean bloom) {
-        int y = height(x, z);
-        boolean old = tall > 10;
-        double lean = r.nextDouble() * 7, px = x, pz = z;
-        List<double[]> balls = new ArrayList<>();
-        for (int k = 0; k < tall; k++) {
-            px += Math.cos(lean) * 0.10;
-            pz += Math.sin(lean) * 0.10;
-            int cx = (int) Math.round(px), cz = (int) Math.round(pz);
-            put(cx, y + k, cz, Bit.TRUNK);
-            if (old && k < tall * 0.6) {
-                put(cx + 1, y + k, cz, Bit.TRUNK);
-                put(cx, y + k, cz + 1, Bit.TRUNK);
-                put(cx + 1, y + k, cz + 1, Bit.TRUNK);
-            }
-        }
-        if (old) for (int k = 0; k < 6; k++) {
-            double a = k * 1.05 + lean;
-            for (int s = 1; s <= 3; s++) {
-                int cx = (int) Math.round(x + 0.5 + Math.cos(a) * (s + 0.7)), cz = (int) Math.round(z + 0.5 + Math.sin(a) * (s + 0.7));
-                for (int g = height(cx, cz); g < y + 3 - s; g++) put(cx, g, cz, Bit.ROOT);
-            }
-        }
-        balls.add(new double[]{px, y + tall, pz, wide});
-        for (int k = 0; k < (old ? 6 : 3); k++) {
-            double a = lean + k * (old ? 1.05 : 2.1) + r.nextDouble() * 0.5, out = wide * (0.8 + r.nextDouble() * 0.35), up = tall - 1.5 - r.nextDouble() * (old ? 4 : 1.5);
-            for (double s = 0; s <= 1; s += 0.15) put((int) Math.round(px + Math.cos(a) * out * s), (int) Math.round(y + up - 2 + 2 * s), (int) Math.round(pz + Math.sin(a) * out * s), Bit.TRUNK);
-            balls.add(new double[]{px + Math.cos(a) * out, y + up, pz + Math.sin(a) * out, wide * (0.62 + r.nextDouble() * 0.25)});
-        }
-        for (double[] b : balls) for (int a = -6; a <= 6; a++) for (int c = -6; c <= 6; c++) for (int k = -4; k <= 5; k++) {
-            int cx = (int) Math.round(b[0]) + a, cy = (int) Math.round(b[1]) + k, cz = (int) Math.round(b[2]) + c;
-            double d = Math.sqrt(Math.pow(cx - b[0], 2) + 1.9 * Math.pow(cy - b[1], 2) + Math.pow(cz - b[2], 2));
-            if (d > b[3] - 0.7 * hash(cx + cy * 31, cz, 16) || cy < height(cx, cz) + 3) continue;
-            put(cx, cy, cz, bloom && hash(cx, cz + cy * 17, 17) < 0.5 ? Bit.BLOOM : Bit.LEAF);
-            // some of it hangs down
-            if (cy < b[1] - 0.5 && hash(cx, cz, 18) < 0.13) for (int g = 1; g <= 1 + hash(cx, cz, 19) * (old ? 5 : 3); g++) if (cy - g > height(cx, cz) + 2) put(cx, cy - g, cz, Bit.VINE);
-        }
+    /** One of the drawn things: its look when this place is ours (a kind of CandleHouseBlock), its foot, a turn of 0 to 3 quarters. */
+    public record Thing(int kind, Spot at, int turn) {}
+
+    public static final int CAP = 26, WILLOW = 28, FIR = 29, OAK = 30, MENHIR = 31, BLOOMS = 32, SEAT = 33, SCORCHED = 34;
+    public final Map<Long, Thing> things = new HashMap<>();
+
+    private static long key(int x, int z) {
+        return (long) x << 32 | z & 0xFFFFFFFFL;
+    }
+
+    /** What is drawn with its foot in this column, or null. */
+    public Thing thing(int x, int z) {
+        return things.get(key(x, z));
+    }
+
+    private void thing(int kind, int x, int z) {
+        things.put(key(x, z), new Thing(kind, new Spot(x, height(x, z), z), (int) (hash(x, z, 26) * 4)));
+    }
+
+    private void tree(int x, int z, int kind) {
+        for (int k = 0; k < (kind == FIR ? 6 : 5); k++) set(x, height(x, z) + k, z, Bit.THING);
+        thing(kind, x, z);
     }
 
     /** The lamps of this land: tall mushrooms whose hats shine from below. */
@@ -617,15 +614,13 @@ public final class HomeLand extends Act1Map {
             double d = Math.hypot(x, z);
             if (d < 17 || !open(x, z) || road(x, z) < 2 || road(x, z) > (n % 3 == 0 ? 99 : 5) || Math.abs(d - WALL[0]) < 3 || Math.abs(d - WALL[1]) < 3 || Math.abs(d - WALL[2]) < 3
                     || mushrooms.stream().anyMatch(s -> Math.hypot(s.x() - x, s.z() - z) < 9) || lost.stream().anyMatch(s -> Math.hypot(s.x() - x, s.z() - z) < 3)) continue;
-            int y = height(x, z), tall = 2 + r.nextInt(3);
+            if (things.values().stream().anyMatch(s -> Math.hypot(s.at.x() - x, s.at.z() - z) < 4)) continue;
             boolean over = false;
-            for (int k = 0; k <= tall + 1; k++) for (int[] s : SIDES) over |= bits.containsKey(new Spot(x + s[0], y + k, z + s[1]));
+            for (int k = 0; k <= 6; k++) for (int[] s : SIDES) over |= bits.containsKey(new Spot(x + s[0], height(x, z) + k, z + s[1]));
             if (over) continue;
-            for (int k = 0; k < tall; k++) put(x, y + k, z, Bit.STEM);
-            put(x, y + tall, z, Bit.PICKLE);            // the light itself
-            for (int a = -1; a <= 1; a++) for (int c = -1; c <= 1; c++) if (a != 0 || c != 0) put(x + a, y + tall, z + c, Bit.CAP);
-            put(x, y + tall + 1, z, Bit.CAP);
-            mushrooms.add(new Spot(x, y + tall, z));
+            for (int k = 0; k < 5; k++) set(x, height(x, z) + k, z, Bit.THING);
+            thing(CAP, x, z);
+            mushrooms.add(new Spot(x, height(x, z) + 5, z));
             n++;
         }
     }
@@ -645,7 +640,21 @@ public final class HomeLand extends Act1Map {
         }
     }
 
+    private static boolean byHouse(int x, int z) {
+        for (Spot s : HOUSES) if (Math.hypot(s.x() - x, s.z() - z) < 5.5) return true;
+        return false;
+    }
+
     private void meadows() {
+        thing(SEAT, 7, -14);
+        keep(7, -14, 3);
+        for (int i = 0, n = 0; i < 4000 && n < 70; i++) {
+            int x = r.nextInt(SIDE * 2 - 9) - SIDE + 5, z = r.nextInt(SIDE * 2 - 9) - SIDE + 5;
+            double d = Math.hypot(x, z);
+            if (d < 12 || d > (n < 14 ? GLADE : SIDE - 4) || !open(x, z) || byHouse(x, z) || road(x, z) < 1.6 || skin(x, z) == Skin.BED || things.values().stream().anyMatch(s -> Math.hypot(s.at.x() - x, s.at.z() - z) < 3)) continue;
+            thing(BLOOMS, x, z);
+            n++;
+        }
         for (int x = -SIDE; x <= SIDE; x++) for (int z = -SIDE; z <= SIDE; z++) {
             int y = height(x, z);
             Skin s = skin(x, z);
@@ -654,7 +663,7 @@ public final class HomeLand extends Act1Map {
                 if (y == WATER - 1 && n < 0.10 && !bits.containsKey(new Spot(x, WATER, z))) put(x, WATER, z, Bit.LILY);
                 continue;
             }
-            if (Math.hypot(x, z) < 11 || bits.containsKey(new Spot(x, y, z)) || gifts.containsKey(new Spot(x, y, z)) || gorge(x, z) < 5.2) continue;
+            if (byHouse(x, z) || Math.hypot(GATE.x() - x, GATE.z() - z) < 3 || Math.hypot(x, z) < 11 || bits.containsKey(new Spot(x, y, z)) || gifts.containsKey(new Spot(x, y, z)) || gorge(x, z) < 5.2) continue;
             if (s == Skin.SHORE) {
                 if (n < 0.22) for (int k = 0; k < 2 + (n < 0.1 ? 1 : 0); k++) put(x, y + k, z, Bit.REED);
                 else if (n > 0.9) put(x, y, z, Bit.SPROUT);

@@ -89,6 +89,8 @@ public final class Act1 {
     private static final List<Watch> WATCHES = new ArrayList<>();
     private static final Map<UUID, StealthBrain.LightBudget> BUDGETS = new HashMap<>();
     private static final Map<UUID, Integer> CARRIED = new HashMap<>();
+    /** How many of the carried things are sparks, and how many are keepsakes. */
+    private static final Map<UUID, int[]> RARE = new HashMap<>();
     /** Where anybody of the village saw a player last. */
     private static final Map<UUID, Vec3> SEEN = new HashMap<>();
     /** What is left in a chest and when it is full again; when a lamp burns again by itself. */
@@ -108,12 +110,14 @@ public final class Act1 {
     }
 
     static int pockets(MinecraftServer server) {
-        return Act1State.get(server).stage >= 3 ? 8 : 6;
+        Act1State s = Act1State.get(server);
+        return (s.stage >= 3 ? 8 : 6) + (Works.level(s, WorksPlan.SHOP) >= 1 ? 2 : 0);
     }
 
-    /** What the town hall gives to everybody. */
+    /** What the house and the sparks give to everybody. */
     static void perks(Act1State s) {
-        if (s.stage >= 2 && settings.lightBudgetMaxSeconds() == Settings.tuned().lightBudgetMaxSeconds()) setLight((int) (settings.lightBudgetMaxSeconds() * 4 / 3));
+        Settings t = Settings.tuned();
+        settings = t.with(1 - 0.17 * Works.art(s, WorksPlan.QUIET), t.lightBudgetMaxSeconds() * (s.stage >= 2 ? 4 / 3.0 : 1) * (1 + 0.2 * Works.art(s, WorksPlan.HARDY)));
     }
 
     private static ServerLevel level(MinecraftServer server) {
@@ -127,7 +131,7 @@ public final class Act1 {
         village = null;
         settings = Settings.tuned();
         WATCHES.clear();
-        for (Map<?, ?> m : List.of(BUDGETS, CARRIED, SEEN, LEFT, FULL_AT, LIT_AT, CLICKED)) m.clear();
+        for (Map<?, ?> m : List.of(BUDGETS, CARRIED, RARE, SEEN, LEFT, FULL_AT, LIT_AT, CLICKED)) m.clear();
         DEBUG.clear();
         LEAVING.clear();
         Crew.clear();
@@ -242,6 +246,7 @@ public final class Act1 {
         if (village != null) village.removePlayer(id);
         BUDGETS.remove(id);
         CARRIED.remove(id);
+        RARE.remove(id);
         Home.forget(id);
         SEEN.remove(id);
         CLICKED.remove(id);
@@ -298,6 +303,7 @@ public final class Act1 {
         int lost = pulled ? 0 : CARRIED.getOrDefault(id, 0);
         if (!pulled) {
             CARRIED.remove(id);
+        RARE.remove(id);
             weigh(p, 0);
         }
         Raids.caught();
@@ -329,13 +335,13 @@ public final class Act1 {
         if (map != null) return;
         Act1State state = Act1State.get(level.getServer());
         map = Home.land();
+        perks(state);
         village = new StealthBrain.Village(settings);
         Home.ready(level, state);
         Hall.ready(level, state);
         Talk.ready(state);
         level.setBlock(at(Talk.PERCH), Blocks.CHISELED_DEEPSLATE.defaultBlockState(), FLAGS);     // the stone at which the Ray comes down
-        Raids.build(level);
-        perks(state);
+        Works.ready(level, state);
     }
 
     static boolean remembers() {
@@ -400,7 +406,12 @@ public final class Act1 {
         map = raid = land;
         ServerLevel to = level(server);
         people(to);
-        for (ServerPlayer p : all) toHut(p, to);
+        for (ServerPlayer p : all) {
+            toHut(p, to);
+            if (Works.level(state, WorksPlan.FLOWERS) >= 2) Crew.give(p);
+            if (Works.level(state, WorksPlan.POOL) >= 1) Raids.cooled(p, to.getGameTime() + 20 * 30);
+        }
+        showing = Works.level(state, WorksPlan.NEST) >= 2 ? to.getGameTime() + 20 * 30 : 0;
     }
 
     /** And back again, with whatever they have; the village by the hut is as it was. */
@@ -417,8 +428,24 @@ public final class Act1 {
         for (ServerPlayer p : all) {
             LEAVING.remove(p.getUUID());
             CARRIED.remove(p.getUUID());
+            RARE.remove(p.getUUID());
             weigh(p, 0);
             toHut(p, to);
+        }
+    }
+
+    /** Until when everybody of the land is seen through walls. */
+    private static long showing;
+
+    /** What the Scout's nest gives on a raid: the rare things shine, and at first the people do. */
+    private static void nest(ServerLevel level, Act1State s, long now) {
+        if (now % 20 < STEP) for (Watch w : WATCHES) if (w.body != null && w.body.hasGlowingTag() != (now < showing)) w.body.setGlowingTag(now < showing);
+        if (Works.level(s, WorksPlan.NEST) < 1 || now % 12 >= STEP) return;
+        for (Spot c : map.chests) {
+            int left = LEFT.getOrDefault(c, 0);
+            if (left <= 0 || loot(c, left) == WorksPlan.NIGHT && (left < 2 || loot(c, left - 1) == WorksPlan.NIGHT)) continue;
+            Vec3 v = feet(c);
+            for (ServerPlayer p : level.players()) level.sendParticles(p, ParticleTypes.WITCH, true, v.x, v.y + 1.6, v.z, 3, 0.1, 0.9, 0.1, 0);
         }
     }
 
@@ -553,6 +580,11 @@ public final class Act1 {
             int left = LEFT.getOrDefault(chest, 0);
             if (left <= 0 || !pocket(p)) return;
             CLICKED.put(p.getUUID(), now + 10);
+            int kind = loot(chest, left);
+            if (kind != WorksPlan.NIGHT) {
+                RARE.computeIfAbsent(p.getUUID(), k -> new int[3])[kind]++;
+                say(p, kind == WorksPlan.SPARK ? "Искра! На искрах растут умения." : "Чья-то памятка. Дома кто-нибудь её узнает.", ChatFormatting.LIGHT_PURPLE);
+            }
             LEFT.put(chest, left - 1);
             if (left == 1) {
                 FULL_AT.put(chest, now + REFILL);
@@ -567,6 +599,10 @@ public final class Act1 {
             level.sendParticles(ParticleTypes.SMOKE, c.x, c.y, c.z, 12, 0.3, 0.3, 0.3, 0.01);
             call(lamp);
         }
+    }
+
+    private static int loot(Spot chest, int left) {
+        return WorksPlan.loot(Act1State.get(net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer()).seed, chest.x(), chest.z(), left);
     }
 
     /** One thing more in the pockets, if there is room for it. */
@@ -634,8 +670,9 @@ public final class Act1 {
 
     private static void deposit(ServerPlayer p) {
         if (raid == null && p.distanceToSqr(feet(Hall.TABLE)) > 3.5 * 3.5) return;
+        int[] rare = RARE.remove(p.getUUID());
         int have = take(p);
-        if (have > 0) bring(p.serverLevel(), have, raid != null ? "Ушло домой через разлом" : "Дом принял");
+        if (have > 0) bring(p.serverLevel(), have, raid != null ? "Ушло домой через разлом" : "Дом принял", rare);
     }
 
     /** Empties the pockets. */
@@ -648,15 +685,23 @@ public final class Act1 {
     }
 
     static void bring(ServerLevel level, int have, String how) {
+        bring(level, have, how, null);
+    }
+
+    /** rare: how many of these things are sparks and keepsakes, null = none. */
+    private static void bring(ServerLevel level, int have, String how, int[] rare) {
         Act1State state = Act1State.get(level.getServer());
-        state.stock += have;
+        int sparks = rare == null ? 0 : Math.min(have, rare[WorksPlan.SPARK]), keeps = rare == null ? 0 : Math.min(have - sparks, rare[WorksPlan.KEEP]), night = have - sparks - keeps;
+        state.stock += night;
+        state.sparks += sparks;
+        state.keeps += keeps;
         state.brought += have;
         state.setDirty();
         Spot heart = raid != null ? start() : Hall.TABLE;
         Vec3 c = Vec3.atCenterOf(at(heart));
         level.sendParticles(ModParticles.DARK_WISP.get(), c.x, c.y + 0.6, c.z, 20, 0.4, 0.4, 0.4, 0.02);
         level.playSound(null, at(heart), com.snowikss.fadedworld.registry.ModSounds.act1("give"), SoundSource.BLOCKS, 0.9F, 1);
-        for (ServerPlayer o : level.players()) say(o, how + ": +" + have + ", в запасе " + state.stock + ".", ChatFormatting.LIGHT_PURPLE);
+        for (ServerPlayer o : level.players()) say(o, how + ": " + (night > 0 ? "осколки +" + night : "") + (sparks > 0 ? (night > 0 ? ", " : "") + "искры +" + sparks : "") + (keeps > 0 ? (night + sparks > 0 ? ", " : "") + "памятки +" + keeps : "") + ".", ChatFormatting.LIGHT_PURPLE);
         Raids.brought(level, have);
     }
 
@@ -715,9 +760,13 @@ public final class Act1 {
         Act1State state = Act1State.get(server);
         if (raid == null) {
             Home.tick(level, state, dt);
+            Works.tick(level, state);
             Act1Story.land(level, state);
             Talk.tick(level, state);
-        } else if (now % 8 < STEP) tear(level);
+        } else {
+            if (now % 8 < STEP) tear(level);
+            nest(level, state, now);
+        }
         if (raid == null) Crew.tick(level, state, active.values(), STEP);
         Raids.tick(level, state);
         Raids.tell(level, state);
@@ -942,7 +991,7 @@ public final class Act1 {
     private static Todo homeTodo(ServerPlayer p, Act1State s) {
         int have = carried(p);
         Spot gift = Home.nextGift(p, s);
-        if (have > 0 && (have >= pockets(p.server) || gift == null || s.brought == 0 && have >= 3)) return new Todo("Отнеси осколки ночи к дереву", feet(Hall.TABLE));
+        if (have > 0 && (have >= pockets(p.server) || gift == null || s.brought == 0 && have >= 3)) return new Todo("Отнеси осколки ночи в дом", feet(Hall.TABLE));
         if (s.brought < 3 && gift != null) return new Todo(have == 0 ? "Собери осколки ночи на поляне" : "Возьми ещё осколок", feet(gift));
         int lost = Crew.lost(s), beacon = Home.nextBeacon(s);
         if (lost >= 0) return new Todo(HIDES[lost], feet(Crew.lostAt(s)));
@@ -951,12 +1000,13 @@ public final class Act1 {
         if (idle != null) return new Todo("Скажи Прорве строить дом", idle);
         if (s.stage == 0 && s.raised < 0 && s.stock < TownHall.PRICE) {
             if (gift != null) return new Todo("Дому нужны осколки ночи: " + s.stock + " из " + TownHall.PRICE, feet(gift));
-            return have > 0 ? new Todo("Отнеси осколки ночи к дереву", feet(Hall.TABLE)) : new Todo("Осколки растут заново, осмотрись пока", feet(Hall.TABLE));
+            return have > 0 ? new Todo("Отнеси осколки ночи в дом", feet(Hall.TABLE)) : new Todo("Осколки растут заново, осмотрись пока", feet(Hall.TABLE));
         }
         if (s.stage == 0) return new Todo("Прорва растит дом", feet(Hall.TABLE));
         String calls = Talk.calls(p, s);
         if (!calls.isEmpty()) return new Todo(calls, Talk.at(calls));
         if (s.raids == 0) return new Todo("Врата проснулись: положи руки на камень", feet(Raids.GATE));
+        if (s.job < 0 && Arrays.stream(s.houses).sum() == 0 && s.stock >= 10) return new Todo("Открой круг, сектор «Дом»: пора строиться", feet(Hall.TABLE));
         if (beacon >= 0) return new Todo("Погаси маяк: " + HomeLand.PART.get(beacon).name(), feet(Home.land().beacons.get(beacon)));
         // all that had to be shown has been shown: the card goes away
         return new Todo("", feet(Raids.GATE));
@@ -1002,7 +1052,10 @@ public final class Act1 {
         state.homeBuilt = -1;
         state.stage = state.said = 0;
         state.raids = state.won = state.xp = state.seed = state.hard = state.shards = state.shardRaid = state.untold = 0;
-        state.raised = -1;
+        state.raised = state.job = -1;
+        state.sparks = state.keeps = state.hired = state.strokes = 0;
+        Arrays.fill(state.houses, 0);
+        Arrays.fill(state.arts, 0);
         state.seen = new CompoundTag();
         state.talk = new CompoundTag();
         state.done = false;
@@ -1064,6 +1117,19 @@ public final class Act1 {
         s.stock += TownHall.PRICE * TownHall.STAGES;
         for (int i = 0; i < 3000 && !Hall.finished(s); i++) Hall.work(p.serverLevel(), s);
         return "stages " + s.stage + ", percent " + Hall.percent(s) + ", pockets " + pockets(p.server) + ", light " + (settings.lightBudgetMaxSeconds() > Settings.tuned().lightBudgetMaxSeconds());
+    }
+
+    /** For the film of the glade: one more thing stands there, on credit. 0, 1, 5 the parts of the house, 2 to 4 the homes of the shadows. */
+    public static void grow(ServerPlayer p, int step) {
+        Act1State s = Act1State.get(p.server);
+        ServerLevel level = p.server.getLevel(DIMENSION);
+        if (step == 0 || step == 1 || step == 5) {
+            s.stock += TownHall.PRICE;
+            for (int was = s.stage, i = 0; i < 1000 && s.stage == was && !Hall.finished(s); i++) Hall.work(level, s);
+        } else {
+            s.houses[step - 2] = 1;
+            Works.show(level, s, step - 2);
+        }
     }
 
     /** A place on a road of the raid's land, by its part from the heart to the end; for the films. */
@@ -1158,7 +1224,7 @@ public final class Act1 {
         ready(level);
         HomeLand l = Home.land();
         int lamps = 0, gifts = 0;
-        for (Spot b : l.beacons) if (level.getBlockState(at(b).above(HomeLand.LAMP)).is(ModBlocks.CANDLE_HOUSE.get())) lamps++;
+        for (Spot b : l.beacons) if (level.getBlockState(at(b).above(CandleHouseBlock.height(CandleHouseBlock.BEACON))).is(ModBlocks.CANDLE_HOUSE.get())) lamps++;
         for (Spot g : l.gifts.keySet()) if (level.getBlockState(at(g)).is(Blocks.LARGE_AMETHYST_BUD)) gifts++;
         BlockPos w = at(HomeLand.WAKE);
         boolean ground = level.getBlockState(w).isAir() && !level.getBlockState(w.below()).isAir();

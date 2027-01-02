@@ -32,7 +32,7 @@ final class Hall {
     }
 
     /** Where the pieces of the night are laid down, and where the Porter stands while he works. */
-    static final Spot TABLE = new Spot(2, HomeLand.FLAT, -12), SITE = new Spot(6, HomeLand.FLAT, -11);
+    static final Spot TABLE = new Spot(0, HomeLand.FLAT, 2), SITE = new Spot(6, HomeLand.FLAT, -10);
 
     static void ready(ServerLevel level, Act1State s) {
         show(level, s);
@@ -40,6 +40,11 @@ final class Hall {
 
     /** What stands of it now. */
     private static void show(ServerLevel level, Act1State s) {
+        int age = Math.min(2, s.stage);
+        Models.place(level, CandleHouseBlock.TREE_HOUSE + age, age > 0 ? CandleHouseBlock.TREE_HOUSE + age - 1 : -1, new Spot(0, HomeLand.FLAT, 0), net.minecraft.core.Direction.NORTH);
+        Raids.build(level, gate(s));
+        // the last part brings a way of lamps to the door
+        if (finished(s)) for (int z : new int[]{-12, -17}) for (int x : new int[]{-3, 3}) Models.place(level, CandleHouseBlock.DUSK_LAMP, -1, new Spot(x, HomeLand.FLAT, z), net.minecraft.core.Direction.NORTH);
     }
 
     /** One more stroke of his. */

@@ -12,7 +12,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.HashMap;
@@ -54,18 +53,14 @@ final class Raids {
         return ends != 0;
     }
 
-    /** The gate: two pillars with a beam, the stone between them. */
-    static void build(ServerLevel level) {
-        for (int x = -2; x <= 2; x++) for (int y = 0; y < 5; y++) {
-            BlockPos p = new BlockPos(GATE.x() + x, 64 + GATE.y() + y, GATE.z());
-            boolean side = Math.abs(x) == 2, top = y == 4;
-            level.setBlock(p, x == 0 && y == 0 ? Blocks.LODESTONE.defaultBlockState() : top && x == 0 ? Blocks.CRYING_OBSIDIAN.defaultBlockState()
-                    : side || top ? Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState() : Blocks.AIR.defaultBlockState(), 2 | 16);
-        }
+    /** The gate in its ring of stone: asleep, and awake once the house has its first part. */
+    static void build(ServerLevel level, boolean awake) {
+        int now = awake ? CandleHouseBlock.GATE : CandleHouseBlock.GATE_ASLEEP;
+        Models.place(level, now, awake ? CandleHouseBlock.GATE_ASLEEP : CandleHouseBlock.GATE, GATE, net.minecraft.core.Direction.NORTH);
     }
 
     private static boolean stone(BlockPos p) {
-        return p.getX() == GATE.x() && p.getY() == 64 + GATE.y() && p.getZ() == GATE.z();
+        return p.equals(new BlockPos(GATE.x(), 64 + GATE.y(), GATE.z())) || Models.part(CandleHouseBlock.GATE, GATE, net.minecraft.core.Direction.NORTH, p);
     }
 
     static String hint(Act1State s, ServerPlayer p, BlockPos pos) {
@@ -196,6 +191,12 @@ final class Raids {
         return COOL.getOrDefault(id, 0L) > now;
     }
 
+    /** The moon pool: for a while no light burns. */
+    static void cooled(ServerPlayer p, long until) {
+        COOL.put(p.getUUID(), until);
+        for (ServerPlayer o : p.serverLevel().players()) Net.to(o, com.snowikss.fadedworld.network.ArtPacket.of(p, 2, (int) (until - p.level().getGameTime()), p.position()));
+    }
+
     static void skill(ServerPlayer p, int n) {
         if (n < 0 || n >= RaidPlan.SKILLS.length || p.isSpectator() || !p.isAlive()) return;
         Act1State s = Act1State.get(p.server);
@@ -211,14 +212,15 @@ final class Raids {
             return;
         }
         Vec3 from = p.position();
-        if (n == 1 && !dash(level, p)) {
+        if (n == 1 && !dash(level, p, RaidPlan.DASH + 2 * Works.art(s, WorksPlan.FAR))) {
             tellWhy(p, "Тут некуда скользнуть.");
             return;
         }
-        ready[n] = now + RaidPlan.COOLDOWN[n] * 20L;
-        if (n == 0) HIDDEN.put(p.getUUID(), now + RaidPlan.HIDE * 20L);
+        ready[n] = now + RaidPlan.COOLDOWN[n] * 20L * (Works.level(s, WorksPlan.POOL) >= 2 ? 2 : 3) / 3;
+        int hide = (RaidPlan.HIDE + 2 * Works.art(s, WorksPlan.DEEP)) * 20;
+        if (n == 0) HIDDEN.put(p.getUUID(), now + hide);
         if (n == 2) COOL.put(p.getUUID(), now + RaidPlan.COOL * 20L);
-        for (ServerPlayer o : level.players()) Net.to(o, com.snowikss.fadedworld.network.ArtPacket.of(p, n, n == 0 ? RaidPlan.HIDE * 20 : n == 2 ? RaidPlan.COOL * 20 : 0, from));
+        for (ServerPlayer o : level.players()) Net.to(o, com.snowikss.fadedworld.network.ArtPacket.of(p, n, n == 0 ? hide : n == 2 ? RaidPlan.COOL * 20 : 0, from));
         level.sendParticles(ModParticles.DARK_WISP.get(), p.getX(), p.getY() + (n == 0 ? 0.3 : 1), p.getZ(), 24, 0.4, n == 0 ? 0.2 : 0.8, 0.4, 0.03);
         level.playSound(null, p.blockPosition(), com.snowikss.fadedworld.registry.ModSounds.act1(n == 0 ? "hide" : n == 1 ? "dash" : "cool"), SoundSource.PLAYERS, 0.8F, 1);
     }
@@ -234,10 +236,10 @@ final class Raids {
     private static final Map<UUID, Long> WHY = new HashMap<>();
 
     /** Some blocks forward at once, never through a wall and never through the barrier. */
-    private static boolean dash(ServerLevel level, ServerPlayer p) {
+    private static boolean dash(ServerLevel level, ServerPlayer p, double most) {
         double a = Math.toRadians(p.getYRot());
         Vec3 way = new Vec3(-Math.sin(a), 0, Math.cos(a)), from = p.position(), to = from;
-        for (double d = 0.5; d <= RaidPlan.DASH; d += 0.5) {
+        for (double d = 0.5; d <= most; d += 0.5) {
             Vec3 next = from.add(way.scale(d));
             if (!level.noCollision(p, p.getBoundingBox().move(next.subtract(from)))) break;
             if (level.clip(new ClipContext(from.add(0, 0.9, 0), next.add(0, 0.9, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p)).getType() != net.minecraft.world.phys.HitResult.Type.MISS) break;
