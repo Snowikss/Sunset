@@ -319,6 +319,13 @@ public final class ClientEvents {
             if (e.getNewScreen() != null && e.getNewScreen().getClass() == net.minecraft.client.gui.screens.TitleScreen.class) {
                 e.setNewScreen(new FadedTitleScreen());
             }
+            // act 1 has a menu of its own in place of the bag
+            var me = Minecraft.getInstance().player;
+            if (e.getNewScreen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen && me != null && !me.isSpectator() && com.snowikss.fadedworld.act1.Act1.isHere(me.level())) {
+                com.snowikss.fadedworld.client.act1.CircleScreen.ask(10);
+                e.setCanceled(true);
+                return;
+            }
             var ours = com.snowikss.fadedworld.client.ui.FadedScreens.replace(e.getNewScreen());
             if (ours != null) e.setNewScreen(ours);
             if (e.getNewScreen() != null && LoadingDecor.decorates(e.getNewScreen()) && !LoadingDecor.decorates(e.getCurrentScreen())) {
@@ -338,9 +345,10 @@ public final class ClientEvents {
             } else if (s instanceof net.minecraft.client.gui.screens.PauseScreen) {
                 // Pause: the world fades into ash, a thin gold line under the title.
                 var g = e.getGuiGraphics();
-                g.fillGradient(0, 0, s.width, s.height, 0x60100C14, 0xB0100C14);
-                g.fill(s.width / 2 - 70, 53, s.width / 2 + 70, 54, 0xFFD9A85B);
-                UiTheme.disc(g, s.width / 2, 53, 2, 0xFFFFC870);
+                boolean shade = Minecraft.getInstance().level != null && com.snowikss.fadedworld.act1.Act1.isHere(Minecraft.getInstance().level);
+                g.fillGradient(0, 0, s.width, s.height, shade ? 0x80120A20 : 0x60100C14, shade ? 0xD0120A20 : 0xB0100C14);
+                g.fill(s.width / 2 - 70, 53, s.width / 2 + 70, 54, shade ? 0xFFB79AE8 : 0xFFD9A85B);
+                UiTheme.disc(g, s.width / 2, 53, 2, shade ? 0xFFE9E2F6 : 0xFFFFC870);
             }
         }
 

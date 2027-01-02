@@ -76,7 +76,11 @@ final class Hall {
     }
 
     static boolean table(Act1State s, BlockPos p) {
-        return (s.stage > 0 || s.raised > 0) && at(TownHall.TABLE).equals(p);
+        return table(s) && at(TownHall.TABLE).equals(p);
+    }
+
+    static boolean table(Act1State s) {
+        return s.stage > 0 || s.raised > 0;
     }
 
     private static BlockPos at(Spot s) {

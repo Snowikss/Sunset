@@ -1294,6 +1294,7 @@ public final class Shots {
         SHOTS.add(new Shot("act1_d", 420, (l, p, c) -> act1(l, p, 13)));
         SHOTS.add(new Shot("act1_e", 200, (l, p, c) -> act1(l, p, 14)));
         SHOTS.add(new Shot("act1_f", 60, (l, p, c) -> act1(l, p, 15)));
+        SHOTS.add(new Shot("act1_g", 90, (l, p, c) -> act1(l, p, 16)));
         SHOTS.add(new Shot("act1_4", 60, (l, p, c) -> act1(l, p, 4)));
     }
 
@@ -1436,6 +1437,20 @@ public final class Shots {
                 com.snowikss.fadedworld.game.Scheduler.later(150, () -> p.connection.teleport(-7.5, 64, -3.5, 180, 8));
             }
             case 15 -> FadedWorld.LOGGER.info("Act1 test: raided, {}", com.snowikss.fadedworld.act1.Act1.raided(p));
+            // the circle menu, opened as the key does it, then two of its pages
+            case 16 -> {
+                mc.execute(() -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)));
+                com.snowikss.fadedworld.game.Scheduler.later(9, () -> snap("act1_circle1"));
+                com.snowikss.fadedworld.game.Scheduler.later(40, () -> snap("act1_circle2"));
+                com.snowikss.fadedworld.game.Scheduler.later(50, () -> mc.execute(() -> {
+                    FadedWorld.LOGGER.info("Act1 test: circle {}", mc.screen instanceof com.snowikss.fadedworld.client.act1.CircleScreen);
+                    if (mc.screen instanceof com.snowikss.fadedworld.client.act1.CircleScreen s) s.choose(1);
+                }));
+                com.snowikss.fadedworld.game.Scheduler.later(70, () -> snap("act1_circle3"));
+                com.snowikss.fadedworld.game.Scheduler.later(74, () -> mc.execute(() -> {
+                    if (mc.screen instanceof com.snowikss.fadedworld.client.act1.CircleScreen s) s.choose(4);
+                }));
+            }
             // the town hall; the land from its table; the opening
             case 9 -> {
                 FadedWorld.LOGGER.info("Act1 test: hall, {}", com.snowikss.fadedworld.act1.Act1.raise(p));
@@ -1470,6 +1485,7 @@ public final class Shots {
                 });
             }
             default -> {
+                mc.execute(() -> mc.setScreen(null));
                 mc.execute(() -> mc.setScreen(null));
                 com.snowikss.fadedworld.act1.Act1.leave(p);
                 FadedWorld.LOGGER.info("Act1 test: home {}, mode {}, food {}, speed {}", p.level() == l, p.gameMode.getGameModeForPlayer().getName(), p.getFoodData().getFoodLevel(),

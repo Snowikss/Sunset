@@ -26,7 +26,7 @@ import java.util.UUID;
  * around the barrier. They think when {@link Act1} does, and only while somebody is there.
  */
 final class Crew {
-    private static final String[] NAMES = {"Плакальщица", "Рыскарь", "Прорва"};
+    static final String[] NAMES = {"Плакальщица", "Рыскарь", "Прорва"};
     /** Where each of them is lost, and with how many things brought home it lets itself be heard. */
     private static final List<Spot> LOST = Act1Map.LOST;
     private static final int[] HEARD = {2, 5, 9};

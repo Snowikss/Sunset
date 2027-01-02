@@ -912,7 +912,13 @@ public final class Act1 {
     }
 
     public static void skill(ServerPlayer p, int n) {
-        if (isHere(p.level()) && map != null) Raids.skill(p, n);
+        if (!isHere(p.level()) || map == null) return;
+        if (n >= Circle.OPEN) Circle.act(p, n);
+        else Raids.skill(p, n);
+    }
+
+    static int carried(ServerPlayer p) {
+        return CARRIED.getOrDefault(p.getUUID(), 0);
     }
 
     public static ShadeHelper lady() {

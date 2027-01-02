@@ -71,7 +71,7 @@ public final class StealthHud implements IGuiOverlay {
     @Override
     public void render(ForgeGui gui, GuiGraphics g, float pt, int w, int h) {
         Minecraft mc = Minecraft.getInstance();
-        if (!here() || now == null || mc.player == null || mc.options.hideGui || mc.screen instanceof TalkScreen || System.currentTimeMillis() - at > 2000) return;
+        if (!here() || now == null || mc.player == null || mc.options.hideGui || mc.screen instanceof TalkScreen || mc.screen instanceof CircleScreen || System.currentTimeMillis() - at > 2000) return;
         StealthPacket p = now;
         Font font = mc.font;
         notice += (p.notice() - notice) * 0.15F;
@@ -136,6 +136,9 @@ public final class StealthHud implements IGuiOverlay {
         g.drawString(font, "Ратуша " + p.hall() + "%" + (p.hall() >= 100 ? ", готово!" : ""), x + 7, y + 66, 0xFFB4A8C8, false);
         g.fill(x + 7, y + 77, x + w - 5, y + 80, 0xFF3A3048);
         g.fill(x + 7, y + 77, x + 7 + (w - 12) * p.hall() / 100, y + 80, VIOLET);
+        String menu = mc.options.keyInventory.getTranslatedKeyMessage().getString().toUpperCase(java.util.Locale.ROOT) + ": меню";
+        g.fill(x, y + tall + 2, x + font.width(menu) + 12, y + tall + 14, 0xA0120C1C);
+        g.drawString(font, menu, x + 7, y + tall + 4, 0xFF9A8FB0, false);
         if (p.raid().isEmpty()) return;
         g.drawString(font, p.raid(), x + 7, y + 85, AMBER, false);
         g.fill(x + 7, y + 96, x + w - 5, y + 99, 0xFF3A3048);
