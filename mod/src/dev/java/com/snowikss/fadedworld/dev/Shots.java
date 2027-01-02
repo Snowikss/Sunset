@@ -1336,11 +1336,11 @@ public final class Shots {
         SHOTS.add(new Shot("acts_zhouse", 500, (l, p, c) -> {
             p.setGameMode(GameType.ADVENTURE);
             com.snowikss.fadedworld.act1.Act1.blind = true;
-            indoors = com.snowikss.fadedworld.act1.Act1.raidLand(p, 7919);
+            Shots.indoors = com.snowikss.fadedworld.act1.Act1.raidLand(p, 7919);
             p.setGameMode(GameType.ADVENTURE);
-            for (int i = 0; i < 3; i++) ROOM[i] = com.snowikss.fadedworld.act1.Act1.house(i);
-            var h = indoors.houses.get(ROOM[0]);
-            p.teleportTo(p.server.getLevel(com.snowikss.fadedworld.act1.Act1.RAID), h.x() + 0.5 + h.dx() * 8, 64 + indoors.height(h.x(), h.z()), h.z() + 0.5 + h.dz() * 8, 0, 0);
+            for (int i = 0; i < 3; i++) Shots.ROOM[i] = com.snowikss.fadedworld.act1.Act1.house(i);
+            var h = Shots.indoors.houses.get(Shots.ROOM[0]);
+            p.teleportTo(p.server.getLevel(com.snowikss.fadedworld.act1.Act1.RAID), h.x() + 0.5 + h.dx() * 8, 64 + Shots.indoors.height(h.x(), h.z()), h.z() + 0.5 + h.dz() * 8, 0, 0);
             com.snowikss.fadedworld.game.Scheduler.later(300, () -> {
                 clientTicks = serverTicks = 0;
                 town = true;
