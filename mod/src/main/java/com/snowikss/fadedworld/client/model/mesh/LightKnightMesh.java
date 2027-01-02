@@ -165,7 +165,7 @@ public final class LightKnightMesh {
                 .texOffs(226, 30).addBox(-1.8F, -0.5F, -1.9F, 3.6F, 8.9933F, 3.8F)
                 .texOffs(110, 21).addBox(-2.6F, 1, -2.7F, 5.2F, 7.3933F, 5.4F)
                 .texOffs(0, 44).addBox(-2.9F, -1.6F, -3, 5.8F, 2.4F, 6),
-                PartPose.offsetAndRotation(0, 10.4652F, 0, -0.9278F, -0.154F, 1.0949F));
+                PartPose.offsetAndRotation(0, 10.4652F, 0, -0.9648F, 0.2759F, 0.5184F));
         PartDefinition hand_l = fore_l.addOrReplaceChild("hand_l", CubeListBuilder.create()
                 .texOffs(275, 52).addBox(-1.9F, -0.5F, -1.9F, 3.8F, 2.6F, 3.8F),
                 PartPose.offset(0, 8.9933F, 0));
@@ -178,7 +178,7 @@ public final class LightKnightMesh {
                 .texOffs(57, 57).addBox(3.3F, -0.1F, -1.7F, 2.6F, 2.6F, 1)
                 .texOffs(145, 57).addBox(-5.9F, 29.8154F, -1.7F, 2.6F, 2.6F, 1)
                 .texOffs(46, 58).addBox(3.3F, 29.8154F, -1.7F, 2.6F, 2.6F, 1),
-                PartPose.offsetAndRotation(-12.9401F, -1.9993F, -8.023F, 0.7367F, 0.5267F, -0.6238F));
+                PartPose.offsetAndRotation(-4.5157F, -1.9993F, -14.5403F, 1.1309F, -0.0803F, -0.5312F));
         shield.addOrReplaceChild("wing_r", CubeListBuilder.create()
                 .texOffs(66, 0).addBox(-4.6F, 1.6F, -0.8F, 4.6F, 29.3154F, 1.6F)
                 .texOffs(25, 0).addBox(-5.4F, 0.8F, -1.1F, 1.2F, 30.9154F, 2.2F)

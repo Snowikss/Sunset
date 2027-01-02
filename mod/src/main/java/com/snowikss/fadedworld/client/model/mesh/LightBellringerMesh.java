@@ -225,13 +225,13 @@ public final class LightBellringerMesh {
                 .texOffs(32, 17).addBox(-1.6F, -0.5F, -1.7F, 3.2F, 9.8615F, 3.4F)
                 .texOffs(224, 54).addBox(-2.2F, 1.6F, -2.3F, 4.4F, 6.4615F, 4.6F)
                 .texOffs(168, 95).addBox(-2.5F, 7.6615F, -2.6F, 5, 1.6F, 5.2F),
-                PartPose.offsetAndRotation(0, 10.6869F, 0, -0.7083F, 0.0473F, -0.528F));
+                PartPose.offsetAndRotation(0, 10.6869F, 0, -0.7157F, -0.1389F, -0.3678F));
         PartDefinition hand_r = fore_r.addOrReplaceChild("hand_r", CubeListBuilder.create()
                 .texOffs(300, 94).addBox(-1.9F, 0, -1.9F, 3.8F, 3.4F, 3.8F),
                 PartPose.offset(0, 9.2615F, 0));
         PartDefinition mallet_r = hand_r.addOrReplaceChild("mallet_r", CubeListBuilder.create()
                 .texOffs(0, 0).addBox(-0.7F, -2.4F, -0.7F, 1.4F, 16.8741F, 1.4F),
-                PartPose.offsetAndRotation(0.2534F, 1.0746F, 2.6078F, -1.6951F, -0.1561F, -1.6394F));
+                PartPose.offsetAndRotation(0.8794F, 1.0746F, 2.4681F, -1.9435F, -0.168F, -1.5991F));
         mallet_r.addOrReplaceChild("log_r", CubeListBuilder.create()
                 .texOffs(162, 15).addBox(-2.4F, -2.4F, -4.4F, 4.8F, 4.8F, 8.8F)
                 .texOffs(284, 102).addBox(-2.7F, -2.7F, -3.4F, 5.4F, 5.4F, 1.3F)
@@ -246,13 +246,13 @@ public final class LightBellringerMesh {
                 .texOffs(302, 28).addBox(-1.6F, -0.5F, -1.7F, 3.2F, 9.1635F, 3.4F)
                 .texOffs(56, 66).addBox(-2.2F, 1.6F, -2.3F, 4.4F, 5.7635F, 4.6F)
                 .texOffs(168, 102).addBox(-2.5F, 6.9635F, -2.6F, 5, 1.6F, 5.2F),
-                PartPose.offsetAndRotation(0, 10.7145F, 0, -1.0556F, -0.1336F, 0.786F));
+                PartPose.offsetAndRotation(0, 10.7145F, 0, -1.063F, 0.1615F, 0.2736F));
         PartDefinition hand_l = fore_l.addOrReplaceChild("hand_l", CubeListBuilder.create()
                 .texOffs(152, 95).addBox(-1.9F, 0, -1.9F, 3.8F, 3.4F, 3.8F),
                 PartPose.offset(0, 8.5635F, 0));
         PartDefinition mallet_l = hand_l.addOrReplaceChild("mallet_l", CubeListBuilder.create()
                 .texOffs(6, 0).addBox(-0.7F, -2.4F, -0.7F, 1.4F, 16.8741F, 1.4F),
-                PartPose.offsetAndRotation(0.2571F, 0.0249F, 2.5871F, -1.6412F, 0.2416F, -1.6416F));
+                PartPose.offsetAndRotation(-1.2249F, 0.0249F, 2.2932F, -1.0335F, 0.2393F, -1.4926F));
         mallet_l.addOrReplaceChild("log_l", CubeListBuilder.create()
                 .texOffs(190, 15).addBox(-2.4F, -2.4F, -4.4F, 4.8F, 4.8F, 8.8F)
                 .texOffs(0, 103).addBox(-2.7F, -2.7F, -3.4F, 5.4F, 5.4F, 1.3F)

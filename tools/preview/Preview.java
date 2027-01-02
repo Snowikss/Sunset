@@ -2145,6 +2145,9 @@ public class Preview {
                 case "mobs" -> { bright = 1.15F; yield row(mobShot("weeper", 8, 100, 0, 0, 480, 860, 5.0), mobShot("weeper", 40, 157, .7F, 0, 560, 860, 5.0), mobShot("whisperer", 0, 100, 0, 0, 480, 860, 5.0), mobShot("whisperer", 40, 150, .5F, 0, 480, 860, 5.0)); }
                 case "gentle" -> gentle();
                 case "rad4", "rad5" -> { String k = s.equals("rad4") ? "moth_deer" : "lamp_cat"; yield row(radiantShot(k, "", 0, 480, 600), radiantShot(k, "", 50, 480, 600), radiantShot(k, "", 90, 480, 600), radiantShot(k, "", 150, 480, 600), radiantShot(k, s.equals("rad4") ? CALM : "", -35, 480, 600)); }
+                case "candle_arms" -> { BufferedImage[] o = new BufferedImage[6]; for (int j = 0; j < 6; j++) { int k = j / 2;
+                    begin(520, 520, new double[]{j % 2 == 0 ? .5 : -3.4, new double[]{2.0, 1.5, 1.3}[k], j % 2 == 0 ? 7.5 : 6.6}, new double[]{0, new double[]{1.75, 1.15, .95}[k], 0}, 13.5, 0x3A2A30); ambient = .96F; tint = new double[]{1, .93, .84}; lamp = new double[]{1.8, 2.8, 2.8, .45};
+                    candle(k, 0, 0, 0, 31, 0, 0, 0, 0, 0); o[j] = end(); } yield row(o); }
                 case "candle_poses0", "candle_poses1", "candle_poses2" -> { int k = s.charAt(12) - '0'; yield row(candlePose(k, 0, 15), candlePose(k, 1, 60), candlePose(k, 2, 60), candlePose(k, 3, 15), candlePose(k, 4, 15)); }
                 case "candle0", "candle1", "candle2" -> { int k = s.charAt(6) - '0'; yield row(candleShot(k, 0, 480, 640), candleShot(k, 38, 480, 640), candleShot(k, -70, 480, 640), candleShot(k, 155, 480, 640)); }
                 case "radiants" -> radiants(false);

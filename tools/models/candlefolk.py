@@ -5,7 +5,7 @@ import sys, math
 import numpy as np
 from kit import Model, noise, ramp, _hash
 from mobs import Z3, speck
-from workers import aim, slab, cells, stuff, tile, dots, octagon, fingers, buckle
+from workers import aim, slab, cells, stuff, tile, dots, octagon, buckle, limb, palm, holds
 from radiants import drum, ring, by, lum
 
 
@@ -202,11 +202,12 @@ def lady():
     top.part('pin', (0, -3, 0), (0, 0, 62)).box(-.25, -5.4, -.25, .5, 10.8, .5, GOLD).box(-.6, -6.2, -.6, 1.2, 1.2, 1.2, GOLD)
     flame(top, (0, y, 0), 1.0)
     # the right hand leans on the pole with the mirror, the left one shades her eyes when she looks out
-    for s, n, el, wr in ((-1, 'r', (-6.6, -2.6, -.6), (-6.9, -3.2, -7.0)), (1, 'l', (5.5, -.8, .8), (3.6, 4.2, -3.6))):
-        a, L = aim(t, f'arm_{n}', (3.3 * s, -8.4, 0), el); a.box(-1.35, -.8, -1.35, 2.7, L + 1, 2.7, RUST)
-        f, L = aim(a, f'fore_{n}', el, wr); f.box(-1.2, -.5, -1.2, 2.4, L - 1.6, 2.4, RUST).box(-1.75, L - 3.2, -1.75, 3.5, 2.2, 3.5, trimmed(RUST, (226, 176, 88), (.4, 1.1))).box(-.8, L - 1.6, -.8, 1.6, 1.8, 1.6, SKIN)
-        g = f.part(f'hand_{n}', (0, L, 0)).box(-.95, 0, -.6, 1.9, 1.6, 1.2, SKIN); fingers(g.part(f'palm_{n}', (0, 1.4, 0)), n, 4, .44, 2.1, SKIN, 2, -55 if s < 0 else -14)
-    p = by(m, 'hand_r'); q, _ = aim(p, 'pole', (-6.9, -3.4, -8.2), (-6.9, 20, -8.2), (0, 0, 1))
+    P = (-6.7, -3.6, -7.6); GR = dict(curl=(-36, -104), thumb=(52, 30), spread=0)
+    for n, el, wr, pt, fc, kw in (('r', (-5.6, -2.0, .8), holds(P, (.1, 0, -1), (1, 0, .1)), (.1, 0, -1), (1, 0, .1), GR), ('l', (5.0, -.6, .9), (4.7, 5.6, -3.0), (-.12, 1, -.25), (-1, -.1, .35), {})):
+        s = -1 if n == 'r' else 1; a, L, f, K = limb(t, n, (3.3 * s, -8.4, 0), el, wr); a.box(-1.35, -.8, -1.35, 2.7, L + 1, 2.7, RUST)
+        f.box(-1.2, -.5, -1.2, 2.4, K - 1.2, 2.4, RUST).box(-1.6, K - 2.9, -1.6, 3.2, 2.2, 3.2, trimmed(RUST, (226, 176, 88), (.4, 1.1))).box(-.75, K - 1.2, -.65, 1.5, 1.3, 1.3, SKIN)
+        palm(f, n, wr, pt, fc, SKIN, **kw)
+    p = by(m, 'hand_r'); q, _ = aim(p, 'pole', P, (P[0], 20, P[2]), (0, 0, 1))
     q.box(-.5, -15, -.5, 1, 42, 1, WOOD).box(-.8, 25.6, -.8, 1.6, 1.8, 1.6, GOLD).box(-.8, -2.6, -.8, 1.6, .7, 1.6, GOLD).box(-.8, 2.4, -.8, 1.6, .7, 1.6, GOLD)
     d = q.part('glass', (0, -19.4, 0), (0, 0, 0))
     for i, (w, hh) in enumerate(((9.2, 3.8), (8.5, 6.5), (6.5, 8.5), (3.8, 9.2))): d.box(-w / 2, -hh / 2, -.35 - .02 * i, w, hh, .5, mirror)
@@ -262,12 +263,13 @@ def elder():
     for i in range(8): bell.part(f'petal{i}', (0, -.3, 0), (0, i * 45, 0)).part(f'petal{i}a', (0, 0, 2.2), (34, 0, 0)).box(-1.75, 0, -.4, 3.5, 3.4, .7, GOLD)
     bell.box(-2, -.1, -2, 4, .3, 4, hollow)
     h.part('strap', (0, -7, 0)).box(-4, .4, -.5, .5, 6.4, 1, LEATHER).box(3.4, .4, -.5, .5, 3, 1, LEATHER)
-    for s, n, el, wr in ((-1, 'r', (-7.4, 7.6, -1.2), (-6.4, 10.6, -7.2)), (1, 'l', (7.2, 8.4, -.6), (4.0, 10.4, -5.6))):
-        a, L = aim(t, f'arm_{n}', (4.9 * s, 3.2, -1), el); a.box(-1.7, -1, -1.7, 3.4, L + 1.4, 3.4, OCHRE)
-        f, L = aim(a, f'fore_{n}', el, wr); f.box(-1.5, -.6, -1.5, 3, L - .8, 3, OCHRE).box(-1.9, L - 2.4, -1.9, 3.8, 1.7, 3.8, IVORY)
-        g = f.part(f'hand_{n}', (0, L, 0)).box(-1.2, -.8, -.9, 2.4, 2.4, 1.8, OLD); fingers(g.part(f'palm_{n}', (0, 1.3, 0)), n, 4, .55, 2.0, OLD, 3, -52)
-    c, _ = aim(by(m, 'hand_r'), 'cane', (-6.4, 9.6, -8.6), (-6.6, 23.6, -9.2), (0, 0, 1))
-    c.box(-.55, 0, -.55, 1.1, 14, 1.1, WOOD).box(-.8, 12.8, -.8, 1.6, 1.3, 1.6, GOLD); ck = c.part('crook', (0, .2, 0), (0, 0, 0)).box(-.65, -1.6, -2.6, 1.3, 1.6, 4.4, WOOD).box(-.65, -1, -3.6, 1.3, 2.2, 1.3, WOOD)
+    P = (-6.2, 10.4, -8.0)
+    for n, el, wr, pt, fc, kw in (('r', (-6.6, 9.0, .6), holds(P, (.05, .25, -1), (0, 1, .25), 1.7, 1.5, .65), (.05, .25, -1), (0, 1, .25), dict(curl=(-40, -90), thumb=(30, 0))), ('l', (6.9, 9.4, .6), (4.6, 11.0, -5.2), (-1, .12, -.3), (-.3, 0, 1), dict(curl=(-16, -22)))):
+        s = -1 if n == 'r' else 1; a, L, f, K = limb(t, n, (4.9 * s, 3.2, -1), el, wr); a.box(-1.7, -1, -1.7, 3.4, L + 1.4, 3.4, OCHRE)
+        f.box(-1.5, -.6, -1.5, 3, K - .6, 3, OCHRE).box(-1.85, K - 2.0, -1.85, 3.7, 1.7, 3.7, IVORY)
+        palm(f, n, wr, pt, fc, OLD, w=2.5, L=1.7, t=1.5, fw=.56, fl=2.3, **kw)
+    c, _ = aim(by(m, 'hand_r'), 'cane', (P[0], P[1] - .2, P[2]), (P[0], 23.6, P[2] - .6), (0, 0, 1))
+    c.box(-.55, 0, -.55, 1.1, 14, 1.1, WOOD).box(-.8, 12.8, -.8, 1.6, 1.3, 1.6, GOLD); ck = c.part('crook', (0, .2, 0), (0, 0, 0)).box(-2.3, -.6, -.65, 4.2, 1.3, 1.3, WOOD).box(-3.2, -.3, -.65, 1.3, 2.0, 1.3, WOOD)
     bl = c.part('bell_string', (0, 2, -.7)).box(-.1, 0, -.1, .2, 1.4, .2, LEATHER); bl.box(-.7, 1.2, -.7, 1.4, 1.5, 1.4, GOLD).box(-.9, 2.5, -.9, 1.8, .4, 1.8, GOLD)
     m.build()
 
@@ -297,11 +299,12 @@ def boy():
     sa = t.part('bag', (-3.3, -.6, .6), (0, 0, 4)).box(-1.3, 0, -1.9, 1.9, 3.8, 3.8, LEATHER).box(-1.6, -.3, -2.1, 2.3, 1.8, 4.2, LEATHER).box(-1.9, 1, -.5, .5, 1.1, 1, GOLD)
     for i, a in enumerate((-16, 4, 22)): sa.part(f'ear{i}', (-.4, .1, -.9 + i * .9), (a, 0, -8)).box(-.15, -3.2, -.15, .3, 3.3, .3, STRAW).box(-.4, -4.6, -.4, .8, 1.9, .8, STRAW)
     slab(t, 'strap', (-3.1, 14.5, -2.6), (2.9, 7.3, -2.5), .9, .5, LEATHER, (0, 0, -1))
-    for s, n, el, wr in ((-1, 'r', (-4.9, 11.4, -.2), (-5.3, 11.0, -4.9)), (1, 'l', (4.9, 12.0, .5), (5.3, 16.4, -1.0))):
-        a, L = aim(t, f'arm_{n}', (3.5 * s, 7.9, 0), el); a.box(-1.25, -.9, -1.35, 2.5, L + 1.2, 2.7, knit)
-        f, L = aim(a, f'fore_{n}', el, wr); f.box(-1.15, -.5, -1.2, 2.3, L - .5, 2.4, knit).box(-1.35, L - 1.6, -1.4, 2.7, 1.1, 2.8, AMBER)
-        g = f.part(f'hand_{n}', (0, L, 0)).box(-.85, -.6, -.6, 1.7, 1.7, 1.2, SKIN); fingers(g.part(f'palm_{n}', (0, 1, 0)), n, 4, .4, 1.4, SKIN, 3, -55 if s < 0 else -16)
-    c, _ = aim(by(m, 'hand_r'), 'crook', (-5.3, 10.6, -5.9), (-5.3, 23, -5.9), (0, 0, 1)); c.box(-.4, -12, -.4, .8, 25, .8, WOOD)
+    P = (-5.1, 11.2, -5.6)
+    for n, el, wr, pt, fc, kw in (('r', (-4.5, 11.6, .7), holds(P, (.1, 0, -1), (1, 0, .1), 1.1, 1.1, .4), (.1, 0, -1), (1, 0, .1), dict(curl=(-36, -104), thumb=(52, 30), spread=0)), ('l', (4.5, 12.2, .5), (4.7, 16.0, -.9), (0, 1, -.15), (-1, 0, .15), {})):
+        s = -1 if n == 'r' else 1; a, L, f, K = limb(t, n, (3.5 * s, 7.9, 0), el, wr); a.box(-1.25, -.9, -1.35, 2.5, L + 1.2, 2.7, knit)
+        f.box(-1.15, -.5, -1.2, 2.3, K - .2, 2.4, knit).box(-1.35, K - 1.3, -1.4, 2.7, 1.1, 2.8, AMBER)
+        palm(f, n, wr, pt, fc, SKIN, w=1.7, L=1.1, t=1.1, fw=.4, fl=1.6, **kw)
+    c, _ = aim(by(m, 'hand_r'), 'crook', P, (P[0], 23, P[2]), (0, 0, 1)); c.box(-.4, -12, -.4, .8, 24.6, .8, WOOD)
     for i, (x, y, a, L) in enumerate(((0, -11.8, 20, 2), (.7, -13.6, 70, 2), (2.5, -14.3, 120, 2), (4.2, -13.4, 175, 2))): c.part(f'bend{i}', (x, y, 0), (0, 0, a)).box(-.4, -L, -.4, .8, L + .3, .8, WOOD)
     c.box(-.55, -9, -.55, 1.1, 1.6, 1.1, TEAL).part('ribbon', (0, -8, .4), (10, 0, 12)).box(-.45, 0, -.1, .9, 3.6, .25, TEAL)
     # the goose: an own root, she goes where she likes

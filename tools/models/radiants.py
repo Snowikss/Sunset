@@ -5,7 +5,7 @@ import sys, math
 import numpy as np
 from kit import Model, noise, ramp
 from mobs import Z3, speck
-from workers import aim, slab, cells, dots, stuff, tile, IRON, LEATHER, WOOD
+from workers import aim, slab, cells, dots, stuff, tile, IRON, LEATHER, WOOD, unrolled
 
 
 def lum(rgb, k=.66): return rgb * (1 - k), None, rgb * k
@@ -267,7 +267,7 @@ def bellringer():
     ring(h, 'halo', h.world[:3, :3] @ np.array((0, -6, 4.4)) + h.world[:3, 3], 5.6, 5.6, .8, sun, 12, (3, 4), (-82, 0, 0))
     for s, n, el, wr in ((-1, 'r', (-14.4, .5, -1), (-15.2, 7.4, -8)), (1, 'l', (14.6, .2, -2), (14.2, 3.6, -10.5))):
         a, L = aim(c, f'arm_{n}', (8 * s, -8, 0), el); a.box(-2, -1, -2.1, 4, L + 1.6, 4.2, SMOOTH).box(-2.5, L - 2.4, -2.6, 5, 3, 5.2, PLATE)
-        f, L = aim(a, f'fore_{n}', el, wr); f.box(-1.6, -.5, -1.7, 3.2, L, 3.4, sun).box(-2.2, 1.6, -2.3, 4.4, L - 3.4, 4.6, STONE).box(-2.5, L - 2.2, -2.6, 5, 1.6, 5.2, GOLD)
+        f, L = aim(a, f'fore_{n}', el, wr, unrolled(a, el, wr)); f.box(-1.6, -.5, -1.7, 3.2, L, 3.4, sun).box(-2.2, 1.6, -2.3, 4.4, L - 3.4, 4.6, STONE).box(-2.5, L - 2.2, -2.6, 5, 1.6, 5.2, GOLD)
         g = f.part(f'hand_{n}', (0, L - .6, 0)).box(-1.9, 0, -1.9, 3.8, 3.4, 3.8, SMOOTH)
         q, L = aim(g, f'mallet_{n}', (wr[0], wr[1] + 2.2, wr[2] + 1.5), (wr[0] + .6 * s, wr[1] - 9.5, wr[2] - 7), (1, 0, 0))
         q.box(-.7, -2.4, -.7, 1.4, L + 2.4, 1.4, WOOD)
@@ -306,7 +306,7 @@ def knight():
     g = f.part('hand_r', (0, L - .4, 0)).box(-2.1, 0, -2.1, 4.2, 3, 4.2, STONE); claws(g.part('palm_r', (0, 2.8, -.5)), 'r', 3, 1.25, 3.2, STONE, PLATE, -26, 3)
     el, wr = (12.6, -1.2, -1.4), (9.2, 2.2, -9.0)
     a, L = aim(t, 'arm_l', (9.4, -11, .4), el); a.box(-2.2, 0, -2.3, 4.4, L + 1, 4.6, STONE)
-    f, L = aim(a, 'fore_l', el, wr); f.box(-1.8, -.5, -1.9, 3.6, L, 3.8, sun).box(-2.6, 1, -2.7, 5.2, L - 1.6, 5.4, PLATE).box(-2.9, -1.6, -3, 5.8, 2.4, 6, STONE)
+    f, L = aim(a, 'fore_l', el, wr, unrolled(a, el, wr)); f.box(-1.8, -.5, -1.9, 3.6, L, 3.8, sun).box(-2.6, 1, -2.7, 5.2, L - 1.6, 5.4, PLATE).box(-2.9, -1.6, -3, 5.8, 2.4, 6, STONE)
     g = f.part('hand_l', (0, L, 0)).box(-1.9, -.5, -1.9, 3.8, 2.6, 3.8, STONE)
     s, L = aim(g, 'shield', (5.6, -12.5, -11.6), (5.6, 20, -12.6), (-.16, 0, 1))
     s.box(-5.2, 0, -.9, 10.4, L, 1.8, mirror).box(-5.6, -1.2, -1.2, 11.2, 1.6, 2.4, GOLD).box(-5.6, L - .4, -1.2, 11.2, 1.6, 2.4, GOLD).box(-3.4, L / 2 - 5.6, -1.9, 6.8, 6.8, 1.2, crest)

@@ -44,18 +44,18 @@ public class CandleFolkModel<T extends Entity & LightBeing> extends LightBeingMo
             know("torso/cape", "torso/neck/head/horn", "torso/neck/head/beard", "torso/neck/head/brow_r", "torso/neck/head/brow_l", "torso/arm_r/fore_r/hand_r/cane/bell_string");
             cape = some(part("cape"), "cape"); capeHem = new ModelPart[cape.length];
             for (int i = 0; i < cape.length; i++) capeHem[i] = cape[i].getChild("cape_hem" + i);
-            look = pose("torso -8 14 0; neck 4 0 0; head 2 16 14; arm_l -62 10 20; fore_l -74 0 30; hand_l -20 0 0");
-            alarm = pose("torso -14 0 0; neck 6 0 0; head -4 0 0; arm_l -120 0 -34; fore_l -18 0 0");
+            look = pose("torso -8 14 0; neck 4 0 0; head 2 16 14");
+            alarm = pose("torso -14 0 0; neck 6 0 0; head -4 0 0");
         } else cape = capeHem = new ModelPart[0];
         back = kind == ELDER ? new ModelPart[0] : some(part("head"), "back");
         if (kind == LADY) {
             know("torso/shawl", "torso/arm_r/fore_r/hand_r/pole/glass/chain_r", "torso/arm_r/fore_r/hand_r/pole/glass/chain_l");
-            look = pose("torso 9 8 0; neck 4 0 0; head 2 6 4; arm_l -96 34 0; fore_l -62 0 36; hand_l 30 0 0");
-            alarm = pose("torso -8 0 0; neck -4 0 0; head -6 0 0; arm_r -50 0 0; fore_r 6 0 0; arm_l -40 0 -58; fore_l -30 0 0");
+            look = pose("torso 9 8 0; neck 4 0 0; head 2 6 4");
+            alarm = pose("torso -8 0 0; neck -4 0 0; head -6 0 0");
         } else if (kind == BOY) {
             know("torso/arm_r/fore_r/hand_r/crook", "torso/scarf/end0", "torso/scarf/end1", "torso/bag", "goose/goose_body/goose_neck/goose_neck2/goose_head/goose_jaw", "goose/goose_body/goose_neck/goose_bell", "goose/goose_body/goose_tail", "goose/goose_body/wing_r", "goose/goose_body/wing_l", "goose/paw_r", "goose/paw_l");
-            look = pose("torso 12 -10 0; neck 2 0 0; head 4 -8 -8; arm_l -58 0 14; fore_l -70 0 0");
-            alarm = pose("torso -6 0 0; head -14 0 0; arm_l -128 0 -46; fore_l -10 0 0; arm_r -40 0 0; fore_r 10 0 0");
+            look = pose("torso 12 -10 0; neck 2 0 0; head 4 -8 -8");
+            alarm = pose("torso -6 0 0; head -14 0 0");
         }
         staff = part(kind == LADY ? "pole" : kind == ELDER ? "cane" : "crook");
         staffRest = times(grip(), turn(staff));
@@ -97,6 +97,19 @@ public class CandleFolkModel<T extends Entity & LightBeing> extends LightBeingMo
         float glance = smooth(Mth.sin(t * 0.019F + kind) * 2.2F) - smooth(-Mth.sin(t * 0.023F + kind * 2) * 2.2F);
         head.yRot += yaw * 0.6F + 0.34F * glance * still * calm; head.xRot += pitch * 0.6F + 0.02F * Mth.sin(t * 0.075F - 0.8F); head.zRot += 0.03F * Mth.sin(t * 0.031F) - 0.03F * sway;
         add(look, see); add(alarm, call);
+        // the arms go to a place (from the shoulder), elbow and palm follow as they do in a body
+        if (kind == LADY) {
+            bring("l", see, 1.4F, -7.9F, -5.6F, 1, .7F, 0, -1, -.1F, -.25F, 0, 1, -.35F);                 // shades her eyes
+            bring("l", call, 4.5F, -2.5F, -9, .7F, 1, .4F, .15F, -1, -.15F, 0, -.1F, -1);                  // stop!
+            bring("r", call, -3.2F, -1.5F, -7.6F, -.8F, 1, .5F, .1F, 0, -1, 1, 0, .1F);
+        } else if (kind == ELDER) {
+            bring("l", see, 2.2F, -3.2F, -4.4F, 1, .8F, .2F, -.25F, -1, .1F, -.5F, 0, -1);                // a palm behind the ear
+            bring("l", call, 8.0F, -5.4F + 1.2F * Mth.sin(t * .5F), -4.5F, 1, .2F, .3F, .25F, -1, 0, 0, 0, -1);
+        } else {
+            bring("l", see, -.6F, -1.2F, -6.4F, .8F, 1, .2F, -.9F, -.5F, -.1F, -.1F, 0, 1);                // a hand to his mouth
+            bring("l", call, 4.6F + 1.6F * Mth.sin(t * .7F), -6.6F, -2.6F, 1, .1F, .2F, .3F * Mth.sin(t * .7F - .6F), -1, 0, 0, 0, -1);   // waves for help
+            bring("r", call, -1.8F, -1.2F, -6.2F, -.8F, 1, .5F, .1F, 0, -1, 1, 0, .1F);
+        }
         // ---- cloth
         float gust = 0.5F + 0.5F * Mth.sin(t * 0.033F);
         for (int i = 0; i < pleats.length; i++) pleats[i].xRot += cloth(i, pleats.length, w, walk, t) * 0.8F + 0.012F * gust;
@@ -119,17 +132,6 @@ public class CandleFolkModel<T extends Entity & LightBeing> extends LightBeingMo
         if (kind == LADY) lady(t, w, walk, see, call); else if (kind == ELDER) elder(t, w, walk, see, call); else boy(t, w, walk, see, call);
     }
 
-    private static float[] turn(ModelPart p) {
-        float a = Mth.cos(p.zRot), b = Mth.sin(p.zRot), c = Mth.cos(p.yRot), d = Mth.sin(p.yRot), e = Mth.cos(p.xRot), f = Mth.sin(p.xRot);
-        return new float[]{a * c, a * d * f - b * e, a * d * e + b * f, b * c, b * d * f + a * e, b * d * e - a * f, -d, c * f, c * e};
-    }
-
-    private static float[] times(float[] p, float[] q) {
-        float[] o = new float[9];
-        for (int i = 0; i < 9; i++) o[i] = p[i / 3 * 3] * q[i % 3] + p[i / 3 * 3 + 1] * q[i % 3 + 3] + p[i / 3 * 3 + 2] * q[i % 3 + 6];
-        return o;
-    }
-
     private float[] grip() {
         return times(times(turn(part("torso")), turn(part("arm_r"))), times(turn(part("fore_r")), turn(part("hand_r"))));
     }
@@ -138,8 +140,7 @@ public class CandleFolkModel<T extends Entity & LightBeing> extends LightBeingMo
     private void stand(float forward, float aside) {
         float a = Mth.cos(forward), b = Mth.sin(forward), c = Mth.cos(aside), d = Mth.sin(aside);
         float[] g = grip(), back = {g[0], g[3], g[6], g[1], g[4], g[7], g[2], g[5], g[8]};
-        float[] m = times(back, times(times(new float[]{1, 0, 0, 0, a, -b, 0, b, a}, new float[]{c, -d, 0, d, c, 0, 0, 0, 1}), staffRest));
-        staff.xRot = (float) Math.atan2(m[7], m[8]); staff.yRot = (float) Math.asin(Mth.clamp(-m[6], -1, 1)); staff.zRot = (float) Math.atan2(m[3], m[0]);
+        set(staff, times(back, times(times(new float[]{1, 0, 0, 0, a, -b, 0, b, a}, new float[]{c, -d, 0, d, c, 0, 0, 0, 1}), staffRest)));
     }
 
     /** A skirt: the knee pushes the front out, the back swings after it, the sides only breathe. */
