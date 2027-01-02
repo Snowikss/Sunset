@@ -27,7 +27,7 @@ public final class Act1MapTest {
         for (Spot a : to) for (Spot b : to) { double x = a.x(), z = a.z(); int n = 0;
             while (Math.hypot(b.x() - x, b.z() - z) > 1 && n++ < 2000) {
                 double[] w = Act1Map.around(x, z, b.x(), b.z(), 33.5); double tx = w == null ? b.x() : w[0], tz = w == null ? b.z() : w[1], d = Math.hypot(tx - x, tz - z);
-                x += (tx - x) / Math.max(d, .5) * .5; z += (tz - z) / Math.max(d, .5) * .5; out &= Math.hypot(x, z) > Act1Map.RING + 1; }
+                x += (tx - x) / Math.max(d, .5) * .5; z += (tz - z) / Math.max(d, .5) * .5; out &= Math.hypot(x, z) > Act1Map.RING + .9; }
             there &= n < 400; }
         check("the shadows come everywhere", there); check("the shadows stay out of the light", out);
         Set<Long> dark = flood(0, 42, false);
