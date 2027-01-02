@@ -2,7 +2,7 @@
 # A look at one new thing in the real client, without the long check: only the pictures whose names begin with a word of ONLY (Shots.java).
 # Runs by itself only when this very file changes in a commit marked [film] (.github/workflows/shoot.yml). The pictures go to the log: SHOT name base64.
 set -uo pipefail
-# act1: the stealth of act 1, from a fresh world
+# act1: the stealth of act 1, from a fresh world; the screen in words
 ONLY=act1
 cd "$(dirname "$0")/../mod"
 mkdir -p run

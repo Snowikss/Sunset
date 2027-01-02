@@ -22,6 +22,8 @@ public final class Act1Map {
 
     /** The barrier stands at this distance; everything closer is the village. */
     public static final int RING = 30, EDGE = 62;
+    /** Where the barrier has holes: see {@link #hole}. */
+    public static final List<Spot> HOLES = List.of(new Spot(0, 0, 30), new Spot(-30, 0, -1), new Spot(21, 0, -21));
     public static final Spot START = new Spot(0, 0, 42), SCRAP = new Spot(0, 1, 47);
 
     public final Map<Spot, Tile> tiles = new LinkedHashMap<>();

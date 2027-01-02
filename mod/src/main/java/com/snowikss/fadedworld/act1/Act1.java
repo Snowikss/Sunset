@@ -146,7 +146,7 @@ public final class Act1 {
         p.stopRiding();
         toHut(p, level);
         p.setGameMode(GameType.ADVENTURE);
-        say(p, "Акт 1, проба. За барьером деревня света: вынеси оттуда " + GOAL + " припасов к осколку тени в домике.", ChatFormatting.LIGHT_PURPLE);
+        say(p, "Акт 1, проба. За барьером деревня света: вынеси оттуда " + GOAL + " припасов сюда, в домик. Что делать, написано слева вверху.", ChatFormatting.LIGHT_PURPLE);
         say(p, "ПКМ по бочке: взять. ПКМ по фонарю: погасить. На свету тебя видят быстрее и ты выгораешь, в тени отдыхаешь. Выйти: /act1 leave", ChatFormatting.GRAY);
         return null;
     }
@@ -607,12 +607,33 @@ public final class Act1 {
         float toward = who == null ? Float.NaN : (float) Math.toDegrees(Math.atan2(-(who.getX() - p.getX()), who.getZ() - p.getZ()));
         int mood = village.isAlarm() ? 2 : notice >= settings.suspiciousThreshold() ? 1 : village.isAlert() ? 3 : 0;
         int seconds = village.isAlarm() ? (int) Math.ceil(settings.alarmTimeoutSeconds() - village.unseenSeconds()) : (int) Math.ceil(village.alertRemainingSeconds());
+        Todo todo = todo(p, in);
         Net.to(p, new StealthPacket((float) (notice / settings.maxNotice()), mood, seconds, toward, (float) (b.remainingSeconds() / b.maxSeconds()), light, in,
-                CARRIED.getOrDefault(p.getUUID(), 0), POCKETS, Act1State.get(p.server).stock, GOAL, hint(p)));
+                CARRIED.getOrDefault(p.getUUID(), 0), POCKETS, Act1State.get(p.server).stock, GOAL, hint(p),
+                (int) Math.ceil(b.remainingSeconds() / (light >= settings.brightLightFrom() ? settings.brightDrainRate() : settings.normalDrainRate())), todo.what, (float) todo.where.x, (float) todo.where.z));
+        // a thin light over the place to go to, for this player only
+        if (p.tickCount % 12 < STEP) for (int i = 0; i < 5; i++) level.sendParticles(p, ParticleTypes.END_ROD, true, todo.where.x, todo.where.y + 1.2 + i * 0.7, todo.where.z, 1, 0.05, 0.2, 0.05, 0);
         if (DEBUG.contains(p.getUUID())) {
             p.displayClientMessage(Component.literal(String.format(java.util.Locale.ROOT, "заметность %.0f · свет %d · запас %.0f/%.0f с · до ближайшего %.1f · без вида %.0f с",
                     notice, light, b.remainingSeconds(), b.maxSeconds(), nearest(p), village.unseenSeconds())), true);
         }
+    }
+
+    private record Todo(String what, Vec3 where) {}
+
+    /** The next step, in plain words, and the place it is about. */
+    private static Todo todo(ServerPlayer p, boolean in) {
+        int have = CARRIED.getOrDefault(p.getUUID(), 0);
+        if (!in) return have > 0 ? new Todo("Отнеси припасы в домик", feet(Act1Map.SCRAP)) : new Todo("Проберись в деревню через дыру", closest(p, Act1Map.HOLES));
+        if (village.isAlarm()) return new Todo("Беги через дыру или прячься", closest(p, Act1Map.HOLES));
+        List<Spot> full = map.chests.stream().filter(s -> LEFT.getOrDefault(s, 0) > 0).toList();
+        if (have >= POCKETS) return new Todo("Карманы полны, выноси", closest(p, Act1Map.HOLES));
+        if (full.isEmpty()) return new Todo(have > 0 ? "Бочки пусты, выноси" : "Бочки пусты, подожди", closest(p, Act1Map.HOLES));
+        return new Todo(have > 0 ? "Возьми ещё или выноси" : "Возьми припасы из бочки", closest(p, full));
+    }
+
+    private static Vec3 closest(ServerPlayer p, List<Spot> from) {
+        return from.stream().map(Act1::feet).min(java.util.Comparator.comparingDouble(p::distanceToSqr)).orElse(p.position());
     }
 
     private static double nearest(ServerPlayer p) {

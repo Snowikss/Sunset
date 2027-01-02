@@ -73,24 +73,55 @@ public final class StealthHud implements IGuiOverlay {
 
         int cx = w / 2, y = 20;
         eye(g, cx, y, notice, mood);
-        String word = p.mood() == 2 ? "Ищут: " + p.seconds() + " с" : p.mood() == 1 ? "Кто-то присматривается" : p.mood() == 3 ? "Настороже: " + p.seconds() + " с" : !p.inside() ? "За барьером" : p.light() >= 5 ? "Ты на свету" : "Ты в тени";
-        g.drawString(font, word, cx - font.width(word) / 2, y + 14, mood == VIOLET ? PALE : mood, true);
+        String word = p.mood() == 2 ? "ТРЕВОГА! Не попадайся ещё " + p.seconds() + " с" : p.mood() == 1 ? "Тебя замечают: " + Math.round(p.notice() * 100) + "%"
+                : p.notice() > 0.04F ? "На тебя косятся: " + Math.round(p.notice() * 100) + "%" : p.mood() == 3 ? "Не видят, но настороже ещё " + p.seconds() + " с" : "Тебя не видят";
+        plate(g, font, word, cx, y + 14, mood == VIOLET ? PALE : mood);
         if (notice > 0.04F && !Float.isNaN(p.toward())) pointer(g, cx, h / 2, p.toward() - mc.player.getViewYRot(pt), mood, Mth.clamp(notice * 1.6F, 0.25F, 1));
 
-        // the time in the light, over the belt
-        int bw = 120, bx = cx - bw / 2, by = h - 42;
+        task(g, mc, font, p, pt);
+
+        // what the light does to you, in words, and how much is left
         boolean eats = p.inside() && p.light() >= 5;
+        int bw = 150, bx = cx - bw / 2, by = h - 34;
         g.fill(bx - 1, by - 1, bx + bw + 1, by + 5, GROOVE);
         g.fill(bx, by, bx + (int) (bw * Mth.clamp(budget, 0, 1)), by + 4, budget < 0.25F ? RED : eats ? AMBER : VIOLET);
-        // the pockets, and what lies at the scrap
-        int px = cx - p.most() * 5 + 1;
-        for (int i = 0; i < p.most(); i++) {
-            g.fill(px + i * 10, by - 12, px + i * 10 + 8, by - 4, GROOVE);
-            if (i < p.carried()) g.fill(px + i * 10 + 1, by - 11, px + i * 10 + 7, by - 5, AMBER);
-        }
-        String stock = "У осколка: " + p.stock() + " / " + p.goal();
-        g.drawString(font, stock, w - font.width(stock) - 8, 8, PALE, true);
-        if (!p.hint().isEmpty()) g.drawString(font, p.hint(), cx - font.width(p.hint()) / 2, h / 2 + 14, PALE, true);
+        String state = eats ? "Свет жжёт! Выдержишь ещё " + p.burn() + " с" : !p.inside() ? "За барьером ты в безопасности" : p.budget() < 0.99F ? "Ты в тени, силы возвращаются" : "Ты в тени";
+        plate(g, font, state, cx, by - 12, eats ? budget < 0.25F ? RED : AMBER : PALE);
+        // the pockets
+        String pockets = "Карманы " + p.carried() + "/" + p.most();
+        int pw = font.width(pockets) + 6 + p.most() * 10, px = cx - pw / 2, py = by - 26;
+        g.fill(px - 3, py - 2, px + pw + 1, py + 10, GROOVE);
+        g.drawString(font, pockets, px, py, p.carried() > 0 ? AMBER : PALE, false);
+        px += font.width(pockets) + 6;
+        for (int i = 0; i < p.most(); i++) g.fill(px + i * 10, py, px + i * 10 + 8, py + 8, i < p.carried() ? AMBER : 0xFF3A3048);
+        if (!p.hint().isEmpty()) plate(g, font, p.hint(), cx, h / 2 + 14, AMBER);
+    }
+
+    /** Top left: what to do now, an arrow to the place and how far it is; below it, how much is brought home. */
+    private static void task(GuiGraphics g, Minecraft mc, Font font, StealthPacket p, float pt) {
+        double dx = p.tx() - mc.player.getX(), dz = p.tz() - mc.player.getZ();
+        String far = Math.round(Math.hypot(dx, dz)) + " м", brought = "Вынесено " + Math.min(p.stock(), p.goal()) + " из " + p.goal() + (p.stock() >= p.goal() ? ", готово!" : "");
+        int w = Math.max(104, Math.max(font.width(p.task()), font.width(brought)) + 12), x = 6, y = 6;
+        g.fill(x, y, x + w, y + 46, 0xD0120C1C);
+        g.fill(x, y, x + 2, y + 46, VIOLET);
+        g.drawString(font, p.task(), x + 7, y + 4, PALE, false);
+        g.pose().pushPose();
+        g.pose().translate(x + 13, y + 20, 0);
+        g.pose().mulPose(Axis.ZP.rotationDegrees((float) Math.toDegrees(Math.atan2(-dx, dz)) - mc.player.getViewYRot(pt)));
+        for (int i = 0; i < 5; i++) g.fill(-i - 1, -5 + i, i + 1, -4 + i, AMBER);
+        g.fill(-1, 0, 1, 5, AMBER);
+        g.pose().popPose();
+        g.drawString(font, far, x + 23, y + 16, AMBER, false);
+        g.drawString(font, brought, x + 7, y + 28, 0xFFB4A8C8, false);
+        g.fill(x + 7, y + 39, x + w - 5, y + 42, 0xFF3A3048);
+        g.fill(x + 7, y + 39, x + 7 + (w - 12) * Math.min(p.stock(), p.goal()) / Math.max(1, p.goal()), y + 42, VIOLET);
+    }
+
+    /** Words on a dark strip: they are read over grass and lamps alike. */
+    private static void plate(GuiGraphics g, Font font, String text, int cx, int y, int colour) {
+        int w = font.width(text);
+        g.fill(cx - w / 2 - 3, y - 2, cx + w / 2 + 3, y + 10, GROOVE);
+        g.drawString(font, text, cx - w / 2, y, colour, false);
     }
 
     /** Shut while nobody looks, wide open at the alarm. */
