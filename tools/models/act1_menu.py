@@ -54,7 +54,39 @@ t.convert('RGB').save('/tmp/m1.jpg')
 
 import os
 D='/home/user/sunset/mod/src/main/resources/assets/fadedworld/textures/gui/act1/'; os.makedirs(D,exist_ok=True)
-Image.open('/tmp/base.png').save(D+'circle.png',optimize=True)
+# The tunnel behind the circle is a layer of its own that turns in the game: its blocks are smeared along the rings, so it is round.
+B=np.clip(base,0,255); N=1440; M=640
+rr=np.arange(M); th=np.arange(N)*2*math.pi/N
+px=cx+np.outer(rr,np.cos(th)); py=cy+np.outer(rr,np.sin(th))
+ok=(px>=0)&(px<W-1)&(py>=0)&(py<H-1)&~((py>395)&(np.abs(px-cx)>300))&~((py>525)&(np.abs(px-cx)<200))
+pol=B[np.clip(py,0,H-1).astype(int),np.clip(px,0,W-1).astype(int)]
+for j in range(M):
+    good=np.where(ok[j])[0]
+    bad=np.where(~ok[j])[0]
+    if len(good) and len(bad): pol[j,bad]=pol[j,good[(bad*7919)//13%len(good)]] if len(good)<40 else pol[j,good[np.arange(len(bad))%len(good)]]
+def smear(p,deg):
+    n=int(deg*N/360); k=np.exp(-np.linspace(-2.2,2.2,2*n+1)**2/2); k/=k.sum()
+    F=np.fft.rfft(p,axis=0 if p.ndim==1 else 1); z=np.zeros(N); z[:n+1]=k[n:]; z[-n:]=k[:n]
+    return np.fft.irfft(F*np.fft.rfft(z)[None,:,None],N,axis=1)
+soft=smear(pol,11)*.75+smear(pol,34)*.25
+soft=np.clip((soft-14)*1.45+12,0,255)
+T=1024; ty,tx=np.mgrid[0:T,0:T]; q=(M-1)/(T/2); R=np.hypot(tx-T/2+.5,ty-T/2+.5)*q; A=(np.arctan2(ty-T/2+.5,tx-T/2+.5)%(2*math.pi))*N/(2*math.pi)
+tun=soft[np.clip(R,0,M-1).astype(int),A.astype(int)%N]
+edge=np.clip((M-R)/120,0,1)[...,None]; tun=tun*edge+np.array([11,8,19])*(1-edge)
+tun+=np.random.default_rng(1).normal(0,1.2,tun.shape[:2])[...,None]
+Image.fromarray(np.clip(tun,0,255).astype('uint8')).save(D+'tunnel.png',optimize=True)
+# what stands still: the circle with its flags, the caption, the stones with flowers in the lower corners
+def ramp(v,a0,a1): return np.clip((v-a0)/(a1-a0),0,1)
+still=1-ramp(r,246,268)
+l=B@[.299,.587,.114]
+still=np.maximum(still,np.maximum(0,(np.abs(np.abs(xx-cx)-255)<48)*((yy>172)&(yy<342)))*ramp(l,26,46))
+still=np.maximum(still,((np.abs(xx-cx)<188)&(yy>505))*np.maximum(ramp(l,30,55),((np.abs(xx-cx)<98)&(yy>540)&(yy<582))*.9))
+still=np.maximum(still,((np.abs(xx-cx)<40)&(yy<70))*ramp(l,30,70))
+corner=ramp(np.abs(xx-cx)+(yy-395)*.55,395,455)*ramp(yy,385,430)
+still=np.maximum(still,corner)
+still=np.asarray(Image.fromarray((still*255).astype('uint8')).filter(ImageFilter.GaussianBlur(.7)))
+Image.fromarray(np.dstack([B.astype('uint8'),still])).save(D+'circle.png',optimize=True)
+t=Image.open(D+'tunnel.png').convert('RGBA').rotate(20).resize((1280,1280)).crop((640-cx,640-cy,640-cx+W,640-cy+H)); t.alpha_composite(Image.open(D+'circle.png')); t.convert('RGB').save('/tmp/m2.jpg',quality=93)
 atlas=Image.new('RGBA',(672,448))
 for k in range(6): atlas.paste(Image.open(f'/tmp/lit{k}.png'),((k%3)*224,(k//3)*224))
 atlas.save(D+'circle_lit.png',optimize=True); Image.open('/tmp/hand.png').save(D+'hand.png')

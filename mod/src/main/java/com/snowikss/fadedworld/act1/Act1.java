@@ -101,7 +101,7 @@ public final class Act1 {
         return folder != null && folder.toString().equals(WORLD);
     }
 
-    private static int pockets(MinecraftServer server) {
+    static int pockets(MinecraftServer server) {
         return Act1State.get(server).stage >= 3 ? 8 : 6;
     }
 

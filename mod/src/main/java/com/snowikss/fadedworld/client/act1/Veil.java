@@ -32,6 +32,8 @@ public final class Veil {
     private static final MultiBufferSource.BufferSource BUFFER = MultiBufferSource.immediate(new BufferBuilder(65536));
     /** Where the curtain begins over the ground in each column: 0, over a gap 3, and TOP where it is gone. Moves slowly to what the blocks say. */
     private static final float[] low = new float[COLUMNS];
+    /** The same with round shoulders: a gap is an arch. */
+    private static final float[] soft = new float[COLUMNS];
     private static boolean known;
 
     @SubscribeEvent
@@ -60,6 +62,10 @@ public final class Veil {
             float want = mc.level.getBlockState(new BlockPos(bx, FLOOR, bz)).is(Blocks.BARRIER) ? 0 : mc.level.getBlockState(new BlockPos(bx, FLOOR + 4, bz)).is(Blocks.BARRIER) ? 3 : TOP;
             low[i] = known ? low[i] + Mth.clamp(want - low[i], -0.5F, 0.5F) : want;
         }
+        for (int i = 0; i < COLUMNS; i++) {
+            float l = low[(i + COLUMNS - 1) % COLUMNS], r = low[(i + 1) % COLUMNS], m = low[i];
+            soft[i] = m < 0.1F ? 0 : Math.min(l, r) < m ? m * 0.72F : m;
+        }
         known = true;
     }
 
@@ -80,7 +86,7 @@ public final class Veil {
             int j = (i + 1) % COLUMNS;
             double a = i * Math.PI * 2 / COLUMNS, dx = Math.cos(a) * Act1Map.RING + 0.5 - cp.x, dz = Math.sin(a) * Act1Map.RING + 0.5 - cp.z;
             if (dx * look.x + dz * look.z < -6) continue;
-            float from = Math.max(low[i], low[j]), fine = Math.hypot(dx, dz) > 40 ? STEP * 2 : STEP;
+            float from = Math.min(soft[i], soft[j]) < 0.1F ? Math.max(soft[i], soft[j]) < 0.1F ? 0 : Math.max(soft[i], soft[j]) : Math.min(soft[i], soft[j]), fine = Math.hypot(dx, dz) > 40 ? STEP * 2 : STEP;
             if (from >= TOP) continue;
             for (float y = from; y < TOP; y += fine) {
                 float up = Math.min(TOP, y + fine);
@@ -112,13 +118,15 @@ public final class Veil {
         float flow = 0.5F + 0.5F * Mth.sin(y * 0.9F - t * 1.7F + Mth.sin(a * 37) * 3);
         float height = 1 - y / TOP;
         float k = (0.10F + 0.10F * (fold + 0.8F) + 0.34F * thread * (0.45F + 0.55F * flow)) * height * (0.55F + 0.45F * height);
-        k += 0.30F * (float) Math.exp(-y * 1.5F);                                       // where it touches the ground
-        k += (float) near * 0.22F;
+        k += 0.24F * (float) Math.exp(-y * 1.8F);                                       // where it touches the ground
+        k += (float) near * 0.10F;
         // the edge of a gap burns
         float mine = low[i], edge = Math.max(Math.abs(low[(i + 1) % COLUMNS] - mine), Math.abs(low[(i + COLUMNS - 1) % COLUMNS] - mine));
-        if (edge > 1 && y < 4.5F) k += 0.4F;
-        if (mine > 1 && y < mine + 0.6F) k += 0.4F;
-        k = Mth.clamp(k, 0, 0.9F);
+        if (edge > 1) k += 0.34F * (float) Math.exp(-Math.max(0, y - 3) * 1.6F);
+        if (mine > 1 && mine < TOP) k += 0.34F * (float) Math.exp(-Math.max(0, y - soft[i]) * 2.2F);
+        // close by it thins, or it would blind
+        double far = Math.sqrt((x - cp.x) * (x - cp.x) + (z - cp.z) * (z - cp.z));
+        k = Mth.clamp(k, 0, 0.8F) * (float) Mth.clamp(0.42 + far / 22, 0.42, 1);
         // gold below and in the folds, nearly white in the threads
         float white = Mth.clamp(thread * 0.6F + (float) near * 0.3F, 0, 1);
         vc.vertex(m, (float) x, (float) h, (float) z).color(tint[0], Mth.lerp(white, 0.74F, 0.95F) * tint[1], Mth.lerp(white, 0.38F, 0.80F) * tint[2], k).endVertex();

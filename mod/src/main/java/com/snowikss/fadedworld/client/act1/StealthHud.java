@@ -100,10 +100,10 @@ public final class StealthHud implements IGuiOverlay {
         plate(g, font, state, cx, by - 12, eats ? budget < 0.25F ? RED : AMBER : PALE);
         // the pockets
         String pockets = "Карманы " + p.carried() + "/" + p.most();
-        int pw = font.width(pockets) + 6 + p.most() * 10, px = cx - pw / 2, py = by - 26;
+        int pw = font.width(Ink.of(pockets)) + 6 + p.most() * 10, px = cx - pw / 2, py = by - 26;
         g.fill(px - 3, py - 2, px + pw + 1, py + 10, GROOVE);
-        g.drawString(font, pockets, px, py, p.carried() > 0 ? AMBER : PALE, false);
-        px += font.width(pockets) + 6;
+        g.drawString(font, Ink.of(pockets), px, py, p.carried() > 0 ? AMBER : PALE, false);
+        px += font.width(Ink.of(pockets)) + 6;
         for (int i = 0; i < p.most(); i++) {
             UiTheme.disc(g, px + i * 10 + 4, py + 4, 3, i < p.carried() ? AMBER : 0xFF3A3048);
             if (i >= p.carried()) UiTheme.disc(g, px + i * 10 + 4, py + 4, 2, 0xFF140D20);
@@ -126,11 +126,11 @@ public final class StealthHud implements IGuiOverlay {
             changed = now;
         }
         int what = now - changed < 5000 ? lately : p.stock() < p.goal() ? 0 : p.hall() < 100 ? 2 : 1;
-        boolean raid = !p.raid().isEmpty();
+        boolean raid = !p.raid().isEmpty() && !p.raid().startsWith("Уровень"); // between raids the level is in the circle
         String line = raid ? p.raid() : what == 0 ? "Вынесено " + Math.min(p.stock(), p.goal()) + " из " + p.goal() : what == 1 ? "Земля " + p.land() + " из " + p.landGoal() : "Ратуша " + p.hall() + "%";
         float part = raid ? p.raidPart() : what == 0 ? p.stock() / (float) Math.max(1, p.goal()) : what == 1 ? p.land() / (float) Math.max(1, p.landGoal()) : p.hall() / 100F;
         int w = sw >= 540 ? 168 : 150, x = sw - w - 6;
-        var text = font.split(net.minecraft.network.chat.Component.literal(p.task()), w - 40);
+        var text = font.split(Ink.of(p.task()), w - 40);
         int h = 26 + text.size() * 10, y = floor - h;
         UiTheme.shade(g, x, y, w, h);
         // the way, in a round window on the left
@@ -145,16 +145,16 @@ public final class StealthHud implements IGuiOverlay {
         g.fill(-1, -1, 1, 5, AMBER);
         g.pose().popPose();
         String far = Math.round(Math.hypot(dx, dz)) + " м";
-        g.drawString(font, far, cx - font.width(far) / 2, cy + 14, UiTheme.SILVER, false);
+        g.drawString(font, Ink.of(far), cx - font.width(Ink.of(far)) / 2, cy + 14, UiTheme.SILVER, false);
         int tx = x + 34, ty = y + 5;
         for (var l : text) {
             g.drawString(font, l, tx, ty, PALE, false);
             ty += 10;
         }
-        g.drawString(font, line, tx, ty + 1, raid ? AMBER : 0xFFA79BBE, false);
+        g.drawString(font, Ink.of(line), tx, ty + 1, raid ? AMBER : 0xFFA79BBE, false);
         UiTheme.bar(g, tx, ty + 11, w - 40, 4, part, raid ? AMBER : VIOLET);
-        String menu = mc.options.keyInventory.getTranslatedKeyMessage().getString().toUpperCase(java.util.Locale.ROOT) + ": меню";
-        g.drawString(font, menu, x + w - font.width(menu), y - 11, 0xFFA79BBE, true);
+        String menu = com.snowikss.fadedworld.client.ClientEvents.QUESTS_KEY.getTranslatedKeyMessage().getString().toUpperCase(java.util.Locale.ROOT) + ": круг";
+        g.drawString(font, Ink.of(menu), x + w - font.width(Ink.of(menu)), y - 11, 0xFFA79BBE, true);
     }
 
     private static final String[] SKILLS = {"Уйти во тьму", "Проскользнуть", "Прохлада"};
@@ -164,26 +164,26 @@ public final class StealthHud implements IGuiOverlay {
         int n = 0, w = 0, gap = 4;
         for (int i = 0; i < p.skills().length && i < SKILLS.length; i++) if (p.skills()[i] >= 0) {
             n++;
-            w += font.width(SKILLS[i]) + 24;
+            w += font.width(Ink.of(SKILLS[i])) + 24;
         }
         if (n == 0) return;
         int x = cx - (w + gap * (n - 1)) / 2, y = h - 20;
         for (int i = 0; i < p.skills().length && i < SKILLS.length; i++) {
             int rest = p.skills()[i];
             if (rest < 0) continue;
-            int bw = font.width(SKILLS[i]) + 24;
+            int bw = font.width(Ink.of(SKILLS[i])) + 24;
             UiTheme.shade(g, x, y, bw, 15);
-            g.drawString(font, rest == 0 ? String.valueOf(i + 1) : String.valueOf(rest), x + 6, y + 4, rest == 0 ? AMBER : 0xFF8A7FA0, false);
-            g.drawString(font, SKILLS[i], x + 20, y + 4, rest == 0 ? PALE : 0xFF6F6585, false);
+            g.drawString(font, Ink.of(String.valueOf(rest == 0 ? i + 1 : rest)), x + 6, y + 4, rest == 0 ? AMBER : 0xFF8A7FA0, false);
+            g.drawString(font, Ink.of(SKILLS[i]), x + 20, y + 4, rest == 0 ? PALE : 0xFF6F6585, false);
             x += bw + gap;
         }
     }
 
     /** Words on a dark strip: they are read over grass and lamps alike. */
     private static void plate(GuiGraphics g, Font font, String text, int cx, int y, int colour) {
-        int w = font.width(text);
+        int w = font.width(Ink.of(text));
         g.fill(cx - w / 2 - 3, y - 2, cx + w / 2 + 3, y + 10, GROOVE);
-        g.drawString(font, text, cx - w / 2, y, colour, false);
+        g.drawString(font, Ink.of(text), cx - w / 2, y, colour, false);
     }
 
     /** Shut while nobody looks, wide open at the alarm. */

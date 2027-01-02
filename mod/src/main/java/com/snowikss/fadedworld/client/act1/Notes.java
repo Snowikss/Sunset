@@ -47,8 +47,8 @@ public final class Notes {
         long t = now - since;
         float in = Mth.clamp(t / (float) IN, 0, 1), out = Mth.clamp((t - IN - stay) / (float) OUT, 0, 1), b = in - 1;
         float k = (1 + 2.4F * b * b * b + 1.4F * b * b) * (1 - out * out);
-        int cw = Math.min(190, w / 2 - 40);
-        List<FormattedCharSequence> text = mc.font.split(Component.literal(shown.text()), cw - 36);
+        int cw = Math.min(190, w / 2 - 64);
+        List<FormattedCharSequence> text = mc.font.split(Ink.of(shown.text()), cw - 36);
         int h = Math.max(26, text.size() * 10 + 10), x = Math.round(w - 6 - cw + (1 - k) * (cw + 12)), y = 6;
         UiTheme.shade(g, x, y, cw, h);
         float flash = 1 - (t - IN) / 900F;

@@ -231,6 +231,12 @@ public final class ClientEvents {
         @SubscribeEvent
         public static void raysKey(TickEvent.ClientTickEvent e) {
             if (e.phase != TickEvent.Phase.END) return;
+            var me = Minecraft.getInstance().player;
+            if (me != null && com.snowikss.fadedworld.act1.Act1.isHere(me.level())) {
+                // the circle has the key of the diary; the other books of act 0 stay shut here
+                while (QUESTS_KEY.consumeClick()) if (Minecraft.getInstance().screen == null) com.snowikss.fadedworld.client.act1.CircleScreen.ask(10);
+                for (var other : java.util.List.of(RAYS_KEY, BOOK_KEY, TASK_KEY, WISP_KEY, CALLING_KEY, WISP_MENU_KEY, WISP_HOME_KEY, WISP_SKILL_KEY, PACK_KEY, MARK_KEY)) while (other.consumeClick()) { }
+            }
             while (TASK_KEY.consumeClick()) TaskHud.hidden = !TaskHud.hidden;
             while (HUD_KEY.consumeClick()) {
                 HudOverlay.hidden = !HudOverlay.hidden;
@@ -318,13 +324,6 @@ public final class ClientEvents {
         public static void screenOpening(net.minecraftforge.client.event.ScreenEvent.Opening e) {
             if (e.getNewScreen() != null && e.getNewScreen().getClass() == net.minecraft.client.gui.screens.TitleScreen.class) {
                 e.setNewScreen(new FadedTitleScreen());
-            }
-            // act 1 has a menu of its own in place of the bag
-            var me = Minecraft.getInstance().player;
-            if (e.getNewScreen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen && me != null && !me.isSpectator() && com.snowikss.fadedworld.act1.Act1.isHere(me.level())) {
-                com.snowikss.fadedworld.client.act1.CircleScreen.ask(10);
-                e.setCanceled(true);
-                return;
             }
             var ours = com.snowikss.fadedworld.client.ui.FadedScreens.replace(e.getNewScreen());
             if (ours != null) e.setNewScreen(ours);

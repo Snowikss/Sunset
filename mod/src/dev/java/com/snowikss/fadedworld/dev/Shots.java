@@ -1448,7 +1448,7 @@ public final class Shots {
             }
             // the circle menu, opened as the key does it, then two of its pages
             case 16 -> {
-                mc.execute(() -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)));
+                mc.execute(() -> com.snowikss.fadedworld.client.act1.CircleScreen.ask(10));
                 com.snowikss.fadedworld.game.Scheduler.later(9, () -> snap("act1_circle1"));
                 com.snowikss.fadedworld.game.Scheduler.later(40, () -> snap("act1_circle2"));
                 com.snowikss.fadedworld.game.Scheduler.later(50, () -> mc.execute(() -> {

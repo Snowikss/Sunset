@@ -51,7 +51,7 @@ public final class ActsScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
         if (!FadedTitleScreen.backdrop(g, width, height, 0x90080610)) renderBackground(g);
-        g.drawCenteredString(font, title, width / 2, Math.max(8, height / 2 - 84), 0xFFE9E2F6);
+        g.drawCenteredString(font, Ink.big(title.getString()), width / 2, Math.max(8, height / 2 - 84), 0xFFE9E2F6);
         super.render(g, mx, my, pt);
     }
 
@@ -99,7 +99,7 @@ public final class ActsScreen extends Screen {
                 int px = (int) Math.round(cx + Math.cos(a) * (r - 2)), py = (int) Math.round(cy + Math.sin(a) * (r - 2));
                 g.fill(px - 1, py - 1, px + 1, py + 1, 0xFF000000 | light);
             }
-            g.drawCenteredString(Minecraft.getInstance().font, getMessage(), cx, getY() + width + 8, hover > 0.5F ? 0xFF000000 | light : 0xFFE9E2F6);
+            g.drawCenteredString(Minecraft.getInstance().font, Ink.big(getMessage().getString()), cx, getY() + width + 8, hover > 0.5F ? 0xFF000000 | light : 0xFFE9E2F6);
         }
     }
 
@@ -114,7 +114,7 @@ public final class ActsScreen extends Screen {
             boolean on = isHoveredOrFocused();
             pill(g, getX(), getY(), width, height, on ? 0xFFB6A8D0 : 0xFF5E4F7C);
             pill(g, getX() + 1, getY() + 1, width - 2, height - 2, on ? 0xFF2A1F3E : 0xFF140D20);
-            g.drawCenteredString(Minecraft.getInstance().font, getMessage(), getX() + width / 2, getY() + (height - 8) / 2, on ? 0xFFFFFFFF : 0xFFCFC4E2);
+            g.drawCenteredString(Minecraft.getInstance().font, Ink.of(getMessage()), getX() + width / 2, getY() + (height - 8) / 2, on ? 0xFFFFFFFF : 0xFFCFC4E2);
         }
 
         private static void pill(GuiGraphics g, int x, int y, int w, int h, int colour) {

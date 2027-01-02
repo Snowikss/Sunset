@@ -94,7 +94,7 @@ public final class TalkScreen extends Screen {
     }
 
     private int rowHeight(Row r) {
-        return font.split(Component.literal(r.text), panel() - 30).size() * 10 + 6;
+        return font.split(Ink.of(r.text), panel() - 30).size() * 10 + 6;
     }
 
     private String words(Bubble b) {
@@ -102,7 +102,7 @@ public final class TalkScreen extends Screen {
     }
 
     private int bubbleHeight(Bubble b) {
-        return font.split(Component.literal(words(b)), panel() - 34).size() * 10 + 8;
+        return font.split(Ink.of(words(b)), panel() - 34).size() * 10 + 8;
     }
 
     private boolean written() {
@@ -158,14 +158,14 @@ public final class TalkScreen extends Screen {
             cross(g, x + fw / 2, TOP + FACE, PALE);
             g.pose().popPose();
             int tx = x + fw + 10, ty = TOP + 16, tw = width - 10 - tx;
-            for (FormattedCharSequence l : font.split(who.getType().getDescription(), tw)) {
+            for (FormattedCharSequence l : font.split(Ink.big(who.getType().getDescription().getString()), tw)) {
                 g.drawString(font, l, tx, ty, PALE, true);
-                ty += 10;
+                ty += 14;
             }
             // how near you are, in words and as a thread
             g.fill(tx, ty + 4, tx + tw, ty + 5, 0xFF4A3F60);
             g.fill(tx, ty + 3, tx + tw * Mth.clamp(now.close(), 0, 100) / 100, ty + 6, 0xFFE0A0C8);
-            g.drawString(font, "Близость " + now.close(), tx, ty + 10, DIM, false);
+            g.drawString(font, Ink.of("Близость " + now.close()), tx, ty + 10, DIM, false);
         }
 
         // what has been said: the newest line in full light, two before it in half
@@ -185,10 +185,10 @@ public final class TalkScreen extends Screen {
             float k = last || i == history.size() - 1 ? 1 : 0.5F;
             String all = words(b), text = last ? all.substring(0, Math.min(all.length(), age * 2)) : all;
             int bw = 0, bh = bubbleHeight(b);
-            for (FormattedCharSequence l : font.split(Component.literal(all), w - 34)) bw = Math.max(bw, font.width(l));
+            for (FormattedCharSequence l : font.split(Ink.of(all), w - 34)) bw = Math.max(bw, font.width(l));
             int bx = b.mine ? x + w - bw - 14 : x;
             plate(g, bx, y, bw + 14, bh - 1, fade(b.mine ? 0xC03A2C22 : 0xC0251B3A, k), fade(b.mine ? 0xFFB08C50 : 0xFF7E6AA8, k));
-            List<FormattedCharSequence> shown = font.split(Component.literal(text), w - 34);
+            List<FormattedCharSequence> shown = font.split(Ink.of(text), w - 34);
             for (int n = 0; n < shown.size(); n++) g.drawString(font, shown.get(n), bx + 7, y + 4 + n * 10, fade(PALE, k), false);
             y += bh + 5;
         }
@@ -203,8 +203,8 @@ public final class TalkScreen extends Screen {
                 g.fill(x + 2, ry, x + w, ry + rh, 0x907E6AA8);
                 g.fill(x, ry + 1, x + 2, ry + rh - 1, AMBER);
             }
-            g.drawString(font, r.bye ? "Esc" : String.valueOf(i + 1), x + 7, ry + 3, r.bye ? DIM : AMBER, true);
-            List<FormattedCharSequence> lines = font.split(Component.literal(r.text), w - 30);
+            g.drawString(font, Ink.of(r.bye ? "Esc" : String.valueOf(i + 1)), x + 7, ry + 3, r.bye ? DIM : AMBER, true);
+            List<FormattedCharSequence> lines = font.split(Ink.of(r.text), w - 30);
             for (int k = 0; k < lines.size(); k++) g.drawString(font, lines.get(k), x + (r.bye ? 30 : 20), ry + 3 + k * 10, over ? 0xFFFFFFFF : r.bye ? DIM : PALE, true);
         }
     }
