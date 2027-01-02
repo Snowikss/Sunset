@@ -3731,6 +3731,8 @@ public final class Shots {
         Minecraft mc = Minecraft.getInstance();
         mineStep(mc);
         if (!opened) {
+            // the sizes in options.txt are not read
+            if (mc.getWindow().getWidth() != 1280 && (ONLY.startsWith("act"))) mc.getWindow().setWindowed(1280, 720);
             if (menuStep(mc)) return;
             if (ONLY.equals("acts") && acts > 0) {
                 if (mc.getOverlay() != null || acts++ < 40) return;

@@ -42,6 +42,8 @@ public final class CircleScreen extends Screen {
     private static final ResourceLocation[] TEXTURES = new ResourceLocation[CirclePicture.TEXTURES.length];
     private static final String[] NAMES = {"Дом", "Тени", "Вылазки", "Воспоминания", "Умения", "Запасы"};
     private static final String[] WHERE = {"земля, ратуша и мы", "кто с тобой и чем занят", "за барьер и обратно", "то, что всплыло", "чему ты научишься", "что в карманах и дома"};
+    /** Heights of the letters in the measure of the picture. */
+    private static final float NAME = 21, LINE = 16;
     private static boolean greeted;
     /** For filming: seconds in each frame (0 = the real clock), and the mouse in the measure of the picture. */
     public static float film;
@@ -55,6 +57,8 @@ public final class CircleScreen extends Screen {
     private boolean leaving;
     private long last;
     private String name = "", line = "";
+    /** The height of a sign that is plain letters, 0 = the last sign was a picture. */
+    private float letters;
     private int nameTint = PALE, lineTint = PALE;
 
     private CircleScreen(CirclePacket p) {
@@ -191,22 +195,32 @@ public final class CircleScreen extends Screen {
         boolean hot = pic.chosen >= 0 && pic.over == i;
         g.pose().pushPose();
         g.pose().translate(x, y, 0);
+        letters = 0;
         sign(g, t, 35 * k, pic.barred[i]);
         g.pose().popPose();
+        if (letters > 0) text(g, t.sign(), x, y, letters, pic.barred[i] ? 0xFF8F84A8 : PALE, Mth.clamp(pic.deep * 2 - 1, 0, 1));
         float seen = Mth.clamp((pic.deep - 0.6F) / 0.35F, 0, 1);
-        if (seen > 0.05F && !t.title().isEmpty()) text(g, Ink.of(t.title()), x, y + (CirclePicture.TOKEN + 11) * k, 1.35F * s, hot ? AMBER : pic.barred[i] ? DIM : PALE, seen);
+        if (seen > 0.05F) text(g, t.title(), x, y + (CirclePicture.TOKEN + 12) * k, LINE, hot ? AMBER : pic.barred[i] ? DIM : PALE, seen);
     }
 
-    /** Letters of the picture's own measure, so that they fit it at every size of the window; x, y = their middle. */
-    private void text(GuiGraphics g, Component c, float x, float y, float k, int argb, float seen) {
+    /** Letters `size` high in the measure of the picture, so that they fit it in every window, yet drawn point for point; x, y = their middle. */
+    private void text(GuiGraphics g, String c, float x, float y, float size, int argb, float seen) {
         int alpha = Math.round((argb >>> 24) * seen * pic.all);
-        if (alpha < 8) return;
+        if (alpha < 8 || c.isEmpty()) return;
+        float one = (float) minecraft.getWindow().getGuiScale();
+        int n = Ink.points(size * scale() * one);
+        Component t = Ink.points(c, n);
         g.pose().pushPose();
-        g.pose().translate(x, y, 310);
-        g.pose().scale(k, k, 1);
-        g.pose().translate(-font.width(c) / 2F, -4.5F, 0);
-        g.drawString(font, c, 0, 0, alpha << 24 | argb & 0xFFFFFF, true);
+        g.pose().translate(0, 0, 310);
+        g.pose().scale(1 / one, 1 / one, 1);
+        g.drawString(font, t, Math.round(x * one - font.width(t) / 2F), Math.round(y * one + 3 - 0.52F * n), alpha << 24 | argb & 0xFFFFFF, true);
         g.pose().popPose();
+    }
+
+    /** How wide that is in the measure of the picture. */
+    private float wide(String c, float size) {
+        float k = scale() * (float) minecraft.getWindow().getGuiScale();
+        return font.width(Ink.points(c, Ink.points(size * k))) / k;
     }
 
     /** What the plate says now; it keeps its words while it closes. */
@@ -222,14 +236,14 @@ public final class CircleScreen extends Screen {
         line = token ? list.get(pic.over).about() : pic.chosen < 0 ? by == null ? WHERE[i] : by : "";
         nameTint = by != null ? DIM : AMBER;
         lineTint = token && list.get(pic.over).action() >= 0 ? AMBER : PALE;
-        pic.words = Math.max(46, Math.max(font.width(Ink.big(name)) * 1.1F, font.width(Ink.of(line)) * 1.35F) / 2 + 8);
+        pic.words = Math.max(46, Math.max(wide(name, NAME), wide(line, LINE)) / 2 + 8);
     }
 
     private void words(GuiGraphics g, float s) {
         float seen = pic.wordsSeen(), x = width / 2F + pic.plaqueX() * s, y = (CirclePicture.CY + pic.plaqueY()) * s;
         if (seen <= 0) return;
-        text(g, Ink.big(name), x, y - (line.isEmpty() ? 2.5F : 10) * s, 1.1F * s, nameTint, seen);
-        if (!line.isEmpty()) text(g, Ink.of(line), x, y + 10.5F * s, 1.35F * s, lineTint, seen);
+        text(g, name, x, y - (line.isEmpty() ? 0 : 10) * s, NAME, nameTint, seen);
+        text(g, line, x, y + 11 * s, LINE, lineTint, seen);
     }
 
     private static void padlock(GuiGraphics g, float k, int argb) {
@@ -263,13 +277,7 @@ public final class CircleScreen extends Screen {
             g.renderItem(new ItemStack(BuiltInRegistries.ITEM.get(new ResourceLocation(t.sign().substring(5)))), -8, -8);
             g.pose().popPose();
         } else {
-            Component c = Ink.big(t.sign());
-            float k = Math.min(1.3F, r * 1.5F / Math.max(8, font.width(c)));
-            g.pose().pushPose();
-            g.pose().scale(k, k, 1);
-            g.pose().translate(-font.width(c) / 2F, -5.5F, 0);
-            g.drawString(font, c, 0, 0, shut ? 0xFF6F6585 : PALE, false);
-            g.pose().popPose();
+            letters = Math.min(34, 34 * 62 / Math.max(1, wide(t.sign(), 34)));
         }
     }
 

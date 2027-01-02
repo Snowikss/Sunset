@@ -1,7 +1,7 @@
 """The circle menu of act 1, cut from the picture Alex has chosen (project files, act-1/menu): a dark circle, six lit sectors, the hand."""
 import numpy as np
 from PIL import Image, ImageFilter
-import glob, math
+import glob, math, os
 src=Image.open(glob.glob('/mnt/project-files/act-1/menu/*.png')[0]).convert('RGB')
 W,H=1100,round(1100*src.height/src.width)
 im=src.resize((W,H),Image.LANCZOS); a=np.asarray(im).astype(float)

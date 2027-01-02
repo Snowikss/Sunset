@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# The letters are drawn point for point since 2027-01-02.
 # A look at one new thing in the real client, without the long check: only the pictures whose names begin with a word of ONLY (Shots.java).
 # Runs by itself only when this very file changes in a commit marked [film] (.github/workflows/shoot.yml). The pictures go to the log: SHOT name base64.
 set -uo pipefail
