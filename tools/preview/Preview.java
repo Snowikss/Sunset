@@ -1047,6 +1047,32 @@ public class Preview {
     }
     static double YAW = Double.parseDouble(System.getProperty("yaw", "34"));
 
+    /** The Hound alone, 25 frames a second: it stalks, points, rakes (0..119); then it runs in and rakes again (120..189). */
+    static BufferedImage houndFilm(int f) throws Exception {
+        boolean second = f >= 120;
+        float age = f * 20 / 25F, t = (second ? f - 120 : f) * 20 / 25F;
+        double x, yaw; float swing, walk, strike = 0, alert = 0;
+        if (!second) {
+            float m = Math.min(t, 42), stop = ease((t - 38) / 5);
+            x = -2.95 + .055 * m; swing = m * .22F; walk = .22F * (1 - stop);
+            alert = ease((t - 42) / 5) * (1 - ease((t - 60) / 5));
+            float q = (t - 62) / 28; if (q > 0 && q < 1) strike = q;
+            x += .75 * ease((q - .41) / .14) + .45 * ease((q - .58) / .14);
+            yaw = -66 + 14 * ease((t - 42) / 8);
+        } else {
+            float m = Math.min(t, 17);
+            x = -6.0 + .29 * m; swing = m; walk = 1 - ease((t - 15) / 4);
+            float q = (t - 15) / 26 + .2F; if (t > 15 && q < 1) strike = q;
+            x += 1.3 * (1 - Math.pow(1 - Math.max(0, Math.min(1, (t - 17) / 14)), 2));
+            yaw = -78 + 26 * ease((t - 20) / 8);
+        }
+        begin(960, 720, new double[]{0, 1.55, 6.4}, new double[]{0, 1.1, 0}, 31, 0x100D15);
+        ambient = 1; lamp = new double[]{.3, 2.8, 4.4, .9};
+        ground("gloom_grass_top", 0, 0, 8);
+        being(1, x, 0, 0, yaw, age, swing, walk, strike, alert);
+        return end();
+    }
+
     static BufferedImage radiantShot(String name, String pose, double yaw, int w, int h) throws Exception {
         begin(w, h, new double[]{0, 1.9, 6.4}, new double[]{0, 1.5, 0}, 38, 0x17131F);
         ambient = .95F; lamp = new double[]{1.5, 2.6, 2.6, .3};
@@ -1600,7 +1626,7 @@ public class Preview {
             if (s.startsWith("light")) {     // light<kind>_<first frame>_<last frame>
                 String[] q = s.substring(5).split("_");
                 int step = Integer.getInteger("step", 1);
-                for (int f = Integer.parseInt(q[1]); f < Integer.parseInt(q[2]); f += step) ImageIO.write(beingFilm(Integer.parseInt(q[0]), f), "png", new File(out, String.format("light%s_%03d.png", q[0], f)));
+                for (int f = Integer.parseInt(q[1]); f < Integer.parseInt(q[2]); f += step) ImageIO.write(q[0].equals("h") ? houndFilm(f) : beingFilm(Integer.parseInt(q[0]), f), "png", new File(out, String.format("light%s_%03d.png", q[0], f)));
                 continue;
             }
             if (s.startsWith("film")) {      // film<kind>_<first frame>_<last frame>
