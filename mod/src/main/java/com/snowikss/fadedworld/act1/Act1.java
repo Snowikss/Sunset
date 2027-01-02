@@ -900,6 +900,7 @@ public final class Act1 {
         Vec3 from = p.position();
         for (int i = 0; i < 3; i++) Raids.skill(p, i);
         boolean hid = Raids.hidden(p.getUUID(), now), cool = Raids.cool(p.getUUID(), now), slid = p.position().distanceTo(from) > 2;
+        LEAVING.remove(p.getUUID());     // the villagers may have got hold of the player meanwhile
         touch(p, at(Act1Map.MEMORY));
         int had = s.xp;
         bring(p.serverLevel(), 40, "Проба");
