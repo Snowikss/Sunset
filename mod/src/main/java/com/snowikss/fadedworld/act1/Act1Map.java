@@ -83,8 +83,7 @@ public final class Act1Map {
             int x = r.nextInt(EDGE * 2 + 1) - EDGE, z = r.nextInt(EDGE * 2 + 1) - EDGE, h = 4 + r.nextInt(4);
             double d = Math.hypot(x, z);
             if (d < RING + 5 || d > EDGE - 2 || Math.abs(x) < 7 && z > 0 || crowded(x, z) || LOST.stream().anyMatch(s -> Math.hypot(s.x - x, s.z - z) < 5)
-                    || LandPlan.LANTERNS.stream().anyMatch(s -> Math.hypot(s.x() - x, s.z() - z) < 4)
-                    || x > 4 && x < 21 && z > 42 && z < 59) continue;
+                    || LandPlan.LANTERNS.stream().anyMatch(s -> Math.hypot(s.x() - x, s.z() - z) < 4)) continue;
             for (int y = 0; y < h; y++) put(x, y, z, Tile.TRUNK);
             for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) for (int y = h - 1; y <= h + 1; y++) {
                 if (Math.abs(dx) + Math.abs(dz) + Math.abs(y - h) * 2 <= 3 && !tiles.containsKey(new Spot(x + dx, y, z + dz))) put(x + dx, y, z + dz, Tile.CROWN);

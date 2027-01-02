@@ -20,9 +20,9 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 
-/** One of the three shadows of act 1, or the Darkness herself. They have no will of their own: {@link Crew} sends them about, {@link Talk} speaks for her. */
+/** One of the three shadows of act 1. It has no will of its own: {@link Crew} sends it about. */
 public class ShadeHelper extends PathfinderMob implements ShadeWorker, Speaker {
-    public static final int GARDENER = 0, SCOUT = 1, PORTER = 2, LADY = 3;
+    public static final int GARDENER = 0, SCOUT = 1, PORTER = 2;
     private static final EntityDataAccessor<Boolean> WORK = SynchedEntityData.defineId(ShadeHelper.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> LOAD = SynchedEntityData.defineId(ShadeHelper.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<String> WORDS = SynchedEntityData.defineId(ShadeHelper.class, EntityDataSerializers.STRING);
@@ -98,10 +98,7 @@ public class ShadeHelper extends PathfinderMob implements ShadeWorker, Speaker {
     @Override
     protected InteractionResult mobInteract(Player p, InteractionHand hand) {
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
-        if (p instanceof ServerPlayer s) {
-            if (kind > PORTER) Talk.click(s, this);
-            else Crew.click(s, this);
-        }
+        if (p instanceof ServerPlayer s) Crew.click(s, this);
         return InteractionResult.sidedSuccess(level().isClientSide);
     }
 

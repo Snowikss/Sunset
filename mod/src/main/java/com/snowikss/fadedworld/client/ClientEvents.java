@@ -145,7 +145,6 @@ public final class ClientEvents {
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.SlumbererModel.LAYER, com.snowikss.fadedworld.client.model.SlumbererModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.MothModel.LAYER, com.snowikss.fadedworld.client.model.MothModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.RingerModel.LAYER, com.snowikss.fadedworld.client.model.RingerModel::createBodyLayer);
-            e.registerLayerDefinition(com.snowikss.fadedworld.client.model.ShawledModel.LAYER, com.snowikss.fadedworld.client.model.ShawledModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.ShadeGardenerModel.LAYER, com.snowikss.fadedworld.client.model.ShadeGardenerModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.ShadeScoutModel.LAYER, com.snowikss.fadedworld.client.model.ShadeScoutModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.ShadePorterModel.LAYER, com.snowikss.fadedworld.client.model.ShadePorterModel::createBodyLayer);
@@ -182,7 +181,6 @@ public final class ClientEvents {
             e.registerBlockEntityRenderer(ModBlockEntities.RIFT.get(), com.snowikss.fadedworld.client.model.RiftRenderer::new);
             e.registerBlockEntityRenderer(ModBlockEntities.MACHINE.get(), MachineRenderer::new);
             e.registerEntityRenderer(ModEntities.KEEPER_BODY.get(), CallingClient.Body::new);
-            e.registerEntityRenderer(ModEntities.SHAWLED.get(), com.snowikss.fadedworld.client.act1.ShadeHelperRenderer::lady);
             e.registerEntityRenderer(ModEntities.SHADE_GARDENER.get(), com.snowikss.fadedworld.client.act1.ShadeHelperRenderer::gardener);
             e.registerEntityRenderer(ModEntities.SHADE_SCOUT.get(), com.snowikss.fadedworld.client.act1.ShadeHelperRenderer::scout);
             e.registerEntityRenderer(ModEntities.SHADE_PORTER.get(), com.snowikss.fadedworld.client.act1.ShadeHelperRenderer::porter);
@@ -212,7 +210,6 @@ public final class ClientEvents {
             e.registerEntityRenderer(ModEntities.EXTINCT.get(), DarkMobRenderers.Extinct::new);
             e.registerEntityRenderer(ModEntities.MENDER.get(), DarkMobRenderers.Mender::new);
             e.registerEntityRenderer(ModEntities.HILLOCK.get(), DarkMobRenderers.Hillock::new);
-            e.registerEntityRenderer(ModEntities.OLD_RAY.get(), DarkMobRenderers.SkyRay::new);
             e.registerEntityRenderer(ModEntities.SKY_RAY.get(), DarkMobRenderers.SkyRay::new);
             for (int k = 0; k < ModEntities.FAUNA.size(); k++) {
                 int kind = k;

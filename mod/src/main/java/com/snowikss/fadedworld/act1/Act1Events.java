@@ -44,10 +44,7 @@ public final class Act1Events {
     /** Gone by another command or a death: the player gets back what was theirs. */
     @SubscribeEvent
     public static void moved(PlayerEvent.PlayerChangedDimensionEvent e) {
-        if (e.getEntity() instanceof ServerPlayer p && e.getFrom() == Act1.DIMENSION) {
-            Act1.gone(p);
-            Act1.enter(p);
-        }
+        if (e.getEntity() instanceof ServerPlayer p && e.getFrom() == Act1.DIMENSION) Act1.gone(p);
     }
 
     @SubscribeEvent
@@ -56,7 +53,6 @@ public final class Act1Events {
             com.snowikss.fadedworld.game.Scheduler.later(2, () -> {
                 ServerPlayer now = p.server.getPlayerList().getPlayer(p.getUUID());
                 if (now != null && !Act1.isHere(now.level()) && Act1State.get(now.server).guests.contains(now.getStringUUID())) Act1.gone(now);
-                if (now != null) Act1.enter(now);
             });
         }
     }
@@ -98,7 +94,7 @@ public final class Act1Events {
                     String wrong = Act1.start(c.getSource().getPlayerOrException());
                     return wrong == null ? 1 : tell(c.getSource(), wrong, ChatFormatting.GRAY);
                 }))
-                .then(Commands.literal("leave").executes(c -> Act1.own(c.getSource().getServer()) ? tell(c.getSource(), "Это мир акта 1. Выйти можно через меню паузы.", ChatFormatting.GRAY) : Act1.leave(c.getSource().getPlayerOrException()) ? 1
+                .then(Commands.literal("leave").executes(c -> Act1.leave(c.getSource().getPlayerOrException()) ? 1
                         : tell(c.getSource(), "Ты не в акте 1. Войти: /act1 start", ChatFormatting.GRAY)))
                 .then(Commands.literal("reset").requires(Act1Events::host).executes(c -> {
                     Act1.reset(c.getSource().getServer());

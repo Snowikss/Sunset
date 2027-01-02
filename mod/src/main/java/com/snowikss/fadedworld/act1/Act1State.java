@@ -21,14 +21,6 @@ public final class Act1State extends SavedData {
     /** The land we hold, see Land; the fourth hole in the barrier is open. */
     CompoundTag land = new CompoundTag();
     boolean cracked;
-    /** The town hall: stages that stand, blocks laid of the next one (-1 = not paid for yet), whether the Porter builds. */
-    int stage, raised = -1;
-    boolean building;
-    /** How many of her words about the land have been said; who has seen the opening. */
-    int said;
-    CompoundTag seen = new CompoundTag();
-    /** What the players and those who talk remember of each other, see Talk. */
-    CompoundTag talk = new CompoundTag();
     /** Where each player came from and how they were: uuid -> dim, place, mode, food. */
     CompoundTag guests = new CompoundTag();
 
@@ -46,12 +38,6 @@ public final class Act1State extends SavedData {
         s.tending = t.getBoolean("tending");
         s.cracked = t.getBoolean("cracked");
         s.land = t.getCompound("land");
-        s.stage = t.getInt("stage");
-        s.raised = t.contains("raised") ? t.getInt("raised") : -1;
-        s.building = t.getBoolean("building");
-        s.said = t.getInt("said");
-        s.talk = t.getCompound("talk");
-        s.seen = t.getCompound("seen");
         s.done = t.getBoolean("done");
         s.guests = t.getCompound("guests");
         return s;
@@ -67,12 +53,6 @@ public final class Act1State extends SavedData {
         t.putBoolean("searching", searching);
         t.putBoolean("tending", tending);
         t.putBoolean("cracked", cracked);
-        t.putInt("stage", stage);
-        t.putInt("raised", raised);
-        t.putBoolean("building", building);
-        t.putInt("said", said);
-        t.put("seen", seen.copy());
-        t.put("talk", talk.copy());
         t.put("land", land.copy());
         t.put("guests", guests.copy());
         return t;

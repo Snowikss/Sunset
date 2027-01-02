@@ -43,10 +43,6 @@ public final class ShadeHelperRenderer extends MobRenderer<ShadeHelper, EntityMo
         return new ShadeHelperRenderer(c, new ShadePorterModel<>(c.bakeLayer(ShadePorterModel.LAYER)), "shade_porter", 0.9F);
     }
 
-    public static ShadeHelperRenderer lady(EntityRendererProvider.Context c) {
-        return new ShadeHelperRenderer(c, new com.snowikss.fadedworld.client.model.ShawledModel<>(c.bakeLayer(com.snowikss.fadedworld.client.model.ShawledModel.LAYER)), "shawled", 0.4F);
-    }
-
     @Override
     public ResourceLocation getTextureLocation(ShadeHelper e) {
         return skin;

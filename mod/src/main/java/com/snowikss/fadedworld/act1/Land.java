@@ -230,7 +230,6 @@ final class Land {
         ServerLevel level = p.serverLevel();
         lantern(level, i, false);
         DARK.put(i, level.getGameTime() + OUT);
-        Talk.lampOut(p);
         Spot s = LandPlan.LANTERNS.get(i);
         level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.6F, 0.6F);
         level.sendParticles(ParticleTypes.SMOKE, s.x() + 0.5, 64.5 + s.y(), s.z() + 0.5, 16, 0.3, 0.3, 0.3, 0.01);

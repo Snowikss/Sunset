@@ -137,7 +137,7 @@ public class SkyRayEntity extends LightDweller {
     }
 
     /** One step through the air towards a point; the body turns the way it flies. */
-    protected void fly(Vec3 to, double speed, float turn) {
+    private void fly(Vec3 to, double speed, float turn) {
         Vec3 d = to.subtract(position());
         double l = d.length();
         Vec3 want = l < 0.05 ? Vec3.ZERO : d.scale(Math.min(speed, l * 0.2) / l);

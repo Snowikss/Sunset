@@ -142,19 +142,6 @@ public final class Cinema {
                     new Key(ticks * 0.45F, 50, 25, 12, 5, 0.95F),
                     new Key(ticks * 0.75F, 105, 18, 8, 4, 0.85F),
                     new Key(ticks, 130, 22, 10, 4, 1));
-            // Act 1: around the lit village, out through the barrier and back to the dark hut.
-            case "act1_open" -> new Cut(0, 40, true,
-                    new Key(0, 150, 19, 11, 1, 0.9F),
-                    new Key(ticks * 0.3F, 105, 24, 13, 0, 0.95F),
-                    new Key(ticks * 0.55F, 60, 44, 17, 0, 1),
-                    new Key(ticks * 0.8F, 20, 54, 12, 1, 0.9F),
-                    new Key(ticks, 0, 50, 6, 2, 1));
-            // Act 1: our land from above, from the table in the town hall.
-            case "act1_land" -> new Cut(30, 30, true,
-                    new Key(0, 0, 18, 20, 0, 1),
-                    new Key(ticks * 0.4F, 60, 34, 36, 0, 1.1F),
-                    new Key(ticks * 0.75F, 140, 34, 34, 0, 1.1F),
-                    new Key(ticks, 190, 20, 20, 0, 1));
             default -> null;
         };
     }

@@ -1273,12 +1273,6 @@ public final class Shots {
             int view = k;
             SHOTS.add(new Shot("watch_" + k, k == 0 ? 120 : k == 1 ? 140 : 60, (l, p, c) -> watch(l, p, c, view)));
         }
-        SHOTS.add(new Shot("acts_0", 60, (l, p, c) -> {
-            p.setGameMode(GameType.ADVENTURE);
-            mcShow();
-            FadedWorld.LOGGER.info("Acts test: {}", com.snowikss.fadedworld.act1.Act1.status(p));
-        }));
-        SHOTS.add(new Shot("acts_1", 500, (l, p, c) -> com.snowikss.fadedworld.game.Scheduler.later(480, () -> snap("acts_late"))));
         SHOTS.add(new Shot("act1_0", 160, (l, p, c) -> act1(l, p, 0)));
         SHOTS.add(new Shot("act1_1", 900, (l, p, c) -> act1(l, p, 1)));
         SHOTS.add(new Shot("act1_2", 1500, (l, p, c) -> act1(l, p, 2)));
@@ -1287,24 +1281,10 @@ public final class Shots {
         SHOTS.add(new Shot("act1_6", 1300, (l, p, c) -> act1(l, p, 6)));
         SHOTS.add(new Shot("act1_7", 160, (l, p, c) -> act1(l, p, 7)));
         SHOTS.add(new Shot("act1_8", 120, (l, p, c) -> act1(l, p, 8)));
-        SHOTS.add(new Shot("act1_9", 100, (l, p, c) -> act1(l, p, 9)));
-        SHOTS.add(new Shot("act1_a", 130, (l, p, c) -> act1(l, p, 10)));
-        SHOTS.add(new Shot("act1_b", 300, (l, p, c) -> act1(l, p, 11)));
-        SHOTS.add(new Shot("act1_c", 160, (l, p, c) -> act1(l, p, 12)));
-        SHOTS.add(new Shot("act1_d", 420, (l, p, c) -> act1(l, p, 13)));
         SHOTS.add(new Shot("act1_4", 60, (l, p, c) -> act1(l, p, 4)));
     }
 
     private static String before1;
-
-    private static void mcShow() {
-        Minecraft mc = Minecraft.getInstance();
-        mc.execute(() -> {
-            mc.options.hideGui = false;
-            mc.options.gamma().set(0.5);
-            mc.options.fov().set(70);
-        });
-    }
 
     private static void snap(String name) {
         Minecraft.getInstance().execute(() -> photo(Minecraft.getInstance(), name));
@@ -1323,7 +1303,6 @@ public final class Shots {
             case 0 -> {
                 p.setGameMode(GameType.SURVIVAL);
                 p.getFoodData().setFoodLevel(13);
-                com.snowikss.fadedworld.act1.Act1.seen(p);
                 before1 = com.snowikss.fadedworld.act1.Act1.start(p);
                 com.snowikss.fadedworld.game.Scheduler.later(30, () -> {
                     FadedWorld.LOGGER.info("Act1 test: start {}, {}", before1, com.snowikss.fadedworld.act1.Act1.status(p));
@@ -1382,8 +1361,7 @@ public final class Shots {
             // the three shadows, two of them at work
             case 5 -> {
                 com.snowikss.fadedworld.act1.Act1.gather(p);
-                p.connection.teleport(0.5, 64, 32.5, 24, 4);
-                mc.execute(() -> mc.options.hideGui = true);
+                p.connection.teleport(-0.5, 64, 42.5, 155, 8);
             }
             // the land: a good piece of it taken, seen from above and from the edge
             case 7 -> {
@@ -1394,48 +1372,6 @@ public final class Shots {
             case 8 -> {
                 p.setGameMode(GameType.ADVENTURE);
                 p.connection.teleport(-14.5, 64, 46.5, 125, 8);
-            }
-            // the Darkness at home: a word with her, and the window of the talk
-            case 12 -> {
-                mc.execute(com.snowikss.fadedworld.client.fx.Cinema::stop);
-                com.snowikss.fadedworld.game.Scheduler.later(5, () -> {
-                    p.connection.teleport(-0.5, 64, 44.5, 40, 2);
-                    var lady = com.snowikss.fadedworld.act1.Act1.lady();
-                    com.snowikss.fadedworld.game.Scheduler.later(30, () -> snap("act1_lady"));
-                    com.snowikss.fadedworld.game.Scheduler.later(34, () -> lady.interact(p, net.minecraft.world.InteractionHand.MAIN_HAND));
-                    for (int i = 0; i < 2; i++) com.snowikss.fadedworld.game.Scheduler.later(60 + i * 25, () -> mc.execute(() -> {
-                        if (mc.screen instanceof com.snowikss.fadedworld.client.act1.TalkScreen t) t.press(0);
-                    }));
-                    com.snowikss.fadedworld.game.Scheduler.later(150, () -> mc.execute(() -> FadedWorld.LOGGER.info("Act1 test: talk {}, window {}",
-                            com.snowikss.fadedworld.act1.Act1.talked(p), mc.screen instanceof com.snowikss.fadedworld.client.act1.TalkScreen, com.snowikss.fadedworld.act1.Act1.ray().blockPosition())));
-                });
-            }
-            // the old Ray comes down to the stone
-            case 13 -> {
-                mc.execute(() -> mc.setScreen(null));
-                p.connection.teleport(11, 64, 58, -165, -4);
-                until(() -> com.snowikss.fadedworld.act1.Act1.ray() != null && com.snowikss.fadedworld.act1.Act1.ray().low(), 330, () -> {
-                    snap("act1_ray");
-                    boolean low = com.snowikss.fadedworld.act1.Act1.ray().low();
-                    com.snowikss.fadedworld.act1.Act1.ray().interact(p, net.minecraft.world.InteractionHand.MAIN_HAND);
-                    com.snowikss.fadedworld.game.Scheduler.later(50, () -> mc.execute(() -> FadedWorld.LOGGER.info("Act1 test: ray low {}, window {}, at {}", low,
-                            mc.screen instanceof com.snowikss.fadedworld.client.act1.TalkScreen, com.snowikss.fadedworld.act1.Act1.ray().blockPosition())));
-                });
-            }
-            // the town hall; the land from its table; the opening
-            case 9 -> {
-                FadedWorld.LOGGER.info("Act1 test: hall, {}", com.snowikss.fadedworld.act1.Act1.raise(p));
-                p.connection.teleport(-11.5, 64, 30.5, -32, -8);
-            }
-            case 10 -> {
-                p.connection.teleport(0.5, 64, 45.5, 0, 0);
-                com.snowikss.fadedworld.act1.Act1.touch(p, new BlockPos(3, 64, 48));
-            }
-            case 11 -> {
-                mc.execute(com.snowikss.fadedworld.client.fx.Cinema::stop);
-                com.snowikss.fadedworld.game.Scheduler.later(5, () -> com.snowikss.fadedworld.act1.Act1.opening(p));
-                com.snowikss.fadedworld.game.Scheduler.later(60, () -> snap("act1_open1"));
-                com.snowikss.fadedworld.game.Scheduler.later(200, () -> snap("act1_open2"));
             }
             // the Porter carries a load home, a flower guards from the light
             case 6 -> {
@@ -1456,7 +1392,6 @@ public final class Shots {
                 });
             }
             default -> {
-                mc.execute(() -> mc.setScreen(null));
                 com.snowikss.fadedworld.act1.Act1.leave(p);
                 FadedWorld.LOGGER.info("Act1 test: home {}, mode {}, food {}, speed {}", p.level() == l, p.gameMode.getGameModeForPlayer().getName(), p.getFoodData().getFoodLevel(),
                         p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) > 0.0999);
@@ -3620,9 +3555,6 @@ public final class Shots {
         }
     }
 
-    /** The world of act 1, opened from the menu: how long its screen has been up. */
-    private static int acts;
-
     /** The server's tick in which the action of this shot was run. */
     private static volatile int begun;
 
@@ -3633,19 +3565,7 @@ public final class Shots {
         mineStep(mc);
         if (!opened) {
             if (menuStep(mc)) return;
-            if (ONLY.equals("acts") && acts > 0) {
-                if (mc.getOverlay() != null || acts++ < 40) return;
-                photo(mc, "acts_menu");
-                opened = true;
-                com.snowikss.fadedworld.client.act1.ActsScreen.act1(mc, mc.screen);
-                return;
-            }
             if (!(mc.screen instanceof TitleScreen || mc.screen instanceof FadedTitleScreen)) return;
-            if (ONLY.equals("acts")) {
-                acts = 1;
-                mc.setScreen(new com.snowikss.fadedworld.client.act1.ActsScreen(mc.screen));
-                return;
-            }
             opened = true;
             if (ONLY.equals("menu")) { // nothing else is wanted, no world is needed
                 FadedWorld.LOGGER.info("All shots saved");

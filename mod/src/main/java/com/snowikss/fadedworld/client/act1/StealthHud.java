@@ -62,7 +62,7 @@ public final class StealthHud implements IGuiOverlay {
     @Override
     public void render(ForgeGui gui, GuiGraphics g, float pt, int w, int h) {
         Minecraft mc = Minecraft.getInstance();
-        if (!here() || now == null || mc.player == null || mc.options.hideGui || mc.screen instanceof TalkScreen || System.currentTimeMillis() - at > 2000) return;
+        if (!here() || now == null || mc.player == null || mc.options.hideGui || System.currentTimeMillis() - at > 2000) return;
         StealthPacket p = now;
         Font font = mc.font;
         notice += (p.notice() - notice) * 0.15F;
@@ -107,8 +107,8 @@ public final class StealthHud implements IGuiOverlay {
         String land = "Земля " + p.land() + " из " + p.landGoal() + (p.land() >= p.landGoal() ? ", готово!" : "");
         int w = Math.max(104, Math.max(font.width(p.task()), font.width(brought)) + 12), x = 6, y = 6;
         panel = x + w;
-        g.fill(x, y, x + w, y + 84, 0xD0120C1C);
-        g.fill(x, y, x + 2, y + 84, VIOLET);
+        g.fill(x, y, x + w, y + 65, 0xD0120C1C);
+        g.fill(x, y, x + 2, y + 65, VIOLET);
         g.drawString(font, p.task(), x + 7, y + 4, PALE, false);
         g.pose().pushPose();
         g.pose().translate(x + 13, y + 20, 0);
@@ -123,9 +123,6 @@ public final class StealthHud implements IGuiOverlay {
         g.drawString(font, land, x + 7, y + 47, 0xFFB4A8C8, false);
         g.fill(x + 7, y + 58, x + w - 5, y + 61, 0xFF3A3048);
         g.fill(x + 7, y + 58, x + 7 + (w - 12) * Math.min(p.land(), p.landGoal()) / Math.max(1, p.landGoal()), y + 61, VIOLET);
-        g.drawString(font, "Ратуша " + p.hall() + "%" + (p.hall() >= 100 ? ", готово!" : ""), x + 7, y + 66, 0xFFB4A8C8, false);
-        g.fill(x + 7, y + 77, x + w - 5, y + 80, 0xFF3A3048);
-        g.fill(x + 7, y + 77, x + 7 + (w - 12) * p.hall() / 100, y + 80, VIOLET);
     }
 
     /** Words on a dark strip: they are read over grass and lamps alike. */

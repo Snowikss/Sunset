@@ -12,7 +12,7 @@ import java.util.function.Supplier;
  * toward: where the one who notices stands, degrees of the world, NaN for nobody; budget: 0..1 of the time in the light; hint: what a click would do;
  * burn: seconds left in this light; task, tx, tz: what to do now and where.
  */
-public record StealthPacket(float notice, int mood, int seconds, float toward, float budget, int light, boolean inside, int carried, int most, int stock, int goal, int land, int landGoal, int hall, String hint,
+public record StealthPacket(float notice, int mood, int seconds, float toward, float budget, int light, boolean inside, int carried, int most, int stock, int goal, int land, int landGoal, String hint,
                             int burn, String task, float tx, float tz) {
     public static void encode(StealthPacket p, FriendlyByteBuf buf) {
         buf.writeFloat(p.notice);
@@ -28,7 +28,6 @@ public record StealthPacket(float notice, int mood, int seconds, float toward, f
         buf.writeVarInt(p.goal);
         buf.writeVarInt(p.land);
         buf.writeVarInt(p.landGoal);
-        buf.writeVarInt(p.hall);
         buf.writeUtf(p.hint, 128);
         buf.writeVarInt(p.burn);
         buf.writeUtf(p.task, 128);
@@ -38,7 +37,7 @@ public record StealthPacket(float notice, int mood, int seconds, float toward, f
 
     public static StealthPacket decode(FriendlyByteBuf buf) {
         return new StealthPacket(buf.readFloat(), buf.readByte(), buf.readVarInt(), buf.readFloat(), buf.readFloat(), buf.readByte(), buf.readBoolean(),
-                buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readUtf(128),
+                buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readUtf(128),
                 buf.readVarInt(), buf.readUtf(128), buf.readFloat(), buf.readFloat());
     }
 
