@@ -247,6 +247,7 @@ final class Folk {
             // shy, but curious: it stands still and looks
             h.getNavigation().stop();
             Crew.face(h, near.getEyePosition());
+            Crew.meet(near, h);
             return;
         }
         if (!go(o, o.to, 0.6)) return;

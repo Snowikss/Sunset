@@ -46,6 +46,7 @@ public final class SubtitleOverlay implements IGuiOverlay {
                 case "core" -> drawCore(g, font, s.text, shown, w, h, alpha, time);
                 case "mind" -> drawMind(g, font, s.text, shown, w, h, alpha, age);
                 case "darkness" -> drawDarkness(g, font, s.text, shown, w, h, alpha, s);
+                case "self" -> drawSelf(g, font, s.text, w, h, alpha);
                 case "umbra" -> drawUmbra(g, font, s.text, shown, w, h, alpha);
                 case "wisp" -> {
                     if (!WorldRenderer.captionShown) drawWisp(g, font, s.text, shown, w, h, alpha, time);
@@ -108,6 +109,16 @@ public final class SubtitleOverlay implements IGuiOverlay {
         for (Line l : lines) {
             g.drawString(font, l.spoken, w / 2 - l.width / 2, y, a << 24 | 0xC4D0F6, false);
             y += 11;
+        }
+    }
+
+    /** What the player thinks: no plate and no typing, it is there at once and melts away. */
+    private void drawSelf(GuiGraphics g, Font font, String text, int w, int h, float alpha) {
+        var lines = font.split(com.snowikss.fadedworld.client.act1.Ink.big(text), Math.min(330, w - 60));
+        int y = (int) (h * 0.66F) - lines.size() * 7, a = Math.max(5, (int) (alpha * 235));
+        for (FormattedCharSequence l : lines) {
+            g.drawString(font, l, w / 2 - font.width(l) / 2, y, a << 24 | 0xF2ECFF, true);
+            y += 14;
         }
     }
 

@@ -133,7 +133,31 @@ final class Crew {
     private static void cry(ServerLevel level, ShadeHelper h) {
         if (h.tickCount % 60 < 4) level.sendParticles(ModParticles.DARK_WISP.get(), h.getX(), h.getY() + 2.2, h.getZ(), 6, 0.3, 0.4, 0.3, 0.01);
         ServerPlayer p = near(level, h, 7);
-        if (p != null) face(h, p.getEyePosition());
+        if (p == null) return;
+        face(h, p.getEyePosition());
+        meet(p, h);
+    }
+
+    /** What one thinks at the sight of each of them: in act 0 they were the ones to run from. The last is the nameless one. */
+    private static final String[] KNOWN = {"Это же Плакальщица. От её плача мы в тот раз бежали без оглядки.", "Рыскарь! Он же всегда кидался первым…", "Прорва. Этот глотал всё подряд. А сейчас сидит и вздыхает?", "Маленькая. И даже не убегает."};
+    private static final String[] FEARS = {"Не уходи… Я только плачу, я не трогаю.", "Не бей! Я ничего не брал!", "Я тебя не съем. Я и тогда не хотел.", "…"};
+
+    /** The first sight of one of them, once for each player and each kind; the very first of all is the greatest surprise. */
+    static void meet(ServerPlayer p, ShadeHelper h) {
+        Act1State s = Act1State.get(p.server);
+        int kind = Math.min(h.kind, 3);
+        String me = p.getStringUUID(), key = me + "_met" + kind;
+        if (s.seen.contains(key)) return;
+        boolean first = !s.seen.contains(me + "_surprised");
+        s.seen.putBoolean(key, true);
+        s.seen.putBoolean(me + "_surprised", true);
+        s.setDirty();
+        p.playNotifySound(net.minecraft.sounds.SoundEvents.WARDEN_HEARTBEAT, SoundSource.AMBIENT, 0.8F, 1.1F);
+        com.snowikss.fadedworld.game.Voices.sayTo(p, "self", first ? "Стой. Они же были злые…" : KNOWN[kind], 60);
+        h.say(FEARS[kind]);
+        if (!first) return;
+        com.snowikss.fadedworld.game.Voices.sayTo(p, "self", KNOWN[kind], 70);
+        com.snowikss.fadedworld.game.Voices.sayTo(p, "darkness", Act1Story.broken("Со света их видно такими. А теперь ты смотришь отсюда.", Act1Story.clarity(s) + 0.3), 90);
     }
 
     private static ServerPlayer near(ServerLevel level, ShadeHelper h, double most) {
