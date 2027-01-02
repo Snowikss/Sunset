@@ -32,7 +32,8 @@ final class Crew {
         return Home.land().lost.get(i);
     }
 
-    private static final Spot BED = new Spot(-11, HomeLand.FLAT, 4), DROP = new Spot(2, HomeLand.FLAT, -14), LOOKOUT = new Spot(-6, HomeLand.FLAT, 12);
+    static final Spot DROP = new Spot(2, HomeLand.FLAT, -14);
+    private static final Spot BED = new Spot(-11, HomeLand.FLAT, 4), LOOKOUT = new Spot(-6, HomeLand.FLAT, 12);
     private static final List<Spot> FLOWERS = List.of(new Spot(-12, HomeLand.FLAT, 2), new Spot(-13, HomeLand.FLAT, 1), new Spot(-12, HomeLand.FLAT, 6));
     private static final double FLOWER_SECONDS = 20;
     private static final int GROW = 20 * 40;
@@ -140,9 +141,13 @@ final class Crew {
     }
 
     static void face(ShadeHelper h, Vec3 to) {
+        turn(h, to, 24);
+    }
+
+    static void turn(net.minecraft.world.entity.Mob h, Vec3 to, float most) {
         h.getLookControl().setLookAt(to.x, to.y, to.z, 20, 20);
         float yaw = (float) Math.toDegrees(Math.atan2(-(to.x - h.getX()), to.z - h.getZ()));
-        h.setYRot(Mth.approachDegrees(h.getYRot(), yaw, 24));
+        h.setYRot(Mth.approachDegrees(h.getYRot(), yaw, most));
         h.setYBodyRot(h.getYRot());
     }
 
@@ -372,23 +377,27 @@ final class Crew {
         }
         OldRay r = Talk.ray();
         if (r != null && r.low() && r.distanceToSqr(p) < 64 && r.getBoundingBox().inflate(0.1).clip(eye, eye.add(look.scale(3.5))).isPresent()) return "ПКМ: поговорить";
-        return "";
+        return Folk.hint(p);
     }
 
     // ------------------------------------------------------------------ their feet
 
-    /** @return whether it is there. */
     private static boolean go(ShadeHelper h, int kind, Spot to, double speed) {
+        return go(h, WAY, kind, to, speed);
+    }
+
+    /** way[kind]: how long it has been on its way. @return whether it is there. */
+    static boolean go(ShadeHelper h, int[] way, int kind, Spot to, double speed) {
         Vec3 end = Act1.feet(to);
         double dx = end.x - h.getX(), dz = end.z - h.getZ(), d = Math.hypot(dx, dz);
         if (d < 1.3) {
-            WAY[kind] = 0;
+            way[kind] = 0;
             if (!h.getNavigation().isDone()) h.getNavigation().stop();
             return true;
         }
         // stuck behind something for a minute: a shadow is where it wants to be
-        if ((WAY[kind] += 4) > 20 * 40) {
-            WAY[kind] = 0;
+        if ((way[kind] += 4) > 20 * 40) {
+            way[kind] = 0;
             h.teleportTo(end.x, end.y, end.z);
             return true;
         }

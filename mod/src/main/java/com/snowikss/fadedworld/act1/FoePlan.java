@@ -13,8 +13,16 @@ final class FoePlan {
             new Kind(36, 0.70, 5.5, 44, 90, 0.16, 1.1),
             new Kind(34, 0.85, 3.0, 34, 40, 0.34, 1.3)};
 
+    /** The kinds after the last are the gentle ones, see Wild. */
+    static double health(int kind) {
+        return kind < KINDS.length ? KINDS[kind].health() : 20;
+    }
+
     /** Who stands at each beacon. One new kind at a time; the first is met when the first blade is in the hand. */
     static final int[][] GUARDS = {{}, {}, {HOUND}, {HOUND, HOUND}, {LAMPLIGHTER, HOUND}, {LAMPLIGHTER, HOUND, HOUND}, {BELL, HOUND, HOUND}, {KNIGHT, LAMPLIGHTER}, {KNIGHT, BELL, HOUND}};
+
+    /** Who wanders about in each part, far from its beacon. */
+    static final int[][] ROAM = {{HOUND}, {HOUND}, {HOUND}, {HOUND, HOUND}, {HOUND, LAMPLIGHTER}, {LAMPLIGHTER, HOUND}, {HOUND, BELL}, {KNIGHT, HOUND}, {KNIGHT, LAMPLIGHTER, HOUND}};
 
     /** Who comes when the Light wants a part back, by how many parts are ours: 3, 4, and so on. */
     static final int[][] WAVES = {{HOUND, HOUND}, {HOUND, HOUND, LAMPLIGHTER}, {LAMPLIGHTER, HOUND, HOUND}, {BELL, HOUND, HOUND}, {BELL, LAMPLIGHTER, HOUND, HOUND}, {KNIGHT, LAMPLIGHTER, HOUND}, {KNIGHT, BELL, HOUND, HOUND}};

@@ -143,6 +143,9 @@ public final class Act1 {
         Raids.clear();
         Foes.clear();
         Rooms.clear();
+        Giant.clear();
+        Folk.clear();
+        Wild.clear();
     }
 
     /** Room for one of the shadows to stand. */
@@ -331,6 +334,16 @@ public final class Act1 {
         });
     }
 
+    /** Back to the tree, in peace. */
+    static void home(ServerPlayer p) {
+        Net.to(p, new FadePacket(1.0F, 8));
+        com.snowikss.fadedworld.game.Scheduler.later(12, () -> {
+            if (!isHere(p.level())) return;
+            toHut(p, level(p.server));
+            Net.to(p, new FadePacket(0.0F, 30));
+        });
+    }
+
     static void say(ServerPlayer p, String text, ChatFormatting colour) {
         Net.to(p, new com.snowikss.fadedworld.network.NotePacket(text, colour.getColor() == null ? 0xB79AE8 : colour == ChatFormatting.LIGHT_PURPLE ? 0xB79AE8 : colour.getColor()));
     }
@@ -352,6 +365,34 @@ public final class Act1 {
 
     static boolean remembers() {
         return map != null && map.at(memory().x(), 0, memory().z()) == Tile.MEMORY;
+    }
+
+    /** For the films: up to the giant, in this phase; then what it does. */
+    public static void giant(ServerPlayer p, int phase) {
+        Act1State s = Act1State.get(p.server);
+        if (Giant.body() == null) {
+            s.giant = phase;
+            Giant.enter(p.serverLevel(), s, List.of(p));
+        } else Giant.jump(s, phase, List.of(p));
+    }
+
+    public static void giantDoes(ServerPlayer p, int what, int ticks) {
+        Giant.order(p, what, ticks);
+    }
+
+    public static final Vec3 ARENA = new Vec3(Giant.CX + 0.5, Giant.CY, Giant.CZ + 0.5);
+
+    /** For the films: so many nameless friends at work, and where the first of each kind of the inhabitants is. */
+    public static void folk(ServerPlayer p, int friends) {
+        Folk.gather(p.serverLevel(), Act1State.get(p.server), friends);
+    }
+
+    /** who: 0 to 5 = a nameless shade, 10 = the cat, 11 = the deer, 20 = a foe that wanders. */
+    public static net.minecraft.world.entity.Entity inhabitant(int who) {
+        if (who >= 20) return Foes.roamer();
+        if (who >= 10) return Wild.first(who - 6);
+        List<ShadeHelper> all = Folk.bodies();
+        return who < all.size() ? all.get(who) : null;
     }
 
     /** For the films: nobody sees the players. */
@@ -429,6 +470,8 @@ public final class Act1 {
         List<ServerPlayer> all = new ArrayList<>(from.players());
         leaveVillage();
         Foes.discard();
+        Folk.discard();
+        Wild.discard();
         Home.hold(from, false);
         map = raid = land;
         ServerLevel to = level(server);
@@ -810,6 +853,9 @@ public final class Act1 {
             Home.tick(level, state, dt);
             Works.tick(level, state);
             Foes.tick(level, state, active.values(), STEP);
+            Giant.tick(level, state, active.values());
+            Folk.tick(level, state, STEP);
+            Wild.tick(level, state, active.values(), STEP);
             Act1Story.land(level, state);
             Talk.tick(level, state);
         } else {
@@ -827,12 +873,12 @@ public final class Act1 {
             if (now % 20 < STEP) Foes.arm(p, state);
             UUID id = p.getUUID();
             boolean in = inside(p.position());
-            int light = Rooms.hides(p) ? 0 : lightAt(level, p), beam = raid != null ? 0 : Home.burn(p, state, dt, Crew.shield(p) > 0 && Crew.shielded(p, dt) || Raids.cool(id, now) || Raids.hidden(id, now));
+            int light = Rooms.hides(p) ? 0 : lightAt(level, p), beam = raid != null ? 0 : Giant.fights(p) ? Giant.burn(p, dt) : Home.burn(p, state, dt, Crew.shield(p) > 0 && Crew.shielded(p, dt) || Raids.cool(id, now) || Raids.hidden(id, now));
             StealthBrain.LightBudget b = BUDGETS.computeIfAbsent(id, k -> new StealthBrain.LightBudget(settings));
             b.tick(dt, in && light >= settings.normalLightFrom() && Crew.shielded(p, dt) || Raids.cool(id, now) ? 0 : light, in);
             if (in && caught.contains(id)) thrownOut(p, raid != null ? "Поймали и вышвырнули к разлому." : "Поймали и выставили за барьер.");
             else if (in && b.isEmpty()) thrownOut(p, raid != null ? "Свет выжег тебя, разлом втянул обратно." : "Свет выжег тебя, осколок вернул обратно.");
-            else if (Home.heat(id) >= 1) thrownOut(p, "Луч выжег тебя дотла. Она собрала тебя заново у дерева.");
+            else if (Home.heat(id) >= 1) thrownOut(p, Giant.fights(p) ? "Он сжёг тебя дотла. Она собрала тебя заново у дерева." : "Луч выжег тебя дотла. Она собрала тебя заново у дерева.");
             else {
                 if (!in) deposit(p);
                 report(level, p, b, light, in, beam);
@@ -849,7 +895,7 @@ public final class Act1 {
     /** Nobody gets hungry here or walks off into the empty land. */
     private static void keep(ServerPlayer p) {
         double d = Math.hypot(p.getX(), p.getZ());
-        if (p.isSpectator() || p.isCreative()) return;
+        if (p.isSpectator() || p.isCreative() || raid == null && Giant.fights(p)) return;
         int edge = raid != null ? RaidLand.REACH - 1 : Act1State.get(p.server).ring - 1;
         if (d > edge + 1) {
             double k = (edge - 1) / d;
@@ -1050,6 +1096,8 @@ public final class Act1 {
 
     /** At home: first a few pieces of the night, then a beacon, then whoever hid from it, and so on; one thing at a time. */
     private static Todo homeTodo(ServerPlayer p, Act1State s) {
+        String giant = Giant.line(p);
+        if (giant != null) return new Todo(giant, Giant.body().position().add(0, 6, 0));
         if (Foes.target() >= 0) return new Todo("Свет зажигает маяк: " + HomeLand.PART.get(Foes.target()).name() + (Foes.relit() > 0 ? ", " + Foes.relit() + "%" : ""), feet(Home.land().beacons.get(Foes.target())));
         int have = carried(p);
         Spot gift = Home.nextGift(p, s);
@@ -1070,6 +1118,8 @@ public final class Act1 {
         if (s.raids == 0) return new Todo("Врата проснулись: положи руки на камень", feet(Raids.GATE));
         if (s.job < 0 && Arrays.stream(s.houses).sum() == 0 && s.stock >= 10) return new Todo("Открой круг, сектор «Дом»: пора строиться", feet(Hall.TABLE));
         if (beacon >= 0) return new Todo("Погаси маяк: " + HomeLand.PART.get(beacon).name(), feet(Home.land().beacons.get(beacon)));
+        if (Home.taken(s) == HomeLand.PARTS && s.stage < 2) return new Todo("Дому нужна вторая часть", feet(Hall.TABLE));
+        if (Giant.open(s)) return new Todo("Трещина в свете. Он там", feet(Giant.crack()));
         // all that had to be shown has been shown: the card goes away
         return new Todo("", feet(Raids.GATE));
     }

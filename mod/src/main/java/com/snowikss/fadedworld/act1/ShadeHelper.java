@@ -22,7 +22,8 @@ import net.minecraft.world.level.Level;
 
 /** One of the three shadows of act 1, or the Darkness herself. They have no will of their own: {@link Crew} sends them about, {@link Talk} speaks for her. */
 public class ShadeHelper extends PathfinderMob implements ShadeWorker, Speaker {
-    public static final int GARDENER = 0, SCOUT = 1, PORTER = 2, LADY = 3;
+    public static final int GARDENER = 0, SCOUT = 1, PORTER = 2, LADY = 3, NAMELESS = 4;
+    private static final EntityDataAccessor<Integer> JOB = SynchedEntityData.defineId(ShadeHelper.class, EntityDataSerializers.INT), LOOK = SynchedEntityData.defineId(ShadeHelper.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> WORK = SynchedEntityData.defineId(ShadeHelper.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> LOAD = SynchedEntityData.defineId(ShadeHelper.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> CHORE = SynchedEntityData.defineId(ShadeHelper.class, EntityDataSerializers.INT);
@@ -51,6 +52,8 @@ public class ShadeHelper extends PathfinderMob implements ShadeWorker, Speaker {
         entityData.define(LOAD, false);
         entityData.define(WORDS, "");
         entityData.define(CHORE, 0);
+        entityData.define(JOB, 0);
+        entityData.define(LOOK, 0);
     }
 
     void show(boolean work, boolean load) {
@@ -61,6 +64,23 @@ public class ShadeHelper extends PathfinderMob implements ShadeWorker, Speaker {
     /** What she is busy with, a number of {@link HerDay}. */
     void chore(int what) {
         entityData.set(CHORE, what);
+    }
+
+    /** Of a nameless one: its work, a number of {@link Folk}, and which of three looks it has. */
+    void job(int what) {
+        entityData.set(JOB, what);
+    }
+
+    void look(int n) {
+        entityData.set(LOOK, n);
+    }
+
+    public int jobKind() {
+        return entityData.get(JOB);
+    }
+
+    public int look() {
+        return entityData.get(LOOK);
     }
 
     void say(String words) {
@@ -121,7 +141,8 @@ public class ShadeHelper extends PathfinderMob implements ShadeWorker, Speaker {
     protected InteractionResult mobInteract(Player p, InteractionHand hand) {
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         if (p instanceof ServerPlayer s) {
-            if (kind > PORTER) Talk.click(s, this);
+            if (kind == NAMELESS) Folk.click(s, this);
+            else if (kind > PORTER) Talk.click(s, this);
             else Crew.click(s, this);
         }
         return InteractionResult.sidedSuccess(level().isClientSide);

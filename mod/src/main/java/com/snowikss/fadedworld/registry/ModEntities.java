@@ -237,12 +237,17 @@ public final class ModEntities {
 
     /** Act 1, the guards of the beacons, by FoePlan. */
     public static final java.util.List<RegistryObject<EntityType<com.snowikss.fadedworld.act1.LightFoe>>> LIGHT_FOES = java.util.List.of(
-            foe("light_hound", 0, 1.1F, 1.3F), foe("light_lamplighter", 1, 0.7F, 2.3F), foe("light_bellringer", 2, 1.4F, 2.4F), foe("light_knight", 3, 1.1F, 2.5F));
+            foe("light_hound", 0, 1.1F, 1.3F), foe("light_lamplighter", 1, 0.7F, 2.3F), foe("light_bellringer", 2, 1.4F, 2.4F), foe("light_knight", 3, 1.1F, 2.5F), foe("light_lamp_cat", 4, 1.3F, 0.9F), foe("light_moth_deer", 5, 0.9F, 1.7F));
 
     private static RegistryObject<EntityType<com.snowikss.fadedworld.act1.LightFoe>> foe(String name, int kind, float wide, float high) {
         return ENTITIES.register(name, () -> EntityType.Builder.<com.snowikss.fadedworld.act1.LightFoe>of((t, l) -> new com.snowikss.fadedworld.act1.LightFoe(t, l, kind), MobCategory.MISC)
                 .sized(wide, high).clientTrackingRange(10).noSave().build(name));
     }
+
+    public static final RegistryObject<EntityType<com.snowikss.fadedworld.act1.LightGiantEntity>> LIGHT_GIANT = ENTITIES.register("light_giant",
+            () -> EntityType.Builder.<com.snowikss.fadedworld.act1.LightGiantEntity>of(com.snowikss.fadedworld.act1.LightGiantEntity::new, MobCategory.MISC).sized(4.4F, 13).clientTrackingRange(10).fireImmune().noSave().build("light_giant"));
+    public static final RegistryObject<EntityType<com.snowikss.fadedworld.act1.LightBlade>> LIGHT_BLADE = ENTITIES.register("light_blade",
+            () -> EntityType.Builder.<com.snowikss.fadedworld.act1.LightBlade>of(com.snowikss.fadedworld.act1.LightBlade::new, MobCategory.MISC).sized(0.5F, 7).clientTrackingRange(10).fireImmune().noSave().build("light_blade"));
 
     /** Act 1, the three shadows. */
     public static final RegistryObject<EntityType<com.snowikss.fadedworld.act1.ShadeHelper>> SHADE_GARDENER = ENTITIES.register("shade_gardener",
@@ -263,6 +268,8 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .noSave()
                     .build("shade_porter"));
+    public static final RegistryObject<EntityType<com.snowikss.fadedworld.act1.ShadeHelper>> SHADE_NAMELESS = ENTITIES.register("shade_nameless",
+            () -> EntityType.Builder.<com.snowikss.fadedworld.act1.ShadeHelper>of((t, l) -> new com.snowikss.fadedworld.act1.ShadeHelper(t, l, 4), MobCategory.MISC).sized(0.6F, 1).clientTrackingRange(10).noSave().build("shade_nameless"));
     public static final RegistryObject<EntityType<com.snowikss.fadedworld.act1.ShadeHelper>> SHAWLED = ENTITIES.register("shawled",
             () -> EntityType.Builder.<com.snowikss.fadedworld.act1.ShadeHelper>of((t, l) -> new com.snowikss.fadedworld.act1.ShadeHelper(t, l, 3), MobCategory.MISC)
                     .sized(0.7F, 2.3F)
@@ -279,8 +286,9 @@ public final class ModEntities {
 
     @SubscribeEvent
     public static void attributes(EntityAttributeCreationEvent event) {
-        for (var t : java.util.List.of(SHADE_GARDENER, SHADE_SCOUT, SHADE_PORTER, SHAWLED)) event.put(t.get(), com.snowikss.fadedworld.act1.ShadeHelper.createAttributes().build());
+        for (var t : java.util.List.of(SHADE_GARDENER, SHADE_SCOUT, SHADE_PORTER, SHADE_NAMELESS, SHAWLED)) event.put(t.get(), com.snowikss.fadedworld.act1.ShadeHelper.createAttributes().build());
         event.put(LIGHT_VILLAGER.get(), com.snowikss.fadedworld.act1.LightVillager.createAttributes().build());
+        event.put(LIGHT_GIANT.get(), com.snowikss.fadedworld.act1.LightGiantEntity.createAttributes().build());
         for (int i = 0; i < LIGHT_FOES.size(); i++) event.put(LIGHT_FOES.get(i).get(), com.snowikss.fadedworld.act1.LightFoe.createAttributes(i).build());
         event.put(KEEPER_BODY.get(), com.snowikss.fadedworld.entity.KeeperBody.createAttributes().build());
         event.put(WHISPERER.get(), WhispererEntity.createAttributes().build());

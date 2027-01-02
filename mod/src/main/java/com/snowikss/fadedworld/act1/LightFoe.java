@@ -34,7 +34,7 @@ public class LightFoe extends PathfinderMob implements LightBeing {
     }
 
     public static AttributeSupplier.Builder createAttributes(int kind) {
-        return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, FoePlan.KINDS[kind].health()).add(Attributes.MOVEMENT_SPEED, 0.3).add(Attributes.FOLLOW_RANGE, 64).add(Attributes.KNOCKBACK_RESISTANCE, 0.6);
+        return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, FoePlan.health(kind)).add(Attributes.MOVEMENT_SPEED, 0.3).add(Attributes.FOLLOW_RANGE, 64).add(Attributes.KNOCKBACK_RESISTANCE, 0.6);
     }
 
     @Override
@@ -74,6 +74,13 @@ public class LightFoe extends PathfinderMob implements LightBeing {
     public float alertAmount(float partial) {
         float k = Mth.lerp(partial, alertO, alert);
         return k * k * (3 - 2 * k);
+    }
+
+    @Override
+    protected net.minecraft.world.InteractionResult mobInteract(net.minecraft.world.entity.player.Player p, net.minecraft.world.InteractionHand hand) {
+        if (hand != net.minecraft.world.InteractionHand.MAIN_HAND || kind <= FoePlan.KNIGHT) return net.minecraft.world.InteractionResult.PASS;
+        if (p instanceof net.minecraft.server.level.ServerPlayer s) Wild.click(s, this);
+        return net.minecraft.world.InteractionResult.sidedSuccess(level().isClientSide);
     }
 
     @Override

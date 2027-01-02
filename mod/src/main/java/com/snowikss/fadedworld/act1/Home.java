@@ -203,6 +203,10 @@ final class Home {
         HEAT.merge(p.getUUID(), much, (a, b) -> Math.min(1, a + b));
     }
 
+    static void cool(ServerPlayer p, double much) {
+        HEAT.computeIfPresent(p.getUUID(), (k, v) -> Math.max(0, v - much));
+    }
+
     static void forget(UUID id) {
         HEAT.remove(id);
     }
@@ -223,7 +227,7 @@ final class Home {
         }
         double heat = heat(p.getUUID());
         if (hit && !safe) heat += dt / BURN;
-        else if (own || covered) heat -= dt / REST;
+        else if (own || covered) heat -= dt / REST * Folk.rest(s);
         else heat -= dt / 60;
         HEAT.put(p.getUUID(), Math.max(0, Math.min(1, heat)));
         if (hit && p.tickCount % 8 < 4) {
@@ -323,6 +327,29 @@ final class Home {
     static Spot nextGift(ServerPlayer p, Act1State s) {
         return land.gifts.entrySet().stream().filter(g -> ours(s, g.getValue()) && !EMPTY.containsKey(g.getKey())).map(Map.Entry::getKey)
                 .min(Comparator.comparingDouble(g -> p.distanceToSqr(Act1.feet(g)))).orElse(null);
+    }
+
+    static boolean ripe(Spot g) {
+        return land.gifts.containsKey(g) && !EMPTY.containsKey(g);
+    }
+
+    /** A gift for one of the shades to fetch: far from the players' own way, so that the nearest stay for them. */
+    static Spot anyGift(Act1State s, net.minecraft.world.entity.Entity who) {
+        return land.gifts.entrySet().stream().filter(g -> ours(s, g.getValue()) && !EMPTY.containsKey(g.getKey())).map(Map.Entry::getKey)
+                .min(Comparator.comparingDouble(g -> who.distanceToSqr(Act1.feet(g)) + HomeLand.hash(g.x() + who.getId(), g.z(), 77) * 400)).orElse(null);
+    }
+
+    static boolean pluck(ServerLevel level, Act1State s, Spot g) {
+        if (!ripe(g) || !ours(s, land.gifts.get(g))) return false;
+        EMPTY.put(g, level.getGameTime() + (s.tending ? RIPE / 2 : RIPE));
+        gift(level, g, false);
+        level.playSound(null, at(g), ModSounds.act1("take"), SoundSource.NEUTRAL, 0.5F, 1.4F);
+        return true;
+    }
+
+    /** One that was taken grows again at once, the nearest to whoever waters. */
+    static void ripen(ServerLevel level, net.minecraft.world.entity.Entity who) {
+        EMPTY.keySet().stream().min(Comparator.comparingDouble(g -> who.distanceToSqr(Act1.feet(g)))).ifPresent(g -> EMPTY.put(g, level.getGameTime()));
     }
 
     /** The beacon to go to next, or -1. */

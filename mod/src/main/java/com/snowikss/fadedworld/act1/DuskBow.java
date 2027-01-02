@@ -48,7 +48,7 @@ public class DuskBow extends Item {
     @Override
     public void releaseUsing(ItemStack s, Level level, LivingEntity who, int left) {
         float pull = pull(getUseDuration(s) - left);
-        if (pull < 0.25F || !(who instanceof ServerPlayer p)) return;
+        if (pull < 0.25F || !(who instanceof ServerPlayer p) || !Giant.draws(p)) return;
         Arrow a = new Arrow(level, p);
         a.shootFromRotation(p, p.getXRot(), p.getYRot(), 0, pull * 2.8F, 0.4F);
         a.pickup = AbstractArrow.Pickup.DISALLOWED;

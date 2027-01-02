@@ -37,6 +37,8 @@ public final class LightFoeRenderer extends MobRenderer<LightFoe, EntityModel<Li
             case 0 -> new LightFoeRenderer(c, new LightHoundModel<>(c.bakeLayer(LightHoundModel.LAYER)), "hound", 0.6F);
             case 1 -> new LightFoeRenderer(c, new LightLamplighterModel<>(c.bakeLayer(LightLamplighterModel.LAYER)), "lamplighter", 0.5F);
             case 2 -> new LightFoeRenderer(c, new LightBellringerModel<>(c.bakeLayer(LightBellringerModel.LAYER)), "bellringer", 0.9F);
+            case 4 -> new LightFoeRenderer(c, new com.snowikss.fadedworld.client.model.LightLampCatModel<>(c.bakeLayer(com.snowikss.fadedworld.client.model.LightLampCatModel.LAYER)), "lamp_cat", 0.5F);
+            case 5 -> new LightFoeRenderer(c, new com.snowikss.fadedworld.client.model.LightMothDeerModel<>(c.bakeLayer(com.snowikss.fadedworld.client.model.LightMothDeerModel.LAYER)), "moth_deer", 0.5F);
             default -> new LightFoeRenderer(c, new LightKnightModel<>(c.bakeLayer(LightKnightModel.LAYER)), "knight", 0.8F);
         };
     }

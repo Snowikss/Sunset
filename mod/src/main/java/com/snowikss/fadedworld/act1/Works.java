@@ -16,7 +16,7 @@ import java.util.List;
 final class Works {
     /** Numbers of the buttons in the circle. */
     static final int HOUSE = 50, ART = 60, HIRE = 70;
-    private static final int STROKES = 40, GATHER = 20 * 120;
+    private static final int STROKES = 40;
     /** Where each house stands. */
     static final Spot[] PLACE = HomeLand.HOUSES.toArray(new Spot[0]);
     private static final int[] LOOK = {CandleHouseBlock.GARDENER, CandleHouseBlock.SCOUT, CandleHouseBlock.PORTER, -1};
@@ -71,9 +71,8 @@ final class Works {
         } else if (what == HIRE) {
             if (s.hired >= WorksPlan.MOST || s.keeps < WorksPlan.hire(s.hired)) return true;
             s.keeps -= WorksPlan.hire(s.hired);
-            s.hired++;
+            Folk.call(p, s);
             p.serverLevel().playSound(null, p.blockPosition(), ModSounds.act1("scout"), SoundSource.NEUTRAL, 0.9F, 0.8F);
-            tell(p, "Кто-то узнал свою вещь и пришёл. Теперь он тоже собирает осколки ночи.");
         } else return false;
         s.setDirty();
         return true;
@@ -109,10 +108,6 @@ final class Works {
     }
 
     static void tick(ServerLevel level, Act1State s) {
-        if (s.hired > 0 && level.getGameTime() % (GATHER / s.hired / 4 * 4) < 4) {
-            s.stock++;
-            s.setDirty();
-        }
     }
 
     // ------------------------------------------------------------------ the circle
@@ -143,9 +138,9 @@ final class Works {
     }
 
     static Token hire(Act1State s) {
-        if (s.hired >= WorksPlan.MOST) return new Token("Безымянные", "Собирают осколки ночи", "" + s.hired, 1, -1);
+        if (s.hired >= WorksPlan.MOST) return new Token("Безымянные", "У каждой своё дело. ПКМ по тени меняет его", "" + s.hired, 1, -1);
         int price = WorksPlan.hire(s.hired);
-        return new Token("Безымянные", "Позвать ещё одного собирать осколки. Памяток " + s.keeps + " из " + price, s.hired == 0 ? "+" : "" + s.hired, Math.min(1, s.keeps / (float) price), s.keeps >= price ? HIRE : -1);
+        return new Token("Безымянные", "Позвать ещё одну к себе, будет помогать. Памяток " + s.keeps + " из " + price, s.hired == 0 ? "+" : "" + s.hired, Math.min(1, s.keeps / (float) price), s.keeps >= price ? HIRE : -1);
     }
 
     private Works() {}

@@ -20,7 +20,7 @@ public final class WorksPlan {
     static final String[] ARTS = {"Тихий шаг", "Стойкость", "Глубокая тень", "Длинный рывок"};
     static final String[] ARTS_GIVE = {"тебя слышат и замечают слабее", "свет и лучи жгут медленнее", "во тьме прячешься на 2 с дольше", "скользишь на 2 блока дальше"};
     static final int[] ARTS_PRICE = {3, 6, 10};
-    static final int MOST = 4;
+    static final int MOST = 6;
 
     /** Keepsakes for the next nameless shade. */
     static int hire(int have) {

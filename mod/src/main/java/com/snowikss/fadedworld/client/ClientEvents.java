@@ -156,9 +156,13 @@ public final class ClientEvents {
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.LightHoundModel.LAYER, com.snowikss.fadedworld.client.model.LightHoundModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.LightLamplighterModel.LAYER, com.snowikss.fadedworld.client.model.LightLamplighterModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.LightBellringerModel.LAYER, com.snowikss.fadedworld.client.model.LightBellringerModel::createBodyLayer);
+            e.registerLayerDefinition(com.snowikss.fadedworld.client.model.LightGiantModel.LAYER, com.snowikss.fadedworld.client.model.LightGiantModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.LightKnightModel.LAYER, com.snowikss.fadedworld.client.model.LightKnightModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.ShadeGardenerModel.LAYER, com.snowikss.fadedworld.client.model.ShadeGardenerModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.ShadeScoutModel.LAYER, com.snowikss.fadedworld.client.model.ShadeScoutModel::createBodyLayer);
+            e.registerLayerDefinition(com.snowikss.fadedworld.client.model.ShadeNamelessModel.LAYER, com.snowikss.fadedworld.client.model.ShadeNamelessModel::createBodyLayer);
+            e.registerLayerDefinition(com.snowikss.fadedworld.client.model.LightLampCatModel.LAYER, com.snowikss.fadedworld.client.model.LightLampCatModel::createBodyLayer);
+            e.registerLayerDefinition(com.snowikss.fadedworld.client.model.LightMothDeerModel.LAYER, com.snowikss.fadedworld.client.model.LightMothDeerModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.ShadePorterModel.LAYER, com.snowikss.fadedworld.client.model.ShadePorterModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.SurveyorModel.LAYER, com.snowikss.fadedworld.client.model.SurveyorModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.UmbraModel.LAYER, com.snowikss.fadedworld.client.model.UmbraModel::createBodyLayer);
@@ -197,8 +201,11 @@ public final class ClientEvents {
             e.registerEntityRenderer(ModEntities.SHAWLED.get(), com.snowikss.fadedworld.client.act1.ShadeHelperRenderer::lady);
             e.registerEntityRenderer(ModEntities.SHADE_GARDENER.get(), com.snowikss.fadedworld.client.act1.ShadeHelperRenderer::gardener);
             e.registerEntityRenderer(ModEntities.SHADE_SCOUT.get(), com.snowikss.fadedworld.client.act1.ShadeHelperRenderer::scout);
+            e.registerEntityRenderer(ModEntities.SHADE_NAMELESS.get(), com.snowikss.fadedworld.client.act1.ShadeHelperRenderer::nameless);
             e.registerEntityRenderer(ModEntities.SHADE_PORTER.get(), com.snowikss.fadedworld.client.act1.ShadeHelperRenderer::porter);
             e.registerEntityRenderer(ModEntities.LIGHT_VILLAGER.get(), com.snowikss.fadedworld.client.act1.LightVillagerRenderer::new);
+            e.registerEntityRenderer(ModEntities.LIGHT_GIANT.get(), com.snowikss.fadedworld.client.act1.LightGiantRenderer::new);
+            e.registerEntityRenderer(ModEntities.LIGHT_BLADE.get(), com.snowikss.fadedworld.client.act1.LightBladeRenderer::new);
             for (int i = 0; i < ModEntities.LIGHT_FOES.size(); i++) {
                 int kind = i;
                 e.registerEntityRenderer(ModEntities.LIGHT_FOES.get(i).get(), c -> com.snowikss.fadedworld.client.act1.LightFoeRenderer.of(c, kind));

@@ -37,6 +37,8 @@ final class Foes {
         boolean landed;
         /** It has come to take a part back: our land does not stop it. */
         boolean comes;
+        /** It has no beacon to guard: it wanders round this place. */
+        Spot den;
         Vec3 lost;
 
         Guard(int beacon, int kind) {
@@ -75,13 +77,13 @@ final class Foes {
 
     /** Somebody at this beacon is awake. */
     static boolean guarded(int beacon) {
-        for (Guard g : ALL) if (!g.comes && g.beacon == beacon && g.body != null && g.body.isAlive() && g.prey != null) return true;
+        for (Guard g : ALL) if (!g.comes && g.den == null && g.beacon == beacon && g.body != null && g.body.isAlive() && g.prey != null) return true;
         return false;
     }
 
     static int alive(int beacon) {
         int n = 0;
-        for (Guard g : ALL) if (g.beacon == beacon && g.body != null && g.body.isAlive()) n++;
+        for (Guard g : ALL) if (g.beacon == beacon && g.den == null && g.body != null && g.body.isAlive()) n++;
         return n;
     }
 
@@ -94,7 +96,14 @@ final class Foes {
         int ring = Home.ringOf(s);
         for (int i = ring * 3; i < ring * 3 + 3; i++) {
             int b = i;
-            if (Home.lit(s, i) && armed(s) && ALL.stream().noneMatch(g -> !g.comes && g.beacon == b)) for (int k : FoePlan.GUARDS[i]) ALL.add(new Guard(i, k));
+            if (Home.lit(s, i) && armed(s) && ALL.stream().noneMatch(g -> !g.comes && g.beacon == b)) {
+                for (int k : FoePlan.GUARDS[i]) ALL.add(new Guard(i, k));
+                for (int k : FoePlan.ROAM[i]) {
+                    Guard g = new Guard(i, k);
+                    g.den = Wild.place(level, i);
+                    if (g.den != null) ALL.add(g);
+                }
+            }
         }
         attack(level, s, land, active, step);
         for (Guard g : new ArrayList<>(ALL)) {
@@ -131,9 +140,9 @@ final class Foes {
 
     /** Some free place round its beacon, on land that is still burnt. */
     private static Spot post(HomeLand land, Guard g, ServerLevel level) {
-        Spot b = land.beacons.get(g.beacon);
+        Spot b = g.den != null ? g.den : land.beacons.get(g.beacon);
         for (int t = 0; t < 40; t++) {
-            double a = level.random.nextDouble() * Math.PI * 2, d = 4.5 + level.random.nextDouble() * 6;
+            double a = level.random.nextDouble() * Math.PI * 2, d = 4.5 + level.random.nextDouble() * (g.den != null ? 10 : 6);
             int x = (int) Math.round(b.x() + Math.cos(a) * d), z = (int) Math.round(b.z() + Math.sin(a) * d);
             if (land.part(x, z) == g.beacon + 1 && land.free(x, z) && Math.abs(land.height(x, z) - b.y()) < 5) return land.on(x, z);
         }
@@ -142,7 +151,7 @@ final class Foes {
 
     private static boolean allowed(HomeLand land, Act1State s, Guard g, double x, double z) {
         if (g.comes) return Math.hypot(x, z) < s.ring - 1;
-        Spot b = land.beacons.get(g.beacon);
+        Spot b = g.den != null ? g.den : land.beacons.get(g.beacon);
         return Math.hypot(x - b.x(), z - b.z()) < FoePlan.LEASH && !Home.ours(s, land.part(Mth.floor(x), Mth.floor(z))) && Math.hypot(x, z) < s.ring - 1;
     }
 
@@ -322,6 +331,14 @@ final class Foes {
         return foe;
     }
 
+    /** Something has cried out in fright: whoever is near goes to look. */
+    static void hear(Vec3 from, Vec3 there, double far) {
+        for (Guard g : ALL) if (!g.comes && g.prey == null && g.body != null && g.body.isAlive() && g.body.position().distanceTo(from) < far) {
+            g.noticed = Math.max(g.noticed, 0.9);
+            g.lost = there;
+        }
+    }
+
     private static void face(LightFoe me, Vec3 to, float turn) {
         me.getLookControl().setLookAt(to.x, to.y + 1.2, to.z, 30, 30);
         me.setYRot(Mth.approachDegrees(me.getYRot(), (float) Math.toDegrees(Math.atan2(-(to.x - me.getX()), to.z - me.getZ())), turn));
@@ -374,6 +391,7 @@ final class Foes {
 
     /** A cut at whoever it was. */
     static void hit(ServerPlayer p, Entity who) {
+        Giant.hit(p, who);
         Act1State s = Act1State.get(p.server);
         if (!(who instanceof LightFoe foe) || !foe.isAlive() || p.isSpectator() || !armed(s) || !p.getMainHandItem().is(ModItems.DUSK_BLADE.get())) return;
         ServerLevel level = p.serverLevel();
@@ -425,6 +443,10 @@ final class Foes {
     }
 
     /** An arrow of dusk has found one of them. */
+    static Float landed(Entity arrow) {
+        return FLYING.remove(arrow);
+    }
+
     static boolean shot(LightFoe foe, Entity arrow, Entity by) {
         Guard g = ALL.stream().filter(x -> x.body == foe).findFirst().orElse(null);
         Float pull = FLYING.remove(arrow);
@@ -476,6 +498,11 @@ final class Foes {
         level.sendParticles(ModParticles.DARK_WISP.get(), g.body.getX(), g.body.getY() + 1, g.body.getZ(), 40, 0.5, 0.8, 0.5, 0.08);
         level.playSound(null, g.body.blockPosition(), ModSounds.act1("lamp_out"), SoundSource.HOSTILE, 1, 0.6F);
         for (ServerPlayer p : level.players()) Act1.say(p, "Погас. Искра твоя.", ChatFormatting.LIGHT_PURPLE);
+    }
+
+    static LightFoe roamer() {
+        for (Guard g : ALL) if (g.den != null && g.body != null && g.body.isAlive()) return g.body;
+        return null;
     }
 
     /** For the tests and films: the first guard of this beacon. */

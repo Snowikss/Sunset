@@ -22,6 +22,8 @@ public final class Act1State extends SavedData {
     int stage, raised = -1;
     /** How often the blade was made better, how many creatures of the Light were put out. */
     int blade, felled, held;
+    /** How many phases of the giant are behind us; 3 = it is over. */
+    int giant;
     boolean building;
     /** How many of her words about the land have been said; who has seen the opening. */
     int said;
@@ -33,6 +35,8 @@ public final class Act1State extends SavedData {
     int parts, painted, homeBuilt;
     /** Besides the pieces of the night (stock): sparks and keepsakes; see Works for the houses, what was learnt, who was hired and what is being built (-1 = nothing). */
     int sparks, keeps, hired, job = -1, strokes;
+    /** What each of the hired shades does, see Folk. */
+    int[] jobs = new int[WorksPlan.MOST];
     int[] houses = new int[WorksPlan.HOUSES.length], arts = new int[WorksPlan.ARTS.length];
     CompoundTag seen = new CompoundTag();
     /** What the players and those who talk remember of each other, see Talk. */
@@ -81,8 +85,10 @@ public final class Act1State extends SavedData {
         s.blade = t.getInt("blade");
         s.felled = t.getInt("felled");
         s.held = t.getInt("held");
+        s.giant = t.getInt("giant");
         s.houses = java.util.Arrays.copyOf(t.getIntArray("houses"), s.houses.length);
         s.arts = java.util.Arrays.copyOf(t.getIntArray("arts"), s.arts.length);
+        s.jobs = java.util.Arrays.copyOf(t.getIntArray("jobs"), s.jobs.length);
         s.painted = t.getInt("painted");
         s.homeBuilt = t.getInt("home_built");
         // what was played in the first village by the hut does not fit this world: it begins anew, only the guests find their way back
@@ -115,8 +121,10 @@ public final class Act1State extends SavedData {
         t.putInt("blade", blade);
         t.putInt("felled", felled);
         t.putInt("held", held);
+        t.putInt("giant", giant);
         t.putIntArray("houses", houses.clone());
         t.putIntArray("arts", arts.clone());
+        t.putIntArray("jobs", jobs.clone());
         t.putInt("painted", painted);
         t.putInt("home_built", homeBuilt);
         t.put("guests", guests.copy());
