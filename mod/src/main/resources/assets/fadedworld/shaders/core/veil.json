@@ -10,6 +10,8 @@
     {"name": "Mid", "type": "float", "count": 3, "values": [0, 0, 0]},
     {"name": "Time", "type": "float", "count": 1, "values": [0]},
     {"name": "Alarm", "type": "float", "count": 1, "values": [0]},
+    {"name": "Fall", "type": "float", "count": 1, "values": [0]},
+    {"name": "Scale", "type": "float", "count": 1, "values": [1]},
     {"name": "Strength", "type": "float", "count": 1, "values": [1]}
   ]
 }

@@ -55,7 +55,7 @@ import java.util.UUID;
  */
 public final class Act1 {
     public static final ResourceKey<Level> DIMENSION = ResourceKey.create(Registries.DIMENSION, FadedWorld.id("act1_test"));
-    private static final int PLAN = 10, GROUND = 64, STEP = 4, FLAGS = 2 | 16;
+    private static final int PLAN = 11, GROUND = 64, STEP = 4, FLAGS = 2 | 16;
     static final int IN_CHEST = 2, GOAL = 24, REFILL = 20 * 150, LAMP_OUT = 20 * 45;
     /** The folder of the world that is for act 1 alone: whoever comes in there is in act 1 at once. A server with this level-name does the same. */
     public static final String WORLD = "fadedworld_act1";
@@ -132,6 +132,9 @@ public final class Act1 {
         return true;
     }
 
+    /** Where the barrier stands now: Act1State.ring, at hand for those who ask all the time. */
+    static int ring = Act1Map.WIDE;
+
     private static BlockPos at(Spot s) {
         return new BlockPos(s.x(), GROUND + s.y(), s.z());
     }
@@ -141,7 +144,7 @@ public final class Act1 {
     }
 
     static boolean inside(Vec3 p) {
-        return Act1Map.inside(p.x - 0.5, p.z - 0.5);
+        return Act1Map.within(p.x - 0.5, p.z - 0.5, ring);
     }
 
     // ------------------------------------------------------------------ coming and going
@@ -296,6 +299,7 @@ public final class Act1 {
     private static void ready(ServerLevel level) {
         if (map != null) return;
         Act1State state = Act1State.get(level.getServer());
+        ring = state.ring;
         map = new Act1Map(state.seed, state.hard);
         village = new StealthBrain.Village(settings);
         boolean fresh = state.built != PLAN;
@@ -339,6 +343,56 @@ public final class Act1 {
         for (Watch w : WATCHES) body(level, w);
     }
 
+    /** The barrier and the lit meadow before it. Where the light stood until now, up to `old`, it leaves burnt ground. */
+    static void barrier(ServerLevel level, boolean cracked, int old) {
+        int r = old + 1;
+        for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) {
+            long d = Math.round(Math.hypot(x, z));
+            if (d < Act1Map.RING || d > old) continue;
+            BlockState ground = d > ring ? ModBlocks.ASH_SOIL.get().defaultBlockState() : look(x == 0 && z > 0 ? Tile.PATH : Tile.GRASS);
+            BlockPos p = new BlockPos(x, GROUND - 1, z);
+            if (level.getBlockState(p) != ground) level.setBlock(p, ground, FLAGS);
+            Garden.Plant plant = d < ring ? Act1Map.meadow(x, z, ring) : null;
+            for (int y = 0; y < 8; y++) {
+                p = new BlockPos(x, GROUND + y, z);
+                BlockState want = Act1Map.glass(x, y, z, ring, cracked) ? look(Tile.GLASS) : y == 0 && plant != null ? look(plant) : Blocks.AIR.defaultBlockState();
+                if (level.getBlockState(p) != want) level.setBlock(p, want, FLAGS);
+            }
+        }
+    }
+
+    /** One step back. Whoever stands where the barrier comes to stand is moved off it. */
+    static void retreat(ServerLevel level, Act1State state) {
+        int old = ring;
+        ring = state.ring = Math.max(Act1Map.RING, old - Act1Map.STEP);
+        state.setDirty();
+        barrier(level, state.cracked, old);
+        for (Watch w : WATCHES) if (w.body != null) {
+            double d = Math.hypot(w.body.getX() - 0.5, w.body.getZ() - 0.5), to = ring - 2;
+            if (d > to) w.body.teleportTo((w.body.getX() - 0.5) * to / d + 0.5, GROUND, (w.body.getZ() - 0.5) * to / d + 0.5);
+        }
+        for (ServerPlayer p : level.players()) {
+            double d = Math.hypot(p.getX() - 0.5, p.getZ() - 0.5), to = d < ring ? ring - 1.4 : ring + 1.4;
+            if (!p.isSpectator() && Math.abs(d - ring) < 1.2) p.teleportTo(level, (p.getX() - 0.5) * to / d + 0.5, p.getY(), (p.getZ() - 0.5) * to / d + 0.5, p.getYRot(), p.getXRot());
+            level.playSound(null, p.blockPosition(), com.snowikss.fadedworld.registry.ModSounds.act1("tear"), SoundSource.BLOCKS, 1, 0.7F);
+            say(p, ring == Act1Map.RING ? "Свет ушёл к самым домам. Дальше ему отступать некуда." : "Свет отступил. Брошенная земля ждёт тебя.", ChatFormatting.LIGHT_PURPLE);
+        }
+        for (int i = 0; i < 90; i++) {
+            double a = i * Math.PI * 2 / 90, r = ring + 1 + level.random.nextDouble() * (old - ring);
+            for (ServerPlayer p : level.players()) {
+                level.sendParticles(p, net.minecraft.core.particles.ParticleTypes.END_ROD, true, Math.cos(a) * r + 0.5, GROUND + 0.4, Math.sin(a) * r + 0.5, 3, 0.5, 0.6, 0.5, 0.03);
+                level.sendParticles(p, net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE, true, Math.cos(a) * r + 0.5, GROUND + 0.2, Math.sin(a) * r + 0.5, 1, 0.5, 0.1, 0.5, 0.01);
+            }
+        }
+        Crew.moved();
+    }
+
+    /** For the films. */
+    public static int retreat(ServerPlayer p) {
+        Land.shrink(p.serverLevel(), Act1State.get(p.server), map);
+        return ring;
+    }
+
     /** The look of each house hangs on the middle of its roof, that of a thing lies in its middle. */
     private static void houses(ServerLevel level) {
         for (int i = 0; i < map.houses.size(); i++) {
@@ -364,6 +418,7 @@ public final class Act1 {
         });
         new Garden(map, state.seed).all.forEach((s, p) -> level.setBlock(at(s), look(p), FLAGS));
         houses(level);
+        barrier(level, state.cracked, Act1Map.WIDE);
         state.built = PLAN;
         state.setDirty();
     }
@@ -759,7 +814,7 @@ public final class Act1 {
             if (s != null && active.containsKey(id) && (best == null || v.distanceToSqr(s) < v.distanceToSqr(best))) best = s;
         }
         if (best == null) best = Vec3.ZERO.add(0, GROUND, 0);
-        double d = Math.hypot(best.x - 0.5, best.z - 0.5), most = Act1Map.RING - 2;
+        double d = Math.hypot(best.x - 0.5, best.z - 0.5), most = ring - 2;
         if (d > most) best = new Vec3((best.x - 0.5) * most / d + 0.5, best.y, (best.z - 0.5) * most / d + 0.5);
         w.errand = null;
         if (v.position().distanceTo(best) < 2.5 && village.unseenSeconds() > 0.5) {
@@ -841,10 +896,7 @@ public final class Act1 {
     }
 
     static List<Spot> holes(Act1State state) {
-        if (!state.cracked) return Act1Map.HOLES;
-        List<Spot> out = new ArrayList<>(Act1Map.HOLES);
-        out.add(LandPlan.CRACK);
-        return out;
+        return Act1Map.holes(ring, state.cracked);
     }
 
     private static Vec3 closest(ServerPlayer p, List<Spot> from) {
@@ -1013,7 +1065,7 @@ public final class Act1 {
         // read back from what is saved
         Land.clear();
         Land.ready(level, state, map, false);
-        return "taken " + before + ", kept " + (Land.taken() == before) + ", grass " + grass + ", crack " + level.getBlockState(at(LandPlan.CRACK)).isAir() + ", voice " + (Land.voice() > 0.1);
+        return "taken " + before + ", kept " + (Land.taken() == before) + ", grass " + grass + ", crack " + level.getBlockState(at(Act1Map.holes(ring, true).get(3))).isAir() + ", voice " + (Land.voice() > 0.1) + ", barrier " + ring;
     }
 
     public static ShadeHelper shade(int kind) {

@@ -46,6 +46,7 @@ final class Land {
         brain = null;
         CROWNS.clear();
         DARK.clear();
+        calm = 0;
         BURNING.clear();
     }
 
@@ -53,7 +54,7 @@ final class Land {
         map.tiles.forEach((s, t) -> {
             if (t == Tile.CROWN) CROWNS.computeIfAbsent(LandPlan.cell(s), c -> new ArrayList<>()).add(s);
         });
-        brain = LandPlan.create();
+        brain = LandPlan.create(state.ring);
         base = brain.capturedCount();
         if (!state.land.isEmpty()) {
             try {
@@ -67,7 +68,6 @@ final class Land {
                 Cell c = new Cell(x, z);
                 if (brain.kind(c) != Kind.BLOCKED && brain.isCaptured(c)) paint(level, map, c, true);
             }
-            if (state.cracked) crack(level, map);
         }
         for (int i = 0; i < LandPlan.LANTERNS.size(); i++) lantern(level, i, !fallen(i));
     }
@@ -125,8 +125,9 @@ final class Land {
             level.playSound(null, BlockPos.containing(v), com.snowikss.fadedworld.registry.ModSounds.act1("land"), SoundSource.BLOCKS, 0.8F, 1);
             if (c.equals(LandPlan.CRACK_LAND) && !state.cracked) {
                 state.cracked = true;
-                crack(level, map);
-                level.playSound(null, new BlockPos(LandPlan.CRACK.x(), 65, LandPlan.CRACK.z()), com.snowikss.fadedworld.registry.ModSounds.act1("tear"), SoundSource.BLOCKS, 1, 1);
+                Act1.barrier(level, true, Act1.ring);
+                Spot hole = Act1Map.holes(Act1.ring, true).get(3);
+                level.playSound(null, new BlockPos(hole.x(), 65, hole.z()), com.snowikss.fadedworld.registry.ModSounds.act1("tear"), SoundSource.BLOCKS, 1, 1);
                 tell(level, "Барьер треснул: на юго-западе новая дыра.");
             }
         }
@@ -136,12 +137,36 @@ final class Land {
             state.land = write();
             state.setDirty();
         }
+        if (LandPlan.ring(taken()) < state.ring && now >= calm) {
+            calm = now + 20 * 8;
+            shrink(level, state, map);
+        }
         // the edge that grows now smokes a little
         if (now % 12 < 4) for (int k = 0; k < 40; k++) {
             Cell c = new Cell(level.random.nextInt(LandPlan.GRID) - LandPlan.GRID / 2, level.random.nextInt(LandPlan.GRID) - LandPlan.GRID / 2);
             if (brain.kind(c) == Kind.BLOCKED || brain.isCaptured(c) || brain.darkness(c) < 3) continue;
             level.sendParticles(ModParticles.DARK_WISP.get(), c.x() * 4 + level.random.nextDouble() * 4, 64.15, c.z() * 4 + level.random.nextDouble() * 4, 1 + (int) (brain.darkness(c) / 25), 0.8, 0.05, 0.8, 0.005);
         }
+    }
+
+    /** When the barrier may move again: one step at a time, so that each is seen. */
+    private static long calm;
+
+    /** The barrier goes back a step, and the land it leaves can be taken. */
+    static void shrink(ServerLevel level, Act1State state, Act1Map map) {
+        if (state.ring <= Act1Map.RING) return;
+        Act1.retreat(level, state);
+        state.land = write();
+        TerritoryBrain wide = LandPlan.create(state.ring);
+        base = wide.capturedCount();
+        Set<Cell> had = new HashSet<>();
+        for (int x = -LandPlan.GRID / 2; x < LandPlan.GRID / 2; x++) for (int z = -LandPlan.GRID / 2; z < LandPlan.GRID / 2; z++) if (brain.isCaptured(new Cell(x, z))) had.add(new Cell(x, z));
+        brain = read(state.land, wide);
+        for (int x = -LandPlan.GRID / 2; x < LandPlan.GRID / 2; x++) for (int z = -LandPlan.GRID / 2; z < LandPlan.GRID / 2; z++) {
+            Cell c = new Cell(x, z);
+            if (brain.isCaptured(c) && !had.contains(c)) paint(level, map, c, true);
+        }
+        for (int i = 0; i < LandPlan.LANTERNS.size(); i++) brain.putLantern(LandPlan.id(i), LandPlan.cell(LandPlan.LANTERNS.get(i)), BURNING.contains(i));
     }
 
     private static void tell(ServerLevel level, String text) {
@@ -173,7 +198,7 @@ final class Land {
     private static void paint(ServerLevel level, Act1Map map, Cell c, boolean ours) {
         for (int dx = 0; dx < 4; dx++) for (int dz = 0; dz < 4; dz++) {
             int x = c.x() * 4 + dx, z = c.z() * 4 + dz;
-            if (map.tiles.containsKey(new Spot(x, -1, z))) continue;
+            if (Math.round(Math.hypot(x, z)) <= Act1.ring || map.tiles.containsKey(new Spot(x, -1, z))) continue;
             set(level, x, -1, z, ours ? ModBlocks.GLOOM_GRASS.get() : ModBlocks.ASH_SOIL.get());
             int n = Math.floorMod(x * 734287 + z * 912931 + x * z * 31, 23);
             if (n > 2 || map.at(x, 0, z) != Tile.AIR || !map.at(x, 1, z).equals(Tile.AIR) || Crew.keepsFree(x, z)) continue;
@@ -188,12 +213,6 @@ final class Land {
     private static void set(ServerLevel level, int x, int y, int z, Block b) {
         BlockPos p = new BlockPos(x, 64 + y, z);
         if (!level.getBlockState(p).is(b)) level.setBlock(p, b.defaultBlockState(), FLAGS);
-    }
-
-    private static void crack(ServerLevel level, Act1Map map) {
-        for (int x = -24; x <= -18; x++) for (int z = 18; z <= 24; z++) for (int y = 0; y < 3; y++) {
-            if (Act1Map.cracks(x, z) && map.at(x, y, z) == Tile.GLASS) set(level, x, y, z, Blocks.AIR);
-        }
     }
 
     // ------------------------------------------------------------------ the lanterns of the light
@@ -258,7 +277,7 @@ final class Land {
         Cell c = LandPlan.front(brain);
         for (int k : new int[]{5, 6, 9, 10, 0, 3, 12, 15}) {
             Spot s = new Spot(c.x() * 4 + k % 4, 0, c.z() * 4 + k / 4);
-            if (Act1.free(s) && Math.hypot(s.x(), s.z()) > Act1Map.RING + 2) return s;
+            if (Act1.free(s) && Math.hypot(s.x(), s.z()) > Act1.ring + 2) return s;
         }
         return new Spot(c.x() * 4 + 2, 0, c.z() * 4 + 2);
     }
@@ -272,9 +291,10 @@ final class Land {
 
     static void grow(ServerLevel level, Act1State state, Act1Map map, double seconds, int things) {
         feed(things);
-        for (int i = 0; i < LandPlan.LANTERNS.size(); i++) brain.putLantern(LandPlan.id(i), LandPlan.cell(LandPlan.LANTERNS.get(i)), false);
         for (double t = 0; t < seconds; t += 10) {
+            for (int i = 0; i < LandPlan.LANTERNS.size(); i++) brain.putLantern(LandPlan.id(i), LandPlan.cell(LandPlan.LANTERNS.get(i)), false);
             brain.putWailer(GARDENER, LandPlan.front(brain), true);
+            calm = 0;
             tick(level, state, map, 10);
         }
         brain.removeWailer(GARDENER);

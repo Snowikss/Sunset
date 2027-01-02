@@ -1310,12 +1310,21 @@ public final class Shots {
                 reel = 0;
             });
         }));
-        SHOTS.add(new Shot("acts_v", 140, (l, p, c) -> {
+        SHOTS.add(new Shot("kept_v", 140, (l, p, c) -> {
             p.setGameMode(GameType.SPECTATOR);
             p.connection.teleport(-14, 67, 50, 190, 0);
             com.snowikss.fadedworld.game.Scheduler.later(60, () -> {
                 clientTicks = serverTicks = 0;
                 dome = town = true;
+                reel = 0;
+            });
+        }));
+        SHOTS.add(new Shot("acts_zz", 140, (l, p, c) -> {
+            p.setGameMode(GameType.SPECTATOR);
+            p.connection.teleport(-10, 66, 48, 205, -20);
+            com.snowikss.fadedworld.game.Scheduler.later(60, () -> {
+                clientTicks = serverTicks = 0;
+                melt = town = true;
                 reel = 0;
             });
         }));
@@ -1457,6 +1466,19 @@ public final class Shots {
     }
 
     private static boolean dome;
+    private static volatile boolean melt;
+
+    /** The barrier as it stands at first and how it gives way: from beside the hut, then from above. */
+    private static void melt(Minecraft mc, float at) {
+        if (reel == 75 || reel == 225 || reel == 315 || reel == 405) mc.getSingleplayerServer().execute(() -> FadedWorld.LOGGER.info("Acts test: the barrier goes back to {}", com.snowikss.fadedworld.act1.Act1.retreat(mc.getSingleplayerServer().getPlayerList().getPlayers().get(0))));
+        mc.options.renderDistance().set(10);
+        if (at < 6) look(mc, -11 + 0.3 * at, 65, 50 - 0.35 * at, 203 + 1.5F * at, -17);
+        else {
+            float k = (at - 6) / 11;
+            k = k * k * (3 - 2 * k);
+            look(mc, -30 + 14 * k, 88 - 2 * k, 62 + 4 * k, 206 - 12 * k, 27);
+        }
+    }
 
     /** The barrier: from the dark wood, along the glass, from within, and when the village wakes. */
     private static void dome(Minecraft mc, float at) {
@@ -1485,6 +1507,10 @@ public final class Shots {
         mc.options.hideGui = true;
         mc.options.renderDistance().set(8);
         float at = reel / 30F;
+        if (melt) {
+            melt(mc, at);
+            return;
+        }
         if (dome) {
             dome(mc, at);
             return;
@@ -1495,7 +1521,7 @@ public final class Shots {
             look(mc, 1.5 - k, 73.5 - 4.5 * k, 31 - 19 * k, 180 + 10 * (float) Math.sin(k * 3), 24 - 4 * k);
         } else if (at < 9) {
             float k = (at - 6) / 3;
-            look(mc, -7.6 - 1.2 * k, 64.2, 6.6 + 1.2 * k, 76 + 4 * k, -14);           // the house in the west and its lamp
+            look(mc, -9.2 - 0.8 * k, 64.2, 8.2 + 0.8 * k, 80 + 3 * k, -14);           // the house in the west and its lamp
         } else if (at < 18) {
             int kind = (int) ((at - 9) / 3);
             if ((reel - 270) % 90 == 0) turned = Float.NaN;
@@ -1555,15 +1581,15 @@ public final class Shots {
             else if (sneak) sneak(mc);
             else reel(mc);
         } else {
-            if (!town || dome || reel < TOWN) photo(mc, String.format(dome ? "dome_%04d" : town ? "town_%04d" : door ? "door_%04d" : talker != 0 ? "talk_%04d" : sneak ? "sneak_%04d" : "reel_%04d", reel));
-            if (++reel > (dome ? 570 : town ? TOWN + 120 : door ? 165 : talker != 0 ? 390 : sneak ? 480 : 565)) {
+            if (!town || dome || melt || reel < TOWN) photo(mc, String.format(melt ? "melt_%04d" : dome ? "dome_%04d" : town ? "town_%04d" : door ? "door_%04d" : talker != 0 ? "talk_%04d" : sneak ? "sneak_%04d" : "reel_%04d", reel));
+            if (++reel > (melt ? 510 : dome ? 570 : town ? TOWN + 120 : door ? 165 : talker != 0 ? 390 : sneak ? 480 : 565)) {
                 reel = -1;
                 door = false;
                 if (town) {
                     pace(mc, 50);
                     com.snowikss.fadedworld.client.act1.CandleHouseRenderer.off = false;
                 }
-                town = dome = false;
+                town = dome = melt = false;
                 talker = 0;
                 com.snowikss.fadedworld.client.act1.StealthHud.puppet = null;
                 com.snowikss.fadedworld.client.act1.CircleScreen.film = 0;

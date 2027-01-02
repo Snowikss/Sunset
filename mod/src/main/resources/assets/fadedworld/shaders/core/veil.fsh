@@ -6,6 +6,7 @@
 uniform vec3 Mid;         // the middle of the dome on the ground, from the eye
 uniform float Time;       // seconds
 uniform float Alarm;
+uniform float Fall;       // 1 while the dome draws back
 uniform float Strength;
 
 in vec3 at;
@@ -145,6 +146,10 @@ void main() {
     // the village is awake: a hot wave runs round and round
     float wave = pow(0.5 + 0.5 * cos((uv.x * 3.0 - Time * 0.45) * TAU), 6.0);
     c = mix(c, c * vec3(1.35, 0.50, 0.30) * (0.9 + 1.5 * wave) + vec3(0.16, 0.025, 0.0) * wave * fade, Alarm);
+
+    // it gives way: everything flares up, and light runs down the glass into the ground
+    float down = pow(0.5 + 0.5 * sin(high * 0.9 + Time * 7.0 + 3.0 * ringNoise(vec2(uv.x * 72.0, 0.5), 72.0)), 5.0);
+    c += Fall * (c * (0.9 + 2.2 * down) + vec3(1.0, 0.62, 0.26) * down * 0.10 * fade + vec3(1.0, 0.70, 0.35) * exp(-over * 0.8) * 0.5);
 
     c *= thin * Strength;
     fragColor = vec4(c / (1.0 + 0.35 * max(c.r, max(c.g, c.b))), 1.0);

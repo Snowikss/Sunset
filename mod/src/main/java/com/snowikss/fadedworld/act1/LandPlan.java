@@ -16,9 +16,9 @@ public final class LandPlan {
     public static final double FOOD = 3;
     public static final Cell HALL = new Cell(0, 11);
     /** The lanterns of the light out in the dark. */
-    public static final List<Spot> LANTERNS = List.of(new Spot(-18, 2, 37), new Spot(20, 2, 38), new Spot(-35, 2, 21));
-    /** Where the barrier gives way once the land beside it is taken. */
-    public static final Spot CRACK = new Spot(-21, 0, 21);
+    public static final List<Spot> LANTERNS = List.of(new Spot(-18, 2, 37), new Spot(20, 2, 38), new Spot(-37, 2, 22));
+    /** So much land taken: the barrier draws back once more. */
+    private static final int[] RETREATS = {14, 26, 38, 50};
     public static final Cell CRACK_LAND = new Cell(-7, 6);
     /** Things hidden in the land: they come to light with it. */
     public static final Map<String, Cell> CACHES = Map.of("a", new Cell(-5, 9), "b", new Cell(4, 10), "c", new Cell(-3, 13), "d", new Cell(6, 7));
@@ -27,17 +27,24 @@ public final class LandPlan {
         return new TerritoryBrain.Settings(GRID, GRID, 4, 100, 50, 2, 1.6, 0.25, 1, 0.5, 3, 5, 3.2, 20, 60, 1, 0.05, 0.6, 0.5, 0.25);
     }
 
-    public static Map<Cell, Kind> kinds() {
+    /** Where the barrier stands when so much land is ours. It never comes back. */
+    public static int ring(int taken) {
+        int r = Act1Map.WIDE;
+        for (int n : RETREATS) if (taken >= n) r -= Act1Map.STEP;
+        return Math.max(Act1Map.RING, r);
+    }
+
+    public static Map<Cell, Kind> kinds(int ring) {
         Map<Cell, Kind> out = new HashMap<>();
         for (int x = -GRID / 2; x < GRID / 2; x++) for (int z = -GRID / 2; z < GRID / 2; z++) {
             double d = Math.hypot(x * 4 + 2, z * 4 + 2);
-            if (d < Act1Map.RING + 3 || d > Act1Map.EDGE - 1) out.put(new Cell(x, z), Kind.BLOCKED);
+            if (d < ring + 3 || d > Act1Map.EDGE - 1) out.put(new Cell(x, z), Kind.BLOCKED);
         }
         return out;
     }
 
-    public static TerritoryBrain create() {
-        TerritoryBrain b = new TerritoryBrain(settings(), GRID, GRID, HALL, kinds());
+    public static TerritoryBrain create(int ring) {
+        TerritoryBrain b = new TerritoryBrain(settings(), GRID, GRID, HALL, kinds(ring));
         CACHES.forEach(b::addCache);
         return b;
     }

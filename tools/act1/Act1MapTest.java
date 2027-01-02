@@ -9,28 +9,29 @@ public final class Act1MapTest {
     static Act1Map m = new Act1Map();
     static boolean quiet;
     static void check(String what, boolean ok) { if (!quiet || !ok) System.out.println((ok ? "OK " : "FAIL ") + what); if (!ok) bad++; }
-    static boolean free(int x, int z) { return m.at(x, 0, z) == Tile.AIR && m.at(x, 1, z) == Tile.AIR; }
+    static int ring = Act1Map.RING; static boolean cracked;
+    static boolean free(int x, int z) { return m.at(x, 0, z) == Tile.AIR && m.at(x, 1, z) == Tile.AIR && !Act1Map.glass(x, 0, z, ring, cracked); }
 
     static Set<Long> flood(int x0, int z0, boolean in) {
         Set<Long> seen = new HashSet<>(); ArrayDeque<int[]> q = new ArrayDeque<>();
         q.add(new int[]{x0, z0}); seen.add(key(x0, z0));
         while (!q.isEmpty()) { int[] c = q.poll();
             for (int[] d : new int[][]{{1,0},{-1,0},{0,1},{0,-1}}) { int x = c[0]+d[0], z = c[1]+d[1];
-                if (Math.hypot(x, z) > Act1Map.EDGE || in && !Act1Map.inside(x, z) || !free(x, z) || !seen.add(key(x, z))) continue;
+                if (Math.hypot(x, z) > Act1Map.EDGE || in && !Act1Map.within(x, z, ring) || !free(x, z) || !seen.add(key(x, z))) continue;
                 q.add(new int[]{x, z}); } }
         return seen;
     }
     /** The ways of the shadows: from place to place, never into the light. */
     static void ways() {
         List<Spot> to = new ArrayList<>(Act1Map.LOST);
-        to.add(new Spot(0, 0, 44)); to.add(new Spot(-34, 0, -4)); to.add(new Spot(26, 0, -22)); to.add(new Spot(-5, 0, 41)); to.add(new Spot(-3, 0, 34));
+        to.add(new Spot(0, 0, 44)); to.add(new Spot(-ring - 2, 0, -4)); to.add(new Spot(-5, 0, 41)); to.add(new Spot(ring > 34 ? 8 : 4, 0, ring > 34 ? 40 : ring + 4)); to.add(new Spot(-3, 0, (int) Act1Map.round(ring)));
         boolean out = true, there = true;
         for (Spot a : to) for (Spot b : to) { double x = a.x(), z = a.z(); int n = 0;
             while (Math.hypot(b.x() - x, b.z() - z) > 1 && n++ < 2000) {
-                double[] w = Act1Map.around(x, z, b.x(), b.z(), 33.5); double tx = w == null ? b.x() : w[0], tz = w == null ? b.z() : w[1], d = Math.hypot(tx - x, tz - z);
-                x += (tx - x) / Math.max(d, .5) * .5; z += (tz - z) / Math.max(d, .5) * .5; out &= Math.hypot(x, z) > Act1Map.RING + .9; }
+                double[] w = Act1Map.around(x, z, b.x(), b.z(), ring); double tx = w == null ? b.x() : w[0], tz = w == null ? b.z() : w[1], d = Math.hypot(tx - x, tz - z);
+                x += (tx - x) / Math.max(d, .5) * .5; z += (tz - z) / Math.max(d, .5) * .5; out &= Math.hypot(x, z) > ring + .9; }
             there &= n < 400; }
-        check("the shadows come everywhere", there); check("the shadows stay out of the light", out);
+        check("the shadows come everywhere " + ring, there); check("the shadows stay out of the light " + ring, out); check("the scout has a place " + ring, free(ring > 34 ? 8 : 4, ring > 34 ? 40 : ring + 4));
         Set<Long> dark = flood(0, 42, false);
         check("the fourth hole leads into the village", flood(4, 4, true).contains(key(-19, 20)) && flood(4, 4, true).contains(key(-20, 20)));
         for (Spot s : Act1Map.LOST) check("the lost one at " + s + " can be reached", dark.contains(key(s.x(), s.z())));
@@ -52,10 +53,10 @@ public final class Act1MapTest {
         Set<Long> all = flood(Act1Map.START.x(), Act1Map.START.z(), false), in = flood(3, 3, true);
         check("start is free", free(Act1Map.START.x(), Act1Map.START.z()));
         check("the village is reachable from the hut", all.contains(key(3, 3)));
-        for (int[] h : new int[][]{{0, 30}, {-30, -1}, {21, -21}}) check("hole " + h[0] + " " + h[1], free(h[0], h[1]) && all.contains(key(h[0], h[1])));
+        for (int[] h : new int[][]{{0, ring}, {-ring, -1}, {(int) Math.round(ring * Math.sqrt(.5)), -(int) Math.round(ring * Math.sqrt(.5))}}) check("hole " + h[0] + " " + h[1], free(h[0], h[1]) && all.contains(key(h[0], h[1])));
         int leaks = 0;
-        for (int x = -32; x <= 32; x++) for (int z = -32; z <= 32; z++) if (Act1Map.inside(x, z) && free(x, z))
-            for (int[] d : new int[][]{{1,0},{-1,0},{0,1},{0,-1}}) { int nx = x+d[0], nz = z+d[1]; if (!Act1Map.inside(nx, nz) && free(nx, nz) && !Act1Map.hole(nx, nz)) leaks++; }
+        for (int x = -40; x <= 40; x++) for (int z = -40; z <= 40; z++) if (Act1Map.within(x, z, ring) && free(x, z))
+            for (int[] d : new int[][]{{1,0},{-1,0},{0,1},{0,-1}}) { int nx = x+d[0], nz = z+d[1]; if (!Act1Map.within(nx, nz, ring) && free(nx, nz) && !Act1Map.hole(nx, nz)) leaks++; }
         check("the barrier has no other holes: " + leaks, leaks == 0);
         for (int i = 0; i < m.routes.size(); i++) { Spot[] w = m.routes.get(i); boolean ok = true;
             for (int k = 0; k < w.length; k++) { Spot s = w[k], t = w[(k + 1) % w.length]; ok &= in.contains(key(s.x(), s.z()));
@@ -74,8 +75,7 @@ public final class Act1MapTest {
     }
 
     public static void main(String[] a) {
-        ways();
-        place(0);
+        for (ring = Act1Map.WIDE; ; ring -= Act1Map.STEP) { quiet = ring != Act1Map.RING; ways(); place(0); if (ring == Act1Map.RING) break; }
         quiet = true; int same = 0; String first = new Act1Map().chests.toString();
         for (int seed = 1; seed <= 300; seed++) { m = new Act1Map(seed * 7919, seed % 5); if (m.chests.toString().equals(first)) same++; check("walkers " + seed, m.routes.size() == 6 + seed % 5); place(seed); }
         quiet = false; check("every number gives another village, fallen back " + same, same < 3); m = new Act1Map();

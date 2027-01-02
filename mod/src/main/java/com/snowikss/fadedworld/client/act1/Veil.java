@@ -40,6 +40,9 @@ public final class Veil {
     /** The same with round shoulders: a gap is an arch. */
     private static final float[] soft = new float[COLUMNS];
     private static boolean known;
+    /** Where the blocks are, and where the dome is seen: it slides after them, flaring up. */
+    private static int ring = Act1Map.WIDE;
+    private static float size = ring, sizeBefore = ring, speed, fall, fallBefore;
 
     @SubscribeEvent
     public static void tick(TickEvent.ClientTickEvent e) {
@@ -50,16 +53,30 @@ public final class Veil {
             known = false;
             return;
         }
+        sizeBefore = size;
+        fallBefore = fall;
+        if (!known) size = sizeBefore = ring;
+        if (size > ring) {
+            // it holds for a moment, then it slides
+            fall = Math.min(1, fall + 0.12F);
+            if (fall > 0.9F) speed = Math.min(0.055F, speed + 0.004F);
+            size = Math.max(ring, size - speed);
+        } else {
+            speed = 0;
+            fall = Math.max(0, fall - 0.035F);
+        }
         if (mc.player != null && near(mc) < 14 && (song == null || song.isStopped())) mc.getSoundManager().play(song = new Song());
         if (mc.level.getGameTime() % 5 != 0) return;
+        // where it stands now is read from the blocks as well: on this side there is never a hole
+        for (int r = Act1Map.WIDE; r >= Act1Map.RING; r -= Act1Map.STEP) if (mc.level.getBlockState(new BlockPos(r, FLOOR + 5, 0)).is(Blocks.BARRIER)) ring = r;
         for (int i = 0; i < COLUMNS; i++) {
-            double a = i * Math.PI * 2 / COLUMNS, x = Math.cos(a) * Act1Map.RING, z = Math.sin(a) * Act1Map.RING;
+            double a = i * Math.PI * 2 / COLUMNS, x = Math.cos(a) * ring, z = Math.sin(a) * ring;
             // the block of the ring that is nearest to this column
             int bx = 0, bz = 0;
             double best = 9;
             for (int cx = Mth.floor(x) - 1; cx <= Mth.floor(x) + 2; cx++) for (int cz = Mth.floor(z) - 1; cz <= Mth.floor(z) + 2; cz++) {
                 double d = Math.hypot(cx - x, cz - z);
-                if (d < best && Math.round(Math.hypot(cx, cz)) == Act1Map.RING) {
+                if (d < best && Math.round(Math.hypot(cx, cz)) == ring) {
                     best = d;
                     bx = cx;
                     bz = cz;
@@ -117,7 +134,11 @@ public final class Veil {
         if (mc.level == null || !known || !Act1.isHere(mc.level)) return;
         if (changed || dome == null) build();
         Vec3 cam = e.getCamera().getPosition();
-        shader.safeGetUniform("Mid").set((float) (0.5 - cam.x), (float) (FLOOR - cam.y), (float) (0.5 - cam.z));
+        // the dome is made once for the smallest ring; all its measures grow with it
+        float scale = Mth.lerp(e.getPartialTick(), sizeBefore, size) / Act1Map.RING;
+        shader.safeGetUniform("Scale").set(scale);
+        shader.safeGetUniform("Fall").set(Mth.lerp(e.getPartialTick(), fallBefore, fall));
+        shader.safeGetUniform("Mid").set((float) (0.5 - cam.x) / scale, (float) (FLOOR - cam.y) / scale, (float) (0.5 - cam.z) / scale);
         shader.safeGetUniform("Time").set((mc.level.getGameTime() % 100000 + e.getPartialTick()) / 20F);
         shader.safeGetUniform("Alarm").set(StealthHud.alarm());
         mc.getMainRenderTarget().bindWrite(false);
@@ -163,7 +184,7 @@ public final class Veil {
     }
 
     private static double near(Minecraft mc) {
-        return Math.abs(Math.hypot(mc.player.getX() - 0.5, mc.player.getZ() - 0.5) - Act1Map.RING) + Math.max(0, mc.player.getY() - FLOOR - TOP);
+        return Math.abs(Math.hypot(mc.player.getX() - 0.5, mc.player.getZ() - 0.5) - size) + Math.max(0, mc.player.getY() - FLOOR - TOP);
     }
 
     private static Song song;

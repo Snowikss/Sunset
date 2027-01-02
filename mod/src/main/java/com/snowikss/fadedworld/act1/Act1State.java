@@ -21,6 +21,8 @@ public final class Act1State extends SavedData {
     /** The land we hold, see Land; the fourth hole in the barrier is open. */
     CompoundTag land = new CompoundTag();
     boolean cracked;
+    /** Where the barrier stands, see LandPlan.ring. */
+    int ring = Act1Map.WIDE;
     /** The town hall: stages that stand, blocks laid of the next one (-1 = not paid for yet), whether the Porter builds. */
     int stage, raised = -1;
     boolean building;
@@ -49,6 +51,7 @@ public final class Act1State extends SavedData {
         s.searching = t.getBoolean("searching");
         s.tending = t.getBoolean("tending");
         s.cracked = t.getBoolean("cracked");
+        s.ring = t.contains("ring") ? t.getInt("ring") : s.cracked ? Act1Map.RING : Act1Map.WIDE;
         s.land = t.getCompound("land");
         s.stage = t.getInt("stage");
         s.raised = t.contains("raised") ? t.getInt("raised") : -1;
@@ -82,6 +85,7 @@ public final class Act1State extends SavedData {
         t.putBoolean("searching", searching);
         t.putBoolean("tending", tending);
         t.putBoolean("cracked", cracked);
+        t.putInt("ring", ring);
         t.putInt("stage", stage);
         t.putInt("raised", raised);
         t.putBoolean("building", building);

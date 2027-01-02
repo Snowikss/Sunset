@@ -30,9 +30,9 @@ final class Crew {
     /** Where each of them is lost, and with how many things brought home it lets itself be heard. */
     private static final List<Spot> LOST = Act1Map.LOST;
     private static final int[] HEARD = {2, 5, 9};
-    private static final Spot BED = new Spot(-5, 0, 41), LOOKOUT = new Spot(4, 0, 34), DROP = new Spot(0, 0, 44);
-    private static final List<Spot> FLOWERS = List.of(new Spot(-5, 0, 39), new Spot(-6, 0, 40), new Spot(-4, 0, 38));
-    private static final double ROUND = 33.5, FLOWER_SECONDS = 20;
+    private static final Spot BED = new Spot(-5, 0, 41), DROP = new Spot(0, 0, 44);
+    private static final List<Spot> FLOWERS = List.of(new Spot(-5, 0, 39), new Spot(-6, 0, 40), new Spot(-7, 0, 40));
+    private static final double FLOWER_SECONDS = 20;
     private static final int GROW = 20 * 40;
 
     private static final ShadeHelper[] BODY = new ShadeHelper[3];
@@ -52,6 +52,11 @@ final class Crew {
         grow = carried = sniff = finds = 0;
         found = false;
         search = post = plot = null;
+    }
+
+    /** The barrier has moved: nobody waits at the old one. */
+    static void moved() {
+        search = post = null;
     }
 
     static void discard() {
@@ -98,13 +103,18 @@ final class Crew {
     }
 
     private static Spot post(int kind) {
-        return kind == 0 ? BED : kind == 1 ? LOOKOUT : beside(Act1Map.HOLES.get(0));
+        return kind == 0 ? BED : kind == 1 ? lookout() : beside(Act1Map.holes(Act1.ring, false).get(0));
+    }
+
+    /** As near to the light as he dares, beside the porch of the hut while the light is that near. */
+    private static Spot lookout() {
+        return Act1.ring > 34 ? new Spot(8, 0, 40) : new Spot(4, 0, Act1.ring + 4);
     }
 
     /** In the dark, a step to the side of a hole in the barrier. */
     private static Spot beside(Spot hole) {
-        double d = Math.hypot(hole.x(), hole.z()), ux = hole.x() / d, uz = hole.z() / d;
-        return new Spot((int) Math.round(ux * ROUND - uz * 3), 0, (int) Math.round(uz * ROUND + ux * 3));
+        double d = Math.hypot(hole.x(), hole.z()), round = Act1Map.round(Act1.ring), ux = hole.x() / d, uz = hole.z() / d;
+        return new Spot((int) Math.round(ux * round - uz * 3), 0, (int) Math.round(uz * round + ux * 3));
     }
 
     private static void body(ServerLevel level, int kind, Spot at) {
@@ -228,7 +238,7 @@ final class Crew {
         if (!state.searching) {
             sniff = 0;
             search = null;
-            boolean there = go(h, 1, found ? DROP : LOOKOUT, 0.95);
+            boolean there = go(h, 1, found ? DROP : lookout(), 0.95);
             if (found && there) hand(level, state);
             boolean watch = there && !found;
             h.show(watch, false);
@@ -244,7 +254,7 @@ final class Crew {
             return;
         }
         if (search == null) {
-            double a = h.getRandom().nextDouble() * Math.PI * 2, r = 35 + h.getRandom().nextDouble() * 9;
+            double a = h.getRandom().nextDouble() * Math.PI * 2, r = Act1.ring + 5 + h.getRandom().nextDouble() * 9;
             Spot s = new Spot((int) (Math.cos(a) * r), 0, (int) (Math.sin(a) * r));
             if (!Act1.free(s)) return;
             search = s;
@@ -305,7 +315,7 @@ final class Crew {
             return;
         }
         if (post == null || h.tickCount % 40 < 4) {
-            Spot best = post == null ? beside(Act1Map.HOLES.get(0)) : post;
+            Spot best = post == null ? beside(Act1Map.holes(Act1.ring, false).get(0)) : post;
             double far = Double.MAX_VALUE;
             for (ServerPlayer p : active) if (Act1.inside(p.position())) for (Spot hole : Act1.holes(state)) {
                 double d = p.distanceToSqr(Act1.feet(hole));
@@ -388,7 +398,7 @@ final class Crew {
             return true;
         }
         if (!h.getNavigation().isDone() && h.tickCount % 20 >= 4) return false;
-        double[] w = Act1Map.around(h.getX(), h.getZ(), end.x, end.z, ROUND);
+        double[] w = Act1Map.around(h.getX(), h.getZ(), end.x, end.z, Act1.ring);
         Vec3 next = w == null ? end : new Vec3(w[0], end.y, w[1]);
         h.getNavigation().moveTo(next.x, next.y, next.z, speed);
         return false;

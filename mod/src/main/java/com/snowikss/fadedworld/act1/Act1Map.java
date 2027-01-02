@@ -31,10 +31,8 @@ public final class Act1Map {
         }
     }
 
-    /** The barrier stands at this distance; everything closer is the village. */
-    public static final int RING = 30, EDGE = 62;
-    /** Where the barrier has holes: see {@link #hole}. */
-    public static final List<Spot> HOLES = List.of(new Spot(0, 0, 30), new Spot(-30, 0, -1), new Spot(21, 0, -21));
+    /** Everything closer than RING is the village. The barrier stands at WIDE at first and gives way to RING, STEP blocks at a time. */
+    public static final int RING = 30, WIDE = 38, STEP = 2, EDGE = 62;
     public static final Spot START = new Spot(0, 0, 42), SCRAP = new Spot(0, 1, 47);
 
     /** Where the three shadows are lost in the dark wood. */
@@ -53,6 +51,38 @@ public final class Act1Map {
         return Math.hypot(x, z) < RING - 0.5;
     }
 
+    /** On the lit side of a barrier that stands at this distance. */
+    public static boolean within(double x, double z, int ring) {
+        return Math.hypot(x, z) < ring - 0.5;
+    }
+
+    /** Whether the barrier is solid here. */
+    public static boolean glass(int x, int y, int z, int ring, boolean cracked) {
+        return Math.round(Math.hypot(x, z)) == ring && y >= 0 && y < 8 && (y > 2 || !hole(x, z) && !(cracked && cracks(x, z)));
+    }
+
+    /** The middles of the holes: in front of the hut, in the west, in the north-east, and the one that is torn later. */
+    public static List<Spot> holes(int ring, boolean cracked) {
+        int k = (int) Math.round(ring * Math.sqrt(0.5));
+        List<Spot> out = new ArrayList<>(List.of(new Spot(0, 0, ring), new Spot(-ring, 0, -1), new Spot(k, 0, -k)));
+        if (cracked) out.add(new Spot(-k, 0, k));
+        return out;
+    }
+
+    /** How far from the middle the shadows walk round the light. */
+    public static double round(int ring) {
+        return Math.min(ring + 3.5, 40.4);
+    }
+
+    /** What grows on the lit meadow between the village and the barrier. */
+    public static Garden.Plant meadow(int x, int z, int ring) {
+        if (Math.hypot(x, z) > ring - 1.6 || Math.abs(x) < 2 && z > 0) return null;
+        int n = Math.floorMod(x * 734287 + z * 912931 + x * z * 31, 97);
+        double wild = Math.sin(x * 0.31 + 1) + Math.cos(z * 0.27) + Math.sin((x + z) * 0.17);
+        if (n < 4 + 9 * Math.max(0, wild)) return new Garden.Plant[]{Garden.Plant.DAISY, Garden.Plant.POPPY, Garden.Plant.CORNFLOWER, Garden.Plant.DANDELION}[Math.floorMod((int) Math.floor(Math.atan2(z, x) * 3), 4)];
+        return n < 34 + 9 * wild ? n % 9 == 0 ? Garden.Plant.FERN : Garden.Plant.GRASS : null;
+    }
+
     /** The village of the first day. */
     public Act1Map() {
         this(0, 0);
@@ -64,7 +94,6 @@ public final class Act1Map {
         for (int x = -RING - 1; x <= RING + 1; x++) for (int z = -RING - 1; z <= RING + 1; z++) {
             long d = Math.round(Math.hypot(x, z));
             if (d <= RING) put(x, -1, z, Tile.GRASS);
-            if (d == RING) for (int y = 0; y < 8; y++) if (y > 2 || !hole(x, z)) put(x, y, z, Tile.GLASS);
         }
         // the heart of the village, lit for good
         for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) put(x, 0, z, Tile.HEART_BASE);
@@ -79,7 +108,7 @@ public final class Act1Map {
         for (int i = 0; i < 3000; i++) {
             int x = r.nextInt(EDGE * 2 + 1) - EDGE, z = r.nextInt(EDGE * 2 + 1) - EDGE, h = 4 + r.nextInt(4);
             double d = Math.hypot(x, z);
-            if (d < RING + 5 || d > EDGE - 2 || Math.abs(x) < 7 && z > 0 || crowded(x, z) || LOST.stream().anyMatch(s -> Math.hypot(s.x - x, s.z - z) < 5)
+            if (d < WIDE + 4 || d > EDGE - 2 || Math.abs(x) < 7 && z > 0 || crowded(x, z) || LOST.stream().anyMatch(s -> Math.hypot(s.x - x, s.z - z) < 5)
                     || LandPlan.LANTERNS.stream().anyMatch(s -> Math.hypot(s.x() - x, s.z() - z) < 4)
                     || Math.abs(x) > 4 && Math.abs(x) < 21 && z > 42 && z < 59) continue;
             for (int y = 0; y < h; y++) put(x, y, z, Tile.TRUNK);
@@ -262,7 +291,7 @@ public final class Act1Map {
         return z > 0 && Math.abs(x) <= 1 || x < 0 && Math.abs(z + 1) <= 1 || x > 0 && z < 0 && Math.abs(x + z) <= 2;
     }
 
-    /** The fourth one, which is not there at first: see LandPlan.CRACK. */
+    /** The fourth one, which is not there at first: it is torn once LandPlan.CRACK_LAND is ours. */
     static boolean cracks(int x, int z) {
         return x < 0 && z > 0 && Math.abs(x + z) <= 2;
     }
@@ -273,14 +302,14 @@ public final class Act1Map {
     }
 
     /** From one place in the dark to another the straight way may cut through the light: then the next point of the way round it, else null. */
-    public static double[] around(double x, double z, double tx, double tz, double round) {
+    public static double[] around(double x, double z, double tx, double tz, int ring) {
         double dx = tx - x, dz = tz - z, len2 = dx * dx + dz * dz;
         double k = len2 == 0 ? 0 : Math.max(0, Math.min(1, -(x * dx + z * dz) / len2));
-        if (Math.hypot(x + dx * k, z + dz * k) > RING + 1.8) return null;
+        if (Math.hypot(x + dx * k, z + dz * k) > ring + 1.8) return null;
         double a = Math.atan2(z, x), turn = Math.atan2(tz, tx) - a;
         turn = Math.atan2(Math.sin(turn), Math.cos(turn));
-        a += Math.signum(turn) * Math.min(Math.abs(turn), 0.4);
-        return new double[]{Math.cos(a) * round, Math.sin(a) * round};
+        a += Math.signum(turn) * Math.min(Math.abs(turn), 0.25);
+        return new double[]{Math.cos(a) * round(ring), Math.sin(a) * round(ring)};
     }
 
     private static final int TREE = 8, STALL = 9, HIVES = 10, CART = 11, LAUNDRY = 12, GARLAND = 13, BENCH = 14;
