@@ -32,6 +32,8 @@ public final class StealthHud implements IGuiOverlay {
     private static StealthPacket now;
     private static long at;
     private static float notice, budget = 1;
+    /** How wide the panel on the left was last time. */
+    private static int panel;
 
     public static void onPacket(StealthPacket p) {
         now = p;
@@ -76,7 +78,7 @@ public final class StealthHud implements IGuiOverlay {
         String word = p.mood() == 2 ? "Тревога! Ещё " + p.seconds() + " с" : p.mood() == 1 ? "Тебя замечают: " + Math.round(p.notice() * 100) + "%"
                 : p.notice() > 0.04F ? "На тебя косятся: " + Math.round(p.notice() * 100) + "%" : p.mood() == 3 ? "Настороже ещё " + p.seconds() + " с" : "Тебя не видят";
         // in a narrow window it gives way to the panel on the left
-        plate(g, font, word, Math.max(cx, 182 + font.width(word) / 2), y + 14, mood == VIOLET ? PALE : mood);
+        plate(g, font, word, Math.max(cx, panel + 12 + font.width(word) / 2), y + 14, mood == VIOLET ? PALE : mood);
         if (notice > 0.04F && !Float.isNaN(p.toward())) pointer(g, cx, h / 2, p.toward() - mc.player.getViewYRot(pt), mood, Mth.clamp(notice * 1.6F, 0.25F, 1));
 
         task(g, mc, font, p, pt);
@@ -103,6 +105,7 @@ public final class StealthHud implements IGuiOverlay {
         double dx = p.tx() - mc.player.getX(), dz = p.tz() - mc.player.getZ();
         String far = Math.round(Math.hypot(dx, dz)) + " м", brought = "Вынесено " + Math.min(p.stock(), p.goal()) + " из " + p.goal() + (p.stock() >= p.goal() ? ", готово!" : "");
         int w = Math.max(104, Math.max(font.width(p.task()), font.width(brought)) + 12), x = 6, y = 6;
+        panel = x + w;
         g.fill(x, y, x + w, y + 46, 0xD0120C1C);
         g.fill(x, y, x + 2, y + 46, VIOLET);
         g.drawString(font, p.task(), x + 7, y + 4, PALE, false);

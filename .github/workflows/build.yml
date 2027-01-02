@@ -7,9 +7,10 @@ on:
   workflow_dispatch:
 
 # A commit marked [film] only starts a filming workflow, one marked [skip ci] nothing at all: the whole check runs once, on the common build.
+# A [film] push leaves a check that is running alone.
 # A newer push makes the older run of the same branch pointless.
 concurrency:
-  group: build-${{ github.ref }}
+  group: build-${{ github.ref }}-${{ contains(github.event.head_commit.message, '[film]') }}
   cancel-in-progress: true
 
 jobs:
