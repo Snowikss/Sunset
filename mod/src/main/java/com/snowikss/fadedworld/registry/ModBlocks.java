@@ -25,6 +25,14 @@ import net.minecraftforge.registries.RegistryObject;
 public final class ModBlocks {
     public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(ForgeRegistries.BLOCKS, FadedWorld.MODID);
 
+    /** Act 1: the houses and lamps of the Light's village, drawn whole; the blocks are what one bumps into. */
+    public static final RegistryObject<com.snowikss.fadedworld.act1.CandleHouseBlock> CANDLE_HOUSE = BLOCKS.register("candle_house", () -> new com.snowikss.fadedworld.act1.CandleHouseBlock(
+            BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_WHITE).strength(-1.0F, 3600000.0F).noLootTable().noOcclusion().sound(SoundType.CANDLE).lightLevel(s -> s.getValue(com.snowikss.fadedworld.act1.CandleHouseBlock.LIT) ? 15 : 0)));
+    public static final RegistryObject<Block> CANDLE_WALL = BLOCKS.register("candle_wall", () -> new com.snowikss.fadedworld.act1.CandleWallBlock(
+            BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_WHITE).strength(-1.0F, 3600000.0F).noLootTable().noOcclusion().sound(SoundType.CANDLE), false));
+    public static final RegistryObject<Block> CANDLE_POST = BLOCKS.register("candle_post", () -> new com.snowikss.fadedworld.act1.CandleWallBlock(
+            BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_WHITE).strength(-1.0F, 3600000.0F).noLootTable().noOcclusion().sound(SoundType.WOOD), true));
+
     public static final RegistryObject<CoreBlock> CORE = BLOCKS.register("core", () -> new CoreBlock(
             BlockBehaviour.Properties.of()
                     .mapColor(MapColor.COLOR_ORANGE)

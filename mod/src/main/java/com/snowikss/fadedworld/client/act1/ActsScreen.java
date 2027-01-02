@@ -2,7 +2,6 @@ package com.snowikss.fadedworld.client.act1;
 
 import com.snowikss.fadedworld.act1.Act1;
 import com.snowikss.fadedworld.client.FadedTitleScreen;
-import com.snowikss.fadedworld.client.UiTheme;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -30,12 +29,47 @@ public final class ActsScreen extends Screen {
         this.back = back;
     }
 
+    private final Brush brush = new Brush();
+    private final ActsPicture pic = new ActsPicture(brush);
+    private long last;
+    private boolean gone;
+
     @Override
     protected void init() {
-        int d = 84, gap = 46, x = width / 2, y = height / 2 - d / 2 - 8;
-        addRenderableWidget(new Round(x - gap / 2 - d, y, d, Component.literal("Акт 0"), false, b -> minecraft.setScreen(new SelectWorldScreen(this))));
-        addRenderableWidget(new Round(x + gap / 2, y, d, Component.literal("Акт 1"), true, b -> act1(minecraft, this)));
-        addRenderableWidget(new Pill(x - 42, Math.min(height - 24, y + d + 44), 84, 18, Component.literal("Назад"), b -> onClose()));
+        addRenderableWidget(new Pill(width / 2 - 42, height - 30, 84, 18, Component.literal("Назад"), b -> onClose()));
+    }
+
+    /** 0 and 1 = the acts, -1 = none. */
+    private int under(double mx, double my) {
+        float s = height / (float) Drawing.H;
+        for (int i = 0; i < 2; i++) {
+            float[] at = pic.window(i);
+            if (pic.into < 0 && Math.hypot((mx - width / 2F) / s - at[0], my / s - Drawing.CY - at[1]) < (ActsPicture.R + 6) * at[2]) return i;
+        }
+        return -1;
+    }
+
+    @Override
+    public boolean mouseClicked(double mx, double my, int button) {
+        int i = under(mx, my);
+        if (i < 0 || button != 0) return super.mouseClicked(mx, my, button);
+        enter(i);
+        return true;
+    }
+
+    @Override
+    public boolean keyPressed(int key, int scan, int mods) {
+        if ((key == 48 || key == 49) && pic.into < 0) {
+            enter(key - 48);
+            return true;
+        }
+        return super.keyPressed(key, scan, mods);
+    }
+
+    /** One falls into the window, and it opens. */
+    public void enter(int act) {
+        minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(com.snowikss.fadedworld.registry.ModSounds.act1("circle.open"), act == 0 ? 1.15F : 0.9F, 0.8F));
+        pic.into = act;
     }
 
     public static void act1(Minecraft mc, Screen from) {
@@ -50,56 +84,29 @@ public final class ActsScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
-        if (!FadedTitleScreen.backdrop(g, width, height, 0x90080610)) renderBackground(g);
-        g.drawCenteredString(font, Ink.big(title.getString()), width / 2, Math.max(8, height / 2 - 84), 0xFFE9E2F6);
-        super.render(g, mx, my, pt);
-    }
-
-    /** A round window with the sign of the act: a small sun or the moon that is nearly eaten. It wakes under the mouse. */
-    private static final class Round extends Button {
-        private final boolean shade;
-        private float hover;
-
-        private Round(int x, int y, int d, Component text, boolean shade, OnPress press) {
-            super(x, y, d, d, text, press, DEFAULT_NARRATION);
-            this.shade = shade;
+        if (!FadedTitleScreen.backdrop(g, width, height, 0x60080610)) renderBackground(g);
+        long now = System.nanoTime();
+        float dt = CircleScreen.film > 0 ? CircleScreen.film : last == 0 ? 0 : Math.min(0.1F, (now - last) / 1e9F), s = height / (float) Drawing.H;
+        last = now;
+        int was = pic.over;
+        pic.half = width / s / 2;
+        pic.mouseX = CircleScreen.puppet != null ? CircleScreen.puppet[0] : (mx - width / 2F) / s;
+        pic.mouseY = CircleScreen.puppet != null ? CircleScreen.puppet[1] : my / s - Drawing.CY;
+        pic.over = under(pic.mouseX * s + width / 2F, (pic.mouseY + Drawing.CY) * s);
+        if (pic.over != was && pic.over >= 0) minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(com.snowikss.fadedworld.registry.ModSounds.act1("circle.over"), 1, 0.8F));
+        pic.step(dt);
+        brush.paint(g, 0, pic::draw);
+        float left = pic.into >= 0 ? 1 - pic.dive * 2 : 1;
+        Ink.draw(g, title.getString(), width / 2F, 78 * s, 30, 0xFFF0E8FC, pic.seen * left, 0.5F);
+        for (int i = 0; i < 2; i++) {
+            float[] at = pic.window(i);
+            Ink.draw(g, "Акт " + i, width / 2F + at[0] * s, (Drawing.CY + at[1] + (ActsPicture.R + 34) * at[2]) * s, 26, pic.over != i ? 0xFFE4DCF2 : i == 0 ? 0xFFFFCB80 : 0xFFC9B2F6, pic.shown(i) * left, 0.5F);
         }
-
-        @Override
-        protected boolean clicked(double mx, double my) {
-            return super.clicked(mx, my) && Math.hypot(mx - getX() - width / 2F, my - getY() - width / 2F) <= width / 2F;
-        }
-
-        @Override
-        protected void renderWidget(GuiGraphics g, int mx, int my, float pt) {
-            hover += ((isHoveredOrFocused() ? 1 : 0) - hover) * 0.2F;
-            int cx = getX() + width / 2, cy = getY() + width / 2, r = width / 2 - 2, light = shade ? 0xB79AE8 : 0xFFC870;
-            UiTheme.glow(g, cx, cy, r + 8 + Math.round(8 * hover), light, 0.5F + 0.7F * hover);
-            UiTheme.disc(g, cx, cy, r, shade ? 0xFF8C7BB0 : 0xFFB08848);
-            UiTheme.disc(g, cx, cy, r - 1, 0xFF0F0A18);
-            UiTheme.disc(g, cx, cy, r - 4, shade ? 0xFF3A2E54 : 0xFF4A3820);
-            UiTheme.disc(g, cx, cy, r - 5, shade ? 0xFF171026 : 0xFF1A130E);
-            float time = System.currentTimeMillis() % 1000000 / 1000F;
-            int sign = r * 2 / 5;
-            UiTheme.glow(g, cx, cy, sign * 2, light, 0.8F + 0.8F * hover);
-            if (shade) UiTheme.crescent(g, cx, cy, sign, 0xFF000000 | (hover > 0.5F ? 0xE9E2F6 : 0xB6A8D0));
-            else {
-                UiTheme.disc(g, cx, cy, sign * 3 / 5, hover > 0.5F ? 0xFFFFE9B8 : 0xFFF0C070);
-                for (int i = 0; i < 8; i++) {
-                    double a = i * Math.PI / 4 + time * 0.15 * (0.4 + hover);
-                    for (int k = sign * 4 / 5; k <= sign + 1; k++) {
-                        int px = (int) Math.round(cx + Math.cos(a) * k), py = (int) Math.round(cy + Math.sin(a) * k);
-                        g.fill(px, py, px + 1, py + 1, 0xFFE0A858);
-                    }
-                }
-            }
-            // sparks that go round the rim
-            for (int i = 0; i < 3; i++) {
-                double a = time * (0.5 + hover) * (shade ? -1 : 1) + i * Math.PI * 2 / 3;
-                int px = (int) Math.round(cx + Math.cos(a) * (r - 2)), py = (int) Math.round(cy + Math.sin(a) * (r - 2));
-                g.fill(px - 1, py - 1, px + 1, py + 1, 0xFF000000 | light);
-            }
-            g.drawCenteredString(Minecraft.getInstance().font, Ink.big(getMessage().getString()), cx, getY() + width + 8, hover > 0.5F ? 0xFF000000 | light : 0xFFE9E2F6);
+        if (pic.into < 0) super.render(g, mx, my, pt);
+        if (pic.dive >= 1 && !gone && CircleScreen.film == 0) {
+            gone = true;
+            if (pic.into == 0) minecraft.setScreen(new SelectWorldScreen(back));
+            else act1(minecraft, back);
         }
     }
 

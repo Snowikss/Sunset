@@ -9,7 +9,11 @@ SELF="$(realpath "$0")"
 cd "$(dirname "$0")/../mod"
 mkdir -p run
 printf 'lang:ru_ru\nonboardAccessibility:false\ntutorialStep:none\npauseOnLostFocus:false\nrenderDistance:4\nmaxFps:30\noverrideWidth:1280\noverrideHeight:720\nguiScale:3\nsoundCategory_master:0.0\n' > run/options.txt
-LIBGL_ALWAYS_SOFTWARE=1 timeout 1200 xvfb-run -a -s '-screen 0 1920x1080x24' ./gradlew runClient -Pshots="$ONLY" --no-daemon > client.out 2>&1
+for try in 1 2 3 4; do # the store of Forge does not always answer
+LIBGL_ALWAYS_SOFTWARE=1 timeout 2400 xvfb-run -a -s '-screen 0 1920x1080x24' ./gradlew runClient -Pshots="$ONLY" --no-daemon > client.out 2>&1
+grep -qE "Could not (resolve|GET|find any matches)|was not found in any" client.out || break
+echo "the store of Forge is silent, try $try"; sleep 60
+done
 FAIL=0
 for want in "Pack test: open true, inside 8" "Pack test: off true, things in it 8" "bag warps 10 5 false 0 0"; do
   [ "$ONLY" != pack ] || grep -q "$want" client.out || { echo "=== missing: $want"; FAIL=1; }
@@ -58,7 +62,7 @@ grep -q "All shots saved" client.out || { echo "=== the client did not finish"; 
 grep -E "Exception|Caused by|ERROR|Unable to|Missing textures|FileNotFound" client.out | grep -iE "fadedworld|snowikss" | head -30
 grep -oE "(Might|Glutton|Beast|Finale) test: .*|Horde fight: .*" client.out
 grep -oE "(Pack|Pack test|Waking|Border): .*" client.out
-for n in reel sneak; do
+for n in town door reel sneak talk; do
   ls run/shots/${n}_*.png > /dev/null 2>&1 || continue
   ffmpeg -v error -y -framerate 30 -pattern_type glob -i "run/shots/${n}_*.png" -c:v libx264 -preset slow -crf 17 -pix_fmt yuv420p $n.mp4 && { echo "BEGIN $n.mp4"; base64 -w 4000 $n.mp4; echo "END $n.mp4"; }
   rm -f run/shots/${n}_*.png

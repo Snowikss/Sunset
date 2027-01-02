@@ -12,6 +12,9 @@ import java.util.Random;
  * tools/act1/Act1MapTest.java walks through it: every route, chest and hole in the barrier has to be reachable.
  */
 public final class Act1Map {
+    /** A house: its middle, and where its front looks. */
+    public record Home(int x, int z, int dx, int dz) {}
+
     public enum Tile { AIR, GRASS, PATH, PLANKS, WALL, LOG, ROOF, GLASS, HEDGE, HAY, CHEST, POST, LAMP, HEART, HEART_BASE, GLOOM, TRUNK, CROWN, HUT, SCRAP, MEMORY, MEMORY_TOP }
 
     public record Spot(int x, int y, int z) {
@@ -30,6 +33,7 @@ public final class Act1Map {
     public static final List<Spot> LOST = List.of(new Spot(-26, 0, 38), new Spot(-46, 0, 6), new Spot(41, 0, 21));
 
     public final Map<Spot, Tile> tiles = new LinkedHashMap<>();
+    public final List<Home> houses = new ArrayList<>();
     public final List<Spot> chests = new ArrayList<>(), lamps = new ArrayList<>();
     /** Where each villager walks, round and round. */
     public final List<Spot[]> routes = new ArrayList<>();
@@ -115,6 +119,7 @@ public final class Act1Map {
             tiles.putAll(empty);
             chests.clear();
             lamps.clear();
+            houses.clear();
             routes.clear();
         }
         return false;
@@ -279,6 +284,7 @@ public final class Act1Map {
 
     /** Seven by seven: a way in towards (dx, dz), a narrow one out of the back wall. */
     private void house(int cx, int cz, int dx, int dz) {
+        houses.add(new Home(cx, cz, dx, dz));
         for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) {
             boolean wall = Math.abs(x) == 3 || Math.abs(z) == 3, corner = Math.abs(x) == 3 && Math.abs(z) == 3;
             put(cx + x, -1, cz + z, Tile.PLANKS);

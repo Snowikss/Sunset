@@ -20,9 +20,19 @@ import java.util.List;
 /** A conversation: a light column on the right with the one who speaks, what has been said, and the answers. The world goes on behind it. */
 @OnlyIn(Dist.CLIENT)
 public final class TalkScreen extends Screen {
-    private static final int VIOLET = 0xFFB79AE8, PALE = 0xFFD9D0E8, AMBER = 0xFFF0C860, DIM = 0xFFA79BBE, SILVER = 0xFF9C90B4;
+    private static final int PALE = 0xFFD9D0E8, AMBER = 0xFFF0C860, DIM = 0xFFA79BBE;
 
-    private record Bubble(String text, boolean mine, String who) {}
+    private record Bubble(String text, boolean mine, String who, float born) {}
+
+    private void tell(String text, boolean mine, String who) {
+        history.add(new Bubble(text, mine, who, pic.time));
+    }
+
+    private final Brush brush = new Brush();
+    private final TalkPicture pic = new TalkPicture(brush);
+    private final float[] warm = new float[8];
+    private long last;
+    private float filmed;
 
     private final List<Bubble> history = new ArrayList<>();
     private TalkPacket now;
@@ -49,10 +59,11 @@ public final class TalkScreen extends Screen {
         boolean fresh = t.now == null || t.now.revision() != p.revision() || t.now.id() != p.id();
         boolean same = t.now != null && t.now.line().equals(p.line());
         if (t.now == null || !same) {
-            t.history.add(new Bubble(p.line(), false, ""));
+            t.tell(p.line(), false, "");
             t.age = 0;
+            t.filmed = 0;
         }
-        if (fresh && !p.said().isEmpty() && (t.now == null || !t.now.said().equals(p.said()))) t.history.add(new Bubble(p.said(), p.partner(), p.partner() ? "" : p.with()));
+        if (fresh && !p.said().isEmpty() && (t.now == null || !t.now.said().equals(p.said()))) t.tell(p.said(), p.partner(), p.partner() ? "" : p.with());
         t.now = p;
         t.sent = false;
         if (mc.screen != t) mc.setScreen(t);
@@ -65,7 +76,7 @@ public final class TalkScreen extends Screen {
 
     @Override
     public void tick() {
-        age++;
+        if (CircleScreen.film == 0) age++;
         if (now != null && minecraft.level != null && minecraft.level.getEntity(now.entity()) == null) onClose();
     }
 
@@ -114,57 +125,56 @@ public final class TalkScreen extends Screen {
         return (int) ((colour >>> 24) * Mth.clamp(k, 0, 1)) << 24 | colour & 0xFFFFFF;
     }
 
-    /** A plate with stepped corners, as the sectors of the circle menu have them. */
-    private static void plate(GuiGraphics g, int x, int y, int w, int h, int back, int line) {
-        g.fill(x + 2, y, x + w - 2, y + h, back);
-        g.fill(x, y + 2, x + 2, y + h - 2, back);
-        g.fill(x + w - 2, y + 2, x + w, y + h - 2, back);
-        g.fill(x + 2, y - 1, x + w - 2, y, line);
-        g.fill(x + 2, y + h, x + w - 2, y + h + 1, line);
-        g.fill(x - 1, y + 2, x, y + h - 2, line);
-        g.fill(x + w, y + 2, x + w + 1, y + h - 2, line);
-        for (int cx : new int[]{x, x + w - 2}) for (int cy : new int[]{y, y + h - 2}) g.fill(cx, cy, cx + 2, cy + 2, line);
+    private float u(float x) {
+        return (x - width / 2F) * Drawing.H / height;
     }
 
-    /** The small cross that sits on the frames of the menu. */
-    private static void cross(GuiGraphics g, int x, int y, int colour) {
-        g.fill(x - 3, y, x + 4, y + 1, colour);
-        g.fill(x, y - 3, x + 1, y + 4, colour);
-        g.fill(x - 1, y - 1, x + 2, y + 2, colour);
+    private float v(float y) {
+        return y * Drawing.H / height - Drawing.CY;
     }
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
         if (now == null) return;
-        open += (1 - open) * 0.2F;
-        int w = panel(), x = left() + (int) ((1 - open) * 30);
+        long time = System.nanoTime();
+        float dt = CircleScreen.film > 0 ? CircleScreen.film : last == 0 ? 0 : Math.min(0.1F, (time - last) / 1e9F);
+        last = time;
+        open += (1 - open) * Math.min(1, dt * 7);
+        pic.time += dt;
+        if (CircleScreen.film > 0) {
+            filmed += dt * 20;
+            age = (int) filmed;
+            if (CircleScreen.puppet != null) {
+                mx = Math.round(CircleScreen.puppet[0] * height / Drawing.H + width / 2F);
+                my = Math.round((CircleScreen.puppet[1] + Drawing.CY) * height / Drawing.H);
+            }
+        }
+        pic.half = u(width);
+        final int w = panel(), x = left() + (int) ((1 - open) * 30);
         // only a shade that grows to the edge: the world and the one who speaks stay in sight
-        for (int i = x - 50; i < width; i += 2) g.fill(i, 0, i + 2, height, (int) (Mth.clamp((i - x + 50) / 90F, 0, 1) * 150 * open) << 24 | 0x0B0813);
+        brush.paint(g, 0, () -> pic.shade(u(x), open));
 
         // the one who speaks, whole in the frame
         int fw = FACE;
         if (minecraft.level != null && minecraft.level.getEntity(now.entity()) instanceof LivingEntity who) {
             boolean wide = who.getBbWidth() > 2;
             if (wide) fw = 92;
-            plate(g, x, TOP, fw, FACE, 0xD0181026, SILVER);
+            float right = x + fw;
+            brush.paint(g, 0, () -> pic.portrait(u(x), v(TOP), u(right), v(TOP + FACE), open));
             float size = wide ? 12 : FACE / 1.42F;
             int ex = x + fw / 2, ey = wide ? TOP + FACE * 6 / 10 : (int) (TOP + size * (who.getBbHeight() + 0.42F));
             g.enableScissor(x + 1, TOP + 1, x + fw - 1, TOP + FACE - 1);
             InventoryScreen.renderEntityInInventoryFollowsMouse(g, ex, ey, (int) size, (float) Math.sin(age * 0.03) * 12 + 18, -6, who);
             g.disableScissor();
-            g.pose().pushPose();
-            g.pose().translate(0, 0, 400); // over the portrait
-            cross(g, x + fw / 2, TOP - 1, PALE);
-            cross(g, x + fw / 2, TOP + FACE, PALE);
-            g.pose().popPose();
+            brush.paint(g, 400, () -> pic.crosses(u(x), v(TOP), u(right), v(TOP + FACE), open)); // over the portrait
             int tx = x + fw + 10, ty = TOP + 16, tw = width - 10 - tx;
             for (FormattedCharSequence l : font.split(Ink.big(who.getType().getDescription().getString()), tw)) {
                 g.drawString(font, l, tx, ty, PALE, false);
                 ty += 14;
             }
             // how near you are, in words and as a thread
-            g.fill(tx, ty + 4, tx + tw, ty + 5, 0xFF4A3F60);
-            g.fill(tx, ty + 3, tx + tw * Mth.clamp(now.close(), 0, 100) / 100, ty + 6, 0xFFE0A0C8);
+            float near = ty + 4.5F;
+            brush.paint(g, 0, () -> pic.thread(u(tx), u(tx + tw), v(near), now.close() / 100F, open));
             g.drawString(font, Ink.of("Близость " + now.close()), tx, ty + 10, DIM, false);
         }
 
@@ -181,15 +191,16 @@ public final class TalkScreen extends Screen {
         }
         for (int i = first; i < history.size(); i++) {
             Bubble b = history.get(i);
-            boolean last = !b.mine && i == lastLine();
-            float k = last || i == history.size() - 1 ? 1 : 0.5F;
+            boolean newest = i == history.size() - 1, last = !b.mine && i == lastLine();
+            float born = Mth.clamp((pic.time - b.born) / 0.26F, 0, 1), k = (last || i == history.size() - 1 ? 1 : 0.5F) * born;
             String all = words(b), text = last ? all.substring(0, Math.min(all.length(), age * 2)) : all;
             int bw = 0, bh = bubbleHeight(b);
             for (FormattedCharSequence l : font.split(Ink.of(all), w - 34)) bw = Math.max(bw, font.width(l));
             int bx = b.mine ? x + w - bw - 14 : x;
-            plate(g, bx, y, bw + 14, bh - 1, fade(b.mine ? 0xC03A2C22 : 0xC0251B3A, k), fade(b.mine ? 0xFFB08C50 : 0xFF7E6AA8, k));
+            int top = y + Math.round(5 * (1 - born)), wide = bw + 14;
+            brush.paint(g, 0, () -> pic.bubble(u(bx), v(top), u(bx + wide), v(top + bh - 1), b.mine, k, newest));
             List<FormattedCharSequence> shown = font.split(Ink.of(text), w - 34);
-            for (int n = 0; n < shown.size(); n++) g.drawString(font, shown.get(n), bx + 7, y + 4 + n * 10, fade(PALE, k), false);
+            for (int n = 0; n < shown.size(); n++) g.drawString(font, shown.get(n), bx + 7, top + 4 + n * 10, fade(PALE, k), false);
             y += bh + 5;
         }
         answers = Math.min(y + 3, height - 8 - need);
@@ -199,9 +210,10 @@ public final class TalkScreen extends Screen {
             Row r = rows.get(i);
             int ry = rowTop(rows, i), rh = rowHeight(r);
             boolean over = over(rows, i, mx, my);
-            if (over) {
-                g.fill(x + 2, ry, x + w, ry + rh, 0x907E6AA8);
-                g.fill(x, ry + 1, x + 2, ry + rh - 1, AMBER);
+            if (i < warm.length) {
+                warm[i] += ((over ? 1 : 0) - warm[i]) * Math.min(1, dt * 12);
+                float heat = warm[i];
+                if (heat > 0.02F) brush.paint(g, 0, () -> pic.answer(u(x), v(ry), u(x + w), v(ry + rh), heat));
             }
             g.drawString(font, Ink.of(r.bye ? "Esc" : String.valueOf(i + 1)), x + 7, ry + 3, r.bye ? DIM : AMBER, false);
             List<FormattedCharSequence> lines = font.split(Ink.of(r.text), w - 30);
@@ -238,7 +250,7 @@ public final class TalkScreen extends Screen {
             return;
         }
         sent = true;
-        if (r.kind == TalkPacket.CHOOSE) history.add(new Bubble(r.text, true, ""));
+        if (r.kind == TalkPacket.CHOOSE) tell(r.text, true, "");
         Net.CHANNEL.sendToServer(new TalkActionPacket(now.id(), now.revision(), r.kind, r.id));
     }
 

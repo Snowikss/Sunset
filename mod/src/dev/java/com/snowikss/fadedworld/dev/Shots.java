@@ -1288,6 +1288,28 @@ public final class Shots {
                 reel = 0;
             });
         }));
+        SHOTS.add(new Shot("acts_x", 40, (l, p, c) -> {
+            p.setGameMode(GameType.ADVENTURE);
+            p.connection.teleport(-5.5, 64, 45.5, 0, 4);
+            var who = ModEntities.SHAWLED.get().create(p.serverLevel());
+            who.moveTo(-5.1, 64, 48.6, 180, 0);
+            who.setYHeadRot(180);
+            who.setYBodyRot(180);
+            p.serverLevel().addFreshEntity(who);
+            com.snowikss.fadedworld.game.Scheduler.later(25, () -> {
+                talker = who.getId();
+                reel = 0;
+            });
+        }));
+        SHOTS.add(new Shot("acts_w", 40, (l, p, c) -> {
+            p.setGameMode(GameType.SPECTATOR);
+            p.connection.teleport(0.5, 72, 30.5, 180, 20);
+            com.snowikss.fadedworld.game.Scheduler.later(60, () -> {
+                clientTicks = serverTicks = 0;
+                town = true;
+                reel = 0;
+            });
+        }));
         SHOTS.add(new Shot("act1_0", 160, (l, p, c) -> act1(l, p, 0)));
         SHOTS.add(new Shot("act1_1", 900, (l, p, c) -> act1(l, p, 1)));
         SHOTS.add(new Shot("act1_2", 1500, (l, p, c) -> act1(l, p, 2)));
@@ -1348,6 +1370,117 @@ public final class Shots {
                 List.of(new T("В запасе", "", "12", -1, -1).t(), new T("Карманы", "3 из 8", "icon:3", 0.375F, -1).t()));
     }
 
+    /** The film of a conversation with this one, 0 = none. */
+    private static volatile int talker;
+    /** The film of the choice of the act. */
+    private static boolean door;
+
+    private static void door(Minecraft mc) {
+        float at = reel / 30F, k = between(at, 1.4F, 2.1F), m = between(at, 3.2F, 3.9F);
+        com.snowikss.fadedworld.client.act1.CircleScreen.film = 1 / 30F;
+        com.snowikss.fadedworld.client.act1.CircleScreen.puppet = new float[]{-150 * k + 300 * m, 160 - 150 * k};
+        if (reel == 138 && mc.screen instanceof com.snowikss.fadedworld.client.act1.ActsScreen s) s.enter(1);
+    }
+
+    private static void talk(Minecraft mc) {
+        float at = reel / 30F, k = between(at, 4.2F, 4.8F), m = between(at, 5.4F, 5.9F), n = between(at, 9.6F, 10.2F);
+        com.snowikss.fadedworld.client.act1.CircleScreen.film = 1 / 30F;
+        com.snowikss.fadedworld.client.act1.CircleScreen.puppet = new float[]{200 + 150 * k, 200 - 110 * k + 26 * m - 40 * n};
+        var a = List.of(new com.snowikss.fadedworld.network.TalkPacket.Answer("a", "Как ты сегодня?"), new com.snowikss.fadedworld.network.TalkPacket.Answer("b", "Что там, за барьером?"));
+        var b = List.of(new com.snowikss.fadedworld.network.TalkPacket.Answer("c", "Мне там не по себе"), new com.snowikss.fadedworld.network.TalkPacket.Answer("d", "А если я останусь здесь?"));
+        if (reel == 12) com.snowikss.fadedworld.client.act1.TalkScreen.onPacket(new com.snowikss.fadedworld.network.TalkPacket(991, 1, talker, "Вот и ты. Рядом с тобой даже темнота теплее.", false, a, "", "", 32));
+        var t = mc.screen instanceof com.snowikss.fadedworld.client.act1.TalkScreen s ? s : null;
+        if (t == null) return;
+        if (reel == 200) t.press(1);
+        if (reel == 215) com.snowikss.fadedworld.client.act1.TalkScreen.onPacket(new com.snowikss.fadedworld.network.TalkPacket(991, 2, talker, "Там светло. Слишком светло для нас двоих. Но ты умеешь ходить тихо, я видела.", false, b, "", "", 41));
+        if (reel == 375) mc.setScreen(null);
+    }
+
+    /** The film of the village. The world goes slower together with the machine: a frame is always a thirtieth of its second. */
+    private static volatile boolean town;
+    private static volatile int clientTicks, serverTicks;
+    private static long frameAt, measured;
+    private static double frameMs = 50;
+    private static float turned = Float.NaN;
+    private static final int TOWN = 540;
+
+    private static void pace(Minecraft mc, float msPerTick) {
+        try {
+            var t = Minecraft.class.getDeclaredField("timer");
+            t.setAccessible(true);
+            var f = net.minecraft.client.Timer.class.getDeclaredField("msPerTick");
+            f.setAccessible(true);
+            f.setFloat(t.get(mc), msPerTick);
+        } catch (ReflectiveOperationException ex) {
+            FadedWorld.LOGGER.error("No slow time", ex);
+        }
+    }
+
+    @SubscribeEvent
+    public static void slowClient(TickEvent.ClientTickEvent e) {
+        if (e.phase == TickEvent.Phase.END) clientTicks++;
+    }
+
+    @SubscribeEvent
+    public static void slowServer(TickEvent.ServerTickEvent e) {
+        if (!town || e.phase != TickEvent.Phase.START) return;
+        serverTicks++;
+        for (int i = 0; i < 1000 && town && serverTicks > clientTicks; i++) {
+            try {
+                Thread.sleep(2);
+            } catch (InterruptedException ex) {
+                return;
+            }
+        }
+    }
+
+    private static void look(Minecraft mc, double x, double y, double z, float yaw, float pitch) {
+        var p = mc.player;
+        p.setPos(x, y, z);
+        p.xo = p.xOld = x;
+        p.yo = p.yOld = y;
+        p.zo = p.zOld = z;
+        p.setDeltaMovement(0, 0, 0);
+        p.setYRot(yaw);
+        p.yRotO = yaw;
+        p.setXRot(pitch);
+        p.xRotO = pitch;
+    }
+
+    private static void town(Minecraft mc) {
+        long now = System.nanoTime();
+        if (reel > 0) frameMs += ((now - frameAt) / 1e6 - frameMs) * 0.3;
+        frameAt = now;
+        pace(mc, (float) Math.max(5, frameMs * 1.5));
+        mc.options.hideGui = true;
+        mc.options.renderDistance().set(8);
+        float at = reel / 30F;
+        if (at < 6) {
+            float k = at / 6;
+            k = k * k * (3 - 2 * k);
+            look(mc, 0.5 + 5 * Math.sin(k * 2.2), 73 - 7.5 * k, 31 - 20 * k, 180 + 14 * (float) Math.sin(k * 3), 22 - 16 * k);
+        } else if (at < 9) {
+            float k = (at - 6) / 3;
+            look(mc, -7.5 - 1.5 * k, 64, 3.5 + 1.5 * k, 65 + 8 * k, -14);           // the house in the west and its lamp
+        } else if (at < 18) {
+            int kind = (int) ((at - 9) / 3);
+            if ((reel - 270) % 90 == 0) turned = Float.NaN;
+            for (var v : mc.level.entitiesForRendering()) if (v instanceof com.snowikss.fadedworld.act1.LightVillager one && Math.floorMod(one.kind(), 3) == kind) {
+                float pt = mc.getFrameTime(), body = net.minecraft.util.Mth.rotLerp(pt, one.yBodyRotO, one.yBodyRot) + 24;
+                turned = Float.isNaN(turned) ? body : turned + net.minecraft.util.Mth.wrapDegrees(body - turned) * 0.08F;
+                double a = Math.toRadians(turned), d = 3.1;
+                look(mc, net.minecraft.util.Mth.lerp(pt, one.xo, one.getX()) - Math.sin(a) * d, one.getY() - 0.1, net.minecraft.util.Mth.lerp(pt, one.zo, one.getZ()) + Math.cos(a) * d, turned + 180, 12);
+                break;
+            }
+        } else {
+            // not on the film: what the houses cost
+            look(mc, 0.5, 73, 31, 180, 22);
+            com.snowikss.fadedworld.client.act1.CandleHouseRenderer.off = reel >= TOWN + 60;
+            if (reel == TOWN + 20 || reel == TOWN + 80) measured = now;
+            if (reel == TOWN + 59 || reel == TOWN + 119) FadedWorld.LOGGER.info("Acts test: a frame of the village takes {} ms, houses {}", (now - measured) / 39 / 1000 / 1000F, reel < TOWN + 60);
+        }
+    }
+
     /** The second film: the screen while one sneaks, with made-up news from the server. */
     private static volatile boolean sneak;
 
@@ -1382,12 +1515,22 @@ public final class Shots {
         if (reel < 0) return;
         Minecraft mc = Minecraft.getInstance();
         if (e.phase == TickEvent.Phase.START) {
-            if (sneak) sneak(mc);
+            if (door) door(mc);
+            else if (town) town(mc);
+            else if (talker != 0) talk(mc);
+            else if (sneak) sneak(mc);
             else reel(mc);
         } else {
-            photo(mc, String.format(sneak ? "sneak_%04d" : "reel_%04d", reel));
-            if (++reel > (sneak ? 480 : 565)) {
+            if (!town || reel < TOWN) photo(mc, String.format(town ? "town_%04d" : door ? "door_%04d" : talker != 0 ? "talk_%04d" : sneak ? "sneak_%04d" : "reel_%04d", reel));
+            if (++reel > (town ? TOWN + 120 : door ? 165 : talker != 0 ? 390 : sneak ? 480 : 565)) {
                 reel = -1;
+                door = false;
+                if (town) {
+                    pace(mc, 50);
+                    com.snowikss.fadedworld.client.act1.CandleHouseRenderer.off = false;
+                }
+                town = false;
+                talker = 0;
                 com.snowikss.fadedworld.client.act1.StealthHud.puppet = null;
                 com.snowikss.fadedworld.client.act1.CircleScreen.film = 0;
                 com.snowikss.fadedworld.client.act1.CircleScreen.puppet = null;
@@ -3776,9 +3919,13 @@ public final class Shots {
             if (menuStep(mc)) return;
             if (ONLY.equals("acts") && acts > 0) {
                 if (mc.getOverlay() != null || acts++ < 40) return;
-                photo(mc, "acts_menu");
-                opened = true;
-                com.snowikss.fadedworld.client.act1.ActsScreen.act1(mc, mc.screen);
+                if (!door && reel < 0 && !opened) {
+                    photo(mc, "acts_menu");
+                    mc.setScreen(new com.snowikss.fadedworld.client.act1.ActsScreen(mc.screen));
+                    door = true;
+                    reel = 0;
+                }
+                opened = true; // the world opens by itself when one has fallen into the window
                 return;
             }
             if (!(mc.screen instanceof TitleScreen || mc.screen instanceof FadedTitleScreen)) return;

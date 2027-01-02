@@ -33,6 +33,11 @@ public final class StealthHud implements IGuiOverlay {
         return now != null && now.inside();
     }
 
+    /** 0..1: the village is awake; its flames stand high. */
+    public static float alarm() {
+        return here() ? pic.alarm() : 0;
+    }
+
     public static void onPacket(StealthPacket p) {
         if (now != null && p.mood() != now.mood()) {
             // eyes on you; or nobody looks for you any more

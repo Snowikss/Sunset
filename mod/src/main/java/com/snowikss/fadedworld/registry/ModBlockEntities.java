@@ -24,5 +24,8 @@ public final class ModBlockEntities {
     public static final RegistryObject<BlockEntityType<com.snowikss.fadedworld.game.NightPoolBlockEntity>> NIGHT_POOL = TYPES.register("night_pool",
             () -> BlockEntityType.Builder.of(com.snowikss.fadedworld.game.NightPoolBlockEntity::new, ModBlocks.NIGHT_POOL.get()).build(null));
 
+    public static final RegistryObject<BlockEntityType<com.snowikss.fadedworld.act1.CandleHouseBlock.Body>> CANDLE_HOUSE = TYPES.register("candle_house",
+            () -> BlockEntityType.Builder.of(com.snowikss.fadedworld.act1.CandleHouseBlock.Body::new, ModBlocks.CANDLE_HOUSE.get()).build(null));
+
     private ModBlockEntities() {}
 }

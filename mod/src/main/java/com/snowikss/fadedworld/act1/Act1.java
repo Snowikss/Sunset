@@ -36,7 +36,6 @@ import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.BarrelBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
-import net.minecraft.world.level.block.RedstoneLampBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -57,7 +56,7 @@ import java.util.UUID;
  */
 public final class Act1 {
     public static final ResourceKey<Level> DIMENSION = ResourceKey.create(Registries.DIMENSION, FadedWorld.id("act1_test"));
-    private static final int PLAN = 6, GROUND = 64, STEP = 4, FLAGS = 2 | 16;
+    private static final int PLAN = 7, GROUND = 64, STEP = 4, FLAGS = 2 | 16;
     static final int IN_CHEST = 2, GOAL = 24, REFILL = 20 * 150, LAMP_OUT = 20 * 45;
     /** The folder of the world that is for act 1 alone: whoever comes in there is in act 1 at once. A server with this level-name does the same. */
     public static final String WORLD = "fadedworld_act1";
@@ -332,10 +331,20 @@ public final class Act1 {
             BlockState want = look(map.at(x, y, z));
             if (level.getBlockState(p) != want) level.setBlock(p, want, FLAGS);
         }
+        houses(level);
         for (Spot s : map.chests) fill(level, s);
         for (Spot s : map.lamps) light(level, s, true);
         for (int i = 0; i < map.routes.size(); i++) WATCHES.add(new Watch(i));
         for (Watch w : WATCHES) body(level, w);
+    }
+
+    /** The look of each house hangs on the middle of its roof. */
+    private static void houses(ServerLevel level) {
+        for (int i = 0; i < map.houses.size(); i++) {
+            Act1Map.Home h = map.houses.get(i);
+            level.setBlock(new BlockPos(h.x(), GROUND + CandleHouseBlock.ROOF, h.z()), ModBlocks.CANDLE_HOUSE.get().defaultBlockState().setValue(CandleHouseBlock.KIND, i % 3)
+                    .setValue(CandleHouseBlock.FACING, Direction.fromDelta(h.dx(), 0, h.dz())), FLAGS);
+        }
     }
 
     private static void build(ServerLevel level, Act1State state) {
@@ -349,6 +358,7 @@ public final class Act1 {
         map.tiles.forEach((s, t) -> {
             if (t != Tile.CROWN) level.setBlock(at(s), look(t), FLAGS);     // the trees are bare until the land is ours
         });
+        houses(level);
         state.built = PLAN;
         state.setDirty();
     }
@@ -359,15 +369,13 @@ public final class Act1 {
             case GRASS -> Blocks.GRASS_BLOCK.defaultBlockState();
             case PATH -> Blocks.DIRT_PATH.defaultBlockState();
             case PLANKS -> Blocks.SPRUCE_PLANKS.defaultBlockState();
-            case WALL -> Blocks.WHITE_TERRACOTTA.defaultBlockState();
-            case LOG -> Blocks.STRIPPED_OAK_LOG.defaultBlockState();
-            case ROOF -> Blocks.DARK_OAK_PLANKS.defaultBlockState();
+            case WALL, LOG, ROOF -> ModBlocks.CANDLE_WALL.get().defaultBlockState();
             case GLASS -> Blocks.BARRIER.defaultBlockState();
             case HEDGE -> Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
             case HAY -> Blocks.HAY_BLOCK.defaultBlockState();
             case CHEST -> Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.UP);
-            case POST -> Blocks.OAK_FENCE.defaultBlockState();
-            case LAMP -> Blocks.REDSTONE_LAMP.defaultBlockState().setValue(RedstoneLampBlock.LIT, true);
+            case POST -> ModBlocks.CANDLE_POST.get().defaultBlockState();
+            case LAMP -> ModBlocks.CANDLE_HOUSE.get().defaultBlockState().setValue(CandleHouseBlock.KIND, CandleHouseBlock.LAMP).setValue(CandleHouseBlock.LIT, true);
             case HEART -> Blocks.SHROOMLIGHT.defaultBlockState();
             case HEART_BASE -> Blocks.CUT_SANDSTONE.defaultBlockState();
             case GLOOM -> ModBlocks.GLOOM_GRASS.get().defaultBlockState();
@@ -390,7 +398,7 @@ public final class Act1 {
     private static void light(ServerLevel level, Spot s, boolean on) {
         if (on) LIT_AT.remove(s);
         else LIT_AT.put(s, level.getGameTime() + LAMP_OUT);
-        level.setBlock(at(s), look(Tile.LAMP).setValue(RedstoneLampBlock.LIT, on), FLAGS);
+        level.setBlock(at(s), look(Tile.LAMP).setValue(CandleHouseBlock.LIT, on), FLAGS);
     }
 
     private static int lightAt(ServerLevel level, ServerPlayer p) {

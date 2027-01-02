@@ -146,6 +146,10 @@ public final class ClientEvents {
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.MothModel.LAYER, com.snowikss.fadedworld.client.model.MothModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.RingerModel.LAYER, com.snowikss.fadedworld.client.model.RingerModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.ShawledModel.LAYER, com.snowikss.fadedworld.client.model.ShawledModel::createBodyLayer);
+            for (int i = 0; i < 3; i++) {
+                int kind = i;
+                e.registerLayerDefinition(com.snowikss.fadedworld.client.model.CandleFolkModel.LAYERS[i], () -> com.snowikss.fadedworld.client.model.CandleFolkModel.createBodyLayer(kind));
+            }
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.ShadeGardenerModel.LAYER, com.snowikss.fadedworld.client.model.ShadeGardenerModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.ShadeScoutModel.LAYER, com.snowikss.fadedworld.client.model.ShadeScoutModel::createBodyLayer);
             e.registerLayerDefinition(com.snowikss.fadedworld.client.model.ShadePorterModel.LAYER, com.snowikss.fadedworld.client.model.ShadePorterModel::createBodyLayer);
@@ -179,6 +183,7 @@ public final class ClientEvents {
         @SubscribeEvent
         public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
             e.registerBlockEntityRenderer(ModBlockEntities.CORE.get(), CoreRenderer::new);
+            e.registerBlockEntityRenderer(ModBlockEntities.CANDLE_HOUSE.get(), com.snowikss.fadedworld.client.act1.CandleHouseRenderer::new);
             e.registerBlockEntityRenderer(ModBlockEntities.RIFT.get(), com.snowikss.fadedworld.client.model.RiftRenderer::new);
             e.registerBlockEntityRenderer(ModBlockEntities.MACHINE.get(), MachineRenderer::new);
             e.registerEntityRenderer(ModEntities.KEEPER_BODY.get(), CallingClient.Body::new);

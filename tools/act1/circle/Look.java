@@ -19,6 +19,7 @@ public final class Look implements Drawing.Pen {
         for (int j = 3; j < a.length; j++) {
             String[] w = a[j].split(","), what = w[0].split(":"); float from = Float.parseFloat(w[1]), to = Float.parseFloat(w[2]), fps = Float.parseFloat(w[3]);
             if (what[0].equals("hud")) { l.hud(a[0], Integer.parseInt(what[1]), W, H, s); continue; }
+            if (what[0].equals("acts")) { ActsPicture q = new ActsPicture(l); q.half = W / 2F / s; q.over = Integer.parseInt(what[1]); int n = 0; for (float t = 0; t <= to; t += 1 / 60F) { if (t > 3) q.into = q.over; q.step(1 / 60F); if (t >= from && t >= from + n / fps) { l.list.clear(); q.draw(); l.save(W, H, s, new File(a[0], String.format("acts_%03d.png", n++))); } } continue; }
             CirclePicture c = new CirclePicture(l); c.shut[5] = c.shut[3] = what[0].equals("lock"); int n = 0;
             for (float t = 0; t <= to + 0.001F; t += 1 / 60F) {
                 if (what[0].equals("rest") || what[0].equals("lock")) { c.over = Integer.parseInt(what[1]); c.mouseX = (float) Math.cos(CirclePicture.way(c.over)) * 150; c.mouseY = (float) Math.sin(CirclePicture.way(c.over)) * 150; }

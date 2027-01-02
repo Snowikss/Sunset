@@ -19,7 +19,7 @@ public final class HudPicture extends Drawing {
     public float noteX, noteY, noteBottom, noteSeen, noteFlash;
     public int noteTint = VIOLET;
     public float time;
-    private float open, eyeSeen, barSeen, hop = 1, turn, shown, heat;
+    private float awake, open, eyeSeen, barSeen, hop = 1, turn, shown, heat;
     private final float[] ready = new float[8];
 
     public HudPicture(Pen pen) {
@@ -28,6 +28,7 @@ public final class HudPicture extends Drawing {
 
     public void step(float dt) {
         time += dt;
+        awake += ((mood == 2 ? 1 : 0) - awake) * Math.min(1, dt * 3);
         float k = Math.min(1, dt * 8);
         open += (clamp(mood == 2 ? 1 : notice, 0, 1) - open) * k;
         eyeSeen += ((inside || mood != 0 || notice > 0.04F ? 1 : 0) - eyeSeen) * Math.min(1, dt * 5);
@@ -42,6 +43,10 @@ public final class HudPicture extends Drawing {
     /** Something has fallen into the bag. */
     public void fill() {
         hop = 0;
+    }
+
+    public float alarm() {
+        return awake;
     }
 
     public float eyeSeen() {

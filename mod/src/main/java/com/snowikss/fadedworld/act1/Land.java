@@ -19,7 +19,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.RedstoneLampBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
@@ -205,9 +204,8 @@ final class Land {
 
     private static void lantern(ServerLevel level, int i, boolean lit) {
         Spot s = LandPlan.LANTERNS.get(i);
-        set(level, s.x(), 0, s.z(), Blocks.OAK_FENCE);
-        set(level, s.x(), 1, s.z(), Blocks.OAK_FENCE);
-        BlockState lamp = Blocks.REDSTONE_LAMP.defaultBlockState().setValue(RedstoneLampBlock.LIT, lit);
+        for (int y = 0; y < 2; y++) set(level, s.x(), y, s.z(), com.snowikss.fadedworld.registry.ModBlocks.CANDLE_POST.get());
+        BlockState lamp = Act1.look(Act1Map.Tile.LAMP).setValue(CandleHouseBlock.LIT, lit);
         level.setBlock(new BlockPos(s.x(), 64 + s.y(), s.z()), lamp, FLAGS);
         if (lit) {
             BURNING.add(i);

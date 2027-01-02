@@ -1,61 +1,55 @@
 package com.snowikss.fadedworld.client.act1;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.snowikss.fadedworld.FadedWorld;
 import com.snowikss.fadedworld.act1.LightVillager;
-import net.minecraft.client.gui.Font;
-import net.minecraft.client.model.VillagerModel;
-import net.minecraft.client.model.geom.ModelLayers;
-import net.minecraft.client.renderer.LightTexture;
+import com.snowikss.fadedworld.client.model.CandleFolkModel;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.entity.layers.EyesLayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
-/** PLACEHOLDER: the game's own villager with a mark over the head when it has noticed something. */
+/** The people of the Light's village: three looks, the flame on the crown says what they have noticed. */
 @OnlyIn(Dist.CLIENT)
-public final class LightVillagerRenderer extends MobRenderer<LightVillager, VillagerModel<LightVillager>> {
-    private static final ResourceLocation SKIN = new ResourceLocation("textures/entity/villager/villager.png");
-    private static final ResourceLocation[] CLOTHES = {clothes("plains"), clothes("savanna"), clothes("snow"), clothes("taiga")};
+public final class LightVillagerRenderer extends MobRenderer<LightVillager, CandleFolkModel<LightVillager>> {
+    private static final String[] NAMES = {"candle_lady", "candle_elder", "candle_boy"};
+    private static final ResourceLocation[] SKINS = new ResourceLocation[NAMES.length];
+    private static final RenderType[] EYES = new RenderType[NAMES.length];
+    private final CandleFolkModel<LightVillager>[] models;
 
-    private static ResourceLocation clothes(String name) {
-        return new ResourceLocation("textures/entity/villager/type/" + name + ".png");
-    }
-
+    @SuppressWarnings("unchecked")
     public LightVillagerRenderer(EntityRendererProvider.Context c) {
-        super(c, new VillagerModel<>(c.bakeLayer(ModelLayers.VILLAGER)), 0.5F);
-        addLayer(new RenderLayer<>(this) {
+        super(c, new CandleFolkModel<>(c.bakeLayer(CandleFolkModel.LAYERS[0]), 0), 0.4F);
+        models = new CandleFolkModel[]{model, new CandleFolkModel<>(c.bakeLayer(CandleFolkModel.LAYERS[1]), 1), new CandleFolkModel<>(c.bakeLayer(CandleFolkModel.LAYERS[2]), 2)};
+        for (int i = 0; i < NAMES.length; i++) {
+            SKINS[i] = FadedWorld.id("textures/entity/" + NAMES[i] + ".png");
+            EYES[i] = RenderType.eyes(FadedWorld.id("textures/entity/" + NAMES[i] + "_eyes.png"));
+        }
+        addLayer(new EyesLayer<>(this) {
             @Override
-            public void render(PoseStack ps, MultiBufferSource buffers, int light, LightVillager v, float swing, float amount, float pt, float age, float yaw, float pitch) {
-                renderColoredCutoutModel(getParentModel(), CLOTHES[Math.floorMod(v.kind(), CLOTHES.length)], ps, buffers, light, v, 1, 1, 1);
+            public RenderType renderType() {
+                for (int i = 0; i < models.length; i++) if (models[i] == model) return EYES[i];
+                return EYES[0];
             }
         });
     }
 
-    @Override
-    public ResourceLocation getTextureLocation(LightVillager v) {
-        return SKIN;
+    private static int look(LightVillager v) {
+        return Math.floorMod(v.kind(), NAMES.length);
     }
 
     @Override
-    protected void scale(LightVillager v, PoseStack ps, float pt) {
-        ps.scale(0.9375F, 0.9375F, 0.9375F);
+    public ResourceLocation getTextureLocation(LightVillager v) {
+        return SKINS[look(v)];
     }
 
     @Override
     public void render(LightVillager v, float yaw, float pt, PoseStack ps, MultiBufferSource buffers, int light) {
+        model = models[look(v)];
         super.render(v, yaw, pt, ps, buffers, light);
-        if (v.state() == 0) return;
-        String mark = v.state() == 1 ? "?" : "!";
-        int colour = v.state() == 1 ? 0xFFF0C860 : 0xFFE8604A;
-        Font font = getFont();
-        ps.pushPose();
-        ps.translate(0, v.getBbHeight() + 0.75, 0);
-        ps.mulPose(entityRenderDispatcher.cameraOrientation());
-        ps.scale(-0.07F, -0.07F, 0.07F);
-        font.drawInBatch(mark, -font.width(mark) / 2F, -4, colour, false, ps.last().pose(), buffers, Font.DisplayMode.NORMAL, 0, LightTexture.FULL_BRIGHT);
-        ps.popPose();
     }
 }

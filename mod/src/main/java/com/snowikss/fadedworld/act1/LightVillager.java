@@ -14,10 +14,12 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.level.Level;
 
-/** PLACEHOLDER for the villagers of the light: a vanilla look for now. It only walks where {@link Act1} sends it. */
-public class LightVillager extends PathfinderMob {
+/** Somebody of the Light's village, a living candle. It only walks where {@link Act1} sends it; its flame shows what it has noticed. */
+public class LightVillager extends PathfinderMob implements com.snowikss.fadedworld.client.model.LightBeing {
     private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(LightVillager.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> STATE = SynchedEntityData.defineId(LightVillager.class, EntityDataSerializers.INT);
+
+    private float alert, alertOld, call, callOld;
 
     public LightVillager(EntityType<? extends LightVillager> type, Level level) {
         super(type, level);
@@ -55,6 +57,26 @@ public class LightVillager extends PathfinderMob {
 
     void setState(int state) {
         entityData.set(STATE, state);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (!level().isClientSide) return;
+        alertOld = alert;
+        callOld = call;
+        alert += ((state() == 1 ? 1 : 0) - alert) * 0.16F;
+        call += ((state() == 2 ? 1 : 0) - call) * 0.20F;
+    }
+
+    @Override
+    public float alertAmount(float partial) {
+        return alertOld + (alert - alertOld) * partial;
+    }
+
+    @Override
+    public float strikeAmount(float partial) {
+        return callOld + (call - callOld) * partial;
     }
 
     /** The player may not touch them, and nobody else is there. */
