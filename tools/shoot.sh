@@ -3,7 +3,8 @@
 # Runs by itself only when this very file changes in a commit marked [film] (.github/workflows/shoot.yml). The pictures go to the log: SHOT name base64.
 set -uo pipefail
 # act1: the stealth of act 1, from a fresh world; the screen in words; the three shadows; the land; the town hall and the opening; the Darkness at home
-ONLY=act1
+ONLY="${1:-act1}"
+SELF="$(realpath "$0")"
 cd "$(dirname "$0")/../mod"
 mkdir -p run
 printf 'onboardAccessibility:false\ntutorialStep:none\npauseOnLostFocus:false\nrenderDistance:4\nmaxFps:30\nsoundCategory_master:0.0\n' > run/options.txt
@@ -59,4 +60,7 @@ grep -oE "(Pack|Pack test|Waking|Border): .*" client.out
 for f in run/shots/*.png; do
   [ -f "$f" ] && convert "$f" -quality 92 shot.jpg && echo "SHOT $(basename "$f" .png) $(base64 -w0 shot.jpg)"
 done
+rm -rf run/shots
+# the second visit: the buttons of the acts and the own world behind them
+if [ $# = 0 ]; then bash "$SELF" acts || FAIL=1; fi
 exit $FAIL

@@ -162,6 +162,13 @@ public final class SubtitleOverlay implements IGuiOverlay {
         List<Line> lines = lay(font, text, shown, Math.min(220, w / 2));
         int x0 = (int) (s.rx * w);
         int y = (int) (s.ry * h);
+        var level = Minecraft.getInstance().level;
+        if (level != null && com.snowikss.fadedworld.act1.Act1.isHere(level)) { // beside the panel of act 1 and above its pockets, never over them
+            int widest = 0;
+            for (Line l : lines) widest = Math.max(widest, l.width);
+            x0 = Mth.clamp(x0, (int) (w * 0.38F), Math.max((int) (w * 0.38F), w - widest - 10));
+            y = Mth.clamp(y, (int) (h * 0.2F), (int) (h * 0.55F));
+        }
         for (Line l : lines) {
             int cx = x0;
             for (int i = 0; i < l.spoken.length(); i++) {
