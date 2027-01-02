@@ -154,7 +154,7 @@ public final class Talk {
     private static void end(MinecraftServer server, String npc, long id, UUID... to) {
         if (brain.isActive(id)) brain.abort(id);
         SESSION.remove(npc);
-        for (UUID u : to) if (u != null && server.getPlayerList().getPlayer(u) instanceof ServerPlayer p) Net.to(p, TalkPacket.closed());
+        for (UUID u : to) if (u != null && server.getPlayerList().getPlayer(u) != null) Net.to(server.getPlayerList().getPlayer(u), TalkPacket.closed());
     }
 
     // ------------------------------------------------------------------ the conversation
