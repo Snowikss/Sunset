@@ -128,10 +128,12 @@ def giant():
     for i, (a, y, w, h, tilt) in enumerate(((-38, -21.6, 6, 4.6, -14), (38, -21.2, 6.4, 4, -12), (-84, -22.8, 7, 6, -16), (84, -22.4, 7, 6.6, -18), (-132, -23.6, 7, 7.4, -14), (132, -23.2, 7, 6.6, -14), (180, -24, 7.4, 8.4, -12), (0, -21, 6, 3.4, -10))):
         t.part(f'collar{i}', (0, y - 1.2, .6), (0, -a, 0)).part(f'collar{i}_a', (0, 0, -7.4), (-tilt, 0, 0)).box(-w / 2, -h / 2, -1.3, w, h, 2.4, (CRACK, PLATE)[i % 2])
     # ---- the cape from the shoulders
-    for i in range(9):
-        k = (i - 4) / 4
-        p, L = aim(t, f'cape{i}', (13 * k, -33.5 + 1.2 * abs(k), 6.2 - 2.4 * abs(k)), (17.5 * k, -8, 13.6 - 4.4 * k * k), (0, 0, 1)); p.box(-2.3, 0, -.6, 4.6, L + .5, 1.2, cloak)
-        q, L = aim(p, f'cape_hem{i}', (17.5 * k, -8, 13.6 - 4.4 * k * k), (19.5 * k, 14 - (i * 5 % 4) * 1.6, 18 - 5 * k * k), (0, 0, 1)); q.box(-2.55, 0, -.5, 5.1, L, 1, cloak)
+    for i in range(9):                                          # five links each, so that the wind can run down it
+        k = (i - 4) / 4; end = 19 - (i * 5 % 4) * 1.8
+        at = [np.array(((13 + 7.5 * u) * k, -33.5 + 1.2 * abs(k) * (1 - u) + (end + 33.5) * u, 6.2 - 2.4 * abs(k) + (12.5 - 3 * k * k) * u ** .8)) for u in (0, .2, .4, .6, .8, 1)]
+        p = t
+        for j in range(5):
+            p, L = aim(p, f'cape{i}' if j == 0 else f'cape{i}_{j}' if j < 4 else f'cape_hem{i}', at[j], at[j + 1], (0, 0, 1)); w = 4.7 + j * .28; p.box(-w / 2, 0, -.55, w, L + .35, 1.1, cloak)
     # ---- arms: between the plates there is only fire
     for s, n in ((-1, 'r'), (1, 'l')):
         sh, el, wr = np.array((15.4 * s, -31, 0)), np.array((17.9 * s, -15.5, .8)), np.array((18.5 * s, 1, -2.2))

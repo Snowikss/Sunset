@@ -1,5 +1,6 @@
 package net.minecraft.util;
 public class Mth {
+    public static final float HALF_PI = (float) (Math.PI / 2);
     public static final float PI = (float) Math.PI, TWO_PI = PI * 2, DEG_TO_RAD = PI / 180;
     public static float sqrt(float a) { return (float) Math.sqrt(a); }
     public static float sin(float a) { return (float) Math.sin(a); }

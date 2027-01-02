@@ -8,14 +8,24 @@ import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 
+import java.util.Arrays;
+import java.util.IdentityHashMap;
+import java.util.Map;
+
 /** The Light when it stands up. Heavy: it starts every blow late and comes back slowly. To be drawn 1.65 times as large. */
 public class LightGiantModel<T extends Entity & LightGiant> extends LightBeingModel<T> {
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(FadedWorld.id("light_giant"), "main");
     public static final float SCALE = 1.65F;
-    private static final float THIGH = 15.1F, SHIN = 12.7F, STEP = 7;
+    private static final float LEGS = 1.16F, TALL = 4.4F, THIGH = 15.1F * LEGS, SHIN = 12.7F * LEGS;
+    private static final float STRIDE = 12.5F, STEP = 16.6F;      // half a stride in pixels; the way of two steps as the game counts it, so that the feet do not slide
+    private static final float HEAD = 0.88F;
     private static final float DEEP = 74;                         // pixels under the ground before it gets up
     private final Turn[] slamUp, slamDown, sweepBack, sweepOver, gather, burst, push, slump, call2, shoulder, smashUp, smashDown, swingBack, swingOver, hover, lanceUp, lanceOut, rayIn, rayOut;
     private final ModelPart[] sheets, cape, loose, spark, armour, pieces, rest, lances, flames;
+    private final ModelPart[][] cloth = new ModelPart[9][5];
+    private final ModelPart[] hems = new ModelPart[13], fingers = new ModelPart[16], hoops;
+    private final ModelPart[] high, low, side;                    // stones of the head: two belts that turn, and those that only drift
+    private final Map<ModelPart, Float> late = new IdentityHashMap<>();
     private int move;
     private float rise, broken, phase, bare;
 
@@ -37,6 +47,14 @@ public class LightGiantModel<T extends Entity & LightGiant> extends LightBeingMo
         String[] fall = {"horn_r", "pad_l", "brow_l", "flank_l", "collar3", "breast_l", "tasset_r", "top_r", "rib_r", "collar0", "horn_l", "cheek_r", "back_plate1", "collar5", "back_r", "temple_l", "back_plate4", "flank_r"};
         armour = new ModelPart[fall.length];
         for (int i = 0; i < fall.length; i++) armour[i] = part(fall[i]);
+        for (int i = 0; i < 9; i++) for (int j = 0; j < 5; j++) cloth[i][j] = j == 0 ? cape[i] : cloth[i][j - 1].getChild(j < 4 ? "cape" + i + "_" + j : "cape_hem" + i);
+        for (int i = 0; i < 13; i++) hems[i] = sheets[i].getChild("sheet_hem" + i);
+        for (int i = 0; i < 4; i++) for (int k = 0; k < 2; k++) { String n = "finger_" + (k == 0 ? "r" : "l") + i; fingers[i + 4 * k] = find(root, n); fingers[8 + i + 4 * k] = find(root, n + "b"); }
+        high = all("top_r top_l back_plate3 back_plate4 back_plate7"); low = all("cheek_r cheek_r2 jaw_l jaw_l2 back_plate5 back_plate6"); side = all("temple_r temple_l back_plate0 back_plate1 back_plate2");
+        hoops = all("hoop0 hoop1 hoop3 hoop4 hoop5 hoop6 hoop7 hoop8 hoop9 hoop11");
+        String[] chain = {"torso", "neck", "head", "arm_r", "arm_l", "fore_r", "fore_l", "hand_r"};
+        float[] delay = {-0.030F, 0.01F, 0.03F, 0, 0.012F, 0.022F, 0.034F, 0.036F};
+        for (int i = 0; i < chain.length; i++) late.put(part(chain[i]), delay[i]);
         slamUp = pose("torso -15 0 0; neck -6 0 0; head -6 0 0; arm_r -138 0 -7; fore_r -24 0 12; arm_l -138 0 7; fore_l -24 0 -12");
         slamDown = pose("torso 44 0 0; neck -20 0 0; head -14 0 0; arm_r -74 0 9; fore_r -12 0 0; arm_l -74 0 -9; fore_l -12 0 0");
         sweepBack = pose("torso 6 -34 0; neck 0 22 0; head 4 8 0; arm_r -24 -20 82; fore_r -34 0 -10; arm_l -30 0 -8; fore_l -50 0 0");
@@ -80,7 +98,9 @@ public class LightGiantModel<T extends Entity & LightGiant> extends LightBeingMo
 
     @Override
     protected void animate(float t, float swing, float amount, float yaw, float pitch) {
-        float walk = smooth(amount / 0.10F), w = swing / STEP * Mth.TWO_PI, breath = Mth.sin(t * 0.07F);
+        float walk = smooth(amount / 0.10F), q0 = swing / STEP, w = q0 * Mth.TWO_PI, breath = Mth.sin(t * 0.07F);
+        float p2 = q0 * 2; p2 -= Mth.floor(p2);                     // from one footfall to the next
+        float load = smooth(p2 / 0.22F) * (1 - smooth((p2 - 0.22F) / 0.78F)), jolt = walk * (float) Math.exp(-p2 * 8) * Mth.sin(p2 * 34);
         float up = lift(), down = hit(), shock = shock() * (move == LightGiant.GATHER ? 0 : 1);
         float slam = move == LightGiant.SLAM ? 1 : 0, sweep = move == LightGiant.SWEEP ? 1 : 0, call = move == LightGiant.GATHER ? 1 : 0;
         float smash = move == LightGiant.SMASH ? 1 : 0, swingM = move == LightGiant.SWING ? 1 : 0;
@@ -88,53 +108,91 @@ public class LightGiantModel<T extends Entity & LightGiant> extends LightBeingMo
         float crouch = smooth(bare / 0.18F) * (1 - smooth((bare - 0.26F) / 0.10F)), open = smooth((bare - 0.28F) / 0.08F) * (1 - smooth((bare - 0.55F) / 0.3F)), light = smooth((bare - 0.45F) / 0.45F);
         float spears = move == LightGiant.LANCES ? 1 : 0, ray = move == LightGiant.RAY ? 1 : 0;
         float under = 1 - smooth(rise), lean = smooth(rise * 5) * (1 - smooth((rise - 0.55F) / 0.45F));
-        float drop = DEEP * under + down * (13 * slam + 6 * sweep + 12 * smash + 7 * swingM) + 15 * fall + 2.5F * ready * (1 - up) - 1.5F * reachUp + 9 * crouch - light * (11 + 1.6F * Mth.sin(t * 0.09F)) + up * call * 4 + 0.5F * breath + walk * 1.6F * Math.abs(Mth.cos(w)) + 9 * lean * (1 - under);
+        float drop = DEEP * under + down * (13 * slam + 6 * sweep + 12 * smash + 7 * swingM) + 15 * fall + 2.5F * ready * (1 - up) - 1.5F * reachUp + 9 * crouch - light * (11 + 1.6F * Mth.sin(t * 0.09F)) + up * call * 4 + 0.5F * breath + walk * (3.4F + 2.8F * load) + 9 * lean * (1 - under);
         float ahead = -down * (6 * slam + 2 * sweep + 7 * smash + 4 * swingM) + 2.5F * up;
         ModelPart hips = part("hips"), torso = part("torso");
-        hips.y += drop; torso.y += drop; hips.z += ahead; torso.z += ahead;
-        float roll = Mth.sin(w) * walk;
-        torso.zRot += 0.055F * roll; torso.yRot += 0.10F * Mth.cos(w) * walk; hips.yRot -= 0.06F * Mth.cos(w) * walk;
-        hips.x += 1.3F * roll; torso.x += 1.3F * roll;
-        part("neck").yRot += yaw * 0.6F - 0.07F * Mth.cos(w) * walk;
-        part("head").xRot += pitch * 0.7F + 0.02F * breath;
+        hips.y += drop - TALL; torso.y += drop - TALL; hips.z += ahead; torso.z += ahead;
+        part("skirt").y += drop - TALL; part("skirt").z += ahead;
+        // ---- the weight goes over the foot that stands; the shoulders turn against the hips, the head stays on its target
+        float still = (1 - walk) * (1 - up) * (1 - down) * smooth(rise), over = -2.4F * Mth.sin(w - 0.25F) * walk + 1.3F * Mth.sin(t * 0.031F) * still, turn = Mth.cos(w - 0.2F) * walk;
+        hips.x += over; torso.x += over; part("skirt").x += over;
+        hips.zRot += 0.055F * Mth.sin(w) * walk; torso.zRot += -0.03F * Mth.sin(w - 0.5F) * walk + 0.018F * Mth.sin(t * 0.031F - 0.6F) * still;
+        hips.yRot -= 0.11F * turn; torso.yRot += 0.19F * turn + 0.05F * Mth.sin(t * 0.023F) * still;
+        float stoop = walk * (0.10F + 0.06F * smooth((p2 - 0.06F) / 0.22F) * (1 - smooth((p2 - 0.3F) / 0.7F))) + 0.022F * breath;
+        torso.xRot += stoop;
+        part("neck").yRot += yaw * 0.6F - 0.17F * turn; part("neck").xRot -= stoop * 0.5F;
+        part("head").xRot += pitch * 0.7F - stoop * 0.35F + 0.05F * jolt + 0.03F * Mth.sin(t * 0.07F - 0.9F);
+        part("head").yRot += 0.16F * smooth(Mth.sin(t * 0.021F) * 1.6F + 0.5F) * still - 0.08F * still; part("head").zRot += 0.03F * Mth.sin(w - 0.9F) * walk;
+        ModelPart skull = part("head"); skull.xScale = skull.yScale = skull.zScale = HEAD;
         for (int i = 0; i < 2; i++) {
             String n = i == 0 ? "r" : "l";
             float side = i == 0 ? 1 : -1;
-            // ---- the feet stay where they stand, the knees take the weight
-            float q = swing / STEP + i * 0.5F; q -= Mth.floor(q);
-            float fz = 0, fy = 0;
-            if (q < 0.62F) fz = 8.5F * (2 * q / 0.62F - 1); else { float k = (q - 0.62F) / 0.38F; fz = 8.5F * (1 - 2 * smooth(k)); fy = 6 * Mth.sin(k * Mth.PI); }
-            ModelPart leg = part("leg_" + n);
-            leg.y += drop; leg.z += ahead; leg.x += roll;
-            float stand = (i == 0 ? 5 : -5) * (down * (slam + sweep + 1.3F * smash + 1.5F * swingM) + 0.5F * lean + 0.9F * fall + 0.45F * ready);
-            float[] a = reach(20.5F + DEEP * under - light * 11 - fy * walk - leg.y, 0.5F + fz * walk + stand - leg.z, THIGH, SHIN, -1);
-            float u = a[0] + 0.0997F, l = a[1] - 0.1588F;
-            leg.xRot += u; part("shin_" + n).xRot += l - u; part("foot_" + n).xRot += -l + 0.25F * fy / 6 * walk;
-            leg.zRot += side * 0.14F * down * (slam + sweep);
-            // ---- arms swing late and little, the fingers never rest
-            part("arm_" + n).xRot += -side * 0.16F * Mth.cos(w - 0.5F) * walk + 0.02F * breath;
-            part("fore_" + n).xRot -= 0.12F * walk + 0.03F * breath;
-            part("arm_" + n).zRot += side * (0.05F + 0.015F * breath);
-            part("pad_" + n).y -= 0.25F * breath + shock * Mth.sin(t * 2.1F + i) * 0.5F;
-            part("breast_" + n).yRot -= side * 0.62F * (up * call + down * call * 0.7F);                 // it has to open its armour for that
-            part("breast_" + n).z -= 2.5F * up * call;
+            // ---- a step: torn off the ground, carried low, put down with all the weight
+            float q = q0 + i * 0.5F; q -= Mth.floor(q);
+            float fz, fy, toe;
+            if (q < 0.62F) {
+                float heel = smooth((q - 0.46F) / 0.16F);
+                fz = STRIDE * (2 * q / 0.62F - 1); fy = 2.4F * heel; toe = -0.30F * (1 - smooth(q / 0.07F)) + 0.42F * heel;
+            } else {
+                float k = (q - 0.62F) / 0.38F;
+                fz = STRIDE * (1 - 2 * smooth(k / 0.9F)); fy = 2.4F * (1 - smooth(k / 0.3F)) + 6.5F * smooth(k / 0.5F) * (1 - smooth((k - 0.66F) / 0.34F)); toe = 0.42F * (1 - smooth(k / 0.45F)) - 0.30F * smooth((k - 0.5F) / 0.4F);
+            }
+            ModelPart leg = part("leg_" + n), foot = part("foot_" + n);
+            leg.xScale = leg.yScale = leg.zScale = LEGS;
+            leg.y += drop - TALL; leg.z += ahead; leg.x += over;
+            float stand = (i == 0 ? 5 : -5) * (down * (slam + sweep + 1.3F * smash + 1.5F * swingM) + 0.5F * lean + 0.9F * fall + (0.45F * ready + 0.25F * still) * (1 - walk));
+            float[] a = reach(20.0F + DEEP * under - light * 11 - fy * walk - leg.y, 0.5F + fz * walk + stand - leg.z, THIGH, SHIN, -1);
+            float u = a[0] + 0.0997F, l = a[1] - 0.1588F, lay = (float) Math.atan2(over, 31);
+            leg.xRot += u; part("shin_" + n).xRot += l - u; foot.xRot += -l + toe * walk;
+            leg.zRot += side * 0.14F * down * (slam + sweep) + lay; foot.zRot -= lay;
+            // ---- arms: the shoulder goes first, the elbow is dragged after it
+            float free = i == 0 ? 1 - 0.75F * ready : 1;
+            part("arm_" + n).xRot += side * 0.34F * Mth.cos(w - 0.55F) * walk * free + 0.035F * Mth.sin(t * 0.07F - 0.5F);
+            part("fore_" + n).xRot -= (0.24F - side * 0.16F * Mth.cos(w - 1.25F)) * walk * free + 0.05F * Mth.sin(t * 0.07F - 1.1F) + 0.05F;
+            part("arm_" + n).zRot += side * (0.07F + 0.02F * breath + 0.05F * walk * load);
+            part("arm_" + n).y -= 0.5F * breath - 0.9F * walk * load;
+            // ---- no plate is nailed on: each one hangs by itself and answers a little later than the last
+            ModelPart pad = part("pad_" + n), chest = part("breast_" + n), flank = part("flank_" + n), rib = part("rib_" + n), back = part("back_" + n), tasset = part("tasset_" + n);
+            pad.y += -1.1F * Mth.sin(t * 0.07F - 0.3F) + 1.6F * jolt - 1.4F * walk * load + shock * Mth.sin(t * 2.1F + i) * 0.5F;
+            pad.zRot += side * (0.05F * Mth.sin(t * 0.05F + i) + 0.10F * jolt); pad.xRot += 0.35F * part("arm_" + n).xRot * walk;
+            chest.z -= 0.55F + 0.6F * Mth.sin(t * 0.07F - 0.2F) + 2.5F * up * call; chest.yRot -= side * (0.05F * breath + 0.62F * (up * call + down * call * 0.7F));      // it has to open its armour for that
+            flank.x -= side * (0.5F + 0.6F * Mth.sin(t * 0.07F - 0.7F)); flank.y += 0.9F * jolt;
+            rib.z -= 0.4F + 0.5F * Mth.sin(t * 0.09F + i * 2); rib.zRot += side * 0.06F * Mth.sin(t * 0.06F + i);
+            back.z += 0.5F + 0.6F * Mth.sin(t * 0.07F - 1); back.y += 0.8F * jolt;
+            tasset.xRot += -0.05F + 0.05F * Mth.sin(t * 0.06F + i) + Math.min(0, leg.xRot) * 0.55F;
         }
-        add(slamUp, up * slam); add(slamDown, down * slam);
-        add(sweepBack, up * sweep); add(sweepOver, down * sweep);
-        add(gather, up * call); add(burst, down * call);
+        for (int i = 0; i < 8; i++) {                               // and the fingers never rest
+            float a = (i < 4 ? -1 : 1) * (0.10F * Mth.sin(t * 0.06F + i * 0.7F) + 0.22F * up) * (i < 4 ? 1 - Math.max(ready, reachUp) : 1);
+            fingers[i].zRot += a; fingers[8 + i].zRot += a * 1.3F;
+        }
+        late(slamUp, false, slam); late(slamDown, true, slam);
+        late(sweepBack, false, sweep); late(sweepOver, true, sweep);
+        late(gather, false, call); late(burst, true, call);
         add(push, lean);
         add(slump, fall); add(call2, reachUp); add(shoulder, ready * (1 - up * (smash + swingM)) * (1 - down * (smash + swingM)));
-        add(smashUp, up * smash); add(smashDown, down * smash);
-        add(swingBack, up * swingM); add(swingOver, down * swingM);
+        late(smashUp, false, smash); late(smashDown, true, smash);
+        late(swingBack, false, swingM); late(swingOver, true, swingM);
         add(slump, crouch * 0.6F); add(burst, open);
         float held = light * (1 - up * (spears + ray)) * (1 - down * (spears + ray));
-        add(hover, held); add(lanceUp, up * spears); add(lanceOut, down * spears); add(rayIn, up * ray); add(rayOut, down * ray);
+        add(hover, held); late(lanceUp, false, spears); late(lanceOut, true, spears); late(rayIn, false, ray); late(rayOut, true, ray);
         hammer(t);
-        // ---- cloth of stone: it lags behind
-        for (int i = 0; i < cape.length; i++) {
-            cape[i].xRot += 0.03F * Mth.sin(t * 0.06F + i * 0.8F) + walk * (0.07F + 0.04F * Mth.sin(w * 2 - 1 + i * 0.5F)) + 0.10F * (down * slam + up * call) + 0.55F * down * call;
+        // ---- up there the wind always blows: gusts run down the cape and across it
+        float gust = 0.5F + 0.35F * Mth.sin(t * 0.045F) + 0.15F * Mth.sin(t * 0.117F + 1), bow = Math.max(0, torso.xRot - 0.1F);
+        for (int i = 0; i < 9; i++) for (int j = 0; j < 5; j++) {
+            float run = t * 0.19F - j * 1.05F + i * 0.42F, far = 0.35F + 0.2F * j;
+            ModelPart c = cloth[i][j];
+            c.xRot += (0.055F + 0.05F * gust) * (j < 3 ? 1 : 0.4F) + (0.07F + 0.10F * gust) * far * Mth.sin(run) + walk * (0.035F + 0.03F * Mth.sin(w * 2 - 0.8F - j * 0.6F)) + jolt * 0.03F
+                - (j > 1 ? 0.14F * bow : 0) + down * (slam + smash + sweep + swingM) * 0.09F * (j + 1) * 0.4F + (up * call * 0.06F + 0.22F * down * call);
+            c.zRot -= (0.030F + 0.045F * gust) * (j == 0 ? 0.6F : 1) + 0.02F * Mth.sin(run * 0.6F) + 0.25F * (torso.yRot) * (j > 0 ? 0.3F : 0);
         }
-        for (int i = 0; i < sheets.length; i++) sheets[i].xRot += 0.025F * Mth.sin(t * 0.06F + i * 1.3F) + walk * 0.05F * Mth.sin(w * 2 + i) + 0.22F * (down * (slam + sweep) + lean) + 0.35F * down * call;
+        for (int i = 0; i < sheets.length; i++) {
+            float run = t * 0.15F + i * 0.55F, out = 0.22F * (down * (slam + sweep + smash + swingM) + lean) + 0.35F * down * call;
+            sheets[i].xRot += (0.04F + 0.04F * gust) * Mth.sin(run) + walk * 0.07F * Mth.sin(w * 2 + i * 0.5F) + out;
+            hems[i].xRot += (0.08F + 0.12F * gust) * Mth.sin(run - 1.1F) + 0.05F * gust + walk * 0.08F * Mth.sin(w * 2 - 1 + i * 0.5F) + 0.6F * out;
+            hems[i].zRot -= 0.05F + 0.07F * gust;
+        }
+        part("loin").xRot += Math.min(0, Math.min(part("leg_r").xRot, part("leg_l").xRot)) * 0.45F + 0.05F * Mth.sin(t * 0.12F);
+        for (int i = 0; i < 8; i++) { ModelPart c = part("collar" + i); c.yRot += t * 0.012F; c.y += 0.6F * Mth.sin(t * 0.06F + i * 1.9F) + jolt; }
         // ---- what floats around the head
         float fever = 1 + 4 * up * (call + ray) + 1.5F * broken, pull = up * (call + ray), blow = Math.max(down * (call + ray), open);
         part("orbit0_spin").yRot += t * 0.05F + pull * pull * 5; part("orbit1_spin").yRot -= t * 0.04F + pull * pull * 5;
@@ -146,9 +204,22 @@ public class LightGiantModel<T extends Entity & LightGiant> extends LightBeingMo
         part("heart").xScale = part("heart").yScale = beat; part("heart").z -= 1.5F * pull;
         float ball = 1 + 0.012F * Mth.sin(t * 0.15F * fever) + 0.05F * blow;
         part("ball").xScale = part("ball").yScale = part("ball").zScale = ball;
+        // ---- the stones of the head go round it like the rings of a lock: the upper belt one way, the lower one against it, never over the eyes
+        float spin = 2.6F * pull * pull + 1.2F * blow;
+        belt(high, t, 0.034F, spin, -0.14F, pull, blow); belt(low, t, -0.027F, -spin, 0.10F, pull, blow);
+        for (int i = 0; i < side.length; i++) {
+            ModelPart p = side[i], stone = child(p);
+            p.yRot += (i < 2 ? 0.16F : 0.34F) * Mth.sin(t * 0.027F + i * 1.7F) * (i < 2 ? Math.signum(p.yRot) * 0.6F : 1); p.xRot += 0.10F * Mth.sin(t * 0.033F + i * 2.3F);
+            stone.z -= 0.5F + 0.7F * Mth.sin(t * 0.05F + i * 2) + 2.5F * blow; stone.zRot += notch(t * 0.018F + i * 0.37F) * Mth.HALF_PI;
+        }
+        part("brow_r").xRot += 0.05F * Mth.sin(t * 0.04F) + 0.10F * up; part("brow_l").xRot += 0.05F * Mth.sin(t * 0.04F + 1) + 0.10F * up;
+        for (ModelPart h : hoops) h.yRot -= t * 0.011F + spin * 0.5F;
         for (int i = 0; i < loose.length; i++) {
-            loose[i].yRot += 0.16F * Mth.sin(t * 0.03F + i * 2.3F); loose[i].xRot += 0.10F * Mth.sin(t * 0.037F + i * 1.1F);
-            spark[i].yRot += t * 0.02F * (i % 2 == 0 ? 1 : -1); spark[i].xRot += 0.3F * Mth.sin(t * 0.05F + i);
+            float way = i % 2 == 0 ? 1 : -1;
+            loose[i].yRot += way * (t * (0.022F + 0.005F * i) + spin); loose[i].xRot += 0.16F * Mth.sin(t * 0.037F + i * 1.1F);
+            loose[i].xRot += (i == 2 || i == 5 ? 0.45F : -0.75F) * smooth((Mth.cos(loose[i].yRot) - 0.45F) / 0.35F);       // round the eyes, not over them
+            ModelPart stone = child(loose[i]); stone.xRot += t * 0.05F * way; stone.zRot += t * 0.037F;
+            spark[i].yRot -= way * t * 0.045F; spark[i].xRot += 0.3F * Mth.sin(t * 0.05F + i);
             loose[i].xScale = loose[i].yScale = loose[i].zScale = 1 - 0.14F * pull + 0.45F * blow;
         }
         // ---- pieces of armour come off one after another
@@ -163,6 +234,43 @@ public class LightGiantModel<T extends Entity & LightGiant> extends LightBeingMo
             p.xScale = p.yScale = p.zScale = 1 - 0.75F * k * k * k;
         }
         undress(t, up * spears, spears * smooth((strike - 0.47F) / 0.05F) * (1 - smooth((strike - 0.86F) / 0.14F)));
+    }
+
+    private ModelPart[] all(String names) {
+        return Arrays.stream(names.split(" ")).map(n -> find(root, n)).toArray(ModelPart[]::new);
+    }
+
+    private static ModelPart child(ModelPart p) {
+        return p.getAllParts().skip(1).findFirst().orElse(p);
+    }
+
+    /** Stands still, then turns by one: a slow lock. */
+    private static float notch(float v) {
+        int n = Mth.floor(v);
+        return n + smooth((v - n - 0.62F) / 0.38F);
+    }
+
+    private static void belt(ModelPart[] stones, float t, float speed, float spin, float tilt, float pull, float blow) {
+        for (int i = 0; i < stones.length; i++) {
+            ModelPart p = stones[i], stone = child(p);
+            p.yRot += t * speed + spin; p.xRot += tilt + 0.05F * Mth.sin(t * 0.05F + i * 2.1F);
+            stone.z -= 0.4F + 0.8F * Mth.sin(t * 0.06F + i * 1.3F) - 0.6F * pull + 3 * blow;
+            stone.zRot += notch(t * 0.02F + i * 0.29F) * Mth.HALF_PI * (i % 2 == 0 ? 1 : -1);
+        }
+    }
+
+    /** A blow runs from the waist to the fist: the trunk is already on its way when the hand still hangs back; it goes a little too far and settles. */
+    private void late(Turn[] pose, boolean down, float k) {
+        if (k == 0) return;
+        for (Turn a : pose) {
+            float s = strike - late.getOrDefault(a.part(), 0F), v;
+            if (strike <= 0 || strike >= 1) v = 0;
+            else if (down) {
+                float since = Math.max(0, s - 0.53F);
+                v = smooth((s - 0.44F) / 0.09F) * (1 - smooth((strike - 0.68F) / 0.32F)) + 0.13F * Mth.sin(since * 34) * (float) Math.exp(-since * 16);
+            } else v = (0.88F * smooth(s / 0.30F) + 0.12F * smooth(s / 0.46F)) * (1 - smooth((s - 0.44F) / 0.09F));
+            a.part().xRot += a.x() * k * v * Mth.DEG_TO_RAD; a.part().yRot += a.y() * k * v * Mth.DEG_TO_RAD; a.part().zRot += a.z() * k * v * Mth.DEG_TO_RAD;
+        }
     }
 
     private static ModelPart find(ModelPart in, String name) {
