@@ -1347,7 +1347,7 @@ public final class Shots {
                 reel = 0;
             });
         }));
-        SHOTS.add(new Shot("acts_folk", 400, (l, p, c) -> {
+        SHOTS.add(new Shot("kept_folk", 400, (l, p, c) -> {
             p.setGameMode(GameType.SPECTATOR);
             com.snowikss.fadedworld.act1.Act1.blind = true;
             for (int i = 0; i < 2; i++) com.snowikss.fadedworld.act1.Act1.take(p, i);
@@ -1360,7 +1360,7 @@ public final class Shots {
                 reel = 0;
             });
         }));
-        SHOTS.add(new Shot("kept_beasts", 400, (l, p, c) -> {
+        SHOTS.add(new Shot("acts_beasts", 400, (l, p, c) -> {
             p.setGameMode(GameType.SPECTATOR);
             com.snowikss.fadedworld.act1.Act1.blind = true;
             for (int i = 0; i < 2; i++) com.snowikss.fadedworld.act1.Act1.take(p, i);
@@ -1395,8 +1395,8 @@ public final class Shots {
                 reel = 0;
             });
         }));
-        SHOTS.add(new Shot("kept_last", 260, (l, p, c) -> {
-            p.setGameMode(GameType.CREATIVE);
+        SHOTS.add(new Shot("acts_last", 260, (l, p, c) -> {
+            p.setGameMode(GameType.ADVENTURE);
             com.snowikss.fadedworld.act1.Act1.giant(p, 3);
             com.snowikss.fadedworld.game.Scheduler.later(10, () -> {
                 clientTicks = serverTicks = 0;
@@ -1405,8 +1405,8 @@ public final class Shots {
                 reel = 0;
             });
         }));
-        SHOTS.add(new Shot("acts_meet", 400, (l, p, c) -> {
-            p.setGameMode(GameType.CREATIVE);
+        SHOTS.add(new Shot("kept_meet", 400, (l, p, c) -> {
+            p.setGameMode(GameType.ADVENTURE);
             com.snowikss.fadedworld.act1.Act1.take(p, 0);
             com.snowikss.fadedworld.game.Scheduler.later(340, () -> {
                 clientTicks = serverTicks = 0;
@@ -1661,11 +1661,29 @@ public final class Shots {
         });
         double[] s = subject;
         if (s == null) return;
-        if (cut) turned = (float) s[4] + 25;
-        if (reel % 120 < 8) turned = (float) s[4] + 25;
-        else turned += 0.25F;
-        double a = Math.toRadians(turned), d = who[n] >= 20 ? 6 : who[n] == 11 ? 5 : 3.2, x = s[0] - Math.sin(a) * d, z = s[2] + Math.cos(a) * d;
-        aim(mc, x, s[1] - 0.6, z, s[0], s[1] - 0.6 + 1.0 + s[3] * 0.1, s[2]);
+        double d = who[n] >= 30 ? 1.7 + s[3] * 1.5 : who[n] >= 20 ? 6 : who[n] == 11 ? 5 : 3.2;
+        if (reel % 120 < 8) {
+            // from a side where nothing stands between
+            turned = (float) s[4] + 25;
+            for (int k = 0; k < 24; k++) {
+                float try1 = (float) s[4] + 25 + (k % 2 == 0 ? 1 : -1) * (k + 1) / 2 * 15;
+                var eye = new net.minecraft.world.phys.Vec3(s[0] - Math.sin(Math.toRadians(try1)) * d, 0, s[2] + Math.cos(Math.toRadians(try1)) * d);
+                eye = eye.add(0, stand(eye.x, eye.z, s[1]) + 1.62, 0);
+                var to = new net.minecraft.world.phys.Vec3(s[0], s[1] + s[3] * 0.6, s[2]);
+                if (mc.level.clip(new net.minecraft.world.level.ClipContext(eye, to, net.minecraft.world.level.ClipContext.Block.VISUAL, net.minecraft.world.level.ClipContext.Fluid.NONE, mc.player)).getType() == net.minecraft.world.phys.HitResult.Type.MISS
+                        && mc.level.getBlockState(net.minecraft.core.BlockPos.containing(eye)).isAir()) {
+                    turned = try1;
+                    break;
+                }
+            }
+        } else turned += 0.1F;
+        double a = Math.toRadians(turned), x = s[0] - Math.sin(a) * d, z = s[2] + Math.cos(a) * d;
+        aim(mc, x, stand(x, z, s[1]), z, s[0], s[1] + s[3] * 0.55 - 1.62, s[2]);
+    }
+
+    /** Where the feet of the camera are: a low look, but never inside the hill. */
+    private static double stand(double x, double z, double y) {
+        return Math.max(64 + HILL.height((int) Math.floor(x), (int) Math.floor(z)), y) - 0.7;
     }
 
     /** The end of act 1 through one's own eyes: it sinks down, it speaks, the choice is made, and home. */
