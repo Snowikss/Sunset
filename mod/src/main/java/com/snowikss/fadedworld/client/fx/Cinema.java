@@ -149,6 +149,11 @@ public final class Cinema {
                     new Key(ticks * 0.55F, 60, 44, 17, 0, 1),
                     new Key(ticks * 0.8F, 20, 54, 12, 1, 0.9F),
                     new Key(ticks, 0, 50, 6, 2, 1));
+            // Act 1: close around the old place in the village, slowly away from it.
+            case "act1_memory" -> new Cut(30, 30, true,
+                    new Key(0, 40, 4, 2, 1, 0.9F),
+                    new Key(ticks * 0.5F, 120, 7, 4, 1, 0.95F),
+                    new Key(ticks, 220, 16, 11, 0, 1));
             // Act 1: our land from above, from the table in the town hall.
             case "act1_land" -> new Cut(30, 30, true,
                     new Key(0, 0, 18, 20, 0, 1),

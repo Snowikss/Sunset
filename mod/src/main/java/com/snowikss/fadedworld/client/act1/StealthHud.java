@@ -25,7 +25,7 @@ import java.util.Set;
 @Mod.EventBusSubscriber(modid = FadedWorld.MODID, value = Dist.CLIENT)
 public final class StealthHud implements IGuiOverlay {
     private static final int VIOLET = 0xFFB79AE8, AMBER = 0xFFF0C860, RED = 0xFFE8604A, PALE = 0xFFE9E2F6, GROOVE = 0xB0120C1C;
-    private static final Set<String> PUT_AWAY = Set.of("minecraft:player_health", "minecraft:armor_level", "minecraft:food_level", "minecraft:experience_bar",
+    private static final Set<String> PUT_AWAY = Set.of("minecraft:player_health", "minecraft:armor_level", "minecraft:food_level", "minecraft:experience_bar", "minecraft:hotbar",
             "fadedworld:faded_hud", "fadedworld:faded_task", "fadedworld:faded_calling", "fadedworld:faded_quests", "fadedworld:faded_marks", "fadedworld:wisp_guard",
             "fadedworld:wisp_key", "fadedworld:ore_guide", "fadedworld:quiet_cards", "fadedworld:darkness_vignette");
 
@@ -48,6 +48,15 @@ public final class StealthHud implements IGuiOverlay {
     @SubscribeEvent
     public static void putAway(RenderGuiOverlayEvent.Pre e) {
         if (here() && PUT_AWAY.contains(e.getOverlay().id().toString())) e.setCanceled(true);
+    }
+
+    /** The bag of act 0 is of no use here, so 1, 2 and 3 are the skills. */
+    @SubscribeEvent
+    public static void keys(net.minecraftforge.event.TickEvent.ClientTickEvent e) {
+        Minecraft mc = Minecraft.getInstance();
+        if (e.phase != net.minecraftforge.event.TickEvent.Phase.START || !here() || mc.screen != null) return;
+        for (int i = 0; i < mc.options.keyHotbarSlots.length; i++) while (mc.options.keyHotbarSlots[i].consumeClick())
+            if (i < 3) com.snowikss.fadedworld.network.Net.CHANNEL.sendToServer(new com.snowikss.fadedworld.network.CallingActionPacket(com.snowikss.fadedworld.network.CallingActionPacket.ACT1 + i));
     }
 
     /** The eyes of the shadow: the distance is violet, not black. */
@@ -97,6 +106,7 @@ public final class StealthHud implements IGuiOverlay {
         g.drawString(font, pockets, px, py, p.carried() > 0 ? AMBER : PALE, false);
         px += font.width(pockets) + 6;
         for (int i = 0; i < p.most(); i++) g.fill(px + i * 10, py, px + i * 10 + 8, py + 8, i < p.carried() ? AMBER : 0xFF3A3048);
+        skills(g, font, p, cx, h);
         if (!p.hint().isEmpty()) plate(g, font, p.hint(), cx, h / 2 + 14, AMBER);
     }
 
@@ -105,10 +115,10 @@ public final class StealthHud implements IGuiOverlay {
         double dx = p.tx() - mc.player.getX(), dz = p.tz() - mc.player.getZ();
         String far = Math.round(Math.hypot(dx, dz)) + " м", brought = "Вынесено " + Math.min(p.stock(), p.goal()) + " из " + p.goal() + (p.stock() >= p.goal() ? ", готово!" : "");
         String land = "Земля " + p.land() + " из " + p.landGoal() + (p.land() >= p.landGoal() ? ", готово!" : "");
-        int w = Math.max(104, Math.max(font.width(p.task()), font.width(brought)) + 12), x = 6, y = 6;
+        int w = Math.max(104, Math.max(font.width(p.task()), Math.max(font.width(brought), font.width(p.raid()))) + 12), x = 6, y = 6, tall = p.raid().isEmpty() ? 84 : 103;
         panel = x + w;
-        g.fill(x, y, x + w, y + 84, 0xD0120C1C);
-        g.fill(x, y, x + 2, y + 84, VIOLET);
+        g.fill(x, y, x + w, y + tall, 0xD0120C1C);
+        g.fill(x, y, x + 2, y + tall, VIOLET);
         g.drawString(font, p.task(), x + 7, y + 4, PALE, false);
         g.pose().pushPose();
         g.pose().translate(x + 13, y + 20, 0);
@@ -126,6 +136,33 @@ public final class StealthHud implements IGuiOverlay {
         g.drawString(font, "Ратуша " + p.hall() + "%" + (p.hall() >= 100 ? ", готово!" : ""), x + 7, y + 66, 0xFFB4A8C8, false);
         g.fill(x + 7, y + 77, x + w - 5, y + 80, 0xFF3A3048);
         g.fill(x + 7, y + 77, x + 7 + (w - 12) * p.hall() / 100, y + 80, VIOLET);
+        if (p.raid().isEmpty()) return;
+        g.drawString(font, p.raid(), x + 7, y + 85, AMBER, false);
+        g.fill(x + 7, y + 96, x + w - 5, y + 99, 0xFF3A3048);
+        g.fill(x + 7, y + 96, x + 7 + (int) ((w - 12) * Mth.clamp(p.raidPart(), 0, 1)), y + 99, AMBER);
+    }
+
+    private static final String[] SKILLS = {"Уйти во тьму", "Проскользнуть", "Прохлада"};
+
+    /** At the bottom, in place of the hotbar: the key, the name, and how long it still rests. */
+    private static void skills(GuiGraphics g, Font font, StealthPacket p, int cx, int h) {
+        int n = 0, w = 0, gap = 4;
+        for (int i = 0; i < p.skills().length && i < SKILLS.length; i++) if (p.skills()[i] >= 0) {
+            n++;
+            w += font.width(SKILLS[i]) + 24;
+        }
+        if (n == 0) return;
+        int x = cx - (w + gap * (n - 1)) / 2, y = h - 20;
+        for (int i = 0; i < p.skills().length && i < SKILLS.length; i++) {
+            int rest = p.skills()[i];
+            if (rest < 0) continue;
+            int bw = font.width(SKILLS[i]) + 24;
+            g.fill(x, y, x + bw, y + 15, 0xD0120C1C);
+            g.fill(x, y, x + bw, y + 1, rest == 0 ? VIOLET : 0xFF3A3048);
+            g.drawString(font, rest == 0 ? String.valueOf(i + 1) : String.valueOf(rest), x + 4, y + 4, rest == 0 ? AMBER : 0xFF8A7FA0, false);
+            g.drawString(font, SKILLS[i], x + 20, y + 4, rest == 0 ? PALE : 0xFF6F6585, false);
+            x += bw + gap;
+        }
     }
 
     /** Words on a dark strip: they are read over grass and lamps alike. */

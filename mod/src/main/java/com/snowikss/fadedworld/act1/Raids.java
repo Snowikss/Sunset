@@ -1,0 +1,267 @@
+package com.snowikss.fadedworld.act1;
+
+import com.snowikss.fadedworld.act1.Act1Map.Spot;
+import com.snowikss.fadedworld.network.FadePacket;
+import com.snowikss.fadedworld.network.Net;
+import com.snowikss.fadedworld.registry.ModParticles;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Raids: once the town hall stands, everybody puts a hand on the stone at the gate, and the village behind the barrier is another one each time.
+ * A number of things has to be carried out before the time is up. What is earned raises the level of all players together, the level gives three skills.
+ * The numbers without Minecraft are in {@link RaidPlan}.
+ */
+final class Raids {
+    static final Spot GATE = new Spot(-12, 0, 50);
+    private static final int GATHER = 20 * 5;
+
+    private static final Set<UUID> HANDS = new HashSet<>();
+    /** When the raid begins (0 = nobody waits) and when it is over (0 = none runs). */
+    private static long begins, ends;
+    private static int need, got;
+    private static boolean loud;
+    /** Until when somebody is not seen, or is not burnt; when each of the three skills can be used again. */
+    private static final Map<UUID, Long> HIDDEN = new HashMap<>(), COOL = new HashMap<>();
+    private static final Map<UUID, long[]> READY = new HashMap<>();
+
+    static void clear() {
+        HANDS.clear();
+        HIDDEN.clear();
+        COOL.clear();
+        READY.clear();
+        begins = ends = 0;
+        loud = false;
+    }
+
+    static boolean running() {
+        return ends != 0;
+    }
+
+    /** The gate: two pillars with a beam, the stone between them. */
+    static void build(ServerLevel level) {
+        for (int x = -2; x <= 2; x++) for (int y = 0; y < 5; y++) {
+            BlockPos p = new BlockPos(GATE.x() + x, 64 + y, GATE.z());
+            boolean side = Math.abs(x) == 2, top = y == 4;
+            level.setBlock(p, x == 0 && y == 0 ? Blocks.LODESTONE.defaultBlockState() : top && x == 0 ? Blocks.CRYING_OBSIDIAN.defaultBlockState()
+                    : side || top ? Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState() : Blocks.AIR.defaultBlockState(), 2 | 16);
+        }
+    }
+
+    private static boolean stone(BlockPos p) {
+        return p.getX() == GATE.x() && p.getY() == 64 && p.getZ() == GATE.z();
+    }
+
+    static String hint(Act1State s, ServerPlayer p, BlockPos pos) {
+        if (memory(pos)) return shardLeft(s) ? "ПКМ: вспомнить" : "";
+        if (!stone(pos)) return "";
+        return !Hall.finished(s) ? "Врата спят: достройте ратушу" : running() ? "Вылазка уже идёт" : HANDS.contains(p.getUUID()) ? "ПКМ: передумать" : "ПКМ: на вылазку " + (s.raids + 1);
+    }
+
+    /** A hand on the stone. True if the click was for this. */
+    static boolean use(ServerPlayer p, BlockPos pos) {
+        Act1State s = Act1State.get(p.server);
+        if (memory(pos)) {
+            remember(p, s);
+            return true;
+        }
+        if (!stone(pos)) return false;
+        if (!Hall.finished(s) || running()) return true;
+        ServerLevel level = p.serverLevel();
+        if (!HANDS.remove(p.getUUID())) HANDS.add(p.getUUID());
+        level.playSound(null, pos, SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.BLOCKS, 0.8F, HANDS.contains(p.getUUID()) ? 0.6F : 0.4F);
+        long all = players(level), ready = level.players().stream().filter(o -> HANDS.contains(o.getUUID())).count();
+        begins = ready > 0 && ready == all ? level.getGameTime() + GATHER : 0;
+        for (ServerPlayer o : level.players()) {
+            if (begins != 0) Act1.say(o, "Врата открываются. Через пять секунд деревня за барьером станет другой.", ChatFormatting.LIGHT_PURPLE);
+            else if (ready > 0) Act1.say(o, p.getGameProfile().getName() + " зовёт на вылазку: " + ready + " из " + all + ". Положи руку на камень врат.", ChatFormatting.LIGHT_PURPLE);
+            else Act1.say(o, "Вылазка отложена.", ChatFormatting.GRAY);
+        }
+        return true;
+    }
+
+    private static long players(ServerLevel level) {
+        return level.players().stream().filter(o -> !o.isSpectator()).count();
+    }
+
+    static void tick(ServerLevel level, Act1State s) {
+        long now = level.getGameTime();
+        if (begins != 0) {
+            // whoever came or went meanwhile is asked too
+            if (level.players().stream().anyMatch(o -> !o.isSpectator() && !HANDS.contains(o.getUUID()))) {
+                begins = 0;
+                return;
+            }
+            level.sendParticles(ModParticles.DARK_WISP.get(), GATE.x() + 0.5, 65.5, GATE.z() + 0.5, 8, 0.8, 1, 0.2, 0.02);
+            if (now >= begins) begin(level, s);
+        } else if (running() && now >= ends) over(level, s, false);
+    }
+
+    static void begin(ServerLevel level, Act1State s) {
+        HANDS.clear();
+        begins = 0;
+        s.raids++;
+        s.hard = RaidPlan.hard(s.won);
+        s.seed = level.getRandom().nextInt(1 << 30) + 1;
+        s.setDirty();
+        loud = false;
+        got = 0;
+        need = RaidPlan.need(s.hard, (int) players(level));
+        ends = level.getGameTime() + RaidPlan.seconds(s.hard) * 20L;
+        for (ServerPlayer p : level.players()) Net.to(p, new FadePacket(1.0F, 6));
+        Act1.rebuild(level, s);
+        com.snowikss.fadedworld.game.Scheduler.later(14, () -> {
+            for (ServerPlayer p : level.players()) {
+                Net.to(p, new FadePacket(0.0F, 25));
+                Act1.say(p, "Вылазка " + s.raids + ". Деревня уже не та, что была. Вынесите " + need + " припасов, пока время не вышло. Кого поймают, тот потеряет " + RaidPlan.CAUGHT + " секунд на всех.", ChatFormatting.LIGHT_PURPLE);
+            }
+        });
+        level.playSound(null, new BlockPos(GATE.x(), 65, GATE.z()), SoundEvents.PORTAL_TRIGGER, SoundSource.BLOCKS, 0.5F, 0.6F);
+    }
+
+    static void brought(ServerLevel level, int things) {
+        if (!running()) return;
+        got += things;
+        if (got >= need) over(level, Act1State.get(level.getServer()), true);
+    }
+
+    static void caught() {
+        if (running()) ends = Math.max(1, ends - RaidPlan.CAUGHT * 20L);
+    }
+
+    static void alarm() {
+        loud = true;
+    }
+
+    private static void over(ServerLevel level, Act1State s, boolean won) {
+        ends = 0;
+        int had = RaidPlan.level(s.xp), plus = RaidPlan.earned(got, s.hard, won, !loud);
+        s.xp += plus;
+        if (won) s.won++;
+        s.setDirty();
+        int now = RaidPlan.level(s.xp);
+        for (ServerPlayer p : level.players()) {
+            p.playNotifySound(won ? SoundEvents.UI_TOAST_CHALLENGE_COMPLETE : SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 0.6F, 0.8F);
+            Act1.say(p, won ? "Вылазка удалась! Опыт +" + plus + (loud ? "." : ", из них за тишину " + RaidPlan.QUIET + ".") : "Время вышло, вынесено " + got + " из " + need + ". Опыт +" + plus + ".", won ? ChatFormatting.GOLD : ChatFormatting.GRAY);
+            for (int i = had + 1; i <= now; i++) {
+                int skill = RaidPlan.opens(i);
+                Act1.say(p, "Уровень " + i + (skill < 0 ? "." : ": новое умение «" + RaidPlan.SKILLS[skill] + "», клавиша " + (skill + 1) + "."), ChatFormatting.LIGHT_PURPLE);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ the three skills
+
+    static boolean hidden(UUID id, long now) {
+        return HIDDEN.getOrDefault(id, 0L) > now;
+    }
+
+    static boolean cool(UUID id, long now) {
+        return COOL.getOrDefault(id, 0L) > now;
+    }
+
+    static void skill(ServerPlayer p, int n) {
+        if (n < 0 || n >= RaidPlan.SKILLS.length || p.isSpectator() || !p.isAlive()) return;
+        Act1State s = Act1State.get(p.server);
+        if (RaidPlan.level(s.xp) < RaidPlan.SKILL_AT[n]) return;
+        ServerLevel level = p.serverLevel();
+        long now = level.getGameTime();
+        long[] ready = READY.computeIfAbsent(p.getUUID(), k -> new long[RaidPlan.SKILLS.length]);
+        if (ready[n] > now) return;
+        if (n == 1 && !dash(level, p)) return;
+        ready[n] = now + RaidPlan.COOLDOWN[n] * 20L;
+        if (n == 0) HIDDEN.put(p.getUUID(), now + RaidPlan.HIDE * 20L);
+        if (n == 2) COOL.put(p.getUUID(), now + RaidPlan.COOL * 20L);
+        level.sendParticles(ModParticles.DARK_WISP.get(), p.getX(), p.getY() + 1, p.getZ(), 24, 0.4, 0.8, 0.4, 0.03);
+        level.playSound(null, p.blockPosition(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.25F, n == 1 ? 1.5F : 0.6F);
+    }
+
+    /** Some blocks forward at once, never through a wall and never through the barrier. */
+    private static boolean dash(ServerLevel level, ServerPlayer p) {
+        double a = Math.toRadians(p.getYRot());
+        Vec3 way = new Vec3(-Math.sin(a), 0, Math.cos(a)), from = p.position(), to = from;
+        for (double d = 0.5; d <= RaidPlan.DASH; d += 0.5) {
+            Vec3 next = from.add(way.scale(d));
+            if (!level.noCollision(p, p.getBoundingBox().move(next.subtract(from)))) break;
+            if (level.clip(new ClipContext(from.add(0, 0.9, 0), next.add(0, 0.9, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p)).getType() != net.minecraft.world.phys.HitResult.Type.MISS) break;
+            to = next;
+        }
+        if (to.distanceToSqr(from) < 1) return false;
+        level.sendParticles(ModParticles.DARK_WISP.get(), from.x, from.y + 1, from.z, 20, 0.3, 0.7, 0.3, 0.02);
+        p.teleportTo(level, to.x, to.y, to.z, p.getYRot(), p.getXRot());
+        return true;
+    }
+
+    // ------------------------------------------------------------------ the place that is always there
+
+    private static boolean memory(BlockPos p) {
+        Spot m = Act1Map.MEMORY;
+        return p.getX() == m.x() && p.getZ() == m.z() && p.getY() >= 64 && p.getY() <= 65 && Act1.remembers();
+    }
+
+    /** One piece of a memory in each raid. */
+    static boolean shardLeft(Act1State s) {
+        return running() && s.shardRaid != s.raids && RaidPlan.site(s.shards) < RaidPlan.SHARDS.length;
+    }
+
+    private static void remember(ServerPlayer p, Act1State s) {
+        if (!shardLeft(s)) return;
+        int site = RaidPlan.site(s.shards);
+        s.shards++;
+        s.shardRaid = s.raids;
+        s.xp += RaidPlan.SHARD;
+        s.setDirty();
+        ServerLevel level = p.serverLevel();
+        level.playSound(null, p.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1, 0.6F);
+        boolean whole = RaidPlan.site(s.shards) > site;
+        for (ServerPlayer o : level.players()) Act1.say(o, whole ? "Воспоминание собрано. Она покажет его дома." : "Осколок воспоминания: " + RaidPlan.have(s.shards) + " из " + RaidPlan.SHARDS[site] + ".", ChatFormatting.LIGHT_PURPLE);
+        if (whole) s.untold = site + 1;
+    }
+
+    /** A memory that is whole is shown to whoever comes home first, and to all who are at home with them. */
+    static void tell(ServerLevel level, Act1State s) {
+        if (s.untold == 0 || running()) return;
+        int site = s.untold - 1;
+        s.untold = 0;
+        s.setDirty();
+        Act1Story.memory(level.players().stream().filter(p -> !Act1.inside(p.position())).toList(), site);
+    }
+
+    // ------------------------------------------------------------------ what the player is told
+
+    /** One line for the panel, empty while there is nothing to tell. */
+    static String line(Act1State s, long now) {
+        if (begins != 0) return "Врата откроются через " + Math.max(0, (begins - now + 19) / 20) + " с";
+        if (!running()) return s.raids == 0 ? "" : "Уровень " + RaidPlan.level(s.xp) + ", опыт " + RaidPlan.into(s.xp) + " из " + RaidPlan.cost(RaidPlan.level(s.xp));
+        long left = Math.max(0, (ends - now) / 20);
+        return "Вылазка " + s.raids + ": " + got + " из " + need + ", ещё " + left / 60 + ":" + (left % 60 < 10 ? "0" : "") + left % 60;
+    }
+
+    static float part(Act1State s) {
+        if (running()) return Math.min(1, (float) got / need);
+        return (float) RaidPlan.into(s.xp) / RaidPlan.cost(RaidPlan.level(s.xp));
+    }
+
+    /** Seconds until each skill, 0 = ready, -1 = not learnt yet, packed for the client. */
+    static int[] skills(Act1State s, UUID id, long now) {
+        int[] out = new int[RaidPlan.SKILLS.length];
+        long[] ready = READY.get(id);
+        for (int i = 0; i < out.length; i++) out[i] = RaidPlan.level(s.xp) < RaidPlan.SKILL_AT[i] ? -1 : ready == null ? 0 : (int) Math.max(0, (ready[i] - now + 19) / 20);
+        return out;
+    }
+
+    private Raids() {}
+}

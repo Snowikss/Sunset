@@ -12,7 +12,7 @@ import java.util.Random;
  * tools/act1/Act1MapTest.java walks through it: every route, chest and hole in the barrier has to be reachable.
  */
 public final class Act1Map {
-    public enum Tile { AIR, GRASS, PATH, PLANKS, WALL, LOG, ROOF, GLASS, HEDGE, HAY, CHEST, POST, LAMP, HEART, HEART_BASE, GLOOM, TRUNK, CROWN, HUT, SCRAP }
+    public enum Tile { AIR, GRASS, PATH, PLANKS, WALL, LOG, ROOF, GLASS, HEDGE, HAY, CHEST, POST, LAMP, HEART, HEART_BASE, GLOOM, TRUNK, CROWN, HUT, SCRAP, MEMORY, MEMORY_TOP }
 
     public record Spot(int x, int y, int z) {
         Spot up(int n) {
@@ -32,31 +32,57 @@ public final class Act1Map {
     public final Map<Spot, Tile> tiles = new LinkedHashMap<>();
     public final List<Spot> chests = new ArrayList<>(), lamps = new ArrayList<>();
     /** Where each villager walks, round and round. */
-    public final List<Spot[]> routes = List.of(
-            way(4, 4, -4, 4, -4, -4, 4, -4),
-            way(0, 9, -10, 9, -12, 0, -4, 0),
-            way(7, 1, 13, 1, 13, 15, 2, 15, 2, 9),
-            way(-4, -7, -9, -17, 4, -14, 4, -7),
-            way(10, -5, 22, -5, 22, 3, 12, 2),
-            way(-6, 16, -18, 17, -23, 10, -22, 3, -12, 2));
+    public final List<Spot[]> routes = new ArrayList<>();
+    /** The place in the village that is the same every time. */
+    public static final Spot MEMORY = new Spot(-8, 0, -8);
 
     public static boolean inside(double x, double z) {
         return Math.hypot(x, z) < RING - 0.5;
     }
 
+    /** The village of the first day. */
     public Act1Map() {
+        this(0, 0);
+    }
+
+    /** Another village for every number except 0; the barrier, its holes, the dark wood and the hut stay. */
+    public Act1Map(int seed, int hard) {
         Random r = new Random(1207);
         for (int x = -RING - 1; x <= RING + 1; x++) for (int z = -RING - 1; z <= RING + 1; z++) {
             long d = Math.round(Math.hypot(x, z));
             if (d <= RING) put(x, -1, z, Tile.GRASS);
             if (d == RING) for (int y = 0; y < 8; y++) if (y > 2 || !hole(x, z)) put(x, y, z, Tile.GLASS);
         }
-        paths();
         // the heart of the village, lit for good
         for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) put(x, 0, z, Tile.HEART_BASE);
         put(0, 1, 0, Tile.HEART_BASE);
         put(0, 2, 0, Tile.HEART);
 
+        if (seed == 0 || !village(new Random(seed), hard)) classic();
+        paths();
+
+        hut();
+        for (int i = 0; i < 3000; i++) {
+            int x = r.nextInt(EDGE * 2 + 1) - EDGE, z = r.nextInt(EDGE * 2 + 1) - EDGE, h = 4 + r.nextInt(4);
+            double d = Math.hypot(x, z);
+            if (d < RING + 5 || d > EDGE - 2 || Math.abs(x) < 7 && z > 0 || crowded(x, z) || LOST.stream().anyMatch(s -> Math.hypot(s.x - x, s.z - z) < 5)
+                    || LandPlan.LANTERNS.stream().anyMatch(s -> Math.hypot(s.x() - x, s.z() - z) < 4)
+                    || Math.abs(x) > 4 && Math.abs(x) < 21 && z > 42 && z < 59) continue;
+            for (int y = 0; y < h; y++) put(x, y, z, Tile.TRUNK);
+            for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) for (int y = h - 1; y <= h + 1; y++) {
+                if (Math.abs(dx) + Math.abs(dz) + Math.abs(y - h) * 2 <= 3 && !tiles.containsKey(new Spot(x + dx, y, z + dz))) put(x + dx, y, z + dz, Tile.CROWN);
+            }
+        }
+    }
+
+    private void classic() {
+        routes.addAll(List.of(
+            way(4, 4, -4, 4, -4, -4, 4, -4),
+            way(0, 9, -10, 9, -12, 0, -4, 0),
+            way(7, 1, 13, 1, 13, 15, 2, 15, 2, 9),
+            way(-4, -7, -9, -17, 4, -14, 4, -7),
+            way(10, -5, 22, -5, 22, 3, 12, 2),
+            way(-6, 16, -18, 17, -23, 10, -22, 3, -12, 2)));
         house(-17, -11, 1, 0);
         house(16, -13, -1, 0);
         house(-17, 9, 1, 0);
@@ -77,19 +103,132 @@ public final class Act1Map {
         for (int[] h : new int[][]{{-7, 20}, {-8, 20}, {-9, 20}, {7, 21}, {8, 21}, {9, 21}, {-24, -4}, {-24, -5}, {-24, -6}, {24, -9}, {24, -10}, {9, 11}, {9, 12},
                 {-7, -11}, {-7, -12}, {8, -19}, {9, -19}, {-10, -23}, {-11, -23}, {-25, 6}, {-25, 7}, {25, 4}, {25, 5}, {-14, 22}, {-15, 22}, {15, 21}, {16, 20}}) pile(h[0], h[1], Tile.HEDGE);
         for (int[] h : new int[][]{{6, -3}, {6, -2}, {-8, 6}, {-8, 7}, {3, 18}, {-3, 12}, {-3, 13}, {-14, -3}, {-15, -3}, {15, -3}, {16, -3}, {-7, -2}, {7, 7}}) pile(h[0], h[1], Tile.HAY);
+    }
 
-        hut();
-        for (int i = 0; i < 3000; i++) {
-            int x = r.nextInt(EDGE * 2 + 1) - EDGE, z = r.nextInt(EDGE * 2 + 1) - EDGE, h = 4 + r.nextInt(4);
-            double d = Math.hypot(x, z);
-            if (d < RING + 5 || d > EDGE - 2 || Math.abs(x) < 7 && z > 0 || crowded(x, z) || LOST.stream().anyMatch(s -> Math.hypot(s.x - x, s.z - z) < 5)
-                    || LandPlan.LANTERNS.stream().anyMatch(s -> Math.hypot(s.x() - x, s.z() - z) < 4)
-                    || x > 4 && x < 21 && z > 42 && z < 59) continue;
-            for (int y = 0; y < h; y++) put(x, y, z, Tile.TRUNK);
-            for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) for (int y = h - 1; y <= h + 1; y++) {
-                if (Math.abs(dx) + Math.abs(dz) + Math.abs(y - h) * 2 <= 3 && !tiles.containsKey(new Spot(x + dx, y, z + dz))) put(x + dx, y, z + dz, Tile.CROWN);
+    // ------------------------------------------------------------------ a village from a number
+
+    private boolean village(Random r, int hard) {
+        Map<Spot, Tile> empty = new LinkedHashMap<>(tiles);
+        for (int i = 0; i < 400; i++) {
+            if (attempt(r, hard)) return true;
+            tiles.clear();
+            tiles.putAll(empty);
+            chests.clear();
+            lamps.clear();
+            routes.clear();
+        }
+        return false;
+    }
+
+    /** The straight ways from the four holes to the middle stay open. */
+    private static boolean lane(int x, int z, int wide) {
+        return z > 0 && Math.abs(x) <= wide || x < 0 && Math.abs(z + 1) <= wide || x > 0 && z < 0 && Math.abs(x + z) <= wide * 3 / 2 || x < 0 && z > 0 && Math.abs(x + z) <= wide * 3 / 2;
+    }
+
+    private boolean free(int x, int z) {
+        return at(x, 0, z) == Tile.AIR && at(x, 1, z) == Tile.AIR;
+    }
+
+    private boolean roomy(int x, int z) {
+        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) if (!free(x + dx, z + dz)) return false;
+        return Math.hypot(x, z) < RING - 3;
+    }
+
+    private boolean attempt(Random r, int hard) {
+        put(MEMORY.x, 0, MEMORY.z, Tile.MEMORY);
+        put(MEMORY.x, 1, MEMORY.z, Tile.MEMORY_TOP);
+        List<int[]> homes = new ArrayList<>();
+        int want = hard >= 3 ? 6 : 5;
+        for (int i = 0; i < 400 && homes.size() < want; i++) {
+            int x = r.nextInt(47) - 23, z = r.nextInt(47) - 23;
+            if (Math.hypot(Math.abs(x) + 3, Math.abs(z) + 3) > RING - 2.5 || Math.max(Math.abs(x), Math.abs(z)) < 8 || lane(x, z, 5)
+                    || Math.max(Math.abs(x - MEMORY.x), Math.abs(z - MEMORY.z)) < 6 || homes.stream().anyMatch(h -> Math.max(Math.abs(h[0] - x), Math.abs(h[1] - z)) < 9)) continue;
+            homes.add(new int[]{x, z});
+            boolean east = Math.abs(x) > Math.abs(z);
+            house(x, z, east ? -Integer.signum(x) : 0, east ? 0 : -Integer.signum(z));
+            chest(x + (r.nextBoolean() ? 2 : -2), z + (r.nextBoolean() ? 2 : -2));
+        }
+        if (homes.size() < want) return false;
+        for (int i = 0; i < 300 && lamps.size() < 7 + hard / 2; i++) {
+            int x = r.nextInt(53) - 26, z = r.nextInt(53) - 26;
+            if (!roomy(x, z) || lane(x, z, 1) || Math.hypot(x, z) < 8 || lamps.stream().anyMatch(l -> Math.hypot(l.x - x, l.z - z) < 11)) continue;
+            lamp(x, z);
+        }
+        for (int i = 0; i < 300 && chests.size() < want + 3; i++) {
+            int x = r.nextInt(49) - 24, z = r.nextInt(49) - 24;
+            if (!roomy(x, z) || lane(x, z, 2) || Math.hypot(x, z) < 6 || chests.stream().anyMatch(c -> Math.hypot(c.x - x, c.z - z) < 7)) continue;
+            chest(x, z);
+        }
+        java.util.Set<Long> steps = new java.util.HashSet<>();
+        int walkers = 6 + hard;
+        for (int i = 0; i < walkers; i++) {
+            boolean found = false;
+            for (int t = 0; t < 200 && !found; t++) {
+                double a = (i + r.nextDouble()) * Math.PI * 2 / walkers, far = 5 + r.nextDouble() * 13, turn = r.nextDouble() * 7;
+                Spot[] way = new Spot[3 + r.nextInt(3)];
+                for (int k = 0; k < way.length; k++) {
+                    double b = turn + k * Math.PI * 2 / way.length, wide = 4 + r.nextDouble() * 5;
+                    way[k] = new Spot((int) Math.round(Math.cos(a) * far + Math.cos(b) * wide), 0, (int) Math.round(Math.sin(a) * far + Math.sin(b) * wide));
+                }
+                found = clear(way, steps, false);
+                if (!found) continue;
+                clear(way, steps, true);
+                routes.add(way);
+            }
+            if (!found) return false;
+        }
+        for (int i = 0, n = 0; i < 400 && n < 16; i++) {
+            int x = r.nextInt(53) - 26, z = r.nextInt(53) - 26, dx = r.nextInt(2), long_ = 1 + r.nextInt(3);
+            boolean ok = true;
+            for (int k = -1; k <= long_; k++) ok &= roomy(x + dx * k, z + (1 - dx) * k) && !lane(x + dx * k, z + (1 - dx) * k, 1) && !steps.contains(key(x + dx * k, z + (1 - dx) * k));
+            if (!ok || Math.hypot(x, z) < 5) continue;
+            Tile t = r.nextInt(3) == 0 ? Tile.HAY : Tile.HEDGE;
+            for (int k = 0; k < long_; k++) pile(x + dx * k, z + (1 - dx) * k, t);
+            n++;
+        }
+        return whole();
+    }
+
+    private static long key(int x, int z) {
+        return (x + 1000L) * 10000 + z + 1000;
+    }
+
+    /** Nothing stands on the round of a villager, not even a corner beside it. */
+    private boolean clear(Spot[] way, java.util.Set<Long> steps, boolean mark) {
+        for (int i = 0; i < way.length; i++) {
+            Spot a = way[i], b = way[(i + 1) % way.length];
+            if (Math.hypot(a.x, a.z) > RING - 4) return false;
+            int n = Math.max(1, Math.max(Math.abs(a.x - b.x), Math.abs(a.z - b.z)));
+            for (int k = 0; k <= n; k++) {
+                int x = a.x + Math.round((b.x - a.x) * k / (float) n), z = a.z + Math.round((b.z - a.z) * k / (float) n);
+                if (mark) steps.add(key(x, z));
+                else if (!roomy(x, z)) return false;
             }
         }
+        return true;
+    }
+
+    /** Every hole, chest, lamp, round and the one old place can be walked to. */
+    private boolean whole() {
+        java.util.Set<Long> seen = new java.util.HashSet<>();
+        java.util.ArrayDeque<int[]> q = new java.util.ArrayDeque<>();
+        q.add(new int[]{3, 3});
+        seen.add(key(3, 3));
+        int[][] sides = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        while (!q.isEmpty()) {
+            int[] c = q.poll();
+            for (int[] d : sides) {
+                int x = c[0] + d[0], z = c[1] + d[1];
+                if (inside(x, z) && free(x, z) && seen.add(key(x, z))) q.add(new int[]{x, z});
+            }
+        }
+        List<Spot> near = new ArrayList<>(chests);
+        near.addAll(lamps);
+        near.add(MEMORY);
+        for (Spot s : near) if (java.util.Arrays.stream(sides).noneMatch(d -> seen.contains(key(s.x + d[0], s.z + d[1])))) return false;
+        for (Spot[] way : routes) for (Spot s : way) if (!seen.contains(key(s.x, s.z))) return false;
+        for (int[] h : new int[][]{{0, 29}, {-29, -1}, {20, -20}, {-20, 20}}) if (!seen.contains(key(h[0], h[1]))) return false;
+        return chests.size() >= 7 && lamps.size() >= 6;
     }
 
     public Tile at(int x, int y, int z) {

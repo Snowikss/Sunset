@@ -26,6 +26,10 @@ public final class Act1State extends SavedData {
     boolean building;
     /** How many of her words about the land have been said; who has seen the opening. */
     int said;
+    /** The raids, see Raids: how many, how many won, what is earned, the number of the village that stands now and how hard it is. */
+    int raids, won, xp, seed, hard;
+    /** Pieces of memories, the raid of the last one, and the memory (from 1) that is whole but not shown yet. */
+    int shards, shardRaid, untold;
     CompoundTag seen = new CompoundTag();
     /** What the players and those who talk remember of each other, see Talk. */
     CompoundTag talk = new CompoundTag();
@@ -50,6 +54,17 @@ public final class Act1State extends SavedData {
         s.raised = t.contains("raised") ? t.getInt("raised") : -1;
         s.building = t.getBoolean("building");
         s.said = t.getInt("said");
+        int[] r = t.getIntArray("raid");
+        if (r.length == 8) {
+            s.raids = r[0];
+            s.won = r[1];
+            s.xp = r[2];
+            s.seed = r[3];
+            s.hard = r[4];
+            s.shards = r[5];
+            s.shardRaid = r[6];
+            s.untold = r[7];
+        }
         s.talk = t.getCompound("talk");
         s.seen = t.getCompound("seen");
         s.done = t.getBoolean("done");
@@ -71,6 +86,7 @@ public final class Act1State extends SavedData {
         t.putInt("raised", raised);
         t.putBoolean("building", building);
         t.putInt("said", said);
+        t.putIntArray("raid", new int[]{raids, won, xp, seed, hard, shards, shardRaid, untold});
         t.put("seen", seen.copy());
         t.put("talk", talk.copy());
         t.put("land", land.copy());

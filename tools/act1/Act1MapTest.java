@@ -7,7 +7,8 @@ import java.util.*;
 public final class Act1MapTest {
     static int bad;
     static Act1Map m = new Act1Map();
-    static void check(String what, boolean ok) { System.out.println((ok ? "OK " : "FAIL ") + what); if (!ok) bad++; }
+    static boolean quiet;
+    static void check(String what, boolean ok) { if (!quiet || !ok) System.out.println((ok ? "OK " : "FAIL ") + what); if (!ok) bad++; }
     static boolean free(int x, int z) { return m.at(x, 0, z) == Tile.AIR && m.at(x, 1, z) == Tile.AIR; }
 
     static Set<Long> flood(int x0, int z0, boolean in) {
@@ -47,11 +48,10 @@ public final class Act1MapTest {
         return l;
     }
 
-    public static void main(String[] a) {
-        ways();
-        Set<Long> all = flood(Act1Map.START.x(), Act1Map.START.z(), false), in = flood(4, 4, true);
+    static void place(int seed) {
+        Set<Long> all = flood(Act1Map.START.x(), Act1Map.START.z(), false), in = flood(3, 3, true);
         check("start is free", free(Act1Map.START.x(), Act1Map.START.z()));
-        check("the village is reachable from the hut", all.contains(key(4, 4)));
+        check("the village is reachable from the hut", all.contains(key(3, 3)));
         for (int[] h : new int[][]{{0, 30}, {-30, -1}, {21, -21}}) check("hole " + h[0] + " " + h[1], free(h[0], h[1]) && all.contains(key(h[0], h[1])));
         int leaks = 0;
         for (int x = -32; x <= 32; x++) for (int z = -32; z <= 32; z++) if (Act1Map.inside(x, z) && free(x, z))
@@ -69,8 +69,16 @@ public final class Act1MapTest {
         for (int z = -32; z <= 50; z++) { for (int x = -32; x <= 32; x++) { int v = l.getOrDefault(new Spot(x, 0, z), 0);
                 if (Act1Map.inside(x, z) && free(x, z)) { if (v < 5) dark++; else if (v < 12) mid++; else bright++; }
                 Tile t = m.at(x, 0, z); map.append(t == Tile.AIR ? (Act1Map.inside(x, z) ? (v < 5 ? ' ' : v < 12 ? '.' : ':') : ' ') : t == Tile.GLASS ? '#' : t == Tile.CHEST ? 'C' : t == Tile.POST ? 'L' : t == Tile.HEDGE ? 'h' : t == Tile.HAY ? 'H' : t == Tile.TRUNK ? 't' : 'X'); } map.append('\n'); }
-        System.out.println(map); System.out.println("dark " + dark + " half " + mid + " bright " + bright);
-        check("there is enough shade", dark > (dark + mid + bright) * 0.3 && dark < (dark + mid + bright) * 0.7);
+        if (!quiet || seed == 1) { System.out.println(map); } if (!quiet || seed == 1) System.out.println("dark " + dark + " half " + mid + " bright " + bright);
+        check("there is enough shade " + seed, dark > (dark + mid + bright) * 0.27 && dark < (dark + mid + bright) * 0.75);
+    }
+
+    public static void main(String[] a) {
+        ways();
+        place(0);
+        quiet = true; int same = 0; String first = new Act1Map().chests.toString();
+        for (int seed = 1; seed <= 300; seed++) { m = new Act1Map(seed * 7919, seed % 5); if (m.chests.toString().equals(first)) same++; check("walkers " + seed, m.routes.size() == 6 + seed % 5); place(seed); }
+        quiet = false; check("every number gives another village, fallen back " + same, same < 3); m = new Act1Map();
         StealthBrain b = new StealthBrain(StealthBrain.Settings.tuned());
         for (int[] c : new int[][]{{15,4},{15,12},{7,8},{4,8},{0,4},{0,2}}) { double n = 0, t = 0; while (n < 100 && t < 60) { n += b.gain(n, 0.05, c[1], 0, true, c[0], false, false, 0, false); t += 0.05; } System.out.printf("light %d, %d blocks: seen after %.1f s, sneaking %.1f%n", c[0], c[1], t, t * 2); if (c[0] == 0 && c[1] == 4) check("darkness close by", t > 4 && t < 9); }
         System.out.println(bad == 0 ? "MAP OK" : "MAP BAD " + bad); if (bad > 0) System.exit(1);

@@ -30,6 +30,18 @@ final class Act1Story {
         Cinema.play(List.of(p), "act1_land", new BlockPos(0, 65, 42), 220);
     }
 
+    private static final String[][] MEMORIES = {
+            {"Здесь был колодец. К нему ходили днём и ночью.", "Днём наливали те, кто любит солнце. Ночью приходили мои.", "И никто не закрывал его крышкой."},
+            {"Здесь плясали, когда сменялась очередь.", "Свет уходил спать, и я укрывала его.", "Потом он просыпался и будил меня. Мы так и жили."},
+            {"А здесь он в первый раз не захотел спать.", "Он боялся, что его больше не разбудят.", "Я сказала: разбужу. Он не поверил."}};
+
+    /** A memory that has been gathered whole: the old place from above, and her voice. */
+    static void memory(List<ServerPlayer> who, int site) {
+        if (who.isEmpty()) return;
+        Cinema.play(who, "act1_memory", new BlockPos(Act1Map.MEMORY.x(), 65, Act1Map.MEMORY.z()), 290);
+        for (String line : MEMORIES[site]) for (ServerPlayer p : who) Voices.sayTo(p, "darkness", line, 90);
+    }
+
     /** A word from her at every quarter of the land. */
     static void land(ServerLevel level, Act1State s) {
         int part = Math.min(LAND.length, Land.taken() * LAND.length / LandPlan.GOAL);

@@ -1292,6 +1292,8 @@ public final class Shots {
         SHOTS.add(new Shot("act1_b", 300, (l, p, c) -> act1(l, p, 11)));
         SHOTS.add(new Shot("act1_c", 160, (l, p, c) -> act1(l, p, 12)));
         SHOTS.add(new Shot("act1_d", 420, (l, p, c) -> act1(l, p, 13)));
+        SHOTS.add(new Shot("act1_e", 200, (l, p, c) -> act1(l, p, 14)));
+        SHOTS.add(new Shot("act1_f", 60, (l, p, c) -> act1(l, p, 15)));
         SHOTS.add(new Shot("act1_4", 60, (l, p, c) -> act1(l, p, 4)));
     }
 
@@ -1422,6 +1424,18 @@ public final class Shots {
                             mc.screen instanceof com.snowikss.fadedworld.client.act1.TalkScreen, com.snowikss.fadedworld.act1.Act1.ray().blockPosition())));
                 });
             }
+            // a raid: the gate, another village, the skills and the old place in it
+            case 14 -> {
+                mc.execute(() -> mc.setScreen(null));
+                p.connection.teleport(-12.5, 64, 57.5, -175, -2);
+                com.snowikss.fadedworld.game.Scheduler.later(25, () -> snap("act1_gate"));
+                com.snowikss.fadedworld.game.Scheduler.later(40, () -> {
+                    FadedWorld.LOGGER.info("Act1 test: raid, {}", com.snowikss.fadedworld.act1.Act1.raid(p));
+                    p.connection.teleport(0.5, 64, 38.5, 180, 0);
+                });
+                com.snowikss.fadedworld.game.Scheduler.later(150, () -> p.connection.teleport(-7.5, 64, -3.5, 180, 8));
+            }
+            case 15 -> FadedWorld.LOGGER.info("Act1 test: raided, {}", com.snowikss.fadedworld.act1.Act1.raided(p));
             // the town hall; the land from its table; the opening
             case 9 -> {
                 FadedWorld.LOGGER.info("Act1 test: hall, {}", com.snowikss.fadedworld.act1.Act1.raise(p));
