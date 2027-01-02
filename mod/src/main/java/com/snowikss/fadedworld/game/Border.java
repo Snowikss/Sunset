@@ -304,7 +304,7 @@ public final class Border {
 
     /** The same for a player; in the memory of the Core one is as close to it as can be. */
     public static double distToCenter(WorldState state, net.minecraft.world.entity.Entity e) {
-        return Memory.isMemory(e.level()) || Finale.isHere(e.level()) ? 0 : distToCenter(state, e.position());
+        return Memory.isMemory(e.level()) || Finale.isHere(e.level()) || com.snowikss.fadedworld.act1.Act1.isHere(e.level()) ? 0 : distToCenter(state, e.position());
     }
 
     public static double distToCenter(WorldState state, Vec3 pos) {

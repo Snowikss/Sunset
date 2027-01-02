@@ -1,0 +1,16 @@
+{
+  "type": "fadedworld:act1_test",
+  "generator": {
+    "type": "minecraft:flat",
+    "settings": {
+      "biome": "minecraft:soul_sand_valley", "lakes": false, "features": false,
+      "layers": [
+        { "block": "minecraft:bedrock", "height": 1 },
+        { "block": "minecraft:stone", "height": 60 },
+        { "block": "minecraft:dirt", "height": 2 },
+        { "block": "fadedworld:gloom_grass", "height": 1 }
+      ],
+      "structure_overrides": []
+    }
+  }
+}

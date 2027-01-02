@@ -22,7 +22,7 @@ public record CallingActionPacket(int what) {
 
     public static void handle(CallingActionPacket p, Supplier<NetworkEvent.Context> ctx) {
         ServerPlayer sp = ctx.get().getSender();
-        if (sp == null) return;
+        if (sp == null || com.snowikss.fadedworld.act1.Act1.isHere(sp.level())) return;
         switch (p.what) {
             case KEY -> Callings.key(sp);
             case SHOT -> Callings.shoot(sp);

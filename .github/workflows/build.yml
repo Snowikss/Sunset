@@ -27,6 +27,9 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      - name: Numbers and plan of act 1
+        run: bash tools/act1/check.sh
+
       - name: Build the mod
         working-directory: mod
         run: |

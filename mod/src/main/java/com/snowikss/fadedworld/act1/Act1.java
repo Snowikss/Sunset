@@ -1,0 +1,699 @@
+package com.snowikss.fadedworld.act1;
+
+import com.snowikss.fadedworld.FadedWorld;
+import com.snowikss.fadedworld.act1.Act1Map.Spot;
+import com.snowikss.fadedworld.act1.Act1Map.Tile;
+import com.snowikss.fadedworld.act1.StealthBrain.Observation;
+import com.snowikss.fadedworld.act1.StealthBrain.Settings;
+import com.snowikss.fadedworld.network.FadePacket;
+import com.snowikss.fadedworld.network.Net;
+import com.snowikss.fadedworld.network.StealthPacket;
+import com.snowikss.fadedworld.registry.ModBlocks;
+import com.snowikss.fadedworld.registry.ModEntities;
+import com.snowikss.fadedworld.registry.ModParticles;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.block.BarrelBlock;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.RedstoneLampBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * The first piece of act 1, on placeholders: a world of its own, a village of the light, villagers who notice, things to carry out.
+ * What is seen and how fast is decided by {@link StealthBrain}; this class gives it eyes and walks the villagers. Nothing of act 0 is read or changed.
+ */
+public final class Act1 {
+    public static final ResourceKey<Level> DIMENSION = ResourceKey.create(Registries.DIMENSION, FadedWorld.id("act1_test"));
+    private static final int PLAN = 1, GROUND = 64, STEP = 4, FLAGS = 2 | 16;
+    private static final int POCKETS = 6, IN_CHEST = 2, GOAL = 12, REFILL = 20 * 150, LAMP_OUT = 20 * 45;
+    private static final double REACH = 4.5;
+    private static final UUID WEIGHT = UUID.fromString("5b0d5d5c-7e0b-4f0e-9a55-0c1f6c3c2a11");
+
+    private static final class Watch {
+        final int route;
+        LightVillager body;
+        int next, pause;
+        /** The lamp this one goes to light again. */
+        Spot errand;
+
+        Watch(int route) {
+            this.route = route;
+        }
+    }
+
+    // ------------------------------------------------------------------ one visit; it does not outlive the server
+
+    private static Act1Map map;
+    private static StealthBrain.Village village;
+    private static final List<Watch> WATCHES = new ArrayList<>();
+    private static final Map<UUID, StealthBrain.LightBudget> BUDGETS = new HashMap<>();
+    private static final Map<UUID, Integer> CARRIED = new HashMap<>();
+    /** Where anybody of the village saw a player last. */
+    private static final Map<UUID, Vec3> SEEN = new HashMap<>();
+    /** What is left in a chest and when it is full again; when a lamp burns again by itself. */
+    private static final Map<Spot, Integer> LEFT = new HashMap<>();
+    private static final Map<Spot, Long> FULL_AT = new HashMap<>(), LIT_AT = new HashMap<>();
+    private static final Map<UUID, Long> CLICKED = new HashMap<>();
+    private static final Set<UUID> DEBUG = new HashSet<>(), LEAVING = new HashSet<>();
+    private static Settings settings = Settings.tuned();
+
+    public static boolean isHere(Level level) {
+        return level.dimension() == DIMENSION;
+    }
+
+    private static ServerLevel level(MinecraftServer server) {
+        return server.getLevel(DIMENSION);
+    }
+
+    static void clear() {
+        map = null;
+        village = null;
+        settings = Settings.tuned();
+        WATCHES.clear();
+        for (Map<?, ?> m : List.of(BUDGETS, CARRIED, SEEN, LEFT, FULL_AT, LIT_AT, CLICKED)) m.clear();
+        DEBUG.clear();
+        LEAVING.clear();
+    }
+
+    private static BlockPos at(Spot s) {
+        return new BlockPos(s.x(), GROUND + s.y(), s.z());
+    }
+
+    private static Vec3 feet(Spot s) {
+        return new Vec3(s.x() + 0.5, GROUND + s.y(), s.z() + 0.5);
+    }
+
+    private static boolean inside(Vec3 p) {
+        return Act1Map.inside(p.x - 0.5, p.z - 0.5);
+    }
+
+    // ------------------------------------------------------------------ coming and going
+
+    /** @return what went wrong, or null. */
+    public static String start(ServerPlayer p) {
+        ServerLevel level = level(p.server);
+        if (level == null) return "Мира акта 1 нет: перезапусти игру с новой сборкой.";
+        if (isHere(p.level())) return "Ты уже здесь. Выйти: /act1 leave";
+        if (com.snowikss.fadedworld.game.Rescue.isFallen(p.getUUID()) || !p.isAlive()) return "Сначала встань на ноги.";
+        if (com.snowikss.fadedworld.game.Memory.isMemory(p.level()) || com.snowikss.fadedworld.game.Finale.isHere(p.level())) return "Отсюда нельзя, вернись сначала к Ядру.";
+        ready(level);
+        Act1State state = Act1State.get(p.server);
+        CompoundTag t = new CompoundTag();
+        t.putString("dim", p.level().dimension().location().toString());
+        t.putDouble("x", p.getX());
+        t.putDouble("y", p.getY());
+        t.putDouble("z", p.getZ());
+        t.putFloat("yaw", p.getYRot());
+        t.putFloat("pitch", p.getXRot());
+        t.putInt("mode", p.gameMode.getGameModeForPlayer().getId());
+        t.putInt("food", p.getFoodData().getFoodLevel());
+        t.putFloat("saturation", p.getFoodData().getSaturationLevel());
+        state.guests.put(p.getStringUUID(), t);
+        state.setDirty();
+        p.stopRiding();
+        toHut(p, level);
+        p.setGameMode(GameType.ADVENTURE);
+        say(p, "Акт 1, проба. За барьером деревня света: вынеси оттуда " + GOAL + " припасов к осколку тени в домике.", ChatFormatting.LIGHT_PURPLE);
+        say(p, "ПКМ по бочке: взять. ПКМ по фонарю: погасить. На свету тебя видят быстрее и ты выгораешь, в тени отдыхаешь. Выйти: /act1 leave", ChatFormatting.GRAY);
+        return null;
+    }
+
+    public static boolean leave(ServerPlayer p) {
+        if (!isHere(p.level())) return false;
+        CompoundTag t = Act1State.get(p.server).guests.getCompound(p.getStringUUID());
+        ResourceLocation id = ResourceLocation.tryParse(t.getString("dim"));
+        ServerLevel to = id == null || t.isEmpty() ? null : p.server.getLevel(ResourceKey.create(Registries.DIMENSION, id));
+        if (to != null) p.teleportTo(to, t.getDouble("x"), t.getDouble("y"), t.getDouble("z"), t.getFloat("yaw"), t.getFloat("pitch"));
+        else {
+            BlockPos s = p.server.overworld().getSharedSpawnPos();
+            p.teleportTo(p.server.overworld(), s.getX() + 0.5, s.getY(), s.getZ() + 0.5, 0, 0);
+        }
+        gone(p);
+        return true;
+    }
+
+    /** Whatever way the player left by: they are as they were before. */
+    static void gone(ServerPlayer p) {
+        Act1State state = Act1State.get(p.server);
+        CompoundTag t = state.guests.getCompound(p.getStringUUID());
+        forget(p.getUUID());
+        weigh(p, 0);
+        if (t.isEmpty()) return;
+        state.guests.remove(p.getStringUUID());
+        state.setDirty();
+        p.setGameMode(GameType.byId(t.getInt("mode")));
+        p.getFoodData().setFoodLevel(t.getInt("food"));
+        p.getFoodData().setSaturation(t.getFloat("saturation"));
+        p.fallDistance = 0;
+    }
+
+    private static void forget(UUID id) {
+        if (village != null) village.removePlayer(id);
+        BUDGETS.remove(id);
+        CARRIED.remove(id);
+        SEEN.remove(id);
+        CLICKED.remove(id);
+        LEAVING.remove(id);
+    }
+
+    /** Whoever logs out inside the village does not get away with what is in the pockets. */
+    static void onLogin(ServerPlayer p) {
+        if (!isHere(p.level())) {
+            // the server went down between the step out and the save
+            if (Act1State.get(p.server).guests.contains(p.getStringUUID())) gone(p);
+            return;
+        }
+        weigh(p, 0);
+        ready(level(p.server));
+        if (inside(p.position())) toHut(p, level(p.server));
+    }
+
+    static void onLogout(ServerPlayer p) {
+        forget(p.getUUID());
+        DEBUG.remove(p.getUUID());
+    }
+
+    private static void toHut(ServerPlayer p, ServerLevel level) {
+        Vec3 v = feet(Act1Map.START);
+        p.fallDistance = 0;
+        p.teleportTo(level, v.x, v.y, v.z, 180, 0);
+        p.setDeltaMovement(Vec3.ZERO);
+    }
+
+    /** Caught or burnt out: dark before the eyes, and back at the hut with empty hands. Nobody dies. */
+    private static void thrownOut(ServerPlayer p, String why) {
+        UUID id = p.getUUID();
+        if (!LEAVING.add(id)) return;
+        int lost = CARRIED.getOrDefault(id, 0);
+        CARRIED.remove(id);
+        weigh(p, 0);
+        village.removePlayer(id);
+        SEEN.remove(id);
+        MinecraftServer server = p.server;
+        Net.to(p, new FadePacket(1.0F, 8));
+        p.playNotifySound(SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.5F, 0.5F);
+        com.snowikss.fadedworld.game.Scheduler.later(12, () -> {
+            LEAVING.remove(id);
+            ServerPlayer now = server.getPlayerList().getPlayer(id);
+            if (now == null || !isHere(now.level())) return;
+            BUDGETS.remove(id);
+            toHut(now, level(server));
+            Net.to(now, new FadePacket(0.0F, 25));
+            say(now, why + (lost > 0 ? " Всё из карманов осталось у них: " + lost + "." : ""), ChatFormatting.LIGHT_PURPLE);
+        });
+    }
+
+    private static void say(ServerPlayer p, String text, ChatFormatting colour) {
+        p.sendSystemMessage(Component.literal(text).withStyle(colour));
+    }
+
+    // ------------------------------------------------------------------ the place
+
+    private static void ready(ServerLevel level) {
+        if (map != null) return;
+        map = new Act1Map();
+        village = new StealthBrain.Village(settings);
+        Act1State state = Act1State.get(level.getServer());
+        if (state.built != PLAN) build(level, state);
+        for (Spot s : map.chests) fill(level, s);
+        for (Spot s : map.lamps) light(level, s, true);
+        for (int i = 0; i < map.routes.size(); i++) WATCHES.add(new Watch(i));
+    }
+
+    private static void build(ServerLevel level, Act1State state) {
+        if (state.built != 0) {
+            int r = Act1Map.EDGE + 2;
+            for (BlockPos p : BlockPos.betweenClosed(-r, GROUND - 1, -r, r, GROUND + 14, r)) {
+                BlockState want = p.getY() < GROUND ? ModBlocks.GLOOM_GRASS.get().defaultBlockState() : Blocks.AIR.defaultBlockState();
+                if (!level.getBlockState(p).is(want.getBlock())) level.setBlock(p, want, FLAGS);
+            }
+        }
+        map.tiles.forEach((s, t) -> level.setBlock(at(s), look(t), FLAGS));
+        state.built = PLAN;
+        state.setDirty();
+    }
+
+    private static BlockState look(Tile t) {
+        return switch (t) {
+            case AIR -> Blocks.AIR.defaultBlockState();
+            case GRASS -> Blocks.GRASS_BLOCK.defaultBlockState();
+            case PATH -> Blocks.DIRT_PATH.defaultBlockState();
+            case PLANKS -> Blocks.SPRUCE_PLANKS.defaultBlockState();
+            case WALL -> Blocks.WHITE_TERRACOTTA.defaultBlockState();
+            case LOG -> Blocks.STRIPPED_OAK_LOG.defaultBlockState();
+            case ROOF -> Blocks.DARK_OAK_PLANKS.defaultBlockState();
+            case GLASS -> Blocks.YELLOW_STAINED_GLASS.defaultBlockState();
+            case HEDGE -> Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
+            case HAY -> Blocks.HAY_BLOCK.defaultBlockState();
+            case CHEST -> Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.UP);
+            case POST -> Blocks.OAK_FENCE.defaultBlockState();
+            case LAMP -> Blocks.REDSTONE_LAMP.defaultBlockState().setValue(RedstoneLampBlock.LIT, true);
+            case HEART -> Blocks.SHROOMLIGHT.defaultBlockState();
+            case HEART_BASE -> Blocks.CUT_SANDSTONE.defaultBlockState();
+            case GLOOM -> ModBlocks.GLOOM_GRASS.get().defaultBlockState();
+            case TRUNK -> Blocks.DARK_OAK_LOG.defaultBlockState();
+            case CROWN -> Blocks.DARK_OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
+            case HUT -> Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState();
+            case SCRAP -> Blocks.CRYING_OBSIDIAN.defaultBlockState();
+        };
+    }
+
+    /** An open chest is an empty one. */
+    private static void fill(ServerLevel level, Spot s) {
+        LEFT.put(s, IN_CHEST);
+        FULL_AT.remove(s);
+        level.setBlock(at(s), look(Tile.CHEST), FLAGS);
+    }
+
+    private static void light(ServerLevel level, Spot s, boolean on) {
+        if (on) LIT_AT.remove(s);
+        else LIT_AT.put(s, level.getGameTime() + LAMP_OUT);
+        level.setBlock(at(s), look(Tile.LAMP).setValue(RedstoneLampBlock.LIT, on), FLAGS);
+    }
+
+    private static int lightAt(ServerLevel level, ServerPlayer p) {
+        BlockPos b = BlockPos.containing(p.position());
+        return Math.max(level.getBrightness(LightLayer.BLOCK, b), level.getBrightness(LightLayer.BLOCK, b.above()));
+    }
+
+    // ------------------------------------------------------------------ the player's hands
+
+    static void onUse(ServerPlayer p, BlockPos pos) {
+        ServerLevel level = p.serverLevel();
+        if (map == null || p.isSpectator() || LEAVING.contains(p.getUUID())) return;
+        long now = level.getGameTime();
+        if (CLICKED.getOrDefault(p.getUUID(), 0L) > now) return;
+        Spot chest = chest(pos), lamp = lamp(pos);
+        if (chest != null) {
+            int left = LEFT.getOrDefault(chest, 0), have = CARRIED.getOrDefault(p.getUUID(), 0);
+            if (left <= 0 || have >= POCKETS) return;
+            CLICKED.put(p.getUUID(), now + 10);
+            CARRIED.put(p.getUUID(), have + 1);
+            weigh(p, have + 1);
+            LEFT.put(chest, left - 1);
+            if (left == 1) {
+                FULL_AT.put(chest, now + REFILL);
+                level.setBlock(at(chest), look(Tile.CHEST).setValue(BarrelBlock.OPEN, true), FLAGS);
+            }
+            level.playSound(null, pos, SoundEvents.BUNDLE_REMOVE_ONE, SoundSource.BLOCKS, 0.8F, 0.8F);
+        } else if (lamp != null && !LIT_AT.containsKey(lamp)) {
+            CLICKED.put(p.getUUID(), now + 10);
+            light(level, lamp, false);
+            level.playSound(null, at(lamp), SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.4F, 0.7F);
+            Vec3 c = Vec3.atCenterOf(at(lamp));
+            level.sendParticles(ParticleTypes.SMOKE, c.x, c.y, c.z, 12, 0.3, 0.3, 0.3, 0.01);
+            call(lamp);
+        }
+    }
+
+    private static Spot chest(BlockPos pos) {
+        for (Spot s : map.chests) if (at(s).equals(pos)) return s;
+        return null;
+    }
+
+    private static Spot lamp(BlockPos pos) {
+        for (Spot s : map.lamps) if (pos.getX() == s.x() && pos.getZ() == s.z() && pos.getY() >= GROUND && pos.getY() <= GROUND + s.y()) return s;
+        return null;
+    }
+
+    /** The nearest one with nothing to do comes to light the lamp again. */
+    private static void call(Spot lamp) {
+        Watch best = null;
+        double far = 26 * 26;
+        for (Watch w : WATCHES) {
+            if (w.body == null || w.errand != null || w.body.state() != 0) continue;
+            double d = w.body.distanceToSqr(feet(lamp));
+            if (d < far) {
+                far = d;
+                best = w;
+            }
+        }
+        if (best == null) return;
+        best.errand = lamp;
+        best.pause = 30;
+        best.body.getNavigation().stop();
+    }
+
+    /** Every thing in the pockets makes the step a little slower. */
+    private static void weigh(ServerPlayer p, int things) {
+        AttributeInstance speed = p.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed == null) return;
+        speed.removeModifier(WEIGHT);
+        if (things > 0) speed.addTransientModifier(new AttributeModifier(WEIGHT, "fadedworld act1 load", -0.045 * things, AttributeModifier.Operation.MULTIPLY_TOTAL));
+    }
+
+    private static String hint(ServerPlayer p) {
+        if (!(p.pick(REACH, 1, false) instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) return "";
+        Spot chest = chest(hit.getBlockPos());
+        if (chest != null) {
+            int left = LEFT.getOrDefault(chest, 0);
+            return left <= 0 ? "Пусто" : CARRIED.getOrDefault(p.getUUID(), 0) >= POCKETS ? "Карманы полны" : "ПКМ: взять (" + left + ")";
+        }
+        Spot lamp = lamp(hit.getBlockPos());
+        return lamp == null ? "" : LIT_AT.containsKey(lamp) ? "Погашен" : "ПКМ: погасить";
+    }
+
+    private static void deposit(ServerPlayer p) {
+        int have = CARRIED.getOrDefault(p.getUUID(), 0);
+        if (have == 0 || p.distanceToSqr(feet(Act1Map.SCRAP)) > 3.2 * 3.2) return;
+        Act1State state = Act1State.get(p.server);
+        CARRIED.remove(p.getUUID());
+        weigh(p, 0);
+        state.stock += have;
+        state.setDirty();
+        Vec3 c = Vec3.atCenterOf(at(Act1Map.SCRAP));
+        p.serverLevel().sendParticles(ModParticles.DARK_WISP.get(), c.x, c.y + 0.6, c.z, 20, 0.4, 0.4, 0.4, 0.02);
+        p.serverLevel().playSound(null, at(Act1Map.SCRAP), SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.BLOCKS, 0.6F, 0.7F);
+        for (ServerPlayer o : p.serverLevel().players()) say(o, "Осколок принял припасы: +" + have + ", всего " + state.stock + " из " + GOAL + ".", ChatFormatting.LIGHT_PURPLE);
+        if (state.stock >= GOAL && !state.done) {
+            state.done = true;
+            for (ServerPlayer o : p.serverLevel().players()) say(o, "Хватит! Этот кусок пройден. Можно бегать дальше, начать заново: /act1 reset", ChatFormatting.GOLD);
+        }
+    }
+
+    // ------------------------------------------------------------------ time
+
+    static void tick(MinecraftServer server) {
+        ServerLevel level = level(server);
+        if (level == null || level.players().isEmpty() || server.getTickCount() % STEP != 0) return;
+        ready(level);
+        long now = level.getGameTime();
+        for (Spot s : map.chests) if (FULL_AT.containsKey(s) && FULL_AT.get(s) <= now) fill(level, s);
+        for (Spot s : map.lamps) if (LIT_AT.containsKey(s) && LIT_AT.get(s) <= now) light(level, s, true);
+
+        double dt = STEP / 20.0;
+        Map<UUID, ServerPlayer> active = new HashMap<>();
+        for (ServerPlayer p : new ArrayList<>(level.players())) {
+            keep(p);
+            if (p.isSpectator() || p.isCreative() || LEAVING.contains(p.getUUID())) continue;
+            active.put(p.getUUID(), p);
+        }
+        for (Watch w : WATCHES) body(level, w);
+
+        Map<UUID, Map<UUID, Observation>> eyes = new HashMap<>();
+        for (Watch w : WATCHES) {
+            Map<UUID, Observation> sees = new HashMap<>();
+            for (ServerPlayer p : active.values()) if (inside(p.position())) sees.put(p.getUUID(), look(level, w.body, p));
+            eyes.put(w.body.getUUID(), sees);
+        }
+        boolean before = village.isAlarm();
+        Set<UUID> caught = village.tick(dt, active.keySet(), eyes);
+        StealthBrain brain = new StealthBrain(settings);
+        for (Watch w : WATCHES) for (var e : eyes.get(w.body.getUUID()).entrySet()) {
+            if (brain.isVisible(e.getValue()) || brain.isAudible(e.getValue())) SEEN.put(e.getKey(), active.get(e.getKey()).position());
+        }
+        if (village.isAlarm() && !before) {
+            level.playSound(null, BlockPos.containing(0, GROUND + 3, 0), SoundEvents.BELL_BLOCK, SoundSource.NEUTRAL, 3, 0.9F);
+            for (ServerPlayer p : active.values()) say(p, "Тревога! Ищут всех. Уйди за барьер или спрячься на 20 секунд.", ChatFormatting.RED);
+        } else if (!village.isAlarm() && before) {
+            SEEN.clear();
+            for (ServerPlayer p : active.values()) say(p, "Тебя потеряли, но пару минут они настороже.", ChatFormatting.GRAY);
+        }
+        for (Watch w : WATCHES) walk(level, w, active);
+
+        for (ServerPlayer p : active.values()) {
+            UUID id = p.getUUID();
+            boolean in = inside(p.position());
+            int light = lightAt(level, p);
+            StealthBrain.LightBudget b = BUDGETS.computeIfAbsent(id, k -> new StealthBrain.LightBudget(settings));
+            b.tick(dt, light, in);
+            if (in && caught.contains(id)) thrownOut(p, "Поймали и выставили за барьер.");
+            else if (in && b.isEmpty()) thrownOut(p, "Свет выжег тебя, ты очнулся у осколка.");
+            else {
+                if (!in) deposit(p);
+                report(level, p, b, light, in);
+            }
+        }
+    }
+
+    /** Nobody gets hungry here or walks off into the empty land. */
+    private static void keep(ServerPlayer p) {
+        p.getFoodData().setFoodLevel(20);
+        double d = Math.hypot(p.getX(), p.getZ());
+        if (p.isSpectator() || p.isCreative()) return;
+        if (d > Act1Map.EDGE + 1) {
+            double k = (Act1Map.EDGE - 1) / d;
+            p.teleportTo(p.serverLevel(), p.getX() * k, GROUND, p.getZ() * k, p.getYRot(), p.getXRot());
+            p.displayClientMessage(Component.literal("Дальше пока пусто.").withStyle(ChatFormatting.DARK_GRAY), true);
+        }
+    }
+
+    private static void body(ServerLevel level, Watch w) {
+        if (w.body != null && !w.body.isRemoved() && w.body.level() == level) return;
+        if (w.body != null) village.removeWatcher(w.body.getUUID());
+        Spot[] way = map.routes.get(w.route);
+        LightVillager v = ModEntities.LIGHT_VILLAGER.get().create(level);
+        Vec3 c = feet(way[0]);
+        v.moveTo(c.x, c.y, c.z, 0, 0);
+        v.setKind(w.route);
+        w.body = v;
+        w.next = 1;
+        w.pause = 0;
+        w.errand = null;
+        level.addFreshEntity(v);
+        village.addWatcher(v.getUUID());
+    }
+
+    private static Observation look(ServerLevel level, LightVillager v, ServerPlayer p) {
+        Vec3 eye = v.getEyePosition(), to = p.position().subtract(v.position());
+        double yaw = Math.toDegrees(Math.atan2(-to.x, to.z));
+        double angle = Mth.clamp(Mth.wrapDegrees(yaw - v.getYHeadRot()), -180, 180);
+        boolean sight = open(level, v, eye, p.getEyePosition()) || open(level, v, eye, p.position().add(0, p.getBbHeight() * 0.5, 0));
+        return new Observation(v.position().distanceTo(p.position()), angle, sight, lightAt(level, p), p.isCrouching(), p.isSprinting(),
+                CARRIED.getOrDefault(p.getUUID(), 0), new StealthBrain.Position(p.getX(), p.getY(), p.getZ()));
+    }
+
+    private static boolean open(ServerLevel level, LightVillager v, Vec3 from, Vec3 to) {
+        return level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, v)).getType() == HitResult.Type.MISS;
+    }
+
+    // ------------------------------------------------------------------ the villagers' feet
+
+    private static void walk(ServerLevel level, Watch w, Map<UUID, ServerPlayer> active) {
+        LightVillager v = w.body;
+        StealthBrain.Watcher mind = village.addWatcher(v.getUUID());
+        int state = village.isAlarm() ? 2 : mind.state() == StealthBrain.State.CALM ? 0 : 1;
+        if (state == 1 && v.state() == 0) level.playSound(null, v.blockPosition(), SoundEvents.VILLAGER_AMBIENT, SoundSource.NEUTRAL, 1, 0.8F);
+        if (state != v.state()) {
+            v.setState(state);
+            v.getNavigation().stop();
+            w.pause = state == 1 ? 24 : 0;
+        }
+        if (state == 2) {
+            chase(w, active);
+            return;
+        }
+        if (state == 1) {
+            // First a long look, then a few slow steps to where it was.
+            Vec3 where = suspect(mind, active);
+            if (where == null) return;
+            v.getLookControl().setLookAt(where.x, where.y + 1.4, where.z, 30, 30);
+            if (w.pause > 0) {
+                w.pause -= STEP;
+                v.setYRot(Mth.approachDegrees(v.getYRot(), v.getYHeadRot(), 20));
+            } else if (v.getNavigation().isDone() && v.position().distanceTo(where) > 2) go(v, where, 0.62);
+            return;
+        }
+        if (w.pause > 0) {
+            w.pause -= STEP;
+            // looks left and right while standing
+            double a = Math.toRadians(v.yBodyRot) + Math.sin(v.tickCount * 0.06 + w.route) * 0.9;
+            v.getLookControl().setLookAt(v.getX() - Math.sin(a) * 6, v.getEyeY(), v.getZ() + Math.cos(a) * 6, 8, 20);
+            return;
+        }
+        if (w.errand != null) {
+            if (!LIT_AT.containsKey(w.errand)) w.errand = null;
+            else if (v.distanceToSqr(feet(new Spot(w.errand.x(), 0, w.errand.z()))) < 2.2 * 2.2) {
+                light(level, w.errand, true);
+                level.playSound(null, at(w.errand), SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 0.7F, 1);
+                w.errand = null;
+                w.pause = 30;
+            } else if (v.getNavigation().isDone() && !go(v, feet(new Spot(w.errand.x(), 0, w.errand.z())), 0.75)) w.errand = null;
+            return;
+        }
+        Spot[] way = map.routes.get(w.route);
+        Vec3 to = feet(way[w.next]);
+        if (v.position().distanceToSqr(to) < 1.3 * 1.3) {
+            w.next = (w.next + 1) % way.length;
+            w.pause = 50 + v.getRandom().nextInt(40);
+            v.getNavigation().stop();
+        } else if (v.getNavigation().isDone()) go(v, to, village.isAlert() ? 0.72 : 0.62);
+    }
+
+    /** Runs after whoever was seen closest; nobody in sight: looks around where they were. */
+    private static void chase(Watch w, Map<UUID, ServerPlayer> active) {
+        LightVillager v = w.body;
+        Vec3 best = null;
+        for (UUID id : village.searchTargets()) {
+            Vec3 s = SEEN.get(id);
+            if (s != null && active.containsKey(id) && (best == null || v.distanceToSqr(s) < v.distanceToSqr(best))) best = s;
+        }
+        if (best == null) best = Vec3.ZERO.add(0, GROUND, 0);
+        double d = Math.hypot(best.x - 0.5, best.z - 0.5), most = Act1Map.RING - 2;
+        if (d > most) best = new Vec3((best.x - 0.5) * most / d + 0.5, best.y, (best.z - 0.5) * most / d + 0.5);
+        w.errand = null;
+        if (v.position().distanceTo(best) < 2.5 && village.unseenSeconds() > 0.5) {
+            if (v.getNavigation().isDone()) {
+                double a = v.getRandom().nextDouble() * Math.PI * 2, r = 4 + v.getRandom().nextDouble() * 5;
+                go(v, best.add(Math.cos(a) * r, 0, Math.sin(a) * r), 0.9);
+            }
+            return;
+        }
+        if (village.unseenSeconds() == 0) v.getLookControl().setLookAt(best.x, best.y + 1.4, best.z, 40, 30);
+        if (village.unseenSeconds() == 0 && v.tickCount % 8 < STEP || v.getNavigation().isDone()) go(v, best, 1.12);
+    }
+
+    private static Vec3 suspect(StealthBrain.Watcher mind, Map<UUID, ServerPlayer> active) {
+        Vec3 out = null;
+        double most = -1;
+        for (UUID id : active.keySet()) {
+            double n = mind.notice(id);
+            if (n <= most || mind.state(id) == StealthBrain.State.CALM || !SEEN.containsKey(id)) continue;
+            most = n;
+            out = SEEN.get(id);
+        }
+        return out;
+    }
+
+    private static boolean go(LightVillager v, Vec3 to, double speed) {
+        return v.getNavigation().moveTo(to.x, to.y, to.z, speed);
+    }
+
+    // ------------------------------------------------------------------ what the player is told
+
+    private static void report(ServerLevel level, ServerPlayer p, StealthBrain.LightBudget b, int light, boolean in) {
+        double notice = 0;
+        LightVillager who = null;
+        for (Watch w : WATCHES) {
+            double n = village.addWatcher(w.body.getUUID()).notice(p.getUUID());
+            if (n > notice) {
+                notice = n;
+                who = w.body;
+            }
+        }
+        float toward = who == null ? Float.NaN : (float) Math.toDegrees(Math.atan2(-(who.getX() - p.getX()), who.getZ() - p.getZ()));
+        int mood = village.isAlarm() ? 2 : notice >= settings.suspiciousThreshold() ? 1 : village.isAlert() ? 3 : 0;
+        int seconds = village.isAlarm() ? (int) Math.ceil(settings.alarmTimeoutSeconds() - village.unseenSeconds()) : (int) Math.ceil(village.alertRemainingSeconds());
+        Net.to(p, new StealthPacket((float) (notice / settings.maxNotice()), mood, seconds, toward, (float) (b.remainingSeconds() / b.maxSeconds()), light, in,
+                CARRIED.getOrDefault(p.getUUID(), 0), POCKETS, Act1State.get(p.server).stock, GOAL, hint(p)));
+        if (DEBUG.contains(p.getUUID())) {
+            p.displayClientMessage(Component.literal(String.format(java.util.Locale.ROOT, "заметность %.0f · свет %d · запас %.0f/%.0f с · до ближайшего %.1f · без вида %.0f с",
+                    notice, light, b.remainingSeconds(), b.maxSeconds(), nearest(p), village.unseenSeconds())), true);
+        }
+    }
+
+    private static double nearest(ServerPlayer p) {
+        return WATCHES.stream().filter(w -> w.body != null).mapToDouble(w -> w.body.distanceTo(p)).min().orElse(0);
+    }
+
+    // ------------------------------------------------------------------ commands
+
+    static boolean toggleDebug(ServerPlayer p) {
+        if (DEBUG.remove(p.getUUID())) return false;
+        DEBUG.add(p.getUUID());
+        return true;
+    }
+
+    static void setLight(int seconds) {
+        settings = settings.withLightBudgetMaxSeconds(seconds);
+        BUDGETS.clear();
+    }
+
+    /** The village as on the first day; everybody who is there stands at the hut again. */
+    public static void reset(MinecraftServer server) {
+        ServerLevel level = level(server);
+        if (level == null) return;
+        Settings keep = settings;
+        Set<UUID> debug = new HashSet<>(DEBUG);
+        for (Watch w : WATCHES) if (w.body != null) w.body.discard();
+        clear();
+        settings = keep;
+        DEBUG.addAll(debug);
+        Act1State state = Act1State.get(server);
+        state.stock = 0;
+        state.done = false;
+        if (state.built != 0) state.built = -1;
+        state.setDirty();
+        ready(level);
+        for (ServerPlayer p : new ArrayList<>(level.players())) {
+            weigh(p, 0);
+            toHut(p, level);
+        }
+    }
+
+    // ------------------------------------------------------------------ for the tests
+
+    public static String status(ServerPlayer p) {
+        return "here " + isHere(p.level()) + ", mode " + p.gameMode.getGameModeForPlayer().getName() + ", villagers " + WATCHES.stream().filter(w -> w.body != null && w.body.isAlive()).count()
+                + ", alarm " + (village != null && village.isAlarm()) + ", carried " + CARRIED.getOrDefault(p.getUUID(), 0) + ", stock " + Act1State.get(p.server).stock
+                + ", inside " + inside(p.position()) + ", lamps out " + LIT_AT.size();
+    }
+
+    public static LightVillager villager(int i) {
+        return WATCHES.size() > i ? WATCHES.get(i).body : null;
+    }
+
+    public static BlockPos chestAt(int i) {
+        return at(map.chests.get(i));
+    }
+
+    public static BlockPos lampAt(int i) {
+        return at(map.lamps.get(i));
+    }
+
+    public static void touch(ServerPlayer p, BlockPos pos) {
+        CLICKED.remove(p.getUUID());
+        onUse(p, pos);
+    }
+
+    /** Without players: builds the place, checks that it stands, lets the villagers think. */
+    static String selfTest(MinecraftServer server) {
+        ServerLevel level = level(server);
+        if (level == null) return "Act1: no dimension";
+        ready(level);
+        int lamps = 0, chests = 0;
+        for (Spot s : map.lamps) if (level.getBlockState(at(s)).getLightEmission(level, at(s)) == 15) lamps++;
+        for (Spot s : map.chests) if (level.getBlockState(at(s)).is(Blocks.BARREL)) chests++;
+        BlockPos s = at(Act1Map.START);
+        boolean ground = level.getBlockState(s).isAir() && !level.getBlockState(s.below()).isAir() && level.getBlockState(new BlockPos(50, GROUND - 1, 0)).is(ModBlocks.GLOOM_GRASS.get());
+        for (Watch w : WATCHES) body(level, w);
+        String out = "Act1: lamps " + lamps + ", chests " + chests + ", ground " + ground + ", villagers " + Arrays.toString(WATCHES.stream().mapToInt(w -> w.body.kind()).toArray());
+        for (Watch w : WATCHES) w.body.discard();
+        return out;
+    }
+
+    private Act1() {}
+}

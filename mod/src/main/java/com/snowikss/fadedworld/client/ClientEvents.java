@@ -98,6 +98,7 @@ public final class ClientEvents {
             e.registerAboveAll("darkness_vignette", (gui, g, pt, w, h) -> drawVignette(g, w, h));
             e.registerAboveAll("quiet_cards", new QuietHud());
             e.registerAboveAll("subtitles", new SubtitleOverlay());
+            e.registerAboveAll("act1_stealth", new com.snowikss.fadedworld.client.act1.StealthHud());
             e.registerAboveAll("faded_hud", new HudOverlay());
             e.registerAboveAll("faded_task", new TaskHud());
             e.registerAboveAll("faded_calling", (gui, g, pt, w, h) -> CallingClient.overlay(g, pt, w, h));
@@ -177,6 +178,7 @@ public final class ClientEvents {
             e.registerBlockEntityRenderer(ModBlockEntities.RIFT.get(), com.snowikss.fadedworld.client.model.RiftRenderer::new);
             e.registerBlockEntityRenderer(ModBlockEntities.MACHINE.get(), MachineRenderer::new);
             e.registerEntityRenderer(ModEntities.KEEPER_BODY.get(), CallingClient.Body::new);
+            e.registerEntityRenderer(ModEntities.LIGHT_VILLAGER.get(), com.snowikss.fadedworld.client.act1.LightVillagerRenderer::new);
             e.registerEntityRenderer(ModEntities.WARMLING.get(), com.snowikss.fadedworld.client.model.WarmlingRenderer::new);
             e.registerEntityRenderer(ModEntities.ASH_BIRD.get(), com.snowikss.fadedworld.client.model.WarmlingRenderer.Bird::new);
             e.registerEntityRenderer(ModEntities.STILLKIN.get(), com.snowikss.fadedworld.client.model.StillkinRenderer::new);

@@ -1195,7 +1195,7 @@ public final class Companions {
         seconds++;
         if (state.corePos == null) return;
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
-            if (p.isSpectator()) continue;
+            if (p.isSpectator() || com.snowikss.fadedworld.act1.Act1.isHere(p.level())) continue;       // nobody of act 0 follows into act 1
             PlayerRecord r = state.player(p.getUUID());
             boolean beyond = Border.distToCenter(state, p) > state.radius;
 

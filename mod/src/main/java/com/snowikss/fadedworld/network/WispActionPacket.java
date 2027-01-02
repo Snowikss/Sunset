@@ -20,7 +20,7 @@ public record WispActionPacket(String action, String arg) {
 
     public static void handle(WispActionPacket p, Supplier<NetworkEvent.Context> ctx) {
         ServerPlayer sp = ctx.get().getSender();
-        if (sp == null) return;
+        if (sp == null || com.snowikss.fadedworld.act1.Act1.isHere(sp.level())) return;
         switch (p.action) {
             case "open" -> WispTree.open(sp);
             case "menu" -> WispTree.openMenu(sp);

@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# The parts of act 1 that need no Minecraft: the numbers of the stealth and the plan of the village.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+OUT=$(mktemp -d)
+S=mod/src/main/java/com/snowikss/fadedworld/act1
+javac --release 17 -d "$OUT" $S/StealthBrain.java $S/Act1Map.java tools/act1/*.java
+java -cp "$OUT" com.snowikss.fadedworld.act1.StealthBrainTest | sed '/^OK /d'
+java -cp "$OUT" com.snowikss.fadedworld.act1.Act1MapTest | sed '/^OK /d'

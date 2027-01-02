@@ -95,7 +95,7 @@ public final class GameEvents {
 
     /** Places of our own that nobody may change. */
     private static boolean apart(Level l) {
-        return Memory.isMemory(l) || Finale.isHere(l);
+        return Memory.isMemory(l) || Finale.isHere(l) || com.snowikss.fadedworld.act1.Act1.isHere(l);
     }
 
     @SubscribeEvent
@@ -118,6 +118,7 @@ public final class GameEvents {
         if (!apart(e.getLevel())) return;
         e.setCanceled(true);
         e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
+        if (com.snowikss.fadedworld.act1.Act1.isHere(e.getLevel()) && e.getEntity() instanceof ServerPlayer sp) com.snowikss.fadedworld.act1.Act1Events.used(sp, e.getPos(), e.getHand());
         if (Memory.isMemory(e.getLevel()) && e.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND && e.getEntity() instanceof ServerPlayer sp) Memory.onUse(sp, e.getPos());
     }
 

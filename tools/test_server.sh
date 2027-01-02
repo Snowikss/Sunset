@@ -60,6 +60,7 @@ send "core admin shades" 18
 send "core admin horde" 25
 send "core admin beasts" 2
 send "core admin finale test" 3
+send "act1 test" 3
 send "forceload remove all" 1
 send "core admin citadel 0" 8
 send "core admin blight" 3
@@ -129,6 +130,7 @@ grep -qE "Core talk: seated [1-4], folk said [1-9][0-9]*, core said [1-9], missi
 grep -qE "Quests: riddles 24, found 8, plans 11, places [0-9]+" server.out || { echo "=== the quests are broken"; grep "Quests:" server.out; FAIL=1; }
 grep -q "Foes: 10 of 10" server.out || { echo "=== a page of the journal of enemies has no enemy"; grep -oE "Foes: .*" server.out; FAIL=1; }
 grep -q "Finale: bowls 6, way true, lines true, gifts true, door true true true" server.out || { echo "=== the end of the Epoch is broken"; grep "Finale:" server.out; FAIL=1; }
+grep -q "Act1: lamps 7, chests 8, ground true, villagers \[0, 1, 2, 3, 4, 5\]" server.out || { echo "=== the world of act 1 is broken"; grep "Act1:" server.out; FAIL=1; }
 grep -q "Path: deed true true, cost 0.5, ignitions 4, citadels 3, lines true, complete false" server.out || { echo "=== the goal of the Epoch is broken"; grep "Path:" server.out; FAIL=1; }
 grep -q "Village: ok ok ok ok ok ok ok ok ok ok ok, dreams true" server.out || { echo "=== village plans are broken"; FAIL=1; }
 grep -q "guard true" server.out || { echo "=== the village would build over players"; FAIL=1; }

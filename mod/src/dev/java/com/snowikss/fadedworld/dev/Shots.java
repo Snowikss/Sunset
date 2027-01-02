@@ -1273,6 +1273,91 @@ public final class Shots {
             int view = k;
             SHOTS.add(new Shot("watch_" + k, k == 0 ? 120 : k == 1 ? 140 : 60, (l, p, c) -> watch(l, p, c, view)));
         }
+        SHOTS.add(new Shot("act1_0", 160, (l, p, c) -> act1(l, p, 0)));
+        SHOTS.add(new Shot("act1_1", 900, (l, p, c) -> act1(l, p, 1)));
+        SHOTS.add(new Shot("act1_2", 1500, (l, p, c) -> act1(l, p, 2)));
+        SHOTS.add(new Shot("act1_3", 60, (l, p, c) -> act1(l, p, 3)));
+        SHOTS.add(new Shot("act1_4", 60, (l, p, c) -> act1(l, p, 4)));
+    }
+
+    private static String before1;
+
+    private static void snap(String name) {
+        Minecraft.getInstance().execute(() -> photo(Minecraft.getInstance(), name));
+    }
+
+    /** Act 1: the way in; noticed, alarm, thrown out; a theft carried home and a lamp put out; the village from the shade; the way back. */
+    private static void act1(ServerLevel l, ServerPlayer p, int view) {
+        Minecraft mc = Minecraft.getInstance();
+        hold = () -> { };
+        mc.execute(() -> {
+            mc.options.hideGui = view == 0;
+            mc.options.gamma().set(0.5);
+            mc.options.fov().set(70);
+        });
+        switch (view) {
+            case 0 -> {
+                p.setGameMode(GameType.SURVIVAL);
+                p.getFoodData().setFoodLevel(13);
+                before1 = com.snowikss.fadedworld.act1.Act1.start(p);
+                com.snowikss.fadedworld.game.Scheduler.later(30, () -> {
+                    FadedWorld.LOGGER.info("Act1 test: start {}, {}", before1, com.snowikss.fadedworld.act1.Act1.status(p));
+                    p.connection.teleport(0.5, 64, 38.5, 180, -4);
+                });
+            }
+            case 1 -> {
+                p.connection.teleport(8.5, 64, -2.5, 90, 20);
+                com.snowikss.fadedworld.act1.Act1.touch(p, com.snowikss.fadedworld.act1.Act1.chestAt(5));
+                com.snowikss.fadedworld.act1.Act1.touch(p, com.snowikss.fadedworld.act1.Act1.chestAt(5));
+                com.snowikss.fadedworld.act1.Act1.touch(p, com.snowikss.fadedworld.act1.Act1.chestAt(5));
+                String took = com.snowikss.fadedworld.act1.Act1.status(p);
+                var v = com.snowikss.fadedworld.act1.Act1.villager(0);
+                p.connection.teleport(4.5, 64, 0.5, 90, 0);
+                long from = l.getServer().getTickCount();
+                long[] t = new long[2];
+                // keeps an eye on the villager who comes round the corner
+                hold = () -> {
+                    if (mc.player == null) return;
+                    double dx = v.getX() - mc.player.getX(), dz = v.getZ() - mc.player.getZ();
+                    mc.player.setYRot((float) Math.toDegrees(Math.atan2(-dx, dz)));
+                    mc.player.setXRot(0);
+                };
+                until(() -> v.state() > 0, 500, () -> {
+                    t[0] = l.getServer().getTickCount() - from;
+                    snap("act1_seen");
+                    until(() -> v.state() == 2, 200, () -> {
+                        t[1] = l.getServer().getTickCount() - from;
+                        com.snowikss.fadedworld.game.Scheduler.later(5, () -> snap("act1_alarm"));
+                        until(() -> com.snowikss.fadedworld.act1.Act1.status(p).contains("inside false"), 300, () -> com.snowikss.fadedworld.game.Scheduler.later(5, () -> {
+                            hold = () -> { };
+                            FadedWorld.LOGGER.info("Act1 test: took [{}], noticed after {}, alarm after {}, caught after {} [{}]", took, t[0], t[1], l.getServer().getTickCount() - from,
+                                    com.snowikss.fadedworld.act1.Act1.status(p));
+                        }));
+                    });
+                });
+            }
+            case 2 -> until(() -> com.snowikss.fadedworld.act1.Act1.status(p).contains("alarm false"), 500, () -> {
+                boolean calm = com.snowikss.fadedworld.act1.Act1.status(p).contains("alarm false");
+                com.snowikss.fadedworld.act1.Act1.touch(p, com.snowikss.fadedworld.act1.Act1.chestAt(7));
+                com.snowikss.fadedworld.act1.Act1.touch(p, com.snowikss.fadedworld.act1.Act1.chestAt(7));
+                double slow = p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+                p.connection.teleport(0.5, 64, 45.5, 0, 0);
+                until(() -> com.snowikss.fadedworld.act1.Act1.status(p).contains("stock 2"), 60, () -> {
+                    String home = com.snowikss.fadedworld.act1.Act1.status(p);
+                    com.snowikss.fadedworld.act1.Act1.touch(p, com.snowikss.fadedworld.act1.Act1.lampAt(6));
+                    long from = l.getServer().getTickCount();
+                    String dark = com.snowikss.fadedworld.act1.Act1.status(p);
+                    until(() -> com.snowikss.fadedworld.act1.Act1.status(p).contains("lamps out 0"), 880, () -> FadedWorld.LOGGER.info(
+                            "Act1 test: calm again {}, slowed {}, brought [{}], dark {}, lit again after {}", calm, slow < 0.0999, home, dark.contains("lamps out 1"), l.getServer().getTickCount() - from));
+                });
+            });
+            case 3 -> p.connection.teleport(-5.5, 64, 23.5, -165, 0);
+            default -> {
+                com.snowikss.fadedworld.act1.Act1.leave(p);
+                FadedWorld.LOGGER.info("Act1 test: home {}, mode {}, food {}, speed {}", p.level() == l, p.gameMode.getGameModeForPlayer().getName(), p.getFoodData().getFoodLevel(),
+                        p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) > 0.0999);
+            }
+        }
     }
 
     /** Both trees in windows of many sizes: no two skills may touch in any of them. */

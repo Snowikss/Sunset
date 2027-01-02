@@ -227,8 +227,17 @@ public final class ModEntities {
                     .noSave()
                     .build("keeper_body"));
 
+    /** Act 1, a placeholder. */
+    public static final RegistryObject<EntityType<com.snowikss.fadedworld.act1.LightVillager>> LIGHT_VILLAGER = ENTITIES.register("light_villager",
+            () -> EntityType.Builder.<com.snowikss.fadedworld.act1.LightVillager>of(com.snowikss.fadedworld.act1.LightVillager::new, MobCategory.MISC)
+                    .sized(0.6F, 1.95F)
+                    .clientTrackingRange(10)
+                    .noSave()
+                    .build("light_villager"));
+
     @SubscribeEvent
     public static void attributes(EntityAttributeCreationEvent event) {
+        event.put(LIGHT_VILLAGER.get(), com.snowikss.fadedworld.act1.LightVillager.createAttributes().build());
         event.put(KEEPER_BODY.get(), com.snowikss.fadedworld.entity.KeeperBody.createAttributes().build());
         event.put(WHISPERER.get(), WhispererEntity.createAttributes().build());
         event.put(WEEPER.get(), WeeperEntity.createAttributes().build());
