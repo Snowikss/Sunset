@@ -211,6 +211,10 @@ final class Raids {
             tellWhy(p, "«" + RaidPlan.SKILLS[n] + "» отдыхает ещё " + (ready[n] - now + 19) / 20 + " с.");
             return;
         }
+        if (Foes.shadowless(p.getUUID(), now)) {
+            tellWhy(p, "Тень отрезана, подожди немного.");
+            return;
+        }
         Vec3 from = p.position();
         if (n == 1 && !dash(level, p, RaidPlan.DASH + 2 * Works.art(s, WorksPlan.FAR))) {
             tellWhy(p, "Тут некуда скользнуть.");

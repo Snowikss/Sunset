@@ -20,6 +20,8 @@ public final class Act1State extends SavedData {
     int ring = HomeLand.WALL[0];
     /** The town hall: stages that stand, blocks laid of the next one (-1 = not paid for yet), whether the Porter builds. */
     int stage, raised = -1;
+    /** How often the blade was made better, how many creatures of the Light were put out. */
+    int blade, felled;
     boolean building;
     /** How many of her words about the land have been said; who has seen the opening. */
     int said;
@@ -76,6 +78,8 @@ public final class Act1State extends SavedData {
             s.job = w[3];
             s.strokes = w[4];
         }
+        s.blade = t.getInt("blade");
+        s.felled = t.getInt("felled");
         s.houses = java.util.Arrays.copyOf(t.getIntArray("houses"), s.houses.length);
         s.arts = java.util.Arrays.copyOf(t.getIntArray("arts"), s.arts.length);
         s.painted = t.getInt("painted");
@@ -107,6 +111,8 @@ public final class Act1State extends SavedData {
         t.put("talk", talk.copy());
         t.putInt("parts", parts);
         t.putIntArray("works", new int[]{sparks, keeps, hired, job, strokes});
+        t.putInt("blade", blade);
+        t.putInt("felled", felled);
         t.putIntArray("houses", houses.clone());
         t.putIntArray("arts", arts.clone());
         t.putInt("painted", painted);

@@ -120,6 +120,7 @@ final class HomeBuild {
             case BUSH -> Blocks.AZALEA.defaultBlockState();
             case VINE -> leaves(Blocks.DARK_OAK_LEAVES);
             case SLAB -> Blocks.DARK_OAK_SLAB.defaultBlockState();
+            case THING -> ModBlocks.CANDLE_WALL.get().defaultBlockState();
         };
     }
 

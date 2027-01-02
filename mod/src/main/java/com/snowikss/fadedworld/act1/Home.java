@@ -196,6 +196,11 @@ final class Home {
         return HEAT.getOrDefault(id, 0.0);
     }
 
+    /** A blow of a creature of the Light burns like a beam. */
+    static void scorch(ServerPlayer p, double much) {
+        HEAT.merge(p.getUUID(), much, (a, b) -> Math.min(1, a + b));
+    }
+
     static void forget(UUID id) {
         HEAT.remove(id);
     }
@@ -243,6 +248,7 @@ final class Home {
 
     static String hint(ServerPlayer p, Act1State s, BlockPos pos) {
         int i = beaconAt(s, pos);
+        if (i >= 0 && Foes.guarded(i)) return "Стража не подпускает";
         if (i >= 0) return "ПКМ: гасить маяк " + PUT_OUT.getOrDefault(i, new int[2])[0] + "/" + CLICKS;
         Spot g = giftAt(pos);
         if (g == null || EMPTY.containsKey(g) || !ours(s, land.gifts.get(g))) return "";
@@ -256,6 +262,10 @@ final class Home {
         long now = level.getGameTime();
         int i = beaconAt(s, pos);
         if (i >= 0) {
+            if (Foes.guarded(i)) {
+                Act1.say(p, "Не дают. Сначала стража.", ChatFormatting.GRAY);
+                return true;
+            }
             int[] n = PUT_OUT.computeIfAbsent(i, k -> new int[2]);
             n[0]++;
             n[1] = (int) now + FORGET;

@@ -235,6 +235,15 @@ public final class ModEntities {
                     .noSave()
                     .build("light_villager"));
 
+    /** Act 1, the guards of the beacons, by FoePlan. */
+    public static final java.util.List<RegistryObject<EntityType<com.snowikss.fadedworld.act1.LightFoe>>> LIGHT_FOES = java.util.List.of(
+            foe("light_hound", 0, 1.1F, 1.3F), foe("light_lamplighter", 1, 0.7F, 2.3F), foe("light_bellringer", 2, 1.4F, 2.4F), foe("light_knight", 3, 1.1F, 2.5F));
+
+    private static RegistryObject<EntityType<com.snowikss.fadedworld.act1.LightFoe>> foe(String name, int kind, float wide, float high) {
+        return ENTITIES.register(name, () -> EntityType.Builder.<com.snowikss.fadedworld.act1.LightFoe>of((t, l) -> new com.snowikss.fadedworld.act1.LightFoe(t, l, kind), MobCategory.MISC)
+                .sized(wide, high).clientTrackingRange(10).noSave().build(name));
+    }
+
     /** Act 1, the three shadows. */
     public static final RegistryObject<EntityType<com.snowikss.fadedworld.act1.ShadeHelper>> SHADE_GARDENER = ENTITIES.register("shade_gardener",
             () -> EntityType.Builder.<com.snowikss.fadedworld.act1.ShadeHelper>of((t, l) -> new com.snowikss.fadedworld.act1.ShadeHelper(t, l, 0), MobCategory.MISC)
@@ -272,6 +281,7 @@ public final class ModEntities {
     public static void attributes(EntityAttributeCreationEvent event) {
         for (var t : java.util.List.of(SHADE_GARDENER, SHADE_SCOUT, SHADE_PORTER, SHAWLED)) event.put(t.get(), com.snowikss.fadedworld.act1.ShadeHelper.createAttributes().build());
         event.put(LIGHT_VILLAGER.get(), com.snowikss.fadedworld.act1.LightVillager.createAttributes().build());
+        for (int i = 0; i < LIGHT_FOES.size(); i++) event.put(LIGHT_FOES.get(i).get(), com.snowikss.fadedworld.act1.LightFoe.createAttributes(i).build());
         event.put(KEEPER_BODY.get(), com.snowikss.fadedworld.entity.KeeperBody.createAttributes().build());
         event.put(WHISPERER.get(), WhispererEntity.createAttributes().build());
         event.put(WEEPER.get(), WeeperEntity.createAttributes().build());

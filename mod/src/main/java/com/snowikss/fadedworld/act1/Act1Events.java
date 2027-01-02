@@ -68,7 +68,9 @@ public final class Act1Events {
 
     @SubscribeEvent
     public static void strike(AttackEntityEvent e) {
-        if (Act1.isHere(e.getEntity().level())) e.setCanceled(true);
+        if (!Act1.isHere(e.getEntity().level())) return;
+        e.setCanceled(true);
+        if (e.getEntity() instanceof ServerPlayer p) Foes.hit(p, e.getTarget());
     }
 
     /** Things of act 0 stay in the bag: no lanterns, pearls or bows here. */

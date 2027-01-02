@@ -138,6 +138,7 @@ public final class Act1 {
         Home.clear();
         Talk.clear();
         Raids.clear();
+        Foes.clear();
     }
 
     /** Room for one of the shadows to stand. */
@@ -402,6 +403,7 @@ public final class Act1 {
         builder = null;
         List<ServerPlayer> all = new ArrayList<>(from.players());
         leaveVillage();
+        Foes.discard();
         Home.hold(from, false);
         map = raid = land;
         ServerLevel to = level(server);
@@ -761,6 +763,7 @@ public final class Act1 {
         if (raid == null) {
             Home.tick(level, state, dt);
             Works.tick(level, state);
+            Foes.tick(level, state, active.values(), STEP);
             Act1Story.land(level, state);
             Talk.tick(level, state);
         } else {

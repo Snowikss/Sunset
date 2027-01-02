@@ -76,4 +76,4 @@ rm -rf run/shots
 # the second visit, whatever the first has shown: the buttons of the acts and the own world behind them
 if [ $# = 0 ] && [ "$ONLY" = act1 ]; then bash "$SELF" acts || FAIL=1; fi
 exit $FAIL
-# film: the land of the Darkness with its drawn things, and the glade that grows
+# film: the land with its drawn things, the glade that grows; the guards of the beacons compile
