@@ -210,17 +210,21 @@ class Model:
         Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).save(os.path.join(TEX, self.name + '.png'))
         Image.fromarray(np.clip(eyes, 0, 255).astype(np.uint8)).save(os.path.join(TEX, self.name + '_eyes.png'))
 
-    def java(self):
-        cls = ''.join(s.title() for s in self.name.split('_')) + 'Mesh'
+    def java(self, suffix='', live=None):
+        """live: names of the only parts to write, with all under them; the parts above them stay as empty joints."""
+        cls = ''.join(s.title() for s in self.name.split('_')) + suffix + 'Mesh'
+        alive = lambda p: live is None or p.name in live or (p.parent is not None and alive(p.parent))
+        wanted = lambda p: alive(p) or any(wanted(c) for c in p.children)
         f = lambda v: (str(int(round(v, 4))) if float(round(v, 4)).is_integer() else f'{round(v, 4)}F')
         out = []
         ids = {id(self.root): 'root'}
 
         def emit(p):
             for c in p.children:
+                if not wanted(c): continue
                 ids[id(c)] = c.name
                 b = ['CubeListBuilder.create()']
-                for q in c.boxes:
+                for q in (c.boxes if alive(c) else ()):
                     dims = ', '.join(f(v) for v in (*q.o, *q.s))
                     infl = f', new CubeDeformation({f(q.inflate)})' if q.inflate else ''
                     b.append(f'\n                .texOffs({q.uv[0]}, {q.uv[1]}).addBox({dims}{infl})')

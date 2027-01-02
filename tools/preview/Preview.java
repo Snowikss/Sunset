@@ -1423,15 +1423,33 @@ public class Preview {
         quad(p, new double[][]{{-1, -1}, {1, -1}, {1, 1}, {-1, 1}}, (u, v) -> { double d = Math.max(0, 1 - Math.hypot(u, v)); return (int) (255 * Math.min(1, d * d * k)) << 24 | rgb & 0xFFFFFF; }, new double[]{1, 1, 1}, 2);
     }
     static final String[] HOUSES = {"tall", "stub", "goose", "lamp"};
-    static final int[][] HOUSE_TEX = {{512, 400}, {512, 400}, {512, 400}, {96, 64}};
+    static final int[][] HOUSE_TEX = {{512, 320}, {512, 384}, {512, 312}, {96, 32}};
     static final ModelPart[] HOUSE = new ModelPart[4];
     static ModelPart part2(ModelPart p, String n) { try { return p.getChild(n); } catch (Exception e) { return null; } }
     /** age moves the flame, the sign and the threads of glass. */
+    static final com.snowikss.fadedworld.client.model.HouseQuads[] HOUSE_STILL = new com.snowikss.fadedworld.client.model.HouseQuads[4];
+    static final Tex[] HOUSE_STILL_TEX = new Tex[4];
+    /** Drawn as the game would: one picture with the glow in it, and a least light for every quad. */
+    static void still(int k, double x, double z, double yaw) throws Exception {
+        if (HOUSE_STILL[k] == null) {
+            HOUSE_STILL[k] = com.snowikss.fadedworld.client.model.HouseQuads.read(new java.io.FileInputStream(ASSETS + "houses/candle_house_" + HOUSES[k] + ".bin"));
+            HOUSE_STILL_TEX[k] = new Tex(ImageIO.read(new File(ASSETS + "textures/block/candle_house_" + HOUSES[k] + ".png")), 1, 1);
+        }
+        var q = HOUSE_STILL[k]; double a = Math.toRadians(180 - yaw), c = Math.cos(a), s = Math.sin(a);
+        for (int i = 0; i < q.count; i++) {
+            int o = i * 23; double[][] p = new double[4][], uv = new double[4][];
+            for (int j = 0; j < 4; j++) { double px = q.data[o + j * 5], pz = q.data[o + j * 5 + 2]; p[j] = new double[]{x + c * px + s * pz, q.data[o + j * 5 + 1], z - s * px + c * pz}; uv[j] = new double[]{q.data[o + j * 5 + 3], q.data[o + j * 5 + 4]}; }
+            double nx = q.data[o + 20], nz = q.data[o + 22]; double[] l = shade(new double[]{c * nx + s * nz, q.data[o + 21], -s * nx + c * nz}, p[0]);
+            double g = q.light[i] / 15.0; for (int e = 0; e < 3; e++) l[e] += (1 - l[e]) * g;
+            quad(p, uv, HOUSE_STILL_TEX[k], l, 0);
+        }
+    }
     static void house(int k, double x, double z, double yaw, float age) throws Exception {
         String n = HOUSES[k];
-        if (HOUSE[k] == null) HOUSE[k] = ((net.minecraft.client.model.geom.builders.LayerDefinition) Class.forName("com.snowikss.fadedworld.client.model.mesh.CandleHouse" + Character.toUpperCase(n.charAt(0)) + n.substring(1) + "Mesh").getMethod("create").invoke(null)).bakeRoot();
+        if (HOUSE[k] == null) HOUSE[k] = ((net.minecraft.client.model.geom.builders.LayerDefinition) Class.forName("com.snowikss.fadedworld.client.model.mesh.CandleHouse" + Character.toUpperCase(n.charAt(0)) + n.substring(1) + "LiveMesh").getMethod("create").invoke(null)).bakeRoot();
         ModelPart r = HOUSE[k]; r.getAllParts().forEach(ModelPart::resetPose);
         com.snowikss.fadedworld.client.model.CandleHouse.live(r, age + k * 31, 0);
+        still(k, x, z, yaw);
         entity(r, "candle_house_" + n, HOUSE_TEX[k][0], HOUSE_TEX[k][1], x, 0, z, yaw, 2, false);
     }
     static BufferedImage houseShot(int k, double yaw, boolean near) throws Exception {
