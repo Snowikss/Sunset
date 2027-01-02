@@ -1280,6 +1280,14 @@ public final class Shots {
         }));
         SHOTS.add(new Shot("acts_1", 500, (l, p, c) -> com.snowikss.fadedworld.game.Scheduler.later(480, () -> snap("acts_late"))));
         SHOTS.add(new Shot("kept_z", 40, (l, p, c) -> reel = 0));
+        SHOTS.add(new Shot("acts_arts", 60, (l, p, c) -> {
+            p.setGameMode(GameType.ADVENTURE);
+            p.connection.teleport(9.5, 64, 46, 90, 0);
+            com.snowikss.fadedworld.game.Scheduler.later(40, () -> {
+                arts = true;
+                reel = 0;
+            });
+        }));
         SHOTS.add(new Shot("kept_y", 40, (l, p, c) -> {
             p.setGameMode(GameType.SPECTATOR);
             p.connection.teleport(-5.5, 64, 31, -165, 0);
@@ -1329,12 +1337,12 @@ public final class Shots {
             });
         }));
         // the small village by the hut in the new light, then the land of the raids
-        SHOTS.add(new Shot("acts_yard", 140, (l, p, c) -> {
+        SHOTS.add(new Shot("kept_yard", 140, (l, p, c) -> {
             p.setGameMode(GameType.SPECTATOR);
             Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.renderDistance().set(10));
             p.connection.teleport(0.5, 70, 27.5, 180, 20);
         }));
-        SHOTS.add(new Shot("acts_zland", 700, (l, p, c) -> {
+        SHOTS.add(new Shot("kept_zland", 700, (l, p, c) -> {
             p.setGameMode(GameType.SPECTATOR);
             long before = System.nanoTime();
             land = com.snowikss.fadedworld.act1.Act1.raidLand(p, 7919);
@@ -1597,6 +1605,41 @@ public final class Shots {
         }
     }
 
+    /** The arts of the shadow, each from outside and through the eyes of the one who uses it. */
+    private static volatile boolean arts;
+
+    private static void arts(Minecraft mc) {
+        float at = reel / 30F, yaw = 90 + 35, pitch = 8;
+        double x = 9.5, z = 46;
+        boolean self = at > 6 && at < 10.5F || at > 13.5F && at < 15.5F || at > 19.5F;
+        int art = reel == 30 || reel == 30 * 6 + 20 ? 0 : reel == 30 * 11 + 10 || reel == 30 * 14 ? 1 : reel == 30 * 16 ? 2 : -1;
+        if (at < 10.5F) {
+            float from = at < 6 ? 0 : 6;
+            x -= 3.2 * between(at - from, 1.4F, 4.2F);
+            if (at > 6) yaw = 100;
+        } else if (at < 15.5F) {
+            float hit = at < 13.5F ? 11 + 10 / 30F : 14;
+            x = 12 - (at >= hit ? 7 : 0);
+            yaw = at < 13.5F ? 150 : 90;
+        }
+        com.snowikss.fadedworld.client.act1.Arts.film = reel * 20 / 30F;
+        net.minecraft.world.phys.Vec3 before = art == 1 ? new net.minecraft.world.phys.Vec3(12, 64, z) : new net.minecraft.world.phys.Vec3(x, 64, z);
+        mc.player.setPos(x, 64, z);
+        mc.player.xo = mc.player.xOld = x;
+        mc.player.yo = mc.player.yOld = 64;
+        mc.player.zo = mc.player.zOld = z;
+        mc.player.setYRot(yaw);
+        mc.player.yRotO = yaw;
+        mc.player.yHeadRot = mc.player.yHeadRotO = mc.player.yBodyRot = mc.player.yBodyRotO = yaw;
+        mc.player.setXRot(pitch);
+        mc.player.xRotO = pitch;
+        mc.options.setCameraType(self ? net.minecraft.client.CameraType.FIRST_PERSON : at < 10.5F || at > 16 ? net.minecraft.client.CameraType.THIRD_PERSON_FRONT : net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+        if (art >= 0) com.snowikss.fadedworld.client.act1.Arts.begin(com.snowikss.fadedworld.network.ArtPacket.of(mc.player, art, art == 0 ? 80 : art == 2 ? 130 : 0, before));
+        com.snowikss.fadedworld.client.act1.CircleScreen.film = 1 / 30F;
+        com.snowikss.fadedworld.client.act1.StealthHud.puppet = new com.snowikss.fadedworld.network.StealthPacket(0, 0, 0, Float.NaN, 1, 3, false, 0, 8, 20, 24, 41, 60, 60, "", 0, "", 4, -6, "", 0,
+                new int[]{at < 1 ? 0 : Math.max(1, 45 - (int) at), at < 11.3F ? 0 : Math.max(1, 18 - (int) (at - 11)), at < 16 ? 0 : 50});
+    }
+
     /** The second film: the screen while one sneaks, with made-up news from the server. */
     private static volatile boolean sneak;
 
@@ -1634,11 +1677,12 @@ public final class Shots {
             if (door) door(mc);
             else if (town) town(mc);
             else if (talker != 0) talk(mc);
+            else if (arts) arts(mc);
             else if (sneak) sneak(mc);
             else reel(mc);
         } else {
-            if (!town || dome || melt || land != null || reel < TOWN) photo(mc, String.format(land != null ? "land_%04d" : melt ? "melt_%04d" : dome ? "dome_%04d" : town ? "town_%04d" : door ? "door_%04d" : talker != 0 ? "talk_%04d" : sneak ? "sneak_%04d" : "reel_%04d", reel));
-            if (++reel > (land != null ? 720 : melt ? 510 : dome ? 570 : town ? TOWN + 120 : door ? 165 : talker != 0 ? 390 : sneak ? 480 : 565)) {
+            if (!town || dome || melt || land != null || reel < TOWN) photo(mc, String.format(land != null ? "land_%04d" : melt ? "melt_%04d" : dome ? "dome_%04d" : town ? "town_%04d" : door ? "door_%04d" : talker != 0 ? "talk_%04d" : arts ? "arts_%04d" : sneak ? "sneak_%04d" : "reel_%04d", reel));
+            if (++reel > (land != null ? 720 : melt ? 510 : dome ? 570 : town ? TOWN + 120 : door ? 165 : talker != 0 ? 390 : arts ? 660 : sneak ? 480 : 565)) {
                 reel = -1;
                 door = false;
                 if (town) {
@@ -1648,6 +1692,9 @@ public final class Shots {
                 town = dome = melt = false;
                 land = null;
                 talker = 0;
+                arts = false;
+                com.snowikss.fadedworld.client.act1.Arts.film = -1;
+                mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
                 com.snowikss.fadedworld.client.act1.StealthHud.puppet = null;
                 com.snowikss.fadedworld.client.act1.CircleScreen.film = 0;
                 com.snowikss.fadedworld.client.act1.CircleScreen.puppet = null;

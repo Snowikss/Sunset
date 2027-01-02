@@ -45,6 +45,7 @@ final class Raids {
         HIDDEN.clear();
         COOL.clear();
         READY.clear();
+        WHY.clear();
         begins = ends = 0;
         loud = false;
     }
@@ -198,18 +199,39 @@ final class Raids {
     static void skill(ServerPlayer p, int n) {
         if (n < 0 || n >= RaidPlan.SKILLS.length || p.isSpectator() || !p.isAlive()) return;
         Act1State s = Act1State.get(p.server);
-        if (RaidPlan.level(s.xp) < RaidPlan.SKILL_AT[n]) return;
+        if (RaidPlan.level(s.xp) < RaidPlan.SKILL_AT[n]) {
+            tellWhy(p, "«" + RaidPlan.SKILLS[n] + "» откроется на уровне " + RaidPlan.SKILL_AT[n] + ".");
+            return;
+        }
         ServerLevel level = p.serverLevel();
         long now = level.getGameTime();
         long[] ready = READY.computeIfAbsent(p.getUUID(), k -> new long[RaidPlan.SKILLS.length]);
-        if (ready[n] > now) return;
-        if (n == 1 && !dash(level, p)) return;
+        if (ready[n] > now) {
+            tellWhy(p, "«" + RaidPlan.SKILLS[n] + "» отдыхает ещё " + (ready[n] - now + 19) / 20 + " с.");
+            return;
+        }
+        Vec3 from = p.position();
+        if (n == 1 && !dash(level, p)) {
+            tellWhy(p, "Тут некуда скользнуть.");
+            return;
+        }
         ready[n] = now + RaidPlan.COOLDOWN[n] * 20L;
         if (n == 0) HIDDEN.put(p.getUUID(), now + RaidPlan.HIDE * 20L);
         if (n == 2) COOL.put(p.getUUID(), now + RaidPlan.COOL * 20L);
-        level.sendParticles(ModParticles.DARK_WISP.get(), p.getX(), p.getY() + 1, p.getZ(), 24, 0.4, 0.8, 0.4, 0.03);
+        for (ServerPlayer o : level.players()) Net.to(o, com.snowikss.fadedworld.network.ArtPacket.of(p, n, n == 0 ? RaidPlan.HIDE * 20 : n == 2 ? RaidPlan.COOL * 20 : 0, from));
+        level.sendParticles(ModParticles.DARK_WISP.get(), p.getX(), p.getY() + (n == 0 ? 0.3 : 1), p.getZ(), 24, 0.4, n == 0 ? 0.2 : 0.8, 0.4, 0.03);
         level.playSound(null, p.blockPosition(), com.snowikss.fadedworld.registry.ModSounds.act1(n == 0 ? "hide" : n == 1 ? "dash" : "cool"), SoundSource.PLAYERS, 0.8F, 1);
     }
+
+    /** Why a key does nothing now: not more often than once a second. */
+    private static void tellWhy(ServerPlayer p, String why) {
+        long now = p.level().getGameTime();
+        if (WHY.getOrDefault(p.getUUID(), 0L) > now) return;
+        WHY.put(p.getUUID(), now + 20);
+        Act1.say(p, why, ChatFormatting.GRAY);
+    }
+
+    private static final Map<UUID, Long> WHY = new HashMap<>();
 
     /** Some blocks forward at once, never through a wall and never through the barrier. */
     private static boolean dash(ServerLevel level, ServerPlayer p) {

@@ -99,6 +99,7 @@ public final class StealthHud implements IGuiOverlay {
     public void render(ForgeGui gui, GuiGraphics g, float pt, int w, int h) {
         Minecraft mc = Minecraft.getInstance();
         if (!here() || now == null || mc.player == null || mc.options.hideGui || mc.screen instanceof TalkScreen || mc.screen instanceof CircleScreen || System.currentTimeMillis() - at > 2000 && puppet == null) return;
+        Arts.screen(g, pt, w, h);
         StealthPacket p = puppet != null ? puppet : now;
         long time = System.nanoTime();
         float dt = CircleScreen.film > 0 ? CircleScreen.film : Math.min(0.1F, (time - last) / 1e9F), s = h / (float) Drawing.H, mid = w / 2F;

@@ -136,6 +136,11 @@ public final class Veil {
         VertexBuffer.unbind();
     }
 
+    /** How the camera is turned, kept for what is drawn at the very end. */
+    static Matrix4f view() {
+        return view;
+    }
+
     /** At the very end, over the finished picture: so a shader pack has no say in it. */
     @SubscribeEvent
     public static void render(RenderLevelStageEvent e) {

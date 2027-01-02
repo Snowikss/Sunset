@@ -8,7 +8,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class Net {
-    private static final String VERSION = "38";
+    private static final String VERSION = "39";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             FadedWorld.id("main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -137,6 +137,9 @@ public final class Net {
         CHANNEL.messageBuilder(TalkActionPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(TalkActionPacket::encode).decoder(TalkActionPacket::decode)
                 .consumerMainThread(TalkActionPacket::handle).add();
+        CHANNEL.messageBuilder(ArtPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(ArtPacket::encode).decoder(ArtPacket::decode)
+                .consumerMainThread(ArtPacket::handle).add();
     }
 
     public static void to(ServerPlayer player, Object msg) {

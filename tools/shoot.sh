@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Shots kept_* are films Veil has accepted or seen; call them acts_* to take them again.
+# 2027-01-02: the three arts of the shadow, seen from outside and from inside.
 # 2027-01-02: the wide land of the raids and the dark that can be seen; the houses are as dark as the place where they stand.
 # A look at one new thing in the real client, without the long check: only the pictures whose names begin with a word of ONLY (Shots.java).
 # Runs by itself only when this very file changes in a commit marked [film] (.github/workflows/shoot.yml). The pictures go to the log: SHOT name base64.
 set -uo pipefail
 # acts: the buttons, the own world and the circle menu on film. act1: the stealth of act 1, from a fresh world; the screen in words; the three shadows; the land; the town hall and the opening; the Darkness at home; the raids; the circle with pictures of skills; the curtain of light
-ONLY="${1:-act1}" # act1 or acts
+ONLY="${1:-acts}" # act1 or acts
 SELF="$(realpath "$0")"
 cd "$(dirname "$0")/../mod"
 mkdir -p run
@@ -63,7 +64,7 @@ grep -q "All shots saved" client.out || { echo "=== the client did not finish"; 
 grep -E "Exception|Caused by|ERROR|Unable to|Missing textures|FileNotFound" client.out | grep -iE "fadedworld|snowikss" | head -30
 grep -oE "(Might|Glutton|Beast|Finale) test: .*|Horde fight: .*" client.out
 grep -oE "(Pack|Pack test|Waking|Border): .*" client.out
-for n in land melt dome town door reel sneak talk; do
+for n in arts land melt dome town door reel sneak talk; do
   ls run/shots/${n}_*.png > /dev/null 2>&1 || continue
   ffmpeg -v error -y -framerate 30 -pattern_type glob -i "run/shots/${n}_*.png" -c:v libx264 -preset slow -crf 17 -pix_fmt yuv420p $n.mp4 && { echo "BEGIN $n.mp4"; base64 -w 4000 $n.mp4; echo "END $n.mp4"; }
   rm -f run/shots/${n}_*.png
