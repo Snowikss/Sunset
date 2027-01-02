@@ -666,6 +666,11 @@ public final class Act1 {
         return WATCHES.size() > i ? WATCHES.get(i).body : null;
     }
 
+    /** The first one who has noticed something. */
+    public static LightVillager alerted() {
+        return WATCHES.stream().map(w -> w.body).filter(b -> b != null && b.state() > 0).findFirst().orElse(null);
+    }
+
     public static BlockPos chestAt(int i) {
         return at(map.chests.get(i));
     }

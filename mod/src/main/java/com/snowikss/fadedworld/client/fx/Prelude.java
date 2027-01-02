@@ -32,6 +32,9 @@ public final class Prelude {
     /** 1 = only the nine blocks, 0 = circle fully open. */
     private static float closed() {
         if (!active || !ClientState.hasCore) return 0;
+        // The nine blocks are a matter of act 0: whoever goes to act 1 from a fresh world is not blind there.
+        var level = net.minecraft.client.Minecraft.getInstance().level;
+        if (level == null || level.dimension() != net.minecraft.world.level.Level.OVERWORLD) return 0;
         return Mth.clamp((14F - (ClientState.shownRadius - 2F)) / 14F, 0F, 1F);
     }
 

@@ -1311,21 +1311,23 @@ public final class Shots {
                 com.snowikss.fadedworld.act1.Act1.touch(p, com.snowikss.fadedworld.act1.Act1.chestAt(5));
                 com.snowikss.fadedworld.act1.Act1.touch(p, com.snowikss.fadedworld.act1.Act1.chestAt(5));
                 String took = com.snowikss.fadedworld.act1.Act1.status(p);
-                var v = com.snowikss.fadedworld.act1.Act1.villager(0);
+                var first = com.snowikss.fadedworld.act1.Act1.villager(0);
                 p.connection.teleport(4.5, 64, 0.5, 90, 0);
                 long from = l.getServer().getTickCount();
                 long[] t = new long[2];
                 // keeps an eye on the villager who comes round the corner
                 hold = () -> {
                     if (mc.player == null) return;
+                    var seer = com.snowikss.fadedworld.act1.Act1.alerted();
+                    var v = seer != null ? seer : first;
                     double dx = v.getX() - mc.player.getX(), dz = v.getZ() - mc.player.getZ();
                     mc.player.setYRot((float) Math.toDegrees(Math.atan2(-dx, dz)));
                     mc.player.setXRot(0);
                 };
-                until(() -> v.state() > 0, 500, () -> {
+                until(() -> com.snowikss.fadedworld.act1.Act1.alerted() != null, 700, () -> {
                     t[0] = l.getServer().getTickCount() - from;
-                    snap("act1_seen");
-                    until(() -> v.state() == 2, 200, () -> {
+                    com.snowikss.fadedworld.game.Scheduler.later(4, () -> snap("act1_seen"));
+                    until(() -> com.snowikss.fadedworld.act1.Act1.status(p).contains("alarm true"), 200, () -> {
                         t[1] = l.getServer().getTickCount() - from;
                         com.snowikss.fadedworld.game.Scheduler.later(5, () -> snap("act1_alarm"));
                         until(() -> com.snowikss.fadedworld.act1.Act1.status(p).contains("inside false"), 300, () -> com.snowikss.fadedworld.game.Scheduler.later(5, () -> {
