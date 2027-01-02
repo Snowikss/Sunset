@@ -1502,11 +1502,12 @@ public class Preview {
     // ---- the home of the Darkness, tools/models/duskhome.py
     static final Map<String, com.snowikss.fadedworld.client.model.HouseQuads> DUSK = new HashMap<>();
     static final Map<String, Tex> DUSK_TEX = new HashMap<>();
+    static double CUT = 0;            // what stands on this side is left out
     static final Map<String, ModelPart> DUSK_LIVE = new HashMap<>();
     /** grow: 0 not there yet, 1 whole; it comes up out of the ground with a little swing. */
     static void dusk(String n, double x, double y, double z, double yaw, double scale, double grow, float age) throws Exception {
         if (grow <= 0) return;
-        String f = n.startsWith("beacon") ? "candle_" + n : "dusk_" + n;
+        String f = n.startsWith("beacon") || n.startsWith("house_") || n.startsWith("room_") || n.startsWith("loot_") || n.startsWith("wardrobe") || n.startsWith("dresser") || n.startsWith("chest") ? "candle_" + n : "dusk_" + n;
         if (!DUSK.containsKey(n)) {
             DUSK.put(n, com.snowikss.fadedworld.client.model.HouseQuads.read(new java.io.FileInputStream(ASSETS + "houses/" + f + ".bin")));
             DUSK_TEX.put(n, new Tex(ImageIO.read(new File(ASSETS + "textures/block/" + f + ".png")), 1, 1));
@@ -1517,6 +1518,7 @@ public class Preview {
         for (int i = 0; i < q.count; i++) {
             int o = i * 23; double[][] p = new double[4][], uv = new double[4][];
             for (int j = 0; j < 4; j++) { double px = q.data[o + j * 5] * side, pz = q.data[o + j * 5 + 2] * side; p[j] = new double[]{x + c * px + s * pz, y + q.data[o + j * 5 + 1] * up * DUSK_UP, z - s * px + c * pz}; uv[j] = new double[]{q.data[o + j * 5 + 3], q.data[o + j * 5 + 4]}; }
+            if (CUT != 0 && p[0][0] * CUT > .95) continue;
             double nx = q.data[o + 20], nz = q.data[o + 22]; double[] l = shade(new double[]{c * nx + s * nz, q.data[o + 21], -s * nx + c * nz}, p[0]);
             double e0 = q.light[i] / 15.0; for (int e = 0; e < 3; e++) l[e] += (1 - l[e]) * e0;
             quad(p, uv, tex, l, 0);
@@ -1640,6 +1642,22 @@ public class Preview {
         homeWorld(wake, stage, age, up < .5, up < .6 ? 32 : 0); if (f > 150) homeFolk(age);
         for (int c : new int[]{70, 135}) if (f >= c && f < c + 34) { double q = (f - c) / 34.0; shine(0, 9, 0, 10 + 14 * q, 0x9ADCF8, 1.1 * (1 - q) * (1 - q)); for (int i = 0; i < 60; i++) { double a = i * 2.39996, d = (5 + 12 * rnd(i, 1, 497)) * Math.sqrt(q) + 3; shine(d * Math.sin(a), 2 + 22 * rnd(i, 2, 497) * Math.sqrt(q), d * Math.cos(a), .35 * (1 - q) + .05, i % 3 == 0 ? 0xF0C0F0 : 0xB0F0FF, 2.4 * (1 - q)); } }
         return end();
+    }
+    // ---- the insides of the Light's houses, tools/models/candlerooms.py
+    static final String[] LOOT = {"candlestick", "honey", "clock", "mirror", "pie", "musicbox", "egg", "bell"};
+    /** One house without its near wall: side -1 and 1 look at the long walls, 0 comes in by the door. open: what was searched, and nothing is left. */
+    static BufferedImage lightRoom(String n, int side, boolean open, float age, int w, int h) throws Exception {
+        double[] c = side == 0 ? new double[]{.1, 2.5, 7.0} : new double[]{side * 3.9, 2.0, 1.5}, a = side == 0 ? new double[]{0, 1.15, 0} : new double[]{-side * 1.9, 1.15, -.12};
+        begin(w, h, c, a, side == 0 ? 46 : 50, 0x1A1210); tint = new double[]{1.08, .98, .86}; lampTint = new double[]{1.1, .8, .5}; lamp = new double[]{0, 2.5, 0, .9}; ambient = .80F; edgeGlow = 0; NEAR = .02;
+        for (double x = -3.5; x < 3.5; x += .5) for (double z = -3.5; z < 3.5; z += .5) { double x0 = x, z0 = z; quad(new double[][]{{x, 0, z}, {x + .5, 0, z}, {x + .5, 0, z + .5}, {x, 0, z + .5}}, new double[][]{{x, z}, {x + .5, z}, {x + .5, z + .5}, {x, z + .5}}, (u, v) -> { int b = (int) Math.floor(u * 3), px = (int) Math.floor(v * 4 + rnd(b, 1, 611) * 9), py = (int) Math.floor(u * 16); return u * 3 - b < .09 ? 0xFF4A2E20 : tone(mix(0x8A5E3C, 0xBC8A58, .55 * rnd(px, b, 612) + .45 * rnd(px, py, 613)), 1); }, shade(new double[]{0, 1, 0}, new double[]{x, 0, z}), 0); }
+        NEAR = side == 0 ? 3.7 : 2.55; dusk("house_" + n, 0, 0, 0, 0, 1, 1, age); CUT = side; dusk("room_" + n, 0, 0, 0, 0, 1, 1, age); int k = n.equals("tall") ? 0 : n.equals("stub") ? 2 : 5;
+        for (String l : java.nio.file.Files.readAllLines(java.nio.file.Path.of("mod/src/main/resources/assets/fadedworld/houses/candle_room_" + n + "_places.txt"))) {
+            if (l.startsWith("#") || l.startsWith("use_")) continue; String[] q = l.split(" "); String t = q[0];
+            if (t.equals("loot")) { if (open) { k++; continue; } t = "loot_" + LOOT[k++ % 8]; } else if (open) t += t.equals("chest") ? "_empty" : "_open";
+            dusk(t, -Double.parseDouble(q[1]), Double.parseDouble(q[2]), -Double.parseDouble(q[3]), Double.parseDouble(q[4]) + 180, 1, 1, age);
+        }
+        CUT = 0; for (int i = 0; i < 14; i++) shine(4.6 * (rnd(i, 1, 601) - .5) + .1 * Math.sin(age * .03 + i), .4 + 2.2 * rnd(i, 2, 601), 4.6 * (rnd(i, 3, 601) - .5), .025, 0xFFD890, .9);
+        NEAR = .02; return end();
     }
     // ---- the Darkness at home, tools/models/duskroom.py
     static final class Home extends net.minecraft.world.entity.Entity implements com.snowikss.fadedworld.client.model.ShadeWorker { float talk, listen, busy; int chore; public float workAmount(float p) { return talk; } public float loadAmount(float p) { return listen; } public int chore() { return chore; } public float choreAmount(float p) { return busy; } }
@@ -2300,6 +2318,7 @@ for (double[] p : posts) house(3, p[0], p[1], 0, age);
                 continue;
             }
             if (s.startsWith("homef_")) { String[] q = s.split("_"); for (int f = Integer.parseInt(q[1]); f < Integer.parseInt(q[2]); f += Integer.getInteger("step", 1)) ImageIO.write(homeFilm(f), "png", new File(out, String.format("home_%03d.png", f))); continue; }
+            if (s.startsWith("lroom_")) { String[] q = s.split("_"); ImageIO.write(lightRoom(q[1], Integer.parseInt(q[2]), q.length > 3, 10, 960, 640), "png", new File(out, s + ".png")); continue; }
             if (s.equals("chores")) { ImageIO.write(poseShot(), "png", new File(out, s + ".png")); continue; }
             if (s.startsWith("roomf_")) { String[] q = s.split("_"); for (int f = Integer.parseInt(q[1]); f < Integer.parseInt(q[2]); f++) ImageIO.write(roomFilm(f), "png", new File(out, String.format("f%04d.png", f))); continue; }
             if (s.startsWith("room_")) { String[] q = s.split("_"); ImageIO.write(roomShot(Integer.parseInt(q[1]), Float.parseFloat(q[2]), 960, 720), "png", new File(out, s + ".png")); continue; }
@@ -2603,6 +2622,7 @@ for (double[] p : posts) house(3, p[0], p[1], 0, age);
                 case "classes" -> row(classShot(0, 0), classShot(1, 0), classShot(2, 0), classShot(3, 0));
                 case "classes_back" -> row(classShot(0, 1), classShot(1, 1), classShot(2, 1), classShot(3, 1));
                 case "classes_front" -> row(classShot(0, 2), classShot(1, 2), classShot(2, 2), classShot(3, 2));
+                case "loots" -> { begin(1920, 420, new double[]{0, 1.5, 7}, new double[]{0, .27, 0}, 10.5, 0x241A18); ambient = .95F; tint = new double[]{1.05, .98, .9}; for (int li = 0; li < 8; li++) dusk("loot_" + LOOT[li], -2.45 + .7 * li, 0, 0, 24, 1, 1, 10); yield end(); }
                 case "dusk_arms" -> row(weaponShot("dusk_blade", 0, 4, 11, 420, 900), weaponShot("dusk_blade", 40, 4, 11, 330, 900), weaponShot("dusk_bow", 0, 8, 17, 420, 900), weaponShot("dusk_bow_0", 0, 8, 17, 740, 900), weaponShot("dusk_bow_2", 0, 8, 17, 740, 900));
                 case "dusk_arms_held" -> row(handShot("dusk_blade", 640, 400), handShot("dusk_bow", 640, 400), handShot("dusk_bow_2", 640, 400), knightShot(false, "hclf", "dusk_blade", 30, .2, 930, 400));
                 case "dusk_bow_view" -> row(weaponShot("dusk_bow", 0, 8, 17, 900, 1000), weaponShot("dusk_bow", 42, 8, 17, 620, 1000), knightShot(false, "hclf", "dusk_bow", 62, .2, 760, 1000));
