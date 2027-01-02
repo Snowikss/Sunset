@@ -4078,7 +4078,9 @@ public final class Shots {
         if (index >= 0 && frame == 0 && server.getTickCount() - begun < SHOTS.get(index).delay && wait < SHOTS.get(index).delay + 200) return;
         wait = 0;
         if (index < 0) {
-            if (!ONLY.equals("true")) SHOTS.removeIf(s -> java.util.Arrays.stream(ONLY.split(",")).noneMatch(s.name::startsWith));
+            // The films of act 1 are taken on their own (tools/shoot.sh): the whole check has no time for them.
+            if (ONLY.equals("true")) SHOTS.removeIf(s -> s.name.startsWith("acts_") || s.name.startsWith("kept_"));
+            else SHOTS.removeIf(s -> java.util.Arrays.stream(ONLY.split(",")).noneMatch(s.name::startsWith));
             mc.options.hideGui = true;
             mc.options.fov().set(50);
             mc.options.gamma().set(1.0);
