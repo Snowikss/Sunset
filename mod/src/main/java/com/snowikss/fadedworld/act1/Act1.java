@@ -1268,6 +1268,15 @@ public final class Act1 {
         return "stages " + s.stage + ", percent " + Hall.percent(s) + ", pockets " + pockets(p.server) + ", light " + (settings.lightBudgetMaxSeconds() > Settings.tuned().lightBudgetMaxSeconds());
     }
 
+    /** For the film: all three shadows are home, and the Light comes for this part. */
+    public static boolean attack(MinecraftServer server, int part) {
+        Act1State s = Act1State.get(server);
+        if (raid != null || map == null || Foes.target() >= 0 || Home.lit(s, part)) return false;
+        s.found = 7;
+        Foes.begin(server.getLevel(DIMENSION), s, Home.land(), part);
+        return true;
+    }
+
     /** The Light comes at once, for the first part that is ours. */
     public static boolean attack(MinecraftServer server) {
         Act1State s = Act1State.get(server);

@@ -1360,7 +1360,7 @@ public final class Shots {
                 reel = 0;
             });
         }));
-        SHOTS.add(new Shot("acts_beasts", 400, (l, p, c) -> {
+        SHOTS.add(new Shot("kept_beasts", 400, (l, p, c) -> {
             p.setGameMode(GameType.SPECTATOR);
             com.snowikss.fadedworld.act1.Act1.blind = true;
             for (int i = 0; i < 2; i++) com.snowikss.fadedworld.act1.Act1.take(p, i);
@@ -1372,7 +1372,7 @@ public final class Shots {
                 reel = 0;
             });
         }));
-        SHOTS.add(new Shot("kept_siege", 400, (l, p, c) -> {
+        SHOTS.add(new Shot("acts_siege", 400, (l, p, c) -> {
             p.setGameMode(GameType.SPECTATOR);
             com.snowikss.fadedworld.act1.Act1.blind = true;
             for (int i = 0; i < 3; i++) com.snowikss.fadedworld.act1.Act1.take(p, i);
@@ -1385,8 +1385,8 @@ public final class Shots {
                 reel = 0;
             });
         }));
-        SHOTS.add(new Shot("kept_giant", 260, (l, p, c) -> {
-            p.setGameMode(GameType.CREATIVE);
+        SHOTS.add(new Shot("acts_giant", 260, (l, p, c) -> {
+            p.setGameMode(GameType.ADVENTURE);
             com.snowikss.fadedworld.act1.Act1.giant(p, 0);
             com.snowikss.fadedworld.game.Scheduler.later(10, () -> {
                 clientTicks = serverTicks = 0;
@@ -1395,7 +1395,7 @@ public final class Shots {
                 reel = 0;
             });
         }));
-        SHOTS.add(new Shot("acts_last", 260, (l, p, c) -> {
+        SHOTS.add(new Shot("kept_last", 260, (l, p, c) -> {
             p.setGameMode(GameType.ADVENTURE);
             com.snowikss.fadedworld.act1.Act1.giant(p, 3);
             com.snowikss.fadedworld.game.Scheduler.later(10, () -> {
@@ -1822,10 +1822,10 @@ public final class Shots {
             return;
         }
         if ("siege".equals(scene)) {
-            if (reel == 20) mc.getSingleplayerServer().execute(() -> FadedWorld.LOGGER.info("Acts test: the Light comes, {}", com.snowikss.fadedworld.act1.Act1.attack(mc.getSingleplayerServer())));
-            var b = com.snowikss.fadedworld.act1.Act1.beacon(0);
+            if (reel == 20) mc.getSingleplayerServer().execute(() -> FadedWorld.LOGGER.info("Acts test: the Light comes, {}", com.snowikss.fadedworld.act1.Act1.attack(mc.getSingleplayerServer(), 1)));
+            var b = com.snowikss.fadedworld.act1.Act1.beacon(1);
             double a = Math.toRadians(40 + at * 7);
-            aim(mc, b.x + Math.cos(a) * 12, b.y + 3.5, b.z + Math.sin(a) * 12, b.x, b.y, b.z);
+            aim(mc, b.x + Math.cos(a) * 11, b.y + 6, b.z + Math.sin(a) * 11, b.x, b.y - 1, b.z);
             return;
         }
         if ("meet".equals(scene)) {

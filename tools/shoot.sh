@@ -76,4 +76,4 @@ rm -rf run/shots
 # the second visit, whatever the first has shown: the buttons of the acts and the own world behind them
 if [ $# = 0 ] && [ "$ONLY" = act1 ]; then bash "$SELF" acts || FAIL=1; fi
 exit $FAIL
-# film: the animals with the camera above ground, the last talk with a real player
+# film: the Light comes for the second beacon, the giant before a real player
