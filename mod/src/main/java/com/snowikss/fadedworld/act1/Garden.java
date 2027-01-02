@@ -53,6 +53,7 @@ public final class Garden {
     private boolean inTheWay(int x, int z) {
         for (Spot s : map.chests) if (Math.abs(s.x() - x) <= 1 && Math.abs(s.z() - z) <= 1) return true;
         for (Spot s : map.lamps) if (Math.abs(s.x() - x) <= 1 && Math.abs(s.z() - z) <= 1) return true;
+        for (Act1Map.Prop p : map.props) if (Math.abs(p.x() - x) <= 1 && Math.abs(p.z() - z) <= 1) return true;
         return Math.abs(Act1Map.MEMORY.x() - x) <= 1 && Math.abs(Act1Map.MEMORY.z() - z) <= 1 || Math.hypot(x, z) > Act1Map.RING - 2;
     }
 

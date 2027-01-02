@@ -15,7 +15,15 @@ public final class Act1Map {
     /** A house: its middle, and where its front looks. */
     public record Home(int x, int z, int dx, int dz) {}
 
-    public enum Tile { AIR, GRASS, PATH, PLANKS, WALL, LOG, ROOF, GLASS, HEDGE, HAY, CHEST, POST, LAMP, HEART, HEART_BASE, GLOOM, TRUNK, CROWN, HUT, SCRAP, MEMORY, MEMORY_TOP }
+    /** A thing with a model of its own (the kinds of CandleHouseBlock): its middle, and where its front looks. */
+    public record Prop(int kind, int x, int z, int dx, int dz) {
+        /** A place on it, counted from its middle when it looks north, on the map. */
+        int[] at(int side, int back) {
+            return new int[]{x - dz * side - dx * back, z + dx * side - dz * back};
+        }
+    }
+
+    public enum Tile { AIR, GRASS, PATH, PLANKS, WALL, LOG, ROOF, GLASS, HEDGE, HAY, CHEST, POST, LAMP, HEART, HEART_BASE, GLOOM, TRUNK, CROWN, HUT, SCRAP, MEMORY, MEMORY_TOP, PROP }
 
     public record Spot(int x, int y, int z) {
         Spot up(int n) {
@@ -34,6 +42,7 @@ public final class Act1Map {
 
     public final Map<Spot, Tile> tiles = new LinkedHashMap<>();
     public final List<Home> houses = new ArrayList<>();
+    public final List<Prop> props = new ArrayList<>();
     public final List<Spot> chests = new ArrayList<>(), lamps = new ArrayList<>();
     /** Where each villager walks, round and round. */
     public final List<Spot[]> routes = new ArrayList<>();
@@ -64,6 +73,7 @@ public final class Act1Map {
 
         if (seed == 0 || !village(new Random(seed), hard)) classic();
         paths();
+        furnish(new Random(seed * 17L + 3));
 
         hut();
         for (int i = 0; i < 3000; i++) {
@@ -271,6 +281,72 @@ public final class Act1Map {
         turn = Math.atan2(Math.sin(turn), Math.cos(turn));
         a += Math.signum(turn) * Math.min(Math.abs(turn), 0.4);
         return new double[]{Math.cos(a) * round, Math.sin(a) * round};
+    }
+
+    private static final int TREE = 8, STALL = 9, HIVES = 10, CART = 11, LAUNDRY = 12, GARLAND = 13, BENCH = 14;
+    /** Kind, how many, how near the heart and how far from it. */
+    private static final int[][] THINGS = {{STALL, 1, 6, 11}, {GARLAND, 3, 6, 11}, {BENCH, 3, 5, 12}, {TREE, 5, 7, 24}, {STALL, 1, 9, 22}, {CART, 2, 6, 22}, {HIVES, 2, 12, 24}, {LAUNDRY, 2, 9, 24}, {GARLAND, 2, 11, 23}};
+
+    /** What a thing is solid with: side, back, height. */
+    private static int[][] body(int kind) {
+        return switch (kind) {
+            case TREE -> new int[][]{{0, 0, 2}};
+            case STALL -> new int[][]{{-1, -1, 1}, {0, -1, 1}, {1, -1, 1}, {-1, 0, 1}, {0, 0, 1}, {1, 0, 1}, {-1, 1, 2}, {0, 1, 2}, {1, 1, 2}};
+            case CART -> new int[][]{{-1, -1, 1}, {0, -1, 1}, {1, -1, 1}, {-1, 0, 1}, {0, 0, 1}, {1, 0, 1}, {-1, 1, 1}, {0, 1, 1}, {1, 1, 1}};
+            case LAUNDRY -> new int[][]{{-2, 0, 2}, {2, 0, 2}};
+            case GARLAND -> new int[][]{{-3, 0, 3}, {3, 0, 3}};
+            default -> new int[][]{{-1, 0, 1}, {0, 0, 1}, {1, 0, 1}};
+        };
+    }
+
+    /** Things to look at, and to hide behind. They never take a way from anybody. */
+    private void furnish(Random r) {
+        java.util.Set<Long> steps = new java.util.HashSet<>();
+        for (Spot[] way : routes) clear(way, steps, true);
+        for (int[] t : THINGS) for (int i = 0, n = 0; i < 500 && n < t[1]; i++) {
+            double a = r.nextDouble() * Math.PI * 2, far = t[2] + r.nextDouble() * (t[3] - t[2]);
+            int x = (int) Math.round(Math.cos(a) * far), z = (int) Math.round(Math.sin(a) * far);
+            boolean east = Math.abs(x) > Math.abs(z);
+            int dx = east ? -Integer.signum(x) : 0, dz = east ? 0 : -Integer.signum(z);        // it looks at the heart
+            if ((t[0] == CART || t[0] == LAUNDRY || t[0] == TREE) && r.nextBoolean()) {
+                int k = dx;
+                dx = -dz;
+                dz = k;
+            }
+            Prop p = new Prop(t[0], x, z, dx, dz);
+            if (!fits(p, steps)) continue;
+            Tile of = t[0] == TREE || t[0] == LAUNDRY || t[0] == GARLAND ? Tile.POST : Tile.PROP;
+            for (int[] b : body(p.kind)) {
+                int[] c = p.at(b[0], b[1]);
+                for (int y = 0; y < b[2]; y++) put(c[0], y, c[1], of);
+            }
+            if (!whole()) {
+                for (int[] b : body(p.kind)) {
+                    int[] c = p.at(b[0], b[1]);
+                    for (int y = 0; y < b[2]; y++) put(c[0], y, c[1], Tile.AIR);
+                }
+                continue;
+            }
+            props.add(p);
+            n++;
+        }
+    }
+
+    private boolean fits(Prop p, java.util.Set<Long> steps) {
+        for (int[] b : body(p.kind)) {
+            int[] c = p.at(b[0], b[1]);
+            if (!roomy(c[0], c[1]) || lane(c[0], c[1], 1) || steps.contains(key(c[0], c[1])) || Math.hypot(c[0], c[1]) < 5) return false;
+        }
+        if (p.kind == LAUNDRY || p.kind == GARLAND) for (int k = -4; k <= 4; k++) {
+            int[] c = p.at(k, 0);
+            if (!free(c[0], c[1])) return false;
+        }
+        int wide = p.kind == TREE || p.kind == STALL ? 8 : p.kind == GARLAND || p.kind == LAUNDRY ? 7 : 6;
+        for (Home h : houses) if (Math.max(Math.abs(h.x - p.x), Math.abs(h.z - p.z)) < wide) return false;
+        for (Spot s : lamps) if (Math.hypot(s.x - p.x, s.z - p.z) < 3.5) return false;
+        for (Spot s : chests) if (Math.hypot(s.x - p.x, s.z - p.z) < 3) return false;
+        for (Prop o : props) if (Math.hypot(o.x - p.x, o.z - p.z) < (o.kind == p.kind ? 8 : 5)) return false;
+        return Math.hypot(MEMORY.x - p.x, MEMORY.z - p.z) > 5;
     }
 
     private void paths() {

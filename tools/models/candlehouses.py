@@ -291,7 +291,7 @@ def ivy(h, p, x, y0, y1, z, n, mat=LEAF, spread=2.4):
 
 
 # ---- light enough for the game ------------------------------------------------------------------------------------
-LIVE = {'wick', 'sign', 'lamp_door', 'vane'} | {f'thread{i}' for i in range(8)}
+LIVE = {'wick', 'sign', 'lamp_door', 'vane', 'halo0', 'halo1', 'halo2'} | {f'{k}{i}' for k in ('hang', 'cloth', 'bee') for i in range(8)} | {f'thread{i}' for i in range(8)}
 _SEEN = None
 
 
@@ -336,7 +336,7 @@ def finish(h):
         for (name, fu, fv, w, hh, o, U, V, N), see in zip(b.faces(), ok):
             faces += 1
             if not see: continue
-            u0, v0 = b.uv[0] + fu, b.uv[1] + fv; x0, y0, x1, y1 = (int(round(v * kit.D)) for v in (u0, v0, u0 + w, v0 + hh)); cut = (slice(y0, max(y1, y0 + 1)), slice(x0, max(x1, x0 + 1)))
+            u0, v0 = b.uv[0] + fu, b.uv[1] + fv; x0, y0, x1, y1 = (int(round(v * kit.D)) for v in (u0, v0, u0 + w, v0 + hh)); x0, y0 = min(x0, W * kit.D - 1), min(y0, H * kit.D - 1); cut = (slice(y0, max(y1, y0 + 1)), slice(x0, max(x1, x0 + 1)))
             g = eyes[cut][..., :3].mean(); a = base[cut][..., :3].mean(); light = min(15, int(round(21 * g / max(1, a + g))))
             q = []
             for s, t in ((0, 0), (0, 1), (1, 1), (1, 0)):
@@ -526,5 +526,259 @@ def lamp():
     finish(h)
 
 
+def taper(p, name, at, L, w, lean=0):
+    """A small candle somebody has put there, burning."""
+    q = p.part(name, at, (lean, 47 * L, lean * .7)); mat = lit_wax(q.world[1, 3] - L, 5); q.box(-w / 2, -L, -w / 2, w, L + .3, w, mat).box(-w * .62, -L - .25, -w * .4, w * 1.1, .8, w * .9, mat).box(w * .2, -L * .8, -w * .62, w * .45, L * .5, w * .4, mat)
+    q.box(-.12, -L - .9, -.12, .24, .7, .24, DARK); f = fire(q.world[1, 3] - L - .5, 2.3); q.box(-.42, -L - 1.6, -.42, .84, 1.0, .84, f).box(-.26, -L - 2.4, -.26, .52, .9, .52, f); return q
+
+
+# ==== the heart of the village: the first flame, all the others were lit from it. A globe of turning hoops in a wide bowl
+def heart():
+    h = House('candle_heart', (208, 128)); r = h.r; h.lit(r, 0, 14, 0, 6)
+    for j, (R, n, y, hh, d) in enumerate(((11.9, 18, 0, 2.9, 4.0), (11.3, 16, 2.7, 2.7, 3.2))):                  # two rows of field stones
+        for i in range(n):
+            a = 360 * (i + .5 * j + .12 * rnd(i, j)) / n; w = 2 * math.pi * R / n * (.98 + .12 * rnd(i, j, 2)); q = r.part(h.id('stone'), (0, 0, 0), (0, a, 0)); g = .5 * rnd(i, j, 3)
+            q.box(-w / 2, -y - hh - .4 * rnd(i, j, 4), R - d + g, w - .12, hh + .3 * rnd(i, j, 4), d, rock)
+    drum(r, 'fill', -4.2, 4.2, 17.4, DARK)
+    W = lit_wax(24 - 9, 13)
+    drum(r, 'lake', -4.9, .9, 17.2, pane)                                                                          # molten light stands in the bowl
+    for i in range(13):                                                                                            # and floes of wax on it
+        a = 2.4 * i; R = 2.2 + 1.75 * math.sqrt(i) ; q = r.part(f'floe{i}', (R * math.sin(a), -5.0, R * math.cos(a)), (0, 50 * i, 0)); w = 1.6 + 1.5 * rnd(i, 31); q.box(-w / 2, -.35, -w * .4, w, .6, w * .8, W)
+    for i in range(17):                                                                                            # run over the rim for a hundred years
+        a = 21.2 * i + 9 * rnd(i, 1); g = 1.4 + 1.5 * rnd(i, 2); L = 1.2 + 3.4 * rnd(i, 3); q = r.part(f'over{i}', (0, -5.9, 0), (0, a, 0)); q.box(-g / 2, -.1, 8.2, g, 1.0, 4.0, W).box(-g / 2 + .05, .2, 11.6, g - .1, L, 1.1, W).box(-g * .6, L - .4, 11.45, g * 1.2, 1.3, 1.4, W)
+    # four brass arms, bowed like the ribs of a boat, carry the globe; nothing stands in the middle
+    for i in range(4):
+        q = r.part(f'rib{i}', (0, 0, 0), (0, 90 * i + 45, 0)); pts = ((10.4, 5.0), (12.4, 8.0), (13.2, 12), (12.6, 16.2), (11.3, 18.4))
+        for j in range(4): slab(q, f'rib{i}_{j}', (q.world @ np.array((0, -pts[j][1], pts[j][0], 1)))[:3], (q.world @ np.array((0, -pts[j + 1][1], pts[j + 1][0], 1)))[:3], 1.9 - .22 * j, 1.1, GOLD, q.world[:3, 0], .2)
+        q.part(f'ball{i}', (0, -19.0, 11.0), (45, 0, 45)).box(-.95, -.95, -.95, 1.9, 1.9, 1.9, GOLD); q.box(-1.5, -6.6, 9.0, 3, 1.3, 2.4, GOLD)
+    eq = ring(r, 'belt', (0, 24 - 17.2, 0), 10.9, 10.9, 1.3, GOLD, 20)                                            # the belt stands still
+    for i in range(20): eq.part(f'mark{i}', (11.4 * math.sin(math.pi * i / 10), 0, 11.4 * math.cos(math.pi * i / 10)), (0, 18 * i, 0)).box(-.25, -.9, -.4, .5, 1.8, .7, DARK if i % 5 else prism)
+    for k, (R, tilt) in enumerate(((9.9, 90), (8.8, 62), (7.7, 28))):
+        o = r.part(f'halo{k}', (0, -17.2, 0), (0, 55 * k, 0)); g = ring(o, f'hoop{k}', o.world[:3, 3], R, R, (1.0, .85, .7)[k], GOLD, 18, (), (tilt, 0, 0))
+        for e in range(4): a = math.pi * e / 2 + .4 * k; g.part(f'gem{k}_{e}', (R * math.sin(a), 0, R * math.cos(a)), (45, 30 * e, 45)).box(-.8, -.8, -.8, 1.6, 1.6, 1.6, prism)
+    # the flame hangs in the middle of it, over a petal of wax that touches nothing
+    c = r.part('candle', (0, -13.4, 0)); flame(c, (0, 0, 0), 1.75)
+    for i in range(6): q = r.part(f'petal{i}', (0, -12.6, 0), (0, 60 * i, 0)).part(f'petala{i}', (0, 0, .8), (-28, 0, 0)); q.box(-1.0, -.3, 0, 2.0, .7, 2.6, W).box(-.7, -.9, 2.1, 1.4, .9, .8, W)
+    # candles the villagers leave on the rim
+    for i in range(14):
+        a = math.radians(25.7 * i + 8 * rnd(i, 7)); L = 1.5 + 2.6 * rnd(i, 8); taper(r, f'taper{i}', (10.1 * math.sin(a), -5.7, 10.1 * math.cos(a)), L, 1.2 + .6 * rnd(i, 10), 5 * (rnd(i, 9) - .5))
+    finish(h)
+
+
+def straw(px):
+    i = np.floor(px.u / Q).astype(int); t = .6 * _hash(i, np.floor(px.v * .3 + _hash(i, 2, px.seed, 1171) * 3).astype(int), px.seed, 1172) + .4 * noise(px.p, .25, 1173)
+    return warm(px, ramp(t, (176, 124, 54), (232, 184, 92), (255, 224, 142)))
+
+
+# ==== sheaves of the field: one block wide, two high ================================================================
+def hay():
+    h = House('candle_hay', (128, 64)); r = h.r
+    for i, (x, z, ax, az, H, w) in enumerate(((-1.7, -1.3, 7, 6, 14.5, 3.7), (1.8, -1.1, 6, -7, 15.6, 3.5), (.1, 1.8, -8, 1, 14.2, 3.8))):
+        q = r.part(f'sheaf{i}', (x * 1.15, 0, z * 1.15), (ax, 40 * i, az))
+        drum(q, f'foot{i}_', -H * .44, H * .44, w * 1.28, straw, 3); drum(q, f'waist{i}_', -H * .58, H * .2, w * .98, straw, 2); drum(q, f'tie{i}_', -H * .54, 1.0, w * 1.1, RUST, 2)
+        for j in range(9):
+            a = j * 137.5; d = w * .1 + w * .36 * math.sqrt(j / 9); u = q.part(f'ear{i}_{j}', (d * math.sin(math.radians(a)), -H * .55, d * math.cos(math.radians(a))), (0, a, 0)).part(f'eara{i}_{j}', (0, 0, 0), (-7 - 13 * j / 9, 0, 0)); L = H * (.30 + .10 * rnd(i, j))
+            u.box(-.5, -L, -.5, 1.0, L, 1.0, straw).box(-.85, -L - 1.7, -.8, 1.7, 2.5, 1.6, straw)
+    p = r.part('fork', (3.1, 0, 2.6), (-9, 20, 11)); p.box(-.3, -15.4, -.3, .6, 15, .6, WOOD).box(-1.4, -15.8, -.3, 2.8, .6, .6, DARK)
+    finish(h)
+
+
+# ==== the second cover: crates and a sack, one block wide and two high ============================================
+def crates():
+    h = House('candle_crates', (128, 64)); r = h.r
+    def crate(name, at, w, hh, d, turn, glow):
+        q = r.part(name, at, (0, turn, 0)); q.box(-w / 2 + .3, -hh + .2, -d / 2 + .3, w - .6, hh - .4, d - .6, pane if glow else DARK)
+        for y in range(3): a = hh / 3; q.box(-w / 2, -hh + a * y + .12, -d / 2, w, a - .5, d, PLANK)
+        for a in (-1, 1):
+            for b in (-1, 1): q.box(a * (w / 2 - .5) - .6, -hh, b * (d / 2 - .5) - .6, 1.2, hh, 1.2, BEAM)
+        q.box(-w / 2 - .05, -hh - .5, -d / 2 - .05, w + .1, .7, d + .1, PLANK); return q
+    crate('low', (0, 0, 0), 7.6, 6.6, 7.6, 4, False); crate('high', (-.5, -7.1, .3), 6.4, 5.4, 6.2, -13, True)
+    k = r.part('sack', (.2, -12.9, .2), (0, 24, 4)); drum(k, 'sk_', -2.0, 2.0, 4.6, CLOTHS[1], 2); drum(k, 'sn_', -2.7, .9, 2.0, CLOTHS[1], 2); drum(k, 'sr_', -3.4, .9, 3.0, CLOTHS[1], 2); drum(k, 'st_', -2.5, .45, 2.3, RUST, 2)
+    taper(r, 'taper0', (2.1, -12.9, -2.0), 1.9, 1.2)
+    c = r.part('throw', (-2.6, -12.95, -2.9), (0, -13, 0)); c.box(-1.7, -.15, -.1, 3.4, .3, 2.4, CLOTHS[3]).box(-1.7, -.1, -.4, 3.4, 3.8, .3, CLOTHS[3]).box(-1.7, 3.2, -.45, 3.4, .6, .4, CLOTHS[2])
+    finish(h)
+
+
+# ==== what one comes for: a casket where the village keeps its light. Shut it shines through every gap =============
+def casket(empty):
+    h = House('candle_chest' + ('_empty' if empty else ''), (96, 48)); r = h.r
+    for a in (-1, 1):
+        for b in (-1, 1): r.box(a * 3.1 - .7, -.9, b * 2.3 - .7, 1.4, .9, 1.4, GOLD)
+    r.box(-3.6, -4.3, -2.8, 7.2, .0 + 3.6, .6, DOORW).box(-3.6, -4.3, 2.2, 7.2, 3.6, .6, DOORW).box(-3.6, -4.3, -2.2, .6, 3.6, 4.4, DOORW).box(3.0, -4.3, -2.2, .6, 3.6, 4.4, DOORW).box(-3.0, -1.1, -2.2, 6, .5, 4.4, DARK)
+    for x in (-3.0, 2.0): r.box(x, -4.4, -3.0, 1.0, 3.9, .4, GOLD).box(x, -4.4, 2.6, 1.0, 3.9, .4, GOLD)
+    r.box(-3.75, -1.2, -2.95, 7.5, .6, 5.9, GOLD)
+    if not empty: r.box(-3.1, -4.9, -2.3, 6.2, 3.9, 4.6, pane)                                     # the gap under the lid burns
+    l = r.part('lid', (0, -4.9 if not empty else -4.4, 2.6), (0 if not empty else -104, 0, 0))
+    for i, (w, hh, d, y) in enumerate(((7.4, 1.0, 5.7, 0), (7.4, .9, 4.7, .95), (7.4, .7, 3.0, 1.8))): l.box(-w / 2, -y - hh, -2.6 - d / 2, w, hh, d, DOORW)
+    for x in (-3.0, 2.0): l.box(x, -1.2, -5.65, 1.0, 1.3, 6.1, GOLD).box(x, -2.1, -5.1, 1.0, 1.0, 5.0, GOLD).box(x, -2.7, -4.2, 1.0, .8, 3.2, GOLD)
+    l.box(-3.8, -.45, -5.6, 7.6, .5, .7, GOLD).box(-3.8, -.45, -.3, 7.6, .5, .7, GOLD).box(-3.8, -.45, -4.9, .7, .5, 4.6, GOLD).box(3.1, -.45, -4.9, .7, .5, 4.6, GOLD).box(-3.1, -.3, -4.9, 6.2, .32, 4.6, DARK); l.box(-1.0, -1.1, -6.1, 2.0, 2.4, .7, GOLD); l.part('sun', (0, -3.0, -2.6), (0, 45, 0)).box(-.6, -.5, -.6, 1.2, .8, 1.2, GOLD if empty else pane)
+    if not empty: l.box(-.3, -.3, -6.2, .6, 1.0, .2, pane)
+    finish(h)
+
+
+def chest(): casket(False)
+def chest_empty(): casket(True)
+
+
+# ==== overhead: a rope of lights from wall to wall, 6 blocks. 0,0,0 is between its ends, at their height ===========
+def festoon():
+    h = House('candle_festoon', (96, 32)); r = h.r; Y = lambda x: -7.0 * (1 - (x / 24) ** 2)
+    for i in range(12):
+        x0, x1 = -24 + 4 * i, -20 + 4 * i; slab(r, f'rope{i}', (x0, 24 - Y(x0), 0), (x1, 24 - Y(x1), 0), .35, .35, DARK, (0, 0, 1), .1); x = x0 + 2; ang = math.degrees(math.atan2(Y(x0) - Y(x1), 4))
+        if i % 2: q = r.part(f'pen{i}', (x, -Y(x), 0), (0, 0, ang)); m = CLOTHS[(0, 2, 3, 4, 1, 0)[i // 2]]; q.box(-1.5, 0, -.15, 3, 1.3, .3, m).box(-1.0, 1.2, -.15, 2, 1.3, .3, m).box(-.5, 2.4, -.15, 1, 1.2, .3, m)
+        else: lantern(r, f'hang{i // 2}', (x, -Y(x), 0), 1.0)
+    finish(h)
+
+
+# ==== what makes a street of it ====================================================================================
+def leaves(lo, hi, seed, bud=.0):
+    """A cushion of leaves with holes in it; here and there a bud that glows."""
+    def mat(px):
+        n = len(px.u); i, j = np.floor(px.u / Q).astype(int), np.floor(px.v / Q).astype(int); k = px.seed * 7 + {'north': 1, 'south': 2, 'east': 3, 'west': 4, 'up': 5, 'down': 6}[px.face]
+        t = _hash(i // 2, (j + i // 2 % 2) // 2, k, seed); f = _hash(i, j, k, seed + 1); rim = np.clip(px.edge / 2.2, 0, 1)
+        a = np.where((t * .6 + f * .4) < .30 + .42 * (1 - rim) , 0., 255.)
+        up = np.clip((px.local[:, 1] * -1 + 4) / 8, 0, 1); rgb = ramp(.55 * t + .25 * f + .25 * up, lo, hi) * (.72 + .36 * up)[:, None]; glow = np.zeros((n, 3))
+        if bud: m = (_hash(i // 2, j // 2, k, seed + 3) > 1 - bud) & (a > 0); rgb[m] = (150, 96, 44); glow[m] = (105, 92, 62)
+        return rgb, a, glow
+    return mat
+
+
+CROWN = leaves((52, 78, 52), (128, 150, 78), 1181, .05); GILT = leaves((150, 96, 38), (236, 180, 84), 1191, .05)
+
+
+def tree():
+    h = House('candle_tree', (288, 160)); r = h.r
+    pts = [(0, 0, 0), (.9, 7, -.4), (-.5, 14, .6), (.8, 21, .2), (.2, 28, -.3)]; V = lambda p: np.array((p[0], 24 - p[1], p[2]), float)
+    for i in range(4):
+        w = 5.4 - .8 * i
+        for a in (0, 45): q, L = aim(r, f'trunk{i}_{a}', V(pts[i]), V(pts[i + 1]), (math.sin(math.radians(a + 20 * i)), 0, math.cos(math.radians(a + 20 * i)))); q.box(-w / 2, -.5, -w / 2, w, L + 1, w, BEAM)
+    for i in range(6): a = math.radians(60 * i + 15); slab(r, f'root{i}', V((1.6 * math.sin(a), 3.6, 1.6 * math.cos(a))), V(((5.0 + rnd(i)) * math.sin(a), -.3, (5.0 + rnd(i)) * math.cos(a))), 2.0, 1.9, BEAM, (math.sin(a), 0, math.cos(a)), .4)
+    tips = []
+    for i in range(6):
+        a = math.radians(60 * i + 40); b = pts[2 + i % 2]; R = 11 + 2.5 * rnd(i, 2); m = (b[0] + .5 * R * math.sin(a), b[1] + 6, b[2] + .5 * R * math.cos(a)); e = (b[0] + R * math.sin(a), b[1] + 11 + 4 * rnd(i, 3), b[2] + R * math.cos(a)); tips.append(e)
+        slab(r, f'bough{i}', V(b), V(m), 2.0, 2.0, BEAM, (0, 0, 1), .4); slab(r, f'twig{i}', V(m), V(e), 1.4, 1.4, BEAM, (0, 0, 1), .3)
+    n = 0
+    for x, y, z, k in [(t[0], t[1] + 1, t[2], 9.5) for t in tips] + [(6 * math.sin(a), 38 + 2 * math.cos(2 * a), 6 * math.cos(a), 11) for a in (0, 1.57, 3.14, 4.7)] + [(0, 44, 0, 11.5), (-3, 48, 2, 8)]:
+        for s in range(2): w = k * (1 - .1 * s); q = r.part(f'crown{n}', V((x + rnd(n) - .5, y, z + rnd(n, 2) - .5)) - np.array((0, 24, 0)), (40 * rnd(n, 3) - 20, 45 * s + 30 * n, 30 * rnd(n, 4) - 15)); q.box(-w / 2, -w * .38, -w / 2, w, w * .76, w, CROWN if (n // 2) % 4 else GILT); n += 1
+    for i, e in enumerate(tips): lantern(r, f'hang{i}', (e[0] * .92, -e[1] + 3.5, e[2] * .92), .95)
+    for i in range(8): a = 45 * i + 20; q = r.part(f'rim{i}', (0, 0, 0), (0, a, 0)); q.box(-2.9, -1.6 - .4 * rnd(i, 6), 6.6, 5.7, 1.9, 1.7, rock)
+    finish(h)
+
+
+def awning(cols):
+    def mat(px):
+        k = px.seed % len(cols); t = .5 * cells(px, 1201, Q) + .5 * noise(px.p, .4, 1202); rgb = np.array(cols[k], float) * (.84 + .28 * t)[:, None]; rgb[(np.floor(px.u / Q) % 2 == 0)] *= .96
+        return warm(px, rgb, .5)
+    return mat
+
+
+CLOTHS = [awning([c]) for c in ((170, 66, 50), (244, 226, 190), (206, 150, 62), (62, 118, 116), (226, 168, 146))]
+
+
+def stall():
+    h = House('candle_stall', (224, 128)); r = h.r; h.lit(r, 0, 19, -3, 4)
+    for x in (-11, 11):
+        for z, t in ((-7, 21), (7, 25)): h.bx(r, x - .7, 0, z - .7, x + .7, t, z + .7, BEAM)
+    h.bx(r, -12, 8, -7.6, 12, 9.1, 3.5, PLANK); h.bx(r, -11, 1, -6.6, 11, 8, -6, PLANK); h.bx(r, -12.3, 7.1, -7.9, 12.3, 8.2, -7.3, BEAM); h.bx(r, -11.4, 14, 6.4, 11.4, 14.8, 9.4, PLANK); h.bx(r, -11.6, 3, 6.6, 11.6, 24, 7.2, PLANK)
+    for i in range(8):                                                                            # the striped awning with its tongues
+        x = -10.9 + 3.12 * i; m = CLOTHS[i % 2]; A, B, C = np.array((x, 24 - 26.4, 8.5)), np.array((x, 24 - 24.6 + .5 * (i % 2) * .4, 0)), np.array((x, 24 - 20.8, -10.2))
+        slab(r, f'cloth_a{i}', A, B, 3.1, .5, m, (0, -1, 0), .15); slab(r, f'cloth_b{i}', B, C, 3.1, .5, m, (0, -1, 0), .1); h.bx(r, x - 1.5, 18.9 - .3 * (i % 2), -10.6, x + 1.5, 21.1, -10.1, m); h.bx(r, x - .9, 18.2 - .3 * (i % 2), -10.58, x + .9, 19, -10.12, m)
+    # goods: candles of all sizes, honey, a comb, rolls of wax
+    for i in range(6): L = (2.4, 4.2, 3.2, 5.0, 2.8, 3.8)[i]; taper(r, f'taper{i}', (-10.4 + 1.75 * i, -9.1, -4.6 + 1.5 * (i % 2)), L, 1.3, 0)
+    for i in range(4): q = r.part(f'jar{i}', (2.0 + 2.7 * i, -9.1, -5.0 + 1.3 * (i % 2)), (0, 30 * i, 0)); drum(q, f'jar{i}_', -2.3, 2.3, 2.1, pane, 2); drum(q, f'jl{i}_', -2.9, .7, 2.3, CLOTHS[i], 2)
+    q = r.part('crate', (7, -9.1, -.2), (0, 12, 0)); q.box(-3, -2, -1.9, 6, 2, .5, PLANK).box(-3, -2, 1.4, 6, 2, .5, PLANK).box(-3, -2, -1.6, .5, 2, 3.2, PLANK).box(2.5, -2, -1.6, .5, 2, 3.2, PLANK)
+    for i in range(6): q.part(f'apple{i}', (-1.8 + 1.5 * (i % 3), -1.9, -.6 + 1.3 * (i // 3)), (20 * i, 30 * i, 0)).box(-.7, -.7, -.7, 1.4, 1.4, 1.4, CLOTHS[0] if i % 3 else CLOTHS[2])
+    for i in range(5): q = r.part(f'roll{i}', (-8 + 4 * i, -14.8, 8), (0, 0, 0)); drum(q, f'rl{i}_', -3 - i % 2, 3 + i % 2, 2.4, (HONEY, IVORY, AMBER)[i % 3], 2)
+    lantern(r, 'hang0', (-6, -21.5, -8.6), 1.1); lantern(r, 'hang1', (6, -21.5, -8.6), 1.1)
+    b = r.part('basket', (-13.9, 0, -5), (0, 20, 0)); drum(b, 'bk_', -3.6, 3.6, 5.0, straw); drum(b, 'bl_', -4.1, .8, 5.6, STRAW)
+    for i in range(7): L = 2.5 + 2 * rnd(i, 2); q = b.part(f'posy{i}', (1.5 * math.sin(i * 2.2), -3.6, 1.5 * math.cos(i * 2.2)), (14 * math.cos(i * 2.2), 0, -14 * math.sin(i * 2.2))); q.box(-.2, -L, -.2, .4, L, .4, LEAF).box(-.8, -L - .8, -.8, 1.6, 1.1, 1.6, (PINKS, WHITES, BLUES)[i % 3])
+    finish(h)
+
+
+def hives():
+    h = House('candle_hives', (160, 64)); r = h.r
+    h.bx(r, -11.5, 3.6, -3.6, 11.5, 4.6, 3.6, PLANK)
+    for x in (-9, 0, 9): h.bx(r, x - .8, 0, -3, x + .8, 3.7, -1.6, BEAM); h.bx(r, x - .8, 0, 1.6, x + .8, 3.7, 3, BEAM)
+    for i, x in enumerate((-7.6, .2, 7.8)):
+        q = r.part(f'skep{i}', (x, -4.6, .2), (0, 15 * i, 3 * (i - 1))); y = 0
+        for j, w in enumerate((6.2, 6.5, 6.3, 5.7, 4.6, 3.0)[:6 if i != 1 else 5]): drum(q, f'sk{i}_{j}_', -y - 1.35, 1.4, w, straw); y += 1.3
+        drum(q, f'top{i}_', -y - .9, 1.0, 1.4, STRAW); q.box(-.9, -2.0, -3.5, 1.8, 1.4, .6, DARK); q.box(-1.5, -.5, -4.4, 3, .5, 1.4, PLANK); q.box(-.4, -1.2, -3.55, .8, .5, .3, pane)
+    for i in range(6):
+        b = r.part(f'bee{i}', ((-7.6, .2, 7.8)[i % 3], -9 - 2.4 * rnd(i, 3), 0), (0, 60 * i, 0)); z = 4.6 + 2.2 * rnd(i, 4); b.box(-.9, -.5, -z - .5, 1.8, 1.0, 1.0, pane).box(-.35, -.55, -z - .55, .5, 1.1, 1.1, DARK).box(-.3, -1.2, -z - 1.1, .8, .15, 2.2, IVORY)
+    for i in range(9): x = -11 + 2.7 * i; L = 1.4 + 2 * rnd(i, 5); q = r.part(f'weed{i}', (x, 0, -4.6 + 1.0 * rnd(i, 6)), (0, 40 * i, 9 * (rnd(i, 7) - .5))); q.box(-.2, -L, -.2, .4, L, .4, LEAF).box(-.7, -L - .8, -.7, 1.4, 1.0, 1.4, (WHITES, BLUES, PINKS)[i % 3])
+    finish(h)
+
+
+def cart():
+    h = House('candle_cart', (176, 96)); r = h.r; t = r.part('tilt', (0, -6.6, 0), (-7, 0, 0))
+    t.box(-5.6, -.6, -8.5, 11.2, 1, 16, PLANK)
+    for s in (-1, 1): t.box(s * 5.4 - .4, -4.6, -8.5, .8, 1.6, 16, PLANK).box(s * 5.4 - .4, -2.4, -8.5, .8, 1.5, 16, PLANK).box(s * 5.5 - .6, -5.2, -8.8, 1.2, 5.6, 1, BEAM).box(s * 5.5 - .6, -5.2, 6.8, 1.2, 5.6, 1, BEAM).box(s * 4.2 - .5, -.2, -17.5, 1, 1, 11, BEAM)
+    t.box(-5.4, -4.4, 7, 10.8, 4, .8, PLANK).box(-5, -.1, -17.3, 10, .8, .8, BEAM)
+    for s in (-1, 1):
+        w = r.part('wheel_' + ('l' if s > 0 else 'r'), (s * 7.2, -5.9, 1.5), (11 * s, 0, 0))
+        for i in range(12): w.part(f'felly{s + 1}_{i}', (0, 0, 0), (30 * i, 0, 0)).box(-.65, -5.9, -1.6, 1.3, 1.2, 3.2, BEAM)
+        for i in range(4): w.part(f'spoke{s + 1}_{i}', (0, 0, 0), (45 * i, 0, 0)).box(-.35, -5, -.4, .7, 10, .8, WOOD)
+        w.box(-1.1, -1.1, -1.1, 2.2, 2.2, 2.2, GOLD)
+    h.bx(r, -6.6, 5.4, 1, 6.6, 6.4, 2, BEAM)
+    n = 0
+    for z in (-6, -2.2, 1.6, 5.2):                                                                # a load of flowers for the square
+        for x in (-3.6, -1.2, 1.2, 3.6):
+            L = 2.4 + 2.6 * rnd(n, 2); q = t.part(f'fl{n}', (x + rnd(n) - .5, -.6, z + rnd(n, 3) - .5), (24 * (rnd(n, 4) - .5), 30 * n, 24 * (rnd(n, 5) - .5))); q.box(-.3, -L - 1, -.3, .6, L + 1, .6, LEAF).box(-1.1, -L - 1.8, -1.1, 2.2, 1.3, 2.2, (PINKS, WHITES, BLUES, PINKS, CLOTHS[2])[n % 5]).box(-.5, -L - 2.1, -.5, 1, .5, 1, pane if n % 3 == 0 else WHITES).box(-1.3, -L * .6, -.3, 2.6, .9, .5, LEAF); n += 1
+    lantern(t, 'hang0', (4.2, .6, -16.6), 1.0)
+    finish(h)
+
+
+def laundry():
+    h = House('candle_laundry', (176, 64)); r = h.r
+    for s in (-1, 1): q = r.part(f'pole{s + 1}', (s * 19, 0, 0), (0, 0, -2 * s)); q.box(-.8, -20, -.8, 1.6, 20, 1.6, BEAM).box(-.6, -19.4, -2.6, 1.2, 1, 5.2, WOOD).box(-1.1, -20.8, -1.1, 2.2, 1, 2.2, GOLD); slab(r, f'strut{s + 1}', (s * 19, 24 - 7, 0), (s * 23, 24, 0), 1, 1, WOOD)
+    rope = lambda x: 18.6 - 2.2 * (1 - (x / 19) ** 2)
+    for i in range(8): x0, x1 = -19 + 4.75 * i, -19 + 4.75 * (i + 1); slab(r, f'rope{i}', (x0, 24 - rope(x0), 0), (x1, 24 - rope(x1), 0), .35, .35, STRAW, (0, 0, 1), .1)
+    from candlefolk import knit
+    def cl(i, x): q = r.part(f'cloth{i}', (x, -rope(x), 0), (0, 0, math.degrees(math.atan2(-2 * 2.2 * x / 361, 1)) * .8)); return q
+    def pegs(q, xs):
+        for x in xs: q.box(x - .25, -.6, -.5, .5, 1.5, 1, WOOD)
+    q = cl(0, -14.5); q.box(-2.6, 0, -.35, 5.2, 6.4, .7, knit).box(-4.6, .2, -.3, 2.2, 5.0, .6, knit).box(2.4, .2, -.3, 2.2, 5.0, .6, knit).box(-2.65, 6.0, -.4, 5.3, .9, .8, AMBER); pegs(q, (-2, 2))
+    q = cl(1, -6.2); pegs(q, (-3, 3))
+    for j in range(4): q.box(-3.6 + 1.8 * j, 0, -.25 - .05 * (j % 2), 1.8, 9.4, .5, CLOTHS[(3, 1)[j % 2]])
+    q = cl(2, .6); pegs(q, (-1.4, 1.4)); [q.box(x - .8, 0, -.35, 1.6, 3.6, .7, m).box(x - .8, 2.7, -1.5, 1.6, .95, 1.5, m) for x, m in ((-1.4, CLOTHS[0]), (1.4, CLOTHS[2]))]
+    q = cl(3, 7.2); q.box(-2.9, 0, -.3, 5.8, 8.6, .6, CLOTHS[1]).box(-2.95, 7.2, -.35, 5.9, .9, .7, CLOTHS[0]).box(-4.8, .2, -.3, 2, 3.4, .6, CLOTHS[1]).box(2.8, .2, -.3, 2, 3.4, .6, CLOTHS[1]); pegs(q, (-2.4, 2.4))
+    q = cl(4, 14.8); q.box(-2.6, 0, -.3, 5.2, 5.0, .6, CLOTHS[4]).box(-.9, 1.4, -.45, 1.8, 1.8, .9, CLOTHS[1]); pegs(q, (-2, 2))
+    b = r.part('basket', (-9, 0, -5.5), (0, 25, 0)); drum(b, 'bk_', -3, 3, 5.6, straw); drum(b, 'bl_', -3.5, .8, 6.2, STRAW); b.box(-1.9, -4.2, -1.7, 3.4, 1.6, 3.2, CLOTHS[1]).box(-.8, -4.7, -.2, 2.8, 1.5, 2.4, CLOTHS[3])
+    finish(h)
+
+
+def garland():
+    h = House('candle_garland', (128, 64)); r = h.r
+    for s in (-1, 1):
+        q = r.part(f'mast{s + 1}', (s * 27, 0, 0), (0, 0, 1.5 * s)); q.box(-.9, -31, -.9, 1.8, 31, 1.8, BEAM).box(-1.3, -32.2, -1.3, 2.6, 1.4, 2.6, GOLD).box(-.7, -33.6, -.7, 1.4, 1.5, 1.4, pane)
+        for i in range(6): q.part(f'wind{s + 1}_{i}', (0, -3.5 - 4.6 * i, 0), (0, 0, 24)).box(-1.15, -.5, -1.1, 2.3, 1.0, 2.2, CLOTHS[(0, 1)[i % 2]])
+        for i in range(5): a = 72 * i; r.part(f'st{s + 1}_{i}', (s * 27, 0, 0), (0, a, 0)).box(-1.4, -1.8, .9, 2.8, 1.9, 1.7, rock)
+    Y = lambda x: 29.5 - 6.5 * (1 - (x / 27) ** 2)
+    for i in range(14):
+        x0, x1 = -27 + 54 * i / 14, -27 + 54 * (i + 1) / 14; slab(r, f'rope{i}', (x0, 24 - Y(x0), 0), (x1, 24 - Y(x1), 0), .35, .35, DARK, (0, 0, 1), .1)
+        x = (x0 + x1) / 2; ang = math.degrees(math.atan2(Y(x0) - Y(x1), x1 - x0))
+        if i % 2: q = r.part(f'pen{i}', (x, -Y(x), 0), (0, 0, ang)); m = CLOTHS[(0, 2, 3, 4, 1, 0, 2)[i // 2]]; q.box(-1.5, 0, -.15, 3, 1.3, .3, m).box(-1.0, 1.2, -.15, 2, 1.3, .3, m).box(-.5, 2.4, -.15, 1, 1.2, .3, m)
+    for i in range(7): x = -27 + 54 * (2 * i + 1) / 14 - 1.93; lantern(r, f'hang{i}', (x, -Y(x), 0), 1.0) if i else None
+    finish(h)
+
+
+def bench():
+    h = House('candle_bench', (128, 64)); r = h.r
+    for s in (-1, 1): h.bx(r, s * 8 - .7, 0, -2.6, s * 8 + .7, 4, -1.2, BEAM); h.bx(r, s * 8 - .7, 0, 2, s * 8 + .7, 10, 3.2, BEAM); h.bx(r, s * 8.4 - .5, 6, -2.8, s * 8.4 + .5, 6.8, 2.6, PLANK); h.bx(r, s * 8.4 - .5, 4, -2.6, s * 8.4 + .5, 6, -1.8, BEAM)
+    for z in (-2.9, -1.0, .9): h.bx(r, -9.2, 4, z, 9.2, 4.8, z + 1.7, PLANK)
+    for y in (6.2, 8.4): h.bx(r, -9, y, 2.1, 9, y + 1.6, 2.9, PLANK)
+    # somebody of wax sleeps on it; the tail ends in a little flame
+    c = r.part('cat', (-1.0, -4.8, -.3), (0, 24, 0)); W = AMBER
+    c.box(-2.2, -2.9, -1.8, 5.2, 2.9, 3.8, W).box(-1.6, -3.5, -1.3, 3.9, .9, 2.9, W).box(-4.9, -3.1, -2.7, 3.3, 2.9, 3.3, W).box(-5.15, -1.5, -1.9, .8, 1.0, 1.7, IVORY)
+    for z in (-2.5, -.6): c.box(-4.2, -4.1, z, .7, 1.3, 1.1, W).box(-4.35, -3.7, z + .25, .3, .8, .6, CLOTHS[4])
+    c.box(-4.98, -2.1, -2.35, .2, .3, .8, DARK).box(-4.98, -2.1, -.55, .2, .3, .8, DARK).box(-5.3, -1.6, -1.3, .3, .4, .5, DARK).box(-4.6, -.8, -3.4, 2.4, .8, 1.0, IVORY)
+    c.box(2.6, -1.3, -2.9, 1.0, 1.1, 4.2, W).box(-1.4, -1.3, -3.3, 4.6, 1.1, 1.0, W); f = fire(c.world[1, 3] - 1.2, 2.4); c.box(-2.0, -2.2, -3.25, .9, 1.1, .9, f).box(-1.85, -3.1, -3.1, .6, 1.0, .6, f)
+    taper(r, 'taper0', (7.0, -4.8, -.9), 2.8, 1.5); taper(r, 'taper1', (5.6, -4.8, .9), 1.5, 1.7)
+    q = r.part('book', (4.7, -4.85, -1.3), (0, -24, 0)); q.box(-1.4, -.6, -1.1, 2.8, .6, 2.2, CLOTHS[0]).box(-1.3, -.5, -1.15, 2.7, .4, 2.2, IVORY)
+    p = r.part('pot', (11.6, 0, 0)); drum(p, 'pt_', -3.4, 3.4, 4.0, RUST); drum(p, 'pl_', -4, 1.0, 4.7, RUST)
+    for j in range(8): L = 3 + 3 * rnd(j, 3); t = p.part(f'sprig{j}', (0, -3.8, 0), (20 * math.sin(j), 45 * j, 20 * math.cos(j * 2))); t.box(-.25, -L, -.25, .5, L, .5, LEAF).box(-.9, -L - .9, -.9, 1.8, 1.2, 1.8, (PINKS, WHITES, BLUES)[j % 3])
+    finish(h)
+
+
 if __name__ == '__main__':
-    for n in sys.argv[1:] or ('tall', 'stub', 'goose', 'lamp'): globals()[n]()
+    for n in sys.argv[1:] or ('tall', 'stub', 'goose', 'lamp', 'heart', 'hay', 'crates', 'chest', 'chest_empty', 'festoon', 'tree', 'stall', 'hives', 'cart', 'laundry', 'garland', 'bench'): globals()[n]()

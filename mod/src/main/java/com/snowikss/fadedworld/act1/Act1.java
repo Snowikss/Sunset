@@ -33,7 +33,6 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
-import net.minecraft.world.level.block.BarrelBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -56,7 +55,7 @@ import java.util.UUID;
  */
 public final class Act1 {
     public static final ResourceKey<Level> DIMENSION = ResourceKey.create(Registries.DIMENSION, FadedWorld.id("act1_test"));
-    private static final int PLAN = 8, GROUND = 64, STEP = 4, FLAGS = 2 | 16;
+    private static final int PLAN = 9, GROUND = 64, STEP = 4, FLAGS = 2 | 16;
     static final int IN_CHEST = 2, GOAL = 24, REFILL = 20 * 150, LAMP_OUT = 20 * 45;
     /** The folder of the world that is for act 1 alone: whoever comes in there is in act 1 at once. A server with this level-name does the same. */
     public static final String WORLD = "fadedworld_act1";
@@ -340,13 +339,16 @@ public final class Act1 {
         for (Watch w : WATCHES) body(level, w);
     }
 
-    /** The look of each house hangs on the middle of its roof. */
+    /** The look of each house hangs on the middle of its roof, that of a thing lies in its middle. */
     private static void houses(ServerLevel level) {
         for (int i = 0; i < map.houses.size(); i++) {
             Act1Map.Home h = map.houses.get(i);
-            level.setBlock(new BlockPos(h.x(), GROUND + CandleHouseBlock.ROOF, h.z()), ModBlocks.CANDLE_HOUSE.get().defaultBlockState().setValue(CandleHouseBlock.KIND, i % 3)
-                    .setValue(CandleHouseBlock.FACING, Direction.fromDelta(h.dx(), 0, h.dz())), FLAGS);
+            level.setBlock(new BlockPos(h.x(), GROUND + CandleHouseBlock.ROOF, h.z()), thing(i % 3).setValue(CandleHouseBlock.FACING, Direction.fromDelta(h.dx(), 0, h.dz())), FLAGS);
         }
+        for (Act1Map.Prop p : map.props) level.setBlock(new BlockPos(p.x(), GROUND, p.z()), thing(p.kind()).setValue(CandleHouseBlock.FACING, Direction.fromDelta(p.dx(), 0, p.dz())), FLAGS);
+        map.tiles.forEach((s, t) -> {
+            if (t == Tile.HAY && s.y() == 0) level.setBlock(at(s), thing(Math.floorMod(s.x() * 5 + s.z() * 3, 3) == 0 ? CandleHouseBlock.CRATES : CandleHouseBlock.HAY).setValue(CandleHouseBlock.FACING, side(s)), FLAGS);
+        });
     }
 
     private static void build(ServerLevel level, Act1State state) {
@@ -408,21 +410,36 @@ public final class Act1 {
         };
     }
 
+    private static BlockState thing(int kind) {
+        return ModBlocks.CANDLE_HOUSE.get().defaultBlockState().setValue(CandleHouseBlock.KIND, kind);
+    }
+
+    /** One of four sides, always the same for a place. */
+    private static Direction side(Spot s) {
+        return Direction.from2DDataValue(Math.floorMod(s.x() * 7 + s.z() * 13 + s.x() * s.z(), 4));
+    }
+
+    private static BlockState chest(Spot s, boolean empty) {
+        return thing(empty ? CandleHouseBlock.CHEST_EMPTY : CandleHouseBlock.CHEST).setValue(CandleHouseBlock.FACING, side(s));
+    }
+
+    private static boolean isChest(BlockState b) {
+        return b.is(ModBlocks.CANDLE_HOUSE.get()) && (b.getValue(CandleHouseBlock.KIND) == CandleHouseBlock.CHEST || b.getValue(CandleHouseBlock.KIND) == CandleHouseBlock.CHEST_EMPTY);
+    }
+
     static BlockState look(Tile t) {
         return switch (t) {
             case AIR -> Blocks.AIR.defaultBlockState();
             case GRASS -> Blocks.GRASS_BLOCK.defaultBlockState();
             case PATH -> Blocks.DIRT_PATH.defaultBlockState();
             case PLANKS -> Blocks.SPRUCE_PLANKS.defaultBlockState();
-            case WALL, LOG, ROOF -> ModBlocks.CANDLE_WALL.get().defaultBlockState();
+            case WALL, LOG, ROOF, HAY, PROP, HEART_BASE -> ModBlocks.CANDLE_WALL.get().defaultBlockState();
             case GLASS -> Blocks.BARRIER.defaultBlockState();
             case HEDGE -> Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
-            case HAY -> Blocks.HAY_BLOCK.defaultBlockState();
-            case CHEST -> Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.UP);
+            case CHEST -> thing(CandleHouseBlock.CHEST);
             case POST -> ModBlocks.CANDLE_POST.get().defaultBlockState();
-            case LAMP -> ModBlocks.CANDLE_HOUSE.get().defaultBlockState().setValue(CandleHouseBlock.KIND, CandleHouseBlock.LAMP).setValue(CandleHouseBlock.LIT, true);
-            case HEART -> Blocks.SHROOMLIGHT.defaultBlockState();
-            case HEART_BASE -> Blocks.CUT_SANDSTONE.defaultBlockState();
+            case LAMP -> thing(CandleHouseBlock.LAMP).setValue(CandleHouseBlock.LIT, true);
+            case HEART -> thing(CandleHouseBlock.HEART).setValue(CandleHouseBlock.LIT, true);
             case GLOOM -> ModBlocks.GLOOM_GRASS.get().defaultBlockState();
             case TRUNK -> Blocks.DARK_OAK_LOG.defaultBlockState();
             case CROWN -> Blocks.DARK_OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
@@ -437,7 +454,7 @@ public final class Act1 {
     private static void fill(ServerLevel level, Spot s) {
         LEFT.put(s, IN_CHEST);
         FULL_AT.remove(s);
-        level.setBlock(at(s), look(Tile.CHEST), FLAGS);
+        level.setBlock(at(s), chest(s, false), FLAGS);
     }
 
     private static void light(ServerLevel level, Spot s, boolean on) {
@@ -477,7 +494,7 @@ public final class Act1 {
             LEFT.put(chest, left - 1);
             if (left == 1) {
                 FULL_AT.put(chest, now + REFILL);
-                level.setBlock(at(chest), look(Tile.CHEST).setValue(BarrelBlock.OPEN, true), FLAGS);
+                level.setBlock(at(chest), chest(chest, true), FLAGS);
             }
             level.playSound(null, pos, com.snowikss.fadedworld.registry.ModSounds.act1("take"), SoundSource.BLOCKS, 0.9F, 1);
         } else if (lamp != null && !LIT_AT.containsKey(lamp)) {
@@ -942,7 +959,7 @@ public final class Act1 {
         touch(p, at(Raids.GATE));
         String asked = Raids.line(s, p.level().getGameTime());
         Raids.begin(p.serverLevel(), s);
-        int stand = (int) map.chests.stream().filter(c -> p.level().getBlockState(at(c)).is(Blocks.BARREL)).count();
+        int stand = (int) map.chests.stream().filter(c -> isChest(p.level().getBlockState(at(c)))).count();
         return "asked " + !asked.isEmpty() + ", running " + Raids.running() + ", other " + (before != map.chests.hashCode()) + ", chests " + stand + " of " + map.chests.size() + ", walkers " + WATCHES.size();
     }
 
@@ -1018,7 +1035,7 @@ public final class Act1 {
         ready(level);
         int lamps = 0, chests = 0;
         for (Spot s : map.lamps) if (level.getBlockState(at(s)).getLightEmission(level, at(s)) == 15) lamps++;
-        for (Spot s : map.chests) if (level.getBlockState(at(s)).is(Blocks.BARREL)) chests++;
+        for (Spot s : map.chests) if (isChest(level.getBlockState(at(s)))) chests++;
         BlockPos s = at(Act1Map.START);
         boolean ground = level.getBlockState(s).isAir() && !level.getBlockState(s.below()).isAir() && level.getBlockState(new BlockPos(50, GROUND - 1, 0)).is(ModBlocks.ASH_SOIL.get());
         for (Watch w : WATCHES) body(level, w);

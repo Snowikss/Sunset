@@ -12,12 +12,21 @@ import com.snowikss.fadedworld.FadedWorld;
 import com.snowikss.fadedworld.act1.CandleHouseBlock;
 import com.snowikss.fadedworld.client.model.CandleHouse;
 import com.snowikss.fadedworld.client.model.HouseQuads;
+import com.snowikss.fadedworld.client.model.mesh.CandleCartLiveMesh;
+import com.snowikss.fadedworld.client.model.mesh.CandleFestoonLiveMesh;
+import com.snowikss.fadedworld.client.model.mesh.CandleGarlandLiveMesh;
+import com.snowikss.fadedworld.client.model.mesh.CandleHeartLiveMesh;
+import com.snowikss.fadedworld.client.model.mesh.CandleHivesLiveMesh;
 import com.snowikss.fadedworld.client.model.mesh.CandleHouseGooseLiveMesh;
 import com.snowikss.fadedworld.client.model.mesh.CandleHouseLampLiveMesh;
 import com.snowikss.fadedworld.client.model.mesh.CandleHouseStubLiveMesh;
 import com.snowikss.fadedworld.client.model.mesh.CandleHouseTallLiveMesh;
+import com.snowikss.fadedworld.client.model.mesh.CandleLaundryLiveMesh;
+import com.snowikss.fadedworld.client.model.mesh.CandleStallLiveMesh;
+import com.snowikss.fadedworld.client.model.mesh.CandleTreeLiveMesh;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -40,7 +49,7 @@ import java.io.UncheckedIOException;
  */
 @OnlyIn(Dist.CLIENT)
 public final class CandleHouseRenderer implements BlockEntityRenderer<CandleHouseBlock.Body> {
-    private static final String[] NAMES = {"tall", "stub", "goose", "lamp"};
+    private static final String[] NAMES = {"house_tall", "house_stub", "house_goose", "house_lamp", "heart", "hay", "chest", "chest_empty", "tree", "stall", "hives", "cart", "laundry", "garland", "bench", "crates", "festoon"};
     /** The village is never darker than this, whatever the night does. */
     private static final int DIM = 10;
     /** For measuring what the houses cost. */
@@ -55,17 +64,27 @@ public final class CandleHouseRenderer implements BlockEntityRenderer<CandleHous
         final VertexBuffer still;
 
         Look(int kind) {
-            root = (switch (kind) {
+            LayerDefinition moving = switch (kind) {
                 case 0 -> CandleHouseTallLiveMesh.create();
                 case 1 -> CandleHouseStubLiveMesh.create();
                 case 2 -> CandleHouseGooseLiveMesh.create();
-                default -> CandleHouseLampLiveMesh.create();
-            }).bakeRoot();
-            stone = RenderType.entityCutoutNoCull(FadedWorld.id("textures/block/candle_house_" + NAMES[kind] + ".png"));
-            skin = RenderType.entityCutoutNoCull(FadedWorld.id("textures/entity/candle_house_" + NAMES[kind] + ".png"));
-            glow = RenderType.eyes(FadedWorld.id("textures/entity/candle_house_" + NAMES[kind] + "_eyes.png"));
+                case 3 -> CandleHouseLampLiveMesh.create();
+                case 4 -> CandleHeartLiveMesh.create();
+                case 8 -> CandleTreeLiveMesh.create();
+                case 9 -> CandleStallLiveMesh.create();
+                case 10 -> CandleHivesLiveMesh.create();
+                case 11 -> CandleCartLiveMesh.create();
+                case 12 -> CandleLaundryLiveMesh.create();
+                case 13 -> CandleGarlandLiveMesh.create();
+                case 16 -> CandleFestoonLiveMesh.create();
+                default -> null;            // nothing on it moves
+            };
+            root = moving == null ? null : moving.bakeRoot();
+            stone = RenderType.entityCutoutNoCull(FadedWorld.id("textures/block/candle_" + NAMES[kind] + ".png"));
+            skin = RenderType.entityCutoutNoCull(FadedWorld.id("textures/entity/candle_" + NAMES[kind] + ".png"));
+            glow = RenderType.eyes(FadedWorld.id("textures/entity/candle_" + NAMES[kind] + "_eyes.png"));
             HouseQuads q;
-            try (InputStream in = Minecraft.getInstance().getResourceManager().open(FadedWorld.id("houses/candle_house_" + NAMES[kind] + ".bin"))) {
+            try (InputStream in = Minecraft.getInstance().getResourceManager().open(FadedWorld.id("houses/candle_" + NAMES[kind] + ".bin"))) {
                 q = HouseQuads.read(in);
             } catch (IOException ex) {
                 throw new UncheckedIOException(ex);
@@ -100,7 +119,7 @@ public final class CandleHouseRenderer implements BlockEntityRenderer<CandleHous
         Look l = looks[kind] == null ? looks[kind] = new Look(kind) : looks[kind];
         Matrix3f eye = new Matrix3f(ps.last().pose());
         ps.pushPose();
-        ps.translate(0.5, lamp ? -CandleHouseBlock.HEAD : -CandleHouseBlock.ROOF, 0.5);
+        ps.translate(0.5, -CandleHouseBlock.height(kind), 0.5);
         PoseStack own = new PoseStack(); // how the house itself is turned; its front looks north
         own.mulPose(Axis.YP.rotationDegrees(180 - s.getValue(CandleHouseBlock.FACING).toYRot()));
         ps.mulPose(Axis.YP.rotationDegrees(180 - s.getValue(CandleHouseBlock.FACING).toYRot()));
@@ -112,7 +131,7 @@ public final class CandleHouseRenderer implements BlockEntityRenderer<CandleHous
         RenderSystem.setShaderColor(1, 1, 1, 1);
         Lighting.setupLevel(new Matrix4f(eye)); // as the level itself had it
 
-        if (lit || !lamp) {
+        if (lit && l.root != null) {
             ps.scale(-2, -2, 2);
             ps.translate(0, -1.5, 0);
             l.root.getAllParts().forEach(ModelPart::resetPose);

@@ -68,7 +68,7 @@ public final class Act1MapTest {
         StringBuilder map = new StringBuilder();
         for (int z = -32; z <= 50; z++) { for (int x = -32; x <= 32; x++) { int v = l.getOrDefault(new Spot(x, 0, z), 0);
                 if (Act1Map.inside(x, z) && free(x, z)) { if (v < 5) dark++; else if (v < 12) mid++; else bright++; }
-                Tile t = m.at(x, 0, z); map.append(t == Tile.AIR ? (Act1Map.inside(x, z) ? (v < 5 ? ' ' : v < 12 ? '.' : ':') : ' ') : t == Tile.GLASS ? '#' : t == Tile.CHEST ? 'C' : t == Tile.POST ? 'L' : t == Tile.HEDGE ? 'h' : t == Tile.HAY ? 'H' : t == Tile.TRUNK ? 't' : 'X'); } map.append('\n'); }
+                Tile t = m.at(x, 0, z); map.append(t == Tile.AIR ? (Act1Map.inside(x, z) ? (v < 5 ? ' ' : v < 12 ? '.' : ':') : ' ') : t == Tile.GLASS ? '#' : t == Tile.CHEST ? 'C' : t == Tile.POST ? 'L' : t == Tile.HEDGE ? 'h' : t == Tile.HAY ? 'H' : t == Tile.TRUNK ? 't' : t == Tile.PROP ? 'P' : 'X'); } map.append('\n'); }
         if (!quiet || seed == 1) { System.out.println(map); } if (!quiet || seed == 1) System.out.println("dark " + dark + " half " + mid + " bright " + bright);
         check("there is enough shade " + seed, dark > (dark + mid + bright) * 0.27 && dark < (dark + mid + bright) * 0.75);
     }
