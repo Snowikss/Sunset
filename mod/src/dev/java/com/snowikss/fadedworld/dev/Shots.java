@@ -1405,6 +1405,16 @@ public final class Shots {
                 reel = 0;
             });
         }));
+        SHOTS.add(new Shot("acts_meet", 400, (l, p, c) -> {
+            p.setGameMode(GameType.CREATIVE);
+            com.snowikss.fadedworld.act1.Act1.take(p, 0);
+            com.snowikss.fadedworld.game.Scheduler.later(340, () -> {
+                clientTicks = serverTicks = 0;
+                Shots.scene = "meet";
+                town = true;
+                reel = 0;
+            });
+        }));
         SHOTS.add(new Shot("kept_zland", 700, (l, p, c) -> {
             p.setGameMode(GameType.SPECTATOR);
             long before = System.nanoTime();
@@ -1800,6 +1810,18 @@ public final class Shots {
             aim(mc, b.x + Math.cos(a) * 12, b.y + 3.5, b.z + Math.sin(a) * 12, b.x, b.y, b.z);
             return;
         }
+        if ("meet".equals(scene)) {
+            mc.options.hideGui = false;
+            mc.getSingleplayerServer().execute(() -> {
+                var e = com.snowikss.fadedworld.act1.Act1.shade(0);
+                subject = e == null ? null : new double[]{e.getX(), e.getY(), e.getZ()};
+            });
+            double[] s = subject;
+            if (s == null) return;
+            double away = Math.hypot(s[0], s[2]), k = Math.min(1, at / 7), d = 15 - 12 * k * k * (3 - 2 * k), x = s[0] - s[0] / away * d, z = s[2] - s[2] / away * d;
+            aim(mc, x, 64 + HILL.height((int) Math.floor(x), (int) Math.floor(z)) + 0.06 * Math.sin(at * 9) * (k < 1 ? 1 : 0), z, s[0], s[1] - 0.4, s[2]);
+            return;
+        }
         if ("last".equals(scene)) {
             last(mc);
             return;
@@ -1928,7 +1950,7 @@ public final class Shots {
             else reel(mc);
         } else {
             if (!town || valley || glade || fight || land != null || indoors != null || scene != null || reel < TOWN) photo(mc, String.format(scene != null ? scene + "_%04d" : indoors != null ? "house_%04d" : land != null ? "land_%04d" : fight ? "fight_%04d" : glade ? "glade_%04d" : valley ? "valley_%04d" : town ? "town_%04d" : door ? "door_%04d" : talker != 0 ? "talk_%04d" : arts ? "arts_%04d" : sneak ? "sneak_%04d" : "reel_%04d", reel));
-            if (++reel > (scene != null ? scene.equals("folk") ? 838 : scene.equals("beasts") ? 958 : scene.equals("siege") ? 900 : scene.equals("last") ? 1290 : 1470 : indoors != null ? 900 : land != null ? 720 : fight ? 660 : glade ? 930 : valley ? 840 : town ? TOWN + 120 : door ? 165 : talker != 0 ? 390 : arts ? 660 : sneak ? 480 : 565)) {
+            if (++reel > (scene != null ? scene.equals("folk") ? 838 : scene.equals("beasts") ? 958 : scene.equals("meet") ? 720 : scene.equals("siege") ? 900 : scene.equals("last") ? 1290 : 1470 : indoors != null ? 900 : land != null ? 720 : fight ? 660 : glade ? 930 : valley ? 840 : town ? TOWN + 120 : door ? 165 : talker != 0 ? 390 : arts ? 660 : sneak ? 480 : 565)) {
                 reel = -1;
                 door = false;
                 if (town) {
