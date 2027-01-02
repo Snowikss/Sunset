@@ -44,6 +44,7 @@ public final class Talk {
     private static final Map<String, Long> SESSION = new HashMap<>();
     private static final Map<UUID, Long> RESTS = new HashMap<>(), PULLED = new HashMap<>();
     private static final Map<UUID, Boolean> LAMP = new HashMap<>(), HAUL = new HashMap<>();
+    private static final java.util.Set<UUID> MIRROR = new java.util.HashSet<>();
     private static int speaks;
 
     static void clear() {
@@ -57,6 +58,7 @@ public final class Talk {
         PULLED.clear();
         LAMP.clear();
         HAUL.clear();
+        MIRROR.clear();
         speaks = 0;
     }
 
@@ -89,7 +91,7 @@ public final class Talk {
         brain.snapshot().playerFacts().forEach((p, facts) -> {
             CompoundTag t = new CompoundTag();
             StringBuilder flags = new StringBuilder();
-            for (Fact f : facts) if (f.kind() == FactKind.FLAG && !f.key().startsWith("has_") && !f.key().startsWith("saw_") && !f.key().equals("rested") && !f.key().equals("finished")) flags.append(f.key()).append(' ');
+            for (Fact f : facts) if (f.kind() == FactKind.FLAG && !f.key().startsWith("has_") && !f.key().startsWith("saw_") && !f.key().equals("rested") && !f.key().equals("ride_now") && !f.key().equals("finished")) flags.append(f.key()).append(' ');
             t.putString("flags", flags.toString());
             for (String npc : brain.trees().keySet()) t.putInt("rel_" + npc, brain.relation(npc, p));
             all.put(p.toString(), t);
@@ -195,6 +197,7 @@ public final class Talk {
         brain.setPlayerFlag(id, "has_flower", Crew.shield(p) > 0);
         brain.setPlayerFlag(id, "has_lamp", flag(id, "want_lamp") && LAMP.getOrDefault(id, false));
         brain.setPlayerFlag(id, "has_haul", flag(id, "want_haul") && HAUL.getOrDefault(id, false));
+        brain.setPlayerFlag(id, "has_mirror", flag(id, "want_mirror") && MIRROR.contains(id));
         brain.setPlayerFlag(id, "rested", RESTS.getOrDefault(id, Long.MIN_VALUE) > now);
         brain.setPlayerFlag(id, "saw_alarm", loud);
         brain.setPlayerFlag(id, "saw_all", Act1State.get(p.server).found == 7);
@@ -244,6 +247,14 @@ public final class Talk {
             brain.setPlayerFlag(id, "has_lamp", false);
             Act1.say(p, "Теперь ноша почти не замедляет тебя.", ChatFormatting.LIGHT_PURPLE);
         }
+        if (flag(id, "q_mirror") && MIRROR.remove(id)) {
+            brain.setPlayerFlag(id, "has_mirror", false);
+            Act1.say(p, "Старый Скат теперь носит тебя к границе.", ChatFormatting.LIGHT_PURPLE);
+        }
+        if (flag(id, "ride_now")) {
+            brain.setPlayerFlag(id, "ride_now", false);
+            fly(p);
+        }
         if (flag(id, "q_haul") && flag(id, "has_haul")) {
             brain.setPlayerFlag(id, "has_haul", false);
             Act1.say(p, "Раз в десять минут она вытащит тебя из рук жителей вместе с ношей.", ChatFormatting.LIGHT_PURPLE);
@@ -279,6 +290,33 @@ public final class Talk {
         if (things >= most && flag(p.getUUID(), "want_haul")) HAUL.put(p.getUUID(), true);
     }
 
+    /** A small mirror was carried out of one of their houses. */
+    static void mirror(ServerPlayer p) {
+        if (flag(p.getUUID(), "want_mirror")) MIRROR.add(p.getUUID());
+    }
+
+    /** On his wing to the last of our land before the next beacon. */
+    private static void fly(ServerPlayer p) {
+        Act1State s = Act1State.get(p.server);
+        int next = Home.nextBeacon(s);
+        Spot b = Home.land().beacons.get(next < 0 ? 8 : next), to = null;
+        for (double k = 0.97; k > 0.2 && to == null; k -= 0.02) {
+            int x = (int) Math.round(b.x() * k), z = (int) Math.round(b.z() * k);
+            if (Home.ours(s, Home.land().part(x, z)) && Home.land().free(x, z) && Home.land().height(x, z) >= HomeLand.WATER) to = Home.land().on(x, z);
+        }
+        if (to == null) return;
+        Vec3 v = Act1.feet(to);
+        p.serverLevel().playSound(null, p.blockPosition(), com.snowikss.fadedworld.registry.ModSounds.RAY_SONG.get(), SoundSource.NEUTRAL, 1, 1.1F);
+        Net.to(p, new com.snowikss.fadedworld.network.FadePacket(1, 10));
+        com.snowikss.fadedworld.game.Scheduler.later(24, () -> {
+            if (!Act1.isHere(p.level()) || Act1.away()) return;
+            p.fallDistance = 0;
+            p.teleportTo(p.serverLevel(), v.x, v.y, v.z, (float) Math.toDegrees(Math.atan2(-(b.x() - v.x), b.z() - v.z)), 0);
+            Net.to(p, new com.snowikss.fadedworld.network.FadePacket(0, 25));
+            p.serverLevel().sendParticles(com.snowikss.fadedworld.registry.ModParticles.DARK_WISP.get(), v.x, v.y + 1, v.z, 30, 0.6, 0.8, 0.6, 0.03);
+        });
+    }
+
     static void alarm() {
         loud = true;
     }
@@ -309,12 +347,13 @@ public final class Talk {
         moment(p);
         if (flag(id, "want_flower") && !flag(id, "q_flower") && flag(id, "has_flower")) return "Отнеси ей цветок";
         if (!flag(id, "q_lamp") && flag(id, "has_lamp") || !flag(id, "q_haul") && flag(id, "has_haul")) return "Она ждёт, загляни";
+        if (!flag(id, "q_mirror") && flag(id, "has_mirror")) return "Отнеси зеркальце Скату";
         return "";
     }
 
     /** Where the panel should point while it calls. */
     static Vec3 at(String calls) {
-        return Act1.feet(calls.startsWith("Кто-то кружит") ? PERCH : AT);
+        return Act1.feet((calls.startsWith("Кто-то кружит") || calls.endsWith("Скату")) ? PERCH : AT);
     }
 
     static ShadeHelper lady() {

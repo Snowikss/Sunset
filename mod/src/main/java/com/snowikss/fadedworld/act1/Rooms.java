@@ -182,6 +182,7 @@ final class Rooms {
             if (o.is("loot")) {
                 int what = RoomPlan.trinket(seed, o);
                 if (!Act1.gain(p, RoomPlan.worth(what))) return true;
+                if (what == 6) Talk.mirror(p);
                 USED.add(o);
                 AT.remove(pos);
                 level.setBlock(pos, Blocks.AIR.defaultBlockState(), FLAGS);
