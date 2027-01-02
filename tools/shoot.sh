@@ -2,7 +2,7 @@
 # A look at one new thing in the real client, without the long check: only the pictures whose names begin with a word of ONLY (Shots.java).
 # Runs by itself only when this very file changes in a commit marked [film] (.github/workflows/shoot.yml). The pictures go to the log: SHOT name base64.
 set -uo pipefail
-ONLY=prelude,core0,rays,scheme_keeper
+ONLY=caper
 cd "$(dirname "$0")/../mod"
 mkdir -p run
 printf 'onboardAccessibility:false\ntutorialStep:none\npauseOnLostFocus:false\nrenderDistance:4\nmaxFps:30\nsoundCategory_master:0.0\n' > run/options.txt
@@ -41,6 +41,12 @@ if [ "$ONLY" = news ]; then
   for want in "the light in a fight keeps aside true" "the light in a fight far away keeps aside true" "own key opens the orders true" "marks 4 3, named Наш дом, kept true" "journal of enemies 4, kept true" \
       "meal called true, stools 1, stand 1" "sits true, food (1[0-9]|9|20), .* used 1" "lit by hand, Tale: part 3" "at night, Tale: part 4"; do
     grep -qE "News test: .*$want" client.out || { echo "=== missing: $want"; FAIL=1; }
+  done
+fi
+if [ "$ONLY" = caper ]; then
+  grep -oE "Caper test: .*" client.out
+  for want in "missing lines \[\]" "big chairs 1, sits true, food (9|1[0-9]|20)" "mourn true, funeral 1 with [3-6]" "after that funeral 0" "board opens true" "invitation taken true" "at the window true" "caught true, says .+" "bribe true, peaceful true, runs true"; do
+    grep -qE "Caper test: $want" client.out || { echo "=== missing: $want"; FAIL=1; }
   done
 fi
 grep -q "All shots saved" client.out || { echo "=== the client did not finish"; grep -E "error:|\.java:[0-9]+" client.out | grep -v "warning:" | head -60; grep -m1 -A45 -E "^Description:|Preparing crash report" client.out; tail -40 client.out; FAIL=1; }
