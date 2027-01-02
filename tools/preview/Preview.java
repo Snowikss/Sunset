@@ -2403,6 +2403,8 @@ for (double[] p : posts) house(3, p[0], p[1], 0, age);
                 ImageIO.write(weaponIcon("dawn_glaive", 8.6, 13), "png", new File(out, "dawn_glaive.png"));
                 ImageIO.write(weaponIcon("moth_glaive", 8.6, 13), "png", new File(out, "moth_glaive.png"));
                 ImageIO.write(weaponIcon("dark_blade", 7.4, 10), "png", new File(out, "dark_blade.png"));
+                ImageIO.write(weaponIcon("dusk_blade", 6.2, 4.2), "png", new File(out, "dusk_blade.png"));
+                ImageIO.write(weaponIcon("dusk_bow", 8, 8), "png", new File(out, "dusk_bow.png"));
                 ImageIO.write(weaponIcon("bell_blade", 6.6, 7), "png", new File(out, "bell_blade.png"));
                 continue;
             }
@@ -2601,6 +2603,8 @@ for (double[] p : posts) house(3, p[0], p[1], 0, age);
                 case "classes" -> row(classShot(0, 0), classShot(1, 0), classShot(2, 0), classShot(3, 0));
                 case "classes_back" -> row(classShot(0, 1), classShot(1, 1), classShot(2, 1), classShot(3, 1));
                 case "classes_front" -> row(classShot(0, 2), classShot(1, 2), classShot(2, 2), classShot(3, 2));
+                case "dusk_arms" -> row(weaponShot("dusk_blade", 0, 4, 11, 420, 900), weaponShot("dusk_blade", 40, 4, 11, 330, 900), weaponShot("dusk_bow", 0, 8, 17, 420, 900), weaponShot("dusk_bow_0", 0, 8, 17, 740, 900), weaponShot("dusk_bow_2", 0, 8, 17, 740, 900));
+                case "dusk_arms_held" -> row(handShot("dusk_blade", 640, 400), handShot("dusk_bow", 640, 400), handShot("dusk_bow_2", 640, 400), knightShot(false, "hclf", "dusk_blade", 30, .2, 930, 400));
                 case "dusk_bow_view" -> row(weaponShot("dusk_bow", 0, 8, 17, 900, 1000), weaponShot("dusk_bow", 42, 8, 17, 620, 1000), knightShot(false, "hclf", "dusk_bow", 62, .2, 760, 1000));
                 case "bow_lantern" -> row(weaponShot("core_bow", 0, 8, 14.5, 860, 1000), weaponShot("core_bow", 40, 8, 14.5, 620, 1000), standShot("light_lantern_full", 30, 700, 1000));
                 case "bow_aim" -> {

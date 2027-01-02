@@ -359,8 +359,28 @@ def core_bow():
     return o
 
 
-def dusk_bow():
-    """Act 1: two ragged wings of the Darkness grown together round her eye. String and arrow are her own light."""
+def dusk_blade():
+    """Act 1: a short blade like a young moon, black glass with a bright inner rim; feathers of the bow at its root."""
+    o = rod(.6, -4.6, 1.0, 'wrap') + rod(.8, -1.9, -1.4, 'iron') + rod(.85, .6, 1.3, 'iron') + rod(.8, -5.3, -4.6, 'iron')
+    o += ring(C, -6.9, 1.25, .5, 'iron', .7) + ring(C, -6.9, 1.02, .2, 'light', .4)
+    o.append(box([C - 1.05, 1.5, C - .85], [C + 1.05, 3.6, C + .85], 'heart', lit=12, whole=True))
+    for z in (-.95, .95): o += [piece(C + q * 1.25, 1.2, q * -22.5, 2.3, -.24, .24, .4, 'iron', z=z) for q in (-1, 1)]
+    for q, n in ((1, 2.6), (-1, 2.0)):
+        for x, y, a, l, w in walk(C + q * .7, 1.5, [(q * 67.5, n, .5), (q * 22.5, n * .62, .34)]): o.append(piece(x, y, a, l + .2, -w, w, 1.0 if w > .4 else .6, 'iron' if w > .4 else 'dark'))
+    steps = [(22.5, 3.2, (.9, 1.0)), (0, 3.0, (.95, 1.55)), (-22.5, 3.2, (.9, 1.75)), (-45, 2.8, (.7, 1.55)), (-67.5, 2.2, (.3, .75))]
+    for i, (x, y, a, n, (back, front)) in enumerate(walk(C - .1, 3.4, steps)):
+        o.append(piece(x, y, a, n + .3, -back, .3, .8 - .07 * i, 'dark'))
+        o.append(bevel(x, y, a, n, front, .32 + i % 2 * .05, i + 1 < len(steps), i > 0))
+        o.append(piece(x, y, a, n + .12, -back - .24, -back + .1, .5 - .04 * i, 'light', lit=13))
+        if i == 4: o.append(piece(x + math.sin(math.radians(a)) * n, y + math.cos(math.radians(a)) * n, a, 1.3, -.3, .2, .3, 'light', lit=13))
+    for i, (x, y, a, n) in enumerate(((C + 1.2, 3.9, 67.5, 2.6), (C + 1.9, 5.4, 45, 2.3), (C + 2.4, 7.2, 45, 1.7))):
+        o += [piece(x, y, a, n, -.5, .5, .5 + .05 * i, 'edge', True), piece(x, y, a, n * .7, -.1, .1, .66 + .05 * i, 'light', lit=9)]
+    return o
+
+
+def dusk_bow(draw=2):
+    """Act 1: two ragged wings of the Darkness grown together round her eye. String and arrow are her own light.
+    draw: None at rest (straight string, no arrow), 0..2 the three steps of pulling."""
     o = rod(.7, 5.5, 10.5, 'wrap') + rod(.95, 4.9, 5.6, 'iron') + rod(.95, 10.4, 11.1, 'iron')
     x = C + 2.5
     o += [box([x - 1.2, 6.8, C - 1.0], [x + 1.2, 9.2, C + 1.0], 'heart', lit=13, whole=True)]
@@ -387,20 +407,25 @@ def dusk_bow():
         ends.append((px, py))
         o.append(piece(px, py, 0 if side > 0 else 180, 1.5, -.25, .25, .5, 'iron'))
     (tx, ty), h = ends[0], ends[0][1] - C
+    # the string bends only by steps of 22.5 degrees: its upper half and the half by the fingers
+    far, near = {None: (0, 0), 0: (0, 22.5), 1: (22.5, 22.5), 2: (22.5, 45)}[draw]
     for side in (1, -1):
-        n = h / math.cos(math.radians(22.5))
-        o.append(piece(tx, C + side * h, -157.5 if side > 0 else -22.5, n, -.11, .11, .22, 'light', lit=15))
-    pull = tx - math.sin(math.radians(22.5)) * n
-    o.append(box([pull, C - .2, C - .2], [C + 7.4, C + .2, C + .2], 'dark'))
-    o.append(box([pull + 2, C - .1, C - .26], [C + 7.4, C + .1, C + .26], 'light', lit=15))
+        px, py = tx, C + side * h
+        for b in (far, near):
+            n = h / 2 / math.cos(math.radians(b)); a = 180 + b if side > 0 else -b
+            o.append(piece(px, py, a, n + .05, -.11, .11, .22, 'light', lit=15)); px += math.sin(math.radians(a)) * n; py += math.cos(math.radians(a)) * n
+    if draw is None: return o
+    pull, tip = px, px + 21.5
+    o.append(box([pull, C - .2, C - .2], [tip - 2.8, C + .2, C + .2], 'dark'))
+    o.append(box([pull + 2, C - .1, C - .26], [tip - 2.8, C + .1, C + .26], 'light', lit=15))
     for s in (1, -1):
-        o += [piece(C + 10.2, C, 90 + s * 157.5, 3.4, -.34, .34, .5, 'edge', True), piece(C + 10.0, C, 90 + s * 157.5, 2.8, -.12, .12, .7, 'light', lit=15)]
+        o += [piece(tip, C, 90 + s * 157.5, 3.4, -.34, .34, .5, 'edge', True), piece(tip - .2, C, 90 + s * 157.5, 2.8, -.12, .12, .7, 'light', lit=15)]
         for q in (0, .9, 1.8): o.append(piece(pull + .8 + q, C, 90 - s * 135, 1.5, -.22, .22, .12, 'edge', True))
     return o
 
 
 # ---- models ------------------------------------------------------------------------------------------------------
-def hand(k, grip_y, first, tilt3=0, tilt1=(0, -90, -22), at=(1, 2.6, 0)):
+def hand(k, grip_y, first, tilt3=0, tilt1=(0, -90, -22), at=(1, 2.6, 0), bow=False):
     """The middle of a model is at 8; it is moved so that the grip lies in the palm. The turn comes after the move in the
     game's order (move, turn, scale), so the shift is turned by hand here."""
     def shift(rx, ry, rz, s, base):
@@ -412,9 +437,9 @@ def hand(k, grip_y, first, tilt3=0, tilt1=(0, -90, -22), at=(1, 2.6, 0)):
         return [round(float(x), 3) for x in Rx @ Ry @ Rz @ v + np.array(base)]
     def pose(r, s, base): return {'rotation': list(r), 'translation': shift(*r, s, base), 'scale': [s, s, s]}
     d = {}
-    for side, m in (('righthand', 1), ('lefthand', 1)):
-        d['thirdperson_' + side] = pose((tilt3, 90, 0), k, (0, 2.2, .6))
-        d['firstperson_' + side] = pose(tilt1, first, at)
+    for side, m in (('righthand', 1), ('lefthand', -1 if bow else 1)):
+        d['thirdperson_' + side] = pose((tilt3, m * 90, 0), k, (0, 2.2, .6))
+        d['firstperson_' + side] = pose((tilt1[0], m * tilt1[1], m * tilt1[2]), first, at)               # the game mirrors the left hand: an arrow must be turned back
     d['ground'] = {'rotation': [0, 0, 45], 'translation': [0, 2, 0], 'scale': [k * .55] * 3}
     d['fixed'] = {'rotation': [0, 180, -45], 'translation': [0, 0, 0], 'scale': [k * .62] * 3}
     d['head'] = {'rotation': [0, 0, 0], 'translation': [0, 12, 0], 'scale': [k * .8] * 3}
@@ -427,8 +452,9 @@ def models():
     shade = {'iron': L + 'iron', 'dark': L + 'iron_dark', 'heart': L + 'eye_full', 'edge': S + 'dusk_edge', 'wrap': S + 'grip_hide', 'light': S + 'dusk_light'}
     sky = light | {'heart': 'fadedworld:block/core_ember_lit', 'edge': S + 'sky_edge', 'wrap': S + 'grip_sky', 'light': S + 'sky_light'}
     for name, make, tex, d in (
-            ('core_bow', core_bow, sky, hand(.8, 8, .5, tilt1=(0, -96, 10), at=(-1.2, 3.4, 0))),
-            ('dusk_bow', dusk_bow, shade, hand(.8, 8, .5, tilt1=(0, -96, 10), at=(-1.2, 3.4, 0))),
+            ('core_bow', core_bow, sky, hand(.8, 8, .5, tilt1=(0, 82, -12), at=(-1.2, 3.4, 0), bow=True)),
+            *((f'dusk_bow{t}', lambda q=q: dusk_bow(q), shade, hand(.8, 8, .5, tilt1=(0, 82, -12), at=(-1.2, 3.4, 0), bow=True)) for t, q in (('', None), ('_0', 0), ('_1', 1), ('_2', 2))),
+            ('dusk_blade', dusk_blade, shade, hand(.85, -1.6, .46, tilt1=(6, -68, -14), at=(-3.2, 2.6, 0))),
             ('dawn_glaive', dawn_glaive, light, hand(1.0, -1.5, .38, tilt3=40, tilt1=(4, -72, -8), at=(-4.2, .2, 0))),
             ('moth_glaive', moth_glaive, light | {'wing': S + 'wing'}, hand(1.0, -1.5, .38, tilt3=40, tilt1=(4, -72, -8), at=(-4.2, .2, 0))),
             ('dark_blade', dark_blade, shade, hand(.82, -2.5, .4, tilt1=(6, -68, -18), at=(-3.8, 2.6, 0))),
@@ -441,7 +467,7 @@ def models():
         t = {k: v for k, v in tex.items() if k in used} | {'particle': tex['dark']}
         write('block/' + name, {'parent': 'minecraft:block/block', 'render_type': 'minecraft:cutout', 'ambientocclusion': False, 'textures': t, 'display': d, 'elements': els})
         write('item/' + name, {'parent': 'minecraft:item/handheld', 'gui_light': 'front', 'loader': 'forge:separate_transforms', 'base': {'parent': 'fadedworld:block/' + name},
-                               'perspectives': {'gui': {'parent': 'minecraft:item/generated', 'textures': {'layer0': 'fadedworld:item/' + name}}}})
+                               'perspectives': {'gui': {'parent': 'minecraft:item/generated', 'textures': {'layer0': 'fadedworld:item/' + name.rstrip('_012')}}}} | ({'overrides': [{'predicate': {'pulling': 1} | ({'pull': v} if v else {}), 'model': f'fadedworld:item/{name}_{k}'} for k, v in enumerate((0, .65, .9))]} if name == 'dusk_bow' else {}))
         print(name, len(els), 'pieces')
 
 
@@ -449,12 +475,18 @@ ARMOR = [f'{s}_{p}' for s in ('dawn', 'dusk') for p in ('helmet', 'chestplate', 
 
 
 def icons(folder):
-    for name in ['dawn_glaive', 'moth_glaive', 'dark_blade', 'bell_blade'] + ARMOR:
+    only = sys.argv[3:]
+    for name in only or ['dawn_glaive', 'moth_glaive', 'dark_blade', 'bell_blade', 'dusk_blade', 'dusk_bow'] + ARMOR:
         warm = name.startswith(('dawn', 'moth'))
         rgb, on, line = shrink(np.asarray(Image.open(os.path.join(folder, name + '.png')).convert('RGBA')), (38, 24, 14) if warm else (12, 9, 20))
         if name in ARMOR:
             flat = {'parent': 'minecraft:item/generated', 'textures': {'layer0': 'fadedworld:item/' + name}}
             write('item/' + name, flat)
+        if name == 'dusk_bow':                                 # the string is thinner than a pixel: drawn by hand from end to end
+            ys, xs = np.nonzero(on); t, b = np.argmin(ys - xs * .01), np.argmin(xs + ys * .01)
+            for q in np.linspace(0, 1, 64):
+                y, x = int(round(ys[t] + (ys[b] - ys[t]) * q)), int(round(xs[t] + (xs[b] - xs[t]) * q))
+                if not on[y, x]: rgb[y, x] = (196, 130, 246); line[y, x] = True
         Image.fromarray(np.dstack([rgb, (on | line) * 255.0]).astype(np.uint8), 'RGBA').save(os.path.join(RES, 'textures', 'item', name + '.png'))
 
 
