@@ -880,7 +880,11 @@ public final class Act1 {
         if (level != level(server)) return;
 
         for (ServerPlayer p : active.values()) {
-            if (now % 20 < STEP) Foes.arm(p, state);
+            // among the houses the hands are free: nobody there is cut
+            if (now % 20 < STEP) {
+                if (raid == null) Foes.arm(p, state);
+                else Foes.disarm(p);
+            }
             UUID id = p.getUUID();
             boolean in = inside(p.position());
             int light = Rooms.hides(p) ? 0 : lightAt(level, p), beam = raid != null ? 0 : Giant.fights(p) ? Giant.burn(p, dt) : Home.burn(p, state, dt, Crew.shield(p) > 0 && Crew.shielded(p, dt) || Raids.cool(id, now) || Raids.hidden(id, now));

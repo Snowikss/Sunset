@@ -102,7 +102,14 @@ final class Giant {
         if (state == 2) return Blocks.AIR.defaultBlockState();
         boolean edge = a == 0 || b == 0;
         if (state == 1) return (n < 4 ? Blocks.CRYING_OBSIDIAN : n < 7 ? Blocks.BLACKSTONE : Blocks.SANDSTONE).defaultBlockState();
-        return (a == 0 && b == 0 ? Blocks.OCHRE_FROGLIGHT : edge ? Blocks.CUT_SANDSTONE : n < 2 ? Blocks.SANDSTONE : Blocks.SMOOTH_SANDSTONE).defaultBlockState();
+        // a sun laid out in stone: a disc, two rings, sixteen rays between them
+        double d = Math.hypot(x, z), turn = Math.atan2(z, x) / (Math.PI / 8), off = Math.abs(turn - Math.round(turn)) * Math.PI / 8 * d;
+        boolean longRay = Math.floorMod(Math.round(turn), 2) == 0;
+        if (d < 4.5) return (d < 2 ? Blocks.OCHRE_FROGLIGHT : d < 3.4 ? Blocks.HONEYCOMB_BLOCK : Blocks.CHISELED_SANDSTONE).defaultBlockState();
+        if (Math.abs(d - 9) < 0.6 || Math.abs(d - 19) < 0.6) return Blocks.HONEYCOMB_BLOCK.defaultBlockState();
+        if (d < (longRay ? 18 : 13) && off < (longRay ? 1.3 - d * 0.045 : 0.6)) return (off < 0.5 && longRay && n < 5 ? Blocks.OCHRE_FROGLIGHT : Blocks.YELLOW_TERRACOTTA).defaultBlockState();
+        if (d > 21) return (n < 5 ? Blocks.BROWN_TERRACOTTA : Blocks.CUT_SANDSTONE).defaultBlockState();
+        return (edge && n < 6 ? Blocks.CUT_SANDSTONE : n == 7 ? Blocks.SANDSTONE : n == 8 && d > 10 ? Blocks.WHITE_TERRACOTTA : Blocks.SMOOTH_SANDSTONE).defaultBlockState();
     }
 
     private static boolean spring(int x, int z) {
@@ -122,9 +129,29 @@ final class Giant {
         // broken pillars: behind them one is out of the ray
         for (int i = 0; i < 8; i++) {
             double a = Math.PI / 8 + i * Math.PI / 4;
-            int px = (int) Math.round(Math.cos(a) * 20), pz = (int) Math.round(Math.sin(a) * 20), high = 4 + (int) (HomeLand.hash(i, 7, 94) * 6);
+            int px = (int) Math.round(Math.cos(a) * 20), pz = (int) Math.round(Math.sin(a) * 20), high = 6 + (int) (HomeLand.hash(i, 7, 94) * 9);
             for (int x = 0; x < 2; x++) for (int z = 0; z < 2; z++) for (int y = 0; y < high - (int) (HomeLand.hash(x + i * 3, z, 95) * 3); y++)
                 level.setBlock(p.set(CX + px + x, CY + y, CZ + pz + z), (y % 4 == 3 ? Blocks.CHISELED_SANDSTONE : Blocks.CUT_SANDSTONE).defaultBlockState(), FLAGS);
+            // a foot, and what has fallen off
+            for (int x = -1; x <= 2; x++) for (int z = -1; z <= 2; z++) if ((x < 0 || x > 1 || z < 0 || z > 1) && HomeLand.hash(x + i * 5, z, 96) < 0.6)
+                level.setBlock(p.set(CX + px + x, CY, CZ + pz + z), (HomeLand.hash(x, z + i, 97) < 0.5 ? Blocks.SMOOTH_SANDSTONE_SLAB : Blocks.SANDSTONE_WALL).defaultBlockState(), FLAGS);
+        }
+        // what has broken off floats round it, and broken rings of the same stone stand in the dark behind
+        for (int i = 0; i < 26; i++) {
+            double a = i * 2.39996, d = R + 7 + HomeLand.hash(i, 1, 98) * 16;
+            int px = (int) Math.round(Math.cos(a) * d), pz = (int) Math.round(Math.sin(a) * d), py = (int) (HomeLand.hash(i, 2, 98) * 26) - 10, big = 1 + (int) (HomeLand.hash(i, 3, 98) * 3);
+            for (int x = -big; x <= big; x++) for (int z = -big; z <= big; z++) for (int y = -big * 2; y <= 0; y++)
+                if (Math.hypot(x, z) + -y * 0.5 + HomeLand.hash(x + i, z + y * 7, 99) * 0.8 < big + 0.3)
+                    level.setBlock(p.set(CX + px + x, CY + py + y, CZ + pz + z), (y == 0 ? Blocks.SMOOTH_SANDSTONE : HomeLand.hash(x, z + y, 93) < 0.15 ? Blocks.OCHRE_FROGLIGHT : Blocks.SANDSTONE).defaultBlockState(), FLAGS);
+        }
+        for (int ring = 0; ring < 2; ring++) for (int i = 0; i < 360; i++) {
+            double a = Math.toRadians(i), r = 21 + ring * 9;
+            if (HomeLand.hash(i / 14, ring, 101) < 0.3) continue;
+            int across = (int) Math.round(Math.cos(a) * r), up = (int) Math.round(Math.sin(a) * r);
+            for (int k = 0; k < 2; k++) for (int w = 0; w < 2; w++) {
+                int x = ring == 0 ? across : 36 + w, z = ring == 0 ? -36 - w : across;
+                level.setBlock(p.set(CX + x, CY + 6 + up + k, CZ + z), (i % 30 < 3 ? Blocks.OCHRE_FROGLIGHT : i % 7 == 0 ? Blocks.CHISELED_SANDSTONE : Blocks.CUT_SANDSTONE).defaultBlockState(), FLAGS);
+            }
         }
     }
 

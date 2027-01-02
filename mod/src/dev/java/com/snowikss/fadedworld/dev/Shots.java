@@ -1347,7 +1347,7 @@ public final class Shots {
                 reel = 0;
             });
         }));
-        SHOTS.add(new Shot("kept_folk", 400, (l, p, c) -> {
+        SHOTS.add(new Shot("acts_folk", 400, (l, p, c) -> {
             p.setGameMode(GameType.SPECTATOR);
             com.snowikss.fadedworld.act1.Act1.blind = true;
             for (int i = 0; i < 2; i++) com.snowikss.fadedworld.act1.Act1.take(p, i);
@@ -1360,7 +1360,7 @@ public final class Shots {
                 reel = 0;
             });
         }));
-        SHOTS.add(new Shot("acts_beasts", 400, (l, p, c) -> {
+        SHOTS.add(new Shot("kept_beasts", 400, (l, p, c) -> {
             p.setGameMode(GameType.SPECTATOR);
             com.snowikss.fadedworld.act1.Act1.blind = true;
             for (int i = 0; i < 2; i++) com.snowikss.fadedworld.act1.Act1.take(p, i);
@@ -1372,7 +1372,20 @@ public final class Shots {
                 reel = 0;
             });
         }));
-        SHOTS.add(new Shot("kept_giant", 260, (l, p, c) -> {
+        SHOTS.add(new Shot("acts_siege", 400, (l, p, c) -> {
+            p.setGameMode(GameType.SPECTATOR);
+            com.snowikss.fadedworld.act1.Act1.blind = true;
+            for (int i = 0; i < 3; i++) com.snowikss.fadedworld.act1.Act1.take(p, i);
+            com.snowikss.fadedworld.act1.Act1.grow(p, 0);
+            com.snowikss.fadedworld.act1.Act1.folk(p, 4);
+            com.snowikss.fadedworld.game.Scheduler.later(340, () -> {
+                clientTicks = serverTicks = 0;
+                Shots.scene = "siege";
+                town = true;
+                reel = 0;
+            });
+        }));
+        SHOTS.add(new Shot("acts_giant", 260, (l, p, c) -> {
             p.setGameMode(GameType.CREATIVE);
             com.snowikss.fadedworld.act1.Act1.giant(p, 0);
             com.snowikss.fadedworld.game.Scheduler.later(10, () -> {
@@ -1382,7 +1395,7 @@ public final class Shots {
                 reel = 0;
             });
         }));
-        SHOTS.add(new Shot("acts_last", 260, (l, p, c) -> {
+        SHOTS.add(new Shot("kept_last", 260, (l, p, c) -> {
             p.setGameMode(GameType.CREATIVE);
             com.snowikss.fadedworld.act1.Act1.giant(p, 3);
             com.snowikss.fadedworld.game.Scheduler.later(10, () -> {
@@ -1663,7 +1676,7 @@ public final class Shots {
         if (go >= 0) mc.getSingleplayerServer().execute(() -> com.snowikss.fadedworld.act1.Act1.giantDoes(one(mc), go, ticks));
         if (reel == 330 || reel == 830) mc.getSingleplayerServer().execute(() -> com.snowikss.fadedworld.act1.Act1.giant(one(mc), reel < 600 ? 1 : 2));
         var c = com.snowikss.fadedworld.act1.Act1.ARENA;
-        double a = Math.toRadians(90 + 16 * Math.sin(at * 0.22)), d = at < 3 ? 20 : reel < 830 ? 15 : 19;
+        double a = Math.toRadians(90 + 16 * Math.sin(at * 0.22)), d = at < 3 ? 15 : reel < 830 ? 11.5 : 15;
         double high = reel < 830 ? 6.5 : 9;
         aim(mc, c.x + Math.cos(a) * d, c.y + 0.2, c.z + Math.sin(a) * d, c.x, c.y + high - 1.6, c.z);
         if (reel % 150 == 0) FadedWorld.LOGGER.info("Acts test: giant at {}, {}", reel, mc.level.getEntitiesOfClass(com.snowikss.fadedworld.act1.LightGiantEntity.class, mc.player.getBoundingBox().inflate(60)));
@@ -1778,6 +1791,13 @@ public final class Shots {
         }
         if ("folk".equals(scene) || "beasts".equals(scene)) {
             folk(mc, at);
+            return;
+        }
+        if ("siege".equals(scene)) {
+            if (reel == 20) mc.getSingleplayerServer().execute(() -> FadedWorld.LOGGER.info("Acts test: the Light comes, {}", com.snowikss.fadedworld.act1.Act1.attack(mc.getSingleplayerServer())));
+            var b = com.snowikss.fadedworld.act1.Act1.beacon(0);
+            double a = Math.toRadians(40 + at * 7);
+            aim(mc, b.x + Math.cos(a) * 12, b.y + 3.5, b.z + Math.sin(a) * 12, b.x, b.y, b.z);
             return;
         }
         if ("last".equals(scene)) {
@@ -1908,7 +1928,7 @@ public final class Shots {
             else reel(mc);
         } else {
             if (!town || valley || glade || fight || land != null || indoors != null || scene != null || reel < TOWN) photo(mc, String.format(scene != null ? scene + "_%04d" : indoors != null ? "house_%04d" : land != null ? "land_%04d" : fight ? "fight_%04d" : glade ? "glade_%04d" : valley ? "valley_%04d" : town ? "town_%04d" : door ? "door_%04d" : talker != 0 ? "talk_%04d" : arts ? "arts_%04d" : sneak ? "sneak_%04d" : "reel_%04d", reel));
-            if (++reel > (scene != null ? scene.equals("folk") ? 838 : scene.equals("beasts") ? 958 : scene.equals("last") ? 1290 : 1470 : indoors != null ? 900 : land != null ? 720 : fight ? 660 : glade ? 930 : valley ? 840 : town ? TOWN + 120 : door ? 165 : talker != 0 ? 390 : arts ? 660 : sneak ? 480 : 565)) {
+            if (++reel > (scene != null ? scene.equals("folk") ? 838 : scene.equals("beasts") ? 958 : scene.equals("siege") ? 900 : scene.equals("last") ? 1290 : 1470 : indoors != null ? 900 : land != null ? 720 : fight ? 660 : glade ? 930 : valley ? 840 : town ? TOWN + 120 : door ? 165 : talker != 0 ? 390 : arts ? 660 : sneak ? 480 : 565)) {
                 reel = -1;
                 door = false;
                 if (town) {

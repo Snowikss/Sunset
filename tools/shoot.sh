@@ -64,7 +64,7 @@ grep -q "All shots saved" client.out || { echo "=== the client did not finish"; 
 grep -E "Exception|Caused by|ERROR|Unable to|Missing textures|FileNotFound" client.out | grep -iE "fadedworld|snowikss" | head -30
 grep -oE "(Might|Glutton|Beast|Finale) test: .*|Horde fight: .*" client.out
 grep -oE "(Pack|Pack test|Waking|Border): .*" client.out
-for n in arts valley glade fight house folk beasts last giant land town door reel sneak talk; do
+for n in arts valley glade fight house folk beasts siege last giant land town door reel sneak talk; do
   ls run/shots/${n}_*.png > /dev/null 2>&1 || continue
   ffmpeg -v error -y -framerate 30 -pattern_type glob -i "run/shots/${n}_*.png" -c:v libx264 -preset slow -crf 17 -pix_fmt yuv420p $n.mp4 && { echo "BEGIN $n.mp4"; base64 -w 4000 $n.mp4; echo "END $n.mp4"; }
   rm -f run/shots/${n}_*.png
@@ -76,4 +76,4 @@ rm -rf run/shots
 # the second visit, whatever the first has shown: the buttons of the acts and the own world behind them
 if [ $# = 0 ] && [ "$ONLY" = act1 ]; then bash "$SELF" acts || FAIL=1; fi
 exit $FAIL
-# film: the animals of the night, the last talk
+# film: the nameless at home, the Light comes for its land, the giant on a better floor
