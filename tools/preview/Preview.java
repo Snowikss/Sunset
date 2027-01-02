@@ -100,14 +100,17 @@ public class Preview {
     /** The colour of the light from the sky: night by default. */
     static double[] tint = {.85, .9, 1};
 
+    static double[] lampTint = {1, .78, .5};
+    static double edgeGlow = 0;                                        // the home world: the Light stands all round it
     static double[] shade(double[] n, double[] at) {
         double l = Math.min(1, 0.4 + 0.6 * (Math.max(0, dot(n, norm(new double[]{.2, 1, -.7}))) + Math.max(0, dot(n, norm(new double[]{-.2, 1, .7})))));
         double k = ambient, r = k * tint[0], g = k * tint[1], b = k * tint[2];
         if (lamp != null) {
             double[] d = sub(new double[]{lamp[0], lamp[1], lamp[2]}, at);
             double s = lamp[3] / (1 + dot(d, d) * .22);
-            r += s; g += s * .78; b += s * .5;
+            r += s * lampTint[0]; g += s * lampTint[1]; b += s * lampTint[2];
         }
+        if (edgeGlow > 0) { double e = Math.pow(Math.min(1, Math.hypot(at[0], at[2]) / 92), 5) * edgeGlow; r += e * 1.1; g += e * .72; b += e * .35; }
         return new double[]{Math.min(1, l * r), Math.min(1, l * g), Math.min(1, l * b)};
     }
 
@@ -1495,6 +1498,148 @@ public class Preview {
         for (int i = 0; i < 70; i++) { double q0 = age * .010 * (.5 + rnd(i, 1, 71)) + rnd(i, 2, 72), q = q0 - Math.floor(q0); shine(-10 + 20 * rnd(i, 3, 73) + .3 * Math.sin(age * .03 + i), .2 + 4 * q, -12 + 15 * rnd(i, 4, 74), .03 + .03 * rnd(i, 5, 75), 0xFFC878, 1.5 * Math.sin(Math.PI * q)); }
         return end();
     }
+    // ---- the home of the Darkness, tools/models/duskhome.py
+    static final Map<String, com.snowikss.fadedworld.client.model.HouseQuads> DUSK = new HashMap<>();
+    static final Map<String, Tex> DUSK_TEX = new HashMap<>();
+    static final Map<String, ModelPart> DUSK_LIVE = new HashMap<>();
+    /** grow: 0 not there yet, 1 whole; it comes up out of the ground with a little swing. */
+    static void dusk(String n, double x, double y, double z, double yaw, double scale, double grow, float age) throws Exception {
+        if (grow <= 0) return;
+        String f = n.startsWith("beacon") ? "candle_" + n : "dusk_" + n;
+        if (!DUSK.containsKey(n)) {
+            DUSK.put(n, com.snowikss.fadedworld.client.model.HouseQuads.read(new java.io.FileInputStream(ASSETS + "houses/" + f + ".bin")));
+            DUSK_TEX.put(n, new Tex(ImageIO.read(new File(ASSETS + "textures/block/" + f + ".png")), 1, 1));
+            DUSK_LIVE.put(n, ((net.minecraft.client.model.geom.builders.LayerDefinition) Class.forName("com.snowikss.fadedworld.client.model.mesh." + camel(f) + "LiveMesh").getMethod("create").invoke(null)).bakeRoot());
+        }
+        double g = Math.min(1, grow), up = scale * (1 - Math.pow(1 - g, 3) * (1 + 2.2 * g)) , side = scale * Math.min(1, ease(g * 1.5)); if (up < .01) return;
+        var q = DUSK.get(n); Tex tex = DUSK_TEX.get(n); double a = Math.toRadians(180 - yaw), c = Math.cos(a), s = Math.sin(a);
+        for (int i = 0; i < q.count; i++) {
+            int o = i * 23; double[][] p = new double[4][], uv = new double[4][];
+            for (int j = 0; j < 4; j++) { double px = q.data[o + j * 5] * side, pz = q.data[o + j * 5 + 2] * side; p[j] = new double[]{x + c * px + s * pz, y + q.data[o + j * 5 + 1] * up * DUSK_UP, z - s * px + c * pz}; uv[j] = new double[]{q.data[o + j * 5 + 3], q.data[o + j * 5 + 4]}; }
+            double nx = q.data[o + 20], nz = q.data[o + 22]; double[] l = shade(new double[]{c * nx + s * nz, q.data[o + 21], -s * nx + c * nz}, p[0]);
+            double e0 = q.light[i] / 15.0; for (int e = 0; e < 3; e++) l[e] += (1 - l[e]) * e0;
+            quad(p, uv, tex, l, 0);
+        }
+        if (g < 1 || scale != 1) return;
+        ModelPart r = DUSK_LIVE.get(n); r.getAllParts().forEach(ModelPart::resetPose); com.snowikss.fadedworld.client.model.CandleHouse.live(r, age + n.hashCode() % 97, 0);
+        BufferedImage t = ImageIO.read(new File(ASSETS + "textures/entity/" + f + ".png")); entity(r, f, t.getWidth() / 2, t.getHeight() / 2, x, y, z, yaw, 2, false);
+    }
+    static BufferedImage duskShot(String n, double yaw, double tall, double wideAt) throws Exception {
+        begin(600, 600, new double[]{0, tall * .62 + 2, wideAt * 2.6}, new double[]{0, tall * .46, 0}, 28, 0x1C1A3A);
+        tint = new double[]{.86, .9, 1.1}; ambient = .92F;
+        for (double x = -wideAt; x < wideAt; x++) for (double z = -wideAt; z < wideAt; z++) { int c = rnd((int) Math.floor(x), (int) Math.floor(z), 7) > .5 ? 0xFF2A3850 : 0xFF2E3E54; quad(new double[][]{{x, 0, z}, {x + 1, 0, z}, {x + 1, 0, z + 1}, {x, 0, z + 1}}, new double[][]{{0, 0}, {1, 0}, {1, 1}, {0, 1}}, (u, v) -> c, new double[]{1, 1, 1}, 0); }
+        dusk(n, 0, 0, 0, yaw, 1, 1, 20); return end();
+    }
+    static final int LAND = 90;
+    static double smooth(double v) { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); }
+    static boolean lake(double x, double z) { return Math.hypot((x - 47) / 1.25, z - 20) + 5 * soft(x * .12, z * .12, 411) < 21; }
+    static int height(double x, double z) {
+        double d = Math.hypot(x, z); if (lake(x, z)) return -2;
+        double n = .65 * soft(x * .045 + 50, z * .045 + 50, 401) + .35 * soft(x * .11 + 90, z * .11 + 90, 402), h = (n * 15 - 3) * smooth((d - 30) / 26) + 7 * smooth((d - 58) / 16) * (n + .2);
+        h *= smooth((Math.hypot((x - 47) / 1.25, z - 20) - 20) / 12); h -= 16 * smooth((d + 15 * soft(x * .07 + 9, z * .07 + 9, 403) + 4 * soft(x * .25, z * .25, 405) - 84) / 8); return (int) Math.round(h);
+    }
+    static final double[][] WAYS = {{0, 5, 0, 16}, {0, 16, -13, 9}, {0, 16, 14, 7}, {0, 12, 20, -9}, {0, 14, -23, -7}, {0, 16, 4, 34}, {4, 34, 20, 58}, {-13, 9, -40, 30}, {-40, 30, -58, 24}};
+    static double way(double x, double z) { double b = 99; for (double[] w : WAYS) { double dx = w[2] - w[0], dz = w[3] - w[1], t = Math.max(0, Math.min(1, ((x - w[0]) * dx + (z - w[1]) * dz) / (dx * dx + dz * dz))); b = Math.min(b, Math.hypot(x - w[0] - t * dx, z - w[1] - t * dz)); } return b + .9 * (soft(x * .4, z * .4, 404) - .5); }
+    static int mix(int a, int b, double k) { int o = 0xFF; for (int i = 2; i >= 0; i--) o = o << 8 | (int) ((a >> 8 * i & 255) * (1 - k) + (b >> 8 * i & 255) * k); return o; }
+    static int tone(int c, double k) { int o = 0xFF; for (int i = 2; i >= 0; i--) o = o << 8 | (int) Math.min(255, (c >> 8 * i & 255) * k); return o; }
+    /** Ground of one place; w: how far the night has woken it, e: how near the Light. */
+    static int soil(double x, double z, double w, double e) {
+        int px = (int) Math.floor(x * 8), pz = (int) Math.floor(z * 8); double g = rnd(px, pz, 421), f = rnd(px / 2, pz, 422), n = soft(x * .22, z * .22, 423);
+        int dead = mix(0x4E4A5C, 0x6E6678, .6 * g + .4 * n), live = n > .62 ? mix(0x3E3C78, 0x6460A8, .5 * g + .5 * f) : mix(0x23505E, 0x4A8C88, .45 * g + .35 * f + .2 * n);
+        if (g > .992) live = 0x9AE8E0; if (g < .006) live = 0xC890D0;
+        double p = way(x, z); if (p < 1.25) { int k = (int) Math.floor(x * 1.4 + rnd((int) Math.floor(z * 1.4), 3, 424)), l = (int) Math.floor(z * 1.4); double u = x * 1.4 + rnd(l, 3, 424) - k, v = z * 1.4 - l; if (rnd(k, l, 425) < .82 && u > .1 && v > .1 && u < .92 && v < .92) { int c = mix(0x6E7094, 0xA4A6C4, rnd(k, l, 426) * .7 + .3 * g); live = c; dead = tone(mix(0x5A566A, 0x7E7888, rnd(k, l, 426)), .9); } }
+        return mix(mix(dead, live, w), mix(0xC8A070, 0xF4DCA0, g), smooth((e - .84) / .13) * .9);
+    }
+    /** wake: how far from the tree the land has come alive. */
+    static double woken(double x, double z, double wake) { return smooth((wake - Math.hypot(x, z) + 5 * soft(x * .25, z * .25, 431)) / 4); }
+    static void homeLand(double wake, float age) {
+        for (int xx = -LAND; xx < LAND; xx++) for (int zz = -LAND; zz < LAND; zz++) { final int x0 = xx, z0 = zz;
+            double x = x0, z = z0, d = Math.hypot(x + .5, z + .5); if (d > LAND) continue; double y = height(x + .5, z + .5); if (y < -9) continue; double w = woken(x, z, wake), e = Math.min(1, (d + 15 * soft(x * .07 + 9, z * .07 + 9, 403) + 4 * soft(x * .25, z * .25, 405)) / 90);
+            boolean wet = y < 0 && lake(x + .5, z + .5);
+            quad(new double[][]{{x, y, z}, {x + 1, y, z}, {x + 1, y, z + 1}, {x, y, z + 1}}, new double[][]{{x, z}, {x + 1, z}, {x + 1, z + 1}, {x, z + 1}}, (u, v) -> soil(u, v, w, e), shade(new double[]{0, 1, 0}, new double[]{x, y, z}), 0);
+            for (int k = 0; k < 4; k++) {
+                int ax = k == 0 ? 1 : k == 1 ? -1 : 0, az = k == 2 ? 1 : k == 3 ? -1 : 0; double low = Math.hypot(x + ax + .5, z + az + .5) > LAND ? y - 12 : height(x + ax + .5, z + az + .5); if (low >= y) continue;
+                double[] a = ax != 0 ? new double[]{x + (ax + 1) / 2, z, x + (ax + 1) / 2, z + 1} : new double[]{x, z + (az + 1) / 2, x + 1, z + (az + 1) / 2}; double top = y;
+                quad(new double[][]{{a[0], low, a[1]}, {a[2], low, a[3]}, {a[2], y, a[3]}, {a[0], y, a[1]}}, new double[][]{{0, low}, {1, low}, {1, y}, {0, y}}, (u, v) -> {
+                    int px = (int) Math.floor(u * 8), py = (int) Math.floor(v * 8); double g = rnd(px + x0 * 8 + z0 * 13, py, 441); if (top - v < .14 + .14 * rnd(px, x0 + z0, 442)) return soil(x + u, z, w, e); return mix(tone(mix(0x3C3850, 0x66607E, .6 * g + .4 * soft(u * 2 + x0, v * 2, 443)), 1), 0xE8C088, smooth((e - .86) / .12) * .8);
+                }, shade(new double[]{ax, .2, az}, new double[]{x, y, z}), 0);
+            }
+            if (wet) { double l = soft(x * .3 + age * .02, z * .3, 451); quad(new double[][]{{x, -.35, z}, {x + 1, -.35, z}, {x + 1, -.35, z + 1}, {x, -.35, z + 1}}, new double[][]{{x, z}, {x + 1, z}, {x + 1, z + 1}, {x, z + 1}}, (u, v) -> { double q = soft(u * 1.3 + age * .03, v * 3.2 - age * .02, 452); int px = (int) Math.floor(u * 6), pz = (int) Math.floor(v * 6); boolean st = rnd(px, pz, 453) > .988 && Math.sin(age * .07 + px) > -.2; return st ? 0xFFE0F4FF : 0xD0000000 | mix(0x141A44, 0x4C7CB0, smooth((q - .35) * 1.8) * .75 + .1 * l) & 0xFFFFFF; }, new double[]{1, 1, 1}, 1); }
+        }
+    }
+    /** The sky of the home: night above, and on every side the Light that has closed round it. */
+    static void homeSky(float age) {
+        for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
+            double a = (x + .5 - W / 2.0) / focal, b = (H / 2.0 - y - .5) / focal, dx = fwd[0] + right[0] * a + upv[0] * b, dy = fwd[1] + upv[1] * b, dz = fwd[2] + right[2] * a + upv[2] * b, l = Math.sqrt(dx * dx + dy * dy + dz * dz), e = dy / l; double az = Math.atan2(dx, -dz); double[] c;
+            if (e > 0) {
+                double ray = .5 + .5 * soft(az * 9 + age * .004, 3, 461) , g = Math.exp(-e * (7.5 - 3.2 * ray)), q = Math.exp(-e * 2.6); c = new double[]{22 + 70 * q + 190 * g, 20 + 30 * q + 150 * g, 58 + 62 * q + 40 * g};
+                int i = (int) Math.floor(az * 260), j = (int) Math.floor(e * 260); if (e > .12 && rnd(i, j, 462) > .9975) { double k = (.5 + .5 * rnd(i, j, 463)) * (1 - g); c[0] += 190 * k; c[1] += 200 * k; c[2] += 210 * k; }
+                double m = soft(az * 2.2 + e * 3, e * 5, 464) * soft(az * 7, e * 11 + 4, 465) * Math.min(1, e * 3); c[0] += 60 * m; c[1] += 34 * m; c[2] += 90 * m;
+            } else {                                                                     // the sea of light round the land
+                double t = (eye[1] + 9) / Math.max(.004, -e), wx = eye[0] + dx / l * t, wz = eye[2] + dz / l * t, n = .6 * soft(wx * .05 + age * .01, wz * .05, 466) + .4 * soft(wx * .16, wz * .16 + age * .012, 467), far = Math.min(1, t / 900); n = n * (1 - far) + .7 * far;
+                n = smooth((n - .25) * 1.9); c = new double[]{188 + 62 * n, 104 + 104 * n, 50 + 82 * n}; double rim = Math.exp(-Math.max(0, Math.hypot(wx, wz) - 88) / 26) * 34; for (int k = 0; k < 3; k++) c[k] += rim * (k == 2 ? .7 : 1);
+            }
+            int i = (y * W + x) * 3; for (int k = 0; k < 3; k++) color[i + k] = (float) Math.min(255, c[k]);
+        }
+    }
+    /** The wall of the Light: curtains that stand all round. */
+    static double CURTAIN = .8;
+    static void curtain(float age) {
+        int n = 96; double R = LAND + 2;
+        for (int i = 0; i < n; i++) { double a = 2 * Math.PI * i / n, b = 2 * Math.PI * (i + 1) / n; int i0 = i; double h = 26 + 16 * soft(i * .35, 5, 471);
+            quad(new double[][]{{R * Math.sin(a), -9, R * Math.cos(a)}, {R * Math.sin(b), -9, R * Math.cos(b)}, {R * Math.sin(b), 50, R * Math.cos(b)}, {R * Math.sin(a), 50, R * Math.cos(a)}}, new double[][]{{0, 0}, {1, 0}, {1, 1}, {0, 1}}, (u, v) -> { double s = soft((i0 + u) * 1.7 + age * .01, v * .6, 472) * .6 + .4 * soft((i0 + u) * 6 - age * .016, 1, 473), k = Math.pow(1 - v, 2.6) * (.15 + .85 * s); return (int) (255 * Math.min(1, k * CURTAIN)) << 24 | 0xFFC874; }, new double[]{1, 1, 1}, 2); }
+    }
+    static void tuft(double x, double y, double z, double h, int c, int tip) {
+        double a = rnd((int) (x * 9), (int) (z * 9), 481) * 3.14; for (int k = 0; k < 2; k++, a += 1.57) { double dx = .32 * Math.cos(a), dz = .32 * Math.sin(a); int s = (int) (x * 31 + z * 17);
+            quad(new double[][]{{x - dx, y, z - dz}, {x + dx, y, z + dz}, {x + dx, y + h, z + dz}, {x - dx, y + h, z - dz}}, new double[][]{{0, 0}, {1, 0}, {1, 1}, {0, 1}}, (u, v) -> { int p = (int) (u * 8), q = (int) (v * 8); double top = .35 + .65 * rnd(p, s, 482); return v > top || rnd(p, s + 1, 483) > .62 ? 0 : v > top - .16 && tip != 0 ? tip : tone(c, .7 + .6 * v); }, shade(new double[]{0, 1, 0}, new double[]{x, y, z}), 0); }
+    }
+    static final class Thing { String n; double x, z, yaw, k, at; Thing(String n, double x, double z, double yaw, double k, double at) { this.n = n; this.x = x; this.z = z; this.yaw = yaw; this.k = k; this.at = at; } }
+    static final List<Thing> HOME = new ArrayList<>();
+    static void plan() {
+        if (!HOME.isEmpty()) return;
+        Object[][] near = {{"porter", -15.5, 5., 34.}, {"gardener", 16.5, 5., -42.}, {"scout", 20., -12., -26.}, {"gate", -25., -9., 52.}, {"seat", 3.5, 20., 0.}, {"lamp", -3.4, 11.5, 20.}, {"lamp", 4.2, 12.5, -40.}, {"lamp", -9.5, 14.5, 60.}, {"lamp", 10.5, 12.5, -60.}, {"lamp", -17.5, -2.5, 60.}, {"lamp", 8.2, 26., -30.}, {"lamp", 13.5, -4.5, -30.}, {"cap", -11.5, -13., 20.}, {"cap", 9.5, -16., 130.}, {"cap", -22., 15.5, 70.}, {"caps", -6.5, 17.5, 0.}, {"caps", 9., 18., 60.}, {"caps", -19.5, 1., 30.}, {"caps", 11.5, -.5, 90.}, {"caps", 22., -2., 20.}, {"willow", 27., 11., 0.}, {"willow", 30., 32., 80.}, {"willow", -27., 6.5, 130.}, {"menhir", -14., 22., 30.}, {"menhir", 13., 25., -20.}, {"menhir", -30., 21., 50.}, {"oak", 25., -20., 0.}, {"oak", -18., -21., 90.}, {"oak", -33.5, 27., 40.}, {"fir", -31., -17., 0.}, {"fir", 6., -27., 40.}, {"fir", -6., -29., 10.}, {"fir", 31., -8., 0.}};
+        for (Object[] o : near) HOME.add(new Thing((String) o[0], (double) o[1], (double) o[2], (double) o[3], 1, Math.hypot((double) o[1], (double) o[2])));
+        double[][] b = {{-8, 8.5}, {8, 9}, {-4.5, 15}, {-10, 2.5}, {11.5, 11}, {6, 15.5}, {-20, -5}, {17, -7}, {-13, 16}, {20, 14}, {-2, 24}, {8, 23}, {-16, 21}, {24, 5}, {-24, -1}, {-12, -7}, {13, -10}, {-21, 9.5}, {18, 20}, {-3, 30}};
+        for (int i = 0; i < b.length; i++) HOME.add(new Thing("blooms", b[i][0], b[i][1], i * 53, 1, Math.hypot(b[i][0], b[i][1])));
+        for (int i = -12; i <= 12; i++) for (int j = -12; j <= 12; j++) { double x = i * 6.6 + 5 * (rnd(i, j, 491) - .5), z = j * 6.6 + 5 * (rnd(i, j, 492) - .5), d = Math.hypot(x, z), q = rnd(i, j, 493); if (d < 34 || d > 79 || height(x, z) < -1 || Math.abs(x + 2) < 15 && z > 20 || lake(x, z) || lake(x + 3, z) || lake(x - 3, z) || way(x, z) < 3.5 || q < .2) continue; HOME.add(new Thing(q < .62 ? "fir" : q < .86 ? "oak" : q < .95 ? "cap" : q < .97 ? "willow" : "menhir", x, z, q * 3600, .85 + .5 * rnd(i, j, 494), d)); }
+    }
+    static void homeWorld(double wake, double stage, float age, boolean alive, double tufts) throws Exception {
+        plan(); homeSky(age); homeLand(wake, age);
+        for (Thing t : HOME) { double g = (wake - t.at + 2) / 9; if (t.n.equals("gate") || t.n.equals("menhir")) g = 1; dusk(t.n.equals("gate") && stage < 2 ? "gate_asleep" : t.n, t.x, height(t.x, t.z), t.z, t.yaw, t.k, g, age); }
+        for (int i = 0; i < 2600 && tufts > 0; i++) { double a = i * 2.39996, d = 7.5 + Math.sqrt(i / 2600.0) * tufts, x = d * Math.sin(a) + rnd(i, 1, 495), z = d * Math.cos(a) + rnd(i, 2, 495); double w = woken(x, z, wake); if (way(x, z) < 1.3 || lake(x, z) || w < .1) continue; double q = rnd(i, 3, 495); tuft(x, height(x, z), z, (.3 + .45 * rnd(i, 4, 495)) * w, q < .6 ? 0x3C7C84 : q < .85 ? 0x5A58A4 : 0x8A5AA0, q < .08 ? 0xFFB8FFF0 : q > .96 ? 0xFFF0B0E0 : 0); }
+        // the tree, from a snag to a whole night
+        int s = Math.min(2, (int) stage);
+        treeAt(s, s == 0 ? 1 : .62 + .38 * (1 - Math.pow(1 - Math.min(1, (stage - s) * 4), 3)), age);
+        curtain(age);
+        if (alive) for (int i = 0; i < 140; i++) { double a = i * 2.39996, d = 4 + 26 * rnd(i, 1, 496); if (d > wake) continue; shine(d * Math.sin(a) + .6 * Math.sin(age * .02 + i), .5 + 5 * rnd(i, 2, 496) * rnd(i, 3, 496) + .5 * Math.sin(age * .03 + i * 2), d * Math.cos(a) + .6 * Math.cos(age * .017 + i), .10 + .07 * rnd(i, 4, 496), i % 4 == 0 ? 0xE0A0E8 : 0x90F0F0, .7 + .7 * Math.sin(age * .07 + i * 1.7)); }
+    }
+    static void treeAt(int s, double up, float age) throws Exception { if (up >= 1) { dusk("tree" + s, 0, 0, 0, 0, 1, 1, age); return; } DUSK_UP = up; dusk("tree" + s, 0, 0, 0, 0, 1, 1, age); DUSK_UP = 1; }
+    static double DUSK_UP = 1;
+    /** People of the home; where each of them works. */
+    static void homeFolk(float age) throws Exception {
+        worker(2, -9.2, 8.6, 130, age, 0, 0, 1, 0); worker(0, 11.6, 10.3, -150, age, 0, 0, 1, 0);
+        Shade e = new Shade(); e.work = 1; SHADE.get(1).prepareMobModel(e, 0, 0, 0); SHADE.get(1).setupAnim(e, 0, 0, age, 0, 0); entity(SHADES[1], "shade_scout", 160, 128, 20.2, 5.95, -10.6, 12, 1, false);
+        if (SHAWL == null) SHAWL = new com.snowikss.fadedworld.client.model.ShawledModel<Shade>(com.snowikss.fadedworld.client.model.ShawledModel.createBodyLayer().bakeRoot());
+        Shade w = new Shade(); SHAWL.prepareMobModel(w, 0, 0, 0); SHAWL.setupAnim(w, 0, 0, age, 10, 0); entity(SHAWL.root(), "shawled", 256, 192, .6, 0, 17.6, 14, 1.05, false);
+    }
+    static com.snowikss.fadedworld.client.model.ShawledModel<Shade> SHAWL;
+    static void night(double[] lampAt) { tint = new double[]{.80, .86, 1.16}; ambient = .80F; edgeGlow = 1; lampTint = new double[]{.55, .9, 1.1}; lamp = lampAt; }
+    /** 0: from the door of the tree, 1: the whole world from the air, 2: first day. */
+    static BufferedImage homeShot(int k, int w, int h) throws Exception {
+        if (k == 1) { begin(w, h, new double[]{70, 78, 150}, new double[]{4, -6, 2}, 44, 0); night(null); CURTAIN = .45; homeWorld(200, 3, 30, false, 0); homeFolk(30); return end(); }
+        begin(w, h, k == 0 ? new double[]{-5.5, 6.2, 39} : k == 2 ? new double[]{-5.5, 6.2, 39} : new double[]{-4.5, 2.4, 26}, k == 0 || k == 2 ? new double[]{.5, 8.6, 0} : new double[]{0, 4.6, 8}, 50, 0); night(new double[]{2, 4, 20, 1.1});
+        homeWorld(k == 2 ? 0 : 200, k == 2 ? 0 : 3, 30, k != 2, 32); if (k != 2) homeFolk(30); return end();
+    }
+    /** The first day, the land wakes, people come, and then the whole world from above. 25 frames a second, 0..430. */
+    static BufferedImage homeFilm(int f) throws Exception {
+        float age = f * 20 / 25F; double wake = f < 25 ? 0 : 2 + 130 * Math.pow((f - 25) / 190.0, 1.7), stage = f < 70 ? 0 : f < 135 ? 1 + Math.min(.99, (f - 70) / 60.0) : 2 + (f - 135) / 60.0;
+        double up = ease((f - 290) / 125.0), sway = ease(f / 290.0);
+        double[] from = {-9 + 9 * sway + 62 * up, 5.2 - 1.6 * sway + 76 * up, 41 - 11 * sway + 112 * up}, at = {.3 + 3 * up, 7.6 + 1.2 * sway - 13.5 * up, 2 * up};
+        begin(1280, 720, from, at, 52 - 7 * up, 0); night(new double[]{2, 4, 20, Math.min(1.1, wake * .04)}); CURTAIN = .8 - .35 * up;
+        homeWorld(wake, stage, age, up < .5, up < .6 ? 32 : 0); if (f > 150) homeFolk(age);
+        for (int c : new int[]{70, 135}) if (f >= c && f < c + 34) { double q = (f - c) / 34.0; shine(0, 9, 0, 10 + 14 * q, 0x9ADCF8, 1.1 * (1 - q) * (1 - q)); for (int i = 0; i < 60; i++) { double a = i * 2.39996, d = (5 + 12 * rnd(i, 1, 497)) * Math.sqrt(q) + 3; shine(d * Math.sin(a), 2 + 22 * rnd(i, 2, 497) * Math.sqrt(q), d * Math.cos(a), .35 * (1 - q) + .05, i % 3 == 0 ? 0xF0C0F0 : 0xB0F0FF, 2.4 * (1 - q)); } }
+        return end();
+    }
     static boolean wide = Boolean.getBoolean("wide");
     static BufferedImage villageFilm(int f) throws Exception {
         float age = f * 20 / 25F, hush = ease((f - 168) / 12.0);
@@ -2114,6 +2259,9 @@ for (double[] p : posts) house(3, p[0], p[1], 0, age);
                 for (int f = Integer.parseInt(q[1]); f < Integer.parseInt(q[2]); f += Integer.getInteger("step", 1)) ImageIO.write(squareFilm(f), "png", new File(out, String.format("square_%03d.png", f)));
                 continue;
             }
+            if (s.startsWith("homef_")) { String[] q = s.split("_"); for (int f = Integer.parseInt(q[1]); f < Integer.parseInt(q[2]); f += Integer.getInteger("step", 1)) ImageIO.write(homeFilm(f), "png", new File(out, String.format("home_%03d.png", f))); continue; }
+            if (s.startsWith("home:")) { int k = Integer.parseInt(s.substring(5)); ImageIO.write(homeShot(k, 1600, 900), "png", new File(out, "home" + k + ".png")); continue; }
+            if (s.startsWith("dusk:")) { String[] q = s.split(":"); ImageIO.write(duskShot(q[1], Double.parseDouble(q[2]), Double.parseDouble(q[3]), Double.parseDouble(q[4])), "png", new File(out, q[1] + "_" + q[2] + ".png")); continue; }
             if (s.startsWith("village_")) {  // village_<first frame>_<last frame>
                 String[] q = s.split("_");
                 for (int f = Integer.parseInt(q[1]); f < Integer.parseInt(q[2]); f += Integer.getInteger("step", 1)) ImageIO.write(villageFilm(f), "png", new File(out, String.format("village_%03d.png", f)));

@@ -291,7 +291,7 @@ def ivy(h, p, x, y0, y1, z, n, mat=LEAF, spread=2.4):
 
 
 # ---- light enough for the game ------------------------------------------------------------------------------------
-LIVE = {'wick', 'sign', 'lamp_door', 'vane', 'halo0', 'halo1', 'halo2'} | {f'{k}{i}' for k in ('hang', 'cloth', 'bee') for i in range(8)} | {f'thread{i}' for i in range(8)}
+LIVE = {'turn', 'wick', 'sign', 'lamp_door', 'vane', 'halo0', 'halo1', 'halo2'} | {f'{k}{i}' for k in ('hang', 'cloth', 'bee') for i in range(8)} | {f'thread{i}' for i in range(8)}
 _SEEN = None
 
 
@@ -328,7 +328,9 @@ def finish(h):
     alive = lambda p: p.name in LIVE or (p.parent is not None and alive(p.parent))
     boxes = [b for b in m.boxes if not alive(b.part)]; rng = np.random.default_rng(3); d = rng.normal(size=(96, 3)); d /= np.linalg.norm(d, axis=1)[:, None]
     _SEEN = boxes, np.array([np.linalg.inv(b.part.world) for b in boxes]), np.array([b.o for b in boxes]), np.array([b.o + b.s for b in boxes]), d
-    with mp.get_context('fork').Pool(4) as pool: seen = pool.map(_seen, range(len(boxes)), 4)
+    if os.environ.get('FAST'): seen = [[True] * 6] * len(boxes)                                        # a look at it, not for the game
+    else:
+        with mp.get_context('fork').Pool(4) as pool: seen = pool.map(_seen, range(len(boxes)), 4)
     base, eyes = (np.asarray(Image.open(os.path.join(kit.TEX, m.name + e + '.png')), float) for e in ('', '_eyes'))
     W, H = m.size; out = []; faces = 0
     for b, ok in zip(boxes, seen):
