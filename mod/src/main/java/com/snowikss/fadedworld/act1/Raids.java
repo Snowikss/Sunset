@@ -28,7 +28,7 @@ import java.util.UUID;
  * The numbers without Minecraft are in {@link RaidPlan}.
  */
 final class Raids {
-    static final Spot GATE = new Spot(-12, 0, 50);
+    static final Spot GATE = HomeLand.GATE;
     private static final int GATHER = 20 * 5;
 
     private static final Set<UUID> HANDS = new HashSet<>();
@@ -57,7 +57,7 @@ final class Raids {
     /** The gate: two pillars with a beam, the stone between them. */
     static void build(ServerLevel level) {
         for (int x = -2; x <= 2; x++) for (int y = 0; y < 5; y++) {
-            BlockPos p = new BlockPos(GATE.x() + x, 64 + y, GATE.z());
+            BlockPos p = new BlockPos(GATE.x() + x, 64 + GATE.y() + y, GATE.z());
             boolean side = Math.abs(x) == 2, top = y == 4;
             level.setBlock(p, x == 0 && y == 0 ? Blocks.LODESTONE.defaultBlockState() : top && x == 0 ? Blocks.CRYING_OBSIDIAN.defaultBlockState()
                     : side || top ? Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState() : Blocks.AIR.defaultBlockState(), 2 | 16);
@@ -65,7 +65,7 @@ final class Raids {
     }
 
     private static boolean stone(BlockPos p) {
-        return p.getX() == GATE.x() && p.getY() == 64 && p.getZ() == GATE.z();
+        return p.getX() == GATE.x() && p.getY() == 64 + GATE.y() && p.getZ() == GATE.z();
     }
 
     static String hint(Act1State s, ServerPlayer p, BlockPos pos) {
@@ -115,7 +115,7 @@ final class Raids {
                 Act1.unprepare(level.getServer());
                 return;
             }
-            level.sendParticles(ModParticles.DARK_WISP.get(), GATE.x() + 0.5, 65.5, GATE.z() + 0.5, 8, 0.8, 1, 0.2, 0.02);
+            level.sendParticles(ModParticles.DARK_WISP.get(), GATE.x() + 0.5, 65.5 + GATE.y(), GATE.z() + 0.5, 8, 0.8, 1, 0.2, 0.02);
             if (now >= begins) begin(level, s);
         } else if (running() && now >= ends) over(level, s, false);
     }
@@ -135,7 +135,7 @@ final class Raids {
         MinecraftServer server = level.getServer();
         ends = level.getGameTime() + RaidPlan.seconds(s.hard) * 20L;
         for (ServerPlayer p : level.players()) Net.to(p, new FadePacket(1.0F, 6));
-        level.playSound(null, new BlockPos(GATE.x(), 65, GATE.z()), com.snowikss.fadedworld.registry.ModSounds.act1("gate_open"), SoundSource.BLOCKS, 1, 1);
+        level.playSound(null, new BlockPos(GATE.x(), 65 + GATE.y(), GATE.z()), com.snowikss.fadedworld.registry.ModSounds.act1("gate_open"), SoundSource.BLOCKS, 1, 1);
         Act1.setOut(level, s);
         com.snowikss.fadedworld.game.Scheduler.later(24, () -> {
             for (ServerPlayer p : here(server)) {

@@ -1280,19 +1280,11 @@ public final class Shots {
         }));
         SHOTS.add(new Shot("acts_1", 500, (l, p, c) -> com.snowikss.fadedworld.game.Scheduler.later(480, () -> snap("acts_late"))));
         SHOTS.add(new Shot("kept_z", 40, (l, p, c) -> reel = 0));
-        SHOTS.add(new Shot("acts_arts", 60, (l, p, c) -> {
+        SHOTS.add(new Shot("acts_zarts", 60, (l, p, c) -> {
             p.setGameMode(GameType.ADVENTURE);
-            p.connection.teleport(9.5, 64, 46, 90, 0);
+            p.connection.teleport(9.5, 72, -18.5, 90, 0);
             com.snowikss.fadedworld.game.Scheduler.later(40, () -> {
                 arts = true;
-                reel = 0;
-            });
-        }));
-        SHOTS.add(new Shot("kept_y", 40, (l, p, c) -> {
-            p.setGameMode(GameType.SPECTATOR);
-            p.connection.teleport(-5.5, 64, 31, -165, 0);
-            com.snowikss.fadedworld.game.Scheduler.later(20, () -> {
-                sneak = true;
                 reel = 0;
             });
         }));
@@ -1309,38 +1301,15 @@ public final class Shots {
                 reel = 0;
             });
         }));
-        SHOTS.add(new Shot("kept_w", 140, (l, p, c) -> {
-            p.setGameMode(GameType.SPECTATOR);
-            p.connection.teleport(0.5, 72, 30.5, 180, 20);
-            com.snowikss.fadedworld.game.Scheduler.later(60, () -> {
-                clientTicks = serverTicks = 0;
-                town = true;
-                reel = 0;
-            });
-        }));
-        SHOTS.add(new Shot("kept_v", 140, (l, p, c) -> {
-            p.setGameMode(GameType.SPECTATOR);
-            p.connection.teleport(-14, 67, 50, 190, 0);
-            com.snowikss.fadedworld.game.Scheduler.later(60, () -> {
-                clientTicks = serverTicks = 0;
-                dome = town = true;
-                reel = 0;
-            });
-        }));
-        SHOTS.add(new Shot("kept_zz", 140, (l, p, c) -> {
-            p.setGameMode(GameType.SPECTATOR);
-            p.connection.teleport(-10, 66, 48, 205, -20);
-            com.snowikss.fadedworld.game.Scheduler.later(60, () -> {
-                clientTicks = serverTicks = 0;
-                melt = town = true;
-                reel = 0;
-            });
-        }));
-        // the small village by the hut in the new light, then the land of the raids
-        SHOTS.add(new Shot("kept_yard", 140, (l, p, c) -> {
+        SHOTS.add(new Shot("acts_valley", 140, (l, p, c) -> {
             p.setGameMode(GameType.SPECTATOR);
             Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.renderDistance().set(10));
-            p.connection.teleport(0.5, 70, 27.5, 180, 20);
+            p.connection.teleport(0.5, 90, -14, 180, 20);
+            com.snowikss.fadedworld.game.Scheduler.later(90, () -> {
+                clientTicks = serverTicks = 0;
+                valley = town = true;
+                reel = 0;
+            });
         }));
         SHOTS.add(new Shot("kept_zland", 700, (l, p, c) -> {
             p.setGameMode(GameType.SPECTATOR);
@@ -1355,22 +1324,18 @@ public final class Shots {
             });
         }));
         SHOTS.add(new Shot("act1_0", 160, (l, p, c) -> act1(l, p, 0)));
-        SHOTS.add(new Shot("act1_1", 900, (l, p, c) -> act1(l, p, 1)));
-        SHOTS.add(new Shot("act1_2", 1500, (l, p, c) -> act1(l, p, 2)));
-        SHOTS.add(new Shot("act1_3", 60, (l, p, c) -> act1(l, p, 3)));
-        SHOTS.add(new Shot("act1_5", 120, (l, p, c) -> act1(l, p, 5)));
-        SHOTS.add(new Shot("act1_6", 1300, (l, p, c) -> act1(l, p, 6)));
-        SHOTS.add(new Shot("act1_7", 160, (l, p, c) -> act1(l, p, 7)));
-        SHOTS.add(new Shot("act1_8", 120, (l, p, c) -> act1(l, p, 8)));
+        SHOTS.add(new Shot("act1_1", 300, (l, p, c) -> act1(l, p, 1)));
+        SHOTS.add(new Shot("act1_2", 500, (l, p, c) -> act1(l, p, 2)));
+        SHOTS.add(new Shot("act1_3", 500, (l, p, c) -> act1(l, p, 3)));
+        SHOTS.add(new Shot("act1_5", 160, (l, p, c) -> act1(l, p, 5)));
+        SHOTS.add(new Shot("act1_6", 700, (l, p, c) -> act1(l, p, 6)));
         SHOTS.add(new Shot("act1_lock", 60, (l, p, c) -> act1(l, p, 18)));
         SHOTS.add(new Shot("act1_9", 100, (l, p, c) -> act1(l, p, 9)));
-        SHOTS.add(new Shot("act1_a", 130, (l, p, c) -> act1(l, p, 10)));
         SHOTS.add(new Shot("act1_b", 300, (l, p, c) -> act1(l, p, 11)));
         SHOTS.add(new Shot("act1_c", 160, (l, p, c) -> act1(l, p, 12)));
         SHOTS.add(new Shot("act1_d", 420, (l, p, c) -> act1(l, p, 13)));
         SHOTS.add(new Shot("act1_e", 420, (l, p, c) -> act1(l, p, 14)));
         SHOTS.add(new Shot("act1_f", 200, (l, p, c) -> act1(l, p, 15)));
-        SHOTS.add(new Shot("act1_h", 110, (l, p, c) -> act1(l, p, 17)));
         SHOTS.add(new Shot("act1_g", 90, (l, p, c) -> act1(l, p, 16)));
         SHOTS.add(new Shot("act1_4", 60, (l, p, c) -> act1(l, p, 4)));
     }
@@ -1525,37 +1490,31 @@ public final class Shots {
         else along(mc, 2, 0.5, 0.06, (at - 19) / 5, 0.5, 0, 3, 0);                          // to the heart
     }
 
-    private static boolean dome;
-    private static volatile boolean melt;
+    /** The land of the Darkness: burnt, with the beam that goes round; then the beacon goes out and the part at the lake blooms. */
+    private static volatile boolean valley;
 
-    /** The barrier as it stands at first and how it gives way: from beside the hut, then from above. */
-    private static void melt(Minecraft mc, float at) {
-        if (reel == 75 || reel == 225 || reel == 315 || reel == 405) mc.getSingleplayerServer().execute(() -> FadedWorld.LOGGER.info("Acts test: the barrier goes back to {}", com.snowikss.fadedworld.act1.Act1.retreat(mc.getSingleplayerServer().getPlayerList().getPlayers().get(0))));
+    private static void valley(Minecraft mc, float at) {
         mc.options.renderDistance().set(10);
-        if (at < 6) look(mc, -11 + 0.3 * at, 65, 50 - 0.35 * at, 203 + 1.5F * at, -17);
-        else {
-            float k = (at - 6) / 11;
-            k = k * k * (3 - 2 * k);
-            look(mc, -30 + 14 * k, 88 - 2 * k, 62 + 4 * k, 206 - 12 * k, 27);
-        }
-    }
-
-    /** The barrier: from the dark wood, along the glass, from within, and when the village wakes. */
-    private static void dome(Minecraft mc, float at) {
-        com.snowikss.fadedworld.client.act1.StealthHud.puppet = new com.snowikss.fadedworld.network.StealthPacket(0, at > 14.5F ? 2 : 0, 20, Float.NaN, 1, 0, at > 9.5F,
-                0, 8, 0, 24, 0, 0, 0, "", 0, "", 0, 0, "", 0, new int[]{0, 0, 0});
+        if (reel == 360) mc.getSingleplayerServer().execute(() -> FadedWorld.LOGGER.info("Acts test: the beacon goes out, {}",
+                com.snowikss.fadedworld.act1.Act1.take(mc.getSingleplayerServer().getPlayerList().getPlayers().get(0), 0)));
+        if (reel == 760) mc.getSingleplayerServer().execute(() -> FadedWorld.LOGGER.info("Acts test: in bloom, {}",
+                com.snowikss.fadedworld.act1.Act1.landStatus(mc.getSingleplayerServer().getPlayerList().getPlayers().get(0))));
         float k;
-        if (at < 5) {
-            k = at / 5;
+        if (at < 6) {                                             // from her glade over the burnt land
+            k = at / 6;
             k = k * k * (3 - 2 * k);
-            look(mc, -15 + 11.5 * k, 68.5 - 4.5 * k, 54 - 19.5 * k, 195 - 12 * k, -10 - 4 * k);
-        } else if (at < 9.5F) {
-            k = (at - 5) / 4.5F;
-            double a = Math.toRadians(99 + 22 * k), r = 32.4 - 0.8 * Math.sin(k * 3.1);       // along the glass, close to it
-            look(mc, 0.5 + Math.cos(a) * r, 64, 0.5 + Math.sin(a) * r, (float) (99 + 22 * k) + 62, -12 - 10 * k);
-        } else {
-            k = (at - 9.5F) / 9.5F;
-            look(mc, 6 - 9 * k, 64, 12 - 5 * k, -160 + 150 * k, -26 + 12 * k);
+            look(mc, -6 + 10 * k, 96 - 10 * k, 14 - 22 * k, 196 + 8 * k, 24 - 2 * k);
+        } else if (at < 10) {                                     // up the road, as one walks
+            k = (at - 6) / 4;
+            look(mc, 10 + 9 * k, 73.2 - 3 * k, -15 - 9 * k, 215 - 20 * k, 2);
+        } else if (at < 22) {                                     // around the lake, while it wakes
+            k = (at - 10) / 12;
+            k = k * k * (3 - 2 * k);
+            double a = Math.toRadians(100 - 120 * k), r = 27 - 5 * k;
+            look(mc, 24 + Math.cos(a) * r, 84 - 4 * k, -41 + Math.sin(a) * r, (float) (100 - 120 * k) + 90, 24 - 3 * k);
+        } else {                                                  // and through it
+            k = (at - 22) / 6;
+            look(mc, 17 + 4 * k, 69.5 - 0.5 * k, -20 - 9 * k, 190 + 14 * k, 0);
         }
     }
 
@@ -1571,12 +1530,8 @@ public final class Shots {
             land(mc, at);
             return;
         }
-        if (melt) {
-            melt(mc, at);
-            return;
-        }
-        if (dome) {
-            dome(mc, at);
+        if (valley) {
+            valley(mc, at);
             return;
         }
         if (at < 6) {
@@ -1610,7 +1565,7 @@ public final class Shots {
 
     private static void arts(Minecraft mc) {
         float at = reel / 30F, yaw = 90 + 35, pitch = 8;
-        double x = 9.5, z = 46;
+        double x = 9.5, z = -18.5;
         boolean self = at > 6 && at < 10.5F || at > 13.5F && at < 15.5F || at > 19.5F;
         int art = reel == 30 || reel == 30 * 6 + 20 ? 0 : reel == 30 * 11 + 10 || reel == 30 * 14 ? 1 : reel == 30 * 16 ? 2 : -1;
         if (at < 10.5F) {
@@ -1623,10 +1578,10 @@ public final class Shots {
             yaw = at < 13.5F ? 150 : 90;
         }
         com.snowikss.fadedworld.client.act1.Arts.film = reel * 20 / 30F;
-        net.minecraft.world.phys.Vec3 before = art == 1 ? new net.minecraft.world.phys.Vec3(12, 64, z) : new net.minecraft.world.phys.Vec3(x, 64, z);
-        mc.player.setPos(x, 64, z);
+        net.minecraft.world.phys.Vec3 before = art == 1 ? new net.minecraft.world.phys.Vec3(12, 72, z) : new net.minecraft.world.phys.Vec3(x, 72, z);
+        mc.player.setPos(x, 72, z);
         mc.player.xo = mc.player.xOld = x;
-        mc.player.yo = mc.player.yOld = 64;
+        mc.player.yo = mc.player.yOld = 72;
         mc.player.zo = mc.player.zOld = z;
         mc.player.setYRot(yaw);
         mc.player.yRotO = yaw;
@@ -1635,6 +1590,7 @@ public final class Shots {
         mc.player.xRotO = pitch;
         mc.options.setCameraType(self ? net.minecraft.client.CameraType.FIRST_PERSON : at < 10.5F || at > 16 ? net.minecraft.client.CameraType.THIRD_PERSON_FRONT : net.minecraft.client.CameraType.THIRD_PERSON_BACK);
         if (art >= 0) com.snowikss.fadedworld.client.act1.Arts.begin(com.snowikss.fadedworld.network.ArtPacket.of(mc.player, art, art == 0 ? 80 : art == 2 ? 130 : 0, before));
+        if (reel == 90 || reel == 250 || reel == 500) FadedWorld.LOGGER.info("Acts test: arts, {}", com.snowikss.fadedworld.client.act1.Arts.state());
         com.snowikss.fadedworld.client.act1.CircleScreen.film = 1 / 30F;
         com.snowikss.fadedworld.client.act1.StealthHud.puppet = new com.snowikss.fadedworld.network.StealthPacket(0, 0, 0, Float.NaN, 1, 3, false, 0, 8, 20, 24, 41, 60, 60, "", 0, "", 4, -6, "", 0,
                 new int[]{at < 1 ? 0 : Math.max(1, 45 - (int) at), at < 11.3F ? 0 : Math.max(1, 18 - (int) (at - 11)), at < 16 ? 0 : 50});
@@ -1681,15 +1637,15 @@ public final class Shots {
             else if (sneak) sneak(mc);
             else reel(mc);
         } else {
-            if (!town || dome || melt || land != null || reel < TOWN) photo(mc, String.format(land != null ? "land_%04d" : melt ? "melt_%04d" : dome ? "dome_%04d" : town ? "town_%04d" : door ? "door_%04d" : talker != 0 ? "talk_%04d" : arts ? "arts_%04d" : sneak ? "sneak_%04d" : "reel_%04d", reel));
-            if (++reel > (land != null ? 720 : melt ? 510 : dome ? 570 : town ? TOWN + 120 : door ? 165 : talker != 0 ? 390 : arts ? 660 : sneak ? 480 : 565)) {
+            if (!town || valley || land != null || reel < TOWN) photo(mc, String.format(land != null ? "land_%04d" : valley ? "valley_%04d" : town ? "town_%04d" : door ? "door_%04d" : talker != 0 ? "talk_%04d" : arts ? "arts_%04d" : sneak ? "sneak_%04d" : "reel_%04d", reel));
+            if (++reel > (land != null ? 720 : valley ? 840 : town ? TOWN + 120 : door ? 165 : talker != 0 ? 390 : arts ? 660 : sneak ? 480 : 565)) {
                 reel = -1;
                 door = false;
                 if (town) {
                     pace(mc, 50);
                     com.snowikss.fadedworld.client.act1.CandleHouseRenderer.off = false;
                 }
-                town = dome = melt = false;
+                town = valley = false;
                 land = null;
                 talker = 0;
                 arts = false;
@@ -1735,79 +1691,64 @@ public final class Shots {
                 before1 = com.snowikss.fadedworld.act1.Act1.start(p);
                 com.snowikss.fadedworld.game.Scheduler.later(30, () -> {
                     FadedWorld.LOGGER.info("Act1 test: start {}, {}", before1, com.snowikss.fadedworld.act1.Act1.status(p));
-                    p.connection.teleport(0.5, 64, 38.5, 180, -4);
+                    p.connection.teleport(0.5, 72, -19.5, 190, -4);
                 });
             }
+            // the three things on the glade, and home with them
             case 1 -> {
-                p.connection.teleport(8.5, 64, -2.5, 90, 20);
-                com.snowikss.fadedworld.act1.Act1.touch(p, com.snowikss.fadedworld.act1.Act1.chestAt(5));
-                com.snowikss.fadedworld.act1.Act1.touch(p, com.snowikss.fadedworld.act1.Act1.chestAt(5));
-                com.snowikss.fadedworld.act1.Act1.touch(p, com.snowikss.fadedworld.act1.Act1.chestAt(5));
-                String took = com.snowikss.fadedworld.act1.Act1.status(p);
-                var first = com.snowikss.fadedworld.act1.Act1.villager(0);
-                p.connection.teleport(4.5, 64, 0.5, 90, 0);
+                var land = new com.snowikss.fadedworld.act1.HomeLand();
+                land.gifts.forEach((g, part) -> {
+                    if (part < 2) com.snowikss.fadedworld.act1.Act1.touch(p, new BlockPos(g.x(), 64 + g.y(), g.z()));
+                });
+                String have = com.snowikss.fadedworld.act1.Act1.status(p);
+                p.connection.teleport(2.5, 72, -14.5, 180, 0);
+                until(() -> com.snowikss.fadedworld.act1.Act1.status(p).contains("stock 3"), 100, () -> {
+                    FadedWorld.LOGGER.info("Act1 test: gifts [{}], home [{}], {}", have, com.snowikss.fadedworld.act1.Act1.status(p), com.snowikss.fadedworld.act1.Act1.landStatus(p));
+                    p.connection.teleport(15.5, 72, -16.5, 205, 0);
+                });
+            }
+            // the beam of the first beacon: in the open it throws one back, at the foot of the beacon it does not reach
+            case 2 -> {
                 long from = l.getServer().getTickCount();
-                long[] t = new long[2];
-                // keeps an eye on the villager who comes round the corner
-                hold = () -> {
-                    if (mc.player == null) return;
-                    var seer = com.snowikss.fadedworld.act1.Act1.alerted();
-                    var v = seer != null ? seer : first;
-                    double dx = v.getX() - mc.player.getX(), dz = v.getZ() - mc.player.getZ();
-                    mc.player.setYRot((float) Math.toDegrees(Math.atan2(-dx, dz)));
-                    mc.player.setXRot(0);
-                };
-                until(() -> com.snowikss.fadedworld.act1.Act1.alerted() != null, 700, () -> {
-                    t[0] = l.getServer().getTickCount() - from;
-                    com.snowikss.fadedworld.game.Scheduler.later(4, () -> snap("act1_seen"));
-                    until(() -> com.snowikss.fadedworld.act1.Act1.status(p).contains("alarm true"), 400, () -> {
-                        t[1] = l.getServer().getTickCount() - from;
-                        com.snowikss.fadedworld.game.Scheduler.later(5, () -> snap("act1_alarm"));
-                        until(() -> com.snowikss.fadedworld.act1.Act1.status(p).contains("inside false"), 300, () -> com.snowikss.fadedworld.game.Scheduler.later(5, () -> {
-                            hold = () -> { };
-                            FadedWorld.LOGGER.info("Act1 test: took [{}], noticed after {}, alarm after {}, caught after {} [{}]", took, t[0], t[1], l.getServer().getTickCount() - from,
-                                    com.snowikss.fadedworld.act1.Act1.status(p));
-                        }));
+                p.connection.teleport(20.5, 68, -24.5, 190, 0);
+                until(() -> p.distanceToSqr(0.5, 72, -18.5) < 9, 450, () -> {
+                    long after = l.getServer().getTickCount() - from;
+                    FadedWorld.LOGGER.info("Act1 test: beam, thrown back {} after {}", p.distanceToSqr(0.5, 72, -18.5) < 9, after);
+                });
+            }
+            case 3 -> {
+                p.connection.teleport(26.2, 66, -40.5, 90, 0);
+                com.snowikss.fadedworld.game.Scheduler.later(60, () -> {
+                    String before = com.snowikss.fadedworld.act1.Act1.landStatus(p);
+                    for (int i = 0; i < 4; i++) com.snowikss.fadedworld.act1.Act1.touch(p, new BlockPos(24, 68, -41));
+                    String at = com.snowikss.fadedworld.act1.Act1.landStatus(p);
+                    until(() -> com.snowikss.fadedworld.act1.Act1.landStatus(p).contains("blooming false"), 400, () -> {
+                        var g = new BlockPos(3, 71, -52);
+                        FadedWorld.LOGGER.info("Act1 test: beacon, before [{}], then [{}], now [{}], grass {}, gift {}", before, at, com.snowikss.fadedworld.act1.Act1.landStatus(p),
+                                l.getBlockState(new BlockPos(22, 65, -37)).getBlock(), l.getBlockState(g).is(net.minecraft.world.level.block.Blocks.LARGE_AMETHYST_BUD));
+                        p.connection.teleport(17.5, 68.5, -24.5, 200, 0);
                     });
                 });
             }
-            case 2 -> until(() -> com.snowikss.fadedworld.act1.Act1.status(p).contains("alarm false"), 500, () -> {
-                boolean calm = com.snowikss.fadedworld.act1.Act1.status(p).contains("alarm false");
-                com.snowikss.fadedworld.act1.Act1.touch(p, com.snowikss.fadedworld.act1.Act1.chestAt(7));
-                com.snowikss.fadedworld.act1.Act1.touch(p, com.snowikss.fadedworld.act1.Act1.chestAt(7));
-                double slow = p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
-                p.connection.teleport(0.5, 64, 45.5, 0, 0);
-                until(() -> com.snowikss.fadedworld.act1.Act1.status(p).contains("stock 2"), 60, () -> {
-                    String home = com.snowikss.fadedworld.act1.Act1.status(p);
-                    com.snowikss.fadedworld.act1.Act1.touch(p, com.snowikss.fadedworld.act1.Act1.lampAt(6));
-                    long from = l.getServer().getTickCount();
-                    String dark = com.snowikss.fadedworld.act1.Act1.status(p);
-                    until(() -> com.snowikss.fadedworld.act1.Act1.status(p).contains("lamps out 0"), 880, () -> FadedWorld.LOGGER.info(
-                            "Act1 test: calm again {}, slowed {}, brought [{}], dark {}, lit again after {}", calm, slow < 0.0999, home, dark.contains("lamps out 1"), l.getServer().getTickCount() - from));
-                });
-            });
-            case 3 -> p.connection.teleport(-5.5, 64, 23.5, -165, 0);
-            // the three shadows, two of them at work
+            // who has hidden there is found; then the first ring, and the light goes back
             case 5 -> {
-                com.snowikss.fadedworld.act1.Act1.gather(p);
-                p.connection.teleport(0.5, 64, 39.5, 70, 4);
+                var she = com.snowikss.fadedworld.act1.Act1.shade(0);
+                if (she != null) she.interact(p, net.minecraft.world.InteractionHand.MAIN_HAND);
+                FadedWorld.LOGGER.info("Act1 test: found {}, {}", she != null, com.snowikss.fadedworld.act1.Act1.landStatus(p));
+                com.snowikss.fadedworld.act1.Act1.take(p, 1);
+                com.snowikss.fadedworld.act1.Act1.take(p, 2);
                 mc.execute(() -> mc.options.hideGui = true);
+                p.connection.teleport(20.5, 70, 20.5, 320, 0);
             }
-            // the land: a good piece of it taken, seen from above and from the edge
-            case 7 -> {
-                FadedWorld.LOGGER.info("Act1 test: land, {}", com.snowikss.fadedworld.act1.Act1.grow(p, 420, 24));
-                p.setGameMode(GameType.SPECTATOR);
-                p.connection.teleport(-14, 84, 62, 170, 38);
-            }
-            case 8 -> {
-                p.setGameMode(GameType.ADVENTURE);
-                p.connection.teleport(-14.5, 64, 46.5, 125, 8);
-            }
-            // the Darkness at home: a word with her, and the window of the talk
+            case 6 -> until(() -> com.snowikss.fadedworld.act1.Act1.landStatus(p).contains("ring 76"), 600, () -> {
+                com.snowikss.fadedworld.act1.Act1.gather(p);
+                FadedWorld.LOGGER.info("Act1 test: ring, {}", com.snowikss.fadedworld.act1.Act1.landStatus(p));
+                p.connection.teleport(0.5, 72, -21.5, 160, 0);
+            });
             case 12 -> {
                 mc.execute(com.snowikss.fadedworld.client.fx.Cinema::stop);
                 com.snowikss.fadedworld.game.Scheduler.later(5, () -> {
-                    p.connection.teleport(-0.5, 64, 44.5, 40, 2);
+                    p.connection.teleport(-1.5, 72, -16.5, 20, 2);
                     var lady = com.snowikss.fadedworld.act1.Act1.lady();
                     com.snowikss.fadedworld.game.Scheduler.later(30, () -> snap("act1_lady"));
                     com.snowikss.fadedworld.game.Scheduler.later(34, () -> lady.interact(p, net.minecraft.world.InteractionHand.MAIN_HAND));
@@ -1821,7 +1762,7 @@ public final class Shots {
             // the old Ray comes down to the stone
             case 13 -> {
                 mc.execute(() -> mc.setScreen(null));
-                p.connection.teleport(11, 64, 58, -165, -4);
+                p.connection.teleport(14, 72, -17, -15, -4);
                 until(() -> com.snowikss.fadedworld.act1.Act1.ray() != null && com.snowikss.fadedworld.act1.Act1.ray().low(), 330, () -> {
                     snap("act1_ray");
                     boolean low = com.snowikss.fadedworld.act1.Act1.ray().low();
@@ -1833,7 +1774,7 @@ public final class Shots {
             // a raid: the gate, another village, the skills and the old place in it
             case 14 -> {
                 mc.execute(() -> mc.setScreen(null));
-                p.connection.teleport(-12.5, 64, 57.5, -175, -2);
+                p.connection.teleport(-14.5, 72, -20.5, 0, -2);
                 com.snowikss.fadedworld.game.Scheduler.later(25, () -> snap("act1_gate"));
                 com.snowikss.fadedworld.game.Scheduler.later(40, () -> {
                     FadedWorld.LOGGER.info("Act1 test: raid, {}", com.snowikss.fadedworld.act1.Act1.raid(p));
@@ -1846,13 +1787,6 @@ public final class Shots {
             }
             case 15 -> FadedWorld.LOGGER.info("Act1 test: raided, {}", com.snowikss.fadedworld.act1.Act1.raided(p));
             // the curtain of light: from afar, at a gap, and close by
-            case 17 -> {
-                p.connection.teleport(14, 64, 46, 160, -8);
-                com.snowikss.fadedworld.game.Scheduler.later(40, () -> snap("act1_veil1"));
-                com.snowikss.fadedworld.game.Scheduler.later(44, () -> p.connection.teleport(3, 64, 36.5, 165, -6));
-                com.snowikss.fadedworld.game.Scheduler.later(75, () -> snap("act1_veil2"));
-                com.snowikss.fadedworld.game.Scheduler.later(79, () -> p.connection.teleport(13, 64, 29.5, 130, -5));
-            }
             // the circle menu, opened as the key does it, then two of its pages
             case 16 -> {
                 mc.execute(() -> com.snowikss.fadedworld.client.act1.CircleScreen.ask(10));
@@ -1873,35 +1807,13 @@ public final class Shots {
             case 9 -> {
                 mc.execute(() -> mc.setScreen(null));
                 FadedWorld.LOGGER.info("Act1 test: hall, {}", com.snowikss.fadedworld.act1.Act1.raise(p));
-                p.connection.teleport(-11.5, 64, 30.5, -32, -8);
-            }
-            case 10 -> {
-                p.connection.teleport(0.5, 64, 45.5, 0, 0);
-                com.snowikss.fadedworld.act1.Act1.touch(p, new BlockPos(3, 64, 48));
+                p.connection.teleport(8.5, 72, -23.5, 20, -8);
             }
             case 11 -> {
                 mc.execute(com.snowikss.fadedworld.client.fx.Cinema::stop);
                 com.snowikss.fadedworld.game.Scheduler.later(5, () -> com.snowikss.fadedworld.act1.Act1.opening(p));
                 com.snowikss.fadedworld.game.Scheduler.later(60, () -> snap("act1_open1"));
                 com.snowikss.fadedworld.game.Scheduler.later(200, () -> snap("act1_open2"));
-            }
-            // the Porter carries a load home, a flower guards from the light
-            case 6 -> {
-                com.snowikss.fadedworld.act1.Act1.touch(p, com.snowikss.fadedworld.act1.Act1.flowerSpot());
-                double shield = com.snowikss.fadedworld.act1.Act1.shield(p);
-                p.connection.teleport(4.5, 64, 21.5, 0, 0);
-                com.snowikss.fadedworld.act1.Act1.touch(p, com.snowikss.fadedworld.act1.Act1.chestAt(1));
-                com.snowikss.fadedworld.act1.Act1.touch(p, com.snowikss.fadedworld.act1.Act1.chestAt(1));
-                var porter = com.snowikss.fadedworld.act1.Act1.shade(2);
-                com.snowikss.fadedworld.game.Scheduler.later(40, () -> {
-                    double after = com.snowikss.fadedworld.act1.Act1.shield(p);
-                    p.connection.teleport(porter.getX(), 64, porter.getZ() + 4, 180, 5);
-                    until(() -> com.snowikss.fadedworld.act1.Act1.status(p).contains("carried 0"), 60, () -> {
-                        com.snowikss.fadedworld.game.Scheduler.later(14, () -> snap("act1_porter"));
-                        until(() -> com.snowikss.fadedworld.act1.Act1.status(p).contains("stock 4"), 900, () -> FadedWorld.LOGGER.info(
-                                "Act1 test: shades, flower {}, used {}, porter brought [{}]", shield > 19, after < shield, com.snowikss.fadedworld.act1.Act1.status(p)));
-                    });
-                });
             }
             default -> {
                 mc.execute(() -> mc.setScreen(null));

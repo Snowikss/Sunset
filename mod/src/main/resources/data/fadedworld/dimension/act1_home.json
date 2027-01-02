@@ -1,0 +1,16 @@
+{
+  "type": "fadedworld:act1_test",
+  "generator": {
+    "type": "minecraft:flat",
+    "settings": {
+      "biome": "fadedworld:act1_dusk", "lakes": false, "features": false,
+      "layers": [
+        { "block": "minecraft:bedrock", "height": 1 },
+        { "block": "minecraft:deepslate", "height": 54 },
+        { "block": "minecraft:dirt", "height": 5 },
+        { "block": "fadedworld:ash_soil", "height": 1 }
+      ],
+      "structure_overrides": []
+    }
+  }
+}

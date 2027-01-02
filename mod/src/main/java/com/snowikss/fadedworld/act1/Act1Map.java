@@ -112,7 +112,7 @@ public class Act1Map {
             int x = r.nextInt(EDGE * 2 + 1) - EDGE, z = r.nextInt(EDGE * 2 + 1) - EDGE, h = 4 + r.nextInt(4);
             double d = Math.hypot(x, z);
             if (d < WIDE + 4 || d > EDGE - 2 || Math.abs(x) < 7 && z > 0 || crowded(x, z) || LOST.stream().anyMatch(s -> Math.hypot(s.x - x, s.z - z) < 5)
-                    || LandPlan.LANTERNS.stream().anyMatch(s -> Math.hypot(s.x() - x, s.z() - z) < 4)
+                    || java.util.stream.Stream.of(new Spot(-18, 2, 37), new Spot(20, 2, 38), new Spot(-37, 2, 22)).anyMatch(s -> Math.hypot(s.x() - x, s.z() - z) < 4)
                     || Math.abs(x) > 4 && Math.abs(x) < 21 && z > 42 && z < 59) continue;
             for (int y = 0; y < h; y++) put(x, y, z, Tile.TRUNK);
             for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) for (int y = h - 1; y <= h + 1; y++) {
@@ -294,7 +294,7 @@ public class Act1Map {
         return z > 0 && Math.abs(x) <= 1 || x < 0 && Math.abs(z + 1) <= 1 || x > 0 && z < 0 && Math.abs(x + z) <= 2;
     }
 
-    /** The fourth one, which is not there at first: it is torn once LandPlan.CRACK_LAND is ours. */
+    /** The fourth one, which is not there at first: it is torn later. */
     static boolean cracks(int x, int z) {
         return x < 0 && z > 0 && Math.abs(x + z) <= 2;
     }

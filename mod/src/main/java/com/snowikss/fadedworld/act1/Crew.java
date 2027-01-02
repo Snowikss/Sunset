@@ -23,15 +23,17 @@ import java.util.UUID;
 
 /**
  * The three shadows: where they are found, where they stand and what they do. They cannot go into the light, so every way of theirs leads
- * around the barrier. They think when {@link Act1} does, and only while somebody is there.
+ * over the land of the Darkness. They think when {@link Act1} does, and only while somebody is there.
  */
 final class Crew {
     static final String[] NAMES = {"Плакальщица", "Рыскарь", "Прорва"};
     /** Where each of them is lost, and with how many things brought home it lets itself be heard (from the first minute, one after the other). */
-    private static final List<Spot> LOST = Act1Map.LOST;
-    private static final int[] HEARD = {0, 0, 0};
-    private static final Spot BED = new Spot(-5, 0, 41), DROP = new Spot(0, 0, 44);
-    private static final List<Spot> FLOWERS = List.of(new Spot(-5, 0, 39), new Spot(-6, 0, 40), new Spot(-7, 0, 40));
+    private static Spot lostPlace(int i) {
+        return Home.land().lost.get(i);
+    }
+
+    private static final Spot BED = new Spot(-8, HomeLand.FLAT, -15), DROP = new Spot(2, HomeLand.FLAT, -14), LOOKOUT = new Spot(-11, HomeLand.FLAT, -17);
+    private static final List<Spot> FLOWERS = List.of(new Spot(-8, HomeLand.FLAT, -17), new Spot(-9, HomeLand.FLAT, -16), new Spot(-10, HomeLand.FLAT, -15));
     private static final double FLOWER_SECONDS = 20;
     private static final int GROW = 20 * 40;
 
@@ -40,9 +42,9 @@ final class Crew {
     /** Seconds of light a flower still takes upon itself. */
     private static final Map<UUID, Double> SHIELD = new HashMap<>();
     private static final int[] WAY = new int[3];
-    private static int grow, carried, sniff, finds;
+    private static int grow, carried, sniff, finds, tilled;
     private static boolean found;
-    private static Spot search, post, plot;
+    private static Spot search, plot;
 
     static void clear() {
         Arrays.fill(BODY, null);
@@ -51,12 +53,7 @@ final class Crew {
         SHIELD.clear();
         grow = carried = sniff = finds = 0;
         found = false;
-        search = post = plot = null;
-    }
-
-    /** The barrier has moved: nobody waits at the old one. */
-    static void moved() {
-        search = post = null;
+        search = plot = null;
     }
 
     static void discard() {
@@ -72,49 +69,31 @@ final class Crew {
     }
 
     /** The one who can be heard crying in the dark now, or -1. */
-    private static int lost(Act1State s) {
-        for (int i = 0; i < 3; i++) if (!home(s, i)) return s.brought >= HEARD[i] ? i : -1;
+    static int lost(Act1State s) {
+        for (int i = 0; i < 3; i++) if (!home(s, i) && Home.ours(s, i + 1)) return i;
         return -1;
-    }
-
-    /** Nothing grows here by itself: the Gardener's bed. */
-    static boolean keepsFree(int x, int z) {
-        for (Spot f : FLOWERS) if (Math.abs(f.x() - x) <= 1 && Math.abs(f.z() - z) <= 1) return true;
-        return x == BED.x() && z == BED.z();
     }
 
     static Spot lostAt(Act1State s) {
         int i = lost(s);
-        return i < 0 ? null : LOST.get(i);
+        return i < 0 ? null : lostPlace(i);
     }
 
     // ------------------------------------------------------------------ time
 
     static void tick(ServerLevel level, Act1State state, Collection<ServerPlayer> active, int step) {
         int lost = lost(state);
-        for (int i = 0; i < 3; i++) if (i == lost || home(state, i)) body(level, i, home(state, i) ? post(i) : LOST.get(i));
+        for (int i = 0; i < 3; i++) if (i == lost || home(state, i)) body(level, i, home(state, i) ? post(i) : lostPlace(i));
         for (Spot f : FLOWERS) if (!GROWN.containsKey(f)) flower(level, f, false);
         if (lost >= 0) cry(level, BODY[lost]);
-        if (home(state, 0) && state.tending) tend(level);
+        if (home(state, 0) && state.tending) tend(level, state);
         else if (home(state, 0)) garden(level, step);
         if (home(state, 1)) scout(level, state, step);
-        else glow(false);
         if (home(state, 2)) porter(level, state, active);
     }
 
     private static Spot post(int kind) {
-        return kind == 0 ? BED : kind == 1 ? lookout() : beside(Act1Map.holes(Act1.ring, false).get(0));
-    }
-
-    /** As near to the light as he dares, beside the porch of the hut while the light is that near. */
-    private static Spot lookout() {
-        return Act1.ring > 34 ? new Spot(8, 0, 40) : new Spot(4, 0, Act1.ring + 4);
-    }
-
-    /** In the dark, a step to the side of a hole in the barrier. */
-    private static Spot beside(Spot hole) {
-        double d = Math.hypot(hole.x(), hole.z()), round = Act1Map.round(Act1.ring), ux = hole.x() / d, uz = hole.z() / d;
-        return new Spot((int) Math.round(ux * round - uz * 3), 0, (int) Math.round(uz * round + ux * 3));
+        return kind == 0 ? BED : kind == 1 ? LOOKOUT : Hall.SITE;
     }
 
     private static void body(ServerLevel level, int kind, Spot at) {
@@ -149,23 +128,23 @@ final class Crew {
 
     // ------------------------------------------------------------------ the Gardener
 
-    /** At the edge of our land: what is near her grows faster. */
-    private static void tend(ServerLevel level) {
+    /** She walks over the land that has come back and wakes what sleeps in it: the gifts ripen twice as fast. */
+    private static void tend(ServerLevel level, Act1State state) {
         ShadeHelper h = BODY[0];
-        if (plot == null || h.tickCount % 100 < 4) plot = Land.front(plot);
-        boolean there = go(h, 0, plot, 0.7), fed = !Land.hungry();
-        h.show(there && fed, false);
-        Land.tend(there ? plot : null);
+        if (plot == null) {
+            plot = Home.somewhere(state, h.getRandom());
+            tilled = 0;
+        }
+        boolean there = go(h, 0, plot, 0.7);
+        h.show(there, false);
         if (!there) return;
-        double d = Math.hypot(h.getX(), h.getZ());
-        face(h, new Vec3(h.getX() * (d - 3) / d, h.getY() + 0.5, h.getZ() * (d - 3) / d));
-        if (!fed && h.tickCount % 400 < 4) h.say("Земля голодная. Нужны припасы.");
+        if (h.tickCount % 12 < 4) level.sendParticles(ModParticles.DARK_WISP.get(), h.getX(), h.getY() + 0.2, h.getZ(), 3, 0.8, 0.1, 0.8, 0.01);
+        if ((tilled += 4) > 20 * 14) plot = null;
     }
 
     private static void garden(ServerLevel level, int step) {
         ShadeHelper h = BODY[0];
         plot = null;
-        Land.tend(null);
         Spot next = FLOWERS.stream().filter(f -> !GROWN.getOrDefault(f, false)).findFirst().orElse(null);
         boolean there = go(h, 0, BED, 0.7);
         h.show(there && next != null, false);
@@ -238,26 +217,20 @@ final class Crew {
         if (!state.searching) {
             sniff = 0;
             search = null;
-            boolean there = go(h, 1, found ? DROP : lookout(), 0.95);
+            boolean there = go(h, 1, found ? DROP : LOOKOUT, 0.95);
             if (found && there) hand(level, state);
             boolean watch = there && !found;
             h.show(watch, false);
-            if (watch) face(h, new Vec3(0, h.getEyeY(), 0));
-            // he calls them out now and then, not all the time
-            glow(watch && h.tickCount % 400 < 180);
+            if (watch) face(h, Act1.feet(Raids.GATE).add(0, 1.5, 0));
             return;
         }
-        glow(false);
         if (found) {
             h.show(false, false);
             if (go(h, 1, DROP, 0.95)) hand(level, state);
             return;
         }
         if (search == null) {
-            double a = h.getRandom().nextDouble() * Math.PI * 2, r = Act1.ring + 5 + h.getRandom().nextDouble() * 9;
-            Spot s = new Spot((int) (Math.cos(a) * r), 0, (int) (Math.sin(a) * r));
-            if (!Act1.free(s)) return;
-            search = s;
+            search = Home.somewhere(state, h.getRandom());
             sniff = 0;
         }
         boolean there = go(h, 1, search, 0.95);
@@ -274,14 +247,6 @@ final class Crew {
         found = false;
         BODY[1].say("Вот, припас.");
         Act1.bring(level, 1, "Рыскарь принёс находку");
-    }
-
-    private static void glow(boolean on) {
-        for (int i = 0; ; i++) {
-            LightVillager v = Act1.villager(i);
-            if (v == null) return;
-            if (v.hasGlowingTag() != on) v.setGlowingTag(on);
-        }
     }
 
     // ------------------------------------------------------------------ the Porter
@@ -307,29 +272,17 @@ final class Crew {
             return;
         }
         if (state.building && Hall.can(state)) {
-            boolean there = go(h, 2, TownHall.SITE, 0.8);
+            boolean there = go(h, 2, Hall.SITE, 0.8);
             h.show(there, false);
             if (!there) return;
-            face(h, new Vec3(0, h.getEyeY() + 1, 47));
+            face(h, new Vec3(0.5, h.getEyeY() + 1, 0.5));
             if (h.tickCount % 8 < 4) Hall.work(level, state);
             return;
         }
-        if (post == null || h.tickCount % 40 < 4) {
-            Spot best = post == null ? beside(Act1Map.holes(Act1.ring, false).get(0)) : post;
-            double far = Double.MAX_VALUE;
-            for (ServerPlayer p : active) if (Act1.inside(p.position())) for (Spot hole : Act1.holes(state)) {
-                double d = p.distanceToSqr(Act1.feet(hole));
-                if (d < far) {
-                    far = d;
-                    best = beside(hole);
-                }
-            }
-            post = best;
-        }
         h.show(false, false);
-        if (go(h, 2, post, 0.85)) {
+        if (go(h, 2, Hall.SITE, 0.85)) {
             ServerPlayer p = near(level, h, 8);
-            face(h, p != null ? p.getEyePosition() : new Vec3(0, h.getEyeY(), 0));
+            face(h, p != null ? p.getEyePosition() : Act1.feet(HomeLand.WAKE).add(0, 1.5, 0));
         }
     }
 
@@ -347,7 +300,7 @@ final class Crew {
             state.setDirty();
             p.serverLevel().sendParticles(ParticleTypes.HEART, h.getX(), h.getY() + h.getBbHeight() + 0.3, h.getZ(), 4, 0.4, 0.2, 0.4, 0);
             h.say(new String[]{"Ты меня видишь? Тогда веди домой.", "Свой! Наконец-то свой!", "Я думал, про меня забыли."}[h.kind]);
-            String what = new String[]{"пошла растить землю. ПКМ по ней: вернётся к цветам, с цветком свет какое-то время не жжёт.", "следит с края за жителями: они светятся сквозь стены. ПКМ по нему: пойдёт искать припасы.",
+            String what = new String[]{"будит землю, и осколки ночи растут вдвое быстрее. ПКМ по ней: вырастит у дома цветы, с цветком луч какое-то время не жжёт.", "следит с края за жителями: они светятся сквозь стены. ПКМ по нему: пойдёт искать припасы.",
                     "ждёт у той дыры, что ближе к тебе. Подойди с припасами, он донесёт их сам. Наберётся шесть, и он возьмётся за ратушу."}[h.kind];
             for (ServerPlayer o : p.serverLevel().players()) Act1.say(o, NAMES[h.kind] + " теперь с вами: " + what, net.minecraft.ChatFormatting.LIGHT_PURPLE);
             return;
@@ -385,7 +338,7 @@ final class Crew {
 
     // ------------------------------------------------------------------ their feet
 
-    /** @return whether it is there. The light lies in the middle, so a long way goes round it in short pieces. */
+    /** @return whether it is there. */
     private static boolean go(ShadeHelper h, int kind, Spot to, double speed) {
         Vec3 end = Act1.feet(to);
         double dx = end.x - h.getX(), dz = end.z - h.getZ(), d = Math.hypot(dx, dz);
@@ -395,14 +348,22 @@ final class Crew {
             return true;
         }
         // stuck behind something for a minute: a shadow is where it wants to be
-        if ((WAY[kind] += 4) > 20 * 75) {
+        if ((WAY[kind] += 4) > 20 * 40) {
             WAY[kind] = 0;
             h.teleportTo(end.x, end.y, end.z);
             return true;
         }
         if (!h.getNavigation().isDone() && h.tickCount % 20 >= 4) return false;
-        double[] w = Act1Map.around(h.getX(), h.getZ(), end.x, end.z, Act1.ring);
-        Vec3 next = w == null ? end : new Vec3(w[0], end.y, w[1]);
+        // a long way is walked in pieces, round the tree in the middle
+        Vec3 next = end;
+        if (d > 18) {
+            double x = h.getX() + dx / d * 14, z = h.getZ() + dz / d * 14, mid = Math.hypot(x, z);
+            if (mid < 15) {
+                x *= 15 / Math.max(mid, 1);
+                z *= 15 / Math.max(mid, 1);
+            }
+            next = new Vec3(x, 64 + Home.land().height(Mth.floor(x), Mth.floor(z)), z);
+        }
         h.getNavigation().moveTo(next.x, next.y, next.z, speed);
         return false;
     }

@@ -30,9 +30,9 @@ import java.util.UUID;
 public final class Talk {
     static final String DARKNESS = "darkness", RAY = "ray";
     /** Where the Ray comes down to, and how much land it takes until he looks at us at all. */
-    static final Spot PERCH = new Spot(12, 0, 50);
-    private static final int SEEN_FROM = 12;
-    private static final Spot AT = new Spot(-2, 0, 46);
+    static final Spot PERCH = new Spot(15, HomeLand.FLAT, -9);
+    private static final int SEEN_FROM = 4;
+    private static final Spot AT = new Spot(-3, HomeLand.FLAT, -13);
     private static final double NEAR = 6;
     /** Flags that describe the moment and are not kept. */
     private static final int RESTED = 20 * 60 * 5, PULL = 20 * 60 * 10;
@@ -121,17 +121,17 @@ public final class Talk {
             lady.setYBodyRot(200);
             level.addFreshEntity(lady);
         }
-        if (Land.taken() >= SEEN_FROM && (ray == null || ray.isRemoved() || ray.level() != level)) {
+        if (Home.taken(state) >= SEEN_FROM && (ray == null || ray.isRemoved() || ray.level() != level)) {
             ray = ModEntities.OLD_RAY.get().create(level);
-            ray.moveTo(40, 64 + 26, 50, 90, 0);
+            ray.moveTo(40, 64 + 34, 20, 90, 0);
             level.addFreshEntity(ray);
         }
         // whoever waits at the stone is noticed from above
         if (ray != null) {
-            boolean wanted = SESSION.containsKey(RAY) || level.getNearestPlayer(PERCH.x() + 0.5, 64, PERCH.z() + 0.5, 9, q -> !q.isSpectator()) != null;
+            boolean wanted = SESSION.containsKey(RAY) || level.getNearestPlayer(PERCH.x() + 0.5, 64 + PERCH.y(), PERCH.z() + 0.5, 9, q -> !q.isSpectator()) != null;
             ray.wanted(wanted);
             // the far side of his circle may lie where the world stands still: called, he comes out of the near sky
-            if (wanted && Math.hypot(ray.getX() - PERCH.x(), ray.getZ() - PERCH.z()) > 48) ray.moveTo(PERCH.x() + 36, 64 + 24, PERCH.z() + 12, 90, 0);
+            if (wanted && Math.hypot(ray.getX() - PERCH.x(), ray.getZ() - PERCH.z()) > 48) ray.moveTo(PERCH.x() + 36, 64 + 32, PERCH.z() + 12, 90, 0);
         }
         for (var e : new ArrayList<>(SESSION.entrySet())) {
             long id = e.getValue();
@@ -252,7 +252,7 @@ public final class Talk {
         var s = v.session();
         Mob who = body(npc);
         ServerPlayer a = server.getPlayerList().getPlayer(s.initiator()), b = s.partner() == null ? null : server.getPlayerList().getPlayer(s.partner());
-        String line = npc.equals(DARKNESS) ? Act1Story.broken(v.sayKey(), Act1Story.clarity() + 0.25) : v.sayKey();
+        String line = npc.equals(DARKNESS) ? Act1Story.broken(v.sayKey(), Act1Story.clarity(Act1State.get(server)) + 0.25) : v.sayKey();
         if (who == lady) speaks = 30 + line.length();
         who.level().playSound(null, who.blockPosition(), who == lady ? com.snowikss.fadedworld.registry.ModSounds.act1("lady") : com.snowikss.fadedworld.registry.ModSounds.RAY_SONG.get(), SoundSource.NEUTRAL, who == lady ? 0.8F : 0.5F, who == lady ? 1 : 0.8F);
         String partner = b == null ? "" : b.getGameProfile().getName(), said = v.proposal() == null ? "" : v.proposal().textKey();
@@ -298,7 +298,7 @@ public final class Talk {
     static String calls(ServerPlayer p, Act1State s) {
         UUID id = p.getUUID();
         if (!home(s) || lady == null) return "";
-        if (!flag(id, "met")) return "В домике кто-то есть. Поговори";
+        if (!flag(id, "met")) return "У дома кто-то ждёт. Поговори";
         if (ray != null && brain.relation(RAY, id) == 0 && !flag(id, "ray_met")) return "Кто-то кружит над домом. Встань у камня";
         moment(p);
         if (flag(id, "want_flower") && !flag(id, "q_flower") && flag(id, "has_flower")) return "Отнеси ей цветок";

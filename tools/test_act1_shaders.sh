@@ -3,8 +3,8 @@ at() { send "execute in fadedworld:$1 positioned $2 0 $3 positioned over motion_
 send "gamerule sendCommandFeedback false"; send "time set 6000"; send "gamemode creative Keeper"
 send "execute as Keeper run act1 start" 30
 send "gamemode spectator Keeper" 3; xdotool key F1; sleep 1
-at act1_test 1 21 180 8 3; shot act1_home
-at act1_test 0 46 180 2; shot act1_gate
+at act1_home 1 -19 180 2 8; shot act1_home
+at act1_home 18 -22 200 2 6; shot act1_gate
 send "execute as Keeper run act1 land 1" 45
 send "gamemode spectator Keeper" 3
 at act1_raid 0 84 180 2 0.1 15; shot act1_in

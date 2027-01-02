@@ -307,6 +307,29 @@ public final class HomeLand extends Act1Map {
 
     /** How far the beam of a beacon reaches. */
     public static final int BEAM = 24;
+    /** How high the lamp stands over its foot. */
+    public static final int LAMP = 3;
+
+    /** One arm in the first ring, then two, then three; each has its own pace. The same sum on the server and for the picture. Radians. */
+    public static int arms(int beacon) {
+        return 1 + beacon / 3;
+    }
+
+    public static double angle(int beacon, int arm, double seconds) {
+        double round = 10 + beacon / 3 * 4;
+        return (beacon % 2 == 0 ? 1 : -1) * seconds % round / round * Math.PI * 2 + beacon * 1.9 + arm * Math.PI * 2 / arms(beacon);
+    }
+
+    /** How bright a beacon shines there: 1 in the middle of the beam, 0 beside it. */
+    public static double beam(int beacon, double seconds, double turn, double far) {
+        if (far > BEAM) return 0;
+        double best = 0;
+        for (int k = 0; k < arms(beacon); k++) {
+            double off = Math.abs(Math.IEEEremainder(turn - angle(beacon, k, seconds), Math.PI * 2));
+            best = Math.max(best, 1 - smooth(0.16, 0.34, off));
+        }
+        return best * (1 - smooth(BEAM - 5, BEAM, far));
+    }
 
     /** Rocks and stumps of walls all around a beacon: from one to the next it takes some steps. */
     private void shelter(int i) {
@@ -355,7 +378,7 @@ public final class HomeLand extends Act1Map {
 
     /** Something stands between the lamp of a beacon and the breast of whoever is there. */
     public boolean hidden(Spot beacon, int x, int z) {
-        double bx = beacon.x() + 0.5, by = beacon.y() + 3.5, bz = beacon.z() + 0.5, px = x + 0.5, py = height(x, z) + 1, pz = z + 0.5, d = Math.hypot(px - bx, pz - bz);
+        double bx = beacon.x() + 0.5, by = beacon.y() + LAMP + 0.5, bz = beacon.z() + 0.5, px = x + 0.5, py = height(x, z) + 1, pz = z + 0.5, d = Math.hypot(px - bx, pz - bz);
         for (double t = 1.6; t < d - 0.4; t += 0.25) {
             int cx = (int) Math.floor(bx + (px - bx) * t / d), cy = (int) Math.floor(by + (py - by) * t / d), cz = (int) Math.floor(bz + (pz - bz) * t / d);
             if (cy < height(cx, cz)) return true;

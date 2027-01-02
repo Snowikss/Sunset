@@ -205,8 +205,8 @@ if join; then
   # the village of act 1 under the shaders: its houses are drawn from a buffer of our own
   send "execute as Keeper run act1 start" 30
   send "gamemode spectator Keeper" 1
-  send "execute in fadedworld:act1_test run tp Keeper 1 69 21 180 14" 8; shot shaders_village
-  send "execute in fadedworld:act1_test run tp Keeper -9 65.2 5 62 -8" 5; shot shaders_village_house
+  send "execute in fadedworld:act1_home run tp Keeper 1 76 -19 190 8" 8; shot shaders_village
+  send "execute in fadedworld:act1_home run tp Keeper 18 72 -22 200 4" 5; shot shaders_village_house
   send "execute as Keeper run act1 leave" 8
   send "gamemode creative Keeper" 1
   stand 1 12 0.1 4

@@ -22,7 +22,7 @@ final class Act1Story {
     private static final String[] LAND = {"Трава. Я снова чувствую траву.", "Здесь кто-то жил. Давно, при мне.", "Ты не боишься меня. Спасибо.", "Слышишь? Я больше не сбиваюсь."};
 
     static void opening(ServerPlayer p) {
-        Cinema.play(List.of(p), "act1_open", new BlockPos(0, 65, 0), OPENING);
+        Cinema.play(List.of(p), "act1_open", new BlockPos(0, 73, 0), OPENING);
         for (String[] w : WORDS) Voices.sayTo(p, w[0], w[0].equals("core") ? w[1] : broken(w[1], 0.3), 76);
     }
 
@@ -34,15 +34,15 @@ final class Act1Story {
     /** A memory that has been gathered whole: the old place from above, and her voice. */
     static void memory(List<ServerPlayer> who, int site) {
         if (who.isEmpty()) return;
-        Cinema.play(who, "act1_memory", new BlockPos(Act1Map.MEMORY.x(), 65, Act1Map.MEMORY.z()), 290);
+        Cinema.play(who, "act1_memory", new BlockPos(21, 65 + Home.land().height(21, 35), 35), 290);
         for (String line : MEMORIES[site]) for (ServerPlayer p : who) Voices.sayTo(p, "darkness", line, 90);
     }
 
-    /** A word from her at every quarter of the land. */
+    /** A word from her at the first parts of the land. */
     static void land(ServerLevel level, Act1State s) {
-        int part = Math.min(LAND.length, Land.taken() * LAND.length / LandPlan.GOAL);
+        int part = Math.min(LAND.length, Home.taken(s));
         if (part <= s.said) return;
-        String line = broken(LAND[s.said], clarity());
+        String line = broken(LAND[s.said], clarity(s));
         s.said++;
         s.setDirty();
         Scheduler.later(30, () -> {
@@ -50,8 +50,8 @@ final class Act1Story {
         });
     }
 
-    static double clarity() {
-        return Math.min(1, 0.35 + 0.65 * Land.taken() / LandPlan.GOAL);
+    static double clarity(Act1State s) {
+        return Math.min(1, 0.4 + 0.15 * Home.taken(s));
     }
 
     /** The same words with holes in them; the same every time. */

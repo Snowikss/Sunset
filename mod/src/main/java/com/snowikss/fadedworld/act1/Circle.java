@@ -38,7 +38,7 @@ public final class Circle {
         // only names, numbers and what a click does: the rest is for the player to find out
         List<Token> home = page(out);
         home.add(new Token("Вынесено", s.brought + " из " + Act1.GOAL, "" + s.brought, part(s.brought, Act1.GOAL), -1));
-        home.add(new Token("Земля", Land.taken() + " из " + LandPlan.GOAL, "" + Land.taken(), part(Land.taken(), LandPlan.GOAL), -1));
+        home.add(new Token("Земля", Home.taken(s) + " из " + HomeLand.PARTS, "" + Home.taken(s), part(Home.taken(s), HomeLand.PARTS), -1));
         home.add(new Token("Ратуша", "", Hall.percent(s) + "%", Hall.percent(s) / 100F, -1));
         if (Talk.lady() != null) home.add(new Token("Близость", "", "" + Talk.closeness(p.getUUID()), Talk.closeness(p.getUUID()) / 100F, -1));
 

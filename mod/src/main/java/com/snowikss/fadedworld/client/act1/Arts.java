@@ -52,6 +52,13 @@ public final class Arts {
     private static final Map<Integer, Art[]> NOW = new HashMap<>();
     private static ShaderInstance shader;
 
+    private static int drawn;
+
+    /** For the tests. */
+    public static String state() {
+        return "shader " + (shader != null) + ", now " + NOW.size() + ", drawn " + drawn;
+    }
+
     /** For filming: the time in ticks, in place of that of the world. */
     public static float film = -1;
 
@@ -250,6 +257,7 @@ public final class Arts {
             RenderSystem.backupProjectionMatrix();
             RenderSystem.setProjectionMatrix(proj, com.mojang.blaze3d.vertex.VertexSorting.DISTANCE_TO_ORIGIN);
         }
+        drawn++;
         BufferUploader.drawWithShader(done);
         if (world) {
             stack.popPose();

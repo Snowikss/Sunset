@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Shots kept_* are films Veil has accepted or seen; call them acts_* to take them again.
-# 2027-01-02: the three arts of the shadow, seen from outside and from inside.
+# 2027-01-02: the land of the Darkness, the first beacon and the part at the lake that blooms; the three arts again, now to be seen.
 # 2027-01-02: the wide land of the raids and the dark that can be seen; the houses are as dark as the place where they stand.
 # A look at one new thing in the real client, without the long check: only the pictures whose names begin with a word of ONLY (Shots.java).
 # Runs by itself only when this very file changes in a commit marked [film] (.github/workflows/shoot.yml). The pictures go to the log: SHOT name base64.
@@ -54,17 +54,17 @@ if [ "$ONLY" = news ]; then
 fi
 if [ "$ONLY" = acts ]; then
 grep -oE "Acts test: .*" client.out
-grep -q "Acts test: here true, mode adventure, villagers 6" client.out || { echo "=== the world of act 1 does not open"; FAIL=1; }
+grep -q "Acts test: here true, mode adventure, villagers 0" client.out || { echo "=== the world of act 1 does not open"; FAIL=1; }
 fi
 if [ "$ONLY" = act1 ]; then
 grep -oE "Act1 test: .*" client.out
-grep -q "Act1 test: start null, here true, mode adventure, villagers 6, alarm false" client.out && grep -qE "Act1 test: took .*carried 2, .*, noticed after [0-9]+, alarm after [0-9]+, caught after [0-9]+ .here true, .*carried 0, stock 0, inside false" client.out && grep -qE "Act1 test: calm again true, slowed true, brought .*carried 0, stock 2.*, dark true, lit again after ([1-7]?[0-9]?[0-9]|8[0-7][0-9])$" client.out && grep -q "Act1 test: shades, flower true, used true, porter brought .*stock 4" client.out && grep -qE "Act1 test: land, taken ([4-9][0-9]|[0-9]{3}), kept true, grass true, crack true, voice true" client.out && grep -q "Act1 test: hall, stages 3, percent 100, pockets 8, light true, table true" client.out && grep -q "Act1 test: talk met true, closeness .*, window true" client.out && grep -q "Act1 test: ray low true, window true" client.out && grep -qE "Act1 test: raid, asked true, away true, running true, other true, chests ([0-9]+) of \1, walkers [0-9]+$" client.out && grep -q "Act1 test: raided, hidden true, cool true, slid true, shards 1, over true, earned true, won 5" client.out && grep -q "Act1 test: circle true" client.out && grep -q "Act1 test: home true, mode survival, food 13, speed true" client.out || { echo "=== the stealth of act 1 is broken"; FAIL=1; }
+grep -q "Act1 test: start null, here true, mode adventure, villagers 0, alarm false" client.out && grep -qE "Act1 test: gifts .*carried 3, .*, home .*carried 0, stock 3, .*parts 0" client.out && grep -q "Act1 test: beam, thrown back true" client.out && grep -qE "Act1 test: beacon, before .parts 0, .*heat 0.[0-3].*, then .parts 1, blooming true.*, now .parts 1, blooming false.*, gift true" client.out && grep -q "Act1 test: found true" client.out && grep -q "Act1 test: ring, parts 3, blooming false, ring 76" client.out && grep -q "Act1 test: hall, stages 3, percent 100, pockets 8, light true" client.out && grep -q "Act1 test: talk met true, closeness .*, window true" client.out && grep -q "Act1 test: ray low true, window true" client.out && grep -qE "Act1 test: raid, asked true, away true, running true, other true, chests ([0-9]+) of \1, walkers [0-9]+$" client.out && grep -q "Act1 test: raided, hidden true, cool true, slid true, shards 1, over true, earned true, won 5" client.out && grep -q "Act1 test: circle true" client.out && grep -q "Act1 test: home true, mode survival, food 13, speed true" client.out || { echo "=== the stealth of act 1 is broken"; FAIL=1; }
 fi
 grep -q "All shots saved" client.out || { echo "=== the client did not finish"; grep -E "error:|\.java:[0-9]+" client.out | grep -v "warning:" | head -60; grep -m1 -A45 -E "^Description:|Preparing crash report" client.out; tail -40 client.out; FAIL=1; }
 grep -E "Exception|Caused by|ERROR|Unable to|Missing textures|FileNotFound" client.out | grep -iE "fadedworld|snowikss" | head -30
 grep -oE "(Might|Glutton|Beast|Finale) test: .*|Horde fight: .*" client.out
 grep -oE "(Pack|Pack test|Waking|Border): .*" client.out
-for n in arts land melt dome town door reel sneak talk; do
+for n in arts valley land town door reel sneak talk; do
   ls run/shots/${n}_*.png > /dev/null 2>&1 || continue
   ffmpeg -v error -y -framerate 30 -pattern_type glob -i "run/shots/${n}_*.png" -c:v libx264 -preset slow -crf 17 -pix_fmt yuv420p $n.mp4 && { echo "BEGIN $n.mp4"; base64 -w 4000 $n.mp4; echo "END $n.mp4"; }
   rm -f run/shots/${n}_*.png

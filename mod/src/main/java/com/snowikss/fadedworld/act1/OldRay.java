@@ -30,7 +30,7 @@ public class OldRay extends SkyRayEntity {
     }
 
     private static Vec3 rest() {
-        return Act1.feet(Talk.PERCH).add(0, 1.5, 3.5);
+        return Act1.feet(Talk.PERCH).add(0, 1.5, -3.5);
     }
 
     @Override
@@ -50,7 +50,7 @@ public class OldRay extends SkyRayEntity {
             return;
         }
         angle += 0.0075;
-        fly(new Vec3(Math.cos(angle) * 46, 64 + 24 + Math.sin(angle * 2.3) * 3, Math.sin(angle) * 46), 0.42, 3);
+        fly(new Vec3(Math.cos(angle) * 44, 64 + 36 + Math.sin(angle * 2.3) * 3, Math.sin(angle) * 44), 0.42, 3);
     }
 
     @Override

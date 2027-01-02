@@ -9,6 +9,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import com.snowikss.fadedworld.FadedWorld;
 import com.snowikss.fadedworld.act1.Act1;
 import com.snowikss.fadedworld.act1.Act1Map;
+import com.snowikss.fadedworld.act1.HomeLand;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.DimensionSpecialEffects;
 import net.minecraft.client.renderer.ShaderInstance;
@@ -34,14 +35,16 @@ import java.io.IOException;
  */
 @Mod.EventBusSubscriber(modid = FadedWorld.MODID, value = Dist.CLIENT)
 public final class Veil {
-    private static final int COLUMNS = 300, ROWS = 48, FLOOR = 64, TOP = 15;
+    private static final int COLUMNS = 300, ROWS = 48, TOP = 15;
+    /** The ground it stands on; at home the valley lies lower in places, so the light comes from deeper down. */
+    private static int floor = 64;
     /** Where the curtain begins over the ground in each column: 0, over a gap 3, and TOP where it is gone. Moves slowly to what the blocks say. */
     private static final float[] low = new float[COLUMNS];
     /** The same with round shoulders: a gap is an arch. */
     private static final float[] soft = new float[COLUMNS];
     private static boolean known, land;
     /** Where the blocks are, and where the dome is seen: it slides after them, flaring up. */
-    private static int ring = Act1Map.WIDE;
+    private static int ring = HomeLand.WALL[0];
     private static float size = ring, sizeBefore = ring, speed, fall, fallBefore;
 
     @SubscribeEvent
@@ -57,7 +60,8 @@ public final class Veil {
         if (raid != land) {
             land = raid;
             known = false;
-            ring = raid ? com.snowikss.fadedworld.act1.RaidLand.REACH : Act1Map.WIDE;
+            ring = raid ? com.snowikss.fadedworld.act1.RaidLand.REACH : HomeLand.WALL[0];
+            floor = raid ? 64 : 58;
         }
         sizeBefore = size;
         fallBefore = fall;
@@ -67,6 +71,10 @@ public final class Veil {
             fall = Math.min(1, fall + 0.12F);
             if (fall > 0.9F) speed = Math.min(0.055F, speed + 0.004F);
             size = Math.max(ring, size - speed);
+        } else if (size < ring) {
+            fall = Math.min(1, fall + 0.12F);
+            if (fall > 0.9F) speed = Math.min(0.16F, speed + 0.004F);
+            size = Math.min(ring, size + speed);
         } else {
             speed = 0;
             fall = Math.max(0, fall - 0.035F);
@@ -75,28 +83,14 @@ public final class Veil {
         if (mc.level.getGameTime() % 5 != 0) return;
         // where it stands now is read from the blocks as well: on this side there is never a hole
         if (raid) ring = com.snowikss.fadedworld.act1.RaidLand.REACH;
-        else for (int r = Act1Map.WIDE; r >= Act1Map.RING; r -= Act1Map.STEP) if (mc.level.getBlockState(new BlockPos(r, FLOOR + 5, 0)).is(Blocks.BARRIER)) ring = r;
-        for (int i = 0; i < COLUMNS; i++) {
+        else {
+            for (int r : HomeLand.WALL) if (mc.level.getBlockState(new BlockPos(r, 64 + land().height(r, 0) + 5, 0)).is(Blocks.BARRIER)) ring = r;
+            java.util.Arrays.fill(low, 0);
+        }
+        if (raid) for (int i = 0; i < COLUMNS; i++) {
             double a = i * Math.PI * 2 / COLUMNS, x = Math.cos(a) * ring, z = Math.sin(a) * ring;
-            if (raid) {
-                // one way in, where the road comes out of the woods
-                low[i] = Math.abs(x) < 2.6 && z > 0 ? 8.5F : 0;
-                continue;
-            }
-            // the block of the ring that is nearest to this column
-            int bx = 0, bz = 0;
-            double best = 9;
-            for (int cx = Mth.floor(x) - 1; cx <= Mth.floor(x) + 2; cx++) for (int cz = Mth.floor(z) - 1; cz <= Mth.floor(z) + 2; cz++) {
-                double d = Math.hypot(cx - x, cz - z);
-                if (d < best && Math.round(Math.hypot(cx, cz)) == ring) {
-                    best = d;
-                    bx = cx;
-                    bz = cz;
-                }
-            }
-            if (!mc.level.hasChunkAt(new BlockPos(bx, FLOOR, bz))) continue;
-            float want = mc.level.getBlockState(new BlockPos(bx, FLOOR, bz)).is(Blocks.BARRIER) ? 0 : mc.level.getBlockState(new BlockPos(bx, FLOOR + 4, bz)).is(Blocks.BARRIER) ? 3 : TOP;
-            low[i] = known ? low[i] + Mth.clamp(want - low[i], -0.5F, 0.5F) : want;
+            // one way in, where the road comes out of the woods
+            low[i] = Math.abs(x) < 2.6 && z > 0 ? 8.5F : 0;
         }
         for (int i = 0; i < COLUMNS; i++) {
             float l = low[(i + COLUMNS - 1) % COLUMNS], r = low[(i + 1) % COLUMNS], m = low[i];
@@ -105,6 +99,19 @@ public final class Veil {
             soft[i] = arch;
         }
         known = true;
+    }
+
+    private static HomeLand plan;
+
+    /** The land by the plan, the same as on the server: made once, when somebody first comes home. */
+    static HomeLand land() {
+        if (plan == null) plan = new HomeLand();
+        return plan;
+    }
+
+    /** Where the light stands now. */
+    static int ring() {
+        return ring;
     }
 
     // ------------------------------------------------------------------ the picture
@@ -155,7 +162,7 @@ public final class Veil {
         float scale = Mth.lerp(e.getPartialTick(), sizeBefore, size) / Act1Map.RING;
         shader.safeGetUniform("Scale").set(scale);
         shader.safeGetUniform("Fall").set(Mth.lerp(e.getPartialTick(), fallBefore, fall));
-        shader.safeGetUniform("Mid").set((float) (0.5 - cam.x) / scale, (float) (FLOOR - cam.y) / scale, (float) (0.5 - cam.z) / scale);
+        shader.safeGetUniform("Mid").set((float) (0.5 - cam.x) / scale, (float) (floor - cam.y) / scale, (float) (0.5 - cam.z) / scale);
         shader.safeGetUniform("Time").set((mc.level.getGameTime() % 100000 + e.getPartialTick()) / 20F);
         shader.safeGetUniform("Alarm").set(StealthHud.alarm());
         mc.getMainRenderTarget().bindWrite(false);
@@ -225,7 +232,7 @@ public final class Veil {
     }
 
     private static double near(Minecraft mc) {
-        return Math.abs(Math.hypot(mc.player.getX() - 0.5, mc.player.getZ() - 0.5) - size) + Math.max(0, mc.player.getY() - FLOOR - TOP * size / Act1Map.RING);
+        return Math.abs(Math.hypot(mc.player.getX() - 0.5, mc.player.getZ() - 0.5) - size) + Math.max(0, mc.player.getY() - floor - TOP * size / Act1Map.RING);
     }
 
     private static Song song;
