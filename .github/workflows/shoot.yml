@@ -17,5 +17,5 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
-      - run: for i in 1 2 3; do sudo timeout 180 sh -c "dpkg --configure -a; apt-get update -q && apt-get install -yq xvfb libgl1-mesa-dri libglx-mesa0 imagemagick ffmpeg" && break; done
+      - run: for i in 1 2 3; do sudo timeout 420 sh -c "dpkg --configure -a; apt-get update -q && apt-get install -yq --no-install-recommends xvfb xauth libgl1-mesa-dri libglx-mesa0 imagemagick ffmpeg" && break; done
       - run: chmod +x mod/gradlew && bash tools/shoot.sh

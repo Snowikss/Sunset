@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Shots kept_* are films Veil has accepted or seen; call them acts_* to take them again.
-# 2027-01-02: the wide land of the raids, the dark that can be seen; before it the barrier gives way.
+# 2027-01-02: the wide land of the raids and the dark that can be seen.
 # A look at one new thing in the real client, without the long check: only the pictures whose names begin with a word of ONLY (Shots.java).
 # Runs by itself only when this very file changes in a commit marked [film] (.github/workflows/shoot.yml). The pictures go to the log: SHOT name base64.
 set -uo pipefail
