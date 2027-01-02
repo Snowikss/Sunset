@@ -1,0 +1,285 @@
+package com.snowikss.fadedworld.act1;
+
+import com.snowikss.fadedworld.act1.Act1Map.Spot;
+import com.snowikss.fadedworld.act1.DialogueBrain.Fact;
+import com.snowikss.fadedworld.act1.DialogueBrain.FactKind;
+import com.snowikss.fadedworld.network.Net;
+import com.snowikss.fadedworld.network.TalkPacket;
+import com.snowikss.fadedworld.registry.ModEntities;
+import net.minecraft.ChatFormatting;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.phys.Vec3;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/** Conversations of act 1: who can be talked to, what is asked for and what comes of it. What may be said when is decided by {@link DialogueBrain}. */
+public final class Talk {
+    static final String DARKNESS = "darkness";
+    private static final Spot AT = new Spot(-2, 0, 46);
+    private static final double NEAR = 6;
+    /** Flags that describe the moment and are not kept. */
+    private static final int RESTED = 20 * 60 * 5, PULL = 20 * 60 * 10;
+
+    private static DialogueBrain brain;
+    private static ShadeHelper lady;
+    private static final Map<String, Long> SESSION = new HashMap<>();
+    private static final Map<UUID, Long> RESTS = new HashMap<>(), PULLED = new HashMap<>();
+    private static final Map<UUID, Boolean> LAMP = new HashMap<>(), HAUL = new HashMap<>();
+    private static int speaks;
+
+    static void clear() {
+        brain = null;
+        lady = null;
+        SESSION.clear();
+        RESTS.clear();
+        PULLED.clear();
+        LAMP.clear();
+        HAUL.clear();
+        speaks = 0;
+    }
+
+    static void discard() {
+        if (lady != null) lady.discard();
+    }
+
+    static void ready(Act1State state) {
+        brain = new DialogueBrain(List.of(TalkScript.read(DARKNESS, text(DARKNESS))));
+        for (String id : state.talk.getAllKeys()) {
+            CompoundTag t = state.talk.getCompound(id);
+            UUID p = UUID.fromString(id);
+            for (String npc : brain.trees().keySet()) brain.adjustRelation(npc, p, t.getInt("rel_" + npc));
+            for (String f : t.getString("flags").split(" ")) if (!f.isEmpty()) brain.setPlayerFlag(p, f, true);
+        }
+    }
+
+    private static String text(String npc) {
+        try (InputStream in = Talk.class.getResourceAsStream("/fadedworld_talk/" + npc + ".txt")) {
+            if (in == null) throw new IOException("no words for " + npc);
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private static void save(Act1State state) {
+        CompoundTag all = new CompoundTag();
+        brain.snapshot().playerFacts().forEach((p, facts) -> {
+            CompoundTag t = new CompoundTag();
+            StringBuilder flags = new StringBuilder();
+            for (Fact f : facts) if (f.kind() == FactKind.FLAG && !f.key().startsWith("has_") && !f.key().equals("rested") && !f.key().equals("finished")) flags.append(f.key()).append(' ');
+            t.putString("flags", flags.toString());
+            for (String npc : brain.trees().keySet()) t.putInt("rel_" + npc, brain.relation(npc, p));
+            all.put(p.toString(), t);
+        });
+        state.talk = all;
+        state.setDirty();
+    }
+
+    static boolean flag(UUID p, String key) {
+        return brain != null && brain.hasPlayerFact(p, new Fact(FactKind.FLAG, key));
+    }
+
+    static int closeness(UUID p) {
+        return brain == null ? 0 : brain.relation(DARKNESS, p);
+    }
+
+    // ------------------------------------------------------------------ time
+
+    /** She has a body once the house has a first floor of its own. */
+    static boolean home(Act1State s) {
+        return s.stage >= 1;
+    }
+
+    static void tick(ServerLevel level, Act1State state) {
+        if (home(state) && (lady == null || lady.isRemoved() || lady.level() != level)) {
+            lady = ModEntities.SHAWLED.get().create(level);
+            Vec3 v = Act1.feet(AT);
+            lady.moveTo(v.x, v.y, v.z, 200, 0);
+            lady.setYHeadRot(200);
+            lady.setYBodyRot(200);
+            level.addFreshEntity(lady);
+        }
+        for (var e : new ArrayList<>(SESSION.entrySet())) {
+            long id = e.getValue();
+            if (!brain.isActive(id)) {
+                SESSION.remove(e.getKey());
+                continue;
+            }
+            var s = brain.view(id).session();
+            ServerPlayer p = level.getServer().getPlayerList().getPlayer(s.initiator());
+            ShadeHelper who = body(e.getKey());
+            if (p == null || who == null || p.level() != level || p.distanceTo(who) > NEAR + 2) end(level.getServer(), e.getKey(), id, s.initiator(), s.partner());
+        }
+        if (lady == null) return;
+        if (speaks > 0) speaks -= 4;
+        boolean busy = SESSION.containsKey(DARKNESS);
+        lady.show(speaks > 0, busy && speaks <= 0);
+        ServerPlayer near = level.getNearestPlayer(lady.getX(), lady.getY(), lady.getZ(), 7, q -> !q.isSpectator()) instanceof ServerPlayer p ? p : null;
+        if (near != null) Crew.face(lady, near.getEyePosition());
+    }
+
+    private static ShadeHelper body(String npc) {
+        return lady;
+    }
+
+    private static void end(MinecraftServer server, String npc, long id, UUID... to) {
+        if (brain.isActive(id)) brain.abort(id);
+        SESSION.remove(npc);
+        for (UUID u : to) if (u != null && server.getPlayerList().getPlayer(u) instanceof ServerPlayer p) Net.to(p, TalkPacket.closed());
+    }
+
+    // ------------------------------------------------------------------ the conversation
+
+    static void click(ServerPlayer p, ShadeHelper h) {
+        if (h != lady || brain == null) return;
+        String npc = DARKNESS;
+        Long open = SESSION.get(npc);
+        if (open != null && brain.isActive(open)) {
+            var s = brain.view(open).session();
+            if (p.getUUID().equals(s.initiator()) || p.getUUID().equals(s.partner())) send(p.server, npc);
+            else Act1.say(p, "Она сейчас говорит не с тобой.", ChatFormatting.GRAY);
+            return;
+        }
+        ServerPlayer other = null;
+        for (ServerPlayer o : p.serverLevel().players()) if (o != p && !o.isSpectator() && o.distanceTo(h) < NEAR) other = o;
+        moment(p);
+        if (other != null) moment(other);
+        SESSION.put(npc, brain.start(npc, p.getUUID(), other == null ? null : other.getUUID()));
+        send(p.server, npc);
+    }
+
+    /** What is true right now. */
+    private static void moment(ServerPlayer p) {
+        UUID id = p.getUUID();
+        long now = p.level().getGameTime();
+        brain.setPlayerFlag(id, "has_flower", Crew.shield(p) > 0);
+        brain.setPlayerFlag(id, "has_lamp", flag(id, "want_lamp") && LAMP.getOrDefault(id, false));
+        brain.setPlayerFlag(id, "has_haul", flag(id, "want_haul") && HAUL.getOrDefault(id, false));
+        brain.setPlayerFlag(id, "rested", RESTS.getOrDefault(id, Long.MIN_VALUE) > now);
+        brain.setPlayerFlag(id, "finished", Hall.finished(Act1State.get(p.server)));
+    }
+
+    public static void answer(ServerPlayer p, long id, long revision, int kind, String reply) {
+        if (brain == null || !Act1.isHere(p.level())) return;
+        String npc = SESSION.entrySet().stream().filter(e -> e.getValue() == id).map(Map.Entry::getKey).findFirst().orElse(null);
+        if (npc == null || !brain.isActive(id)) {
+            Net.to(p, TalkPacket.closed());
+            return;
+        }
+        var s = brain.view(id).session();
+        try {
+            switch (kind) {
+                case TalkPacket.PROPOSE -> brain.propose(id, revision, p.getUUID(), reply);
+                case TalkPacket.CLOSE -> {
+                    if (p.getUUID().equals(s.initiator())) end(p.server, npc, id, s.initiator(), s.partner());
+                    return;
+                }
+                default -> {
+                    var d = kind == TalkPacket.ACCEPT ? brain.acceptPartner(id, revision, p.getUUID()) : brain.chooseOwn(id, revision, p.getUUID(), reply);
+                    came(p.server, d.speaker());
+                    save(Act1State.get(p.server));
+                    if (d.ended()) {
+                        end(p.server, npc, id, s.initiator(), s.partner());
+                        return;
+                    }
+                }
+            }
+        } catch (IllegalArgumentException stale) {
+            // two clicks at once, or the window was a moment behind: the present state is sent again
+        }
+        send(p.server, npc);
+    }
+
+    /** What an answer has changed outside the talk. */
+    private static void came(MinecraftServer server, UUID id) {
+        ServerPlayer p = server.getPlayerList().getPlayer(id);
+        if (p == null) return;
+        if (flag(id, "q_flower") && flag(id, "has_flower")) {
+            Crew.forget(id);
+            brain.setPlayerFlag(id, "has_flower", false);
+        }
+        if (flag(id, "q_lamp") && flag(id, "has_lamp")) {
+            brain.setPlayerFlag(id, "has_lamp", false);
+            Act1.say(p, "Теперь ноша почти не замедляет тебя.", ChatFormatting.LIGHT_PURPLE);
+        }
+        if (flag(id, "q_haul") && flag(id, "has_haul")) {
+            brain.setPlayerFlag(id, "has_haul", false);
+            Act1.say(p, "Раз в десять минут она вытащит тебя из рук жителей вместе с ношей.", ChatFormatting.LIGHT_PURPLE);
+        }
+        if (flag(id, "rested") && RESTS.getOrDefault(id, Long.MIN_VALUE) <= p.level().getGameTime()) RESTS.put(id, p.level().getGameTime() + RESTED);
+    }
+
+    private static void send(MinecraftServer server, String npc) {
+        long id = SESSION.get(npc);
+        var v = brain.view(id);
+        var s = v.session();
+        ShadeHelper who = body(npc);
+        ServerPlayer a = server.getPlayerList().getPlayer(s.initiator()), b = s.partner() == null ? null : server.getPlayerList().getPlayer(s.partner());
+        String line = npc.equals(DARKNESS) ? Act1Story.broken(v.sayKey(), Act1Story.clarity() + 0.25) : v.sayKey();
+        speaks = 30 + line.length();
+        who.level().playSound(null, who.blockPosition(), SoundEvents.ALLAY_AMBIENT_WITHOUT_ITEM, SoundSource.NEUTRAL, 0.5F, 0.55F);
+        String partner = b == null ? "" : b.getGameProfile().getName(), said = v.proposal() == null ? "" : v.proposal().textKey();
+        if (a != null) Net.to(a, new TalkPacket(id, s.revision(), who.getId(), line, false, v.initiatorReplies().stream().map(o -> new TalkPacket.Answer(o.id(), o.textKey())).toList(),
+                partner, v.proposalAvailable() ? said : "", brain.relation(npc, a.getUUID())));
+        if (b != null) Net.to(b, new TalkPacket(id, s.revision(), who.getId(), line, true, v.proposal() != null ? List.of() : v.partnerReplies().stream().map(o -> new TalkPacket.Answer(o.id(), o.textKey())).toList(),
+                a == null ? "" : a.getGameProfile().getName(), said, brain.relation(npc, b.getUUID())));
+    }
+
+    // ------------------------------------------------------------------ what she asked for and what she gives
+
+    /** A lantern out in the land was put out. */
+    static void lampOut(ServerPlayer p) {
+        if (flag(p.getUUID(), "want_lamp")) LAMP.put(p.getUUID(), true);
+    }
+
+    /** So many things were laid down at once. */
+    static void brought(ServerPlayer p, int things, int most) {
+        if (things >= most && flag(p.getUUID(), "want_haul")) HAUL.put(p.getUUID(), true);
+    }
+
+    static double weight(UUID p) {
+        return flag(p, "q_lamp") ? 0.015 : 0.045;
+    }
+
+    /** @return whether she pulls the caught one out, load and all */
+    static boolean pulls(ServerPlayer p) {
+        long now = p.level().getGameTime();
+        if (!flag(p.getUUID(), "q_haul") || PULLED.getOrDefault(p.getUUID(), Long.MIN_VALUE) > now) return false;
+        PULLED.put(p.getUUID(), now + PULL);
+        return true;
+    }
+
+    /** For the panel: she waits, or something she asked for can be brought to her. */
+    static String calls(ServerPlayer p, Act1State s) {
+        UUID id = p.getUUID();
+        if (!home(s) || lady == null) return "";
+        if (!flag(id, "met")) return "В домике кто-то есть. Поговори";
+        moment(p);
+        if (flag(id, "want_flower") && !flag(id, "q_flower") && flag(id, "has_flower")) return "Отнеси ей цветок";
+        if (!flag(id, "q_lamp") && flag(id, "has_lamp") || !flag(id, "q_haul") && flag(id, "has_haul")) return "Она ждёт, загляни";
+        return "";
+    }
+
+    static Vec3 at() {
+        return Act1.feet(AT);
+    }
+
+    static ShadeHelper lady() {
+        return lady;
+    }
+
+    private Talk() {}
+}

@@ -254,10 +254,16 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .noSave()
                     .build("shade_porter"));
+    public static final RegistryObject<EntityType<com.snowikss.fadedworld.act1.ShadeHelper>> SHAWLED = ENTITIES.register("shawled",
+            () -> EntityType.Builder.<com.snowikss.fadedworld.act1.ShadeHelper>of((t, l) -> new com.snowikss.fadedworld.act1.ShadeHelper(t, l, 3), MobCategory.MISC)
+                    .sized(0.7F, 2.3F)
+                    .clientTrackingRange(10)
+                    .noSave()
+                    .build("shawled"));
 
     @SubscribeEvent
     public static void attributes(EntityAttributeCreationEvent event) {
-        for (var t : java.util.List.of(SHADE_GARDENER, SHADE_SCOUT, SHADE_PORTER)) event.put(t.get(), com.snowikss.fadedworld.act1.ShadeHelper.createAttributes().build());
+        for (var t : java.util.List.of(SHADE_GARDENER, SHADE_SCOUT, SHADE_PORTER, SHAWLED)) event.put(t.get(), com.snowikss.fadedworld.act1.ShadeHelper.createAttributes().build());
         event.put(LIGHT_VILLAGER.get(), com.snowikss.fadedworld.act1.LightVillager.createAttributes().build());
         event.put(KEEPER_BODY.get(), com.snowikss.fadedworld.entity.KeeperBody.createAttributes().build());
         event.put(WHISPERER.get(), WhispererEntity.createAttributes().build());
