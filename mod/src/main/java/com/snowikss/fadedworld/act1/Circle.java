@@ -13,9 +13,7 @@ public final class Circle {
     /** Numbers of the buttons, see CallingActionPacket.ACT1. */
     static final int OPEN = 10, ABOVE = 20, SHADE = 30, MEMORY = 40;
     private static final String[] DO = {"Растит цветы у домика", "Растит землю", "Следит за жителями с края", "Ищет припасы", "Носит припасы от дыры", "Строит ратушу"};
-    private static final String[] SWITCH = {"пусть растит землю", "пусть растит цветы", "пусть ищет припасы", "пусть следит за жителями", "пусть строит ратушу", "пусть носит припасы"};
     private static final String[] MEMORIES = {"Колодец", "Танец", "Первая ссора"};
-    private static final String[] WHAT = {"Четыре секунды тебя никто не видит.", "Рывок вперёд, но не сквозь стены.", "Десять секунд свет не жжёт."};
 
     public static void act(ServerPlayer p, int what) {
         Act1State s = Act1State.get(p.server);
@@ -41,46 +39,60 @@ public final class Circle {
         boolean calm = !Act1.inside(p.position()) && !Raids.running();
         int level = RaidPlan.level(s.xp), site = RaidPlan.site(s.shards), pockets = Act1.pockets(p.server);
 
+        // only names, numbers and what a click does: the rest is for the player to find out
         List<Token> home = page(out);
-        home.add(new Token("Вынесено", "Всего из-за барьера: " + s.brought + " из " + Act1.GOAL, "" + s.brought, part(s.brought, Act1.GOAL), -1));
-        home.add(new Token("Земля", "Наша земля: " + Land.taken() + " из " + LandPlan.GOAL, "" + Land.taken(), part(Land.taken(), LandPlan.GOAL), -1));
-        home.add(new Token("Ратуша", Hall.finished(s) ? "Достроена" : "Часть " + (s.stage + 1) + " из " + TownHall.STAGES + ", каждая стоит " + TownHall.PRICE + " припасов", Hall.percent(s) + "%", Hall.percent(s) / 100F, -1));
-        if (Talk.lady() != null) home.add(new Token("Близость", "Насколько она тебе верит. Растёт от разговоров", "" + Talk.closeness(p.getUUID()), Talk.closeness(p.getUUID()) / 100F, -1));
-        if (Hall.table(s)) home.add(new Token("Сверху", calm ? "Взглянуть на всё с высоты" : "С высоты видно только из дома", "item:minecraft:spyglass", -1, calm ? ABOVE : -1));
+        home.add(new Token("Вынесено", s.brought + " из " + Act1.GOAL, "" + s.brought, part(s.brought, Act1.GOAL), -1));
+        home.add(new Token("Земля", Land.taken() + " из " + LandPlan.GOAL, "" + Land.taken(), part(Land.taken(), LandPlan.GOAL), -1));
+        home.add(new Token("Ратуша", "", Hall.percent(s) + "%", Hall.percent(s) / 100F, -1));
+        if (Talk.lady() != null) home.add(new Token("Близость", "", "" + Talk.closeness(p.getUUID()), Talk.closeness(p.getUUID()) / 100F, -1));
+        home.add(!Hall.table(s) ? lock("Ратуша") : new Token("Сверху", calm ? "Взглянуть" : "Только из дома", "item:minecraft:spyglass", -1, calm ? ABOVE : -1));
 
         List<Token> shades = page(out);
         for (int k = 0; k < 3; k++) {
             if (!Crew.home(s, k)) {
-                shades.add(new Token("???", "Кто-то ещё плачет в темноте", "?", -1, -1));
+                shades.add(new Token("???", "", "?", -1, -1));
                 continue;
             }
             boolean other = k == 0 ? s.tending : k == 1 ? s.searching : s.building, done = k == 2 && Hall.finished(s);
-            int i = k * 2 + (other && !done ? 1 : 0);
-            shades.add(new Token(Crew.NAMES[k], DO[i] + (done ? "" : ". Нажми: " + SWITCH[i]), "shade:" + k, -1, done ? -1 : SHADE + k));
+            shades.add(new Token(Crew.NAMES[k], DO[k * 2 + (other && !done ? 1 : 0)], "shade:" + k, -1, done ? -1 : SHADE + k));
         }
 
         List<Token> raids = page(out);
-        raids.add(new Token("Врата", !Hall.finished(s) ? "Проснутся, когда ратуша будет готова" : Raids.running() ? Raids.line(s, p.level().getGameTime()) : "Ждут слева от ратуши. Положи руку на камень", "item:minecraft:lodestone", -1, -1));
-        raids.add(new Token("Удачных", "Вылазок было " + s.raids + ", удачных " + s.won + ". Чем их больше, тем труднее деревня", "" + s.won, -1, -1));
-        raids.add(new Token("Уровень", "Опыт " + RaidPlan.into(s.xp) + " из " + RaidPlan.cost(level), "" + level, part(RaidPlan.into(s.xp), RaidPlan.cost(level)), -1));
+        if (!Hall.finished(s)) raids.add(shut("Нужна ратуша"));
+        else {
+            raids.add(new Token("Врата", Raids.running() ? Raids.line(s, p.level().getGameTime()) : "", "item:minecraft:lodestone", -1, -1));
+            raids.add(new Token("Удачных", s.won + " из " + s.raids, "" + s.won, -1, -1));
+            raids.add(new Token("Уровень", "Опыт " + RaidPlan.into(s.xp) + " из " + RaidPlan.cost(level), "" + level, part(RaidPlan.into(s.xp), RaidPlan.cost(level)), -1));
+        }
 
         List<Token> memories = page(out);
-        for (int i = 0; i < MEMORIES.length; i++) {
-            if (i < site) memories.add(new Token(MEMORIES[i], calm ? "Нажми, чтобы вспомнить" : "Вспоминать лучше дома", "item:minecraft:amethyst_shard", 1, calm ? MEMORY + i : -1));
-            else if (i == site) memories.add(new Token("Осколки", "Собрано " + RaidPlan.have(s.shards) + " из " + RaidPlan.SHARDS[i] + ". На каждой вылазке спрятан один", "" + RaidPlan.have(s.shards), part(RaidPlan.have(s.shards), RaidPlan.SHARDS[i]), -1));
-            else memories.add(new Token("???", "Ещё не время", "?", -1, -1));
+        if (s.raids == 0) memories.add(shut("Нужна вылазка"));
+        else for (int i = 0; i < MEMORIES.length; i++) {
+            if (i < site) memories.add(new Token(MEMORIES[i], calm ? "Вспомнить" : "Только из дома", "item:minecraft:amethyst_shard", 1, calm ? MEMORY + i : -1));
+            else if (i == site) memories.add(new Token("Осколки", RaidPlan.have(s.shards) + " из " + RaidPlan.SHARDS[i], "" + RaidPlan.have(s.shards), part(RaidPlan.have(s.shards), RaidPlan.SHARDS[i]), -1));
+            else memories.add(lock("???"));
         }
 
         List<Token> skills = page(out);
-        for (int i = 0; i < RaidPlan.SKILLS.length; i++) {
-            boolean known = level >= RaidPlan.SKILL_AT[i];
-            skills.add(new Token(known ? RaidPlan.SKILLS[i] : "???", known ? WHAT[i] + " Клавиша " + (i + 1) + ", отдых " + RaidPlan.COOLDOWN[i] + " с" : "Откроется на уровне " + RaidPlan.SKILL_AT[i], known ? "" + (i + 1) : "?", known ? 1 : 0, -1));
+        if (!Hall.finished(s)) skills.add(shut("Нужна ратуша"));
+        else for (int i = 0; i < RaidPlan.SKILLS.length; i++) {
+            skills.add(level < RaidPlan.SKILL_AT[i] ? lock("Уровень " + RaidPlan.SKILL_AT[i]) : new Token(RaidPlan.SKILLS[i], "Клавиша " + (i + 1), "" + (i + 1), 1, -1));
         }
 
         List<Token> bag = page(out);
-        bag.add(new Token("В запасе", "Кормит землю и идёт на ратушу", "" + s.stock, -1, -1));
-        bag.add(new Token("Карманы", "С тобой " + Act1.carried(p) + " из " + pockets, "" + Act1.carried(p), part(Act1.carried(p), pockets), -1));
+        bag.add(new Token("В запасе", "", "" + s.stock, -1, -1));
+        bag.add(new Token("Карманы", Act1.carried(p) + " из " + pockets, "" + Act1.carried(p), part(Act1.carried(p), pockets), -1));
         Net.to(p, new CirclePacket(out));
+    }
+
+    /** A token that is not open yet, with what opens it. */
+    private static Token lock(String by) {
+        return new Token(by, "", "lock", -1, -1);
+    }
+
+    /** Alone on a page it locks the whole sector. */
+    private static Token shut(String by) {
+        return new Token("", by, "lock", -1, -2);
     }
 
     private static float part(int have, int of) {

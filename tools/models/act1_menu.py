@@ -46,7 +46,7 @@ for k in range(6):
     L=np.dstack([lit(k).astype('uint8'),A]); ys,xs=np.where(A>3); b=(xs.min(),ys.min(),xs.max()+1,ys.max()+1); boxes.append(b)
     Image.fromarray(L).crop(b).save(f'/tmp/lit{k}.png')
 hand=Image.fromarray(np.asarray(im)).crop((518,4,582,60)); h=np.asarray(hand).astype(float); hl=h.max(axis=2)
-Image.fromarray(np.dstack([h.astype('uint8'),np.clip((hl-70)*2.2,0,255).astype('uint8')])).save('/tmp/hand.png')
+Image.fromarray(np.dstack([h.astype('uint8'),np.clip((hl-118)*3.2,0,255).astype('uint8')])).save('/tmp/hand.png')
 print(W,H,boxes)
 t=Image.open('/tmp/base.png').convert('RGBA'); 
 for k in (0,1,2,3,5): t.alpha_composite(Image.open(f'/tmp/lit{k}.png'),boxes[k][:2])

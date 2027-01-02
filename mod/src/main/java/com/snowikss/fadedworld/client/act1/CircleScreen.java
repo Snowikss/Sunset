@@ -19,7 +19,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
@@ -38,8 +37,9 @@ public final class CircleScreen extends Screen {
     /** Left upper corner and size of each lit sector in the picture, as tools/models/act1_menu.py prints them. */
     private static final int[][] BOX = {{443, 74, 215, 167}, {581, 105, 188, 188}, {581, 292, 188, 188}, {443, 344, 215, 167}, {332, 293, 188, 187}, {332, 105, 188, 187}};
     private static final String[] NAMES = {"Дом", "Тени", "Вылазки", "Воспоминания", "Умения", "Запасы"};
+    private static final String[] WHERE = {"земля, ратуша и мы", "кто с тобой и чем занят", "за барьер и обратно", "то, что всплыло", "чему ты научишься", "что в карманах и дома"};
     /** Where the tokens lie and how large they are, in the measure of the picture. */
-    private static final int ORBIT = 142, TOKEN = 42;
+    private static final int ORBIT = 140, TOKEN = 50;
     private static boolean greeted;
 
     private final int opening;
@@ -100,6 +100,24 @@ public final class CircleScreen extends Screen {
         return my / scale() - CY;
     }
 
+    /** What opens this sector, null = it is open. */
+    private String locked(int i) {
+        return pages != null && i < pages.size() && pages.get(i).size() == 1 && pages.get(i).get(0).action() == -2 ? pages.get(i).get(0).about() : null;
+    }
+
+    private static void padlock(GuiGraphics g, float k, int argb) {
+        g.pose().pushPose();
+        g.pose().scale(k, k, 1);
+        g.fill(-9, -18, 9, -14, argb);
+        g.fill(-12, -15, -8, -2, argb);
+        g.fill(8, -15, 12, -2, argb);
+        g.fill(-16, -2, 16, 20, argb);
+        g.fill(-18, 0, 18, 18, argb);
+        g.fill(-3, 4, 3, 9, 0xFF140D22);
+        g.fill(-1, 8, 1, 14, 0xFF140D22);
+        g.pose().popPose();
+    }
+
     private List<CirclePacket.Token> tokens() {
         return shown < 0 || pages == null || shown >= pages.size() ? List.of() : pages.get(shown);
     }
@@ -158,6 +176,13 @@ public final class CircleScreen extends Screen {
         g.setColor(1, 1, 1, 1);
         // a chosen sector spreads over the whole ring
         if (deep > 0.02F) ring(g, 68, 68 + 150 * deep, (int) (deep * 238) << 24 | 0x100A1C);
+        else for (int i = 0; i < 6; i++) if (locked(i) != null) {
+            g.pose().pushPose();
+            g.pose().translate(Math.cos(Math.toRadians(-90 + 60 * i)) * 146, Math.sin(Math.toRadians(-90 + 60 * i)) * 146, 0);
+            disc(g, 42, 0xA00D0916);
+            padlock(g, 1.1F, glow[i] > 0.5F ? 0xFFF0C860 : 0xFFB6A8D0);
+            g.pose().popPose();
+        }
         halo(g, time, ease);
         for (int i = 0; i < 6; i++) if (glow[i] > 0.05F) sparks(g, -90 + 60 * i, 30, 214, 60, glow[i], time, i == 4 ? AMBER : VIOLET);
         g.pose().popPose();
@@ -173,16 +198,16 @@ public final class CircleScreen extends Screen {
     /** Dust drawn into the circle along spirals, and embers that go round its rim. */
     private void motes(GuiGraphics g, float time, float k, float wide) {
         g.drawManaged(() -> {
-            for (int i = 0; i < 90; i++) {
+            for (int i = 0; i < 120; i++) {
                 float seed = i * 0.61803F % 1, life = (time * (0.05F + 0.05F * (i * 0.37F % 1)) + seed) % 1;
                 double r = Mth.lerp(life * life, 600 * wide, 236), a = i * 2.39996 + life * 2.6 + time * 0.04;
-                dot(g, r, a, 1.5F + 2.2F * (i * 0.73F % 1), i % 4 == 0 ? AMBER : i % 3 == 0 ? 0xE9E2F6 : VIOLET, k * 0.8F * Mth.sin(life * Mth.PI));
+                dot(g, r, a, 3 + 4.5F * (i * 0.73F % 1), i % 4 == 0 ? AMBER : i % 3 == 0 ? 0xE9E2F6 : VIOLET, k * 0.8F * Mth.sin(life * Mth.PI));
             }
             for (int i = 0; i < 46; i++) {
                 float own = i * 0.4711F % 1, turn = (i % 2 == 0 ? 1 : -1) * (0.10F + 0.16F * own);
                 double a = i * 2.39996 + time * turn, r = 231 + 34 * own + 5 * Math.sin(time * 1.3 + i * 2);
                 float a1 = k * (0.45F + 0.45F * Mth.sin(time * (1.2F + own) + i));
-                for (int t = 0; t < 4; t++) dot(g, r, a - Math.signum(turn) * t * 0.016, 3.4F - t * 0.7F, i % 3 == 0 ? AMBER : 0xC9AEF2, a1 * (1 - t * 0.25F));
+                for (int t = 0; t < 4; t++) dot(g, r, a - Math.signum(turn) * t * 0.016, 6 - t * 1.2F, i % 3 == 0 ? AMBER : 0xC9AEF2, a1 * (1 - t * 0.25F));
             }
         });
     }
@@ -199,7 +224,7 @@ public final class CircleScreen extends Screen {
             for (int i = 0; i < 22; i++) {
                 float life = (time * (0.5F + 0.4F * (i * 0.37F % 1)) + i * 0.618F) % 1;
                 double a = Math.toRadians(degrees + ((i * 0.7548F % 1) * 2 - 1) * spread + Math.sin(time + i) * 2);
-                dot(g, from + reach * life, a, 3.2F * (1 - life) + 1, i % 3 == 0 ? 0xFFF0D0 : rgb, k * (1 - life));
+                dot(g, from + reach * life, a, 5.5F * (1 - life) + 1.5F, i % 3 == 0 ? 0xFFF0D0 : rgb, k * (1 - life));
             }
         });
     }
@@ -252,7 +277,7 @@ public final class CircleScreen extends Screen {
             double a = angle(i, n) - (1 - deep) * 0.7;
             float x = width / 2F + (float) Math.cos(a) * ORBIT * s * deep, y = (CY + (float) Math.sin(a) * ORBIT * deep) * s, up = (0.4F + 0.6F * deep) * (1 + 0.1F * lift[i]);
             int rim = t.action() >= 0 ? AMBER : VIOLET, alpha = (int) (deep * 255) << 24;
-            boolean shut = t.sign().equals("?");
+            boolean shut = t.sign().equals("?") || t.sign().equals("lock");
             g.pose().pushPose();
             g.pose().translate(x, y, 0);
             g.pose().pushPose();
@@ -280,7 +305,8 @@ public final class CircleScreen extends Screen {
 
     private void sign(GuiGraphics g, CirclePacket.Token t, float r, boolean shut) {
         if (deep < 0.5F) return;
-        if (t.sign().startsWith("shade:")) {
+        if (t.sign().equals("lock")) padlock(g, r / 34, 0xFF8C7BB0);
+        else if (t.sign().startsWith("shade:")) {
             int k = t.sign().charAt(6) - '0';
             if (faces[k] == null) faces[k] = List.of(ModEntities.SHADE_GARDENER, ModEntities.SHADE_SCOUT, ModEntities.SHADE_PORTER).get(k).get().create(minecraft.level);
             ShadeHelper who = faces[k];
@@ -302,28 +328,23 @@ public final class CircleScreen extends Screen {
         }
     }
 
-    /** The plate under the circle: the name of a sector; or, wider, the sentence about a token. */
+    /** The plate under the circle: where a sector leads; inside one, its name or what a click on a token does. */
     private void words(GuiGraphics g, float s) {
         int cx = width / 2, mid = Math.round(561 * s);
         List<CirclePacket.Token> list = tokens();
-        if (chosen >= 0 && over >= 0 && over < list.size()) {
-            List<FormattedCharSequence> lines = font.split(Ink.of(list.get(over).about()), Math.min(width - 24, 260));
-            int w = 0;
-            for (FormattedCharSequence l : lines) w = Math.max(w, font.width(l));
-            int h = lines.size() * 11 + 9, y = Math.min(mid - h / 2, height - h - 3);
-            UiTheme.shade(g, cx - w / 2 - 10, y, w + 20, h);
-            for (int i = 0; i < lines.size(); i++) g.drawCenteredString(font, lines.get(i), cx, y + 5 + i * 11, PALE);
-            return;
-        }
+        boolean token = chosen >= 0 && over >= 0 && over < list.size() && !list.get(over).about().isEmpty();
         int i = chosen >= 0 ? chosen : over;
         if (i < 0) return;
-        Component name = Ink.big(NAMES[i]);
-        float k = Math.min(1, 138 * s / font.width(name));
-        g.pose().pushPose();
-        g.pose().translate(cx, mid, 0);
-        g.pose().scale(k, k, 1);
-        g.drawString(font, name, -font.width(name) / 2, -6, 0xFF000000 | (chosen < 0 ? AMBER : 0xE9E2F6), true);
-        g.pose().popPose();
+        String by = chosen < 0 ? locked(i) : null;
+        Component name = Ink.big(NAMES[i]), line = token ? Ink.of(list.get(over).about()) : chosen < 0 ? Ink.of(by == null ? WHERE[i] : by) : null;
+        if (line == null) {
+            g.drawString(font, name, cx - font.width(name) / 2, mid - 6, PALE, true);
+            return;
+        }
+        int w = Math.max(token ? 0 : font.width(name), font.width(line)) + 24, h = token ? 19 : 32, y = Math.min(mid - h / 2, height - h - 3);
+        UiTheme.shade(g, cx - w / 2, y, w, h);
+        if (!token) g.drawString(font, name, cx - font.width(name) / 2, y + 5, by == null ? 0xFF000000 | AMBER : DIM, true);
+        g.drawString(font, line, cx - font.width(line) / 2, y + h - 13, token && list.get(over).action() >= 0 ? 0xFF000000 | AMBER : PALE, false);
     }
 
     // ------------------------------------------------------------------ the hands
@@ -336,7 +357,8 @@ public final class CircleScreen extends Screen {
             return true;
         }
         if (chosen < 0) {
-            if (i >= 0) choose(i);
+            if (i >= 0 && locked(i) == null) choose(i);
+            else if (i >= 0) click(0.5F);
             return true;
         }
         if (i < 0) {
@@ -381,7 +403,7 @@ public final class CircleScreen extends Screen {
             onClose();
             return true;
         }
-        if (key >= 49 && key <= 54 && chosen < 0 && age >= opening) {
+        if (key >= 49 && key <= 54 && chosen < 0 && age >= opening && locked(key - 49) == null) {
             choose(key - 49);
             return true;
         }

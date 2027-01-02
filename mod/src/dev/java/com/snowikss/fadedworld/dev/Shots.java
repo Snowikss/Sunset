@@ -1287,6 +1287,7 @@ public final class Shots {
         SHOTS.add(new Shot("act1_6", 1300, (l, p, c) -> act1(l, p, 6)));
         SHOTS.add(new Shot("act1_7", 160, (l, p, c) -> act1(l, p, 7)));
         SHOTS.add(new Shot("act1_8", 120, (l, p, c) -> act1(l, p, 8)));
+        SHOTS.add(new Shot("act1_lock", 60, (l, p, c) -> act1(l, p, 18)));
         SHOTS.add(new Shot("act1_9", 100, (l, p, c) -> act1(l, p, 9)));
         SHOTS.add(new Shot("act1_a", 130, (l, p, c) -> act1(l, p, 10)));
         SHOTS.add(new Shot("act1_b", 300, (l, p, c) -> act1(l, p, 11)));
@@ -1460,8 +1461,11 @@ public final class Shots {
                     if (mc.screen instanceof com.snowikss.fadedworld.client.act1.CircleScreen s) s.choose(4);
                 }));
             }
+            // the circle before the town hall stands: some of it is locked
+            case 18 -> mc.execute(() -> com.snowikss.fadedworld.client.act1.CircleScreen.ask(10));
             // the town hall; the land from its table; the opening
             case 9 -> {
+                mc.execute(() -> mc.setScreen(null));
                 FadedWorld.LOGGER.info("Act1 test: hall, {}", com.snowikss.fadedworld.act1.Act1.raise(p));
                 p.connection.teleport(-11.5, 64, 30.5, -32, -8);
             }
