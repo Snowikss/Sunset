@@ -1693,12 +1693,13 @@ public class Preview {
         for (int i = 0; i < b.length; i++) HOME.add(new Thing("blooms", b[i][0], b[i][1], i * 53, 1, Math.hypot(b[i][0], b[i][1])));
         for (int i = -12; i <= 12; i++) for (int j = -12; j <= 12; j++) { double x = i * 6.6 + 5 * (rnd(i, j, 491) - .5), z = j * 6.6 + 5 * (rnd(i, j, 492) - .5), d = Math.hypot(x, z), q = rnd(i, j, 493); if (d < 34 || d > 79 || height(x, z) < -1 || Math.abs(x + 2) < 15 && z > 20 || lake(x, z) || lake(x + 3, z) || lake(x - 3, z) || way(x, z) < 3.5 || q < .2) continue; HOME.add(new Thing(q < .62 ? "fir" : q < .86 ? "oak" : q < .95 ? "cap" : q < .97 ? "willow" : "menhir", x, z, q * 3600, .85 + .5 * rnd(i, j, 494), d)); }
     }
+    static boolean BARE = false;       // no tall grass before the camera of the flight
     static void homeWorld(double wake, double stage, float age, boolean alive, double tufts) throws Exception {
         plan();                       // near things first: what they hide is never painted
         int s = Math.min(2, (int) stage);
         treeAt(s, s == 0 ? 1 : .62 + .38 * (1 - Math.pow(1 - Math.min(1, (stage - s) * 4), 3)), age);
         for (Thing t : HOME) { double g = (wake - t.at + 2) / 9; if (t.n.equals("gate") || t.n.equals("menhir")) g = 1; dusk(t.n.equals("gate") && stage < 2 ? "gate_asleep" : t.n, t.x, height(t.x, t.z), t.z, t.yaw, t.k, g, age); }
-        for (int i = 0; i < 2600 && tufts > 0; i++) { double a = i * 2.39996, d = 7.5 + Math.sqrt(i / 2600.0) * tufts, x = d * Math.sin(a) + rnd(i, 1, 495), z = d * Math.cos(a) + rnd(i, 2, 495); double w = woken(x, z, wake); if (way(x, z) < 1.3 || lake(x, z) || w < .1) continue; double q = rnd(i, 3, 495); tuft(x, height(x, z), z, (.3 + .45 * rnd(i, 4, 495)) * w, q < .6 ? 0x3C7C84 : q < .85 ? 0x5A58A4 : 0x8A5AA0, q < .08 ? 0xFFB8FFF0 : q > .96 ? 0xFFF0B0E0 : 0); }
+        for (int i = 0; i < 2600 && tufts > 0; i++) { double a = i * 2.39996, d = 7.5 + Math.sqrt(i / 2600.0) * tufts, x = d * Math.sin(a) + rnd(i, 1, 495), z = d * Math.cos(a) + rnd(i, 2, 495); double w = woken(x, z, wake); if (BARE && x > -3 && x < 3.5 && z > 25 && z < 31 || way(x, z) < 1.3 || lake(x, z) || w < .1) continue; double q = rnd(i, 3, 495); tuft(x, height(x, z), z, (.3 + .45 * rnd(i, 4, 495)) * w, q < .6 ? 0x3C7C84 : q < .85 ? 0x5A58A4 : 0x8A5AA0, q < .08 ? 0xFFB8FFF0 : q > .96 ? 0xFFF0B0E0 : 0); }
         homeLand(wake, age); homeSky(age); curtain(age);
         if (alive) for (int i = 0; i < 140; i++) { double a = i * 2.39996, d = 4 + 26 * rnd(i, 1, 496); if (d > wake) continue; shine(d * Math.sin(a) + .6 * Math.sin(age * .02 + i), .5 + 5 * rnd(i, 2, 496) * rnd(i, 3, 496) + .5 * Math.sin(age * .03 + i * 2), d * Math.cos(a) + .6 * Math.cos(age * .017 + i), .10 + .07 * rnd(i, 4, 496), i % 4 == 0 ? 0xE0A0E8 : 0x90F0F0, .7 + .7 * Math.sin(age * .07 + i * 1.7)); }
     }
@@ -1771,6 +1772,31 @@ public class Preview {
             little(sway, z + .18 * give, 0, age, age * .32F, walk, (float) (.22 * give * (1 - span(g, 128, 142))), 1, (float) (20 * span(g, 150, 158) * (1 - span(g, 168, 176))));
             shine(sway, .42, z + .42 + .18 * give, .5 + .12 * give * (1 + .3 * Math.sin(age * .2)), 0x88B8FF, .5 + .2 * give);
         }
+        return end();
+    }
+    // ---- the flight past the nameless ones, vertical, 30 frames a second, 0..480; cut by tools/flight_cut.py
+    /** x, z, yaw, job, colour, rest (1 sleeps, 2 plays), its own time. */
+    static final double[][] FLIGHT = {{-3.6, 15.6, 8, 1, 0, 0, 6}, {-3.0, 17.3, -6, 3, 1, 0, 20}, {-1.7, 18.3, -105, 2, 2, 0, 0}, {-1.5, 20.1, -50, 0, 1, 1, 9}, {.1, 20.9, -125, 4, 1, 0, 3}, {.2, 22.7, -48, 0, 2, 2, 5}, {1.5, 23.8, -30, 5, 2, 0, 40}, {1.9, 25.7, -50, 6, 0, 0, 50}};
+    /** Where they come to look at you, and when they set off and arrive; the sleeper stays where it is. */
+    static final double[][] FLOCK = {{-1.05, 25.5, 316, 392}, {-1.75, 24.3, 318, 388}, {-.45, 24.4, 322, 386}, null, {.75, 24.3, 326, 384}, {.2, 25.9, 334, 390}, {1.95, 24.2, 346, 380}, {1.45, 25.45, 352, 382}};
+    static double[] along(double s) { s = Math.max(0, Math.min(6.999, s)); int i = (int) s; double q = s - i, x = 0, z = 0; for (int j = -1; j < 3; j++) { double[] p = FLIGHT[Math.max(0, Math.min(7, i + j))]; double w = new double[]{(1 - q) * (1 - q) * (1 - q), 3 * q * q * q - 6 * q * q + 4, -3 * q * q * q + 3 * q * q + 3 * q + 1, q * q * q}[j + 1] / 6; x += p[0] * w; z += p[1] * w; } return new double[]{x, z}; }
+    static BufferedImage flightFilm(int f, int w, int h) throws Exception {
+        plan(); HOME.removeIf(t -> t.x > -7.5 && t.x < 8 && t.z > 13 && t.z < 36);
+        float age = f * 20 / 30F; double s = -.15 + 7.15 * Math.min(1, f / 345.0), out = ease((f - 312) / 78.0), still = Math.max(0, f - 360) / 120.0, weave = Math.sin(s * 1.5);
+        double[] p = along(s + .1), q = along(s - .1); double in = 1 - ease(f / 40.0), cx = p[0] + 2.85 - .5 * in + .35 * weave, cz = p[1] + 1.35 + .25 * Math.cos(s * 1.5), cy = .98 + .12 * Math.sin(s * 1.1);
+        double[] from = {cx + (.2 - cx) * out, cy + (1.5 - cy) * out, cz + (30.6 + .35 * still - cz) * out}, at = {q[0] + .1 + (.1 - q[0]) * out, .66 + (4.1 - .66) * out, q[1] + (19 - q[1]) * out};
+        begin(w, h, from, at, 41 + 31 * out, 0); night(new double[]{p[0] + 1.2, 2.5, p[1] + 2.0, .95});
+        BARE = true; homeWorld(200, 3, age, true, 32); BARE = false;
+        dusk("piece", -3.72, 0, 16.4, 10, 1, 1, age); dusk("blooms", -3.75, 0, 18.1, 0, .9, 1, age); dusk("menhir", -3.0, 0, 20.4, 30, .7, 1, age); dusk("blooms", 2.6, 0, 21.2, 80, .8, 1, age); dusk("lamp", 4.6, 0, 22.0, -60, 1, 1, age);
+        for (int i = 0; i < 3; i++) prop(.35 + .32 * i, 0, 20.0 - .0 * i, .6 + .32 * i, .62 + .12 * (i % 2), 20.22, 0x5A4A78, 0, 3); prop(.25, .30, 20.22, 1.3, .42, 20.3, 0x7A68A0, 0, 3);
+        for (int i = 0; i < 8; i++) { double[] b = FLIGHT[i], g = FLOCK[i]; LITTLE_JOB = (int) b[3]; LITTLE_DYE = (int) b[4]; LITTLE_REST = (int) b[5];
+            double x = b[0], z = b[1], yaw = b[2], go = 0, walk = 0;
+            if (g != null) { double k = Math.max(0, Math.min(1, (f - g[2]) / (g[3] - g[2]))); go = ease((f - g[2] + 8) / 8.0); walk = k <= 0 ? 0 : ease((g[3] + 4 - f) / 5.0); x += (g[0] - b[0]) * k; z += (g[1] - b[1]) * k;
+                double way = Math.toDegrees(Math.atan2(b[0] - g[0], g[1] - b[1])), you = Math.toDegrees(Math.atan2(g[0] - .2, 30.6 - g[1])); yaw += (way - yaw) * go; yaw += (you + 7 * Math.sin(i * 2.3) - yaw) * ease((f - g[3] + 6) / 10.0); }
+            LITTLE_IDLE = b[5] == 1 ? 1 : b[5] == 2 ? (float) (1 - go) : 0;
+            little(x, z, yaw, age + (float) b[6], (float) (f * Math.PI / 15 / 1.1), (float) walk, b[5] > 0 ? 0 : (float) (1 - go), b[5] == 2 ? (float) go : 0, 0); }
+        LITTLE_JOB = LITTLE_DYE = LITTLE_REST = 0; LITTLE_IDLE = 0;
+        for (int i = 0; i < 26; i++) shine(-5 + 9 * rnd(i, 1, 88) + .3 * Math.sin(age * .03 + i), .3 + 2.2 * rnd(i, 2, 88), 15 + 12 * rnd(i, 3, 88), .03, 0xC8E8FF, 1.1 + .5 * Math.sin(age * .1 + i));
         return end();
     }
     // ---- the insides of the Light's houses, tools/models/candlerooms.py
@@ -2457,6 +2483,7 @@ for (double[] p : posts) house(3, p[0], p[1], 0, age);
             if (s.startsWith("homef_")) { String[] q = s.split("_"); for (int f = Integer.parseInt(q[1]); f < Integer.parseInt(q[2]); f += Integer.getInteger("step", 1)) ImageIO.write(homeFilm(f), "png", new File(out, String.format("home_%03d.png", f))); continue; }
             if (s.startsWith("lroom_")) { String[] q = s.split("_"); ImageIO.write(lightRoom(q[1], Integer.parseInt(q[2]), q.length > 3, 10, 960, 640), "png", new File(out, s + ".png")); continue; }
             if (s.equals("chores")) { ImageIO.write(poseShot(), "png", new File(out, s + ".png")); continue; }
+            if (s.startsWith("flight_")) { String[] q = s.split("_"); int big = Integer.parseInt(q[4]); for (int f = Integer.parseInt(q[1]); f < Integer.parseInt(q[2]); f += Integer.parseInt(q[3])) if (!new File(out, String.format("f%04d.png", f)).exists()) ImageIO.write(flightFilm(f, 1080 / big, 1920 / big), "png", new File(out, String.format("f%04d.png", f))); continue; }
             if (s.startsWith("short_")) { String[] q = s.split("_"); int big = Integer.parseInt(q[4]); for (int f = Integer.parseInt(q[1]); f < Integer.parseInt(q[2]); f += Integer.parseInt(q[3])) if (!new File(out, String.format("f%04d.png", f)).exists()) ImageIO.write(shortFilm(f, 1080 / big, 1920 / big), "png", new File(out, String.format("f%04d.png", f))); continue; }
             if (s.startsWith("littlef_")) { String[] q = s.split("_"); for (int f = Integer.parseInt(q[1]); f < Integer.parseInt(q[2]); f++) ImageIO.write(littleFilm(f), "png", new File(out, String.format("f%04d.png", f))); continue; }
             if (s.startsWith("roomf_")) { String[] q = s.split("_"); for (int f = Integer.parseInt(q[1]); f < Integer.parseInt(q[2]); f++) ImageIO.write(roomFilm(f), "png", new File(out, String.format("f%04d.png", f))); continue; }
