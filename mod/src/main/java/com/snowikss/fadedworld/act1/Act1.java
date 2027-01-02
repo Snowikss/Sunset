@@ -898,8 +898,12 @@ public final class Act1 {
         Act1State s = Act1State.get(p.server);
         long now = p.level().getGameTime();
         Vec3 from = p.position();
-        for (int i = 0; i < 3; i++) Raids.skill(p, i);
-        boolean hid = Raids.hidden(p.getUUID(), now), cool = Raids.cool(p.getUUID(), now), slid = p.position().distanceTo(from) > 2;
+        for (int i = 0; i < 3; i += 2) Raids.skill(p, i);
+        for (int i = 0; i < 4 && p.position().distanceTo(from) < 1; i++) {     // a hay bale may stand in front
+            p.setYRot(i * 90);
+            Raids.skill(p, 1);
+        }
+        boolean hid = Raids.hidden(p.getUUID(), now), cool = Raids.cool(p.getUUID(), now), slid = p.position().distanceTo(from) >= 1;
         LEAVING.remove(p.getUUID());     // the villagers may have got hold of the player meanwhile
         touch(p, at(Act1Map.MEMORY));
         int had = s.xp;
