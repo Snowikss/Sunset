@@ -799,6 +799,82 @@ public class Preview {
         return end();
     }
 
+    // ---- act 1, tools/models/radiants.py: the creatures of the Light, posed here because nothing moves them yet
+    static ModelPart part(ModelPart root, String name) {
+        for (var e : root.children.entrySet()) {
+            if (e.getKey().equals(name)) return e.getValue();
+            ModelPart p = part(e.getValue(), name);
+            if (p != null) return p;
+        }
+        return null;
+    }
+
+    /** pose: "arm_r -60 0 10; head 5 0 0", degrees added to the rest pose; "name + x y z" moves a part. */
+    static void radiant(String name, String pose, double x, double y, double z, double yaw) throws Exception {
+        String cls = "";
+        for (String w : name.split("_")) cls += Character.toUpperCase(w.charAt(0)) + w.substring(1);
+        var def = (net.minecraft.client.model.geom.builders.LayerDefinition) Class.forName("com.snowikss.fadedworld.client.model.mesh.Light" + cls + "Mesh").getMethod("create").invoke(null);
+        ModelPart root = def.bakeRoot();
+        for (String one : pose.split(";")) {
+            String[] q = one.trim().split(" +");
+            if (q.length < 4) continue;
+            ModelPart p = Objects.requireNonNull(part(root, q[0]), q[0]);
+            boolean move = q[1].equals("+");
+            float a = Float.parseFloat(q[move ? 2 : 1]), b = Float.parseFloat(q[move ? 3 : 2]), c = Float.parseFloat(q[move ? 4 : 3]), d = (float) Math.PI / 180;
+            if (move) { p.x += a; p.y += b; p.z += c; } else { p.xRot += a * d; p.yRot += b * d; p.zRot += c * d; }
+        }
+        BufferedImage t = ImageIO.read(new File(ASSETS + "textures/entity/light_" + name + ".png"));
+        entity(root, "light_" + name, t.getWidth() / 2, t.getHeight() / 2, x, y, z, yaw, 1, false);
+    }
+
+    /** A flat ring of light on the ground, for the blow of the bell. */
+    static void wave(double x, double y, double z, double r0, double r1, double a0, int rgb) {
+        for (int i = 0; i < 64; i++) {
+            double a = i * Math.PI / 32, b = (i + 1) * Math.PI / 32;
+            quad(new double[][]{{x + Math.sin(a) * r0, y, z + Math.cos(a) * r0}, {x + Math.sin(b) * r0, y, z + Math.cos(b) * r0}, {x + Math.sin(b) * r1, y, z + Math.cos(b) * r1}, {x + Math.sin(a) * r1, y, z + Math.cos(a) * r1}},
+                new double[][]{{0, 0}, {0, 0}, {a0, 0}, {a0, 0}}, (u, v) -> (int) (Math.max(0, Math.min(1, u)) * 255) << 24 | rgb, new double[]{1, 1, 1}, 2);
+        }
+    }
+
+    static final String[] FIGHT = {
+        "torso 20 0 0; head -14 0 0; arm_r -44 0 4; fore_r -8 0 0; hand_r -104 0 0; lamp 62 0 0; arm_l 26 0 -14; leg_r -26 0 0; shin_r 18 0 0; leg_l 22 0 0",
+        "body -24 0 0; body + 0 -9 0; chest -6 0 0; neck 26 0 0; skull 44 0 0; jaw 26 0 0; arm_r -62 0 14; fore_r -24 0 0; hand_r 22 0 0; arm_l -78 0 -14; fore_l -14 0 0; hand_l 22 0 0; leg_r 52 0 0; shin_r -40 0 0; leg_l 40 0 0; shin_l -34 0 0; tail 24 0 0",
+        "chest -8 0 0; head -16 0 0; arm_r 10 0 4; fore_r 0 0 66; mallet_r 10 0 0; arm_l 14 0 -4; fore_l 12 0 -62; body 0 0 3",
+        "torso 20 0 0; head -18 0 0; arm_l -40 0 6; fore_l 8 0 0; hand_l 14 0 0; arm_r 42 0 8; fore_r -40 0 0; leg_r 30 0 0; shin_r 10 0 0; leg_l -36 0 0; shin_l 24 0 0; hips 6 0 0"};
+    static final String[] RADIANT = {"lamplighter", "hound", "bellringer", "knight"};
+
+    static BufferedImage radiantShot(String name, String pose, double yaw, int w, int h) throws Exception {
+        begin(w, h, new double[]{0, 1.9, 6.4}, new double[]{0, 1.5, 0}, 38, 0x17131F);
+        ambient = .95F; lamp = new double[]{1.5, 2.6, 2.6, .3};
+        ground("gloom_grass_top", 0, 0, 3);
+        radiant(name, pose, 0, 0, 0, yaw);
+        return end();
+    }
+
+    /** The two who do no harm: as they are, and the deer frightened. */
+    static BufferedImage gentle() throws Exception {
+        begin(1800, 900, new double[]{0, 1.6, 8}, new double[]{0, 1.25, 0}, 24.5, 0x131018);
+        ambient = .95F; lamp = new double[]{.3, 2.8, 4, .8};
+        ground("gloom_grass_top", 0, 0, 7);
+        radiant("moth_deer", "", -2.1, 0, -.2, -54);
+        radiant("lamp_cat", "", -.05, 0, 1.2, 24);
+        radiant("moth_deer", CALM, 2.05, 0, -.4, 26);
+        return end();
+    }
+    static final String CALM = "wing_r 34 -72 0; wing_l 34 72 0; under_r 4 -66 0; under_l 4 66 0; neck -8 0 0; skull -6 -16 0; arm_l 14 0 0; ear_r 0 0 24; ear_l 0 0 -24; tail -50 0 0";
+
+    static BufferedImage radiants(boolean fight) throws Exception {
+        begin(2000, 960, new double[]{0, 1.9, 10.4}, new double[]{0, 1.62, 0}, 26.5, 0x100D15);
+        ambient = .92F; lamp = new double[]{.3, 3, 5, .9};
+        ground("gloom_grass_top", 0, 0, 8);
+        double[] x = {-3.55, -1.3, 1.2, 3.6}, yaw = fight ? new double[]{-38, -52, 8, 30} : new double[]{-14, 46, 6, 16};
+        for (int i = 0; i < 4; i++) {
+            if (fight && i == 2) for (int k = 0; k < 3; k++) wave(x[i], .03 + k * .01, 0, .75 + k * .45, 1.0 + k * .45, .75 - k * .2, 0xFFC060);
+            radiant(RADIANT[i], fight ? FIGHT[i] : "", x[i], 0, 0, yaw[i]);
+        }
+        return end();
+    }
+
     static BufferedImage workerShot(int kind, double yaw, int w, int h) throws Exception {
         boolean low = kind == 1;
         begin(w, h, new double[]{0, low ? 1.3 : 1.7, 5}, new double[]{0, low ? .75 : 1.4, 0}, low ? 32 : 44, 0x17131F);
@@ -1424,6 +1500,11 @@ public class Preview {
                 case "whisperer" -> row(mobShot("whisperer", 0, 100, 0, 0, 520, 900, 4.6), mobShot("whisperer", 40, 150, .6F, 0, 520, 900, 4.6), mobShot("whisperer", 165, 60, 0, 0, 520, 900, 4.6));
                 case "weeper" -> row(mobShot("weeper", 0, 100, 0, 0, 520, 900, 4.8), mobShot("weeper", 40, 157, .55F, 0, 520, 900, 4.8), mobShot("weeper", 40, 157, 1, 0, 520, 900, 4.8), mobShot("weeper", 25, 90, 0, 1, 520, 900, 4.8), mobShot("weeper", 160, 60, 0, 0, 520, 900, 4.8));
                 case "mobs" -> { bright = 1.15F; yield row(mobShot("weeper", 8, 100, 0, 0, 480, 860, 5.0), mobShot("weeper", 40, 157, .7F, 0, 560, 860, 5.0), mobShot("whisperer", 0, 100, 0, 0, 480, 860, 5.0), mobShot("whisperer", 40, 150, .5F, 0, 480, 860, 5.0)); }
+                case "gentle" -> gentle();
+                case "rad4", "rad5" -> { String k = s.equals("rad4") ? "moth_deer" : "lamp_cat"; yield row(radiantShot(k, "", 0, 480, 600), radiantShot(k, "", 50, 480, 600), radiantShot(k, "", 90, 480, 600), radiantShot(k, "", 150, 480, 600), radiantShot(k, s.equals("rad4") ? CALM : "", -35, 480, 600)); }
+                case "radiants" -> radiants(false);
+                case "radiants_fight" -> radiants(true);
+                case "rad0", "rad1", "rad2", "rad3" -> { int k = s.charAt(3) - '0'; yield row(radiantShot(RADIANT[k], "", 0, 480, 600), radiantShot(RADIANT[k], "", 50, 480, 600), radiantShot(RADIANT[k], "", 150, 480, 600), radiantShot(RADIANT[k], FIGHT[k], -45, 480, 600), radiantShot(RADIANT[k], FIGHT[k], 0, 480, 600)); }
                 case "worker_faces" -> {
                     BufferedImage[] r = new BufferedImage[3];
                     for (int k = 0; k < 3; k++) {
