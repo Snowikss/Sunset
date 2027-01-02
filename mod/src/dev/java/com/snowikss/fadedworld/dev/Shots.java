@@ -1407,7 +1407,7 @@ public final class Shots {
                         if (mc.screen instanceof com.snowikss.fadedworld.client.act1.TalkScreen t) t.press(0);
                     }));
                     com.snowikss.fadedworld.game.Scheduler.later(150, () -> mc.execute(() -> FadedWorld.LOGGER.info("Act1 test: talk {}, window {}",
-                            com.snowikss.fadedworld.act1.Act1.talked(p), mc.screen instanceof com.snowikss.fadedworld.client.act1.TalkScreen)));
+                            com.snowikss.fadedworld.act1.Act1.talked(p), mc.screen instanceof com.snowikss.fadedworld.client.act1.TalkScreen, com.snowikss.fadedworld.act1.Act1.ray().blockPosition())));
                 });
             }
             // the old Ray comes down to the stone
@@ -1418,8 +1418,8 @@ public final class Shots {
                     snap("act1_ray");
                     boolean low = com.snowikss.fadedworld.act1.Act1.ray().low();
                     com.snowikss.fadedworld.act1.Act1.ray().interact(p, net.minecraft.world.InteractionHand.MAIN_HAND);
-                    com.snowikss.fadedworld.game.Scheduler.later(50, () -> mc.execute(() -> FadedWorld.LOGGER.info("Act1 test: ray low {}, window {}", low,
-                            mc.screen instanceof com.snowikss.fadedworld.client.act1.TalkScreen)));
+                    com.snowikss.fadedworld.game.Scheduler.later(50, () -> mc.execute(() -> FadedWorld.LOGGER.info("Act1 test: ray low {}, window {}, at {}", low,
+                            mc.screen instanceof com.snowikss.fadedworld.client.act1.TalkScreen, com.snowikss.fadedworld.act1.Act1.ray().blockPosition())));
                 });
             }
             // the town hall; the land from its table; the opening
