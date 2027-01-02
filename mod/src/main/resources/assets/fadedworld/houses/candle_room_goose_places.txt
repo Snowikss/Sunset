@@ -1,0 +1,14 @@
+# what | x y z from the middle of the house on its floor, blocks | yaw as the game counts it: where its front looks
+# wardrobe, dresser, chest, loot: models of their own (candle_<what>, _open or _empty when searched, candle_loot_<any>); use_<name>: part of the room that one can touch
+dresser 2.10 0.00 -2.00 90
+chest 2.00 0.00 2.00 90
+wardrobe -2.08 0.00 -2.00 -90
+loot 2.00 1.02 -0.05 90
+loot 2.36 2.24 -0.78 90
+loot 2.18 1.20 -2.00 90
+use_bed -2.10 0.06 1.00 -90
+use_bed_high -2.10 1.88 1.00 -90
+use_nest_noise -2.10 0.38 -1.00 -90
+use_table 2.10 1.00 -0.00 90
+use_toy 1.35 0.38 1.00 90
+use_picture -2.48 1.88 -1.00 -90

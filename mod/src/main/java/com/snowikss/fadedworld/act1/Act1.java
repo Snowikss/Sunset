@@ -72,6 +72,9 @@ public final class Act1 {
         int next, pause;
         /** The lamp this one goes to light again. */
         Spot errand;
+        /** A noise this one goes to look at, and how long yet. */
+        Vec3 lure;
+        int patience;
 
         Watch(int route) {
             this.route = route;
@@ -139,6 +142,7 @@ public final class Act1 {
         Talk.clear();
         Raids.clear();
         Foes.clear();
+        Rooms.clear();
     }
 
     /** Room for one of the shadows to stand. */
@@ -350,6 +354,26 @@ public final class Act1 {
         return map != null && map.at(memory().x(), 0, memory().z()) == Tile.MEMORY;
     }
 
+    /** For the films: nobody sees the players. */
+    public static boolean blind;
+
+    public static int house(int kind) {
+        return Rooms.house(kind);
+    }
+
+    /** Where a thing of a house stands, null = there is none. */
+    public static Vec3 thingOf(int house, String what) {
+        RoomPlan.Piece o = Rooms.piece(house, what);
+        return o == null ? null : Rooms.place(o);
+    }
+
+    public static void handOn(ServerPlayer p, int house, String what) {
+        RoomPlan.Piece o = Rooms.piece(house, what);
+        if (o == null) return;
+        if (o.use()) Rooms.press(p, o);
+        else touch(p, Rooms.block(o));
+    }
+
     /** For the films: a raid into the land of this number. */
     public static RaidLand raidLand(ServerPlayer p, int seed) {
         Act1State s = Act1State.get(p.server);
@@ -408,6 +432,7 @@ public final class Act1 {
         Home.hold(from, false);
         map = raid = land;
         ServerLevel to = level(server);
+        Rooms.furnish(to, land, state.seed);
         people(to);
         for (ServerPlayer p : all) {
             toHut(p, to);
@@ -425,6 +450,7 @@ public final class Act1 {
         leaveVillage();
         map = Home.land();
         raid = null;
+        Rooms.clear();
         hold(from, false);
         ServerLevel to = level(server);
         people(to);
@@ -519,7 +545,7 @@ public final class Act1 {
     }
 
     static BlockState chest(Spot s, boolean empty) {
-        return thing(empty ? CandleHouseBlock.CHEST_EMPTY : CandleHouseBlock.CHEST).setValue(CandleHouseBlock.FACING, side(s));
+        return thing(empty ? CandleHouseBlock.CHEST_EMPTY : CandleHouseBlock.CHEST).setValue(CandleHouseBlock.FACING, Rooms.front(s) != null ? Rooms.front(s) : side(s));
     }
 
     private static boolean isChest(BlockState b) {
@@ -574,20 +600,15 @@ public final class Act1 {
         if (map == null || p.isSpectator() || LEAVING.contains(p.getUUID())) return;
         long now = level.getGameTime();
         if (CLICKED.getOrDefault(p.getUUID(), 0L) > now) return;
-        if (raid == null && (Crew.use(p, pos) || Home.use(p, pos)) || Raids.use(p, pos)) {
+        if (raid == null && (Crew.use(p, pos) || Home.use(p, pos)) || Raids.use(p, pos) || raid != null && Rooms.use(p, pos)) {
             CLICKED.put(p.getUUID(), now + 10);
             return;
         }
         Spot chest = chest(pos), lamp = lamp(pos);
         if (chest != null) {
             int left = LEFT.getOrDefault(chest, 0);
-            if (left <= 0 || !pocket(p)) return;
+            if (left <= 0 || !gain(p, loot(chest, left))) return;
             CLICKED.put(p.getUUID(), now + 10);
-            int kind = loot(chest, left);
-            if (kind != WorksPlan.NIGHT) {
-                RARE.computeIfAbsent(p.getUUID(), k -> new int[3])[kind]++;
-                say(p, kind == WorksPlan.SPARK ? "Искра! На искрах растут умения." : "Чья-то памятка. Дома кто-нибудь её узнает.", ChatFormatting.LIGHT_PURPLE);
-            }
             LEFT.put(chest, left - 1);
             if (left == 1) {
                 FULL_AT.put(chest, now + REFILL);
@@ -608,6 +629,15 @@ public final class Act1 {
         return WorksPlan.loot(Act1State.get(net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer()).seed, chest.x(), chest.z(), left);
     }
 
+    /** Takes a thing of this kind, if there is room for it. */
+    static boolean gain(ServerPlayer p, int kind) {
+        if (!pocket(p)) return false;
+        if (kind == WorksPlan.NIGHT) return true;
+        RARE.computeIfAbsent(p.getUUID(), k -> new int[3])[kind]++;
+        say(p, kind == WorksPlan.SPARK ? "Искра! На искрах растут умения." : "Чья-то памятка. Дома кто-нибудь её узнает.", ChatFormatting.LIGHT_PURPLE);
+        return true;
+    }
+
     /** One thing more in the pockets, if there is room for it. */
     static boolean pocket(ServerPlayer p) {
         int have = carried(p);
@@ -617,7 +647,7 @@ public final class Act1 {
         return true;
     }
 
-    private static Spot chest(BlockPos pos) {
+    static Spot chest(BlockPos pos) {
         for (Spot s : map.chests) if (at(s).equals(pos)) return s;
         return null;
     }
@@ -625,6 +655,19 @@ public final class Act1 {
     private static Spot lamp(BlockPos pos) {
         for (Spot s : map.lamps) if (pos.getX() == s.x() && pos.getZ() == s.z() && pos.getY() >= GROUND + s.y() - 2 && pos.getY() <= GROUND + s.y()) return s;
         return null;
+    }
+
+    /** A noise: the two nearest who are calm go and look. */
+    static void lure(Vec3 to) {
+        List<Watch> near = new ArrayList<>(WATCHES);
+        near.removeIf(w -> w.body == null || w.body.state() == 2 || w.body.position().distanceToSqr(to) > 24 * 24);
+        near.sort(java.util.Comparator.comparingDouble(w -> w.body.position().distanceToSqr(to)));
+        for (Watch w : near.subList(0, Math.min(2, near.size()))) {
+            w.lure = to;
+            w.patience = 20 * 14;
+            w.pause = 16;
+            w.body.getNavigation().stop();
+        }
     }
 
     /** The nearest one with nothing to do comes to light the lamp again. */
@@ -660,6 +703,8 @@ public final class Act1 {
         if (raid == null && Crew.flowerAt(hit.getBlockPos())) return "ПКМ: взять цветок";
         String gate = Raids.hint(Act1State.get(p.server), p, hit.getBlockPos());
         if (!gate.isEmpty()) return gate;
+        String room = raid == null ? "" : Rooms.hint(p, hit.getBlockPos());
+        if (!room.isEmpty()) return room;
         Spot chest = chest(hit.getBlockPos());
         if (chest != null) {
             int left = LEFT.getOrDefault(chest, 0);
@@ -743,7 +788,7 @@ public final class Act1 {
         Map<UUID, Map<UUID, Observation>> eyes = new HashMap<>();
         for (Watch w : WATCHES) {
             Map<UUID, Observation> sees = new HashMap<>();
-            for (ServerPlayer p : active.values()) if (inside(p.position()) && !Raids.hidden(p.getUUID(), now)) sees.put(p.getUUID(), look(level, w.body, p));
+            for (ServerPlayer p : active.values()) if (!blind && inside(p.position()) && !Raids.hidden(p.getUUID(), now) && !Rooms.hides(p)) sees.put(p.getUUID(), look(level, w.body, p));
             eyes.put(w.body.getUUID(), sees);
         }
         boolean before = village.isAlarm();
@@ -770,6 +815,7 @@ public final class Act1 {
         } else {
             if (now % 8 < STEP) tear(level);
             nest(level, state, now);
+            Rooms.tick(level);
         }
         if (raid == null) Crew.tick(level, state, active.values(), STEP);
         Raids.tick(level, state);
@@ -781,7 +827,7 @@ public final class Act1 {
             if (now % 20 < STEP) Foes.arm(p, state);
             UUID id = p.getUUID();
             boolean in = inside(p.position());
-            int light = lightAt(level, p), beam = raid != null ? 0 : Home.burn(p, state, dt, Crew.shield(p) > 0 && Crew.shielded(p, dt) || Raids.cool(id, now) || Raids.hidden(id, now));
+            int light = Rooms.hides(p) ? 0 : lightAt(level, p), beam = raid != null ? 0 : Home.burn(p, state, dt, Crew.shield(p) > 0 && Crew.shielded(p, dt) || Raids.cool(id, now) || Raids.hidden(id, now));
             StealthBrain.LightBudget b = BUDGETS.computeIfAbsent(id, k -> new StealthBrain.LightBudget(settings));
             b.tick(dt, in && light >= settings.normalLightFrom() && Crew.shielded(p, dt) || Raids.cool(id, now) ? 0 : light, in);
             if (in && caught.contains(id)) thrownOut(p, raid != null ? "Поймали и вышвырнули к разлому." : "Поймали и выставили за барьер.");
@@ -887,6 +933,14 @@ public final class Act1 {
             v.getLookControl().setLookAt(v.getX() - Math.sin(a) * 6, v.getEyeY(), v.getZ() + Math.cos(a) * 6, 8, 20);
             return;
         }
+        if (w.lure != null) {
+            w.patience -= STEP;
+            if (v.position().distanceToSqr(w.lure) < 2.4 * 2.4) {
+                w.lure = null;
+                w.pause = 90;
+            } else if (w.patience <= 0 || v.getNavigation().isDone() && !go(v, w.lure, 0.8)) w.lure = null;
+            return;
+        }
         if (w.errand != null) {
             if (!LIT_AT.containsKey(w.errand)) w.errand = null;
             else if (v.distanceToSqr(feet(w.errand).add(0, -2, 0)) < 2.2 * 2.2) {
@@ -901,7 +955,8 @@ public final class Act1 {
         Vec3 to = feet(way[w.next]);
         if (v.position().distanceToSqr(to) < 1.3 * 1.3) {
             w.next = (w.next + 1) % way.length;
-            w.pause = 50 + v.getRandom().nextInt(40);
+            // who lives in a house sits there for long and looks out of the door for a moment
+            w.pause = raid != null && w.route >= raid.hosts ? w.next == 1 ? 420 + v.getRandom().nextInt(200) : 110 : 50 + v.getRandom().nextInt(40);
             v.getNavigation().stop();
         } else if (v.getNavigation().isDone()) go(v, to, village.isAlert() ? 0.72 : 0.62);
     }
@@ -918,6 +973,7 @@ public final class Act1 {
         double d = Math.hypot(best.x - 0.5, best.z - 0.5), most = RaidLand.REACH - 3;
         if (d > most) best = new Vec3((best.x - 0.5) * most / d + 0.5, best.y, (best.z - 0.5) * most / d + 0.5);
         w.errand = null;
+        w.lure = null;
         if (v.position().distanceTo(best) < 2.5 && village.unseenSeconds() > 0.5) {
             if (v.getNavigation().isDone()) {
                 double a = v.getRandom().nextDouble() * Math.PI * 2, r = 4 + v.getRandom().nextDouble() * 5;

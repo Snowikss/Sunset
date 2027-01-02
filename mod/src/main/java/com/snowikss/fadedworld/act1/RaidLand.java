@@ -372,8 +372,10 @@ public final class RaidLand extends Act1Map {
         List<Home> order = new ArrayList<>(houses);
         java.util.Collections.shuffle(order, r);
         int lit = 0;
+        for (int i = 0; i < houses.size(); i++) for (Spot s : RoomPlan.solid(i % 3, houses.get(i))) set(s.x(), s.y(), s.z(), Tile.PROP);
         for (Home one : order.subList(0, Math.min(order.size(), 9 + hard))) {
-            chest(one.x() + (r.nextBoolean() ? 2 : -2), one.z() + (r.nextBoolean() ? 2 : -2));
+            Spot box = RoomPlan.chest(0, houses.indexOf(one) % 3, one).cell();
+            chest(box.x(), box.z());
             // before some of them a lamp watches the door: put it out, or come from behind
             int s = r.nextBoolean() ? 2 : -2, x = one.x() + one.dx() * 5 + one.dz() * s, z = one.z() + one.dz() * 5 + one.dx() * s;
             if (lit < 7 + hard && road(x, z) > 1.6 && free(x, z) && !water(x, z) && lamps.stream().allMatch(l -> Math.hypot(l.x() - x, l.z() - z) > 13)) {
@@ -389,6 +391,9 @@ public final class RaidLand extends Act1Map {
         }
     }
 
+    /** The first route of those who live in a house and now and then look out of its door. */
+    public int hosts;
+
     /** Each goes up and down a piece of a road; the first ones go round the heart. */
     private void rounds(int hard) {
         routes.add(new Spot[]{on(5, 5), on(-5, 5), on(-5, -5), on(5, -5)});
@@ -399,6 +404,17 @@ public final class RaidLand extends Act1Map {
             for (int k = from; k <= to; k += 15) out.add(on((int) Math.round(way.get(k)[0]), (int) Math.round(way.get(k)[1])));
             for (int k = out.size() - 2; k > 0; k--) out.add(out.get(k));
             if (out.size() > 1) routes.add(out.toArray(new Spot[0]));
+        }
+        hosts = routes.size();
+        for (int i = 0, n = 0; i < houses.size() && n < 3 + hard / 2; i++) {
+            Home h = houses.get((i * 5 + 2) % houses.size());
+            if (houses.size() % 5 == 0) h = houses.get(i);
+            int x = h.x() + h.dx() * 5, z = h.z() + h.dz() * 5;
+            if (!free(x, z) || water(x, z) || Math.abs(height(x, z) - height(h.x(), h.z())) > 1) continue;
+            Home own = h;
+            if (chests.stream().noneMatch(c -> Math.abs(c.x() - own.x()) < 3 && Math.abs(c.z() - own.z()) < 3)) continue;
+            routes.add(new Spot[]{on(h.x(), h.z()), on(x, z)});
+            n++;
         }
     }
 

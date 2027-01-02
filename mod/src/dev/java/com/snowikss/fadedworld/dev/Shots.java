@@ -1333,6 +1333,20 @@ public final class Shots {
                 reel = 0;
             });
         }));
+        SHOTS.add(new Shot("acts_zhouse", 500, (l, p, c) -> {
+            p.setGameMode(GameType.ADVENTURE);
+            com.snowikss.fadedworld.act1.Act1.blind = true;
+            indoors = com.snowikss.fadedworld.act1.Act1.raidLand(p, 7919);
+            p.setGameMode(GameType.ADVENTURE);
+            for (int i = 0; i < 3; i++) ROOM[i] = com.snowikss.fadedworld.act1.Act1.house(i);
+            var h = indoors.houses.get(ROOM[0]);
+            p.teleportTo(p.server.getLevel(com.snowikss.fadedworld.act1.Act1.RAID), h.x() + 0.5 + h.dx() * 8, 64 + indoors.height(h.x(), h.z()), h.z() + 0.5 + h.dz() * 8, 0, 0);
+            com.snowikss.fadedworld.game.Scheduler.later(300, () -> {
+                clientTicks = serverTicks = 0;
+                town = true;
+                reel = 0;
+            });
+        }));
         SHOTS.add(new Shot("kept_zland", 700, (l, p, c) -> {
             p.setGameMode(GameType.SPECTATOR);
             long before = System.nanoTime();
@@ -1519,6 +1533,46 @@ public final class Shots {
         look(mc, x, y, z, (float) Math.toDegrees(Math.atan2(x - tx, tz - z)), (float) Math.toDegrees(Math.atan2(y - ty, Math.hypot(tx - x, tz - z))));
     }
 
+    private static volatile com.snowikss.fadedworld.act1.RaidLand indoors;
+    private static final int[] ROOM = new int[3];
+    private static float yawNow, pitchNow;
+
+    /** What one does in the houses of the light: search, open, take, hide, lure somebody in. */
+    private static void indoors(Minecraft mc, float at) {
+        mc.options.hideGui = false;
+        int which = at < 15 ? 0 : at < 24 ? 1 : 2;
+        int n = ROOM[which];
+        var h = indoors.houses.get(n);
+        float t = at - (which == 0 ? 0 : which == 1 ? 15 : 24);
+        String what = which == 0 ? t < 2.5F ? "use_mirror" : t < 4.6F ? "dresser" : t < 7.2F ? "wardrobe" : t < 9.2F ? "chest" : t < 10.6F ? "loot" : "wardrobe"
+                : which == 1 ? t < 2 ? "use_stove" : t < 3.4F ? "use_horn_noise" : "wardrobe" : t < 2 ? "use_nest_noise" : t < 4 ? "use_toy" : "use_bed_high";
+        String hand = which == 0 ? reel == 84 ? "dresser" : reel == 144 ? "wardrobe" : reel == 226 || reel == 250 ? "chest" : reel == 292 ? "loot" : null : reel == 465 ? "wardrobe" : reel == 540 ? "use_horn_noise" : null;
+        var it = com.snowikss.fadedworld.act1.Act1.thingOf(n, what);
+        var box = com.snowikss.fadedworld.act1.Act1.thingOf(n, "wardrobe");
+        if (it == null || box == null) return;
+        if (hand != null) mc.getSingleplayerServer().execute(() -> com.snowikss.fadedworld.act1.Act1.handOn(mc.getSingleplayerServer().getPlayerList().getPlayers().get(0), n, hand));
+        double cx = h.x() + 0.5, cz = h.z() + 0.5, floor = 64 + indoors.height(h.x(), h.z()), out = which == 0 ? Math.max(0, 7 * (1 - t / 2.4)) : Math.max(0, 1.2 * (1 - t / 2));
+        double x = cx + h.dx() * out, z = cz + h.dz() * out;
+        float in = net.minecraft.util.Mth.clamp(which == 0 ? t - 11 : which == 1 ? t - 3.6F : 0, 0, 1);      // into the wardrobe, and down
+        in = in * in * (3 - 2 * in);
+        x += (box.x - x) * in;
+        z += (box.z - z) * in;
+        boolean low = in > 0.8F;
+        mc.options.keyShift.setDown(low);
+        double tx = it.x, ty = it.y + (what.equals("wardrobe") ? 1.2 : 0.35), tz = it.z;
+        if (in > 0.1F) {
+            tx = cx + h.dx() * 3;
+            ty = floor + 1.3;
+            tz = cz + h.dz() * 3;
+        }
+        float yaw = (float) Math.toDegrees(Math.atan2(x - tx, tz - z)), pitch = (float) Math.toDegrees(Math.atan2(floor + (low ? 1.27 : 1.62) - ty, Math.hypot(tx - x, tz - z)));
+        boolean cut = reel == 0 || reel == 450 || reel == 720;
+        yawNow += net.minecraft.util.Mth.wrapDegrees(yaw - yawNow) * (cut ? 1 : 0.14F);
+        pitchNow += (pitch - pitchNow) * (cut ? 1 : 0.14F);
+        look(mc, x, floor, z, yawNow, pitchNow);
+        if (reel % 60 == 0) FadedWorld.LOGGER.info("Acts test: house {} at {}, {}", n, reel, com.snowikss.fadedworld.client.act1.StealthHud.hint());
+    }
+
     private static volatile boolean fight;
     private static double fx, fz;
     private static float turnTo;
@@ -1625,6 +1679,10 @@ public final class Shots {
         float at = reel / 30F;
         if (land != null) {
             land(mc, at);
+            return;
+        }
+        if (indoors != null) {
+            indoors(mc, at);
             return;
         }
         if (fight) {
@@ -1742,8 +1800,8 @@ public final class Shots {
             else if (sneak) sneak(mc);
             else reel(mc);
         } else {
-            if (!town || valley || glade || fight || land != null || reel < TOWN) photo(mc, String.format(land != null ? "land_%04d" : fight ? "fight_%04d" : glade ? "glade_%04d" : valley ? "valley_%04d" : town ? "town_%04d" : door ? "door_%04d" : talker != 0 ? "talk_%04d" : arts ? "arts_%04d" : sneak ? "sneak_%04d" : "reel_%04d", reel));
-            if (++reel > (land != null ? 720 : fight ? 660 : glade ? 930 : valley ? 840 : town ? TOWN + 120 : door ? 165 : talker != 0 ? 390 : arts ? 660 : sneak ? 480 : 565)) {
+            if (!town || valley || glade || fight || land != null || indoors != null || reel < TOWN) photo(mc, String.format(indoors != null ? "house_%04d" : land != null ? "land_%04d" : fight ? "fight_%04d" : glade ? "glade_%04d" : valley ? "valley_%04d" : town ? "town_%04d" : door ? "door_%04d" : talker != 0 ? "talk_%04d" : arts ? "arts_%04d" : sneak ? "sneak_%04d" : "reel_%04d", reel));
+            if (++reel > (indoors != null ? 900 : land != null ? 720 : fight ? 660 : glade ? 930 : valley ? 840 : town ? TOWN + 120 : door ? 165 : talker != 0 ? 390 : arts ? 660 : sneak ? 480 : 565)) {
                 reel = -1;
                 door = false;
                 if (town) {
@@ -1751,7 +1809,9 @@ public final class Shots {
                     com.snowikss.fadedworld.client.act1.CandleHouseRenderer.off = false;
                 }
                 town = valley = glade = fight = false;
-                land = null;
+                land = indoors = null;
+                mc.options.keyShift.setDown(false);
+                com.snowikss.fadedworld.act1.Act1.blind = false;
                 talker = 0;
                 arts = false;
                 com.snowikss.fadedworld.client.act1.Arts.film = -1;

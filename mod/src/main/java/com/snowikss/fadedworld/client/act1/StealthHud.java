@@ -29,6 +29,10 @@ public final class StealthHud implements IGuiOverlay {
     private static long at;
 
     /** In the light, where one tiptoes: for the music. */
+    public static String hint() {
+        return now == null ? "" : now.hint();
+    }
+
     public static boolean inLight() {
         return now != null && now.inside();
     }

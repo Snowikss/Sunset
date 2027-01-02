@@ -88,6 +88,21 @@ public final class CandleHouseRenderer implements BlockEntityRenderer<CandleHous
                 case 37 -> com.snowikss.fadedworld.client.model.mesh.CandleBeaconLiveMesh.create();
                 case 38 -> com.snowikss.fadedworld.client.model.mesh.CandleBeaconOutLiveMesh.create();
                 case 39 -> com.snowikss.fadedworld.client.model.mesh.DuskHearthLiveMesh.create();
+                case 40 -> com.snowikss.fadedworld.client.model.mesh.CandleRoomTallLiveMesh.create();
+                case 41 -> com.snowikss.fadedworld.client.model.mesh.CandleRoomStubLiveMesh.create();
+                case 42 -> com.snowikss.fadedworld.client.model.mesh.CandleRoomGooseLiveMesh.create();
+                case 43 -> com.snowikss.fadedworld.client.model.mesh.CandleWardrobeLiveMesh.create();
+                case 44 -> com.snowikss.fadedworld.client.model.mesh.CandleWardrobeOpenLiveMesh.create();
+                case 45 -> com.snowikss.fadedworld.client.model.mesh.CandleDresserLiveMesh.create();
+                case 46 -> com.snowikss.fadedworld.client.model.mesh.CandleDresserOpenLiveMesh.create();
+                case 47 -> com.snowikss.fadedworld.client.model.mesh.CandleLootHoneyLiveMesh.create();
+                case 48 -> com.snowikss.fadedworld.client.model.mesh.CandleLootPieLiveMesh.create();
+                case 49 -> com.snowikss.fadedworld.client.model.mesh.CandleLootEggLiveMesh.create();
+                case 50 -> com.snowikss.fadedworld.client.model.mesh.CandleLootCandlestickLiveMesh.create();
+                case 51 -> com.snowikss.fadedworld.client.model.mesh.CandleLootBellLiveMesh.create();
+                case 52 -> com.snowikss.fadedworld.client.model.mesh.CandleLootClockLiveMesh.create();
+                case 53 -> com.snowikss.fadedworld.client.model.mesh.CandleLootMirrorLiveMesh.create();
+                case 54 -> com.snowikss.fadedworld.client.model.mesh.CandleLootMusicboxLiveMesh.create();
                 default -> null;            // nothing on it moves
             };
             root = moving == null ? null : moving.bakeRoot();
@@ -131,11 +146,12 @@ public final class CandleHouseRenderer implements BlockEntityRenderer<CandleHous
         BlockState s = e.getBlockState();
         if (off || e.getLevel() == null || !s.hasProperty(CandleHouseBlock.KIND)) return;
         int kind = s.getValue(CandleHouseBlock.KIND);
+        if (kind >= CandleHouseBlock.ROOM && Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(e.getBlockPos())) > 34 * 34) return;
         boolean lamp = kind == CandleHouseBlock.LAMP, lit = !lamp || s.getValue(CandleHouseBlock.LIT);
         Look l = looks[kind] == null ? looks[kind] = new Look(kind) : looks[kind];
         Matrix3f eye = new Matrix3f(ps.last().pose());
         ps.pushPose();
-        ps.translate(0.5, -CandleHouseBlock.height(kind), 0.5);
+        ps.translate(0.5 + e.dx, e.dy - CandleHouseBlock.height(kind), 0.5 + e.dz);
         // one that has just taken the place of another grows up out of the ground
         long clock = e.getLevel().getGameTime();
         if (e.seen != kind) {
@@ -174,7 +190,7 @@ public final class CandleHouseRenderer implements BlockEntityRenderer<CandleHous
 
     /** What belongs to the night keeps its own colours in any light. */
     private static boolean cool(int kind) {
-        return kind >= CandleHouseBlock.TREE_HOUSE && kind != CandleHouseBlock.BEACON && kind != CandleHouseBlock.BEACON_OUT && kind != com.snowikss.fadedworld.act1.HomeLand.SCORCHED && kind != com.snowikss.fadedworld.act1.HomeLand.MENHIR;
+        return kind >= CandleHouseBlock.TREE_HOUSE && kind < CandleHouseBlock.ROOM && kind != CandleHouseBlock.BEACON && kind != CandleHouseBlock.BEACON_OUT && kind != com.snowikss.fadedworld.act1.HomeLand.SCORCHED && kind != com.snowikss.fadedworld.act1.HomeLand.MENHIR;
     }
 
     private static int sky(int kind) {
@@ -195,7 +211,7 @@ public final class CandleHouseRenderer implements BlockEntityRenderer<CandleHous
             } else second = Math.max(second, n);
         }
         int light = (first + second) / 2;
-        return light < 4 ? 0 : light < 7 ? 1 : light < 10 ? 2 : 3;
+        return light < 4 ? kind >= CandleHouseBlock.ROOM ? 1 : 0 : light < 7 ? 1 : light < 10 ? 2 : 3;
     }
 
     @Override

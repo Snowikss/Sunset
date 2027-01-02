@@ -4,14 +4,14 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 OUT=$(mktemp -d)
 S=mod/src/main/java/com/snowikss/fadedworld/act1
-javac --release 17 -d "$OUT" $S/StealthBrain.java $S/Act1Map.java $S/RaidLand.java $S/Garden.java $S/DialogueBrain.java $S/TalkScript.java $S/RaidPlan.java $S/HomeLand.java $S/WorksPlan.java $S/FoePlan.java tools/act1/*.java
-java -cp "$OUT" com.snowikss.fadedworld.act1.StealthBrainTest | sed '/^OK /d'
-java -cp "$OUT" com.snowikss.fadedworld.act1.Act1MapTest | sed '/^OK /d'
-java -cp "$OUT" com.snowikss.fadedworld.act1.DialogueBrainTest | sed '/^OK/d'
-java -cp "$OUT" com.snowikss.fadedworld.act1.TalkTest darkness ray
-java -cp "$OUT" com.snowikss.fadedworld.act1.RaidPlanTest
+javac --release 17 -d "$OUT" $S/StealthBrain.java $S/Act1Map.java $S/RaidLand.java $S/RoomPlan.java $S/Garden.java $S/DialogueBrain.java $S/TalkScript.java $S/RaidPlan.java $S/HomeLand.java $S/WorksPlan.java $S/FoePlan.java tools/act1/*.java
+java -cp "$OUT:mod/src/main/resources" com.snowikss.fadedworld.act1.StealthBrainTest | sed '/^OK /d'
+java -cp "$OUT:mod/src/main/resources" com.snowikss.fadedworld.act1.Act1MapTest | sed '/^OK /d'
+java -cp "$OUT:mod/src/main/resources" com.snowikss.fadedworld.act1.DialogueBrainTest | sed '/^OK/d'
+java -cp "$OUT:mod/src/main/resources" com.snowikss.fadedworld.act1.TalkTest darkness ray
+java -cp "$OUT:mod/src/main/resources" com.snowikss.fadedworld.act1.RaidPlanTest
 
-java -cp "$OUT" com.snowikss.fadedworld.act1.GardenTest
-java -cp "$OUT" com.snowikss.fadedworld.act1.RaidLandTest
-java -cp "$OUT" com.snowikss.fadedworld.act1.HomeLandTest | tail -1
-java -cp "$OUT" com.snowikss.fadedworld.act1.FoePlanTest
+java -cp "$OUT:mod/src/main/resources" com.snowikss.fadedworld.act1.GardenTest
+java -cp "$OUT:mod/src/main/resources" com.snowikss.fadedworld.act1.RaidLandTest
+java -cp "$OUT:mod/src/main/resources" com.snowikss.fadedworld.act1.HomeLandTest | tail -1
+java -cp "$OUT:mod/src/main/resources" com.snowikss.fadedworld.act1.FoePlanTest
