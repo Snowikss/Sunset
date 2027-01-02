@@ -1166,6 +1166,8 @@ public final class Act1 {
         state.raids = state.won = state.xp = state.seed = state.hard = state.shards = state.shardRaid = state.untold = 0;
         state.raised = state.job = -1;
         state.sparks = state.keeps = state.hired = state.strokes = 0;
+        state.giant = state.ending = state.blade = state.felled = state.held = 0;
+        Arrays.fill(state.jobs, 0);
         Arrays.fill(state.houses, 0);
         Arrays.fill(state.arts, 0);
         state.seen = new CompoundTag();

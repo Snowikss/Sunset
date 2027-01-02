@@ -38,6 +38,21 @@ final class Act1Story {
         for (String line : MEMORIES[site]) for (ServerPlayer p : who) Voices.sayTo(p, "darkness", line, 90);
     }
 
+    private static final String[][] ENDS = {
+            {"Он спит. Впервые за столько лет.", "Выспится, и я постучу. Я ведь обещала.", "А ты оставайся. Здесь теперь и твой дом."},
+            {"Стало совсем темно. Даже мне.", "Я хотела только, чтобы он поспал.", "Ничего. Ты рядом. Научимся жить и так."}};
+
+    /** Back home after the last choice: the whole land from above, and what she has to say about it. */
+    static void ending(List<ServerPlayer> who, int how) {
+        List<ServerPlayer> here = who.stream().filter(p -> !p.hasDisconnected() && Act1.isHere(p.level())).toList();
+        if (here.isEmpty()) return;
+        Cinema.play(here, "act1_land", new BlockPos(0, 64 + HomeLand.FLAT, 0), 320);
+        for (ServerPlayer p : here) {
+            for (String line : ENDS[how - 1]) Voices.sayTo(p, "darkness", line, 95);
+            Scheduler.later(330, () -> Act1.say(p, how == 1 ? "Акт 1 пройден. Свет спит, и налётов больше не будет." : "Акт 1 пройден. Его свет в твоём клинке, он бьёт вдвое сильнее.", net.minecraft.ChatFormatting.GOLD));
+        }
+    }
+
     /** A word from her at the first parts of the land. */
     static void land(ServerLevel level, Act1State s) {
         int part = Math.min(LAND.length, Home.taken(s));

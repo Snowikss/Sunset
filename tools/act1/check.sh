@@ -8,7 +8,7 @@ javac --release 17 -d "$OUT" $S/StealthBrain.java $S/Act1Map.java $S/RaidLand.ja
 java -cp "$OUT:mod/src/main/resources" com.snowikss.fadedworld.act1.StealthBrainTest | sed '/^OK /d'
 java -cp "$OUT:mod/src/main/resources" com.snowikss.fadedworld.act1.Act1MapTest | sed '/^OK /d'
 java -cp "$OUT:mod/src/main/resources" com.snowikss.fadedworld.act1.DialogueBrainTest | sed '/^OK/d'
-java -cp "$OUT:mod/src/main/resources" com.snowikss.fadedworld.act1.TalkTest darkness ray
+java -cp "$OUT:mod/src/main/resources" com.snowikss.fadedworld.act1.TalkTest darkness ray light
 java -cp "$OUT:mod/src/main/resources" com.snowikss.fadedworld.act1.RaidPlanTest
 
 java -cp "$OUT:mod/src/main/resources" com.snowikss.fadedworld.act1.GardenTest

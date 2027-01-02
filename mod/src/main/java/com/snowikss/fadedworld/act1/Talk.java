@@ -28,7 +28,7 @@ import java.util.UUID;
 
 /** Conversations of act 1: who can be talked to, what is asked for and what comes of it. What may be said when is decided by {@link DialogueBrain}. */
 public final class Talk {
-    static final String DARKNESS = "darkness", RAY = "ray";
+    static final String DARKNESS = "darkness", RAY = "ray", LIGHT = "light";
     /** Where the Ray comes down to, and how much land it takes until he looks at us at all. */
     static final Spot PERCH = HomeLand.PERCH;
     private static final int SEEN_FROM = 4;
@@ -68,7 +68,7 @@ public final class Talk {
     }
 
     static void ready(Act1State state) {
-        brain = new DialogueBrain(List.of(TalkScript.read(DARKNESS, text(DARKNESS)), TalkScript.read(RAY, text(RAY))));
+        brain = new DialogueBrain(List.of(TalkScript.read(DARKNESS, text(DARKNESS)), TalkScript.read(RAY, text(RAY)), TalkScript.read(LIGHT, text(LIGHT))));
         for (String id : state.talk.getAllKeys()) {
             CompoundTag t = state.talk.getCompound(id);
             UUID p = UUID.fromString(id);
@@ -145,7 +145,7 @@ public final class Talk {
             var s = brain.view(id).session();
             ServerPlayer p = level.getServer().getPlayerList().getPlayer(s.initiator());
             Mob who = body(e.getKey());
-            if (p == null || who == null || p.level() != level || p.distanceTo(who) > (who == ray ? 16 : NEAR + 3)) end(level.getServer(), e.getKey(), id, s.initiator(), s.partner());
+            if (p == null || who == null || p.level() != level || p.distanceTo(who) > (who == lady ? NEAR + 3 : who == ray ? 16 : 34)) end(level.getServer(), e.getKey(), id, s.initiator(), s.partner());
         }
         if (lady == null) return;
         if (speaks > 0) speaks -= 4;
@@ -160,7 +160,7 @@ public final class Talk {
     }
 
     private static Mob body(String npc) {
-        return npc.equals(RAY) ? ray : lady;
+        return npc.equals(LIGHT) ? Giant.body() : npc.equals(RAY) ? ray : lady;
     }
 
     private static void end(MinecraftServer server, String npc, long id, UUID... to) {
@@ -172,8 +172,8 @@ public final class Talk {
     // ------------------------------------------------------------------ the conversation
 
     static void click(ServerPlayer p, Mob h) {
-        if (brain == null || h != lady && h != ray) return;
-        String npc = h == ray ? RAY : DARKNESS;
+        if (brain == null || h == null || h != lady && h != ray && (h != Giant.body() || !Giant.listens())) return;
+        String npc = h == ray ? RAY : h == lady ? DARKNESS : LIGHT;
         Long open = SESSION.get(npc);
         if (open != null && brain.isActive(open)) {
             var s = brain.view(open).session();
@@ -182,7 +182,7 @@ public final class Talk {
             return;
         }
         ServerPlayer other = null;
-        for (ServerPlayer o : p.serverLevel().players()) if (o != p && !o.isSpectator() && o.distanceTo(h) < (h == ray ? 12 : NEAR)) other = o;
+        for (ServerPlayer o : p.serverLevel().players()) if (o != p && !o.isSpectator() && o.distanceTo(h) < (h == lady ? NEAR : h == ray ? 12 : 34)) other = o;
         moment(p);
         if (other != null) moment(other);
         if (h == ray) brain.setPlayerFlag(p.getUUID(), "ray_met", true);
@@ -199,6 +199,7 @@ public final class Talk {
         brain.setPlayerFlag(id, "has_haul", flag(id, "want_haul") && HAUL.getOrDefault(id, false));
         brain.setPlayerFlag(id, "has_mirror", flag(id, "want_mirror") && MIRROR.contains(id));
         brain.setPlayerFlag(id, "rested", RESTS.getOrDefault(id, Long.MIN_VALUE) > now);
+        brain.setPlayerFlag(id, "has_promise", RaidPlan.site(Act1State.get(p.server).shards) >= RaidPlan.SHARDS.length);
         brain.setPlayerFlag(id, "saw_alarm", loud);
         brain.setPlayerFlag(id, "saw_all", Act1State.get(p.server).found == 7);
         brain.setPlayerFlag(id, "finished", Hall.finished(Act1State.get(p.server)));
@@ -251,6 +252,15 @@ public final class Talk {
             brain.setPlayerFlag(id, "has_mirror", false);
             Act1.say(p, "Старый Скат теперь носит тебя к границе.", ChatFormatting.LIGHT_PURPLE);
         }
+        if (Giant.listens()) {
+            if (flag(id, "end_sleep")) Giant.end(1);
+            else if (flag(id, "end_eat")) Giant.end(2);
+            else if (flag(id, "light_wait")) {
+                brain.setPlayerFlag(id, "light_wait", false);
+                brain.setPlayerFlag(id, "light_met", true);
+                Giant.part();
+            }
+        }
         if (flag(id, "ride_now")) {
             brain.setPlayerFlag(id, "ride_now", false);
             fly(p);
@@ -270,7 +280,7 @@ public final class Talk {
         ServerPlayer a = server.getPlayerList().getPlayer(s.initiator()), b = s.partner() == null ? null : server.getPlayerList().getPlayer(s.partner());
         String line = npc.equals(DARKNESS) ? Act1Story.broken(v.sayKey(), Act1Story.clarity(Act1State.get(server)) + 0.25) : v.sayKey();
         if (who == lady) speaks = 30 + line.length();
-        who.level().playSound(null, who.blockPosition(), who == lady ? com.snowikss.fadedworld.registry.ModSounds.act1("lady") : com.snowikss.fadedworld.registry.ModSounds.RAY_SONG.get(), SoundSource.NEUTRAL, who == lady ? 0.8F : 0.5F, who == lady ? 1 : 0.8F);
+        who.level().playSound(null, who.blockPosition(), who == lady ? com.snowikss.fadedworld.registry.ModSounds.act1("lady") : who != ray ? SoundEvents.BEACON_AMBIENT : com.snowikss.fadedworld.registry.ModSounds.RAY_SONG.get(), SoundSource.NEUTRAL, who == lady ? 0.8F : who == ray ? 0.5F : 1.5F, who == lady ? 1 : who == ray ? 0.8F : 0.5F);
         String partner = b == null ? "" : b.getGameProfile().getName(), said = v.proposal() == null ? "" : v.proposal().textKey();
         if (a != null) Net.to(a, new TalkPacket(id, s.revision(), who.getId(), line, false, v.initiatorReplies().stream().map(o -> new TalkPacket.Answer(o.id(), o.textKey())).toList(),
                 partner, v.proposalAvailable() ? said : "", brain.relation(npc, a.getUUID())));

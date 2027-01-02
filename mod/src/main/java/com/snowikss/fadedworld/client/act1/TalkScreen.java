@@ -157,11 +157,11 @@ public final class TalkScreen extends Screen {
         // the one who speaks, whole in the frame
         int fw = FACE;
         if (minecraft.level != null && minecraft.level.getEntity(now.entity()) instanceof LivingEntity who) {
-            boolean wide = who.getBbWidth() > 2;
+            boolean tall1 = who.getBbHeight() > 8, wide = who.getBbWidth() > 2 && !tall1;
             if (wide) fw = 92;
             float right = x + fw;
             brush.paint(g, 0, () -> pic.portrait(u(x), v(TOP), u(right), v(TOP + FACE), open));
-            float size = wide ? 12 : FACE / 1.42F;
+            float size = tall1 ? 13 : wide ? 12 : FACE / 1.42F;
             int ex = x + fw / 2, ey = wide ? TOP + FACE * 6 / 10 : (int) (TOP + size * (who.getBbHeight() + 0.42F));
             g.enableScissor(x + 1, TOP + 1, x + fw - 1, TOP + FACE - 1);
             InventoryScreen.renderEntityInInventoryFollowsMouse(g, ex, ey, (int) size, (float) Math.sin(age * 0.03) * 12 + 18, -6, who);

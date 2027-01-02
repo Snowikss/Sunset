@@ -256,7 +256,7 @@ final class Foes {
 
     private static void attack(ServerLevel level, Act1State s, HomeLand land, Collection<ServerPlayer> active, int step) {
         if (target < 0) {
-            if (active.isEmpty() || Home.taken(s) < 3 || s.raids < 1 || Home.blooming() || (calm -= step) > 0) return;
+            if (active.isEmpty() || s.ending == 1 || Home.taken(s) < 3 || s.raids < 1 || Home.blooming() || (calm -= step) > 0) return;
             List<Integer> ours = new ArrayList<>();
             for (int i = 0; i < HomeLand.PARTS; i++) if (!Home.lit(s, i)) ours.add(i);
             begin(level, s, land, ours.get(level.random.nextInt(ours.size())));
@@ -402,7 +402,7 @@ final class Foes {
         if (g == null) return;
         boolean aware = g.prey != null, busy = g.blow >= 0 || g.rest > 0;
         double cos = FoePlan.facing(foe.getYRot(), p.getX() - foe.getX(), p.getZ() - foe.getZ());
-        wound(p, s, g, cos, FoePlan.cut(g.kind, cos, busy, aware) * (1 + 0.25 * s.blade));
+        wound(p, s, g, cos, FoePlan.cut(g.kind, cos, busy, aware) * (1 + 0.25 * s.blade) * (s.ending == 2 ? 2 : 1));
     }
 
     private static void wound(ServerPlayer p, Act1State s, Guard g, double cos, double cut) {

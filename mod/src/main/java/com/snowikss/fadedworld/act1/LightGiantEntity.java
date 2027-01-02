@@ -198,6 +198,13 @@ public class LightGiantEntity extends Mob implements LightGiant {
     }
 
     @Override
+    protected net.minecraft.world.InteractionResult mobInteract(net.minecraft.world.entity.player.Player who, net.minecraft.world.InteractionHand hand) {
+        if (hand != net.minecraft.world.InteractionHand.MAIN_HAND) return net.minecraft.world.InteractionResult.PASS;
+        if (who instanceof net.minecraft.server.level.ServerPlayer p) Talk.click(p, this);
+        return net.minecraft.world.InteractionResult.sidedSuccess(level().isClientSide);
+    }
+
+    @Override
     public boolean removeWhenFarAway(double d) {
         return false;
     }

@@ -24,6 +24,8 @@ public final class Act1State extends SavedData {
     int blade, felled, held;
     /** How many phases of the giant are behind us; 3 = it is over. */
     int giant;
+    /** How act 1 has ended: 0 = not yet, 1 = the Light sleeps, 2 = it was taken. */
+    int ending;
     boolean building;
     /** How many of her words about the land have been said; who has seen the opening. */
     int said;
@@ -86,6 +88,7 @@ public final class Act1State extends SavedData {
         s.felled = t.getInt("felled");
         s.held = t.getInt("held");
         s.giant = t.getInt("giant");
+        s.ending = t.getInt("ending");
         s.houses = java.util.Arrays.copyOf(t.getIntArray("houses"), s.houses.length);
         s.arts = java.util.Arrays.copyOf(t.getIntArray("arts"), s.arts.length);
         s.jobs = java.util.Arrays.copyOf(t.getIntArray("jobs"), s.jobs.length);
@@ -122,6 +125,7 @@ public final class Act1State extends SavedData {
         t.putInt("felled", felled);
         t.putInt("held", held);
         t.putInt("giant", giant);
+        t.putInt("ending", ending);
         t.putIntArray("houses", houses.clone());
         t.putIntArray("arts", arts.clone());
         t.putIntArray("jobs", jobs.clone());

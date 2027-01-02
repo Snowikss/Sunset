@@ -48,7 +48,9 @@ final class Giant {
     private static Mode mode;
     private static int phase, clock, blow = -1, rest, stuck, empty, hot, lostR, lostL, turn;
     private static int move, length;
-    private static boolean landed;
+    private static boolean landed, asked;
+    /** How it ends up there (see Act1State.ending), and since when; -1 = they go home and come back later. */
+    private static int ended, since;
     private static Vec3 aim;
     private static double health, limit;
     private static ServerPlayer prey;
@@ -63,7 +65,8 @@ final class Giant {
     static void clear() {
         me = null;
         mode = null;
-        phase = clock = rest = stuck = empty = hot = lostR = lostL = turn = 0;
+        phase = clock = rest = stuck = empty = hot = lostR = lostL = turn = ended = since = 0;
+        asked = false;
         blow = -1;
         prey = null;
         INSIDE.clear();
@@ -79,7 +82,7 @@ final class Giant {
     }
 
     static boolean open(Act1State s) {
-        return s.stage >= 2 && Home.taken(s) == HomeLand.PARTS && s.giant < 3 && !Home.blooming();
+        return s.stage >= 2 && Home.taken(s) == HomeLand.PARTS && (s.giant < 3 || s.ending == 0) && !Home.blooming();
     }
 
     /** The crack in the light one goes through, on her glade. */
@@ -151,10 +154,10 @@ final class Giant {
             phase = s.giant;
             me = ModEntities.LIGHT_GIANT.get().create(level);
             me.moveTo(C.x, CY + (phase == 2 ? SKY : 0), C.z - 5, 0, 0);
-            me.phase(phase);
+            me.phase(Math.min(2, phase));
             me.broken(phase > 0 ? 1 : 0);
             level.addFreshEntity(me);
-            mode = Mode.RISE;
+            mode = phase == 3 ? Mode.END : Mode.RISE;
             health = limit = 0;
         }
         for (ServerPlayer p : who) {
@@ -191,7 +194,7 @@ final class Giant {
         }
         if (here.isEmpty()) {
             if ((empty += STEP) > 60) {
-                for (ServerPlayer p : active) Act1.say(p, mode == Mode.END ? "Тихо. Так тихо здесь ещё не было." : "Он остался там. Трещина ждёт, когда будешь готов.", ChatFormatting.LIGHT_PURPLE);
+                for (ServerPlayer p : active) Act1.say(p, s.ending == 1 ? "Он спит. Трещина затянулась." : s.ending == 2 ? "Здесь больше никого нет." : mode == Mode.END ? "Он сидит там и ждёт." : "Он остался там. Трещина ждёт, когда будешь готов.", ChatFormatting.LIGHT_PURPLE);
                 leave(level);
             }
             return;
@@ -278,16 +281,71 @@ final class Giant {
             }
             case FIGHT -> fight(level, here);
             case END -> {
-                me.goal = new Vec3(me.getX(), CY, me.getZ());
-                if (clock == 100) me.down(true);
-                if (clock % 8 < STEP) level.sendParticles(ModParticles.DARK_WISP.get(), me.getX(), CY + 5, me.getZ(), 30, 2, 4, 2, 0.05);
-                if (clock >= 220) {
-                    List<ServerPlayer> all = new ArrayList<>(here);
-                    for (ServerPlayer p : all) Act1.home(p);
-                }
+                last(level, s, here);
             }
         }
         if (phase == 1) springs(level, here);
+    }
+
+    /** It has no strength left: it sinks down until its face is near, and it can be talked to. */
+    private static void last(ServerLevel level, Act1State s, List<ServerPlayer> here) {
+        me.goal = new Vec3(C.x, CY - 7, C.z - 3);
+        me.speed = 0.09;
+        ServerPlayer near = here.stream().min(java.util.Comparator.comparingDouble(p -> p.distanceToSqr(me))).orElse(here.get(0));
+        me.eyes = near.position();
+        if (ended == 0) {
+            if (clock % 12 < STEP) level.sendParticles(ParticleTypes.END_ROD, me.getX(), CY + 2, me.getZ(), 6, 2, 2, 2, 0.01);
+            if (clock >= 130 && !asked) {
+                asked = true;
+                Talk.click(near, me);
+            }
+            return;
+        }
+        since += STEP;
+        if (ended < 0) {
+            if (since >= 20) for (ServerPlayer p : new ArrayList<>(here)) Act1.home(p);
+            if (since >= 20) ended = -2;
+            return;
+        }
+        if (since == STEP) for (ServerPlayer p : here) com.snowikss.fadedworld.game.Voices.sayTo(p, "darkness", ended == 1 ? "Спи. Я разбужу." : "Зачем… Он же просто боялся.", 90);
+        if (since == 60) me.down(true);
+        if (ended == 1) {
+            level.sendParticles(ParticleTypes.END_ROD, me.getX(), CY + 1, me.getZ(), 10, 3, 1, 3, 0.03);
+            if (since % 40 < STEP) level.playSound(null, me.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 2, 0.6F);
+        } else {
+            // its light runs into whoever took it
+            Vec3 from = new Vec3(me.getX(), CY + 3, me.getZ());
+            for (ServerPlayer p : here) for (int i = 0; i < 14; i++) {
+                Vec3 at = from.lerp(p.getEyePosition(), level.random.nextDouble());
+                level.sendParticles(i % 3 == 0 ? ModParticles.DARK_WISP.get() : ParticleTypes.END_ROD, at.x, at.y, at.z, 1, 0.3, 0.3, 0.3, 0.01);
+            }
+            if (since % 24 < STEP) level.playSound(null, me.blockPosition(), SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 2, 0.5F);
+        }
+        if (since == 160) {
+            List<ServerPlayer> all = new ArrayList<>(here);
+            for (ServerPlayer p : all) Act1.home(p);
+            int how = ended;
+            com.snowikss.fadedworld.game.Scheduler.later(70, () -> Act1Story.ending(all, how));
+        }
+    }
+
+    /** It sits there and can be spoken to. */
+    static boolean listens() {
+        return me != null && mode == Mode.END && ended == 0;
+    }
+
+    /** The choice has been made: 1 = it may sleep, 2 = its light is taken. */
+    static void end(int how) {
+        Act1State s = Act1State.get(net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer());
+        ended = s.ending = how;
+        since = 0;
+        s.setDirty();
+    }
+
+    /** Home for now; the crack stays open. */
+    static void part() {
+        ended = -1;
+        since = 0;
     }
 
     private static void fight() {
@@ -508,7 +566,7 @@ final class Giant {
             s.sparks += 10;
             for (ServerPlayer p : level.players()) {
                 p.playNotifySound(ModSounds.act1("raid_won"), SoundSource.PLAYERS, 1, 0.7F);
-                Act1.say(p, "Великан гаснет.", ChatFormatting.GOLD);
+                Act1.say(p, "Он опускается на колени. Опусти клинок.", ChatFormatting.GOLD);
             }
         }
     }
@@ -651,7 +709,8 @@ final class Giant {
 
     /** The line of the card, null = nobody is up there. */
     static String line(ServerPlayer p) {
-        if (me == null || !fights(p) || mode == Mode.END) return null;
+        if (me == null || !fights(p) || mode == Mode.END && !listens()) return null;
+        if (mode == Mode.END) return "Он больше не дерётся. Поговори с ним";
         return mode == Mode.OPEN && limit > 0 ? "Сердце открыто, бей!" : "Великан Света: " + (phase + 1) + " из 3, держится на " + Math.round((1 - health) * 100) + "%";
     }
 
