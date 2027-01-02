@@ -23,6 +23,10 @@ final class RaidBuild {
         this.land = land;
     }
 
+    RaidLand land() {
+        return land;
+    }
+
     /** Some more columns. True when the land stands. */
     boolean work(int columns) {
         int side = RaidLand.SIDE * 2 + 1;

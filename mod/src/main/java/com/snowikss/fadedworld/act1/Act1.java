@@ -57,7 +57,7 @@ public final class Act1 {
     public static final ResourceKey<Level> DIMENSION = ResourceKey.create(Registries.DIMENSION, FadedWorld.id("act1_test"));
     /** The land of the raids, see RaidLand and RaidBuild. */
     public static final ResourceKey<Level> RAID = ResourceKey.create(Registries.DIMENSION, FadedWorld.id("act1_raid"));
-    private static final int PLAN = 11, GROUND = 64, STEP = 4, FLAGS = 2 | 16;
+    private static final int PLAN = 12, GROUND = 64, STEP = 4, FLAGS = 2 | 16;
     static final int IN_CHEST = 2, GOAL = 24, REFILL = 20 * 150, LAMP_OUT = 20 * 45;
     /** The folder of the world that is for act 1 alone: whoever comes in there is in act 1 at once. A server with this level-name does the same. */
     public static final String WORLD = "fadedworld_act1";
@@ -78,7 +78,12 @@ public final class Act1 {
 
     // ------------------------------------------------------------------ one visit; it does not outlive the server
 
+    /** Where the players are at work now: the village by the hut, or the land of a raid. */
     private static Act1Map map;
+    /** The land of the raid that runs, and the village that waits at home meanwhile; null between raids. */
+    private static RaidLand raid;
+    private static Act1Map home;
+    private static RaidBuild builder;
     private static StealthBrain.Village village;
     private static final List<Watch> WATCHES = new ArrayList<>();
     private static final Map<UUID, StealthBrain.LightBudget> BUDGETS = new HashMap<>();
@@ -111,11 +116,13 @@ public final class Act1 {
     }
 
     private static ServerLevel level(MinecraftServer server) {
-        return server.getLevel(DIMENSION);
+        return server.getLevel(raid != null ? RAID : DIMENSION);
     }
 
     static void clear() {
-        map = null;
+        map = home = null;
+        raid = null;
+        builder = null;
         village = null;
         settings = Settings.tuned();
         WATCHES.clear();
@@ -136,6 +143,20 @@ public final class Act1 {
 
     /** Where the barrier stands now: Act1State.ring, at hand for those who ask all the time. */
     static int ring = Act1Map.WIDE;
+    private static final double TEAR = 6;
+
+    /** A place in the middle of a column: where the feet of somebody are who stands there. */
+    private static Vec3 floor(double x, double z) {
+        return new Vec3(x, GROUND + (raid != null ? raid.height(Mth.floor(x), Mth.floor(z)) : 0), z);
+    }
+
+    private static Spot start() {
+        return raid != null ? new Spot(0, raid.height(0, RaidLand.IN.z()), RaidLand.IN.z()) : Act1Map.START;
+    }
+
+    static Spot memory() {
+        return raid != null ? new Spot(RaidLand.OLD.x(), raid.height(RaidLand.OLD.x(), RaidLand.OLD.z()), RaidLand.OLD.z()) : Act1Map.MEMORY;
+    }
 
     private static BlockPos at(Spot s) {
         return new BlockPos(s.x(), GROUND + s.y(), s.z());
@@ -146,6 +167,8 @@ public final class Act1 {
     }
 
     static boolean inside(Vec3 p) {
+        // on a raid everything is the land of the light but for the tear one has come through
+        if (raid != null) return Math.hypot(p.x - 0.5 - RaidLand.IN.x(), p.z - 0.5 - RaidLand.IN.z()) > TEAR;
         return Act1Map.within(p.x - 0.5, p.z - 0.5, ring);
     }
 
@@ -238,6 +261,11 @@ public final class Act1 {
         }
         weigh(p, 0);
         ready(level(p.server));
+        // the raid is over, or has begun without them
+        if (p.level() != level(p.server)) {
+            toHut(p, level(p.server));
+            return;
+        }
         if (inside(p.position())) toHut(p, level(p.server));
     }
 
@@ -258,7 +286,7 @@ public final class Act1 {
     }
 
     private static void toHut(ServerPlayer p, ServerLevel level) {
-        Vec3 v = feet(Act1Map.START);
+        Vec3 v = feet(start());
         p.fallDistance = 0;
         p.teleportTo(level, v.x, v.y, v.z, 180, 0);
         p.setDeltaMovement(Vec3.ZERO);
@@ -302,7 +330,7 @@ public final class Act1 {
         if (map != null) return;
         Act1State state = Act1State.get(level.getServer());
         ring = state.ring;
-        map = new Act1Map(state.seed, state.hard);
+        map = new Act1Map();
         village = new StealthBrain.Village(settings);
         boolean fresh = state.built != PLAN;
         if (fresh) build(level, state);
@@ -319,30 +347,7 @@ public final class Act1 {
     }
 
     static boolean remembers() {
-        return map != null && map.at(Act1Map.MEMORY.x(), 0, Act1Map.MEMORY.z()) == Tile.MEMORY;
-    }
-
-    /** Another village inside the barrier; whoever is in it stands at the hut, with what they carry. */
-    static void rebuild(ServerLevel level, Act1State state) {
-        for (ServerPlayer p : new ArrayList<>(level.players())) if (inside(p.position())) toHut(p, level);
-        for (Watch w : WATCHES) if (w.body != null) w.body.discard();
-        WATCHES.clear();
-        for (Map<?, ?> m : List.of(SEEN, LEFT, FULL_AT, LIT_AT, BUDGETS)) m.clear();
-        map = new Act1Map(state.seed, state.hard);
-        Garden garden = new Garden(map, state.seed);
-        village = new StealthBrain.Village(settings);
-        int r = Act1Map.RING;
-        for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) if (Act1Map.inside(x, z)) for (int y = -1; y < 8; y++) {
-            BlockPos p = new BlockPos(x, GROUND + y, z);
-            Garden.Plant plant = garden.all.get(new Spot(x, y, z));
-            BlockState want = plant != null ? look(plant) : look(map.at(x, y, z));
-            if (level.getBlockState(p) != want) level.setBlock(p, want, FLAGS);
-        }
-        houses(level);
-        for (Spot s : map.chests) fill(level, s);
-        for (Spot s : map.lamps) light(level, s, true);
-        for (int i = 0; i < map.routes.size(); i++) WATCHES.add(new Watch(i));
-        for (Watch w : WATCHES) body(level, w);
+        return map != null && map.at(memory().x(), 0, memory().z()) == Tile.MEMORY;
     }
 
     /** The barrier and the lit meadow before it. Where the light stood until now, up to `old`, it leaves burnt ground. */
@@ -409,6 +414,93 @@ public final class Act1 {
         return ring;
     }
 
+    // ------------------------------------------------------------------ the raids
+
+    /** Begins to set the next land while the hands lie on the stone; it goes on a little every time. */
+    static void prepare(MinecraftServer server, Act1State state) {
+        ServerLevel to = server.getLevel(RAID);
+        if (to == null || raid != null) return;
+        builder = new RaidBuild(to, new RaidLand(state.seed, state.hard));
+        hold(to, true);
+    }
+
+    static void unprepare(MinecraftServer server) {
+        if (raid != null || builder == null) return;
+        builder = null;
+        hold(server.getLevel(RAID), false);
+    }
+
+    /** The people of the whole land are awake while a raid runs, not only those around the players. */
+    private static void hold(ServerLevel level, boolean on) {
+        for (int x = -5; x <= 5; x++) for (int z = -5; z <= 5; z++) level.setChunkForced(x, z, on);
+    }
+
+    private static void people(ServerLevel level) {
+        for (Spot s : map.chests) fill(level, s);
+        for (Spot s : map.lamps) light(level, s, true);
+        for (int i = 0; i < map.routes.size(); i++) WATCHES.add(new Watch(i));
+        for (Watch w : WATCHES) body(level, w);
+    }
+
+    private static void leaveVillage() {
+        for (Watch w : WATCHES) if (w.body != null) w.body.discard();
+        WATCHES.clear();
+        for (Map<?, ?> m : List.of(SEEN, LEFT, FULL_AT, LIT_AT, BUDGETS)) m.clear();
+        village = new StealthBrain.Village(settings);
+    }
+
+    /** All who are here go through the gate. */
+    static void setOut(ServerLevel from, Act1State state) {
+        MinecraftServer server = from.getServer();
+        if (builder == null) prepare(server, state);
+        if (builder == null) return;
+        RaidLand land = builder.land();
+        while (!builder.work(8000)) { }
+        builder = null;
+        List<ServerPlayer> all = new ArrayList<>(from.players());
+        leaveVillage();
+        home = map;
+        map = raid = land;
+        ServerLevel to = level(server);
+        people(to);
+        for (ServerPlayer p : all) toHut(p, to);
+    }
+
+    /** And back again, with whatever they have; the village by the hut is as it was. */
+    static void comeHome(MinecraftServer server) {
+        if (raid == null) return;
+        ServerLevel from = level(server);
+        List<ServerPlayer> all = new ArrayList<>(from.players());
+        leaveVillage();
+        map = home;
+        raid = null;
+        home = null;
+        hold(from, false);
+        ServerLevel to = level(server);
+        people(to);
+        for (ServerPlayer p : all) {
+            LEAVING.remove(p.getUUID());
+            CARRIED.remove(p.getUUID());
+            weigh(p, 0);
+            toHut(p, to);
+        }
+    }
+
+    static boolean away() {
+        return raid != null;
+    }
+
+    /** The tear in the light they have come through, and what is brought goes home through. */
+    private static void tear(ServerLevel level) {
+        Vec3 c = feet(start());
+        level.sendParticles(ModParticles.DARK_WISP.get(), c.x, c.y + 1.4, c.z + 1.5, 10, 0.7, 1.1, 0.15, 0.01);
+        for (int i = 0; i < 10; i++) {
+            double a = level.random.nextDouble() * Math.PI * 2;
+            Vec3 at = floor(c.x + Math.cos(a) * TEAR, c.z + Math.sin(a) * TEAR);
+            level.sendParticles(ModParticles.DARK_WISP.get(), at.x, at.y + 0.1, at.z, 1, 0.2, 0.05, 0.2, 0.005);
+        }
+    }
+
     /** The look of each house hangs on the middle of its roof, that of a thing lies in its middle. */
     private static void houses(ServerLevel level) {
         for (int i = 0; i < map.houses.size(); i++) {
@@ -432,7 +524,7 @@ public final class Act1 {
         map.tiles.forEach((s, t) -> {
             if (t != Tile.CROWN) level.setBlock(at(s), look(t), FLAGS);     // the trees are bare until the land is ours
         });
-        new Garden(map, state.seed).all.forEach((s, p) -> level.setBlock(at(s), look(p), FLAGS));
+        new Garden(map, 0).all.forEach((s, p) -> level.setBlock(at(s), look(p), FLAGS));
         houses(level);
         barrier(level, state.cracked, Act1Map.WIDE);
         state.built = PLAN;
@@ -546,11 +638,11 @@ public final class Act1 {
         if (map == null || p.isSpectator() || LEAVING.contains(p.getUUID())) return;
         long now = level.getGameTime();
         if (CLICKED.getOrDefault(p.getUUID(), 0L) > now) return;
-        if (Crew.use(p, pos) || Land.use(p, pos) || Raids.use(p, pos)) {
+        if (raid == null && (Crew.use(p, pos) || Land.use(p, pos)) || Raids.use(p, pos)) {
             CLICKED.put(p.getUUID(), now + 10);
             return;
         }
-        if (Hall.table(Act1State.get(p.server), pos)) {
+        if (raid == null && Hall.table(Act1State.get(p.server), pos)) {
             CLICKED.put(p.getUUID(), now + 40);
             Act1Story.overlook(p);
             return;
@@ -584,7 +676,7 @@ public final class Act1 {
     }
 
     private static Spot lamp(BlockPos pos) {
-        for (Spot s : map.lamps) if (pos.getX() == s.x() && pos.getZ() == s.z() && pos.getY() >= GROUND && pos.getY() <= GROUND + s.y()) return s;
+        for (Spot s : map.lamps) if (pos.getX() == s.x() && pos.getZ() == s.z() && pos.getY() >= GROUND + s.y() - 2 && pos.getY() <= GROUND + s.y()) return s;
         return null;
     }
 
@@ -615,11 +707,11 @@ public final class Act1 {
     }
 
     private static String hint(ServerPlayer p) {
-        String shade = Crew.hint(p);
+        String shade = raid != null ? "" : Crew.hint(p);
         if (!shade.isEmpty()) return shade;
         if (!(p.pick(REACH, 1, false) instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) return "";
-        if (Crew.flowerAt(hit.getBlockPos())) return "ПКМ: взять цветок";
-        if (Hall.table(Act1State.get(p.server), hit.getBlockPos())) return "ПКМ: взглянуть сверху";
+        if (raid == null && Crew.flowerAt(hit.getBlockPos())) return "ПКМ: взять цветок";
+        if (raid == null && Hall.table(Act1State.get(p.server), hit.getBlockPos())) return "ПКМ: взглянуть сверху";
         String gate = Raids.hint(Act1State.get(p.server), p, hit.getBlockPos());
         if (!gate.isEmpty()) return gate;
         Spot chest = chest(hit.getBlockPos());
@@ -627,16 +719,16 @@ public final class Act1 {
             int left = LEFT.getOrDefault(chest, 0);
             return left <= 0 ? "Пусто" : CARRIED.getOrDefault(p.getUUID(), 0) >= pockets(p.server) ? "Карманы полны" : "ПКМ: взять (" + left + ")";
         }
-        String lantern = Land.hint(hit.getBlockPos());
+        String lantern = raid != null ? "" : Land.hint(hit.getBlockPos());
         if (!lantern.isEmpty()) return lantern;
         Spot lamp = lamp(hit.getBlockPos());
         return lamp == null ? "" : LIT_AT.containsKey(lamp) ? "Погашен" : "ПКМ: погасить";
     }
 
     private static void deposit(ServerPlayer p) {
-        if (p.distanceToSqr(feet(Act1Map.SCRAP)) > 3.2 * 3.2) return;
+        if (raid == null && p.distanceToSqr(feet(Act1Map.SCRAP)) > 3.2 * 3.2) return;
         int have = take(p);
-        if (have > 0) bring(p.serverLevel(), have, "Осколок принял припасы");
+        if (have > 0) bring(p.serverLevel(), have, raid != null ? "Ушло домой через разлом" : "Осколок принял припасы");
     }
 
     /** Empties the pockets. */
@@ -654,9 +746,10 @@ public final class Act1 {
         state.brought += have;
         Land.feed(have);
         state.setDirty();
-        Vec3 c = Vec3.atCenterOf(at(Act1Map.SCRAP));
+        Spot heart = raid != null ? start() : Act1Map.SCRAP;
+        Vec3 c = Vec3.atCenterOf(at(heart));
         level.sendParticles(ModParticles.DARK_WISP.get(), c.x, c.y + 0.6, c.z, 20, 0.4, 0.4, 0.4, 0.02);
-        level.playSound(null, at(Act1Map.SCRAP), com.snowikss.fadedworld.registry.ModSounds.act1("give"), SoundSource.BLOCKS, 0.9F, 1);
+        level.playSound(null, at(heart), com.snowikss.fadedworld.registry.ModSounds.act1("give"), SoundSource.BLOCKS, 0.9F, 1);
         for (ServerPlayer o : level.players()) say(o, how + ": +" + have + ", в запасе " + state.stock + ".", ChatFormatting.LIGHT_PURPLE);
         Raids.brought(level, have);
     }
@@ -667,6 +760,7 @@ public final class Act1 {
         ServerLevel level = level(server);
         if (level == null || level.players().isEmpty() || server.getTickCount() % STEP != 0) return;
         ready(level);
+        if (builder != null && raid == null && builder.work(1700)) builder = null;
         long now = level.getGameTime();
         for (Spot s : map.chests) if (FULL_AT.containsKey(s) && FULL_AT.get(s) <= now) fill(level, s);
         for (Spot s : map.lamps) if (LIT_AT.containsKey(s) && LIT_AT.get(s) <= now) light(level, s, true);
@@ -693,7 +787,7 @@ public final class Act1 {
             if (brain.isVisible(e.getValue()) || brain.isAudible(e.getValue())) SEEN.put(e.getKey(), active.get(e.getKey()).position());
         }
         if (village.isAlarm() && !before) {
-            level.playSound(null, BlockPos.containing(0, GROUND + 3, 0), com.snowikss.fadedworld.registry.ModSounds.act1("alarm"), SoundSource.NEUTRAL, 1, 1);
+            for (ServerPlayer p : active.values()) p.playNotifySound(com.snowikss.fadedworld.registry.ModSounds.act1("alarm"), SoundSource.NEUTRAL, 1, 1);
             Talk.alarm();
             Raids.alarm();
         } else if (!village.isAlarm() && before) {
@@ -701,16 +795,20 @@ public final class Act1 {
         }
         for (Watch w : WATCHES) walk(level, w, active);
         Act1State state = Act1State.get(server);
-        Land.tick(level, state, map, dt);
-        Act1Story.land(level, state);
-        Talk.tick(level, state);
-        if (Hall.finished(state) && Land.taken() >= LandPlan.GOAL && !state.done) {
+        if (raid == null) {
+            Land.tick(level, state, map, dt);
+            Act1Story.land(level, state);
+            Talk.tick(level, state);
+        } else if (now % 8 < STEP) tear(level);
+        if (raid == null && Hall.finished(state) && Land.taken() >= LandPlan.GOAL && !state.done) {
             state.done = true;
             for (ServerPlayer o : level.players()) say(o, "Земля ваша, ратуша стоит! Можно бегать дальше, начать заново: /act1 reset", ChatFormatting.GOLD);
         }
-        Crew.tick(level, state, active.values(), STEP);
+        if (raid == null) Crew.tick(level, state, active.values(), STEP);
         Raids.tick(level, state);
         Raids.tell(level, state);
+        // the raid has begun or ended in this very moment
+        if (level != level(server)) return;
 
         for (ServerPlayer p : active.values()) {
             UUID id = p.getUUID();
@@ -718,8 +816,8 @@ public final class Act1 {
             int light = lightAt(level, p);
             StealthBrain.LightBudget b = BUDGETS.computeIfAbsent(id, k -> new StealthBrain.LightBudget(settings));
             b.tick(dt, in && light >= settings.normalLightFrom() && Crew.shielded(p, dt) || Raids.cool(id, now) ? 0 : light, in);
-            if (in && caught.contains(id)) thrownOut(p, "Поймали и выставили за барьер.");
-            else if (in && b.isEmpty()) thrownOut(p, "Свет выжег тебя, ты очнулся у осколка.");
+            if (in && caught.contains(id)) thrownOut(p, raid != null ? "Поймали и вышвырнули к разлому." : "Поймали и выставили за барьер.");
+            else if (in && b.isEmpty()) thrownOut(p, raid != null ? "Свет выжег тебя, разлом втянул обратно." : "Свет выжег тебя, осколок вернул обратно.");
             else {
                 if (!in) deposit(p);
                 report(level, p, b, light, in);
@@ -732,9 +830,10 @@ public final class Act1 {
         p.getFoodData().setFoodLevel(20);
         double d = Math.hypot(p.getX(), p.getZ());
         if (p.isSpectator() || p.isCreative()) return;
-        if (d > Act1Map.EDGE + 1) {
-            double k = (Act1Map.EDGE - 1) / d;
-            p.teleportTo(p.serverLevel(), p.getX() * k, GROUND, p.getZ() * k, p.getYRot(), p.getXRot());
+        int edge = raid != null ? RaidLand.REACH - 1 : Act1Map.EDGE;
+        if (d > edge + 1) {
+            double k = (edge - 1) / d;
+            p.teleportTo(p.serverLevel(), p.getX() * k, floor(p.getX() * k, p.getZ() * k).y, p.getZ() * k, p.getYRot(), p.getXRot());
             p.displayClientMessage(Component.literal("Дальше пока пусто.").withStyle(ChatFormatting.DARK_GRAY), true);
         }
     }
@@ -773,7 +872,9 @@ public final class Act1 {
     private static void walk(ServerLevel level, Watch w, Map<UUID, ServerPlayer> active) {
         LightVillager v = w.body;
         StealthBrain.Watcher mind = village.addWatcher(v.getUUID());
-        int state = village.isAlarm() ? 2 : mind.state() == StealthBrain.State.CALM ? 0 : 1;
+        // in a wide land only those who are near run to the noise
+        boolean near = raid == null || village.searchTargets().stream().map(SEEN::get).anyMatch(s -> s != null && v.distanceToSqr(s) < 42 * 42);
+        int state = village.isAlarm() && near ? 2 : mind.state() == StealthBrain.State.CALM ? 0 : 1;
         if (state == 1 && v.state() == 0) level.playSound(null, v.blockPosition(), SoundEvents.VILLAGER_AMBIENT, SoundSource.NEUTRAL, 1, 0.8F);
         if (state != v.state()) {
             v.setState(state);
@@ -804,12 +905,12 @@ public final class Act1 {
         }
         if (w.errand != null) {
             if (!LIT_AT.containsKey(w.errand)) w.errand = null;
-            else if (v.distanceToSqr(feet(new Spot(w.errand.x(), 0, w.errand.z()))) < 2.2 * 2.2) {
+            else if (v.distanceToSqr(feet(w.errand).add(0, -2, 0)) < 2.2 * 2.2) {
                 light(level, w.errand, true);
                 level.playSound(null, at(w.errand), com.snowikss.fadedworld.registry.ModSounds.act1("lamp_lit"), SoundSource.BLOCKS, 0.9F, 1);
                 w.errand = null;
                 w.pause = 30;
-            } else if (v.getNavigation().isDone() && !go(v, feet(new Spot(w.errand.x(), 0, w.errand.z())), 0.75)) w.errand = null;
+            } else if (v.getNavigation().isDone() && !go(v, feet(w.errand).add(0, -2, 0), 0.75)) w.errand = null;
             return;
         }
         Spot[] way = map.routes.get(w.route);
@@ -829,14 +930,14 @@ public final class Act1 {
             Vec3 s = SEEN.get(id);
             if (s != null && active.containsKey(id) && (best == null || v.distanceToSqr(s) < v.distanceToSqr(best))) best = s;
         }
-        if (best == null) best = Vec3.ZERO.add(0, GROUND, 0);
-        double d = Math.hypot(best.x - 0.5, best.z - 0.5), most = ring - 2;
+        if (best == null) best = raid != null ? v.position() : Vec3.ZERO.add(0, GROUND, 0);
+        double d = Math.hypot(best.x - 0.5, best.z - 0.5), most = raid != null ? RaidLand.REACH - 3 : ring - 2;
         if (d > most) best = new Vec3((best.x - 0.5) * most / d + 0.5, best.y, (best.z - 0.5) * most / d + 0.5);
         w.errand = null;
         if (v.position().distanceTo(best) < 2.5 && village.unseenSeconds() > 0.5) {
             if (v.getNavigation().isDone()) {
                 double a = v.getRandom().nextDouble() * Math.PI * 2, r = 4 + v.getRandom().nextDouble() * 5;
-                go(v, best.add(Math.cos(a) * r, 0, Math.sin(a) * r), 0.9);
+                go(v, floor(best.x + Math.cos(a) * r, best.z + Math.sin(a) * r), 0.9);
             }
             return;
         }
@@ -892,6 +993,16 @@ public final class Act1 {
 
     /** The next step, in plain words, and the place it is about. */
     private static Todo todo(ServerPlayer p, boolean in) {
+        if (raid != null) {
+            int have = CARRIED.getOrDefault(p.getUUID(), 0);
+            Vec3 out = feet(start());
+            List<Spot> full = map.chests.stream().filter(s -> LEFT.getOrDefault(s, 0) > 0).toList();
+            if (village.isAlarm()) return new Todo("Уйди в темноту или беги к разлому", out);
+            if (Raids.shardLeft(Act1State.get(p.server)) && p.distanceToSqr(feet(memory())) < 24 * 24) return new Todo("Здесь что-то знакомое", feet(memory()));
+            if (have >= pockets(p.server)) return new Todo("Карманы полны, неси к разлому", out);
+            if (full.isEmpty()) return new Todo("Сундуки пусты, подожди", out);
+            return new Todo(!in ? "Держись темноты, там тебя почти не видно" : have > 0 ? "Возьми ещё или неси к разлому" : "Возьми припасы из сундука", closest(p, full));
+        }
         List<Spot> holes = holes(Act1State.get(p.server));
         Vec3 idle = Crew.idleBuilder(Act1State.get(p.server));
         int have = CARRIED.getOrDefault(p.getUUID(), 0);
@@ -938,6 +1049,8 @@ public final class Act1 {
 
     /** The village as on the first day; everybody who is there stands at the hut again. */
     public static void reset(MinecraftServer server) {
+        comeHome(server);
+        unprepare(server);
         ServerLevel level = level(server);
         if (level == null) return;
         Set<UUID> debug = new HashSet<>(DEBUG);
@@ -1018,6 +1131,12 @@ public final class Act1 {
                 + ", table " + Hall.table(s, at(TownHall.TABLE));
     }
 
+    /** A place on a road of the raid's land, by its part from the heart to the end; for the films. */
+    public static Vec3 onRoad(int road, double part) {
+        double[] at = raid.way(road).get((int) (part * (raid.way(road).size() - 1)));
+        return floor(at[0] + 0.5, at[1] + 0.5);
+    }
+
     /** A raid begun at once, with the experience for all skills. */
     public static String raid(ServerPlayer p) {
         Act1State s = Act1State.get(p.server);
@@ -1027,8 +1146,10 @@ public final class Act1 {
         touch(p, at(Raids.GATE));
         String asked = Raids.line(s, p.level().getGameTime());
         Raids.begin(p.serverLevel(), s);
-        int stand = (int) map.chests.stream().filter(c -> isChest(p.level().getBlockState(at(c)))).count();
-        return "asked " + !asked.isEmpty() + ", running " + Raids.running() + ", other " + (before != map.chests.hashCode()) + ", chests " + stand + " of " + map.chests.size() + ", walkers " + WATCHES.size();
+        p = p.server.getPlayerList().getPlayer(p.getUUID());
+        ServerLevel there = p.serverLevel();
+        int stand = (int) map.chests.stream().filter(c -> isChest(there.getBlockState(at(c)))).count();
+        return "asked " + !asked.isEmpty() + ", away " + (raid != null && p.level().dimension() == RAID) + ", running " + Raids.running() + ", other " + (before != map.chests.hashCode()) + ", chests " + stand + " of " + map.chests.size() + ", walkers " + WATCHES.size();
     }
 
     /** The three skills, the old place and the end of the raid. */
@@ -1043,7 +1164,7 @@ public final class Act1 {
         }
         boolean hid = Raids.hidden(p.getUUID(), now), cool = Raids.cool(p.getUUID(), now), slid = p.position().distanceTo(from) >= 1;
         LEAVING.remove(p.getUUID());     // the villagers may have got hold of the player meanwhile
-        touch(p, at(Act1Map.MEMORY));
+        touch(p, at(memory()));
         int had = s.xp;
         bring(p.serverLevel(), 40, "Проба");
         return "hidden " + hid + ", cool " + cool + ", slid " + slid + ", shards " + s.shards + ", over " + !Raids.running() + ", earned " + (s.xp > had) + ", won " + s.won;

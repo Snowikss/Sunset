@@ -44,7 +44,7 @@ public final class Act1Events {
     /** Gone by another command or a death: the player gets back what was theirs. */
     @SubscribeEvent
     public static void moved(PlayerEvent.PlayerChangedDimensionEvent e) {
-        if (e.getEntity() instanceof ServerPlayer p && e.getFrom() == Act1.DIMENSION) {
+        if (e.getEntity() instanceof ServerPlayer p && (e.getFrom() == Act1.DIMENSION || e.getFrom() == Act1.RAID) && !Act1.isHere(p.level())) {
             Act1.gone(p);
             Act1.enter(p);
         }

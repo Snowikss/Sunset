@@ -5,7 +5,7 @@ public final class RaidPlan {
     static final String[] SKILLS = {"Уйти во тьму", "Проскользнуть", "Прохлада"};
     /** The level that opens each skill, and how long it rests, in seconds. */
     static final int[] SKILL_AT = {1, 2, 4}, COOLDOWN = {45, 18, 60};
-    static final int HIDE = 4, COOL = 10, DASH = 7, CAUGHT = 45, QUIET = 50, SHARD = 20, HARDEST = 4;
+    static final int HIDE = 4, COOL = 10, DASH = 7, CAUGHT = 60, QUIET = 50, SHARD = 20, HARDEST = 4;
     /** Pieces of each memory, one after another. */
     static final int[] SHARDS = {2, 5, 9};
 
@@ -18,7 +18,7 @@ public final class RaidPlan {
     }
 
     static int seconds(int hard) {
-        return 300 + 20 * hard;
+        return 540 + 30 * hard;
     }
 
     static int earned(int things, int hard, boolean won, boolean quiet) {

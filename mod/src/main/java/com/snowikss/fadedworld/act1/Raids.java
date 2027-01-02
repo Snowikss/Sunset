@@ -6,6 +6,7 @@ import com.snowikss.fadedworld.network.Net;
 import com.snowikss.fadedworld.registry.ModParticles;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -16,6 +17,7 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -67,7 +69,7 @@ final class Raids {
 
     static String hint(Act1State s, ServerPlayer p, BlockPos pos) {
         if (memory(pos)) return shardLeft(s) ? "ПКМ: вспомнить" : "";
-        if (!stone(pos)) return "";
+        if (Act1.away() || !stone(pos)) return "";
         return !Hall.finished(s) ? "Врата спят: достройте ратушу" : running() ? "Вылазка уже идёт" : HANDS.contains(p.getUUID()) ? "ПКМ: передумать" : "ПКМ: на вылазку " + (s.raids + 1);
     }
 
@@ -78,15 +80,21 @@ final class Raids {
             remember(p, s);
             return true;
         }
-        if (!stone(pos)) return false;
+        if (Act1.away() || !stone(pos)) return false;
         if (!Hall.finished(s) || running()) return true;
         ServerLevel level = p.serverLevel();
         if (!HANDS.remove(p.getUUID())) HANDS.add(p.getUUID());
         level.playSound(null, pos, com.snowikss.fadedworld.registry.ModSounds.act1("gate_touch"), SoundSource.BLOCKS, 1, HANDS.contains(p.getUUID()) ? 1 : 0.8F);
         long all = players(level), ready = level.players().stream().filter(o -> HANDS.contains(o.getUUID())).count();
         begins = ready > 0 && ready == all ? level.getGameTime() + GATHER : 0;
+        if (begins != 0) {
+            s.hard = RaidPlan.hard(s.won);
+            s.seed = level.getRandom().nextInt(1 << 30) + 1;
+            s.setDirty();
+            Act1.prepare(level.getServer(), s);
+        } else Act1.unprepare(level.getServer());
         for (ServerPlayer o : level.players()) {
-            if (begins != 0) Act1.say(o, "Врата открываются. Через пять секунд деревня за барьером станет другой.", ChatFormatting.LIGHT_PURPLE);
+            if (begins != 0) Act1.say(o, "Врата открываются. Через пять секунд вы будете на той стороне.", ChatFormatting.LIGHT_PURPLE);
             else if (ready > 0) Act1.say(o, p.getGameProfile().getName() + " зовёт на вылазку: " + ready + " из " + all + ". Положи руку на камень врат.", ChatFormatting.LIGHT_PURPLE);
             else Act1.say(o, "Вылазка отложена.", ChatFormatting.GRAY);
         }
@@ -103,6 +111,7 @@ final class Raids {
             // whoever came or went meanwhile is asked too
             if (level.players().stream().anyMatch(o -> !o.isSpectator() && !HANDS.contains(o.getUUID()))) {
                 begins = 0;
+                Act1.unprepare(level.getServer());
                 return;
             }
             level.sendParticles(ModParticles.DARK_WISP.get(), GATE.x() + 0.5, 65.5, GATE.z() + 0.5, 8, 0.8, 1, 0.2, 0.02);
@@ -114,22 +123,29 @@ final class Raids {
         HANDS.clear();
         begins = 0;
         s.raids++;
-        s.hard = RaidPlan.hard(s.won);
-        s.seed = level.getRandom().nextInt(1 << 30) + 1;
+        if (s.seed == 0) {
+            s.hard = RaidPlan.hard(s.won);
+            s.seed = level.getRandom().nextInt(1 << 30) + 1;
+        }
         s.setDirty();
         loud = false;
         got = 0;
         need = RaidPlan.need(s.hard, (int) players(level));
+        MinecraftServer server = level.getServer();
         ends = level.getGameTime() + RaidPlan.seconds(s.hard) * 20L;
         for (ServerPlayer p : level.players()) Net.to(p, new FadePacket(1.0F, 6));
-        Act1.rebuild(level, s);
-        com.snowikss.fadedworld.game.Scheduler.later(14, () -> {
-            for (ServerPlayer p : level.players()) {
+        level.playSound(null, new BlockPos(GATE.x(), 65, GATE.z()), com.snowikss.fadedworld.registry.ModSounds.act1("gate_open"), SoundSource.BLOCKS, 1, 1);
+        Act1.setOut(level, s);
+        com.snowikss.fadedworld.game.Scheduler.later(24, () -> {
+            for (ServerPlayer p : here(server)) {
                 Net.to(p, new FadePacket(0.0F, 25));
-                Act1.say(p, "Вылазка " + s.raids + ". Деревня уже не та, что была. Вынесите " + need + " припасов, пока время не вышло. Кого поймают, тот потеряет " + RaidPlan.CAUGHT + " секунд на всех.", ChatFormatting.LIGHT_PURPLE);
+                Act1.say(p, "Вылазка " + s.raids + ". Принесите к разлому " + need + " припасов, пока время не вышло. Кого поймают, тот потеряет " + RaidPlan.CAUGHT + " секунд на всех.", ChatFormatting.LIGHT_PURPLE);
             }
         });
-        level.playSound(null, new BlockPos(GATE.x(), 65, GATE.z()), com.snowikss.fadedworld.registry.ModSounds.act1("gate_open"), SoundSource.BLOCKS, 1, 1);
+    }
+
+    private static List<ServerPlayer> here(MinecraftServer server) {
+        return server.getPlayerList().getPlayers().stream().filter(p -> Act1.isHere(p.level())).toList();
     }
 
     static void brought(ServerLevel level, int things) {
@@ -147,6 +163,12 @@ final class Raids {
     }
 
     private static void over(ServerLevel level, Act1State s, boolean won) {
+        MinecraftServer server = level.getServer();
+        com.snowikss.fadedworld.game.Scheduler.later(70, () -> here(server).forEach(p -> Net.to(p, new FadePacket(1.0F, 10))));
+        com.snowikss.fadedworld.game.Scheduler.later(82, () -> {
+            Act1.comeHome(server);
+            here(server).forEach(p -> Net.to(p, new FadePacket(0.0F, 25)));
+        });
         ends = 0;
         int had = RaidPlan.level(s.xp), plus = RaidPlan.earned(got, s.hard, won, !loud);
         s.xp += plus;
@@ -208,8 +230,8 @@ final class Raids {
     // ------------------------------------------------------------------ the place that is always there
 
     private static boolean memory(BlockPos p) {
-        Spot m = Act1Map.MEMORY;
-        return p.getX() == m.x() && p.getZ() == m.z() && p.getY() >= 64 && p.getY() <= 65 && Act1.remembers();
+        Spot m = Act1.memory();
+        return p.getX() == m.x() && p.getZ() == m.z() && p.getY() >= 64 + m.y() && p.getY() <= 65 + m.y() && Act1.remembers();
     }
 
     /** One piece of a memory in each raid. */
@@ -233,7 +255,7 @@ final class Raids {
 
     /** A memory that is whole is shown to whoever comes home first, and to all who are at home with them. */
     static void tell(ServerLevel level, Act1State s) {
-        if (s.untold == 0 || running()) return;
+        if (s.untold == 0 || running() || Act1.away()) return;
         int site = s.untold - 1;
         s.untold = 0;
         s.setDirty();

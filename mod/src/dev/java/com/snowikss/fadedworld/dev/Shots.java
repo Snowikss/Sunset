@@ -1336,9 +1336,9 @@ public final class Shots {
         }));
         SHOTS.add(new Shot("acts_zland", 700, (l, p, c) -> {
             p.setGameMode(GameType.SPECTATOR);
-            long from = System.nanoTime();
+            long before = System.nanoTime();
             land = com.snowikss.fadedworld.act1.Act1.raidLand(p.server, 7919);
-            FadedWorld.LOGGER.info("Acts test: the land of a raid stands after {} ms", (System.nanoTime() - from) / 1000000);
+            FadedWorld.LOGGER.info("Acts test: the land of a raid stands after {} ms", (System.nanoTime() - before) / 1000000);
             p.teleportTo(p.server.getLevel(com.snowikss.fadedworld.act1.Act1.RAID), 0.5, 96, 60, 180, 20);
             com.snowikss.fadedworld.game.Scheduler.later(600, () -> {
                 clientTicks = serverTicks = 0;
@@ -1360,8 +1360,8 @@ public final class Shots {
         SHOTS.add(new Shot("act1_b", 300, (l, p, c) -> act1(l, p, 11)));
         SHOTS.add(new Shot("act1_c", 160, (l, p, c) -> act1(l, p, 12)));
         SHOTS.add(new Shot("act1_d", 420, (l, p, c) -> act1(l, p, 13)));
-        SHOTS.add(new Shot("act1_e", 200, (l, p, c) -> act1(l, p, 14)));
-        SHOTS.add(new Shot("act1_f", 60, (l, p, c) -> act1(l, p, 15)));
+        SHOTS.add(new Shot("act1_e", 420, (l, p, c) -> act1(l, p, 14)));
+        SHOTS.add(new Shot("act1_f", 200, (l, p, c) -> act1(l, p, 15)));
         SHOTS.add(new Shot("act1_h", 110, (l, p, c) -> act1(l, p, 17)));
         SHOTS.add(new Shot("act1_g", 90, (l, p, c) -> act1(l, p, 16)));
         SHOTS.add(new Shot("act1_4", 60, (l, p, c) -> act1(l, p, 4)));
@@ -1790,9 +1790,12 @@ public final class Shots {
                 com.snowikss.fadedworld.game.Scheduler.later(25, () -> snap("act1_gate"));
                 com.snowikss.fadedworld.game.Scheduler.later(40, () -> {
                     FadedWorld.LOGGER.info("Act1 test: raid, {}", com.snowikss.fadedworld.act1.Act1.raid(p));
-                    p.connection.teleport(0.5, 64, 38.5, 180, 0);
                 });
-                com.snowikss.fadedworld.game.Scheduler.later(150, () -> p.connection.teleport(-7.5, 64, -3.5, 180, 8));
+                com.snowikss.fadedworld.game.Scheduler.later(190, () -> {
+                    snap("act1_in");
+                    var at = com.snowikss.fadedworld.act1.Act1.onRoad(0, 0.5);
+                    p.connection.teleport(at.x, at.y, at.z, 180, 4);
+                });
             }
             case 15 -> FadedWorld.LOGGER.info("Act1 test: raided, {}", com.snowikss.fadedworld.act1.Act1.raided(p));
             // the curtain of light: from afar, at a gap, and close by
