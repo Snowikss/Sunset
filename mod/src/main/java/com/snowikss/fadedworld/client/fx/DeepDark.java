@@ -298,7 +298,8 @@ public final class DeepDark {
         }
         var data = mc.level.getLevelData();
         if (e.phase == TickEvent.Phase.START) {
-            if (!midnight) return;
+            // In act 1 it is always night, but a shader pack asks the clock of the world, not the sky.
+            if (!midnight && !com.snowikss.fadedworld.act1.Act1.isHere(mc.level)) return;
             realTime = data.getDayTime();
             // The day stays the same, and with it the moon.
             shownTime = realTime - untilMidnight(realTime);

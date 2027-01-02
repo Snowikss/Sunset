@@ -111,6 +111,10 @@ public final class Act1Events {
                     Act1.setLight(n);
                     return tell(c.getSource(), "Запас на свету: " + n + " с.", ChatFormatting.GRAY);
                 })))
+                .then(Commands.literal("land").requires(Act1Events::host).then(Commands.argument("number", IntegerArgumentType.integer(1)).executes(c -> {
+                    Act1.raidLand(c.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(c, "number"));
+                    return 1;
+                })))
                 .then(Commands.literal("test").requires(s -> s.hasPermission(2)).executes(c -> tell(c.getSource(), Act1.selfTest(c.getSource().getServer()), ChatFormatting.GRAY))));
     }
 

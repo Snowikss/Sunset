@@ -77,7 +77,7 @@ jobs:
           if-no-files-found: ignore
 
   client:
-    if: ${{ !contains(github.event.head_commit.message, '[dark]') && !contains(github.event.head_commit.message, '[film]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[dark]') && !contains(github.event.head_commit.message, '[shaders]') && !contains(github.event.head_commit.message, '[film]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -127,7 +127,7 @@ jobs:
 
       - name: Play the whole pack on a real server
         env:
-          SCENE: ${{ contains(github.event.head_commit.message, '[dark]') && 'dark' || '' }}
+          SCENE: ${{ contains(github.event.head_commit.message, '[dark]') && 'dark' || contains(github.event.head_commit.message, '[shaders]') && 'act1_shaders' || '' }}
           SIZE: ${{ contains(github.event.head_commit.message, '[dark]') && '1280x720' || '' }}
         run: bash tools/test_pack.sh
 
