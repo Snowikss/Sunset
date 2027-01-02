@@ -1,2 +1,2 @@
 package net.minecraft.client.model;
-public abstract class EntityModel<T> { public float attackTime; public void prepareMobModel(T e, float a, float b, float c) {} public abstract void setupAnim(T e, float a, float b, float c, float d, float f); }
+public abstract class EntityModel<T> { public float attackTime; public void prepareMobModel(T e, float a, float b, float c) {} public void renderToBuffer(com.mojang.blaze3d.vertex.PoseStack p, com.mojang.blaze3d.vertex.VertexConsumer v, int l, int o, float r, float g, float b, float a) {} public abstract void setupAnim(T e, float a, float b, float c, float d, float f); }

@@ -737,6 +737,34 @@ public class Preview {
         entity(weeper.root(), "weeper", 128, 64, x, 0, z, yaw, guardian ? 1.25 : 1, false);
     }
 
+    /** Act 1, tools/models/workers.py: 0 the Gardener, 1 the Scout, 2 the Porter; they stand as they were modelled. */
+    static void worker(int kind, double x, double z, double yaw) throws Exception {
+        switch (kind) {
+            case 0 -> entity(com.snowikss.fadedworld.client.model.mesh.ShadeGardenerMesh.create().bakeRoot(), "shade_gardener", 160, 128, x, 0, z, yaw, 1, false);
+            case 1 -> entity(com.snowikss.fadedworld.client.model.mesh.ShadeScoutMesh.create().bakeRoot(), "shade_scout", 160, 128, x, 0, z, yaw, 1, false);
+            default -> entity(com.snowikss.fadedworld.client.model.mesh.ShadePorterMesh.create().bakeRoot(), "shade_porter", 320, 176, x, 0, z, yaw, 1, false);
+        }
+    }
+
+    static BufferedImage workerShot(int kind, double yaw, int w, int h) throws Exception {
+        boolean low = kind == 1;
+        begin(w, h, new double[]{0, low ? 1.3 : 1.7, 5}, new double[]{0, low ? .75 : 1.4, 0}, low ? 32 : 44, 0x17131F);
+        ambient = .95F; lamp = new double[]{1.5, 2.6, 2.6, .3};
+        ground("gloom_grass_top", 0, 0, 3);
+        worker(kind, 0, 0, yaw);
+        return end();
+    }
+
+    /** The same three, seen by the Light or by themselves. */
+    static BufferedImage workersShot(boolean light) throws Exception {
+        begin(1800, 960, new double[]{0, 1.7, 8.2}, new double[]{0, 1.5, 0}, 27.5, light ? 0x0B0C10 : 0x17121F);
+        ambient = light ? 1.0F : 1.0F; lamp = light ? new double[]{.5, 3, 4, .45} : new double[]{.6, 2.6, 4.2, .9};
+        ground("gloom_grass_top", 0, 0, 7);
+        if (light) { weeper(-2.45, 0, 14, 90, 0, 0, false); horde("skulker", 0, 0, .3, 52, 100, 0, 1, 0, 0); glutton(2.3, 0, -14, 157, 0, 0, 0); }
+        else { worker(0, -2.45, 0, 14); worker(1, -.1, .2, 48); worker(2, 2.3, 0, -14); }
+        return end();
+    }
+
     static GluttonModel glutton = new GluttonModel(GluttonModel.createBodyLayer().bakeRoot());
     static FoldedModel folded = new FoldedModel(FoldedModel.createBodyLayer().bakeRoot());
 
@@ -1337,6 +1365,19 @@ public class Preview {
                 case "whisperer" -> row(mobShot("whisperer", 0, 100, 0, 0, 520, 900, 4.6), mobShot("whisperer", 40, 150, .6F, 0, 520, 900, 4.6), mobShot("whisperer", 165, 60, 0, 0, 520, 900, 4.6));
                 case "weeper" -> row(mobShot("weeper", 0, 100, 0, 0, 520, 900, 4.8), mobShot("weeper", 40, 157, .55F, 0, 520, 900, 4.8), mobShot("weeper", 40, 157, 1, 0, 520, 900, 4.8), mobShot("weeper", 25, 90, 0, 1, 520, 900, 4.8), mobShot("weeper", 160, 60, 0, 0, 520, 900, 4.8));
                 case "mobs" -> { bright = 1.15F; yield row(mobShot("weeper", 8, 100, 0, 0, 480, 860, 5.0), mobShot("weeper", 40, 157, .7F, 0, 560, 860, 5.0), mobShot("whisperer", 0, 100, 0, 0, 480, 860, 5.0), mobShot("whisperer", 40, 150, .5F, 0, 480, 860, 5.0)); }
+                case "worker_faces" -> {
+                    BufferedImage[] r = new BufferedImage[3];
+                    for (int k = 0; k < 3; k++) {
+                        double y = new double[]{2.25, 1.0, 2.05}[k], z = k == 1 ? .9 : 0;
+                        begin(560, 560, new double[]{.1, y + .1, z + 3}, new double[]{0, y, z}, new double[]{24, 24, 30}[k], 0x17131F);
+                        ambient = 1; lamp = new double[]{.6, 2.6, 4.2, .9};
+                        worker(k, 0, 0, 12); r[k] = end();
+                    }
+                    yield row(r);
+                }
+                case "workers_light" -> workersShot(true);
+                case "workers_true" -> workersShot(false);
+                case "worker0", "worker1", "worker2" -> { int k = s.charAt(6) - '0'; yield row(workerShot(k, 0, 480, 640), workerShot(k, 40, 480, 640), workerShot(k, 90, 480, 640), workerShot(k, 155, 480, 640)); }
                 case "glutton" -> { bright = 1.1F; yield row(shadeShot(true, 0, 100, 0, 0, 0, 560, 760, 5), shadeShot(true, 35, 157, .5F, 0, 0, 560, 760, 5), shadeShot(true, 20, 157, 0, 1, 1, 560, 760, 5), shadeShot(true, 150, 157, 0, 0, 0, 560, 760, 5)); }
                 case "newcomers" -> {
                     begin(1200, 760, new double[]{.2, 1.35, 5.2}, new double[]{.25, 1.25, 0}, 44, 0x07060B);
