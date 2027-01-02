@@ -35,6 +35,8 @@ final class Foes {
         int blow = -1, rest, pause;
         long back;
         boolean landed;
+        /** It has come to take a part back: our land does not stop it. */
+        boolean comes;
         Vec3 lost;
 
         Guard(int beacon, int kind) {
@@ -47,12 +49,16 @@ final class Foes {
     private static final Map<UUID, Long> SWUNG = new HashMap<>(), CUT_OFF = new HashMap<>();
 
     static void clear() {
+        target = -1;
+        calm = FoePlan.CALM;
         ALL.clear();
         SWUNG.clear();
         CUT_OFF.clear();
     }
 
     static void discard() {
+        target = -1;
+        calm = Math.max(calm, 20 * 90);
         for (Guard g : ALL) if (g.body != null) g.body.discard();
         ALL.clear();
     }
@@ -69,7 +75,7 @@ final class Foes {
 
     /** Somebody at this beacon is awake. */
     static boolean guarded(int beacon) {
-        for (Guard g : ALL) if (g.beacon == beacon && g.body != null && g.body.isAlive() && g.prey != null) return true;
+        for (Guard g : ALL) if (!g.comes && g.beacon == beacon && g.body != null && g.body.isAlive() && g.prey != null) return true;
         return false;
     }
 
@@ -88,9 +94,15 @@ final class Foes {
         int ring = Home.ringOf(s);
         for (int i = ring * 3; i < ring * 3 + 3; i++) {
             int b = i;
-            if (Home.lit(s, i) && armed(s) && ALL.stream().noneMatch(g -> g.beacon == b)) for (int k : FoePlan.GUARDS[i]) ALL.add(new Guard(i, k));
+            if (Home.lit(s, i) && armed(s) && ALL.stream().noneMatch(g -> !g.comes && g.beacon == b)) for (int k : FoePlan.GUARDS[i]) ALL.add(new Guard(i, k));
         }
+        attack(level, s, land, active, step);
         for (Guard g : new ArrayList<>(ALL)) {
+            if (g.comes) {
+                if (g.body.isAlive() && !g.body.isRemoved()) think(level, s, land, g, active, step);
+                else ALL.remove(g);
+                continue;
+            }
             if (!Home.lit(s, g.beacon)) {
                 // without its beacon it has nothing to live on
                 if (g.body != null && g.body.isAlive()) fade(level, g.body);
@@ -129,6 +141,7 @@ final class Foes {
     }
 
     private static boolean allowed(HomeLand land, Act1State s, Guard g, double x, double z) {
+        if (g.comes) return Math.hypot(x, z) < s.ring - 1;
         Spot b = land.beacons.get(g.beacon);
         return Math.hypot(x - b.x(), z - b.z()) < FoePlan.LEASH && !Home.ours(s, land.part(Mth.floor(x), Mth.floor(z))) && Math.hypot(x, z) < s.ring - 1;
     }
@@ -188,6 +201,16 @@ final class Foes {
             if (me.position().distanceTo(g.lost) > 1.6) {
                 if (me.getNavigation().isDone()) me.getNavigation().moveTo(g.lost.x, g.lost.y, g.lost.z, 0.8);
             } else me.setYRot(me.getYRot() + 8);
+        } else if (g.comes) {
+            Vec3 b = Act1.feet(land.beacons.get(g.beacon));
+            if (Math.hypot(b.x - me.getX(), b.z - me.getZ()) > 3.4) {
+                if (me.getNavigation().isDone() || now % 20 < step) me.getNavigation().moveTo(b.x, b.y, b.z, 0.8);
+            } else {
+                me.getNavigation().stop();
+                face(me, b, 20);
+                relit += step;
+                level.sendParticles(ParticleTypes.END_ROD, b.x, b.y + 1 + relit * 2.5 / FoePlan.RELIGHT, b.z, 3, 0.4, 0.3, 0.4, 0.02);
+            }
         } else {
             if (!allowed(land, s, g, me.getX(), me.getZ())) {
                 Spot to = post(land, g, level);
@@ -200,13 +223,103 @@ final class Foes {
             }
         }
         // the border of our land is the end of its world
-        if (Home.ours(s, land.part(me.getBlockX(), me.getBlockZ()))) {
+        if (!g.comes && Home.ours(s, land.part(me.getBlockX(), me.getBlockZ()))) {
             Spot b = land.beacons.get(g.beacon);
             Vec3 away = new Vec3(b.x() - me.getX(), 0, b.z() - me.getZ()).normalize().scale(0.35);
             me.getNavigation().stop();
             me.setDeltaMovement(away.x, me.getDeltaMovement().y, away.z);
             if (level.getGameTime() % 20 < step) level.sendParticles(ParticleTypes.SMOKE, me.getX(), me.getY() + 0.5, me.getZ(), 8, 0.4, 0.5, 0.4, 0.02);
         }
+    }
+
+    // ------------------------------------------------------------------ the Light wants its land back
+
+    private static int target = -1, calm = FoePlan.CALM, relit, stuck;
+
+    /** The beacon the Light is on its way to, or -1. */
+    static int target() {
+        return target;
+    }
+
+    static int relit() {
+        return relit * 100 / FoePlan.RELIGHT;
+    }
+
+    private static void attack(ServerLevel level, Act1State s, HomeLand land, Collection<ServerPlayer> active, int step) {
+        if (target < 0) {
+            if (active.isEmpty() || Home.taken(s) < 3 || s.raids < 1 || Home.blooming() || (calm -= step) > 0) return;
+            List<Integer> ours = new ArrayList<>();
+            for (int i = 0; i < HomeLand.PARTS; i++) if (!Home.lit(s, i)) ours.add(i);
+            begin(level, s, land, ours.get(level.random.nextInt(ours.size())));
+            return;
+        }
+        List<Guard> here = ALL.stream().filter(g -> g.comes && g.body.isAlive()).toList();
+        if (relit >= FoePlan.RELIGHT) {
+            int lost = target;
+            for (Guard g : here) fade(level, g.body);
+            ALL.removeIf(g -> g.comes);
+            target = -1;
+            calm = FoePlan.CALM;
+            Home.lose(level, s, lost);
+        } else if (here.isEmpty() || (stuck += step) > 20 * 60 * 5) {
+            for (Guard g : here) fade(level, g.body);
+            ALL.removeIf(g -> g.comes);
+            target = -1;
+            calm = FoePlan.CALM;
+            s.held++;
+            s.stock += 4;
+            s.keeps++;
+            s.setDirty();
+            for (ServerPlayer p : level.players()) {
+                p.playNotifySound(ModSounds.act1("raid_won"), SoundSource.PLAYERS, 0.8F, 1.1F);
+                Act1.say(p, "Отбились! После них осталось: осколки +4, памятка +1.", ChatFormatting.GOLD);
+            }
+        }
+    }
+
+    static void begin(ServerLevel level, Act1State s, HomeLand land, int at) {
+        target = at;
+        relit = stuck = 0;
+        Spot b = land.beacons.get(at);
+        double turn = Math.atan2(b.z(), b.x());
+        for (int k : FoePlan.wave(Home.taken(s))) {
+            Guard g = new Guard(at, k);
+            g.comes = true;
+            g.body = type(k).create(level);
+            Spot from = null;
+            for (int t = 0; t < 60 && from == null; t++) {
+                double a = turn + (level.random.nextDouble() - 0.5) * 0.5, d = s.ring - 3 - level.random.nextDouble() * 5;
+                int x = (int) Math.round(Math.cos(a) * d), z = (int) Math.round(Math.sin(a) * d);
+                if (land.free(x, z) && land.height(x, z) >= HomeLand.WATER) from = land.on(x, z);
+            }
+            if (from == null) from = new Spot(b.x() + 4, land.height(b.x() + 4, b.z()), b.z());
+            Vec3 v = Act1.feet(from);
+            g.body.moveTo(v.x, v.y, v.z, 0, 0);
+            level.addFreshEntity(g.body);
+            level.sendParticles(ParticleTypes.FLASH, v.x, v.y + 1, v.z, 1, 0, 0, 0, 0);
+            ALL.add(g);
+        }
+        for (ServerPlayer p : level.players()) {
+            p.playNotifySound(ModSounds.act1("alarm"), SoundSource.NEUTRAL, 1, 0.8F);
+            Act1.say(p, "Свет идёт назад: «" + HomeLand.PART.get(at).name() + "». Не дай им зажечь маяк!", ChatFormatting.GOLD);
+        }
+    }
+
+    /** A shadow of ours strikes whoever of them is near. */
+    static LightFoe help(ServerLevel level, ShadeHelper h, double much) {
+        Guard near = null;
+        for (Guard g : ALL) if (g.comes && g.body.isAlive() && g.body.distanceTo(h) < 12 && (near == null || g.body.distanceTo(h) < near.body.distanceTo(h))) near = g;
+        if (near == null) return null;
+        LightFoe foe = near.body;
+        if (much <= 0 || foe.distanceTo(h) > 3.2) return foe;
+        foe.invulnerableTime = 0;
+        foe.open = true;
+        foe.hurt(level.damageSources().mobAttack(h), (float) much);
+        foe.open = false;
+        level.sendParticles(ModParticles.DARK_WISP.get(), foe.getX(), foe.getY() + 1, foe.getZ(), 10, 0.3, 0.4, 0.3, 0.05);
+        level.playSound(null, foe.blockPosition(), SoundEvents.PLAYER_ATTACK_STRONG, SoundSource.NEUTRAL, 0.7F, 0.7F);
+        if (!foe.isAlive()) fell(level, Act1State.get(level.getServer()), near);
+        return foe;
     }
 
     private static void face(LightFoe me, Vec3 to, float turn) {

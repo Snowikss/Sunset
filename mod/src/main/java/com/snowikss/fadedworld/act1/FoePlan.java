@@ -16,6 +16,15 @@ final class FoePlan {
     /** Who stands at each beacon. One new kind at a time; the first is met when the first blade is in the hand. */
     static final int[][] GUARDS = {{}, {}, {HOUND}, {HOUND, HOUND}, {LAMPLIGHTER, HOUND}, {LAMPLIGHTER, HOUND, HOUND}, {BELL, HOUND, HOUND}, {KNIGHT, LAMPLIGHTER}, {KNIGHT, BELL, HOUND}};
 
+    /** Who comes when the Light wants a part back, by how many parts are ours: 3, 4, and so on. */
+    static final int[][] WAVES = {{HOUND, HOUND}, {HOUND, HOUND, LAMPLIGHTER}, {LAMPLIGHTER, HOUND, HOUND}, {BELL, HOUND, HOUND}, {BELL, LAMPLIGHTER, HOUND, HOUND}, {KNIGHT, LAMPLIGHTER, HOUND}, {KNIGHT, BELL, HOUND, HOUND}};
+    /** Ticks: between two of them, and how long one of them must work at a beacon until it burns again. */
+    static final int CALM = 20 * 60 * 11, RELIGHT = 20 * 18;
+
+    static int[] wave(int taken) {
+        return taken < 3 ? new int[0] : WAVES[Math.min(WAVES.length, taken - 2) - 1];
+    }
+
     /** The blow lands at this part of it; until here it can still be broken off. */
     static final double LANDS = 0.55, BLADE = 4, ARROW = 0.8, AMBUSH = 2.5, SIGHT = 15, LEASH = 30;
     static final int SWING = 9;

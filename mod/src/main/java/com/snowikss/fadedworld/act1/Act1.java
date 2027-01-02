@@ -985,7 +985,7 @@ public final class Act1 {
             if (Raids.shardLeft(Act1State.get(p.server)) && p.distanceToSqr(feet(memory())) < 24 * 24) return new Todo("Здесь что-то знакомое", feet(memory()));
             if (have >= pockets(p.server)) return new Todo("Карманы полны, неси к разлому", out);
             if (full.isEmpty()) return new Todo("Сундуки пусты, подожди", out);
-            return new Todo(!in ? "Держись темноты, там тебя почти не видно" : have > 0 ? "Возьми ещё или неси к разлому" : "Возьми припасы из сундука", closest(p, full));
+            return new Todo(!in ? "Держись темноты, там тебя почти не видно" : have > 0 ? "Возьми ещё или неси к разлому" : "Загляни в сундук", closest(p, full));
         }
         return homeTodo(p, Act1State.get(p.server));
     }
@@ -994,6 +994,7 @@ public final class Act1 {
 
     /** At home: first a few pieces of the night, then a beacon, then whoever hid from it, and so on; one thing at a time. */
     private static Todo homeTodo(ServerPlayer p, Act1State s) {
+        if (Foes.target() >= 0) return new Todo("Свет зажигает маяк: " + HomeLand.PART.get(Foes.target()).name() + (Foes.relit() > 0 ? ", " + Foes.relit() + "%" : ""), feet(Home.land().beacons.get(Foes.target())));
         int have = carried(p);
         Spot gift = Home.nextGift(p, s);
         if (have > 0 && (have >= pockets(p.server) || gift == null || s.brought == 0 && have >= 3)) return new Todo("Отнеси осколки ночи в дом", feet(Hall.TABLE));
@@ -1122,6 +1123,17 @@ public final class Act1 {
         s.stock += TownHall.PRICE * TownHall.STAGES;
         for (int i = 0; i < 3000 && !Hall.finished(s); i++) Hall.work(p.serverLevel(), s);
         return "stages " + s.stage + ", percent " + Hall.percent(s) + ", pockets " + pockets(p.server) + ", light " + (settings.lightBudgetMaxSeconds() > Settings.tuned().lightBudgetMaxSeconds());
+    }
+
+    /** The Light comes at once, for the first part that is ours. */
+    public static boolean attack(MinecraftServer server) {
+        Act1State s = Act1State.get(server);
+        if (raid != null || map == null || Foes.target() >= 0 || Home.taken(s) < 3) return false;
+        for (int i = 0; i < HomeLand.PARTS; i++) if (!Home.lit(s, i)) {
+            Foes.begin(server.getLevel(DIMENSION), s, Home.land(), i);
+            return true;
+        }
+        return false;
     }
 
     public static Vec3 beacon(int i) {

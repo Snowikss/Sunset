@@ -84,7 +84,8 @@ final class Home {
 
     static void ready(ServerLevel level, Act1State s) {
         land();
-        s.ring = wall(s);
+        // the light does not come nearer again when a single part was lost
+        s.ring = Math.max(s.ring <= HomeLand.WALL[2] ? s.ring : 0, wall(s));
         boolean fresh = s.homeBuilt != PLAN;
         if (fresh) {
             HomeBuild.all(level, land, s.parts, s.ring);
@@ -163,16 +164,17 @@ final class Home {
     }
 
     private static void done(ServerLevel level, Act1State s, int i) {
-        s.painted |= 1 << i;
+        if (ours(s, i + 1)) s.painted |= 1 << i;
+        else s.painted &= ~(1 << i);
         s.setDirty();
         turning--;
-        beacon(level, i, false);
-        for (var g : land.gifts.entrySet()) if (g.getValue() == i + 1) gift(level, g.getKey(), true);
+        beacon(level, i, lit(s, i));
+        for (var g : land.gifts.entrySet()) if (g.getValue() == i + 1) gift(level, g.getKey(), !lit(s, i));
         for (Spot b : land.bits.keySet()) if (land.bits.get(b) == HomeLand.Bit.RAIL && land.part(b.x(), b.z()) == i + 1) {
             BlockPos p = at(b);
             level.setBlock(p, net.minecraft.world.level.block.Block.updateFromNeighbourShapes(level.getBlockState(p), level, p), 2);
         }
-        if (wall(s) != s.ring) retreat(level, s);
+        if (wall(s) > s.ring) retreat(level, s);
     }
 
     /** The light gives way: the new wall first, then the old one is gone. */
@@ -300,6 +302,19 @@ final class Home {
         level.sendParticles(ParticleTypes.LARGE_SMOKE, c.x, c.y, c.z, 50, 0.6, 1, 0.6, 0.05);
         level.playSound(null, at(land.beacons.get(i)), ModSounds.act1("tear"), SoundSource.BLOCKS, 1, 0.9F);
         for (ServerPlayer p : level.players()) Act1.say(p, "«" + HomeLand.PART.get(i).name() + "» снова наше. Смотри, как просыпается.", ChatFormatting.LIGHT_PURPLE);
+    }
+
+    /** The Light has lit this beacon again, and all round it burns once more. */
+    static void lose(ServerLevel level, Act1State s, int i) {
+        if (lit(s, i)) return;
+        s.parts &= ~(1 << i);
+        s.setDirty();
+        beacon(level, i, true);
+        bloom(i);
+        for (ServerPlayer p : level.players()) {
+            p.playNotifySound(ModSounds.act1("raid_lost"), SoundSource.PLAYERS, 0.9F, 1);
+            Act1.say(p, "«" + HomeLand.PART.get(i).name() + "» снова горит. Ничего, погасим ещё раз.", ChatFormatting.GRAY);
+        }
     }
 
     // ------------------------------------------------------------------ for the others

@@ -12,7 +12,7 @@ import java.util.List;
 public final class Circle {
     /** Numbers of the buttons, see CallingActionPacket.ACT1. */
     static final int OPEN = 10, SHADE = 30, MEMORY = 40;
-    private static final String[] DO = {"Растит цветы у домика", "Растит землю", "Следит за жителями с края", "Ищет припасы", "Носит припасы от дыры", "Строит ратушу"};
+    private static final String[] DO = {"Растит цветы у дома", "Будит землю", "Сторожит врата", "Ищет осколки ночи", "Носит находки", "Строит дом"};
     private static final String[] MEMORIES = {"Колодец", "Танец", "Первая ссора"};
 
     public static void act(ServerPlayer p, int what) {

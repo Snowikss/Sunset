@@ -9,7 +9,7 @@ import net.minecraft.sounds.SoundSource;
 
 /** The town hall in the game: what stands of it, what it costs and what it gives. The plan is {@link TownHall}. */
 final class Hall {
-    private static final String[] GIFTS = {"врата рядом проснулись, а тебе клинок сумерек. Им гасят тех, кто стережёт маяки.", "в тёплом доме вы крепнете: на свету держитесь дольше. И лук сумерек на стене теперь твой.", "нашлась сумка побольше: в карманы влезает восемь припасов."};
+    private static final String[] GIFTS = {"врата рядом проснулись, а тебе клинок сумерек. Им гасят тех, кто стережёт маяки.", "в тёплом доме вы крепнете: на свету держитесь дольше. И лук сумерек на стене теперь твой.", "нашлась сумка побольше: в карманы влезает восемь находок."};
 
     static boolean finished(Act1State s) {
         return s.stage >= TownHall.STAGES;

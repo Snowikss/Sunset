@@ -135,7 +135,7 @@ final class Raids {
         com.snowikss.fadedworld.game.Scheduler.later(24, () -> {
             for (ServerPlayer p : here(server)) {
                 Net.to(p, new FadePacket(0.0F, 25));
-                Act1.say(p, "Вылазка " + s.raids + ". Принесите к разлому " + need + " припасов, пока время не вышло. Кого поймают, тот потеряет " + RaidPlan.CAUGHT + " секунд на всех.", ChatFormatting.LIGHT_PURPLE);
+                Act1.say(p, "Вылазка " + s.raids + ". Принесите к разлому " + need + " находок, пока время не вышло. Кого поймают, тот потеряет " + RaidPlan.CAUGHT + " секунд на всех.", ChatFormatting.LIGHT_PURPLE);
             }
         });
     }

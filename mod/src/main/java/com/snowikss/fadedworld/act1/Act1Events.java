@@ -119,6 +119,7 @@ public final class Act1Events {
                     Act1.setLight(n);
                     return tell(c.getSource(), "Запас на свету: " + n + " с.", ChatFormatting.GRAY);
                 })))
+                .then(Commands.literal("attack").requires(Act1Events::host).executes(c -> tell(c.getSource(), Act1.attack(c.getSource().getServer()) ? "Свет идёт." : "Пока нечего отбивать.", ChatFormatting.GRAY)))
                 .then(Commands.literal("land").requires(Act1Events::host).then(Commands.argument("number", IntegerArgumentType.integer(1)).executes(c -> {
                     Act1.raidLand(c.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(c, "number"));
                     return 1;

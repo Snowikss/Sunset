@@ -86,10 +86,30 @@ final class Crew {
         for (int i = 0; i < 3; i++) if (i == lost || home(state, i)) body(level, i, home(state, i) ? post(i) : lostPlace(i));
         for (Spot f : FLOWERS) if (!GROWN.containsKey(f)) flower(level, f, false);
         if (lost >= 0) cry(level, BODY[lost]);
+        if (Foes.target() >= 0) {
+            for (int i = 0; i < 3; i++) if (home(state, i)) defend(level, i);
+            return;
+        }
         if (home(state, 0) && state.tending) tend(level, state);
         else if (home(state, 0)) garden(level, step);
         if (home(state, 1)) scout(level, state, step);
         if (home(state, 2)) porter(level, state, active);
+    }
+
+    /** They leave everything and run to the beacon the Light has come for. */
+    private static void defend(ServerLevel level, int i) {
+        ShadeHelper h = BODY[i];
+        boolean now = h.tickCount % (i == 2 ? 36 : 24) < 4;
+        LightFoe foe = Foes.help(level, h, now ? i == 2 ? 3 : 1.5 : 0);
+        h.show(foe != null, false);
+        if (foe == null) {
+            Spot b = Home.land().beacons.get(Foes.target());
+            go(h, i, new Spot(b.x() + (i - 1) * 3, b.y(), b.z() + 3), 1.1);
+        } else {
+            face(h, foe.getEyePosition());
+            if (foe.distanceTo(h) > 2.4) h.getNavigation().moveTo(foe, 1.1);
+            else h.getNavigation().stop();
+        }
     }
 
     private static Spot post(int kind) {
@@ -255,7 +275,7 @@ final class Crew {
 
     private static void hand(ServerLevel level, Act1State state) {
         found = false;
-        BODY[1].say("Вот, припас.");
+        BODY[1].say("Вот, осколок.");
         Act1.bring(level, 1, "Рыскарь принёс находку");
     }
 
@@ -319,8 +339,8 @@ final class Crew {
             state.setDirty();
             p.serverLevel().sendParticles(ParticleTypes.HEART, h.getX(), h.getY() + h.getBbHeight() + 0.3, h.getZ(), 4, 0.4, 0.2, 0.4, 0);
             h.say(new String[]{"Ты меня видишь? Тогда веди домой.", "Свой! Наконец-то свой!", "Я думал, про меня забыли."}[h.kind]);
-            String what = new String[]{"будит землю, и осколки ночи растут вдвое быстрее. ПКМ по ней: вырастит у дома цветы, с цветком луч какое-то время не жжёт.", "следит с края за жителями: они светятся сквозь стены. ПКМ по нему: пойдёт искать припасы.",
-                    "ждёт у той дыры, что ближе к тебе. Подойди с припасами, он донесёт их сам. Наберётся шесть, и он возьмётся за ратушу."}[h.kind];
+            String what = new String[]{"будит землю, и осколки ночи растут вдвое быстрее. ПКМ по ней: вырастит у дома цветы, с цветком луч какое-то время не жжёт.", "сторожит врата. ПКМ по нему: пойдёт рыскать по нашей земле за осколками ночи.",
+                    "строит. Подойди к нему с ношей, донесёт сам. Наберётся шесть осколков ночи, и он возьмётся за дом."}[h.kind];
             for (ServerPlayer o : p.serverLevel().players()) Act1.say(o, NAMES[h.kind] + " теперь с вами: " + what, net.minecraft.ChatFormatting.LIGHT_PURPLE);
             return;
         }
@@ -337,7 +357,7 @@ final class Crew {
         else {
             state.building = !state.building;
             state.setDirty();
-            h.say(!state.building ? "Ладно, таскаю." : Hall.can(state) ? "Строить я люблю!" : "На часть дома надо " + TownHall.PRICE + " припасов. Жду.");
+            h.say(!state.building ? "Ладно, таскаю." : Hall.can(state) ? "Строить я люблю!" : "На часть дома надо " + TownHall.PRICE + " осколков ночи. Жду.");
         }
     }
 
@@ -348,7 +368,7 @@ final class Crew {
             if (h.getBoundingBox().inflate(0.1).clip(eye, eye.add(look.scale(3.5))).isEmpty()) continue;
             if (h.kind > 2) return "ПКМ: поговорить";
             Act1State s = Act1State.get(p.server);
-            return !home(s, h.kind) ? "ПКМ: позвать домой" : h.kind == 0 ? s.tending ? "ПКМ: пусть растит цветы" : "ПКМ: пусть растит землю" : h.kind == 1 ? s.searching ? "ПКМ: пусть следит" : "ПКМ: пусть ищет припасы" : Hall.finished(s) ? "ПКМ: поговорить" : s.building ? "ПКМ: пусть носит припасы" : "ПКМ: пусть строит ратушу";
+            return !home(s, h.kind) ? "ПКМ: позвать домой" : h.kind == 0 ? s.tending ? "ПКМ: пусть растит цветы" : "ПКМ: пусть будит землю" : h.kind == 1 ? s.searching ? "ПКМ: пусть сторожит" : "ПКМ: пусть ищет осколки" : Hall.finished(s) ? "ПКМ: поговорить" : s.building ? "ПКМ: пусть носит находки" : "ПКМ: пусть строит дом";
         }
         OldRay r = Talk.ray();
         if (r != null && r.low() && r.distanceToSqr(p) < 64 && r.getBoundingBox().inflate(0.1).clip(eye, eye.add(look.scale(3.5))).isPresent()) return "ПКМ: поговорить";
