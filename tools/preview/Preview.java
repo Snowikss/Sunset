@@ -1101,12 +1101,108 @@ public class Preview {
     }
 
     static class GiantStub extends Being implements LightGiant {
-        int move; float rise = 1, broken;
+        int move; float rise = 1, broken, phase;
+        public float phaseAmount(float p) { return phase; }
         public int move() { return move; }
         public float riseAmount(float p) { return rise; }
         public float brokenAmount(float p) { return broken; }
     }
     static LightGiantModel<GiantStub> giantModel;
+
+    /** A bar of light between two points, seen from everywhere: two crossed sheets, white inside. */
+    static void bar(double[] a, double[] b, double w, double glow, int rgb) {
+        double[] d = norm(sub(b, a)), s = norm(cross(d, sub(eye, a))), q = cross(d, s);
+        for (double[] o : new double[][]{s, q}) for (int lay = 0; lay < 2; lay++) {
+            double k = w * (lay == 0 ? 1 : .42), g = glow * (lay == 0 ? .8 : 1); int c = lay == 0 ? rgb : 0xFFF6DC;
+            quad(new double[][]{{a[0] - o[0] * k, a[1] - o[1] * k, a[2] - o[2] * k}, {b[0] - o[0] * k, b[1] - o[1] * k, b[2] - o[2] * k}, {b[0] + o[0] * k, b[1] + o[1] * k, b[2] + o[2] * k}, {a[0] + o[0] * k, a[1] + o[1] * k, a[2] + o[2] * k}},
+                new double[][]{{0, -1}, {1, -1}, {1, 1}, {0, 1}}, (u, v) -> (int) (255 * Math.max(0, Math.min(1, g * (1 - v * v)))) << 24 | c & 0xFFFFFF, new double[]{1, 1, 1}, 2);
+        }
+    }
+
+    /** The third phase. Ticks: the last stone flies off 6-76, spears 84-126, the ray from the heart 136-192. */
+    static BufferedImage giantFilm3(int f) throws Exception {
+        if (giantModel == null) giantModel = new LightGiantModel<>(LightGiantModel.createBodyLayer().bakeRoot());
+        float t = f * 20 / 25F;
+        GiantStub e = new GiantStub();
+        float bare = Math.max(0, Math.min(1, (t - 6) / 70)), light = ease((bare - .3F) / .4F);
+        e.phase = 1 + bare;
+        float q1 = (t - 84) / 42, q2 = (t - 136) / 56;
+        if (q1 > 0 && q1 < 1) { e.move = 5; e.strike = q1; } else if (q2 > 0 && q2 < 1) { e.move = 6; e.strike = q2; }
+        double gz = -3.6 + 20 * .27 * .25 * 1.65, blast = t - 27, flash = blast > 0 ? Math.exp(-blast * .09) : 0, since = t - 84 - .50 * 42;
+        float ray = ease((q2 - .50F) / .05F) * (1 - ease((q2 - .84F) / .08F));
+        double shake = flash * .16 + (since > 4 ? Math.exp(-(since - 4) * .2) * .08 : 0) + ray * .035;
+        begin(960, 720, new double[]{Math.sin(t * 2.3) * shake - .8, 2.5 + Math.cos(t * 3.1) * shake, 17.5}, new double[]{Math.sin(t * 2.3) * shake - .4, 5.1 + Math.cos(t * 3.1) * shake, 0}, 41, light > .5 ? 0x140E0D : 0x0C090C);
+        ambient = .74F + .10F * light; lamp = new double[]{0, 6, gz + 3, .9 + 2.6 * flash + 1.3 * light + .8 * ray};
+        ground("gloom_grass_top", 0, -2, 12);
+        giantModel.prepareMobModel(e, 20 * .27F, 0, 0);
+        giantModel.setupAnim(e, 20 * .27F, 0, t + 224, 0, 0);
+        entity(giantModel.root(), "light_giant", 512, 256, 0, 0, gz, 8, GIANT, false);
+        for (int i = 0; i < 3; i++) { double q = blast * .5 - i * .8; if (q > 0 && q < 11) wave(0, .05, gz, .6 + q, 1.7 + q * 1.1, 1 - q / 11, 0xFFE8B8); }
+        if (light > 0) { double g = light * (.34 + .05 * Math.sin(t * .3)); flat(-5, gz - 5, 5, gz + 5, .03, (u, v) -> argb(g * Math.pow(Math.max(0, 1 - Math.hypot(u, v - gz) / 5), 1.6), 255, 190, 96), 2); }
+        double[][] shadow = {{-4.3, 3.1, 156}, {1.1, 4.2, 176}, {4.3, 2.8, 206}};
+        if (since > 0) for (int i = 0; i < 9; i++) {                // the spears: a flight, and then they stand in the ground
+            double a = Math.toRadians(-104 + i * 26), go = Math.min(1, Math.max(0, (since - Math.abs(i - 4) * .5) / 5)), left = Math.max(0, 1 - Math.max(0, since - 16) / 12);
+            double[] from = {Math.sin(a) * 4, 6.4 + Math.cos(a) * 4, gz - .6}, to = {-5.2 + i * 1.3, .1, 1.9 + (i * 5 % 4) * .75};
+            double[] dir = norm(sub(to, from)), tip = {from[0] + (to[0] - from[0]) * go, from[1] + (to[1] - from[1]) * go, from[2] + (to[2] - from[2]) * go};
+            if (go <= 0 || left <= 0) continue;
+            bar(new double[]{tip[0] - dir[0] * 2.6, tip[1] - dir[1] * 2.6, tip[2] - dir[2] * 2.6}, tip, .13, left, 0xFFB048);
+            if (go >= 1) { double q = since - 5 - Math.abs(i - 4) * .5; if (q < 9) wave(to[0], .05, to[2], q * .12, .12 + q * .17, .9 * (1 - q / 9), 0xFFC060); }
+        }
+        if (ray > 0) {
+            double k = ease((q2 - .50F) / .36F), x = -6 + 12 * k, z = 3.2 + .6 * Math.sin(k * 5); double[] heart = {.1, 5.9, gz + 1.5}, to = {x, .05, z};
+            bar(heart, to, .55 * ray * (1 + .1 * Math.sin(t * 2.7)), ray, 0xFFA83C);
+            for (int i = 0; i < 2; i++) { double q = (t * .22 + i * .5) % 1; wave(x, .06, z, .15 + q * .8, .4 + q * 1.1, .9 * ray * (1 - q), 0xFFD080); }
+            for (int i = 0; i < 14; i++) { double p = i / 14.0 * k, g = Math.max(0, 1 - (k - p) * 2.2), x0 = -6 + 12 * p, x1 = -6 + 12 * Math.min(k, p + k / 14), z0 = 3.2 + .6 * Math.sin(p * 5); flat(x0, z0 - .16, x1, z0 + .16, .04, (u, v) -> argb(g * ray, 255, 150, 50), 2); }
+        }
+        float fear = ease((float) (blast / 9)) * .6F, hat = blast > 0 && blast < 22 ? (float) Math.sin(blast / 22 * Math.PI) * 30 : 0;
+        for (int i = 0; i < 3; i++) {
+            double k = ease((q2 - .50F) / .36F), d = Math.abs(shadow[i][0] - (-6 + 12 * k));
+            double jump = ray > 0 ? Math.max(0, 1 - d / 2.4) * 1.5 : 0;       // each leaps over the ray as it passes
+            float flat = (float) Math.exp(-Math.max(0, blast) * .1) * (blast > 0 ? .3F : 0) + ease((float) ((since + 1) / 4)) * (1 - ease((float) ((since - 15) / 6))) * .62F;
+            victim(i, shadow[i][0], jump, shadow[i][1] + fear, shadow[i][2], t + 224, flat, i == 0 ? hat + (float) jump * 9 : 0, 0);
+        }
+        return end();
+    }
+
+    /** The second phase. Ticks: breaks down and takes the hammer 8-96, comes nearer 98-130, smashes 134-170, swings 178-212. */
+    static BufferedImage giantFilm2(int f) throws Exception {
+        if (giantModel == null) giantModel = new LightGiantModel<>(LightGiantModel.createBodyLayer().bakeRoot());
+        float t = f * 20 / 25F;
+        GiantStub e = new GiantStub();
+        e.phase = Math.max(0, Math.min(1, (t - 8) / 88));
+        float go = Math.max(0, Math.min(20, t - 98)), walk = .3F * ease((t - 97) / 5) * (1 - ease((t - 126) / 6));
+        float[][] blow = {{134, 36}, {178, 34}};
+        double since = 99; int kind = -1;
+        for (int i = 0; i < 2; i++) { float q = (t - blow[i][0]) / blow[i][1]; if (q > 0 && q < 1) { e.move = 3 + i; e.strike = q; } if (q > .53F) { kind = i; since = t - blow[i][0] - .53 * blow[i][1]; } }
+        double gz = -3.6 + go * .27 * .25 * 1.65, locked = t - 78, flash = locked > 0 ? Math.exp(-locked * .13) : 0;
+        double shake = (kind == 0 ? Math.exp(-since * .15) * .22 : 0) + flash * .07;
+        begin(960, 720, new double[]{Math.sin(t * 2.3) * shake - .8, 2.5 + Math.cos(t * 3.1) * shake, 17.5}, new double[]{Math.sin(t * 2.3) * shake - .4, 5.1 + Math.cos(t * 3.1) * shake, 0}, 41, 0x0C090C);
+        ambient = .74F; lamp = new double[]{-1, 7, gz + 4, .9 + 1.8 * flash};
+        ground("gloom_grass_top", 0, -2, 12);
+        giantModel.prepareMobModel(e, go * .27F, walk, 0);
+        giantModel.setupAnim(e, go * .27F, walk, t, 0, 0);
+        entity(giantModel.root(), "light_giant", 512, 256, 0, 0, gz, 8, GIANT, false);
+        if (flash > .03) for (int i = 0; i < 2; i++) { double q = locked * .42 - i; if (q > 0 && q < 9) wave(0, .05, gz, .6 + q, 1.3 + q * 1.08, .8 * (1 - q / 9), 0xFFE0A0); }
+        double ix = 0, iz = gz + 4.3;                          // where the hammer lands
+        if (kind == 0) {
+            for (int i = 0; i < 3; i++) { double q = since * .36 - i * .7; if (q > 0 && q < 8) wave(ix, .04 + i * .01, iz, .5 + q, .9 + q * 1.06, .9 * (1 - q / 8), 0xFFC060); }
+            for (int ray = 0; ray < 7; ray++) {                   // the ground splits and burns for a while
+                double a = ray * .9 + .25, x = ix, z = iz, len = Math.min(1, since / 5), glow = Math.max(0, 1 - since / 46);
+                for (int s = 0; s < 6 && s < len * 6; s++) {
+                    double b = a + (rnd(ray, s, 91) - .5) * 1.1, nx = x + Math.cos(b) * .55, nz = z + Math.sin(b) * .55, w = .11 * (1 - s / 6.5), px = -Math.sin(b) * w, pz = Math.cos(b) * w;
+                    quad(new double[][]{{x - px, .035, z - pz}, {nx - px, .035, nz - pz}, {nx + px, .035, nz + pz}, {x + px, .035, z + pz}}, new double[][]{{0, 0}, {1, 0}, {1, 1}, {0, 1}}, (u, v) -> argb(glow, 255, 176, 70), new double[]{1, 1, 1}, 2);
+                    x = nx; z = nz;
+                }
+            }
+        }
+        double hop = kind == 0 && since > 2 && since < 18 ? Math.sin((since - 2) / 16 * Math.PI) : 0;
+        float duck = ease((t - 190) / 4) * (1 - ease((t - 206) / 6));
+        float hat = (float) (hop * 24), fear = ease((t - 80) / 10);
+        victim(0, -4.0 - fear * .3, hop * .8, 2.6 + fear * .5, 156, t, duck * .85F, hat, 0);
+        victim(1, 1.1, hop * 1.0, 3.6 + fear * .6, 176, t, duck * .6F, 0, 0);
+        victim(2, 4.0 + fear * .3, hop * .5, 2.3 + fear * .5, 206, t, duck * .75F, 0, 0);
+        return end();
+    }
 
     /** Ticks of the film: gets up 0-62, comes nearer 66-118, slams 122-164, sweeps 170-208, gathers and bursts 214-268, loses armour 236-.. */
     static BufferedImage giantFilm(int f) throws Exception {
@@ -1696,7 +1792,7 @@ public class Preview {
             if (s.startsWith("light")) {     // light<kind>_<first frame>_<last frame>
                 String[] q = s.substring(5).split("_");
                 int step = Integer.getInteger("step", 1);
-                for (int f = Integer.parseInt(q[1]); f < Integer.parseInt(q[2]); f += step) ImageIO.write(q[0].equals("h") ? houndFilm(f) : q[0].equals("g") ? giantFilm(f) : beingFilm(Integer.parseInt(q[0]), f), "png", new File(out, String.format("light%s_%03d.png", q[0], f)));
+                for (int f = Integer.parseInt(q[1]); f < Integer.parseInt(q[2]); f += step) ImageIO.write(q[0].equals("h") ? houndFilm(f) : q[0].equals("g") ? giantFilm(f) : q[0].equals("j") ? giantFilm2(f) : q[0].equals("k") ? giantFilm3(f) : beingFilm(Integer.parseInt(q[0]), f), "png", new File(out, String.format("light%s_%03d.png", q[0], f)));
                 continue;
             }
             if (s.startsWith("film")) {      // film<kind>_<first frame>_<last frame>
