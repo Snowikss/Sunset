@@ -308,7 +308,7 @@ def scout():
     h.box(-3.8, -4.7, -3.8, 7.6, 1.6, 5.2, PLUM)
     for s, k in ((-1, 'r'), (1, 'l')):
         g = h.part(f'glass_{k}', (1.95 * s, -4.3, -4.4), (-24, -6 * s, 0))
-        g.box(-1.8, -1.4, -.9, 3.6, .7, 1.3, BRASS).box(-1.8, .9, -.9, 3.6, .7, 1.3, BRASS).box(-1.8, -.7, -.9, .7, 1.6, 1.3, BRASS).box(1.1, -.7, -.9, .7, 1.6, 1.3, BRASS).box(-1.2, -.8, -.3, 2.4, 1.8, .6, DUSK)
+        g.box(-1.8, -1.4, -.9, 3.6, .7, 1.3, BRASS).box(-1.8, .9, -.9, 3.6, .7, 1.3, BRASS).box(-1.8, -.7, -.9, .7, 1.6, 1.3, BRASS).box(1.1, -.7, -.9, .7, 1.6, 1.3, BRASS)                # no lens: his eyes shine through the frame
         h.box(3.5 if s > 0 else -4, -3.9, -4, .5, 1.2, 5, LEATHER)
         e = h.part(f'ear_{k}', (3.3 * s, -4.2, -.6), (0, 0, 28 * s)).box(-.8, -3.4, -.5, 1.6, 3.6, 1, HIDE)
         e.box(-.5, -4.4, -.35, 1, 1.1, .7, BONE)
@@ -411,6 +411,14 @@ def porter():
     # the mallet on his belt, where others would hang a lantern
     q = b.part('mallet', (8.4, -6.2, -9.4), (0, 0, -6)).box(-.55, -1.6, -.5, 1.1, 9, 1.1, WOOD).box(-2.3, 5.6, -1.4, 4.6, 3, 2.8, WOOD)
     q.box(-2.45, 5.45, -1.55, .9, 3.3, 3.1, IRON).box(1.55, 5.45, -1.55, .9, 3.3, 3.1, IRON)
+    # seen only at work: the same mallet in his fist and the bundle he carries
+    m.worn |= {'held', 'load'} | {f'load{i}' for i in range(7)}
+    q = [p for p in m.parts if p.name == 'hand_r'][0].part('held', (0, 3.6, -1.4), (-90, 0, 0))
+    q.box(-.7, -3.4, -.7, 1.4, 14, 1.4, WOOD).box(-1.9, 8.4, -3.4, 3.8, 4, 6.8, WOOD).box(-2.05, 8.25, -3.7, 4.1, 4.3, 1.2, IRON).box(-2.05, 8.25, 2.5, 4.1, 4.3, 1.2, IRON)
+    q = c.part('load', (0, 1.2, -14.5))
+    for i, (y, z, L, a) in enumerate(((0, -2.6, 30, 1), (0, 0, 27, -2), (0, 2.6, 31, 1), (-2, -1.5, 28, -3), (-2, 1.3, 29, 2), (-4, -.4, 25, 4))):
+        q.part(f'load{i}', (i % 3 - 1, y, z), (0, a, 0)).box(-L / 2, -1, -1.25, L, 1.9, 2.5, WOOD)
+    q.part('load6', (0, 0, 0)).box(-6.6, -5.3, -4.2, 1, 6.6, 8.2, rope).box(5.6, -5.3, -4.2, 1, 6.6, 8.2, rope)
     m.build()
 
 

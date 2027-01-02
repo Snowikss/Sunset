@@ -737,13 +737,66 @@ public class Preview {
         entity(weeper.root(), "weeper", 128, 64, x, 0, z, yaw, guardian ? 1.25 : 1, false);
     }
 
-    /** Act 1, tools/models/workers.py: 0 the Gardener, 1 the Scout, 2 the Porter; they stand as they were modelled. */
-    static void worker(int kind, double x, double z, double yaw) throws Exception {
-        switch (kind) {
-            case 0 -> entity(com.snowikss.fadedworld.client.model.mesh.ShadeGardenerMesh.create().bakeRoot(), "shade_gardener", 160, 128, x, 0, z, yaw, 1, false);
-            case 1 -> entity(com.snowikss.fadedworld.client.model.mesh.ShadeScoutMesh.create().bakeRoot(), "shade_scout", 160, 128, x, 0, z, yaw, 1, false);
-            default -> entity(com.snowikss.fadedworld.client.model.mesh.ShadePorterMesh.create().bakeRoot(), "shade_porter", 320, 176, x, 0, z, yaw, 1, false);
+    /** Act 1, tools/models/workers.py: 0 the Gardener, 1 the Scout, 2 the Porter. */
+    static class Shade extends net.minecraft.world.entity.Entity implements ShadeWorker {
+        float work, load;
+        public float workAmount(float p) { return work; }
+        public float loadAmount(float p) { return load; }
+    }
+    static final ModelPart[] SHADES = {com.snowikss.fadedworld.client.model.mesh.ShadeGardenerMesh.create().bakeRoot(), com.snowikss.fadedworld.client.model.mesh.ShadeScoutMesh.create().bakeRoot(), com.snowikss.fadedworld.client.model.mesh.ShadePorterMesh.create().bakeRoot()};
+    static final List<net.minecraft.client.model.HierarchicalModel<Shade>> SHADE = List.of(new ShadeGardenerModel<>(SHADES[0]), new ShadeScoutModel<>(SHADES[1]), new ShadePorterModel<>(SHADES[2]));
+
+    static void worker(int kind, double x, double z, double yaw, float age, float swing, float walk, float work, float load) throws Exception {
+        Shade e = new Shade(); e.work = work; e.load = load;
+        var m = SHADE.get(kind);
+        m.prepareMobModel(e, swing, walk, 0);
+        m.setupAnim(e, swing, walk, age, 0, 0);
+        entity(SHADES[kind], new String[]{"shade_gardener", "shade_scout", "shade_porter"}[kind], kind == 2 ? 320 : 160, kind == 2 ? 176 : 128, x, 0, z, yaw, 1, false);
+    }
+
+    static void worker(int kind, double x, double z, double yaw) throws Exception { worker(kind, x, z, yaw, 60, 0, 0, kind == 1 ? .001F : 0, 0); }
+
+    static float ease(double v) { float k = (float) Math.max(0, Math.min(1, v)); return k * k * (3 - 2 * k); }
+
+    /** One frame of the film, 30 a second: each of the three comes in from the right and sets to work. */
+    static BufferedImage workerFilm(int kind, int f) throws Exception {
+        float age = f * 20 / 30F;
+        double go = new double[]{44, 34, 56}[kind], from = new double[]{-2.6, -3.4, -3.4}[kind], k = Math.min(1, age / go), x = from * (1 - k);
+        float slow = ease((go - age) / 5), walk = new float[]{.4F, .9F, .45F}[kind] * slow, swing = Math.min(age, (float) go) * new float[]{.4F, .9F, .45F}[kind];
+        double yaw = -90 + 48 * ease((age - go + 4) / 10), since = age - go;
+        begin(960, 720, new double[]{0, 1.8, 7.2}, new double[]{0, 1.32, 0}, 29, 0x17121F);
+        ambient = 1; lamp = new double[]{.6, 2.6, 4.2, .9};
+        ground("gloom_grass_top", 0, 0, 7);
+        if (kind == 0) {
+            float work = ease((since - 6) / 14) * ease((92 - since) / 12);
+            worker(0, x, 0, yaw, age, swing, walk, work, 0);
+            double a = Math.toRadians(yaw), sx = -Math.sin(a) * 1.2 - .12, sz = Math.cos(a) * 1.2;
+            ModelPart gift = com.snowikss.fadedworld.client.model.mesh.ShadeGardenerMesh.create().bakeRoot().getChild("torso").getChild("arm_l").getChild("fore_l").getChild("hand_l").getChild("gift");
+            for (int i = 0; i < 4; i++) {
+                float g = ease((since - 26 - i * 9) / 22);
+                if (g < .05F) continue;
+                gift.x = gift.z = 0; gift.y = 24; gift.xRot = (float) Math.PI; gift.yRot = i * 1.4F; gift.zRot = .12F * (i - 1.5F); gift.xScale = gift.yScale = gift.zScale = g;
+                entity(new ModelPart(List.of(), Map.of("g", gift), net.minecraft.client.model.geom.PartPose.offset(0, 0, 0)), "shade_gardener", 160, 128, sx + (i - 1.5) * .3, 0, sz + (i % 2) * .28, 0, 1, false);
+            }
+            if (work > .9F) for (int i = 0; i < 16; i++) {
+                double q = (age * .11 + i * .0625) % 1, px = sx + (i * 7 % 5 - 2) * .05 * (1 + q * 2), pz = sz - .18 + (i * 3 % 4) * .05 + q * .15, py = .86 * (1 - q * q);
+                solid(move(px, py, pz), -.3, -.7, -.3, .3, .7, .3, 0xA88CD8);
+            }
+        } else if (kind == 1) {
+            float sniff = ease((since - 4) / 8) * ease((44 - since) / 8), look = ease((since - 50) / 8);
+            worker(1, x, .2, yaw, age, swing, walk, look, sniff);
+        } else {
+            float load = since < 10 ? 1 : ease((18 - since) / 8), work = ease((since - 22) / 8);
+            worker(2, x, 0, yaw, age, swing, walk, work, load);
+            double a = Math.toRadians(yaw);
+            if (since > 14) {      // a crate, half done
+                double[][] c = mul(move(-Math.sin(a) * 1.5 - .42, 0, Math.cos(a) * 1.5), turn(1, 20));
+                for (int i = 0; i < 4; i++) solid(c, -7, .4 + i * 3.2, -7, 7, 3.4 + i * 3.2, 7, new int[]{0xB08A58, 0xA27C4C, 0xB8925E, 0xA88252}[i]);
+                for (int i = 0; i < 4; i++) { double u = i % 2 * 12.4 - 7.4, v = i / 2 * 12.4 - 7.4; solid(c, u, 0, v, u + 2.4, 13.6, v + 2.4, 0x7C5A3A); }
+                solid(c, -7.6, 13.2, -7.6, 7.6, 14.2, 7.6, 0xC09A64);
+            }
         }
+        return end();
     }
 
     static BufferedImage workerShot(int kind, double yaw, int w, int h) throws Exception {
@@ -1262,6 +1315,12 @@ public class Preview {
         for (String s : a[1].split(",")) {
             if (s.equals("arm")) {
                 for (int f = 0; f < 150; f++) ImageIO.write(armShot(0, 2, f, 480, 480), "png", new File(out, String.format("arm%03d.png", f)));
+                continue;
+            }
+            if (s.startsWith("film")) {      // film<kind>_<first frame>_<last frame>
+                String[] q = s.substring(4).split("_");
+                int step = Integer.getInteger("step", 1);
+                for (int f = Integer.parseInt(q[1]); f < Integer.parseInt(q[2]); f += step) ImageIO.write(workerFilm(Integer.parseInt(q[0]), f), "png", new File(out, String.format("film%s_%03d.png", q[0], f)));
                 continue;
             }
             if (s.equals("walk")) {

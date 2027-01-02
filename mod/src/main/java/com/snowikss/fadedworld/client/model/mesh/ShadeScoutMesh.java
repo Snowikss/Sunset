@@ -56,26 +56,24 @@ public final class ShadeScoutMesh {
                 .texOffs(135, 43).addBox(3.5F, -3.9F, -4, 0.5F, 1.2F, 5),
                 PartPose.offsetAndRotation(0, -1, -3.6F, 0.2793F, 0, 0.2269F));
         head.addOrReplaceChild("glass_r", CubeListBuilder.create()
-                .texOffs(0, 56).addBox(-1.8F, -1.4F, -0.9F, 3.6F, 0.7F, 1.3F)
-                .texOffs(10, 56).addBox(-1.8F, 0.9F, -0.9F, 3.6F, 0.7F, 1.3F)
-                .texOffs(82, 55).addBox(-1.8F, -0.7F, -0.9F, 0.7F, 1.6F, 1.3F)
-                .texOffs(86, 55).addBox(1.1F, -0.7F, -0.9F, 0.7F, 1.6F, 1.3F)
-                .texOffs(46, 55).addBox(-1.2F, -0.8F, -0.3F, 2.4F, 1.8F, 0.6F),
+                .texOffs(130, 55).addBox(-1.8F, -1.4F, -0.9F, 3.6F, 0.7F, 1.3F)
+                .texOffs(0, 56).addBox(-1.8F, 0.9F, -0.9F, 3.6F, 0.7F, 1.3F)
+                .texOffs(46, 55).addBox(-1.8F, -0.7F, -0.9F, 0.7F, 1.6F, 1.3F)
+                .texOffs(76, 55).addBox(1.1F, -0.7F, -0.9F, 0.7F, 1.6F, 1.3F),
                 PartPose.offsetAndRotation(-1.95F, -4.3F, -4.4F, -0.4189F, 0.1047F, 0));
         head.addOrReplaceChild("ear_r", CubeListBuilder.create()
                 .texOffs(120, 50).addBox(-0.8F, -3.4F, -0.5F, 1.6F, 3.6F, 1)
-                .texOffs(0, 58).addBox(-0.5F, -4.4F, -0.35F, 1, 1.1F, 0.7F),
+                .texOffs(71, 56).addBox(-0.5F, -4.4F, -0.35F, 1, 1.1F, 0.7F),
                 PartPose.offsetAndRotation(-3.3F, -4.2F, -0.6F, 0, 0, -0.4887F));
         head.addOrReplaceChild("glass_l", CubeListBuilder.create()
-                .texOffs(56, 56).addBox(-1.8F, -1.4F, -0.9F, 3.6F, 0.7F, 1.3F)
-                .texOffs(66, 56).addBox(-1.8F, 0.9F, -0.9F, 3.6F, 0.7F, 1.3F)
-                .texOffs(90, 55).addBox(-1.8F, -0.7F, -0.9F, 0.7F, 1.6F, 1.3F)
-                .texOffs(94, 55).addBox(1.1F, -0.7F, -0.9F, 0.7F, 1.6F, 1.3F)
-                .texOffs(76, 55).addBox(-1.2F, -0.8F, -0.3F, 2.4F, 1.8F, 0.6F),
+                .texOffs(10, 56).addBox(-1.8F, -1.4F, -0.9F, 3.6F, 0.7F, 1.3F)
+                .texOffs(56, 56).addBox(-1.8F, 0.9F, -0.9F, 3.6F, 0.7F, 1.3F)
+                .texOffs(80, 55).addBox(-1.8F, -0.7F, -0.9F, 0.7F, 1.6F, 1.3F)
+                .texOffs(84, 55).addBox(1.1F, -0.7F, -0.9F, 0.7F, 1.6F, 1.3F),
                 PartPose.offsetAndRotation(1.95F, -4.3F, -4.4F, -0.4189F, -0.1047F, 0));
         head.addOrReplaceChild("ear_l", CubeListBuilder.create()
                 .texOffs(126, 50).addBox(-0.8F, -3.4F, -0.5F, 1.6F, 3.6F, 1)
-                .texOffs(4, 58).addBox(-0.5F, -4.4F, -0.35F, 1, 1.1F, 0.7F),
+                .texOffs(130, 57).addBox(-0.5F, -4.4F, -0.35F, 1, 1.1F, 0.7F),
                 PartPose.offsetAndRotation(3.3F, -4.2F, -0.6F, 0, 0, 0.4887F));
         PartDefinition scarf = chest.addOrReplaceChild("scarf", CubeListBuilder.create()
                 .texOffs(24, 44).addBox(-4.5F, -4.2F, -1.6F, 9, 2, 3.4F)
@@ -85,15 +83,15 @@ public final class ShadeScoutMesh {
                 PartPose.offsetAndRotation(0, -0.4F, -8, -0.1745F, 0, 0));
         scarf.addOrReplaceChild("end0", CubeListBuilder.create()
                 .texOffs(0, 28).addBox(-1.4F, 0, -0.5F, 2.8F, 8, 0.8F)
-                .texOffs(8, 58).addBox(-1.3F, 8, -0.4F, 0.6F, 1, 0.6F)
-                .texOffs(122, 55).addBox(-0.35F, 8, -0.4F, 0.6F, 1.5F, 0.6F)
-                .texOffs(11, 58).addBox(0.6F, 8, -0.4F, 0.6F, 1, 0.6F),
+                .texOffs(134, 57).addBox(-1.3F, 8, -0.4F, 0.6F, 1, 0.6F)
+                .texOffs(112, 55).addBox(-0.35F, 8, -0.4F, 0.6F, 1.5F, 0.6F)
+                .texOffs(137, 57).addBox(0.6F, 8, -0.4F, 0.6F, 1, 0.6F),
                 PartPose.offsetAndRotation(2.2F, 3.6F, -1.7F, -0.1222F, 0, -0.1222F));
         scarf.addOrReplaceChild("end1", CubeListBuilder.create()
                 .texOffs(24, 37).addBox(-1.4F, 0, -0.5F, 2.8F, 6, 0.8F)
-                .texOffs(14, 58).addBox(-1.3F, 6, -0.4F, 0.6F, 1, 0.6F)
-                .texOffs(125, 55).addBox(-0.35F, 6, -0.4F, 0.6F, 1.5F, 0.6F)
-                .texOffs(17, 58).addBox(0.6F, 6, -0.4F, 0.6F, 1, 0.6F),
+                .texOffs(140, 57).addBox(-1.3F, 6, -0.4F, 0.6F, 1, 0.6F)
+                .texOffs(115, 55).addBox(-0.35F, 6, -0.4F, 0.6F, 1.5F, 0.6F)
+                .texOffs(143, 57).addBox(0.6F, 6, -0.4F, 0.6F, 1, 0.6F),
                 PartPose.offsetAndRotation(3.9F, 3.6F, -1.7F, -0.1222F, 0, -0.2618F));
         PartDefinition arm_r = chest.addOrReplaceChild("arm_r", CubeListBuilder.create()
                 .texOffs(121, 0).addBox(-1.5F, -1.2F, -1.5F, 3, 9.1862F, 3)
@@ -109,22 +107,22 @@ public final class ShadeScoutMesh {
         PartDefinition palm_r = hand_r.addOrReplaceChild("palm_r", CubeListBuilder.create(),
                 PartPose.offset(0, 1.5F, 0));
         PartDefinition finger_r0 = palm_r.addOrReplaceChild("finger_r0", CubeListBuilder.create()
-                .texOffs(98, 55).addBox(-0.425F, 0, -0.425F, 0.85F, 1.38F, 0.85F),
+                .texOffs(88, 55).addBox(-0.425F, 0, -0.425F, 0.85F, 1.38F, 0.85F),
                 PartPose.offsetAndRotation(-1, 0, 0, 0.1745F, 0, 0.1571F));
         finger_r0.addOrReplaceChild("finger_r0b", CubeListBuilder.create()
-                .texOffs(49, 58).addBox(-0.375F, 0, -0.375F, 0.75F, 1.035F, 0.75F),
+                .texOffs(6, 58).addBox(-0.375F, 0, -0.375F, 0.75F, 1.035F, 0.75F),
                 PartPose.offsetAndRotation(0, 1.28F, 0, 0.2618F, 0, 0));
         PartDefinition finger_r1 = palm_r.addOrReplaceChild("finger_r1", CubeListBuilder.create()
-                .texOffs(102, 55).addBox(-0.425F, 0, -0.425F, 0.85F, 1.265F, 0.85F),
+                .texOffs(92, 55).addBox(-0.425F, 0, -0.425F, 0.85F, 1.265F, 0.85F),
                 PartPose.offsetAndRotation(0, 0, 0, 0.1745F, 0, 0));
         finger_r1.addOrReplaceChild("finger_r1b", CubeListBuilder.create()
-                .texOffs(52, 58).addBox(-0.375F, 0, -0.375F, 0.75F, 1.035F, 0.75F),
+                .texOffs(9, 58).addBox(-0.375F, 0, -0.375F, 0.75F, 1.035F, 0.75F),
                 PartPose.offsetAndRotation(0, 1.165F, 0, 0.2618F, 0, 0));
         PartDefinition finger_r2 = palm_r.addOrReplaceChild("finger_r2", CubeListBuilder.create()
-                .texOffs(106, 55).addBox(-0.425F, 0, -0.425F, 0.85F, 1.38F, 0.85F),
+                .texOffs(96, 55).addBox(-0.425F, 0, -0.425F, 0.85F, 1.38F, 0.85F),
                 PartPose.offsetAndRotation(1, 0, 0, 0.1745F, 0, -0.1571F));
         finger_r2.addOrReplaceChild("finger_r2b", CubeListBuilder.create()
-                .texOffs(55, 58).addBox(-0.375F, 0, -0.375F, 0.75F, 1.035F, 0.75F),
+                .texOffs(12, 58).addBox(-0.375F, 0, -0.375F, 0.75F, 1.035F, 0.75F),
                 PartPose.offsetAndRotation(0, 1.28F, 0, 0.2618F, 0, 0));
         PartDefinition arm_l = chest.addOrReplaceChild("arm_l", CubeListBuilder.create()
                 .texOffs(148, 13).addBox(-1.5F, -1.2F, -1.5F, 3, 7.8944F, 3)
@@ -140,28 +138,28 @@ public final class ShadeScoutMesh {
         PartDefinition palm_l = hand_l.addOrReplaceChild("palm_l", CubeListBuilder.create(),
                 PartPose.offset(0, 1.5F, 0));
         PartDefinition finger_l0 = palm_l.addOrReplaceChild("finger_l0", CubeListBuilder.create()
-                .texOffs(110, 55).addBox(-0.425F, 0, -0.425F, 0.85F, 1.38F, 0.85F),
+                .texOffs(100, 55).addBox(-0.425F, 0, -0.425F, 0.85F, 1.38F, 0.85F),
                 PartPose.offsetAndRotation(-1, 0, 0, -0.2793F, 0, 0.1571F));
         finger_l0.addOrReplaceChild("finger_l0b", CubeListBuilder.create()
-                .texOffs(58, 58).addBox(-0.375F, 0, -0.375F, 0.75F, 1.035F, 0.75F),
+                .texOffs(15, 58).addBox(-0.375F, 0, -0.375F, 0.75F, 1.035F, 0.75F),
                 PartPose.offsetAndRotation(0, 1.28F, 0, -0.4189F, 0, 0));
         PartDefinition finger_l1 = palm_l.addOrReplaceChild("finger_l1", CubeListBuilder.create()
-                .texOffs(114, 55).addBox(-0.425F, 0, -0.425F, 0.85F, 1.265F, 0.85F),
+                .texOffs(104, 55).addBox(-0.425F, 0, -0.425F, 0.85F, 1.265F, 0.85F),
                 PartPose.offsetAndRotation(0, 0, 0, -0.2793F, 0, 0));
         finger_l1.addOrReplaceChild("finger_l1b", CubeListBuilder.create()
-                .texOffs(61, 58).addBox(-0.375F, 0, -0.375F, 0.75F, 1.035F, 0.75F),
+                .texOffs(18, 58).addBox(-0.375F, 0, -0.375F, 0.75F, 1.035F, 0.75F),
                 PartPose.offsetAndRotation(0, 1.165F, 0, -0.4189F, 0, 0));
         PartDefinition finger_l2 = palm_l.addOrReplaceChild("finger_l2", CubeListBuilder.create()
-                .texOffs(118, 55).addBox(-0.425F, 0, -0.425F, 0.85F, 1.38F, 0.85F),
+                .texOffs(108, 55).addBox(-0.425F, 0, -0.425F, 0.85F, 1.38F, 0.85F),
                 PartPose.offsetAndRotation(1, 0, 0, -0.2793F, 0, -0.1571F));
         finger_l2.addOrReplaceChild("finger_l2b", CubeListBuilder.create()
-                .texOffs(64, 58).addBox(-0.375F, 0, -0.375F, 0.75F, 1.035F, 0.75F),
+                .texOffs(21, 58).addBox(-0.375F, 0, -0.375F, 0.75F, 1.035F, 0.75F),
                 PartPose.offsetAndRotation(0, 1.28F, 0, -0.4189F, 0, 0));
         body.addOrReplaceChild("buckle", CubeListBuilder.create()
                 .texOffs(20, 56).addBox(-0.95F, -0.95F, -0.5F, 1.9F, 0.6F, 0.5F)
-                .texOffs(140, 57).addBox(-0.95F, 0.35F, -0.5F, 1.9F, 0.6F, 0.5F)
-                .texOffs(20, 58).addBox(-0.95F, -0.35F, -0.5F, 0.6F, 0.7F, 0.5F)
-                .texOffs(46, 58).addBox(0.35F, -0.35F, -0.5F, 0.6F, 0.7F, 0.5F),
+                .texOffs(66, 56).addBox(-0.95F, 0.35F, -0.5F, 1.9F, 0.6F, 0.5F)
+                .texOffs(0, 58).addBox(-0.95F, -0.35F, -0.5F, 0.6F, 0.7F, 0.5F)
+                .texOffs(3, 58).addBox(0.35F, -0.35F, -0.5F, 0.6F, 0.7F, 0.5F),
                 PartPose.offset(4.45F, -1, -11.6F));
         PartDefinition roll = body.addOrReplaceChild("roll", CubeListBuilder.create()
                 .texOffs(56, 35).addBox(-4.75F, -2, -2, 9.5F, 4, 4),
@@ -205,8 +203,8 @@ public final class ShadeScoutMesh {
         PartDefinition bag_r = body.addOrReplaceChild("bag_r", CubeListBuilder.create()
                 .texOffs(130, 13).addBox(-2.8F, 0, -3, 2.8F, 5.8F, 6)
                 .texOffs(88, 25).addBox(-3.05F, -0.5F, -3.25F, 3.3F, 2.8F, 6.5F)
-                .texOffs(128, 55).addBox(-3.25F, 1.3F, -2.2F, 0.5F, 1.6F, 0.9F)
-                .texOffs(131, 55).addBox(-3.25F, 1.3F, 1.3F, 0.5F, 1.6F, 0.9F),
+                .texOffs(118, 55).addBox(-3.25F, 1.3F, -2.2F, 0.5F, 1.6F, 0.9F)
+                .texOffs(121, 55).addBox(-3.25F, 1.3F, 1.3F, 0.5F, 1.6F, 0.9F),
                 PartPose.offsetAndRotation(-3.6F, -1.6F, 1.4F, 0, 0, 0.0698F));
         PartDefinition compass_r = bag_r.addOrReplaceChild("compass_r", CubeListBuilder.create()
                 .texOffs(34, 55).addBox(-0.5F, -1, -1, 1, 2, 2),
@@ -226,8 +224,8 @@ public final class ShadeScoutMesh {
         PartDefinition bag_l = body.addOrReplaceChild("bag_l", CubeListBuilder.create()
                 .texOffs(35, 14).addBox(0, 0, -3, 2.8F, 5.8F, 6)
                 .texOffs(108, 25).addBox(-0.25F, -0.5F, -3.25F, 3.3F, 2.8F, 6.5F)
-                .texOffs(134, 55).addBox(2.95F, 1.3F, -2.2F, 0.5F, 1.6F, 0.9F)
-                .texOffs(137, 55).addBox(2.95F, 1.3F, 1.3F, 0.5F, 1.6F, 0.9F),
+                .texOffs(124, 55).addBox(2.95F, 1.3F, -2.2F, 0.5F, 1.6F, 0.9F)
+                .texOffs(127, 55).addBox(2.95F, 1.3F, 1.3F, 0.5F, 1.6F, 0.9F),
                 PartPose.offsetAndRotation(3.6F, -1.6F, 1.4F, 0, 0, -0.0698F));
         PartDefinition compass_l = bag_l.addOrReplaceChild("compass_l", CubeListBuilder.create()
                 .texOffs(40, 55).addBox(-0.5F, -1, -1, 1, 2, 2),
