@@ -52,7 +52,10 @@ public class Preview {
             if (Math.abs(ar) < 1e-9) continue;
             int x0 = (int) Math.max(0, Math.floor(Math.min(s[0][0], Math.min(s[1][0], s[2][0])))), x1 = (int) Math.min(W - 1, Math.ceil(Math.max(s[0][0], Math.max(s[1][0], s[2][0]))));
             int y0 = (int) Math.max(0, Math.floor(Math.min(s[0][1], Math.min(s[1][1], s[2][1])))), y1 = (int) Math.min(H - 1, Math.ceil(Math.max(s[0][1], Math.max(s[1][1], s[2][1]))));
-            for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) {
+            double g1 = (s[2][1] - s[0][1]) / ar, g2 = -(s[1][1] - s[0][1]) / ar; double[] slope = {-g1 - g2, g1, g2};
+            for (int y = y0; y <= y1; y++) { double qx = x0 + .5 - s[0][0], qy = y + .5 - s[0][1], h1 = (qx * (s[2][1] - s[0][1]) - qy * (s[2][0] - s[0][0])) / ar, h2 = ((s[1][0] - s[0][0]) * qy - (s[1][1] - s[0][1]) * qx) / ar, lo = 0, hi = x1 - x0; double[] base = {1 - h1 - h2, h1, h2};
+            for (int i = 0; i < 3; i++) if (Math.abs(slope[i]) > 1e-12) { double c = -base[i] / slope[i]; if (slope[i] > 0) lo = Math.max(lo, c - 1); else hi = Math.min(hi, c + 1); }      // the part of the row inside
+            for (int x = x0 + (int) Math.ceil(lo), end = x0 + (int) Math.floor(hi); x <= end; x++) {
                 double px = x + .5, py = y + .5;
                 double b1 = ((px - s[0][0]) * (s[2][1] - s[0][1]) - (py - s[0][1]) * (s[2][0] - s[0][0])) / ar;
                 double b2 = ((s[1][0] - s[0][0]) * (py - s[0][1]) - (s[1][1] - s[0][1]) * (px - s[0][0])) / ar;
@@ -73,7 +76,7 @@ public class Preview {
                     else color[i * 3 + k] = v;
                 }
                 if (mode < 2) depth[i] = z;
-            }
+            } }
         }
     }
 
@@ -119,8 +122,10 @@ public class Preview {
     record Tex(BufferedImage i, int w, int h) implements Shader {
         public int at(double u, double v) {
             int x = (int) Math.floor(u / w * i.getWidth()), y = (int) Math.floor(v / h * i.getHeight());
-            return i.getRGB(Math.max(0, Math.min(i.getWidth() - 1, x)), Math.max(0, Math.min(i.getHeight() - 1, y)));
+            if (i != last) { last = i; lastPixels = PIXELS.computeIfAbsent(i, q -> q.getRGB(0, 0, q.getWidth(), q.getHeight(), null, 0, q.getWidth())); }
+            return lastPixels[Math.max(0, Math.min(i.getHeight() - 1, y)) * i.getWidth() + Math.max(0, Math.min(i.getWidth() - 1, x))];
         }
+        static final Map<BufferedImage, int[]> PIXELS = new WeakHashMap<>(); static BufferedImage last; static int[] lastPixels;
     }
 
     static double[][] mul(double[][] a, double[][] b) {
@@ -1578,7 +1583,7 @@ public class Preview {
     /** The sky of the home: night above, and on every side the Light that has closed round it. */
     static void homeSky(float age) {
         for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
-            double a = (x + .5 - W / 2.0) / focal, b = (H / 2.0 - y - .5) / focal, dx = fwd[0] + right[0] * a + upv[0] * b, dy = fwd[1] + upv[1] * b, dz = fwd[2] + right[2] * a + upv[2] * b, l = Math.sqrt(dx * dx + dy * dy + dz * dz), e = dy / l; double az = Math.atan2(dx, -dz); double[] c;
+            if (depth[y * W + x] < 1e8F) continue; double a = (x + .5 - W / 2.0) / focal, b = (H / 2.0 - y - .5) / focal, dx = fwd[0] + right[0] * a + upv[0] * b, dy = fwd[1] + upv[1] * b, dz = fwd[2] + right[2] * a + upv[2] * b, l = Math.sqrt(dx * dx + dy * dy + dz * dz), e = dy / l; double az = Math.atan2(dx, -dz); double[] c;
             if (e > 0) {
                 double ray = .5 + .5 * soft(az * 9 + age * .004, 3, 461) , g = Math.exp(-e * (7.5 - 3.2 * ray)), q = Math.exp(-e * 2.6); c = new double[]{22 + 70 * q + 190 * g, 20 + 30 * q + 150 * g, 58 + 62 * q + 40 * g};
                 int i = (int) Math.floor(az * 260), j = (int) Math.floor(e * 260); if (e > .12 && rnd(i, j, 462) > .9975) { double k = (.5 + .5 * rnd(i, j, 463)) * (1 - g); c[0] += 190 * k; c[1] += 200 * k; c[2] += 210 * k; }
@@ -1612,13 +1617,12 @@ public class Preview {
         for (int i = -12; i <= 12; i++) for (int j = -12; j <= 12; j++) { double x = i * 6.6 + 5 * (rnd(i, j, 491) - .5), z = j * 6.6 + 5 * (rnd(i, j, 492) - .5), d = Math.hypot(x, z), q = rnd(i, j, 493); if (d < 34 || d > 79 || height(x, z) < -1 || Math.abs(x + 2) < 15 && z > 20 || lake(x, z) || lake(x + 3, z) || lake(x - 3, z) || way(x, z) < 3.5 || q < .2) continue; HOME.add(new Thing(q < .62 ? "fir" : q < .86 ? "oak" : q < .95 ? "cap" : q < .97 ? "willow" : "menhir", x, z, q * 3600, .85 + .5 * rnd(i, j, 494), d)); }
     }
     static void homeWorld(double wake, double stage, float age, boolean alive, double tufts) throws Exception {
-        plan(); homeSky(age); homeLand(wake, age);
-        for (Thing t : HOME) { double g = (wake - t.at + 2) / 9; if (t.n.equals("gate") || t.n.equals("menhir")) g = 1; dusk(t.n.equals("gate") && stage < 2 ? "gate_asleep" : t.n, t.x, height(t.x, t.z), t.z, t.yaw, t.k, g, age); }
-        for (int i = 0; i < 2600 && tufts > 0; i++) { double a = i * 2.39996, d = 7.5 + Math.sqrt(i / 2600.0) * tufts, x = d * Math.sin(a) + rnd(i, 1, 495), z = d * Math.cos(a) + rnd(i, 2, 495); double w = woken(x, z, wake); if (way(x, z) < 1.3 || lake(x, z) || w < .1) continue; double q = rnd(i, 3, 495); tuft(x, height(x, z), z, (.3 + .45 * rnd(i, 4, 495)) * w, q < .6 ? 0x3C7C84 : q < .85 ? 0x5A58A4 : 0x8A5AA0, q < .08 ? 0xFFB8FFF0 : q > .96 ? 0xFFF0B0E0 : 0); }
-        // the tree, from a snag to a whole night
+        plan();                       // near things first: what they hide is never painted
         int s = Math.min(2, (int) stage);
         treeAt(s, s == 0 ? 1 : .62 + .38 * (1 - Math.pow(1 - Math.min(1, (stage - s) * 4), 3)), age);
-        curtain(age);
+        for (Thing t : HOME) { double g = (wake - t.at + 2) / 9; if (t.n.equals("gate") || t.n.equals("menhir")) g = 1; dusk(t.n.equals("gate") && stage < 2 ? "gate_asleep" : t.n, t.x, height(t.x, t.z), t.z, t.yaw, t.k, g, age); }
+        for (int i = 0; i < 2600 && tufts > 0; i++) { double a = i * 2.39996, d = 7.5 + Math.sqrt(i / 2600.0) * tufts, x = d * Math.sin(a) + rnd(i, 1, 495), z = d * Math.cos(a) + rnd(i, 2, 495); double w = woken(x, z, wake); if (way(x, z) < 1.3 || lake(x, z) || w < .1) continue; double q = rnd(i, 3, 495); tuft(x, height(x, z), z, (.3 + .45 * rnd(i, 4, 495)) * w, q < .6 ? 0x3C7C84 : q < .85 ? 0x5A58A4 : 0x8A5AA0, q < .08 ? 0xFFB8FFF0 : q > .96 ? 0xFFF0B0E0 : 0); }
+        homeLand(wake, age); homeSky(age); curtain(age);
         if (alive) for (int i = 0; i < 140; i++) { double a = i * 2.39996, d = 4 + 26 * rnd(i, 1, 496); if (d > wake) continue; shine(d * Math.sin(a) + .6 * Math.sin(age * .02 + i), .5 + 5 * rnd(i, 2, 496) * rnd(i, 3, 496) + .5 * Math.sin(age * .03 + i * 2), d * Math.cos(a) + .6 * Math.cos(age * .017 + i), .10 + .07 * rnd(i, 4, 496), i % 4 == 0 ? 0xE0A0E8 : 0x90F0F0, .7 + .7 * Math.sin(age * .07 + i * 1.7)); }
     }
     static void treeAt(int s, double up, float age) throws Exception { if (up >= 1) { dusk("tree" + s, 0, 0, 0, 0, 1, 1, age); return; } DUSK_UP = up; dusk("tree" + s, 0, 0, 0, 0, 1, 1, age); DUSK_UP = 1; }
@@ -1657,6 +1661,39 @@ public class Preview {
         homeWorld(200, 3, age, true, 32); dusk("pool2", -5, 0, 20.6, -14, 1, 1, age);
         if (load < .5) { dusk("piece", -.42, 0, 25, 30, 1, 1, age); for (int i = 0; i < 7; i++) { double q = (age * .018 + i / 7.0) % 1; shine(-.42 + .3 * Math.sin(i * 2.4 + age * .03), .15 + .9 * q, 25 + .3 * Math.cos(i * 2.4), .03, 0xC8E8FF, 1.6 * Math.sin(Math.PI * q)); } }
         little(x, z, yaw, age, age * .29F, walk, work, load, look); if (load > .5) shine(x - .3 * Math.sin(Math.toRadians(yaw)), .42, z + .34 * Math.cos(Math.toRadians(yaw)), .5, 0x88B8FF, .5);
+        return end();
+    }
+    // ---- the vertical Short about the nameless one, 30 frames a second; cut by tools/nameless_cut.py
+    static final int[] SHORT = {0, 75, 198, 345, 570};
+    static double span(double f, double a, double b) { return ease((f - a) / (b - a)); }
+    static BufferedImage shortFilm(int f, int w, int h) throws Exception {
+        plan(); HOME.removeIf(t -> Math.hypot(t.x + 5, t.z - 21) < 5.5 || t.x > -7 && t.x < 9 && t.z > 12.8 && t.z < 34);
+        int k = 0; while (k < 3 && f >= SHORT[k + 1]) k++; int g = f - SHORT[k]; float age = f * 20 / 30F + 60;
+        if (k == 0) {                                                   // who is it
+            double in = span(g, 0, 75); begin(w, h, new double[]{.25, .95, 21.0 - .45 * in}, new double[]{0, .76, 17}, 30, 0); night(new double[]{1.2, 2.2, 20, .9});
+            homeWorld(200, 3, age, true, 32); little(0, 17, -4, age, 0, 0, 0, 0, (float) (-46 * (1 - span(g, 8, 18)) + 34 * span(g, 46, 54) * (1 - span(g, 62, 70))));
+        } else if (k == 1) {                                            // everybody else has one
+            double x = -4.2 + 2.6 * (span(g, 22, 32) + span(g, 50, 60) + span(g, 78, 90)), low = span(g, 78, 92);
+            begin(w, h, new double[]{x + .2, 1.5 - .45 * low, 20.6 - 1.2 * low}, new double[]{x, 1.2 - .42 * low, 14}, 33, 0); night(new double[]{x + 1, 2.6, 18, .9});
+            homeWorld(200, 3, age, true, 32); int[] who = {1, 2, 0};
+            for (int i = 0; i < 3; i++) worker(who[i], -4.2 + 2.6 * i, 14, 6, age + i * 23, 0, 0, 0, 0);
+            float hop = (float) (span(g, 74, 76) * (1 - span(g, 96, 100))); double lx = 3.6 + 1.9 * (1 - Math.min(1, Math.max(0, (g - 74) / 24.0)));
+            little(lx, 14.3, 84 - 88 * span(g, 96, 104), age, age * .32F, hop, 0, 0, (float) (30 * span(g, 106, 110)) * (float) (1 - span(g, 116, 120)));
+        } else if (k == 2) {                                            // what it has found
+            double in = Math.min(1, g / 46.0), x = 1.9 - 1.65 * in; float walk = (float) (1 - span(g, 43, 47)), work = (float) (span(g, 56, 66) * (1 - span(g, 82, 92))), load = ease((g - 77) / 5.0);
+            double near = span(g, 88, 120), cx = .35 - .2 * near; begin(w, h, new double[]{cx + .3, 1.5 - .25 * near, 30.4 - 1.5 * near}, new double[]{cx - .25, .84 - .14 * near, 24}, 32, 0); night(new double[]{-3, 2.2, 24, .9});
+            homeWorld(200, 3, age, true, 32); dusk("pool2", -5, 0, 20.6, -14, 1, 1, age);
+            if (load < .5) { dusk("piece", -.42, 0, 25, 30, 1, 1, age); for (int i = 0; i < 9; i++) { double q = (age * .018 + i / 9.0) % 1; shine(-.42 + .3 * Math.sin(i * 2.4 + age * .03), .15 + 1.1 * q, 25 + .3 * Math.cos(i * 2.4), .035, 0xC8E8FF, 1.8 * Math.sin(Math.PI * q)); } }
+            double yaw = 90 - 70 * span(g, 94, 108); little(x, 25, yaw, age, age * .32F, walk, work, load, 0);
+            if (load > .5) { double a = Math.toRadians(yaw); shine(x - .3 * Math.sin(a), .42, 25 + .34 * Math.cos(a), .5, 0x88B8FF, .5); }
+            for (int i = 0; i < 26 && g >= 77 && g < 103; i++) { double q = (g - 77) / 26.0, a = i * 2.4; shine(x - .35 + .9 * Math.sin(a) * Math.sqrt(q), .5 + 1.1 * rnd(i, 1, 701) * Math.sqrt(q), 25 + .9 * Math.cos(a) * Math.sqrt(q), .05, 0xC8E8FF, 2.2 * (1 - q)); }
+        } else {                                                        // and it is for you
+            double in = Math.min(1, g / 84.0), z = 12.4 + 9.0 * in, near = span(g, 84, 224); float walk = (float) (1 - span(g, 80, 85));
+            begin(w, h, new double[]{.3 - .2 * near, 1.05, 26.2 - .55 * near}, new double[]{0, 1.2 - .42 * span(g, 30, 100), 20}, 34, 0); night(new double[]{1, 2.3, z + 2.6, .9});
+            homeWorld(200, 3, age, true, 32); double sway = .22 * Math.sin(g * .09) * walk, give = span(g, 92, 102);
+            little(sway, z + .18 * give, 0, age, age * .32F, walk, (float) (.22 * give * (1 - span(g, 128, 142))), 1, (float) (20 * span(g, 150, 158) * (1 - span(g, 168, 176))));
+            shine(sway, .42, z + .42 + .18 * give, .5 + .12 * give * (1 + .3 * Math.sin(age * .2)), 0x88B8FF, .5 + .2 * give);
+        }
         return end();
     }
     // ---- the insides of the Light's houses, tools/models/candlerooms.py
@@ -2336,6 +2373,7 @@ for (double[] p : posts) house(3, p[0], p[1], 0, age);
             if (s.startsWith("homef_")) { String[] q = s.split("_"); for (int f = Integer.parseInt(q[1]); f < Integer.parseInt(q[2]); f += Integer.getInteger("step", 1)) ImageIO.write(homeFilm(f), "png", new File(out, String.format("home_%03d.png", f))); continue; }
             if (s.startsWith("lroom_")) { String[] q = s.split("_"); ImageIO.write(lightRoom(q[1], Integer.parseInt(q[2]), q.length > 3, 10, 960, 640), "png", new File(out, s + ".png")); continue; }
             if (s.equals("chores")) { ImageIO.write(poseShot(), "png", new File(out, s + ".png")); continue; }
+            if (s.startsWith("short_")) { String[] q = s.split("_"); int big = Integer.parseInt(q[4]); for (int f = Integer.parseInt(q[1]); f < Integer.parseInt(q[2]); f += Integer.parseInt(q[3])) if (!new File(out, String.format("f%04d.png", f)).exists()) ImageIO.write(shortFilm(f, 1080 / big, 1920 / big), "png", new File(out, String.format("f%04d.png", f))); continue; }
             if (s.startsWith("littlef_")) { String[] q = s.split("_"); for (int f = Integer.parseInt(q[1]); f < Integer.parseInt(q[2]); f++) ImageIO.write(littleFilm(f), "png", new File(out, String.format("f%04d.png", f))); continue; }
             if (s.startsWith("roomf_")) { String[] q = s.split("_"); for (int f = Integer.parseInt(q[1]); f < Integer.parseInt(q[2]); f++) ImageIO.write(roomFilm(f), "png", new File(out, String.format("f%04d.png", f))); continue; }
             if (s.startsWith("room_")) { String[] q = s.split("_"); ImageIO.write(roomShot(Integer.parseInt(q[1]), Float.parseFloat(q[2]), 960, 720), "png", new File(out, s + ".png")); continue; }
