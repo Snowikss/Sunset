@@ -70,6 +70,11 @@ public final class HomeLand extends Act1Map {
         stairs();
         giant();
         harbour();
+        for (int i = 0; i < PARTS; i++) {
+            site(i, 5, SITES);
+            site(i, 3, POSTS);
+            site(i, 3, POSTS);
+        }
         for (int i = 0; i < PARTS; i++) shelter(i);
         for (Spot s : HOUSES) keep(s.x(), s.z(), 5.5);
         keep(GATE.x(), GATE.z(), 5.5);
@@ -381,6 +386,51 @@ public final class HomeLand extends Act1Map {
             }
         }
         lost.add(best == null ? on((int) (b.x() * 0.8), (int) (b.z() * 0.8)) : best);
+    }
+
+    /** A level place for a building: its part, its middle, and the quarter turns of its front, which looks at the road. */
+    public record Site(int part, Spot at, int turn) {}
+
+    /** One in every part for what one finds there, and two for the small posts of the Light. */
+    public final List<Site> SITES = new ArrayList<>(), POSTS = new ArrayList<>();
+
+    private void site(int i, int wide, List<Site> into) {
+        Spot b = beacons.get(i), best = null;
+        double least = 1e9;
+        // where the land is steep a worse place has to do
+        for (int slack = 0; slack < 4 && best == null; slack++) for (int x = b.x() - 32; x <= b.x() + 32; x++) for (int z = b.z() - 32; z <= b.z() + 32; z++) {
+            double d = Math.hypot(x - b.x(), z - b.z());
+            if (!in(x, z) || part(x, z) != i + 1 || d < wide + 7 - slack * 1.5 || Math.hypot(x, z) < GLADE + wide + 3 || Math.hypot(x, z) > WALL[i / 3] - wide - 3 + slack || road(x, z) < wide + 1.5 || !roomy(x, z, wide + 1)) continue;
+            int low = 99, high = -99;
+            boolean wet = false;
+            for (int p = -wide - 2; p <= wide + 2; p++) for (int q = -wide - 2; q <= wide + 2; q++) {
+                low = Math.min(low, height(x + p, z + q));
+                high = Math.max(high, height(x + p, z + q));
+                wet |= water(x + p, z + q) || gorge(x + p, z + q) < 6;
+            }
+            if (wet || high - low > 4 + slack * 2) continue;
+            double want = (high - low) * 3 + Math.abs(road(x, z) - wide - 3) + Math.abs(d - (wide > 3 ? 17 : 13)) * 0.3 + hash(x, z, 31) * 3;
+            if (want < least) {
+                least = want;
+                best = new Spot(x, height(x, z), z);
+            }
+        }
+        if (best == null) return;
+        // the nearest piece of road
+        double near = 99, dx = 0, dz = -1;
+        for (int p = -14; p <= 14; p++) for (int q = -14; q <= 14; q++) if (road(best.x() + p, best.z() + q) < 1.2 && Math.hypot(p, q) < near) {
+            near = Math.hypot(p, q);
+            dx = p;
+            dz = q;
+        }
+        int turn = Math.abs(dx) > Math.abs(dz) ? dx > 0 ? 3 : 1 : dz > 0 ? 0 : 2;       // as Direction.from2DDataValue counts: south, west, north, east
+        for (int p = -wide - 4; p <= wide + 4; p++) for (int q = -wide - 4; q <= wide + 4; q++) {
+            int x = best.x() + p, z = best.z() + q, off = Math.max(0, Math.max(Math.abs(p), Math.abs(q)) - wide);
+            if (!in(x, z) || off > 0 && kept(x, z) || water(x, z)) continue;
+            if (off == 0 || bits.get(new Spot(x, height(x, z), z)) == null) height(x, z, Math.max(best.y() - off, Math.min(best.y() + off, height(x, z))));
+        }
+        keep(best.x(), best.z(), wide * 1.42 + 1);
+        into.add(new Site(i, on(best.x(), best.z()), turn));
     }
 
     private boolean roomyFor(int x, int z) {

@@ -19,6 +19,10 @@ public final class HomeLandTest {
         for (Spot s : want) { boolean ok = false; for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) ok |= seen[s.x() + dx + S][s.z() + dz + S] >= 0; if (!ok) { bad++; System.out.println("FAIL nobody gets to " + s + " of part " + m.part(s.x(), s.z()) + " " + m.skin(s.x(), s.z())); } }
         for (int i = 0; i < 9; i++) { Spot b = m.beacons.get(i), l = m.lost.get(i); int hid = 0, all = 0; for (int x = b.x() - 22; x <= b.x() + 22; x++) for (int z = b.z() - 22; z <= b.z() + 22; z++) { double d = Math.hypot(x - b.x(), z - b.z()); if (d > 22 || d < 4 || Math.hypot(x, z) > 92 || m.skin(x, z) == HomeLand.Skin.BED) continue; all++; if (m.hidden(b, x, z)) hid++; }
             boolean ok = m.hidden(b, l.x(), l.z()) && hid > all * 0.12 && m.part(b.x(), b.z()) == i + 1; if (!ok) bad++; System.out.println((ok ? "" : "FAIL ") + HomeLand.PART.get(i).name() + ": beacon " + b + ", steps " + seen[b.x() + 2 + S][b.z() + S] + ", hidden from it " + hid * 100 / all + "%, waits at " + l + " " + m.hidden(b, l.x(), l.z()) + ", part " + m.part(b.x(), b.z())); }
+        if (m.SITES.size() != 9 || m.POSTS.size() < 14) { bad++; System.out.println("FAIL sites " + m.SITES.size() + ", posts " + m.POSTS.size()); }
+        for (var l : List.of(m.SITES, m.POSTS)) for (HomeLand.Site s : l) { int w = l == m.SITES ? 6 : 4, dx = s.turn() == 1 ? -w : s.turn() == 3 ? w : 0, dz = s.turn() == 0 ? w : s.turn() == 2 ? -w : 0; boolean ok = seen[s.at().x() + dx + S][s.at().z() + dz + S] >= 0;
+            if (!ok) { bad++; System.out.println("FAIL no way to the door of " + s); } for (Bit b : new Bit[]{m.bits.get(s.at())}) if (b != null && b.solid()) { bad++; System.out.println("FAIL something stands in " + s); } }
+        System.out.println("sites " + m.SITES);
         if (a.length > 0) { draw(m, seen, a[0] + "/home_alive.png", true); draw(m, seen, a[0] + "/home_burnt.png", false); }
         System.out.println(bad == 0 ? "HOME OK" : "HOME BAD " + bad); if (bad > 0) System.exit(1);
     }

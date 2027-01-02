@@ -13,5 +13,5 @@ java -cp "$OUT:mod/src/main/resources" com.snowikss.fadedworld.act1.RaidPlanTest
 
 java -cp "$OUT:mod/src/main/resources" com.snowikss.fadedworld.act1.GardenTest
 java -cp "$OUT:mod/src/main/resources" com.snowikss.fadedworld.act1.RaidLandTest
-java -cp "$OUT:mod/src/main/resources" com.snowikss.fadedworld.act1.HomeLandTest | tail -1
+java -cp "$OUT:mod/src/main/resources" com.snowikss.fadedworld.act1.HomeLandTest | grep -E "FAIL|sites|HOME"
 java -cp "$OUT:mod/src/main/resources" com.snowikss.fadedworld.act1.FoePlanTest

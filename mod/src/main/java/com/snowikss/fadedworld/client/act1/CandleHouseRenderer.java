@@ -103,6 +103,9 @@ public final class CandleHouseRenderer implements BlockEntityRenderer<CandleHous
                 case 52 -> com.snowikss.fadedworld.client.model.mesh.CandleLootClockLiveMesh.create();
                 case 53 -> com.snowikss.fadedworld.client.model.mesh.CandleLootMirrorLiveMesh.create();
                 case 54 -> com.snowikss.fadedworld.client.model.mesh.CandleLootMusicboxLiveMesh.create();
+                case 55 -> com.snowikss.fadedworld.client.model.mesh.DuskPool1LiveMesh.create();
+                case 56 -> com.snowikss.fadedworld.client.model.mesh.DuskPool2LiveMesh.create();
+                case 57 -> com.snowikss.fadedworld.client.model.mesh.DuskPieceLiveMesh.create();
                 default -> null;            // nothing on it moves
             };
             root = moving == null ? null : moving.bakeRoot();
@@ -146,7 +149,7 @@ public final class CandleHouseRenderer implements BlockEntityRenderer<CandleHous
         BlockState s = e.getBlockState();
         if (off || e.getLevel() == null || !s.hasProperty(CandleHouseBlock.KIND)) return;
         int kind = s.getValue(CandleHouseBlock.KIND);
-        if (kind >= CandleHouseBlock.ROOM && Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(e.getBlockPos())) > 34 * 34) return;
+        if ((CandleHouseBlock.inner(kind) || kind == CandleHouseBlock.PIECE) && Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(e.getBlockPos())) > (kind == CandleHouseBlock.PIECE ? 64 * 64 : 34 * 34)) return;
         boolean lamp = kind == CandleHouseBlock.LAMP, lit = !lamp || s.getValue(CandleHouseBlock.LIT);
         Look l = looks[kind] == null ? looks[kind] = new Look(kind) : looks[kind];
         Matrix3f eye = new Matrix3f(ps.last().pose());
@@ -159,7 +162,7 @@ public final class CandleHouseRenderer implements BlockEntityRenderer<CandleHous
             e.seen = kind;
         }
         float grown = Math.min(1, (clock - e.since + pt) / 16);
-        if (grown < 1 && kind >= CandleHouseBlock.TREE_HOUSE && kind < CandleHouseBlock.BEACON) ps.scale(0.8F + 0.2F * grown, 0.62F + 0.38F * (1 - (1 - grown) * (1 - grown)), 0.8F + 0.2F * grown);
+        if (grown < 1 && kind >= CandleHouseBlock.TREE_HOUSE && (kind < CandleHouseBlock.BEACON || kind == CandleHouseBlock.POOL || kind == CandleHouseBlock.POOL + 1)) ps.scale(0.8F + 0.2F * grown, 0.62F + 0.38F * (1 - (1 - grown) * (1 - grown)), 0.8F + 0.2F * grown);
         PoseStack own = new PoseStack(); // how the house itself is turned; its front looks north
         own.mulPose(Axis.YP.rotationDegrees(180 - s.getValue(CandleHouseBlock.FACING).toYRot()));
         ps.mulPose(Axis.YP.rotationDegrees(180 - s.getValue(CandleHouseBlock.FACING).toYRot()));
@@ -190,7 +193,7 @@ public final class CandleHouseRenderer implements BlockEntityRenderer<CandleHous
 
     /** What belongs to the night keeps its own colours in any light. */
     private static boolean cool(int kind) {
-        return kind >= CandleHouseBlock.TREE_HOUSE && kind < CandleHouseBlock.ROOM && kind != CandleHouseBlock.BEACON && kind != CandleHouseBlock.BEACON_OUT && kind != com.snowikss.fadedworld.act1.HomeLand.SCORCHED && kind != com.snowikss.fadedworld.act1.HomeLand.MENHIR;
+        return kind >= CandleHouseBlock.TREE_HOUSE && !CandleHouseBlock.inner(kind) && kind != CandleHouseBlock.BEACON && kind != CandleHouseBlock.BEACON_OUT && kind != com.snowikss.fadedworld.act1.HomeLand.SCORCHED && kind != com.snowikss.fadedworld.act1.HomeLand.MENHIR;
     }
 
     private static int sky(int kind) {
@@ -211,7 +214,7 @@ public final class CandleHouseRenderer implements BlockEntityRenderer<CandleHous
             } else second = Math.max(second, n);
         }
         int light = (first + second) / 2;
-        return light < 4 ? kind >= CandleHouseBlock.ROOM ? 1 : 0 : light < 7 ? 1 : light < 10 ? 2 : 3;
+        return light < 4 ? CandleHouseBlock.inner(kind) ? 1 : 0 : light < 7 ? 1 : light < 10 ? 2 : 3;
     }
 
     @Override

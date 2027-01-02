@@ -1357,7 +1357,7 @@ public final class Act1 {
         HomeLand l = Home.land();
         int lamps = 0, gifts = 0;
         for (Spot b : l.beacons) if (level.getBlockState(at(b).above(CandleHouseBlock.height(CandleHouseBlock.BEACON))).is(ModBlocks.CANDLE_HOUSE.get())) lamps++;
-        for (Spot g : l.gifts.keySet()) if (level.getBlockState(at(g)).is(Blocks.LARGE_AMETHYST_BUD)) gifts++;
+        for (Spot g : l.gifts.keySet()) if (level.getBlockState(at(g)) == thing(CandleHouseBlock.PIECE)) gifts++;
         BlockPos w = at(HomeLand.WAKE);
         boolean ground = level.getBlockState(w).isAir() && !level.getBlockState(w.below()).isAir();
         boolean wall = level.getBlockState(new BlockPos(HomeLand.WALL[0], GROUND + l.height(HomeLand.WALL[0], 0) + 5, 0)).is(Blocks.BARRIER);

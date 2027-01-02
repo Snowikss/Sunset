@@ -19,7 +19,7 @@ final class Works {
     private static final int STROKES = 40;
     /** Where each house stands. */
     static final Spot[] PLACE = HomeLand.HOUSES.toArray(new Spot[0]);
-    private static final int[] LOOK = {CandleHouseBlock.GARDENER, CandleHouseBlock.SCOUT, CandleHouseBlock.PORTER, -1};
+    private static final int[] LOOK = {CandleHouseBlock.GARDENER, CandleHouseBlock.SCOUT, CandleHouseBlock.PORTER, CandleHouseBlock.POOL};
     private static final net.minecraft.core.Direction[] FRONT = {net.minecraft.core.Direction.EAST, net.minecraft.core.Direction.NORTH, net.minecraft.core.Direction.NORTH, net.minecraft.core.Direction.NORTH};
 
     static int level(Act1State s, int house) {
@@ -36,7 +36,9 @@ final class Works {
     }
 
     static void show(ServerLevel level, Act1State s, int k) {
-        if (s.houses[k] > 0 && LOOK[k] >= 0) Models.place(level, LOOK[k], -1, PLACE[k], FRONT[k]);
+        if (s.houses[k] == 0) return;
+        boolean second = k == WorksPlan.POOL && s.houses[k] > 1;
+        Models.place(level, LOOK[k] + (second ? 1 : 0), second ? LOOK[k] : -1, PLACE[k], FRONT[k]);
     }
 
     // ------------------------------------------------------------------ orders
