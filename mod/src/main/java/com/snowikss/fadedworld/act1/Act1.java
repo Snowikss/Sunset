@@ -55,6 +55,8 @@ import java.util.UUID;
  */
 public final class Act1 {
     public static final ResourceKey<Level> DIMENSION = ResourceKey.create(Registries.DIMENSION, FadedWorld.id("act1_test"));
+    /** The land of the raids, see RaidLand and RaidBuild. */
+    public static final ResourceKey<Level> RAID = ResourceKey.create(Registries.DIMENSION, FadedWorld.id("act1_raid"));
     private static final int PLAN = 11, GROUND = 64, STEP = 4, FLAGS = 2 | 16;
     static final int IN_CHEST = 2, GOAL = 24, REFILL = 20 * 150, LAMP_OUT = 20 * 45;
     /** The folder of the world that is for act 1 alone: whoever comes in there is in act 1 at once. A server with this level-name does the same. */
@@ -91,7 +93,7 @@ public final class Act1 {
     private static Settings settings = Settings.tuned();
 
     public static boolean isHere(Level level) {
-        return level.dimension() == DIMENSION;
+        return level.dimension() == DIMENSION || level.dimension() == RAID;
     }
 
     public static boolean own(MinecraftServer server) {
@@ -387,6 +389,20 @@ public final class Act1 {
         Crew.moved();
     }
 
+    /** For the films: a land of a raid with its people standing about. */
+    public static RaidLand raidLand(MinecraftServer server, int seed) {
+        RaidLand land = RaidBuild.film(server, seed);
+        ServerLevel level = server.getLevel(RAID);
+        for (int i = 0; i < land.routes.size(); i++) {
+            LightVillager v = com.snowikss.fadedworld.registry.ModEntities.LIGHT_VILLAGER.get().create(level);
+            Spot s = land.routes.get(i)[0];
+            v.moveTo(s.x() + 0.5, GROUND + s.y(), s.z() + 0.5, i * 77, 0);
+            v.setKind(i % 3);
+            level.addFreshEntity(v);
+        }
+        return land;
+    }
+
     /** For the films. */
     public static int retreat(ServerPlayer p) {
         Land.shrink(p.serverLevel(), Act1State.get(p.server), map);
@@ -423,11 +439,11 @@ public final class Act1 {
         state.setDirty();
     }
 
-    private static BlockState upper(net.minecraft.world.level.block.Block b) {
+    static BlockState upper(net.minecraft.world.level.block.Block b) {
         return b.defaultBlockState().setValue(net.minecraft.world.level.block.DoublePlantBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER);
     }
 
-    private static BlockState look(Garden.Plant p) {
+    static BlockState look(Garden.Plant p) {
         return switch (p) {
             case PAVED -> Blocks.MUD_BRICKS.defaultBlockState();
             case PAVED_WORN -> Blocks.PACKED_MUD.defaultBlockState();
@@ -465,16 +481,16 @@ public final class Act1 {
         };
     }
 
-    private static BlockState thing(int kind) {
+    static BlockState thing(int kind) {
         return ModBlocks.CANDLE_HOUSE.get().defaultBlockState().setValue(CandleHouseBlock.KIND, kind);
     }
 
     /** One of four sides, always the same for a place. */
-    private static Direction side(Spot s) {
+    static Direction side(Spot s) {
         return Direction.from2DDataValue(Math.floorMod(s.x() * 7 + s.z() * 13 + s.x() * s.z(), 4));
     }
 
-    private static BlockState chest(Spot s, boolean empty) {
+    static BlockState chest(Spot s, boolean empty) {
         return thing(empty ? CandleHouseBlock.CHEST_EMPTY : CandleHouseBlock.CHEST).setValue(CandleHouseBlock.FACING, side(s));
     }
 

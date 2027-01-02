@@ -11,7 +11,7 @@ import java.util.Random;
  * with the scrap of shadow. Everything here is a placeholder. y = 0 is where feet stand, y = -1 is the ground. x goes east, z south.
  * tools/act1/Act1MapTest.java walks through it: every route, chest and hole in the barrier has to be reachable.
  */
-public final class Act1Map {
+public class Act1Map {
     /** A house: its middle, and where its front looks. */
     public record Home(int x, int z, int dx, int dz) {}
 
@@ -82,6 +82,9 @@ public final class Act1Map {
         if (n < 4 + 9 * Math.max(0, wild)) return new Garden.Plant[]{Garden.Plant.DAISY, Garden.Plant.POPPY, Garden.Plant.CORNFLOWER, Garden.Plant.DANDELION}[Math.floorMod((int) Math.floor(Math.atan2(z, x) * 3), 4)];
         return n < 34 + 9 * wild ? n % 9 == 0 ? Garden.Plant.FERN : Garden.Plant.GRASS : null;
     }
+
+    /** Nothing yet: for RaidLand, which fills it by itself. */
+    Act1Map(boolean nothing) {}
 
     /** The village of the first day. */
     public Act1Map() {
@@ -312,12 +315,12 @@ public final class Act1Map {
         return new double[]{Math.cos(a) * round(ring), Math.sin(a) * round(ring)};
     }
 
-    private static final int TREE = 8, STALL = 9, HIVES = 10, CART = 11, LAUNDRY = 12, GARLAND = 13, BENCH = 14;
+    static final int TREE = 8, STALL = 9, HIVES = 10, CART = 11, LAUNDRY = 12, GARLAND = 13, BENCH = 14;
     /** Kind, how many, how near the heart and how far from it. */
     private static final int[][] THINGS = {{STALL, 1, 6, 11}, {GARLAND, 3, 6, 11}, {BENCH, 3, 5, 12}, {TREE, 5, 7, 24}, {STALL, 1, 9, 22}, {CART, 2, 6, 22}, {HIVES, 2, 12, 24}, {LAUNDRY, 2, 9, 24}, {GARLAND, 2, 11, 23}};
 
     /** What a thing is solid with: side, back, height. */
-    private static int[][] body(int kind) {
+    static int[][] body(int kind) {
         return switch (kind) {
             case TREE -> new int[][]{{0, 0, 2}};
             case STALL -> new int[][]{{-1, -1, 1}, {0, -1, 1}, {1, -1, 1}, {-1, 0, 1}, {0, 0, 1}, {1, 0, 1}, {-1, 1, 2}, {0, 1, 2}, {1, 1, 2}};

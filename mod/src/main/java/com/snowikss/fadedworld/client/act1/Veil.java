@@ -39,7 +39,7 @@ public final class Veil {
     private static final float[] low = new float[COLUMNS];
     /** The same with round shoulders: a gap is an arch. */
     private static final float[] soft = new float[COLUMNS];
-    private static boolean known;
+    private static boolean known, land;
     /** Where the blocks are, and where the dome is seen: it slides after them, flaring up. */
     private static int ring = Act1Map.WIDE;
     private static float size = ring, sizeBefore = ring, speed, fall, fallBefore;
@@ -52,6 +52,12 @@ public final class Veil {
         if (!Act1.isHere(mc.level)) {
             known = false;
             return;
+        }
+        boolean raid = mc.level.dimension() == Act1.RAID;
+        if (raid != land) {
+            land = raid;
+            known = false;
+            ring = raid ? com.snowikss.fadedworld.act1.RaidLand.REACH : Act1Map.WIDE;
         }
         sizeBefore = size;
         fallBefore = fall;
@@ -68,9 +74,15 @@ public final class Veil {
         if (mc.player != null && near(mc) < 14 && (song == null || song.isStopped())) mc.getSoundManager().play(song = new Song());
         if (mc.level.getGameTime() % 5 != 0) return;
         // where it stands now is read from the blocks as well: on this side there is never a hole
-        for (int r = Act1Map.WIDE; r >= Act1Map.RING; r -= Act1Map.STEP) if (mc.level.getBlockState(new BlockPos(r, FLOOR + 5, 0)).is(Blocks.BARRIER)) ring = r;
+        if (raid) ring = com.snowikss.fadedworld.act1.RaidLand.REACH;
+        else for (int r = Act1Map.WIDE; r >= Act1Map.RING; r -= Act1Map.STEP) if (mc.level.getBlockState(new BlockPos(r, FLOOR + 5, 0)).is(Blocks.BARRIER)) ring = r;
         for (int i = 0; i < COLUMNS; i++) {
             double a = i * Math.PI * 2 / COLUMNS, x = Math.cos(a) * ring, z = Math.sin(a) * ring;
+            if (raid) {
+                // one way in, where the road comes out of the woods
+                low[i] = Math.abs(x) < 2.6 && z > 0 ? 8.5F : 0;
+                continue;
+            }
             // the block of the ring that is nearest to this column
             int bx = 0, bz = 0;
             double best = 9;
@@ -173,6 +185,30 @@ public final class Veil {
                     return color.multiply(day * 0.94F + 0.06F, day * 0.94F + 0.06F, day * 0.91F + 0.09F);
                 }
 
+                /**
+                 * In act 1 the dark must be seen: under the light in which the watchers see well everything is blue and dim, and where it begins,
+                 * there is a clear warm edge. The brightness a player has set moves it only a little.
+                 */
+                @Override
+                public void adjustLightmapColors(net.minecraft.client.multiplayer.ClientLevel level, float partial, float a, float b, float c, int block, int sky, org.joml.Vector3f colors) {
+                    boolean raid = level.dimension() == Act1.RAID;
+                    float gamma = Minecraft.getInstance().options.gamma().get().floatValue(), t = (block - 5) / 10F, dim = (raid ? 0.9F : 1.1F) * (0.90F + 0.25F * gamma) * (sky < 8 ? 0.85F : 1) * (1 + 0.06F * Math.min(block, 4));
+                    if (block < 5) colors.set(0.150F * dim, 0.165F * dim, 0.330F * dim);
+                    else colors.set(Mth.lerp(t, 0.60F, 1), Mth.lerp(t, 0.43F, 0.90F), Mth.lerp(t, 0.27F, 0.72F));
+                    colors.set(before(colors.x, gamma), before(colors.y, gamma), before(colors.z, gamma));
+                }
+
+                /** What the game must be given so that this comes out of its brightness. */
+                private float before(float want, float gamma) {
+                    float lo = 0, hi = 1;
+                    for (int i = 0; i < 10; i++) {
+                        float m = (lo + hi) / 2, n = 1 - m;
+                        if (Mth.lerp(gamma, m, 1 - n * n * n * n) < want) lo = m;
+                        else hi = m;
+                    }
+                    return (lo + hi) / 2;
+                }
+
                 @Override
                 public boolean isFoggyAt(int x, int z) {
                     return false;
@@ -184,7 +220,7 @@ public final class Veil {
     }
 
     private static double near(Minecraft mc) {
-        return Math.abs(Math.hypot(mc.player.getX() - 0.5, mc.player.getZ() - 0.5) - size) + Math.max(0, mc.player.getY() - FLOOR - TOP);
+        return Math.abs(Math.hypot(mc.player.getX() - 0.5, mc.player.getZ() - 0.5) - size) + Math.max(0, mc.player.getY() - FLOOR - TOP * size / Act1Map.RING);
     }
 
     private static Song song;

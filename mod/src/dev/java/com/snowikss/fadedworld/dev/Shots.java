@@ -1328,6 +1328,24 @@ public final class Shots {
                 reel = 0;
             });
         }));
+        // the small village by the hut in the new light, then the land of the raids
+        SHOTS.add(new Shot("acts_yard", 140, (l, p, c) -> {
+            p.setGameMode(GameType.SPECTATOR);
+            Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.renderDistance().set(10));
+            p.connection.teleport(0.5, 70, 27.5, 180, 20);
+        }));
+        SHOTS.add(new Shot("acts_zland", 700, (l, p, c) -> {
+            p.setGameMode(GameType.SPECTATOR);
+            long from = System.nanoTime();
+            land = com.snowikss.fadedworld.act1.Act1.raidLand(p.server, 7919);
+            FadedWorld.LOGGER.info("Acts test: the land of a raid stands after {} ms", (System.nanoTime() - from) / 1000000);
+            p.teleportTo(p.server.getLevel(com.snowikss.fadedworld.act1.Act1.RAID), 0.5, 96, 60, 180, 20);
+            com.snowikss.fadedworld.game.Scheduler.later(600, () -> {
+                clientTicks = serverTicks = 0;
+                town = true;
+                reel = 0;
+            });
+        }));
         SHOTS.add(new Shot("act1_0", 160, (l, p, c) -> act1(l, p, 0)));
         SHOTS.add(new Shot("act1_1", 900, (l, p, c) -> act1(l, p, 1)));
         SHOTS.add(new Shot("act1_2", 1500, (l, p, c) -> act1(l, p, 2)));
@@ -1465,6 +1483,40 @@ public final class Shots {
         p.xRotO = pitch;
     }
 
+    private static volatile com.snowikss.fadedworld.act1.RaidLand land;
+
+    private static double ground(double x, double z) {
+        double sum = 0;
+        for (int a = -2; a <= 2; a++) for (int b = -2; b <= 2; b++) {
+            var deck = land.bridge.get(new com.snowikss.fadedworld.act1.Act1Map.Spot((int) Math.floor(x) + a, 0, (int) Math.floor(z) + b));
+            sum += deck != null ? deck : land.height((int) Math.floor(x) + a, (int) Math.floor(z) + b);
+        }
+        return 64 + sum / 25;
+    }
+
+    /** Along a road from one of its points to another, the eye at the height of somebody who walks or sneaks. */
+    private static void along(Minecraft mc, int road, double from, double to, float k, double side, float turn, float pitch, double up) {
+        var way = land.way(road);
+        double at = (from + (to - from) * k) * (way.size() - 1);
+        int i = (int) Math.min(way.size() - 2, at);
+        double[] a = way.get(i), b = way.get(i + 1), c = way.get(Math.max(0, i - 24)), d = way.get(Math.min(way.size() - 1, i + 24));
+        double s = Math.signum(to - from), dx = (d[0] - c[0]) * s, dz = (d[1] - c[1]) * s, n = Math.hypot(dx, dz);
+        double x = a[0] + (b[0] - a[0]) * (at - i) - dz / n * side + 0.5, z = a[1] + (b[1] - a[1]) * (at - i) + dx / n * side + 0.5;
+        look(mc, x, ground(x, z) + up, z, (float) Math.toDegrees(Math.atan2(-dx, dz)) + turn, pitch);
+    }
+
+    private static void land(Minecraft mc, float at) {
+        mc.options.renderDistance().set(10);
+        if (at < 6) {
+            float k = at / 6;
+            k = k * k * (3 - 2 * k);
+            look(mc, 6 - 10 * k, 98 - 8 * k, 78 - 30 * k, 176 + 8 * k, 27 - 3 * k);
+        } else if (at < 11) along(mc, 0, 0.99, 0.72, (at - 6) / 5, 0, 0, 2, 0);              // out of the woods
+        else if (at < 15) along(mc, 4, 0.18, 0.55, (at - 11) / 4, 0, 0, 4, 0.2);           // over the river
+        else if (at < 19) along(mc, 5, 0.15, 0.3, (at - 15) / 4, -13, 40, 4, -0.3);        // behind the houses
+        else along(mc, 2, 0.5, 0.06, (at - 19) / 5, 0.5, 0, 3, 0);                          // to the heart
+    }
+
     private static boolean dome;
     private static volatile boolean melt;
 
@@ -1507,6 +1559,10 @@ public final class Shots {
         mc.options.hideGui = true;
         mc.options.renderDistance().set(8);
         float at = reel / 30F;
+        if (land != null) {
+            land(mc, at);
+            return;
+        }
         if (melt) {
             melt(mc, at);
             return;
@@ -1581,8 +1637,8 @@ public final class Shots {
             else if (sneak) sneak(mc);
             else reel(mc);
         } else {
-            if (!town || dome || melt || reel < TOWN) photo(mc, String.format(melt ? "melt_%04d" : dome ? "dome_%04d" : town ? "town_%04d" : door ? "door_%04d" : talker != 0 ? "talk_%04d" : sneak ? "sneak_%04d" : "reel_%04d", reel));
-            if (++reel > (melt ? 510 : dome ? 570 : town ? TOWN + 120 : door ? 165 : talker != 0 ? 390 : sneak ? 480 : 565)) {
+            if (!town || dome || melt || land != null || reel < TOWN) photo(mc, String.format(land != null ? "land_%04d" : melt ? "melt_%04d" : dome ? "dome_%04d" : town ? "town_%04d" : door ? "door_%04d" : talker != 0 ? "talk_%04d" : sneak ? "sneak_%04d" : "reel_%04d", reel));
+            if (++reel > (land != null ? 720 : melt ? 510 : dome ? 570 : town ? TOWN + 120 : door ? 165 : talker != 0 ? 390 : sneak ? 480 : 565)) {
                 reel = -1;
                 door = false;
                 if (town) {
@@ -1590,6 +1646,7 @@ public final class Shots {
                     com.snowikss.fadedworld.client.act1.CandleHouseRenderer.off = false;
                 }
                 town = dome = melt = false;
+                land = null;
                 talker = 0;
                 com.snowikss.fadedworld.client.act1.StealthHud.puppet = null;
                 com.snowikss.fadedworld.client.act1.CircleScreen.film = 0;
