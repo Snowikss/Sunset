@@ -110,7 +110,7 @@ public final class TalkScreen extends Screen {
             // a wide one is shown whole, the others down to the chest
             boolean wide = who.getBbWidth() > 2;
             float size = wide ? w * 0.13F : top * 0.75F;
-            int ex = x + w / 2, ey = wide ? top * 3 / 5 : (int) (size * (who.getBbHeight() + 0.33F));
+            int ex = x + w / 2, ey = wide ? top * 7 / 10 : (int) (size * (who.getBbHeight() + 0.33F));
             InventoryScreen.renderEntityInInventoryFollowsMouse(g, ex, ey, (int) size, (float) Math.sin(age * 0.03) * 12 + 18, -6, who);
             g.disableScissor();
             g.pose().pushPose();
