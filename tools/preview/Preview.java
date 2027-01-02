@@ -426,7 +426,7 @@ public class Preview {
             e.getValue().visible = show.indexOf(n.charAt(n.length() - 1)) >= 0;
         }
         r.getChild("right_leg").xRot = (float) swing; r.getChild("left_leg").xRot = (float) -swing;
-        r.getChild("right_arm").xRot = -.32F; r.getChild("left_arm").xRot = (float) swing;
+        r.getChild("right_arm").xRot = (float) -armLift; r.getChild("left_arm").xRot = (float) swing;
         return r;
     }
 
@@ -1083,7 +1083,7 @@ public class Preview {
             float a = Float.parseFloat(q[o]), b = Float.parseFloat(q[o + 1]), c = Float.parseFloat(q[o + 2]), d = (float) Math.PI / 180;
             if (mv) { p.x += a; p.y += b; p.z += c; } else { p.xRot += a * d; p.yRot += b * d; p.zRot += c * d; }
         }
-        entity(root, "light_giant", 512, 256, x, y, z, yaw, GIANT, false);
+        entity(root, "light_giant", 512, 512, x, y, z, yaw, GIANT, false);
     }
 
     /** 0 from below, as on Alex's picture; 1 whole, with the three shadows at its feet; 2 turned about; 3 the head alone. */
@@ -1101,7 +1101,8 @@ public class Preview {
     }
 
     static class GiantStub extends Being implements LightGiant {
-        int move; float rise = 1, broken, phase;
+        int move, lostR, lostL; float rise = 1, broken, phase;
+        public int feathersLost(boolean right) { return right ? lostR : lostL; }
         public float phaseAmount(float p) { return phase; }
         public int move() { return move; }
         public float riseAmount(float p) { return rise; }
@@ -1142,7 +1143,7 @@ public class Preview {
         ground("gloom_grass_top", 0, -2, 15);
         giantModel.prepareMobModel(e, limb, walk, 0);
         giantModel.setupAnim(e, limb, walk, t, 0, 0);
-        entity(giantModel.root(), "light_giant", 512, 256, 0, 0, gz, part == 0 ? 6 : 0, GIANT, false);
+        entity(giantModel.root(), "light_giant", 512, 512, 0, 0, gz, part == 0 ? 6 : 0, GIANT, false);
         if (part > 0) for (int n = 0; n < 2; n++) {                 // every footfall presses a ring of dust and sparks out of the ground
             double step = Math.floor(limb / 8.3) - n, ago = (limb / 8.3 - step) * 21; if (step < (part == 1 ? 0 : 1) || ago > 22 || walk < .3 && ago < 3) continue;
             double x = (step % 2 == 0 ? -.82 : .82), z = z0 + (step * 8.3 - (part == 1 ? 0 : 5)) / 4 + 1.3, k = ago / 22;
@@ -1169,47 +1170,67 @@ public class Preview {
         }
     }
 
-    /** The third phase. Ticks: the last stone flies off 6-76, spears 84-126, the ray from the heart 136-192. */
+    /** The third phase. Ticks: the stone bursts 6-76 and he rises, feathers rain down 92-134, the ray 142-196, and our arrows 206-250. */
     static BufferedImage giantFilm3(int f) throws Exception {
         if (giantModel == null) giantModel = new LightGiantModel<>(LightGiantModel.createBodyLayer().bakeRoot());
         float t = f * 20 / 25F;
         GiantStub e = new GiantStub();
-        float bare = Math.max(0, Math.min(1, (t - 6) / 70)), light = ease((bare - .3F) / .4F);
+        float bare = Math.max(0, Math.min(1, (t - 6) / 70)), light = ease((bare - .3F) / .4F), up = ease((t - 30) / 48);
         e.phase = 1 + bare;
-        float q1 = (t - 84) / 42, q2 = (t - 136) / 56;
+        float q1 = (t - 92) / 42, q2 = (t - 142) / 56;
         if (q1 > 0 && q1 < 1) { e.move = 5; e.strike = q1; } else if (q2 > 0 && q2 < 1) { e.move = 6; e.strike = q2; }
-        double gz = -3.6 + 20 * .27 * .25 * 1.65, blast = t - 27, flash = blast > 0 ? Math.exp(-blast * .09) : 0, since = t - 84 - .50 * 42;
+        double[][] shots = {{214, 6.6, 4.0, 0}, {224, -6.4, 4.4, 1}, {232, 4.6, 7.0, 0}};      // when it is let go, where on the wing it strikes, whose
+        double hurt = 0;
+        for (double[] h : shots) { double ago = t - h[0] - 5; if (ago > 0) { hurt += Math.exp(-ago * .16) * Math.sin(Math.min(1, ago / 3) * Math.PI / 2); if (h[1] > 0) e.lostL++; else e.lostR++; } }
+        double gz = -4.5, gy = 5.2 * up + .25 * up * Math.sin(t * .09) + .35 * up * Math.sin(t * .13) - .7 * hurt, blast = t - 27, flash = blast > 0 ? Math.exp(-blast * .09) : 0, since = t - 92 - .50 * 42;
         float ray = ease((q2 - .50F) / .05F) * (1 - ease((q2 - .84F) / .08F));
-        double shake = flash * .16 + (since > 4 ? Math.exp(-(since - 4) * .2) * .08 : 0) + ray * .035;
-        begin(960, 720, new double[]{Math.sin(t * 2.3) * shake - .8, 2.5 + Math.cos(t * 3.1) * shake, 17.5}, new double[]{Math.sin(t * 2.3) * shake - .4, 5.1 + Math.cos(t * 3.1) * shake, 0}, 41, light > .5 ? 0x140E0D : 0x0C090C);
-        ambient = .74F + .10F * light; lamp = new double[]{0, 6, gz + 3, .9 + 2.6 * flash + 1.3 * light + .8 * ray};
-        ground("gloom_grass_top", 0, -2, 12);
-        giantModel.prepareMobModel(e, 20 * .27F, 0, 0);
-        giantModel.setupAnim(e, 20 * .27F, 0, t + 224, 0, 0);
-        entity(giantModel.root(), "light_giant", 512, 256, 0, 0, gz, 8, GIANT, false);
+        double shake = flash * .18 + (since > 4 ? Math.exp(-(since - 4) * .2) * .10 : 0) + ray * .04, sx = Math.sin(t * 2.3) * shake, sy = Math.cos(t * 3.1) * shake;
+        boolean near = t >= 198 && t < 219;                         // over the shoulder of the one who aims
+        if (near) begin(960, 720, new double[]{.2 - (t - 198) * .012, 1.05, 4.9}, new double[]{-3.0, 1.75, 6.9}, 34, 0x241A22);
+        else begin(960, 720, new double[]{sx + .5, 1.3 + sy, 15}, new double[]{sx * .6, 4.6 + 3.3 * up + sy, gz + 2}, 47 + 11 * up, light > .5 ? 0x1C1420 : 0x151019);
+        ambient = .84F + .08F * light; lamp = new double[]{0, 6 + gy * .5, gz + 4, .9 + 2.6 * flash + 1.1 * light + .7 * ray};
+        ground("gloom_grass_top", 0, -2, 15);
+        giantModel.prepareMobModel(e, 0, 0, 0);
+        giantModel.setupAnim(e, 0, 0, t + 224, 0, 0);
+        entity(giantModel.root(), "light_giant", 512, 512, 0, gy, gz, 6 * (1 - up) + 9 * hurt, GIANT * (1 + .242 * up), false);
         for (int i = 0; i < 3; i++) { double q = blast * .5 - i * .8; if (q > 0 && q < 11) wave(0, .05, gz, .6 + q, 1.7 + q * 1.1, 1 - q / 11, 0xFFE8B8); }
-        if (light > 0) { double g = light * (.34 + .05 * Math.sin(t * .3)); flat(-5, gz - 5, 5, gz + 5, .03, (u, v) -> argb(g * Math.pow(Math.max(0, 1 - Math.hypot(u, v - gz) / 5), 1.6), 255, 190, 96), 2); }
-        double[][] shadow = {{-4.3, 3.1, 156}, {1.1, 4.2, 176}, {4.3, 2.8, 206}};
-        if (since > 0) for (int i = 0; i < 9; i++) {                // the spears: a flight, and then they stand in the ground
-            double a = Math.toRadians(-104 + i * 26), go = Math.min(1, Math.max(0, (since - Math.abs(i - 4) * .5) / 5)), left = Math.max(0, 1 - Math.max(0, since - 16) / 12);
-            double[] from = {Math.sin(a) * 4, 6.4 + Math.cos(a) * 4, gz - .6}, to = {-5.2 + i * 1.3, .1, 1.9 + (i * 5 % 4) * .75};
+        if (light > 0) { double g = light * (.34 + .05 * Math.sin(t * .3)); flat(-7, gz - 7, 7, gz + 7, .03, (u, v) -> argb(g * Math.pow(Math.max(0, 1 - Math.hypot(u, v - gz) / 7), 1.6), 255, 190, 96), 2); }
+        if (up > 0 && up < 1) for (int i = 0; i < 4; i++) { double k = (t * .05 + i / 4.0) % 1; wave(0, .04, gz, .6 + k * 3, 1.0 + k * 3.6, .5 * (1 - k) * Math.sin(up * Math.PI), 0xFFB050); }
+        if (since > 0) for (int i = 0; i < 12; i++) {               // his feathers: a flight, and then they stand in the ground and burn
+            int side = i < 6 ? -1 : 1, n = i % 6;
+            double a = Math.toRadians(20 + n * 21), go = Math.min(1, Math.max(0, (since - n * .6) / 5)), left = Math.max(0, 1 - Math.max(0, since - 17) / 12);
+            double[] from = {side * (.7 + Math.sin(a) * 4), gy + 7 + Math.cos(a) * 4, gz + .6}, to = {side * (.7 + n * 1.25), .1, .6 + (i * 5 % 7) * .85};
             double[] dir = norm(sub(to, from)), tip = {from[0] + (to[0] - from[0]) * go, from[1] + (to[1] - from[1]) * go, from[2] + (to[2] - from[2]) * go};
             if (go <= 0 || left <= 0) continue;
-            bar(new double[]{tip[0] - dir[0] * 2.6, tip[1] - dir[1] * 2.6, tip[2] - dir[2] * 2.6}, tip, .13, left, 0xFFB048);
-            if (go >= 1) { double q = since - 5 - Math.abs(i - 4) * .5; if (q < 9) wave(to[0], .05, to[2], q * .12, .12 + q * .17, .9 * (1 - q / 9), 0xFFC060); }
+            bar(new double[]{tip[0] - dir[0] * 3.4, tip[1] - dir[1] * 3.4, tip[2] - dir[2] * 3.4}, tip, .19, left, 0xFFB048);
+            if (go >= 1) { double q = since - 5 - n * .6; if (q < 9) wave(to[0], .05, to[2], q * .12, .14 + q * .2, .9 * (1 - q / 9), 0xFFC060); }
         }
         if (ray > 0) {
-            double k = ease((q2 - .50F) / .36F), x = -6 + 12 * k, z = 3.2 + .6 * Math.sin(k * 5); double[] heart = {.1, 5.9, gz + 1.5}, to = {x, .05, z};
-            bar(heart, to, .55 * ray * (1 + .1 * Math.sin(t * 2.7)), ray, 0xFFA83C);
-            for (int i = 0; i < 2; i++) { double q = (t * .22 + i * .5) % 1; wave(x, .06, z, .15 + q * .8, .4 + q * 1.1, .9 * ray * (1 - q), 0xFFD080); }
-            for (int i = 0; i < 14; i++) { double p = i / 14.0 * k, g = Math.max(0, 1 - (k - p) * 2.2), x0 = -6 + 12 * p, x1 = -6 + 12 * Math.min(k, p + k / 14), z0 = 3.2 + .6 * Math.sin(p * 5); flat(x0, z0 - .16, x1, z0 + .16, .04, (u, v) -> argb(g * ray, 255, 150, 50), 2); }
+            double k = ease((q2 - .50F) / .36F), x = -6.5 + 13 * k, z = 2.2 + .6 * Math.sin(k * 5); double[] heart = {.1, gy + 7.1, gz + 1.9}, to = {x, .05, z};
+            bar(heart, to, .8 * ray * (1 + .1 * Math.sin(t * 2.7)), ray, 0xFFA83C);
+            for (int i = 0; i < 2; i++) { double q = (t * .22 + i * .5) % 1; wave(x, .06, z, .15 + q * .9, .4 + q * 1.3, .9 * ray * (1 - q), 0xFFD080); }
+            for (int i = 0; i < 16; i++) { double p = i / 16.0 * k, g = Math.max(0, 1 - (k - p) * 2.2), x0 = -6.5 + 13 * p, x1 = x0 + 13 * k / 16, z0 = 2.2 + .6 * Math.sin(p * 5); flat(x0, z0 - .2, x1, z0 + .2, .04, (u, v) -> argb(g * ray, 255, 150, 50), 2); }
         }
-        float fear = ease((float) (blast / 9)) * .6F, hat = blast > 0 && blast < 22 ? (float) Math.sin(blast / 22 * Math.PI) * 30 : 0;
-        for (int i = 0; i < 3; i++) {
-            double k = ease((q2 - .50F) / .36F), d = Math.abs(shadow[i][0] - (-6 + 12 * k));
-            double jump = ray > 0 ? Math.max(0, 1 - d / 2.4) * 1.5 : 0;       // each leaps over the ray as it passes
-            float flat = (float) Math.exp(-Math.max(0, blast) * .1) * (blast > 0 ? .3F : 0) + ease((float) ((since + 1) / 4)) * (1 - ease((float) ((since - 15) / 6))) * .62F;
-            victim(i, shadow[i][0], jump, shadow[i][1] + fear, shadow[i][2], t + 224, flat, i == 0 ? hat + (float) jump * 9 : 0, 0);
+        // ---- the two of us with the bows, and the scout who runs errands between us
+        double[][] us = {{-3.5, 7.4}, {3.9, 6.8}};
+        for (int i = 0; i < 2; i++) {
+            double aim = ease((t - 198 - i * 5) / 8);
+            armLift = .32 + 1.62 * aim;
+            knight(false, "hclf", "dusk_bow", us[i][0], us[i][1], 180 + (i == 0 ? -34 : 40) * (1 - .5 * aim), .12 * Math.sin(t * .1 + i));
+        }
+        armLift = .32;
+        victim(1, .3, ray > 0 ? Math.max(0, 1 - Math.abs(.3 - (-6.5 + 13 * ease((q2 - .50F) / .36F))) / 2.6) * 1.4 : 0, 4.2, 178, t, (float) (flash * .3), 0, 0);
+        for (double[] h : shots) {
+            double go = (t - h[0]) / 5, ago = t - h[0] - 5; double[] from = {us[(int) h[3]][0] + (h[3] == 0 ? .5 : .4), 1.75, us[(int) h[3]][1] - .9}, to = {h[1], gy + 5.2 + h[2], gz + .8};
+            if (go > 0 && go < 1) { double[] d = norm(sub(to, from)), tip = {from[0] + (to[0] - from[0]) * go, from[1] + (to[1] - from[1]) * go + Math.sin(go * Math.PI) * .6, from[2] + (to[2] - from[2]) * go}; bar(new double[]{tip[0] - d[0] * 3.2, tip[1] - d[1] * 3.2 - .2, tip[2] - d[2] * 3.2}, tip, .15, 1, 0x9A3CFF); }
+            if (ago > 0 && ago < 14) for (int i = 0; i < 11; i++) {  // dark sparks where it struck, and the feather comes down in pieces
+                double a = i * 2.4, r0 = ago * .16, r1 = r0 + .9 * (1 - ago / 14), c = Math.cos(a), s = Math.sin(a), z = to[2] + Math.sin(i * 1.7) * .6;
+                bar(new double[]{to[0] + c * r0, to[1] + s * r0, z}, new double[]{to[0] + c * r1, to[1] + s * r1, z}, .09, 1 - ago / 14, 0xA04CFF);
+            }
+            if (ago > 0 && ago < 34) for (int i = 0; i < 5; i++) {
+                double y = to[1] + (i - 2) * .8 - ago * ago * .008 - ago * .05 * (1 + i % 2), x = to[0] + Math.sin(ago * .2 + i * 2) * .5 + (i - 2) * .35, a = ago * .25 + i; if (y < .1) continue;
+                bar(new double[]{x - Math.cos(a) * .45, y - Math.sin(a) * .45, to[2] + 1}, new double[]{x + Math.cos(a) * .45, y + Math.sin(a) * .45, to[2] + 1}, .14, 1 - ago / 34, 0xFFB048);
+            }
         }
         return end();
     }
@@ -1231,7 +1252,7 @@ public class Preview {
         ground("gloom_grass_top", 0, -2, 12);
         giantModel.prepareMobModel(e, go * .27F, walk, 0);
         giantModel.setupAnim(e, go * .27F, walk, t, 0, 0);
-        entity(giantModel.root(), "light_giant", 512, 256, 0, 0, gz, 8, GIANT, false);
+        entity(giantModel.root(), "light_giant", 512, 512, 0, 0, gz, 8, GIANT, false);
         if (flash > .03) for (int i = 0; i < 2; i++) { double q = locked * .42 - i; if (q > 0 && q < 9) wave(0, .05, gz, .6 + q, 1.3 + q * 1.08, .8 * (1 - q / 9), 0xFFE0A0); }
         double ix = 0, iz = gz + 4.3;                          // where the hammer lands
         if (kind == 0) {
@@ -1266,7 +1287,7 @@ public class Preview {
         ground("gloom_grass_top", 0, -2, 12);
         giantModel.prepareMobModel(e, go * .27F, walk, 0);
         giantModel.setupAnim(e, go * .27F, walk, t, 0, 0);
-        entity(giantModel.root(), "light_giant", 512, 256, 0, 0, gz, 8, GIANT, false);
+        entity(giantModel.root(), "light_giant", 512, 512, 0, 0, gz, 8, GIANT, false);
         if (t > 4 && t < 66) for (int i = 0; i < 3; i++) { double k = (t * .03 + i / 3.0) % 1, a = .5 * Math.sin(Math.min(1, (t - 4) / 20) * Math.PI / 2) * (1 - ease((t - 50) / 14)); wave(0, .03, gz, 1.0 + k * 1.6, 1.3 + k * 1.9, a * (1 - k), 0xFFB050); }
         if (kind == 0 && since < 24) for (int i = 0; i < 3; i++) { double q = since * .33 - i * .7; if (q > 0 && q < 8) wave(0, .04 + i * .01, gz + 2.6, .5 + q, .9 + q * 1.06, .9 * (1 - q / 8), 0xFFC060); }
         if (kind == 2 && since < 26) for (int i = 0; i < 2; i++) { double q = since * .45 - i; if (q > 0 && q < 9) wave(0, .05 + i * .01, gz, .6 + q, 1.6 + q * 1.1, .9 * (1 - q / 9), 0xFFE0A0); }
@@ -2119,6 +2140,7 @@ public class Preview {
                 case "classes" -> row(classShot(0, 0), classShot(1, 0), classShot(2, 0), classShot(3, 0));
                 case "classes_back" -> row(classShot(0, 1), classShot(1, 1), classShot(2, 1), classShot(3, 1));
                 case "classes_front" -> row(classShot(0, 2), classShot(1, 2), classShot(2, 2), classShot(3, 2));
+                case "dusk_bow_view" -> row(weaponShot("dusk_bow", 0, 8, 17, 900, 1000), weaponShot("dusk_bow", 42, 8, 17, 620, 1000), knightShot(false, "hclf", "dusk_bow", 62, .2, 760, 1000));
                 case "bow_lantern" -> row(weaponShot("core_bow", 0, 8, 14.5, 860, 1000), weaponShot("core_bow", 40, 8, 14.5, 620, 1000), standShot("light_lantern_full", 30, 700, 1000));
                 case "bow_aim" -> {
                     armLift = 1.5;

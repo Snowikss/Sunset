@@ -75,6 +75,15 @@ def eye(side):
     return mat
 
 
+def molten(px):
+    """Fire that has begun to set: a dark crust with white seams."""
+    a, b = noise(px.p, .34, 577), noise(px.p, .9, 578)
+    c = ramp(np.clip(a * .8 + b * .2, 0, 1), (112, 36, 12), (196, 88, 22), (244, 158, 54), (255, 226, 150))
+    seam = np.abs(a - .5) < .035
+    c[seam] = (255, 236, 176)
+    return c * .36, None, c * .62
+
+
 def cloak(px):
     """A mantle of stone sheets, its lower edge still burning."""
     rgb, _, glow = CRACK(px)
@@ -86,7 +95,7 @@ def cloak(px):
 
 
 def giant():
-    m = Model('light_giant', (512, 256))
+    m = Model('light_giant', (512, 512))
     r = m.root
     shells = [0]
     def shell(p):
@@ -96,7 +105,7 @@ def giant():
     for s, n in ((-1, 'r'), (1, 'l')):
         a, L = aim(r, f'leg_{n}', (5.5 * s, -7, 0), (6.6 * s, 8, -1.5)); a.box(-3, -1, -3, 6, L + 1, 6, sun); shell(a).box(-3.8, 1, -3.9, 7.6, L - 4, 7.8, CRACK)
         k, L = aim(a, f'shin_{n}', (6.6 * s, 8, -1.5), (7.2 * s, 20.5, .5))
-        k.box(-2.6, -1, -2.6, 5.2, L + 1, 5.2, sun); m.worn.add(f'spur_{n}'); k.part(f'spur_{n}', (0, L - .5, 0)).box(-1.8, 0, -1.8, 3.6, 5, 3.6, sun).box(-1, 4.5, -1, 2, 5.5, 2, hot); shell(k).box(-4.3, 2.4, -4.5, 8.6, L - 2, 9, CRACK2).box(-3.4, -2.4, -5.6, 6.8, 5.2, 3, PLATE)
+        k.box(-2.6, -1, -2.6, 5.2, L + 1, 5.2, sun); shell(k).box(-4.3, 2.4, -4.5, 8.6, L - 2, 9, CRACK2).box(-3.4, -2.4, -5.6, 6.8, 5.2, 3, PLATE)
         f = k.part(f'foot_{n}', (0, L - .4, 0), (-9.1, 0, 2 * s)).box(-4.9, 0, -8, 9.8, 4, 13, STONE)
         for i in range(3): f.box(-4.7 + i * 3.25, 1, -10.4 + abs(i - 1) * .8, 2.9, 3, 3.4, PLATE)
     hips = r.part('hips', (0, -8, 0))
@@ -143,8 +152,9 @@ def giant():
         a, L = aim(t, f'arm_{n}', sh, el); a.box(-2.4, 0, -2.4, 4.8, L + 1, 4.8, sun); shell(a).box(-3.7, 2.4, -3.9, 7.4, L - 5, 7.8, CRACK2)
         f, L = aim(a, f'fore_{n}', el, wr); f.box(-2.2, -1, -2.2, 4.4, L + 2, 4.4, sun); shell(f).box(-3.9, 1.4, -4.1, 7.8, 4, 8.2, PLATE).box(-4.3, 5.6, -4.5, 8.6, L - 7, 9, CRACK2).box(-4.6, L - 2.2, -4.8, 9.2, 1.7, 9.6, GOLD)
         slab(f, f'fin_{n}', el + (4.5 * s, -3, .4), el + (4.9 * s, 10, -.6), 4.4, 1.4, PLATE, (s, 0, 0), 0)
-        h = f.part(f'hand_{n}', (0, L - .2, 0), (-8, 0, 1.5 * s)); m.worn.add(f'rays_{n}'); q = h.part(f'rays_{n}', (0, 0, 0)).box(-1.6, 0, -2.6, 3.2, 5, 5.2, sun)
-        for i in range(4): q.part(f'ray_{n}{i}', (0, 4.6, -2.1 + i * 1.4), (-9 + 6 * i, 0, 5 * s)).box(-.6, 0, -.55, 1.2, 7 - abs(i - 1.5), 1.1, sun).box(-.35, 6, -.35, .7, 4.5 - abs(i - 1.5), .7, hot)
+        h = f.part(f'hand_{n}', (0, L - .2, 0), (-8, 0, 1.5 * s)); m.worn.add(f'rays_{n}'); q = h.part(f'rays_{n}', (0, 0, 0)).box(-2.6, -1, -3.8, 5.2, 7, 7.6, molten)
+        for i in range(4): q.part(f'ray_{n}{i}', (0, 5.6, -2.85 + i * 1.9), (-9 + 6 * i, 0, 5 * s)).box(-.95, 0, -.8, 1.9, 7 - abs(i - 1.5), 1.6, sun).box(-.5, 6, -.5, 1, 5.5 - abs(i - 1.5), 1, hot)
+        q.part(f'ray_{n}t', (-2.2 * s, 1.5, -3.6), (-34, 0, 12 * s)).box(-.9, 0, -.9, 1.8, 6.5, 1.8, sun)
         h = h.part(f'glove_{n}', (0, 0, 0)).box(-3.5, 0, -3.3, 7, 6, 6.6, STONE).box(3.2 if s > 0 else -4, 1.2, -2.2, .8, 3.4, 4.4, ember)
         for i in range(4):
             g = h.part(f'finger_{n}{i}', (.9 * s, 5.6, -2.55 + i * 1.7), (0, 0, (8 + 3 * i) * s)).box(-1.05, 0, -.8, 2.1, 4.6, 1.6, PLATE)
@@ -163,21 +173,35 @@ def giant():
         piece(f'cheek_{n}', (5.0 * s, 0, -32), (0, 0, 2 * s)).box(-1, -7.2, -3, 2, 14.4, 6, CRACK)
         piece(f'rib_h{n}', (0, 4.0 * s, -37.6), (0, 0, 0)).box(-3, -2.4, -1, 6, 4.8, 2, PLATE)
     piece('thorn', (0, 0, -37)).box(-1.5, -1.5, -7, 3, 3, 7, PLATE).box(-.9, -.9, -9.5, 1.8, 1.8, 3, hot)
-    # ---- the third phase: shoulders and a robe of fire in place of the stone one
-    m.worn.add('mantle'); m.worn.add('skirt')
-    mt = t.part('mantle', (0, 0, 0)).box(-13.4, -21.6, -3.6, 26.8, 4.2, 7.2, sun).box(-9.4, -17.6, -4.6, 18.8, 5, 9.2, sun).box(-10.6, -22.4, -4.2, 21.2, 1.2, 8.4, ember)
-    sk = r.part('skirt', (0, -8, 0)).box(-7.2, -5.4, -5, 14.4, 2.2, 10, ember).box(-5.2, -11, -4.2, 10.4, 6, 8.4, sun)
-    for i in range(12):
-        a = math.radians(i * 30 + 15); c, s = math.cos(a), math.sin(a); L = 13 + (i * 5 % 4) * 2.2
-        fl = sk.part(f'flame{i}', (6.2 * c, -3.6, 4.4 * s), (17 * s, 0, -17 * c)).box(-2.2, 0, -.7, 4.4, L * .5, 1.4, ember).box(-1.5, L * .5, -.6, 3, L * .32, 1.2, sun).box(-.7, L * .82, -.5, 1.4, L * .3, 1, hot)
+    # ---- the third phase: what was shut up in the stone. Broad as a cloud, no legs at all: a storm of fire instead of them, and wings
+    for n in ('mantle', 'skirt', 'wing_r', 'wing_l', 'brawn_r', 'brawn_l', 'brace_r', 'brace_l'): m.worn.add(n)
+    mt = t.part('mantle', (0, 0, 0)).box(-12.5, -23, -7.2, 25, 10.5, 14.4, molten).box(-9.4, -13, -6.2, 18.8, 6.5, 12, molten).box(-7.4, -7, -5.4, 14.8, 8, 10.6, molten)
+    mt.box(-9.5, -24.6, -6.6, 19, 2, 12.6, GOLD).box(-8, -7.4, -6.4, 16, 1.3, 12.6, GOLD)
+    for s, n in ((-1, 'r'), (1, 'l')):
+        mt.part(f'slab_{n}', (7.6 * s, -18.4, -7.6), (-6, -14 * s, 7 * s)).box(-3.6, -4.2, -1.6, 7.4, 8.6, 2.6, CRACK2)      # the last of the stone still swims on it
+        mt.part(f'slab_{n}2', (6.2 * s, -9.6, -6.6), (4, -12 * s, -9 * s)).box(-3, -1.6, -1, 6, 3.2, 2, PLATE)
     for i in range(6):
-        k = i - 2.5; L = 24 - abs(k) * 3
-        fl = mt.part(f'flame{12 + i}', (4.2 * k, -19.5, 4.2), (16, 0, -6 * k)).box(-2, 0, -.6, 4, L * .55, 1.2, ember).box(-1.4, L * .55, -.5, 2.8, L * .3, 1, sun).box(-.6, L * .85, -.4, 1.2, L * .3, .8, hot)
-    # ---- the third phase: spears of light that stand behind its back like the rays of a sun
-    fan = t.part('fan', (0, -19, 9))
-    for i in range(9):
-        a = -104 + i * 26; L = 30 - abs(i - 4) * 2.2
-        m.worn.add(f'lance{i}'); fan.part(f'lance{i}', (0, 0, 0), (0, 0, a)).box(-1.1, -22 - L, -.8, 2.2, L, 1.6, sun).box(-.6, -31 - L, -.5, 1.2, 9.5, 1, hot).box(-2.4, -26, -.9, 4.8, 1.4, 1.8, ember)
+        k = i - 2.5; L = 30 - abs(k) * 3
+        mt.part(f'flame{i}', (4.4 * k, -21, 6.6), (20, 0, -7 * k)).box(-2.4, 0, -.7, 4.8, L * .55, 1.4, molten).box(-1.7, L * .55, -.6, 3.4, L * .3, 1.2, sun).box(-.7, L * .85, -.5, 1.4, L * .3, 1, hot)
+    sk = r.part('skirt', (0, -8, 0)).box(-8.4, -5, -5.8, 16.8, 3, 11.6, GOLD)
+    p = sk
+    for j, w in enumerate((8.8, 10.8, 10, 8.2, 6.2, 4.2, 2.4)):
+        p = p.part(f'tail{j}', (0, -3 if j == 0 else 6.2, 0)); drum(p, f'tail_core{j}_', 0, 6.7, 1.56 * w, molten if j < 4 else sun)
+        y = p.part(f'gyre{j}', (0, 3, 0)); n = 7 - j // 2
+        for i in range(n):
+            ww = 2 * w * math.sin(math.pi / n) * .86; mat = (ember, CRACK2, sun, molten)[(i * 3 + j) % 4]
+            y.part(f'gyre{j}_{i}', (0, 0, 0), (0, 360 / n * i + j * 23, 0)).part(f'gyre{j}_{i}a', (0, 0, w), (16, 0, 14)).box(-ww / 2, -3.6, -.8, ww, 7.6, 1.6, mat)
+    for s, n in ((-1, 'r'), (1, 'l')):
+        L = 15.8; b = by(m, f'arm_{n}').part(f'brawn_{n}', (0, 0, 0)).box(-5.8, -5, -6, 11.6, 11, 12, molten).box(-4.6, 5.6, -4.8, 9.2, L - 5, 9.6, molten)
+        b.part(f'cap_{n}', (1.5 * s, -5.4, 0), (0, 0, 14 * s)).box(-6.4, -1.8, -6.6, 12.8, 3.2, 13.2, CRACK2).box(-4, -3.4, -4.4, 8, 2, 8.8, PLATE)
+        L = 16.8; b = by(m, f'fore_{n}').part(f'brace_{n}', (0, 0, 0)).box(-5.2, -.5, -5.4, 10.4, L - 1, 10.8, molten).box(-5.9, L - 4.4, -6.1, 11.8, 2.2, 12.2, GOLD).box(-5.8, 1, -6, 11.6, 1.6, 12, GOLD)
+        b.part(f'guard_{n}', (6.3 * s, 7, 0), (0, 0, -4 * s)).box(-1, -6, -4.4, 2, 12.5, 8.8, CRACK2)
+        w = t.part(f'wing_{n}', (7 * s, -18, 8), (0, -20 * s, 0))
+        for i, (a, L) in enumerate(((20, 52), (41, 57), (62, 52), (83, 43), (104, 33), (125, 24))):
+            k = i + (6 if s > 0 else 0); m.worn.add(f'lance{k}')
+            w.part(f'lance{k}', (0, 0, i * .5), (0, 0, a * s)).box(-3.2, -8 - L * .55, -.6, 6.4, L * .55, 1.2, sun).box(-2.2, -8 - L * .84, -.5, 4.4, L * .3, 1, sun).box(-1.1, -8 - L, -.4, 2.2, L * .17, .8, hot).box(-.6, -8 - L * .82, -1, 1.2, L * .82, 2, hot)
+            q = w.part(f'covert{k}', (0, 0, -1.4), (0, 0, (a + 9) * s)); m.worn.add(f'covert{k}'); q.box(-3, -8 - L * .34, -.7, 6, L * .34, 1.4, molten)
+            if i < 3: q.part(f'covert{k}s', (0, -11 - i * 5, -1.4), (0, 0, 8 * s)).box(-2.2, -5, -.8, 4.4, 8, 1.8, (CRACK2, PLATE)[i % 2])
     # ---- head: the ball of the Core
     inv = np.linalg.inv(t.world)
     nk = t.part('neck', inv[:3, :3] @ (np.array((0, -34, -1.5)) - t.world[:3, 3]), (-4, 0, 0)).box(-2.4, -6, -2.4, 4.8, 8, 4.8, sun)

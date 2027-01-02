@@ -19,4 +19,9 @@ public interface LightGiant extends LightBeing {
 
     /** 0 the first phase, 1 the second, 2 the third. Up to 1 it breaks down and takes its hammer out of the air; up to 2 the last stone flies off and only light is left. */
     float phaseAmount(float partial);
+
+    /** In the sky: how many feathers of each wing are shot away, from the longest on, 0 to 6. */
+    default int feathersLost(boolean right) {
+        return 0;
+    }
 }

@@ -15,13 +15,15 @@ import java.util.Map;
 /** The Light when it stands up. Heavy: it starts every blow late and comes back slowly. To be drawn 1.65 times as large. */
 public class LightGiantModel<T extends Entity & LightGiant> extends LightBeingModel<T> {
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(FadedWorld.id("light_giant"), "main");
-    public static final float SCALE = 1.65F;
+    public static final float SCALE = 1.65F, SKY_SCALE = 2.05F;           // on the ground and, in the third phase, in the sky
     private static final float LEGS = 1.16F, TALL = 4.4F, THIGH = 15.1F * LEGS, SHIN = 12.7F * LEGS;
     private static final float STRIDE = 12.5F, STEP = 16.6F;      // half a stride in pixels; the way of two steps as the game counts it, so that the feet do not slide
     private static final float HEAD = 0.88F;
     private static final float DEEP = 74;                         // pixels under the ground before it gets up
     private final Turn[] slamUp, slamDown, sweepBack, sweepOver, gather, burst, push, slump, call2, shoulder, smashUp, smashDown, swingBack, swingOver, hover, lanceUp, lanceOut, rayIn, rayOut;
-    private final ModelPart[] sheets, cape, loose, spark, armour, pieces, rest, lances, flames;
+    private final ModelPart[] sheets, cape, loose, spark, armour, pieces, rest, flames;
+    private final ModelPart[] lances = new ModelPart[12], coverts = new ModelPart[12], tail = new ModelPart[7], gyres = new ModelPart[7];
+    private int lostRight, lostLeft;
     private final ModelPart[][] cloth = new ModelPart[9][5];
     private final ModelPart[] hems = new ModelPart[13], fingers = new ModelPart[16], hoops;
     private final ModelPart[] high, low, side;                    // stones of the head: two belts that turn, and those that only drift
@@ -67,11 +69,12 @@ public class LightGiantModel<T extends Entity & LightGiant> extends LightBeingMo
         for (int i = 0; i < last.length; i++) rest[i] = find(root, last[i]);
         System.arraycopy(sheets, 0, rest, last.length, sheets.length);
         System.arraycopy(cape, 0, rest, last.length + sheets.length, cape.length);
-        know("torso/mantle", "skirt", "torso/fan", "torso/arm_r/fore_r/hand_r/rays_r", "torso/arm_l/fore_l/hand_l/rays_l", "leg_r/shin_r/spur_r", "leg_l/shin_l/spur_l");
-        flames = new ModelPart[18];
-        for (int i = 0; i < 18; i++) flames[i] = find(root, "flame" + i);
-        lances = row("fan", "lance", 9);
-        hover = pose("torso 5 0 0; neck -2 0 0; arm_r -6 0 20; fore_r -26 0 0; arm_l -6 0 -20; fore_l -26 0 0; leg_r 10 0 4; shin_r 24 0 0; leg_l 18 0 -4; shin_l 34 0 0");
+        know("torso/mantle", "skirt", "torso/wing_r", "torso/wing_l", "torso/arm_r/brawn_r", "torso/arm_l/brawn_l", "torso/arm_r/fore_r/brace_r", "torso/arm_l/fore_l/brace_l", "torso/arm_r/fore_r/hand_r/rays_r", "torso/arm_l/fore_l/hand_l/rays_l");
+        flames = new ModelPart[6];
+        for (int i = 0; i < 6; i++) flames[i] = find(root, "flame" + i);
+        for (int i = 0; i < 12; i++) { lances[i] = find(root, "lance" + i); coverts[i] = find(root, "covert" + i); }
+        for (int i = 0; i < 7; i++) { tail[i] = find(root, "tail" + i); gyres[i] = find(root, "gyre" + i); }
+        hover = pose("torso 9 0 0; neck 2 0 0; head 4 0 0; arm_r -14 0 34; fore_r -34 0 -8; arm_l -14 0 -34; fore_l -34 0 8");
         lanceUp = pose("torso -12 0 0; neck -6 0 0; head -8 0 0; arm_r -12 0 88; fore_r -10 0 22; arm_l -12 0 -88; fore_l -10 0 -22");
         lanceOut = pose("torso 20 0 0; neck -10 0 0; head -4 0 0; arm_r -84 18 0; fore_r 4 0 0; arm_l -84 -18 0; fore_l 4 0 0");
         rayIn = pose("torso 14 0 0; neck 6 0 0; head 10 0 0; arm_r -52 42 0; fore_r -66 0 -20; arm_l -52 -42 0; fore_l -66 0 20");
@@ -90,6 +93,7 @@ public class LightGiantModel<T extends Entity & LightGiant> extends LightBeingMo
     public void prepareMobModel(T e, float limbSwing, float limbAmount, float partial) {
         super.prepareMobModel(e, limbSwing, limbAmount, partial);
         move = e.move();
+        lostRight = e.feathersLost(true); lostLeft = e.feathersLost(false);
         rise = e.riseAmount(partial);
         phase = Math.min(1, e.phaseAmount(partial));
         bare = Mth.clamp(e.phaseAmount(partial) - 1, 0, 1);
@@ -293,22 +297,44 @@ public class LightGiantModel<T extends Entity & LightGiant> extends LightBeingMo
             p.xScale = p.yScale = p.zScale = 1 - k * k;
         }
         float show = smooth((bare - 0.34F) / 0.16F);
-        for (String n : new String[]{"rays_r", "rays_l", "spur_r", "spur_l"}) {
+        for (String n : new String[]{"rays_r", "rays_l", "brawn_r", "brawn_l", "brace_r", "brace_l", "mantle"}) {
             ModelPart p = part(n);
-            p.visible = show > 0; p.yScale = Math.max(0.01F, show) * (1 + 0.06F * Mth.sin(t * 0.3F + n.hashCode()));
+            p.visible = show > 0; p.xScale = p.zScale = 0.45F + 0.55F * show + 0.015F * Mth.sin(t * 0.16F);
         }
-        part("mantle").visible = part("skirt").visible = show > 0;
-        for (int i = 0; i < flames.length; i++) {                   // a robe of fire, longer where it was torn off last
+        part("rays_r").yScale = part("rays_l").yScale = Math.max(0.01F, show) * (1 + 0.05F * Mth.sin(t * 0.3F));
+        // ---- from the waist down it is a whirl: each ring turns in its own time, the whole swings like a rope in the wind
+        float whirl = smooth((bare - 0.36F) / 0.3F);
+        part("skirt").visible = whirl > 0;
+        part("leg_r").visible = part("leg_l").visible = whirl < 0.35F;
+        for (int i = 0; i < tail.length; i++) {
+            tail[i].xRot += (0.03F + 0.05F * Mth.sin(t * 0.07F - i * 0.7F)) * (i == 0 ? 0.5F : 1); tail[i].zRot += 0.06F * Mth.sin(t * 0.055F - i * 0.8F);
+            if (i == 0) { tail[i].yScale = Math.max(0.01F, whirl); tail[i].xScale = tail[i].zScale = 0.4F + 0.6F * whirl; }
+            gyres[i].yRot += t * (0.10F + 0.025F * i) + (1 - whirl) * 6 + 3 * aim * aim;
+            float wide = 1.16F + 0.09F * Mth.sin(t * 0.13F - i * 0.9F) + 0.12F * aim;
+            gyres[i].xScale = gyres[i].zScale = wide;
+        }
+        for (int i = 0; i < flames.length; i++) {
             ModelPart p = flames[i];
-            p.yScale = Math.max(0.01F, show) * (1 + 0.10F * Mth.sin(t * 0.21F + i * 1.9F));
-            p.xRot += 0.07F * Mth.sin(t * 0.13F + i * 1.3F) + 0.05F; p.zRot += 0.05F * Mth.sin(t * 0.11F + i * 2.1F);
+            p.yScale = 1 + 0.10F * Mth.sin(t * 0.21F + i * 1.9F);
+            p.xRot += 0.10F * Mth.sin(t * 0.13F + i * 1.3F) + 0.08F; p.zRot += 0.06F * Mth.sin(t * 0.11F + i * 2.1F);
         }
-        part("fan").zRot += 0.05F * Mth.sin(t * 0.05F);
-        for (int i = 0; i < lances.length; i++) {
-            float k = smooth((bare - 0.60F - Math.abs(i - 4) * 0.05F) / 0.18F) * (1 - thrown);
-            lances[i].visible = k > 0.02F;
-            lances[i].xScale = lances[i].zScale = k * (1 + 0.5F * aim);
-            lances[i].yScale = Math.max(0.01F, k) * (1 + 0.16F * aim + 0.03F * Mth.sin(t * 0.12F + i));
+        // ---- wings: a slow heavy beat, the long feathers come after the short ones
+        float beat = t * 0.13F;
+        for (int k = 0; k < 2; k++) {
+            float side = k == 0 ? 1 : -1;
+            ModelPart wing = part(k == 0 ? "wing_r" : "wing_l");
+            wing.xScale = wing.yScale = 1.42F;
+            wing.zRot += side * (0.13F * Mth.sin(beat) + 0.16F * aim - 0.30F * thrown); wing.yRot += side * (0.16F * Mth.cos(beat) - 0.45F * thrown + 0.15F * aim);
+            for (int i = 0; i < 6; i++) {
+                ModelPart p = lances[i + 6 * k], c = coverts[i + 6 * k];
+                float open = smooth((bare - 0.55F - i * 0.035F) / 0.20F), fold = (1 - open) * (1.9F - 0.3F * i), lag = 0.07F * Mth.sin(beat - 0.5F - i * 0.25F) + 0.03F * Mth.sin(t * 0.31F + i * 1.7F);
+                boolean gone = i < (k == 0 ? lostRight : lostLeft);
+                float here = open * (1 - thrown);
+                p.visible = !gone && here > 0.02F; c.visible = open > 0.02F;
+                p.zRot += side * (lag - fold); c.zRot += side * (lag * 0.6F - fold);
+                p.yScale = Math.max(0.01F, here) * (1 + 0.10F * aim); p.xScale = Math.max(0.01F, here); p.zScale = 1 + aim;
+                c.xScale = c.yScale = Math.max(0.01F, open);
+            }
         }
     }
 

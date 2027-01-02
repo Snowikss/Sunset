@@ -359,6 +359,46 @@ def core_bow():
     return o
 
 
+def dusk_bow():
+    """Act 1: two ragged wings of the Darkness grown together round her eye. String and arrow are her own light."""
+    o = rod(.7, 5.5, 10.5, 'wrap') + rod(.95, 4.9, 5.6, 'iron') + rod(.95, 10.4, 11.1, 'iron')
+    x = C + 2.5
+    o += [box([x - 1.2, 6.8, C - 1.0], [x + 1.2, 9.2, C + 1.0], 'heart', lit=13, whole=True)]
+    for s in (1, -1):                                            # lids that hold the eye
+        for z in (-1.0, 1.0): o += [piece(x - 1.5, C + s * .9, 90 - s * 45, 1.5, -.3, .3, .5, 'iron', z=z), piece(x - .5, C + s * 1.75, 90 + s * 22.5, 2.3, -.3, .3, .5, 'dark', z=z)]
+        o.append(piece(C + .2, C + s * 2.3, 90, 2.3, -.45, .45, 1.3, 'iron'))
+    steps = [(67.5, 2.4, .95), (22.5, 3.0, 1.0), (0, 3.0, .9), (-22.5, 2.8, .75), (-45, 2.9, .6), (-67.5, 1.6, .42)]
+    ends = []
+    for side in (1, -1):
+        px, py = C + .1, C + side * 2.7
+        for i, (a, n, w) in enumerate(steps):
+            if side < 0: a = 180 - a
+            s, c = math.sin(math.radians(a)), math.cos(math.radians(a))
+            o.append(piece(px, py, a, n + .3, -w * .6, w * .6, w * 1.25, 'dark', True))
+            inner = (-w * .9, -w * .5) if side > 0 else (w * .5, w * .9)
+            o.append(piece(px, py, a, n + .1, *inner, w * .5, 'light', lit=12))
+            # feathers of black glass on the back, longest in the middle, every one with a lit vein
+            for q in ((.25, .75) if 0 < i < 5 else ()):
+                f = a + (45 if side > 0 else -45); L = (0, 3.0, 4.2, 3.6, 2.6)[i] * (1 if q < .5 else .8)
+                fx, fy = px + s * n * q, py + c * n * q
+                o += [piece(fx, fy, f, L, -.62, .62, .36 + .1 * (q < .5), 'edge', True), piece(fx, fy, f, L * .72, -.1, .1, .52 + .1 * (q < .5), 'light', lit=9)]
+            if i in (1, 3): o.append(piece(px - s * .3, py - c * .3, a, .7, -w, w, w * 1.9, 'iron'))
+            px += s * n; py += c * n
+        ends.append((px, py))
+        o.append(piece(px, py, 0 if side > 0 else 180, 1.5, -.25, .25, .5, 'iron'))
+    (tx, ty), h = ends[0], ends[0][1] - C
+    for side in (1, -1):
+        n = h / math.cos(math.radians(22.5))
+        o.append(piece(tx, C + side * h, -157.5 if side > 0 else -22.5, n, -.11, .11, .22, 'light', lit=15))
+    pull = tx - math.sin(math.radians(22.5)) * n
+    o.append(box([pull, C - .2, C - .2], [C + 7.4, C + .2, C + .2], 'dark'))
+    o.append(box([pull + 2, C - .1, C - .26], [C + 7.4, C + .1, C + .26], 'light', lit=15))
+    for s in (1, -1):
+        o += [piece(C + 10.2, C, 90 + s * 157.5, 3.4, -.34, .34, .5, 'edge', True), piece(C + 10.0, C, 90 + s * 157.5, 2.8, -.12, .12, .7, 'light', lit=15)]
+        for q in (0, .9, 1.8): o.append(piece(pull + .8 + q, C, 90 - s * 135, 1.5, -.22, .22, .12, 'edge', True))
+    return o
+
+
 # ---- models ------------------------------------------------------------------------------------------------------
 def hand(k, grip_y, first, tilt3=0, tilt1=(0, -90, -22), at=(1, 2.6, 0)):
     """The middle of a model is at 8; it is moved so that the grip lies in the palm. The turn comes after the move in the
@@ -388,6 +428,7 @@ def models():
     sky = light | {'heart': 'fadedworld:block/core_ember_lit', 'edge': S + 'sky_edge', 'wrap': S + 'grip_sky', 'light': S + 'sky_light'}
     for name, make, tex, d in (
             ('core_bow', core_bow, sky, hand(.8, 8, .5, tilt1=(0, -96, 10), at=(-1.2, 3.4, 0))),
+            ('dusk_bow', dusk_bow, shade, hand(.8, 8, .5, tilt1=(0, -96, 10), at=(-1.2, 3.4, 0))),
             ('dawn_glaive', dawn_glaive, light, hand(1.0, -1.5, .38, tilt3=40, tilt1=(4, -72, -8), at=(-4.2, .2, 0))),
             ('moth_glaive', moth_glaive, light | {'wing': S + 'wing'}, hand(1.0, -1.5, .38, tilt3=40, tilt1=(4, -72, -8), at=(-4.2, .2, 0))),
             ('dark_blade', dark_blade, shade, hand(.82, -2.5, .4, tilt1=(6, -68, -18), at=(-3.8, 2.6, 0))),
