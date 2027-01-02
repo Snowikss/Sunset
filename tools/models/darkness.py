@@ -5,7 +5,7 @@ import numpy as np
 import kit
 from kit import Model, noise, ramp, grain
 from mobs import speck
-from workers import slab, aim, stuff, tile
+from workers import slab, aim, stuff, tile, limb, palm
 import umbra
 
 STILL = os.path.join(kit.HERE, '..', 'preview', 'still')
@@ -216,4 +216,104 @@ def sitting():
 def L0(body): return 10.5
 
 
-if __name__ == '__main__': sitting()
+WOODEN = stuff((104, 84, 126), (150, 128, 168), 81); METAL = stuff((146, 152, 184), (216, 224, 240), 82); STRAWS = stuff((120, 104, 150), (186, 172, 204), 83); RAG = stuff((180, 108, 148), (220, 150, 184), 84)
+
+
+def night_knit(px):
+    """What she knits: a piece of the night, the stars come by themselves."""
+    i, j = np.floor(px.u * 2).astype(np.int64), np.floor(px.v * 2).astype(np.int64); rgb = ramp(.5 * ((i + j) % 2) + .5 * grain(px.p, 91), (46, 42, 104), (92, 86, 168)); glow = np.zeros((len(i), 3)); on = kit._hash(i, j, px.seed, 92) > .93; rgb[on] = (110, 116, 140); glow[on] = (130, 136, 110); return rgb, None, glow
+
+
+def glowing(px): r = ramp(grain(px.p, 93), (110, 190, 220), (214, 246, 250)); return r * .3, None, r * .68
+
+
+def tools(g, q):
+    """Everything she takes into her hands; the handle lies along x, the side of the thumb is up (right: -x, left: +x)."""
+    if q == 'r':
+        t = g.part('ladle', (0, 0, 0)); t.box(-3, -.25, -.25, 11, .5, .5, WOODEN).box(7.2, -1.1, -1.1, 1.7, 2.2, 2.2, WOODEN).box(7.0, -.7, -.7, .5, 1.4, 1.4, glowing)
+        t = g.part('broom', (0, 0, 0)); t.box(-6, -.35, -.35, 22, .7, .7, WOODEN).box(15.4, -1.2, -.8, 1.4, 2.4, 1.6, RAG)
+        for i in range(5): t.part(f'twig{i}', (16.4, 0, 0), (0, 0, (i - 2) * 9)).box(0, -.55, -.7 + .1 * (i % 2), 5.6 + .5 * (i % 2), 1.1, 1.3, STRAWS)
+        t = g.part('kettle', (0, 0, 0)); t.box(-1.9, -.3, -.35, 3.8, .6, .7, WOODEN).box(-2.2, -.2, -.25, .5, 2.4, .5, METAL).box(1.7, -.2, -.25, .5, 2.4, .5, METAL).box(-2.3, 2.0, -2.0, 4.6, 3.3, 4.0, METAL).box(-2.0, 1.7, -2.4, 4.0, 3.3, 4.8, METAL).box(-1.4, 1.2, -1.4, 2.8, .7, 2.8, METAL)
+        t.part('spout', (-2.2, 4.2, 0), (0, 0, 38)).box(-3.4, -.5, -.45, 3.6, .9, .9, METAL)
+        t = g.part('needle_r', (0, 0, 0)); t.box(-5.2, -.14, -.14, 6.2, .28, .28, METAL).box(.9, -.3, -.3, .5, .6, .6, RAG)
+        g.part('rag', (0, 0, 0)).box(-1.5, -1.6, -.05, 3, 3.6, .5, RAG).box(-1.1, 1.7, -.1, 1.2, 1.3, .5, RAG)
+    else:
+        t = g.part('cup', (0, 0, 0)); t.box(-1.5, -1.1, -2.2, 2.6, 2.2, 2.4, WOODEN).box(1.0, -.8, -1.9, .2, 1.6, 1.8, glowing); t.part('stream', (1.1, 0, -1)).box(0, -.16, -.16, 4.6, .32, .32, glowing)
+        t = g.part('needle_l', (0, 0, 0)); t.box(-1, -.14, -.14, 6.2, .28, .28, METAL).box(-1.4, -.3, -.3, .5, .6, .6, RAG)
+
+
+def standing():
+    """The mob: she stands with folded hands. Hangs together so that client/model/ShawledModel can move it."""
+    kit.TEX = os.path.join(kit.HERE, '..', '..', 'mod/src/main/resources/assets/fadedworld/textures/entity')
+    kit.JAVA = os.path.join(kit.HERE, '..', '..', 'mod/src/main/java/com/snowikss/fadedworld/client/model/mesh')
+    m = Model('shawled', (256, 192))
+    r = m.root
+    b = r.part('body', (0, 6, 0))
+    for y, h, w, d in ((-1, 4, 5.6, 3.8), (2.6, 4.4, 7.2, 5.2), (6.6, 5, 8.8, 6.6), (11, 5.6, 10.2, 8)): b.box(-w / 2, y, -d / 2, w, h, d, gown)
+    n = 20
+    for i in range(n):                                              # a full skirt in separate folds
+        t = i / n * 2 * math.pi
+        c = b.part(f'skirt{i}', (math.sin(t) * 2.9, -.6, -math.cos(t) * 2), (0, -math.degrees(t), 0))
+        u = c.part(f'hem_u{i}', (0, 0, 0), (-12 - 1.6 * (i % 2), 0, 0)).box(-.95, 0, -.35, 1.9, 9.6, .8, gown)
+        u.part(f'hem_f{i}', (0, 9.3, 0), (-3, 0, 0)).box(-1.25, 0, -.4, 2.5, 8.6 + (i * 7 % 4) * .35, .8, gown)
+    c = b.part('chest', (0, 0, 0))
+    c.box(-2.7, -4.2, -1.6, 5.4, 4.6, 3.2, gown).box(-3.3, -8, -1.9, 6.6, 4.4, 3.8, gown).box(-4.1, -8.6, -1.5, 8.2, 1.7, 3, gown).box(-2.85, -.7, -1.8, 5.7, 1, 3.6, gown)
+    for i in range(5): c.part(f'button{i}', (0, -7.4 + i * 1.5, -2)).box(-.3, -.3, -.2, .6, .6, .4, BUTTON)
+    k = c.part('neck', (0, -8.4, 0))
+    k.box(-1.1, -2.6, -1.1, 2.2, 3, 2.2, CHEEK).box(-1.5, -1.3, -1.45, 3, 1.5, 2.9, CUFF)
+    h = k.part('head', (0, -2.2, 0))
+    for y, h1, w, d in ((-7.5, 4, 5, 6), (-3.5, 1, 4.5, 6), (-2.5, 1, 3.5, 5), (-1.5, 1, 2.5, 4), (-.5, .5, 1.5, 3)): h.box(-w / 2, y, -3, w, h1, d, CHEEK)
+    f = h.part('face', (0, 0, -3.15)).box(-6, -15, 0, 12, 16, .5, umbra.face)           # drawn at half size
+    f.box(-.5, -7.5, -.5, 1, 1.5, .5, nose).box(-.5, -6, -1, 1, 1.5, 1, nose)
+    h.box(-3.3, -8.1, -2.5, 6.6, 5.8, 6, hair).box(-2.7, -8.7, -2.1, 5.4, .8, 5, hair).box(-3, -3, .4, 6, 2.8, 3, hair)
+    h.box(-3.1, -8.2, -3.5, 6.2, 1.9, 1.4, hair)
+    for s in (-1, 1):
+        q = 'r' if s < 0 else 'l'
+        for i, (x, y, l, a) in enumerate(((.1, -7.1, 3.5, 66), (1.7, -6.7, 2.8, 36), (2.85, -5.9, 3.6, 5))):
+            h.part(f'part_{q}{i}', (x * s, y, -3.1), (0, 0, -a * s)).box(-.9, -.3, -.6 + i * .1, 1.8, l, .9, hair)
+        e = h.part(f'lock_{q}', (3.35 * s, -5.2, -2.2), (-3, 0, -3 * s)).box(-.6, 0, -.7, 1.2, 8.5, 1.4, hair)
+        e.part(f'lock_{q}_tip', (0, 8.3, 0), (4, 0, 2 * s)).box(-.5, 0, -.6, 1, 8, 1.2, hair)
+        h.part(f'side_{q}', (3.4 * s, -5.6, .6)).box(-.55, 0, -1.6, 1.1, 8.6, 3.4, hair)
+        h.part(f'drawn_{q}', (3.2 * s, -5.2, 2.6), (0, 0, 14 * s)).box(-3.1 if s > 0 else 0, -.6, 0, 3.1, 1.4, 1.3, hair)
+    h.part('bow', (0, -4.6, 3.6)).box(-1.1, -.8, 0, 2.2, 1.6, 1, hair)
+    for i in range(9):                                              # down the back in two layers
+        x = -3.1 + i * .775; row = i % 2
+        e = h.part(f'hair{i}', (x, -4.4 + row * 1.2, 2.7 + row * .6), (3, 0, -x * 1.2)).box(-.75, 0, -.35, 1.5, 11, .8, hair)
+        e.part(f'hair{i}_tip', (0, 10.7, 0), (-2, 0, x * .9)).box(-.65, 0, -.3, 1.3, 9.5 + (i * 5 % 4) * 1.3 - abs(x) * 1.1, .7, hair)
+    halo = k.part('halo', (0, -6, 4.6))
+    for i in range(26):
+        if i in (21, 22, 23): continue
+        halo.part(f'arc{i}', (0, 0, 0), (0, 0, i / 26 * 360)).box(-.98, -9.3, 0, 1.96, 1.8, 1, corona)
+    # ---- arms folded in front; model space, feet at 24
+    for s, q in ((-1, 'r'), (1, 'l')):
+        sh, el, wr, pa = map(np.array, ((3.9 * s, -1.6, 0.), (5.7 * s, 5.2, .6), (2.3 * s, 7.6, -4.4), (-.1 * s, 9.1 + (.5 if s < 0 else 0), -5.2 - (.8 if s < 0 else 0))))
+        arm, L, fore, L2 = limb(c, q, sh, el, wr); arm.box(-1.15, -.4, -1.15, 2.3, L + .9, 2.3, gown)
+        fore.box(-.95, -.2, -.95, 1.9, L2, 1.9, gown)
+        d = (wr - el) / np.linalg.norm(wr - el)
+        slab(fore, f'cuff_{q}', wr - d * 1.1, wr + d * .2, 2.6, 2.6, CUFF, (0, 1, 0))
+        g = palm(fore, q, wr, pa - wr, (0, .5, 1), SKIN, w=1.5, L=1.2, t=.9, fw=.34, fl=1.7)
+        g = g.part(f'grip_{q}', (0, 1.35, -.95)); tools(g, q)
+        u = (el - sh) / np.linalg.norm(el - sh)
+        p, L = aim(arm, f'wrap_band_{q}', sh - u * .9, el + u * .2, (0, 0, 1))
+        p.box(-1.85, 0, -2, 3.7, L, 4, shawl)
+        for i in range(8):
+            e = at(p, -1.5 + (i % 4), L - .2, -1.7 if i < 4 else 1.7)
+            slab(p, f'fr_{q}{i}', e, e + (0, 1.7 + (i * 7 % 3) * .4, 0), .62, .5, FRINGE)
+        slab(c, f'yoke_{q}', (1.2 * s, -2.9, .2), (4.9 * s, -1.5, .2), 4.9, .9, shawl, (0, 1, 0), .2)
+        slab(c, f'front_{q}', (2.7 * s, -2.4, -2.1), (2.3 * s, 6.8, -3), 2.3, .7, shawl)
+        t = c.part(f'tail_{q}', (1.9 * s, 12.6 - 6 - 6, -3.1), (-15, 0, -2 * s))
+        t.part(f'tail_band_{q}', (0, 0, 0)).box(-1.7, 0, -.3, 3.4, 10.5 + (1 if s < 0 else 0), .7, shawl)
+        for i in range(4): t.part(f'tfr_{q}{i}', (-1.3 + i * .87, 10.3 + (1 if s < 0 else 0), 0)).box(-.28, 0, -.2, .56, 1.5 + i % 2 * .5, .5, FRINGE)
+    for i in range(9):                                              # a point of the shawl down the back
+        x = -4.4 + i * 1.1
+        top, low = np.array((x, -2.6 + abs(x) * .16, 2.1)), np.array((x * 1.12, 11.5 - abs(x) * 1.6, 4.1))
+        slab(c, f'back_band_{i}', top, low, 1.3, .8, shawl)
+        slab(c, f'bfr{i}', low, low + (0, 1.9 + i % 2 * .5, .2), .7, .5, FRINGE)
+    k = c.part('knit', (0, 4.6, -8.2)); k.box(-3.6, 0, -.3, 7.2, 7.0, .6, night_knit); k = k.part('knit_low', (0, 6.8, 0)); k.box(-3.6, 0, -.3, 7.2, 5.5, .6, night_knit)
+    m.worn = {p.name for p in m.parts if p.name.startswith(('ladle', 'broom', 'twig', 'kettle', 'spout', 'needle', 'rag', 'cup', 'stream', 'knit'))}
+    m.build()
+
+
+if __name__ == '__main__':
+    import sys
+    standing() if 'standing' in sys.argv else sitting()

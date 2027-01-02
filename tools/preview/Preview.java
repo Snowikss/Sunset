@@ -32,6 +32,7 @@ public class Preview {
         lamp = null; ambient = 0.35F;
     }
 
+    static double NEAR = .02;          // what is closer is cut away
     interface Shader { int at(double u, double v); }   // argb
 
     /** mode 0 = cutout, 1 = translucent, 2 = additive */
@@ -43,7 +44,7 @@ public class Preview {
             for (int i = 0; i < 3; i++) {
                 double[] d = sub(p[id[i]], eye);
                 double z = dot(d, fwd);
-                if (z < 0.02) bad = true;
+                if (z < NEAR) bad = true;
                 s[i] = new double[]{W / 2.0 + dot(d, right) / z * focal, H / 2.0 - dot(d, upv) / z * focal, 1 / z};
             }
             if (bad) continue;
@@ -1640,6 +1641,45 @@ public class Preview {
         for (int c : new int[]{70, 135}) if (f >= c && f < c + 34) { double q = (f - c) / 34.0; shine(0, 9, 0, 10 + 14 * q, 0x9ADCF8, 1.1 * (1 - q) * (1 - q)); for (int i = 0; i < 60; i++) { double a = i * 2.39996, d = (5 + 12 * rnd(i, 1, 497)) * Math.sqrt(q) + 3; shine(d * Math.sin(a), 2 + 22 * rnd(i, 2, 497) * Math.sqrt(q), d * Math.cos(a), .35 * (1 - q) + .05, i % 3 == 0 ? 0xF0C0F0 : 0xB0F0FF, 2.4 * (1 - q)); } }
         return end();
     }
+    // ---- the Darkness at home, tools/models/duskroom.py
+    static final class Home extends net.minecraft.world.entity.Entity implements com.snowikss.fadedworld.client.model.ShadeWorker { float talk, listen, busy; int chore; public float workAmount(float p) { return talk; } public float loadAmount(float p) { return listen; } public int chore() { return chore; } public float choreAmount(float p) { return busy; } }
+    static com.snowikss.fadedworld.client.model.ShawledModel<Home> LADY;
+    static void lady(int chore, float busy, double x, double z, double yaw, float age, float swing, float walk, float look) throws Exception {
+        if (LADY == null) LADY = new com.snowikss.fadedworld.client.model.ShawledModel<Home>(com.snowikss.fadedworld.client.model.ShawledModel.createBodyLayer().bakeRoot());
+        Home e = new Home(); e.chore = chore; e.busy = busy; LADY.prepareMobModel(e, swing, walk, 0); LADY.setupAnim(e, swing, walk, age, look, 0); entity(LADY.root(), "shawled", 256, 192, x, LADY_Y, z, yaw, 1, false);
+    }
+    /** Where she stands for it and which way she looks (x, z, yaw), and the camera for it. */
+    static final double[][] CHORE = {{0, 0, 0}, {1.79, .38, -78}, {-.1, .5, -14}, {0, 0, 0}, {-2.20, .47, -102}, {-1.30, -.52, 112}, {-1.31, -1.74, 143}};
+    static final double[][] CHORE_CAM = {{}, {2.75, 2.05, 2.9, 1.95, 1.5, .25}, {1.3, 1.9, 2.9, -.25, 1.0, .1}, {}, {.1, 1.9, 1.3, -2.1, .95, .45}, {-3.5, 2.2, .3, -1.45, 1.45, -.65}, {-3.5, 2.1, -.75, -1.3, 1.85, -1.95}};
+static BufferedImage poseShot() throws Exception {
+        begin(2000, 1300, new double[]{0, 2.2, 15}, new double[]{0, .1, 0}, 31, 0x3A3658); ambient = 1;
+        int[] c = {1, 3, 3, 5, 5, 4, 6}; float[] t = {12, 50, 142, 55, 135, 10, 16};
+        for (int i = 0; i < 7; i++) for (int j = 0; j < 2; j++) { LADY_Y = j == 0 ? 1.1 : -1.9; lady(c[i], 1, -4.9 + 1.63 * i, 0, j == 0 ? 15 : 80, t[i], 0, 0, 0); } LADY_Y = .09;
+        return end();
+    }
+    static double LADY_Y = .09;
+    static BufferedImage roomFilm(int f) throws Exception {
+        int[] shot = {9, 2, 1, 5, 6, 3, 4}, len = {80, 75, 110, 110, 70, 100, 115}; float[] from = {0, 68, 72, 12, 0, 10, 150}; int i = 0; while (f >= len[i]) f -= len[i++];
+        PAN = (f / (double) len[i] - .5) * (i == 0 ? .9 : .7); return roomShot(shot[i], from[i] + .8F * f, 1280, 720);
+    }
+    static double PAN = 0;
+    static BufferedImage roomShot(int c, float age, int w, int h) throws Exception {
+        if (c == 3) {
+            begin(w, h, new double[]{10.4 + .5 * PAN, 2.1, 8.2 + PAN}, new double[]{7.0, 1.25, 9.7}, 52, 0); night(new double[]{9, 2.5, 9, .8}); homeWorld(200, 3, age, true, 32); LADY_Y = .0; lady(3, 1, 6.7, 9.9, -125, age, 0, 0, 0); LADY_Y = .09;
+            double q = age % 150; if (q > 32 && q < 118) for (int i = 0; i < 26; i++) { double g = (age * .07 + i / 26.0) % 1; shine(7.52 + .28 * g + .02 * Math.sin(i * 5), 1.13 - 1.0 * g * g, 9.33 - .2 * g, .035 + .01 * g, 0x9AE8FF, 1.5); }
+            return end();
+        }
+        double[] k = c == 9 ? new double[]{.2, 2.9, 6.8, 0, 1.3, -.6} : CHORE_CAM[c]; begin(w, h, new double[]{k[0] + PAN * (c == 6 ? .3 : 1), k[1], k[2] + PAN * (c == 6 || c == 5 ? .5 : 0)}, new double[]{k[3], k[4], k[5]}, c == 9 ? 48 : 56, 0x0C0A1C);
+        night(new double[]{.4, 2.9, .3, .9}); edgeGlow = 0; ambient = .84F; NEAR = c == 9 ? 4.3 : c == 1 ? 1.5 : c == 5 ? 1.1 : c == 6 ? 1.95 : .05;
+        NEAR = .02; for (double x = -4; x < 4; x += .5) for (double z = -4; z < 4.5; z += .5) { double x0 = x, z0 = z; quad(new double[][]{{x, .072, z}, {x + .5, .072, z}, {x + .5, .072, z + .5}, {x, .072, z + .5}}, new double[][]{{x, z}, {x + .5, z}, {x + .5, z + .5}, {x, z + .5}}, (u, v) -> { int b = (int) Math.floor(v * 3.2), px = (int) Math.floor(u * 4 + rnd(b, 1, 511) * 9), py = (int) Math.floor(v * 16); return v * 3.2 - b < .09 ? 0xFF3A3052 : tone(mix(0x7C7092, 0xA89CB8, .55 * rnd(px, b, 512) + .45 * rnd(px, py, 513)), 1); }, shade(new double[]{0, 1, 0}, new double[]{x, 0, z}), 0); } NEAR = c == 9 ? 4.3 : c == 1 ? 1.5 : c == 5 ? 1.1 : c == 6 ? 1.95 : .05;
+        dusk("tree1", 0, 0, 0, 0, 1, 1, age); dusk("hearth", 0, 0, 0, 0, 1, 1, age); NEAR = .02;
+        int a = c == 9 ? 2 : c; lady(a, 1, CHORE[a][0], CHORE[a][1], CHORE[a][2], age, 0, 0, 0);
+        if (a == 1) steam(2.36, 1.28, .5, age); if (a == 5) { STEAM = .3; steam(-1.9, 1.1, -.85, age); STEAM = 1; }; if (a == 2) for (int i = 0; i < 14; i++) { double q = (age * .02 + i / 14.0) % 1, g = rnd(i, 4, 502) * 6.28; shine(CHORE[2][0] + .1 + (.5 + .5 * q) * Math.sin(g), .12 + .35 * q, CHORE[2][1] + .7 + (.3 + .4 * q) * Math.cos(g), .03 + .05 * q, 0xC8B8FF, .8 * Math.sin(Math.PI * q)); }
+        for (int i = 0; i < 26; i++) shine(5.2 * (rnd(i, 1, 501) - .5) + .2 * Math.sin(age * .03 + i), .4 + 3 * rnd(i, 2, 501) + .2 * Math.sin(age * .04 + 2 * i), 5.2 * (rnd(i, 3, 501) - .5), .035, 0xB8E8FF, 1.1 + .6 * Math.sin(age * .08 + i));
+        return end();
+    }
+    static double STEAM = 1;
+    static void steam(double x, double y, double z, float age) { for (int i = 0; i < 12; i++) { double q = (age * .012 + i / 12.0) % 1; shine(x + .12 * Math.sin(age * .04 + i * 2) * (1 + q), y + .9 * q, z + .12 * Math.cos(age * .05 + i * 3) * (1 + q), .12 + .22 * q, 0xB8A8F0, STEAM * .55 * Math.sin(Math.PI * q)); } }
     static boolean wide = Boolean.getBoolean("wide");
     static BufferedImage villageFilm(int f) throws Exception {
         float age = f * 20 / 25F, hush = ease((f - 168) / 12.0);
@@ -2260,6 +2300,9 @@ for (double[] p : posts) house(3, p[0], p[1], 0, age);
                 continue;
             }
             if (s.startsWith("homef_")) { String[] q = s.split("_"); for (int f = Integer.parseInt(q[1]); f < Integer.parseInt(q[2]); f += Integer.getInteger("step", 1)) ImageIO.write(homeFilm(f), "png", new File(out, String.format("home_%03d.png", f))); continue; }
+            if (s.equals("chores")) { ImageIO.write(poseShot(), "png", new File(out, s + ".png")); continue; }
+            if (s.startsWith("roomf_")) { String[] q = s.split("_"); for (int f = Integer.parseInt(q[1]); f < Integer.parseInt(q[2]); f++) ImageIO.write(roomFilm(f), "png", new File(out, String.format("f%04d.png", f))); continue; }
+            if (s.startsWith("room_")) { String[] q = s.split("_"); ImageIO.write(roomShot(Integer.parseInt(q[1]), Float.parseFloat(q[2]), 960, 720), "png", new File(out, s + ".png")); continue; }
             if (s.startsWith("home:")) { int k = Integer.parseInt(s.substring(5)); ImageIO.write(homeShot(k, 1600, 900), "png", new File(out, "home" + k + ".png")); continue; }
             if (s.startsWith("dusk:")) { String[] q = s.split(":"); ImageIO.write(duskShot(q[1], Double.parseDouble(q[2]), Double.parseDouble(q[3]), Double.parseDouble(q[4])), "png", new File(out, q[1] + "_" + q[2] + ".png")); continue; }
             if (s.startsWith("village_")) {  // village_<first frame>_<last frame>

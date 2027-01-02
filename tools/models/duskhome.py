@@ -31,7 +31,7 @@ def finish(h):
                 for z in range(lo[2], hi[2] + 1):
                     W = G + (x, y, z); L = np.stack([-(W[:, 0] - .5) * 8, 24 - W[:, 1] * 8, (W[:, 2] - .5) * 8], 1) @ I[:3, :3].T + I[:3, 3]; m = ((L >= b.o) & (L <= b.o + b.s)).all(1)
                     if m.any(): full[x, y, z] = full.get((x, y, z), False) | m
-    free = FREE.get(h.m.name, lambda x, y, z: False); cells = sorted(c for c, m in full.items() if m.mean() >= .24 and not free(*c))
+    free = FREE.get(h.m.name, lambda x, y, z: False); cells = sorted(c for c, m in full.items() if m.mean() >= (.13 if h.m.name == 'dusk_hearth' else .24) and not free(*c))
     open(os.path.join(kit.MAIN, 'resources', 'assets', 'fadedworld', 'houses', h.m.name + '.txt'), 'w').write(''.join(f'{x} {y} {z}\n' for x, y, z in cells))
     print(f'{h.m.name}: {len(cells)} solid blocks')
 

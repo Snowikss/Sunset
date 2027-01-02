@@ -58,7 +58,7 @@ public class CandleFolkModel<T extends Entity & LightBeing> extends LightBeingMo
             alarm = pose("torso -6 0 0; head -14 0 0");
         }
         staff = part(kind == LADY ? "pole" : kind == ELDER ? "cane" : "crook");
-        staffRest = times(grip(), turn(staff));
+        staffRest = Arms.times(grip(), Arms.turn(staff));
         folds = kind == LADY ? some(part("shawl"), "fold") : new ModelPart[0];
     }
 
@@ -133,14 +133,14 @@ public class CandleFolkModel<T extends Entity & LightBeing> extends LightBeingMo
     }
 
     private float[] grip() {
-        return times(times(turn(part("torso")), turn(part("arm_r"))), times(turn(part("fore_r")), turn(part("hand_r"))));
+        return Arms.times(Arms.times(Arms.turn(part("torso")), Arms.turn(part("arm_r"))), Arms.times(Arms.turn(part("fore_r")), Arms.turn(part("hand_r"))));
     }
 
     /** The staff stands as it stood, tilted by so much, whatever the arm does. */
     private void stand(float forward, float aside) {
         float a = Mth.cos(forward), b = Mth.sin(forward), c = Mth.cos(aside), d = Mth.sin(aside);
         float[] g = grip(), back = {g[0], g[3], g[6], g[1], g[4], g[7], g[2], g[5], g[8]};
-        set(staff, times(back, times(times(new float[]{1, 0, 0, 0, a, -b, 0, b, a}, new float[]{c, -d, 0, d, c, 0, 0, 0, 1}), staffRest)));
+        Arms.set(staff, Arms.times(back, Arms.times(Arms.times(new float[]{1, 0, 0, 0, a, -b, 0, b, a}, new float[]{c, -d, 0, d, c, 0, 0, 0, 1}), staffRest)));
     }
 
     /** A skirt: the knee pushes the front out, the back swings after it, the sides only breathe. */
