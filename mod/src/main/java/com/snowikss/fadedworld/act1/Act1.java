@@ -57,7 +57,7 @@ import java.util.UUID;
  */
 public final class Act1 {
     public static final ResourceKey<Level> DIMENSION = ResourceKey.create(Registries.DIMENSION, FadedWorld.id("act1_test"));
-    private static final int PLAN = 3, GROUND = 64, STEP = 4, FLAGS = 2 | 16;
+    private static final int PLAN = 4, GROUND = 64, STEP = 4, FLAGS = 2 | 16;
     private static final int IN_CHEST = 2, GOAL = 24, REFILL = 20 * 150, LAMP_OUT = 20 * 45;
     /** The folder of the world that is for act 1 alone: whoever comes in there is in act 1 at once. A server with this level-name does the same. */
     public static final String WORLD = "fadedworld_act1";
@@ -124,6 +124,7 @@ public final class Act1 {
         LEAVING.clear();
         Crew.clear();
         Land.clear();
+        Talk.clear();
     }
 
     /** Room for one of the shadows to stand. */
@@ -263,9 +264,12 @@ public final class Act1 {
     private static void thrownOut(ServerPlayer p, String why) {
         UUID id = p.getUUID();
         if (!LEAVING.add(id)) return;
-        int lost = CARRIED.getOrDefault(id, 0);
-        CARRIED.remove(id);
-        weigh(p, 0);
+        boolean pulled = Talk.pulls(p);
+        int lost = pulled ? 0 : CARRIED.getOrDefault(id, 0);
+        if (!pulled) {
+            CARRIED.remove(id);
+            weigh(p, 0);
+        }
         village.removePlayer(id);
         SEEN.remove(id);
         Crew.forget(id);
@@ -279,7 +283,7 @@ public final class Act1 {
             BUDGETS.remove(id);
             toHut(now, level(server));
             Net.to(now, new FadePacket(0.0F, 25));
-            say(now, why + (lost > 0 ? " Всё из карманов осталось у них: " + lost + "." : ""), ChatFormatting.LIGHT_PURPLE);
+            say(now, pulled ? "Она дотянулась и выдернула тебя оттуда. Ноша цела." : why + (lost > 0 ? " Всё из карманов осталось у них: " + lost + "." : ""), ChatFormatting.LIGHT_PURPLE);
         });
     }
 
@@ -298,6 +302,9 @@ public final class Act1 {
         if (fresh) build(level, state);
         Land.ready(level, state, map, fresh);
         Hall.ready(level, state, fresh);
+        Talk.ready(state);
+        // the stone at which the Ray comes down
+        for (int i = 0; i < 3; i++) level.setBlock(at(Talk.PERCH).above(i), (i == 2 ? Blocks.AMETHYST_BLOCK : Blocks.POLISHED_BLACKSTONE).defaultBlockState(), FLAGS);
         perks(state);
         for (Spot s : map.chests) fill(level, s);
         for (Spot s : map.lamps) light(level, s, true);
@@ -434,7 +441,7 @@ public final class Act1 {
         AttributeInstance speed = p.getAttribute(Attributes.MOVEMENT_SPEED);
         if (speed == null) return;
         speed.removeModifier(WEIGHT);
-        if (things > 0) speed.addTransientModifier(new AttributeModifier(WEIGHT, "fadedworld act1 load", -0.045 * things, AttributeModifier.Operation.MULTIPLY_TOTAL));
+        if (things > 0) speed.addTransientModifier(new AttributeModifier(WEIGHT, "fadedworld act1 load", -Talk.weight(p.getUUID()) * things, AttributeModifier.Operation.MULTIPLY_TOTAL));
     }
 
     private static String hint(ServerPlayer p) {
@@ -464,6 +471,7 @@ public final class Act1 {
     static int take(ServerPlayer p) {
         Integer have = CARRIED.remove(p.getUUID());
         if (have == null) return 0;
+        Talk.brought(p, have, pockets(p.server));
         weigh(p, 0);
         return have;
     }
@@ -513,6 +521,7 @@ public final class Act1 {
         }
         if (village.isAlarm() && !before) {
             level.playSound(null, BlockPos.containing(0, GROUND + 3, 0), SoundEvents.BELL_BLOCK, SoundSource.NEUTRAL, 3, 0.9F);
+            Talk.alarm();
         } else if (!village.isAlarm() && before) {
             SEEN.clear();
         }
@@ -520,6 +529,7 @@ public final class Act1 {
         Act1State state = Act1State.get(server);
         Land.tick(level, state, map, dt);
         Act1Story.land(level, state);
+        Talk.tick(level, state);
         if (Hall.finished(state) && Land.taken() >= LandPlan.GOAL && !state.done) {
             state.done = true;
             for (ServerPlayer o : level.players()) say(o, "Земля ваша, ратуша стоит! Можно бегать дальше, начать заново: /act1 reset", ChatFormatting.GOLD);
@@ -710,6 +720,8 @@ public final class Act1 {
         int have = CARRIED.getOrDefault(p.getUUID(), 0);
         Spot lost = Crew.lostAt(Act1State.get(p.server));
         if (!in && have == 0 && lost != null) return new Todo("Кто-то плачет в темноте, найди", feet(lost));
+        String calls = in || have > 0 ? "" : Talk.calls(p, Act1State.get(p.server));
+        if (!calls.isEmpty()) return new Todo(calls, Talk.at(calls));
         if (!in && have == 0 && idle != null) return new Todo("Скажи Прорве строить ратушу", idle);
         if (!in && have == 0 && Land.burning() != null) return new Todo("Фонарь жжёт нашу землю, погаси", feet(Land.burning()).add(0, -2, 0));
         if (!in) return have > 0 ? new Todo("Отнеси припасы в домик", feet(Act1Map.SCRAP)) : new Todo("Проберись в деревню через дыру", closest(p, holes));
@@ -755,6 +767,7 @@ public final class Act1 {
         Set<UUID> debug = new HashSet<>(DEBUG);
         for (Watch w : WATCHES) if (w.body != null) w.body.discard();
         Crew.discard();
+        Talk.discard();
         clear();
         DEBUG.addAll(debug);
         Act1State state = Act1State.get(server);
@@ -764,6 +777,7 @@ public final class Act1 {
         state.raised = -1;
         state.seen = new CompoundTag();
         state.land = new CompoundTag();
+        state.talk = new CompoundTag();
         state.done = false;
         if (state.built != 0) state.built = -1;
         state.setDirty();
@@ -825,6 +839,18 @@ public final class Act1 {
         for (int i = 0; i < 3000 && !Hall.finished(s); i++) Hall.work(p.serverLevel(), s);
         return "stages " + s.stage + ", percent " + Hall.percent(s) + ", pockets " + pockets(p.server) + ", light " + (settings.lightBudgetMaxSeconds() > Settings.tuned().lightBudgetMaxSeconds())
                 + ", table " + Hall.table(s, at(TownHall.TABLE));
+    }
+
+    public static ShadeHelper lady() {
+        return Talk.lady();
+    }
+
+    public static OldRay ray() {
+        return Talk.ray();
+    }
+
+    public static String talked(ServerPlayer p) {
+        return "met " + Talk.flag(p.getUUID(), "met") + ", closeness " + Talk.closeness(p.getUUID());
     }
 
     /** The land grown for some seconds at once, and painted. */

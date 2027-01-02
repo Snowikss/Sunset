@@ -27,6 +27,8 @@ public final class Act1State extends SavedData {
     /** How many of her words about the land have been said; who has seen the opening. */
     int said;
     CompoundTag seen = new CompoundTag();
+    /** What the players and those who talk remember of each other, see Talk. */
+    CompoundTag talk = new CompoundTag();
     /** Where each player came from and how they were: uuid -> dim, place, mode, food. */
     CompoundTag guests = new CompoundTag();
 
@@ -48,6 +50,7 @@ public final class Act1State extends SavedData {
         s.raised = t.contains("raised") ? t.getInt("raised") : -1;
         s.building = t.getBoolean("building");
         s.said = t.getInt("said");
+        s.talk = t.getCompound("talk");
         s.seen = t.getCompound("seen");
         s.done = t.getBoolean("done");
         s.guests = t.getCompound("guests");
@@ -69,6 +72,7 @@ public final class Act1State extends SavedData {
         t.putBoolean("building", building);
         t.putInt("said", said);
         t.put("seen", seen.copy());
+        t.put("talk", talk.copy());
         t.put("land", land.copy());
         t.put("guests", guests.copy());
         return t;

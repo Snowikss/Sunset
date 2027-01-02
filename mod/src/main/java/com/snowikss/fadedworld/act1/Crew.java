@@ -130,7 +130,7 @@ final class Crew {
         return level.getNearestPlayer(h.getX(), h.getY(), h.getZ(), most, e -> !e.isSpectator()) instanceof ServerPlayer p ? p : null;
     }
 
-    private static void face(ShadeHelper h, Vec3 to) {
+    static void face(ShadeHelper h, Vec3 to) {
         h.getLookControl().setLookAt(to.x, to.y, to.z, 20, 20);
         float yaw = (float) Math.toDegrees(Math.atan2(-(to.x - h.getX()), to.z - h.getZ()));
         h.setYRot(Mth.approachDegrees(h.getYRot(), yaw, 24));
@@ -358,12 +358,15 @@ final class Crew {
 
     static String hint(ServerPlayer p) {
         Vec3 eye = p.getEyePosition(), look = p.getLookAngle();
-        for (ShadeHelper h : BODY) {
+        for (ShadeHelper h : new ShadeHelper[]{BODY[0], BODY[1], BODY[2], Talk.lady()}) {
             if (h == null || h.isRemoved() || h.distanceToSqr(p) > 16) continue;
             if (h.getBoundingBox().inflate(0.1).clip(eye, eye.add(look.scale(3.5))).isEmpty()) continue;
+            if (h.kind > 2) return "ПКМ: поговорить";
             Act1State s = Act1State.get(p.server);
             return !home(s, h.kind) ? "ПКМ: позвать домой" : h.kind == 0 ? s.tending ? "ПКМ: пусть растит цветы" : "ПКМ: пусть растит землю" : h.kind == 1 ? s.searching ? "ПКМ: пусть следит" : "ПКМ: пусть ищет припасы" : Hall.finished(s) ? "ПКМ: поговорить" : s.building ? "ПКМ: пусть носит припасы" : "ПКМ: пусть строит ратушу";
         }
+        OldRay r = Talk.ray();
+        if (r != null && r.low() && r.distanceToSqr(p) < 64 && r.getBoundingBox().inflate(0.1).clip(eye, eye.add(look.scale(3.5))).isPresent()) return "ПКМ: поговорить";
         return "";
     }
 
