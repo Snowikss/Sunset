@@ -1,11 +1,15 @@
 package com.snowikss.fadedworld.client.act1;
 
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.math.Axis;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.snowikss.fadedworld.FadedWorld;
 import com.snowikss.fadedworld.act1.ShadeHelper;
 import com.snowikss.fadedworld.client.ClientEvents;
-import com.snowikss.fadedworld.client.UiTheme;
 import com.snowikss.fadedworld.network.CallingActionPacket;
 import com.snowikss.fadedworld.network.CirclePacket;
 import com.snowikss.fadedworld.network.Net;
@@ -15,6 +19,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -23,42 +28,45 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
+import org.joml.Matrix4f;
 
 import java.util.List;
 
 /**
- * The menu of act 1. A circle of six sectors before a tunnel that turns; a sector opens inside the same circle into a few round tokens,
- * and one sentence below tells about the token under the mouse. The hand with the sign opens it, in full only the first time.
+ * The menu of act 1: a circle of six sectors before a tunnel; a sector opens inside the same circle into a few round tokens,
+ * and a plate below tells in a few words about what lies under the mouse. What is drawn is in {@link CirclePicture}; here are the words, the signs and the hands.
  */
 @OnlyIn(Dist.CLIENT)
 public final class CircleScreen extends Screen {
-    private static final ResourceLocation CIRCLE = gui("circle"), LIT = gui("circle_lit"), TUNNEL = gui("tunnel"), HAND = gui("hand");
-    private static final int W = 1100, H = 619, CX = 550, CY = 292, FAR = 640, VIOLET = 0xB79AE8, AMBER = 0xF0C860, PALE = 0xFFD9D0E8, DIM = 0xFFA79BBE;
-    /** Left upper corner and size of each lit sector in the picture, as tools/models/act1_menu.py prints them. */
-    private static final int[][] BOX = {{443, 74, 215, 167}, {581, 105, 188, 188}, {581, 292, 188, 188}, {443, 344, 215, 167}, {332, 293, 188, 187}, {332, 105, 188, 187}};
+    private static final int AMBER = 0xFFF2C472, PALE = 0xFFE4DCF2, DIM = 0xFFA79BBE;
+    private static final ResourceLocation[] TEXTURES = new ResourceLocation[CirclePicture.TEXTURES.length];
     private static final String[] NAMES = {"Дом", "Тени", "Вылазки", "Воспоминания", "Умения", "Запасы"};
     private static final String[] WHERE = {"земля, ратуша и мы", "кто с тобой и чем занят", "за барьер и обратно", "то, что всплыло", "чему ты научишься", "что в карманах и дома"};
-    /** Where the tokens lie and how large they are, in the measure of the picture. */
-    private static final int ORBIT = 140, TOKEN = 50;
     private static boolean greeted;
+    /** For filming: seconds in each frame (0 = the real clock), and the mouse in the measure of the picture. */
+    public static float film;
+    public static float[] puppet;
 
-    private final int opening;
-    private final float[] glow = new float[6], lift = new float[6];
+    private final CirclePicture pic;
+    private final Brush brush = new Brush();
     private final ShadeHelper[] faces = new ShadeHelper[3];
     private List<List<CirclePacket.Token>> pages;
-    private int age, chosen = -1, shown = -1, over = -1;
-    private float deep;
+    private int age;
+    private boolean leaving;
     private long last;
+    private String name = "", line = "";
+    private int nameTint = PALE, lineTint = PALE;
 
     private CircleScreen(CirclePacket p) {
         super(Component.literal("Круг"));
+        pic = new CirclePicture(brush);
         pages = p.pages();
-        opening = greeted ? 4 : 16;
+        if (greeted) {
+            pic.brief = true;
+            pic.t = CirclePicture.SHORT;
+            pic.all = 0;
+        }
         greeted = true;
-    }
-
-    private static ResourceLocation gui(String name) {
-        return FadedWorld.id("textures/gui/act1/" + name + ".png");
     }
 
     public static void ask(int what) {
@@ -82,27 +90,146 @@ public final class CircleScreen extends Screen {
     @Override
     public void tick() {
         age++;
-        for (ShadeHelper f : faces) if (f != null) f.tickCount++;
-        if (age % 20 == 0) ask(10); // the numbers live
+        if (film == 0) for (ShadeHelper f : faces) if (f != null) f.tickCount++;
+        if (age % 20 == 0 && film == 0) ask(10); // the numbers live
     }
 
     // ------------------------------------------------------------------ where things are
 
     private float scale() {
-        return height / (float) H;
+        return height / (float) CirclePicture.H;
     }
 
-    private double px(double mx) {
-        return (mx - width / 2F) / scale();
+    private float px(double mx) {
+        return (float) (mx - width / 2F) / scale();
     }
 
-    private double py(double my) {
-        return my / scale() - CY;
+    private float py(double my) {
+        return (float) my / scale() - CirclePicture.CY;
     }
 
     /** What opens this sector, null = it is open. */
     private String locked(int i) {
         return pages != null && i < pages.size() && pages.get(i).size() == 1 && pages.get(i).get(0).action() == -2 ? pages.get(i).get(0).about() : null;
+    }
+
+    private List<CirclePacket.Token> tokens() {
+        return pic.shown < 0 || pages == null || pic.shown >= pages.size() ? List.of() : pages.get(pic.shown);
+    }
+
+    /** The sector or the token under this point of the picture, -1 = none. */
+    private int under(float x, float y) {
+        if (leaving || pic.t < CirclePicture.READY) return -1;
+        double r = Math.hypot(x, y);
+        if (pic.chosen < 0) return r < 64 || r > 226 ? -1 : Math.floorMod((int) Math.floor((Math.toDegrees(Math.atan2(y, x)) + 120) / 60), 6);
+        for (int i = 0; i < pic.tokens; i++) {
+            float[] p = pic.token(i);
+            if (Math.hypot(x - p[0], y - p[1]) < (CirclePicture.TOKEN + 5) * p[2]) return i;
+        }
+        return -1;
+    }
+
+    // ------------------------------------------------------------------ the picture
+
+    @Override
+    public void render(GuiGraphics g, int mx, int my, float pt) {
+        long now = System.nanoTime();
+        float dt = film > 0 ? film : last == 0 ? 0 : Math.min(0.1F, (now - last) / 1e9F), s = scale();
+        last = now;
+        if (film > 0) for (ShadeHelper f : faces) if (f != null) f.tickCount = (int) (pic.time * 20);
+        pic.half = width / s / 2;
+        pic.mouseX = puppet != null ? puppet[0] : px(mx);
+        pic.mouseY = puppet != null ? puppet[1] : py(my);
+        for (int i = 0; i < 6; i++) pic.shut[i] = locked(i) != null;
+        List<CirclePacket.Token> list = tokens();
+        pic.tokens = Math.min(list.size(), pic.part.length);
+        for (int i = 0; i < pic.tokens; i++) {
+            CirclePacket.Token t = list.get(i);
+            pic.part[i] = t.part();
+            pic.barred[i] = t.sign().equals("?") || t.sign().equals("lock");
+            pic.press[i] = t.action() >= 0;
+        }
+        int was = pic.over;
+        pic.over = under(pic.mouseX, pic.mouseY);
+        if (pic.over != was && pic.over >= 0) sound("circle.over");
+        say(list);
+        pic.step(dt, leaving ? -4.5F : pic.brief ? 3.4F : 1);
+        if (leaving) {
+            pic.all = Mth.clamp((pic.t - CirclePicture.SHORT) / 0.9F, 0, 1);
+            if (pic.t <= CirclePicture.SHORT) {
+                minecraft.setScreen(null);
+                return;
+            }
+        } else pic.all = Math.min(1, pic.all + dt * 8);
+
+        g.flush();
+        g.pose().pushPose();
+        g.pose().translate(width / 2F, CirclePicture.CY * s, 0);
+        g.pose().scale(s, s, 1);
+        brush.begin(g.pose().last().pose());
+        pic.draw();
+        brush.end();
+        g.pose().popPose();
+
+        if (pic.deep > 0.02F && !leaving) {
+            for (int i = 0; i < pic.tokens; i++) token(g, list.get(i), i, s);
+            g.flush();
+        }
+        g.pose().pushPose();
+        g.pose().translate(width / 2F, CirclePicture.CY * s, 300);
+        g.pose().scale(s, s, 1);
+        brush.begin(g.pose().last().pose());
+        pic.over();
+        brush.end();
+        g.pose().popPose();
+        words(g, s);
+    }
+
+    private void token(GuiGraphics g, CirclePacket.Token t, int i, float s) {
+        float[] p = pic.token(i);
+        float k = p[2] * s, x = width / 2F + p[0] * s, y = (CirclePicture.CY + p[1]) * s;
+        boolean hot = pic.chosen >= 0 && pic.over == i;
+        g.pose().pushPose();
+        g.pose().translate(x, y, 0);
+        sign(g, t, 35 * k, pic.barred[i]);
+        g.pose().popPose();
+        float seen = Mth.clamp((pic.deep - 0.6F) / 0.35F, 0, 1);
+        if (seen > 0.05F && !t.title().isEmpty()) text(g, Ink.of(t.title()), x, y + (CirclePicture.TOKEN + 11) * k, 1.35F * s, hot ? AMBER : pic.barred[i] ? DIM : PALE, seen);
+    }
+
+    /** Letters of the picture's own measure, so that they fit it at every size of the window; x, y = their middle. */
+    private void text(GuiGraphics g, Component c, float x, float y, float k, int argb, float seen) {
+        int alpha = Math.round((argb >>> 24) * seen * pic.all);
+        if (alpha < 8) return;
+        g.pose().pushPose();
+        g.pose().translate(x, y, 310);
+        g.pose().scale(k, k, 1);
+        g.pose().translate(-font.width(c) / 2F, -4.5F, 0);
+        g.drawString(font, c, 0, 0, alpha << 24 | argb & 0xFFFFFF, true);
+        g.pose().popPose();
+    }
+
+    /** What the plate says now; it keeps its words while it closes. */
+    private void say(List<CirclePacket.Token> list) {
+        boolean token = pic.chosen >= 0 && pic.over >= 0 && pic.over < list.size() && !list.get(pic.over).about().isEmpty();
+        int i = pic.chosen >= 0 ? pic.chosen : pic.over;
+        if (i < 0 || leaving) {
+            pic.words = 0;
+            return;
+        }
+        String by = pic.chosen < 0 ? locked(i) : null;
+        name = token ? list.get(pic.over).title() : NAMES[i];
+        line = token ? list.get(pic.over).about() : pic.chosen < 0 ? by == null ? WHERE[i] : by : "";
+        nameTint = by != null ? DIM : AMBER;
+        lineTint = token && list.get(pic.over).action() >= 0 ? AMBER : PALE;
+        pic.words = Math.max(46, Math.max(font.width(Ink.big(name)) * 1.1F, font.width(Ink.of(line)) * 1.35F) / 2 + 8);
+    }
+
+    private void words(GuiGraphics g, float s) {
+        float seen = pic.wordsSeen(), x = width / 2F + pic.plaqueX() * s, y = (CirclePicture.CY + pic.plaqueY()) * s;
+        if (seen <= 0) return;
+        text(g, Ink.big(name), x, y - (line.isEmpty() ? 2.5F : 10) * s, 1.1F * s, nameTint, seen);
+        if (!line.isEmpty()) text(g, Ink.of(line), x, y + 10.5F * s, 1.35F * s, lineTint, seen);
     }
 
     private static void padlock(GuiGraphics g, float k, int argb) {
@@ -118,201 +245,14 @@ public final class CircleScreen extends Screen {
         g.pose().popPose();
     }
 
-    private List<CirclePacket.Token> tokens() {
-        return shown < 0 || pages == null || shown >= pages.size() ? List.of() : pages.get(shown);
-    }
-
-    private static double angle(int i, int n) {
-        return n == 2 ? Math.PI * i + Math.PI : -Math.PI / 2 + i * Math.PI * 2 / n;
-    }
-
-    /** The sector or the token under the mouse, -1 = none. */
-    private int under(double mx, double my) {
-        if (age < opening) return -1;
-        double x = px(mx), y = py(my), r = Math.hypot(x, y);
-        if (chosen < 0) return r < 66 || r > 222 ? -1 : Math.floorMod((int) Math.floor((Math.toDegrees(Math.atan2(y, x)) + 120) / 60), 6);
-        int n = tokens().size();
-        for (int i = 0; i < n; i++) if (Math.hypot(x - Math.cos(angle(i, n)) * ORBIT, y - Math.sin(angle(i, n)) * ORBIT) < TOKEN + 6) return i;
-        return -1;
-    }
-
-    // ------------------------------------------------------------------ the picture
-
-    @Override
-    public void render(GuiGraphics g, int mx, int my, float pt) {
-        long now = System.currentTimeMillis();
-        float dt = last == 0 ? 0 : Math.min(0.1F, (now - last) / 1000F), time = (age + pt) / 20F, s = scale();
-        last = now;
-        float in = Mth.clamp((age + pt) / opening, 0, 1), ease = 1 - (1 - in) * (1 - in) * (1 - in);
-        deep += ((chosen >= 0 ? 1 : 0) - deep) * Math.min(1, dt * 10);
-        if (chosen < 0 && deep < 0.03F) shown = -1;
-        int was = over;
-        over = under(mx, my);
-        if (over != was && over >= 0) sound("circle.over");
-        g.fill(0, 0, width, height, (int) (ease * 250) << 24 | 0x0B0813);
-        RenderSystem.enableBlend();
-
-        g.pose().pushPose();
-        g.pose().translate(width / 2F, CY * s, 0);
-        g.pose().scale(s, s, 1);
-        // the tunnel turns, fast while the circle opens, and is large enough for the widest screen
-        float wide = Math.max(1, width / s / 2 / FAR * 1.1F) * (1.25F - 0.25F * ease);
-        g.pose().pushPose();
-        g.pose().mulPose(Axis.ZP.rotationDegrees(time * 2.2F - (1 - ease) * 130));
-        g.pose().scale(wide, wide, 1);
-        g.setColor(0.8F, 0.8F, 0.8F, ease);
-        g.blit(TUNNEL, -FAR, -FAR, FAR * 2, FAR * 2, 0, 0, 1024, 1024, 1024, 1024);
-        g.pose().popPose();
-        motes(g, time, ease, wide);
-
-        float big = 1 + (1 - ease) * 0.5F;
-        g.pose().scale(big, big, 1);
-        g.setColor(1, 1, 1, ease);
-        g.blit(CIRCLE, -CX, -CY, W, H, 0, 0, W, H, W, H);
-        for (int i = 0; i < 6; i++) {
-            glow[i] += ((chosen < 0 && i == over ? 1 : 0) - glow[i]) * Math.min(1, dt * 10);
-            if (glow[i] < 0.01F) continue;
-            g.setColor(1, 1, 1, ease * glow[i] * (i == 4 ? 1 : 0.6F) * (0.9F + 0.1F * Mth.sin(time * 3)));
-            g.blit(LIT, BOX[i][0] - CX, BOX[i][1] - CY, BOX[i][2], BOX[i][3], i % 3 * 224, i / 3 * 224, BOX[i][2], BOX[i][3], 672, 448);
-        }
-        g.setColor(1, 1, 1, 1);
-        // a chosen sector spreads over the whole ring
-        if (deep > 0.02F) ring(g, 68, 68 + 150 * deep, (int) (deep * 238) << 24 | 0x100A1C);
-        else for (int i = 0; i < 6; i++) if (locked(i) != null) {
-            g.pose().pushPose();
-            g.pose().translate(Math.cos(Math.toRadians(-90 + 60 * i)) * 146, Math.sin(Math.toRadians(-90 + 60 * i)) * 146, 0);
-            disc(g, 42, 0xA00D0916);
-            padlock(g, 1.1F, glow[i] > 0.5F ? 0xFFF0C860 : 0xFFB6A8D0);
-            g.pose().popPose();
-        }
-        halo(g, time, ease);
-        for (int i = 0; i < 6; i++) if (glow[i] > 0.05F) sparks(g, -90 + 60 * i, 30, 214, 60, glow[i], time, i == 4 ? AMBER : VIOLET);
-        g.pose().popPose();
-
-        if (in < 1 && opening > 4) {
-            hand(g, in, s);
-            return;
-        }
-        if (deep > 0.02F) tokens(g, s, dt, time);
-        words(g, s);
-    }
-
-    /** Dust drawn into the circle along spirals, and embers that go round its rim. */
-    private void motes(GuiGraphics g, float time, float k, float wide) {
-        g.drawManaged(() -> {
-            for (int i = 0; i < 120; i++) {
-                float seed = i * 0.61803F % 1, life = (time * (0.05F + 0.05F * (i * 0.37F % 1)) + seed) % 1;
-                double r = Mth.lerp(life * life, 600 * wide, 236), a = i * 2.39996 + life * 2.6 + time * 0.04;
-                dot(g, r, a, 3 + 4.5F * (i * 0.73F % 1), i % 4 == 0 ? AMBER : i % 3 == 0 ? 0xE9E2F6 : VIOLET, k * 0.8F * Mth.sin(life * Mth.PI));
-            }
-            for (int i = 0; i < 46; i++) {
-                float own = i * 0.4711F % 1, turn = (i % 2 == 0 ? 1 : -1) * (0.10F + 0.16F * own);
-                double a = i * 2.39996 + time * turn, r = 231 + 34 * own + 5 * Math.sin(time * 1.3 + i * 2);
-                float a1 = k * (0.45F + 0.45F * Mth.sin(time * (1.2F + own) + i));
-                for (int t = 0; t < 4; t++) dot(g, r, a - Math.signum(turn) * t * 0.016, 6 - t * 1.2F, i % 3 == 0 ? AMBER : 0xC9AEF2, a1 * (1 - t * 0.25F));
-            }
-        });
-    }
-
-    /** The arcs in the centre live: a bright point runs along them. */
-    private void halo(GuiGraphics g, float time, float k) {
-        g.drawManaged(() -> {
-            for (int i = 0; i < 26; i++) dot(g, 47, time * 1.1 - i * 0.045, 4.2F - i * 0.13F, i < 5 ? 0xFFFFFF : 0xC9B6F2, k * (1 - i / 26F) * 0.9F);
-        });
-    }
-
-    private void sparks(GuiGraphics g, double degrees, float spread, float from, float reach, float k, float time, int rgb) {
-        g.drawManaged(() -> {
-            for (int i = 0; i < 22; i++) {
-                float life = (time * (0.5F + 0.4F * (i * 0.37F % 1)) + i * 0.618F) % 1;
-                double a = Math.toRadians(degrees + ((i * 0.7548F % 1) * 2 - 1) * spread + Math.sin(time + i) * 2);
-                dot(g, from + reach * life, a, 5.5F * (1 - life) + 1.5F, i % 3 == 0 ? 0xFFF0D0 : rgb, k * (1 - life));
-            }
-        });
-    }
-
-    private static void dot(GuiGraphics g, double r, double a, float size, int rgb, float k) {
-        int alpha = (int) (Mth.clamp(k, 0, 1) * 255);
-        if (alpha < 5) return;
-        int x = (int) Math.round(Math.cos(a) * r), y = (int) Math.round(Math.sin(a) * r), h = Math.max(1, Math.round(size / 2));
-        g.fill(x - h, y - h, x + h, y + h, alpha << 24 | rgb);
-        if (h > 1) g.fill(x - h * 2, y - h * 2, x + h * 2, y + h * 2, alpha / 7 << 24 | rgb);
-    }
-
-    private static void ring(GuiGraphics g, float in, float out, int argb) {
-        g.drawManaged(() -> {
-            int o = Math.round(out);
-            for (int y = -o; y < o; y++) {
-                float d = y + 0.5F;
-                int x1 = Math.round((float) Math.sqrt(Math.max(0, out * out - d * d)));
-                if (Math.abs(d) >= in) g.fill(-x1, y, x1, y + 1, argb);
-                else {
-                    int x0 = Math.round((float) Math.sqrt(in * in - d * d));
-                    g.fill(-x1, y, -x0, y + 1, argb);
-                    g.fill(x0, y, x1, y + 1, argb);
-                }
-            }
-        });
-    }
-
-    /** Large before the eyes at first, then drawn up to its place on the circle. */
-    private void hand(GuiGraphics g, float in, float s) {
-        float k = Mth.clamp(in * 1.3F - 0.2F, 0, 1);
-        k = k * k * (3 - 2 * k);
-        float size = Mth.lerp(k, height / 110F, s);
-        g.pose().pushPose();
-        g.pose().translate(width / 2F, Mth.lerp(k, height * 0.52F, 32 * s), 50);
-        g.pose().scale(size, size, 1);
-        g.setColor(1, 1, 1, Mth.clamp(in * 5, 0, 1) * (1 - k * 0.6F));
-        g.blit(HAND, -32, -28, 64, 56, 0, 0, 64, 56, 64, 56);
-        g.setColor(1, 1, 1, 1);
-        g.pose().popPose();
-    }
-
-    private void tokens(GuiGraphics g, float s, float dt, float time) {
-        List<CirclePacket.Token> list = tokens();
-        int n = list.size();
-        for (int i = 0; i < n && i < lift.length; i++) {
-            CirclePacket.Token t = list.get(i);
-            boolean hot = chosen >= 0 && over == i;
-            lift[i] += ((hot ? 1 : 0) - lift[i]) * Math.min(1, dt * 12);
-            double a = angle(i, n) - (1 - deep) * 0.7;
-            float x = width / 2F + (float) Math.cos(a) * ORBIT * s * deep, y = (CY + (float) Math.sin(a) * ORBIT * deep) * s, up = (0.4F + 0.6F * deep) * (1 + 0.1F * lift[i]);
-            int rim = t.action() >= 0 ? AMBER : VIOLET, alpha = (int) (deep * 255) << 24;
-            boolean shut = t.sign().equals("?") || t.sign().equals("lock");
-            g.pose().pushPose();
-            g.pose().translate(x, y, 0);
-            g.pose().pushPose();
-            g.pose().scale(s * up, s * up, 1);
-            disc(g, TOKEN + 2, alpha | (shut ? 0x3A2F50 : hot ? 0xB6A8D0 : 0x5E4F7C));
-            disc(g, TOKEN, alpha | 0x140D22);
-            disc(g, TOKEN - 7, alpha | (hot ? 0x3A2B5A : 0x21172F));
-            if (t.part() >= 0) g.drawManaged(() -> {
-                for (int k = 0; k < 90; k++) dot(g, TOKEN - 3.5, -Math.PI / 2 + k * Math.PI / 45, 4, k < t.part() * 90 ? AMBER : 0x3A3048, k < t.part() * 90 ? deep : deep * 0.5F);
-            });
-            if (lift[i] > 0.05F) sparks(g, 0, 180, TOKEN, 26, lift[i], time, rim);
-            g.pose().popPose();
-            sign(g, t, (TOKEN - 7) * s * up, shut);
-            g.pose().popPose();
-            if (deep > 0.6F) {
-                Component name = Ink.of(t.title());
-                g.drawString(font, name, Math.round(x - font.width(name) / 2F), Math.round(y + (TOKEN + 5) * s * up), hot ? 0xFF000000 | AMBER : shut ? DIM : PALE, true);
-            }
-        }
-    }
-
-    private static void disc(GuiGraphics g, int r, int argb) {
-        g.drawManaged(() -> UiTheme.disc(g, 0, 0, r, argb));
-    }
-
     private void sign(GuiGraphics g, CirclePacket.Token t, float r, boolean shut) {
-        if (deep < 0.5F) return;
-        if (t.sign().equals("lock")) padlock(g, r / 34, 0xFF8C7BB0);
+        if (pic.deep < 0.5F) return;
+        if (t.sign().equals("lock")) padlock(g, r / 34, 0xFFA99BC4);
         else if (t.sign().startsWith("shade:")) {
             int k = t.sign().charAt(6) - '0';
             if (faces[k] == null) faces[k] = List.of(ModEntities.SHADE_GARDENER, ModEntities.SHADE_SCOUT, ModEntities.SHADE_PORTER).get(k).get().create(minecraft.level);
             ShadeHelper who = faces[k];
-            if (who != null) InventoryScreen.renderEntityInInventoryFollowsMouse(g, 0, Math.round(r * 0.9F), Math.max(4, Math.round(r * 1.75F / Math.max(1.7F, who.getBbHeight()))), (float) Math.sin(age * 0.05 + k) * 20, 0, who);
+            if (who != null) InventoryScreen.renderEntityInInventoryFollowsMouse(g, 0, Math.round(r * 0.9F), Math.max(4, Math.round(r * 1.75F / Math.max(1.7F, who.getBbHeight()))), (float) Math.sin(pic.time + k) * 20, 0, who);
         } else if (t.sign().startsWith("icon:")) {
             int size = Math.round(r * 1.45F);
             StealthHud.icon(g, t.sign().charAt(5) - '0', -size / 2, -size / 2, size, 1);
@@ -333,65 +273,58 @@ public final class CircleScreen extends Screen {
         }
     }
 
-    /** The plate under the circle: where a sector leads; inside one, its name or what a click on a token does. */
-    private void words(GuiGraphics g, float s) {
-        int cx = width / 2, mid = Math.round(561 * s);
-        List<CirclePacket.Token> list = tokens();
-        boolean token = chosen >= 0 && over >= 0 && over < list.size() && !list.get(over).about().isEmpty();
-        int i = chosen >= 0 ? chosen : over;
-        if (i < 0) return;
-        String by = chosen < 0 ? locked(i) : null;
-        Component name = Ink.big(NAMES[i]), line = token ? Ink.of(list.get(over).about()) : chosen < 0 ? Ink.of(by == null ? WHERE[i] : by) : null;
-        if (line == null) {
-            g.drawString(font, name, cx - font.width(name) / 2, mid - 6, PALE, true);
-            return;
-        }
-        int w = Math.max(token ? 0 : font.width(name), font.width(line)) + 24, h = token ? 19 : 32, y = Math.min(mid - h / 2, height - h - 3);
-        UiTheme.shade(g, cx - w / 2, y, w, h);
-        if (!token) g.drawString(font, name, cx - font.width(name) / 2, y + 5, by == null ? 0xFF000000 | AMBER : DIM, true);
-        g.drawString(font, line, cx - font.width(line) / 2, y + h - 13, token && list.get(over).action() >= 0 ? 0xFF000000 | AMBER : PALE, false);
-    }
-
     // ------------------------------------------------------------------ the hands
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
-        int i = under(mx, my);
-        if (button == 1 || chosen >= 0 && Math.hypot(px(mx), py(my)) < 64) {
+        float x = px(mx), y = py(my);
+        int i = under(x, y);
+        if (button == 1 || pic.chosen >= 0 && Math.hypot(x, y) < 62) {
             back();
             return true;
         }
-        if (chosen < 0) {
-            if (i >= 0 && locked(i) == null) choose(i);
-            else if (i >= 0) sound("circle.lock");
+        if (pic.chosen < 0) {
+            if (i >= 0) choose(i);
             return true;
         }
         if (i < 0) {
-            if (Math.hypot(px(mx), py(my)) > 235) back();
+            if (Math.hypot(x, y) > 235) back();
             return true;
         }
         int what = tokens().get(i).action();
         if (what < 0) return true;
         sound("circle.pick");
+        pic.beat(pic.token(i)[0], pic.token(i)[1], 0xFFBE62);
         ask(what);
         // a scene is looked at, not read
-        if (what == 20 || what >= 40) onClose();
+        if (what == 20 || what >= 40) minecraft.setScreen(null);
         return true;
     }
 
     private void back() {
-        if (chosen < 0) onClose();
+        if (pic.chosen < 0) onClose();
         else choose(-1);
     }
 
-    /** For the tests too. */
+    /** Opens a sector, -1 = closes it. For the tests too. */
     public void choose(int i) {
-        sound(i < 0 ? "circle.back" : "circle.pick");
-        chosen = i;
-        if (i >= 0) {
-            shown = i;
-            java.util.Arrays.fill(lift, 0);
+        if (i >= 0 && locked(i) != null) {
+            sound("circle.lock");
+            return;
         }
+        sound(i < 0 ? "circle.back" : "circle.pick");
+        pic.over = -1;
+        pic.open(i);
+    }
+
+    /** Folds up first. */
+    @Override
+    public void onClose() {
+        if (leaving) return;
+        sound("circle.back");
+        leaving = true;
+        pic.brief = true;
+        pic.t = Math.min(pic.t, CirclePicture.WHOLE);
     }
 
     private static void sound(String name) {
@@ -400,7 +333,7 @@ public final class CircleScreen extends Screen {
 
     @Override
     public boolean keyPressed(int key, int scan, int mods) {
-        if (key == 256 && chosen >= 0) {
+        if (key == 256 && pic.chosen >= 0) {
             choose(-1);
             return true;
         }
@@ -408,10 +341,58 @@ public final class CircleScreen extends Screen {
             onClose();
             return true;
         }
-        if (key >= 49 && key <= 54 && chosen < 0 && age >= opening && locked(key - 49) == null) {
+        if (key >= 49 && key <= 54 && pic.chosen < 0 && !leaving && pic.t >= CirclePicture.READY) {
             choose(key - 49);
             return true;
         }
         return super.keyPressed(key, scan, mods);
+    }
+
+    /** Gives the quads of the picture to the game, as many at once as have the same texture and the same way of mixing. */
+    private static final class Brush implements CirclePicture.Pen {
+        private Matrix4f at;
+        private BufferBuilder buf;
+        private int texture = -1;
+        private boolean add;
+
+        void begin(Matrix4f m) {
+            at = m;
+            texture = -1;
+            RenderSystem.disableDepthTest();
+            RenderSystem.disableCull();
+            RenderSystem.enableBlend();
+            RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+            RenderSystem.setShaderColor(1, 1, 1, 1);
+        }
+
+        private void send() {
+            if (texture < 0) return;
+            if (TEXTURES[texture] == null) TEXTURES[texture] = FadedWorld.id("textures/gui/act1/" + CirclePicture.TEXTURES[texture] + ".png");
+            RenderSystem.setShaderTexture(0, TEXTURES[texture]);
+            if (add) RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+            else RenderSystem.defaultBlendFunc();
+            BufferUploader.drawWithShader(buf.end());
+        }
+
+        @Override
+        public void quad(int t, float[] xy, float[] uv, int argb, boolean more) {
+            if (argb >>> 24 < 2) return;
+            if (t != texture || more != add) {
+                send();
+                texture = t;
+                add = more;
+                buf = Tesselator.getInstance().getBuilder();
+                buf.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+            }
+            for (int i = 0; i < 8; i += 2) buf.vertex(at, xy[i], xy[i + 1], 0).uv(uv[i], uv[i + 1]).color(argb >> 16 & 255, argb >> 8 & 255, argb & 255, argb >>> 24).endVertex();
+        }
+
+        void end() {
+            send();
+            texture = -1;
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.enableCull();
+            RenderSystem.enableDepthTest();
+        }
     }
 }

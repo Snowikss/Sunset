@@ -91,3 +91,5 @@ atlas=Image.new('RGBA',(672,448))
 for k in range(6): atlas.paste(Image.open(f'/tmp/lit{k}.png'),((k%3)*224,(k//3)*224))
 atlas.save(D+'circle_lit.png',optimize=True); Image.open('/tmp/hand.png').save(D+'hand.png')
 print([tuple(int(v) for v in b) for b in boxes], Image.open('/tmp/hand.png').size)
+# Since 2027-01-02 the game uses only tunnel.png of these; the living layers are cut by act1_layers.py.
+for old in ('circle.png', 'circle_lit.png', 'hand.png'): os.remove(D + old)

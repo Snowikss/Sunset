@@ -2,8 +2,8 @@
 # A look at one new thing in the real client, without the long check: only the pictures whose names begin with a word of ONLY (Shots.java).
 # Runs by itself only when this very file changes in a commit marked [film] (.github/workflows/shoot.yml). The pictures go to the log: SHOT name base64.
 set -uo pipefail
-# act1: the stealth of act 1, from a fresh world; the screen in words; the three shadows; the land; the town hall and the opening; the Darkness at home; the raids; the circle with pictures of skills; the curtain of light
-ONLY="${1:-act1}"
+# acts: the buttons, the own world and the circle menu on film. act1: the stealth of act 1, from a fresh world; the screen in words; the three shadows; the land; the town hall and the opening; the Darkness at home; the raids; the circle with pictures of skills; the curtain of light
+ONLY="${1:-acts}" # act1 or acts
 SELF="$(realpath "$0")"
 cd "$(dirname "$0")/../mod"
 mkdir -p run
@@ -57,10 +57,14 @@ grep -q "All shots saved" client.out || { echo "=== the client did not finish"; 
 grep -E "Exception|Caused by|ERROR|Unable to|Missing textures|FileNotFound" client.out | grep -iE "fadedworld|snowikss" | head -30
 grep -oE "(Might|Glutton|Beast|Finale) test: .*|Horde fight: .*" client.out
 grep -oE "(Pack|Pack test|Waking|Border): .*" client.out
+if ls run/shots/reel_*.png > /dev/null 2>&1; then
+  ffmpeg -v error -y -framerate 30 -pattern_type glob -i 'run/shots/reel_*.png' -c:v libx264 -preset slow -crf 17 -pix_fmt yuv420p reel.mp4 && { echo "BEGIN reel.mp4"; base64 -w 4000 reel.mp4; echo "END reel.mp4"; }
+  rm -f run/shots/reel_*.png
+fi
 for f in run/shots/*.png; do
   [ -f "$f" ] && convert "$f" -quality 92 shot.jpg && echo "SHOT $(basename "$f" .png) $(base64 -w0 shot.jpg)"
 done
 rm -rf run/shots
 # the second visit, whatever the first has shown: the buttons of the acts and the own world behind them
-if [ $# = 0 ]; then bash "$SELF" acts || FAIL=1; fi
+if [ $# = 0 ] && [ "$ONLY" = act1 ]; then bash "$SELF" acts || FAIL=1; fi
 exit $FAIL

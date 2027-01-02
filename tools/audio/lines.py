@@ -68,6 +68,12 @@ def collect():
         t = json.loads(t)
         if ' ' in t:
             found[ident('darkness', t)] = ('darkness', t)
+    story = (ROOT / 'mod/src/main/java/com/snowikss/fadedworld/act1/Act1Story.java').read_text(encoding='utf-8')
+    for t in re.findall(LITERAL, story[story.index('WORDS'):story.index('static void memory')]):     # act 1: what she tells by herself
+        t = json.loads(t)
+        if ' ' in t and re.search('[а-яё]', t, re.I):
+            voice = 'core' if t.startswith('Нет! Не позволю') else 'darkness'
+            found[ident(voice, t)] = (voice, t)
     return found
 
 

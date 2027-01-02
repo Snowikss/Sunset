@@ -1279,6 +1279,7 @@ public final class Shots {
             FadedWorld.LOGGER.info("Acts test: {}", com.snowikss.fadedworld.act1.Act1.status(p));
         }));
         SHOTS.add(new Shot("acts_1", 500, (l, p, c) -> com.snowikss.fadedworld.game.Scheduler.later(480, () -> snap("acts_late"))));
+        SHOTS.add(new Shot("acts_z", 40, (l, p, c) -> reel = 0));
         SHOTS.add(new Shot("act1_0", 160, (l, p, c) -> act1(l, p, 0)));
         SHOTS.add(new Shot("act1_1", 900, (l, p, c) -> act1(l, p, 1)));
         SHOTS.add(new Shot("act1_2", 1500, (l, p, c) -> act1(l, p, 2)));
@@ -1298,6 +1299,61 @@ public final class Shots {
         SHOTS.add(new Shot("act1_h", 110, (l, p, c) -> act1(l, p, 17)));
         SHOTS.add(new Shot("act1_g", 90, (l, p, c) -> act1(l, p, 16)));
         SHOTS.add(new Shot("act1_4", 60, (l, p, c) -> act1(l, p, 4)));
+    }
+
+    /** The circle menu on film: the number of the frame, -1 = nobody films. 30 frames a second of the menu's own clock, however slow the machine is. */
+    private static volatile int reel = -1;
+    /** Second, x, y of the mouse in the measure of the picture. */
+    private static final float[][] HAND = {{0, 0, 0}, {3.3F, 0, 0}, {3.8F, 0, -140}, {4.6F, 10, -130}, {5, 122, -70}, {5.7F, 130, -60}, {6.1F, 122, 70}, {6.8F, 115, 80}, {7.2F, 0, 140}, {7.9F, -10, 135}, {8.3F, -122, 70}, {8.8F, -122, 66},
+            {9.8F, 0, -141}, {10.4F, 6, -138}, {10.8F, 122, 70}, {11.4F, 120, 74}, {12.2F, 122, -70}, {12.8F, 122, -70}, {14, 0, -141}, {14.9F, 20, -120}, {15.6F, 60, 20}, {19, 60, 20}};
+
+    private static void reel(Minecraft mc) {
+        float at = reel / 30F;
+        int i = 1;
+        while (i < HAND.length - 1 && HAND[i][0] < at) i++;
+        float k = net.minecraft.util.Mth.clamp((at - HAND[i - 1][0]) / (HAND[i][0] - HAND[i - 1][0]), 0, 1);
+        k = k * k * (3 - 2 * k);
+        com.snowikss.fadedworld.client.act1.CircleScreen.film = 1 / 30F;
+        com.snowikss.fadedworld.client.act1.CircleScreen.puppet = new float[]{HAND[i - 1][1] + (HAND[i][1] - HAND[i - 1][1]) * k, HAND[i - 1][2] + (HAND[i][2] - HAND[i - 1][2]) * k};
+        var circle = mc.screen instanceof com.snowikss.fadedworld.client.act1.CircleScreen s ? s : null;
+        if (reel == 12 || reel == 500) com.snowikss.fadedworld.client.act1.CircleScreen.onPacket(new com.snowikss.fadedworld.network.CirclePacket(reelPages()));
+        else if (circle != null) switch (reel) {
+            case 264 -> circle.choose(4);
+            case 354 -> circle.choose(-1);
+            case 384 -> circle.choose(1);
+            case 462, 545 -> circle.onClose();
+            default -> { }
+        }
+    }
+
+    private static List<List<com.snowikss.fadedworld.network.CirclePacket.Token>> reelPages() {
+        record T(String a, String b, String c, float d, int e) {
+            com.snowikss.fadedworld.network.CirclePacket.Token t() {
+                return new com.snowikss.fadedworld.network.CirclePacket.Token(a, b, c, d, e);
+            }
+        }
+        return List.of(List.of(new T("Вынесено", "17 из 24", "17", 0.7F, -1).t(), new T("Земля", "41 из 60", "41", 0.68F, -1).t()),
+                List.of(new T("Плакальщица", "Растит цветы у домика", "shade:0", -1, 30).t(), new T("Рыскарь", "Следит за жителями с края", "shade:1", -1, 31).t(), new T("Прорва", "Строит ратушу", "shade:2", -1, 32).t()),
+                List.of(new T("Врата", "", "item:minecraft:lodestone", -1, -1).t(), new T("Уровень", "Опыт 4 из 10", "2", 0.4F, -1).t()),
+                List.of(new T("", "Нужна вылазка", "lock", -1, -2).t()),
+                List.of(new T("Уйти во тьму", "Клавиша 1", "icon:0", -1, -1).t(), new T("Проскользнуть", "Клавиша 2", "icon:1", -1, -1).t(), new T("Уровень 5", "", "lock", -1, -1).t()),
+                List.of(new T("В запасе", "", "12", -1, -1).t(), new T("Карманы", "3 из 8", "icon:3", 0.375F, -1).t()));
+    }
+
+    @SubscribeEvent
+    public static void frame(TickEvent.RenderTickEvent e) {
+        if (reel < 0) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (e.phase == TickEvent.Phase.START) reel(mc);
+        else {
+            photo(mc, String.format("reel_%04d", reel));
+            if (++reel > 565) {
+                reel = -1;
+                com.snowikss.fadedworld.client.act1.CircleScreen.film = 0;
+                com.snowikss.fadedworld.client.act1.CircleScreen.puppet = null;
+                FadedWorld.LOGGER.info("Acts test: reel");
+            }
+        }
     }
 
     private static String before1;
@@ -3701,6 +3757,7 @@ public final class Shots {
         }
         var server = mc.getSingleplayerServer();
         if (mc.level == null || mc.player == null || server == null) return;
+        if (reel >= 0) return;
         hold.run();
         mc.getToasts().clear(); // "new recipes" over the pictures
         if (index >= 0 && film(SHOTS.get(index).name) && frame > 0) {
