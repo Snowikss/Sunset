@@ -26,11 +26,11 @@ public class OldRay extends SkyRayEntity {
 
     /** Low enough to be talked to. */
     public boolean low() {
-        return wanted && distanceToSqr(rest()) < 9;
+        return wanted && distanceToSqr(rest()) < 4;
     }
 
     private static Vec3 rest() {
-        return Act1.feet(Talk.PERCH).add(3, 1.4, 1);
+        return Act1.feet(Talk.PERCH).add(0, 1.5, 3.5);
     }
 
     @Override

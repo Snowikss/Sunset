@@ -366,7 +366,7 @@ final class Crew {
             return !home(s, h.kind) ? "ПКМ: позвать домой" : h.kind == 0 ? s.tending ? "ПКМ: пусть растит цветы" : "ПКМ: пусть растит землю" : h.kind == 1 ? s.searching ? "ПКМ: пусть следит" : "ПКМ: пусть ищет припасы" : Hall.finished(s) ? "ПКМ: поговорить" : s.building ? "ПКМ: пусть носит припасы" : "ПКМ: пусть строит ратушу";
         }
         OldRay r = Talk.ray();
-        if (r != null && r.low() && r.distanceToSqr(p) < 64 && r.getBoundingBox().inflate(0.5).clip(eye, eye.add(look.scale(6))).isPresent()) return "ПКМ: поговорить";
+        if (r != null && r.low() && r.distanceToSqr(p) < 64 && r.getBoundingBox().inflate(0.1).clip(eye, eye.add(look.scale(3.5))).isPresent()) return "ПКМ: поговорить";
         return "";
     }
 

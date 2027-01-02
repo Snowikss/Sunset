@@ -142,7 +142,7 @@ public final class Talk {
             var s = brain.view(id).session();
             ServerPlayer p = level.getServer().getPlayerList().getPlayer(s.initiator());
             Mob who = body(e.getKey());
-            if (p == null || who == null || p.level() != level || p.distanceTo(who) > NEAR + 3) end(level.getServer(), e.getKey(), id, s.initiator(), s.partner());
+            if (p == null || who == null || p.level() != level || p.distanceTo(who) > (who == ray ? 16 : NEAR + 3)) end(level.getServer(), e.getKey(), id, s.initiator(), s.partner());
         }
         if (lady == null) return;
         if (speaks > 0) speaks -= 4;
@@ -175,7 +175,7 @@ public final class Talk {
             return;
         }
         ServerPlayer other = null;
-        for (ServerPlayer o : p.serverLevel().players()) if (o != p && !o.isSpectator() && o.distanceTo(h) < NEAR) other = o;
+        for (ServerPlayer o : p.serverLevel().players()) if (o != p && !o.isSpectator() && o.distanceTo(h) < (h == ray ? 12 : NEAR)) other = o;
         moment(p);
         if (other != null) moment(other);
         if (h == ray) brain.setPlayerFlag(p.getUUID(), "ray_met", true);
