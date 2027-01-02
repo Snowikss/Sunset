@@ -31,6 +31,7 @@ public final class Act1MapTest {
             there &= n < 400; }
         check("the shadows come everywhere", there); check("the shadows stay out of the light", out);
         Set<Long> dark = flood(0, 42, false);
+        check("the fourth hole leads into the village", flood(4, 4, true).contains(key(-19, 20)) && flood(4, 4, true).contains(key(-20, 20)));
         for (Spot s : Act1Map.LOST) check("the lost one at " + s + " can be reached", dark.contains(key(s.x(), s.z())));
     }
     static long key(int x, int z) { return (x + 1000L) * 10000 + z + 1000; }

@@ -104,10 +104,11 @@ public final class StealthHud implements IGuiOverlay {
     private static void task(GuiGraphics g, Minecraft mc, Font font, StealthPacket p, float pt) {
         double dx = p.tx() - mc.player.getX(), dz = p.tz() - mc.player.getZ();
         String far = Math.round(Math.hypot(dx, dz)) + " м", brought = "Вынесено " + Math.min(p.stock(), p.goal()) + " из " + p.goal() + (p.stock() >= p.goal() ? ", готово!" : "");
+        String land = "Земля " + p.land() + " из " + p.landGoal() + (p.land() >= p.landGoal() ? ", готово!" : "");
         int w = Math.max(104, Math.max(font.width(p.task()), font.width(brought)) + 12), x = 6, y = 6;
         panel = x + w;
-        g.fill(x, y, x + w, y + 46, 0xD0120C1C);
-        g.fill(x, y, x + 2, y + 46, VIOLET);
+        g.fill(x, y, x + w, y + 65, 0xD0120C1C);
+        g.fill(x, y, x + 2, y + 65, VIOLET);
         g.drawString(font, p.task(), x + 7, y + 4, PALE, false);
         g.pose().pushPose();
         g.pose().translate(x + 13, y + 20, 0);
@@ -119,6 +120,9 @@ public final class StealthHud implements IGuiOverlay {
         g.drawString(font, brought, x + 7, y + 28, 0xFFB4A8C8, false);
         g.fill(x + 7, y + 39, x + w - 5, y + 42, 0xFF3A3048);
         g.fill(x + 7, y + 39, x + 7 + (w - 12) * Math.min(p.stock(), p.goal()) / Math.max(1, p.goal()), y + 42, VIOLET);
+        g.drawString(font, land, x + 7, y + 47, 0xFFB4A8C8, false);
+        g.fill(x + 7, y + 58, x + w - 5, y + 61, 0xFF3A3048);
+        g.fill(x + 7, y + 58, x + 7 + (w - 12) * Math.min(p.land(), p.landGoal()) / Math.max(1, p.landGoal()), y + 61, VIOLET);
     }
 
     /** Words on a dark strip: they are read over grass and lamps alike. */

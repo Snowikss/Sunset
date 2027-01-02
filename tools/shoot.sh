@@ -2,7 +2,7 @@
 # A look at one new thing in the real client, without the long check: only the pictures whose names begin with a word of ONLY (Shots.java).
 # Runs by itself only when this very file changes in a commit marked [film] (.github/workflows/shoot.yml). The pictures go to the log: SHOT name base64.
 set -uo pipefail
-# act1: the stealth of act 1, from a fresh world; the screen in words; the three shadows
+# act1: the stealth of act 1, from a fresh world; the screen in words; the three shadows; the land
 ONLY=act1
 cd "$(dirname "$0")/../mod"
 mkdir -p run
@@ -46,7 +46,7 @@ if [ "$ONLY" = news ]; then
 fi
 if [ "$ONLY" = act1 ]; then
 grep -oE "Act1 test: .*" client.out
-grep -q "Act1 test: start null, here true, mode adventure, villagers 6, alarm false" client.out && grep -qE "Act1 test: took .*carried 2, .*, noticed after [0-9]+, alarm after [0-9]+, caught after [0-9]+ .here true, .*carried 0, stock 0, inside false" client.out && grep -qE "Act1 test: calm again true, slowed true, brought .*carried 0, stock 2.*, dark true, lit again after ([1-7]?[0-9]?[0-9]|8[0-7][0-9])$" client.out && grep -q "Act1 test: shades, flower true, used true, porter brought .*stock 4" client.out && grep -q "Act1 test: home true, mode survival, food 13, speed true" client.out || { echo "=== the stealth of act 1 is broken"; FAIL=1; }
+grep -q "Act1 test: start null, here true, mode adventure, villagers 6, alarm false" client.out && grep -qE "Act1 test: took .*carried 2, .*, noticed after [0-9]+, alarm after [0-9]+, caught after [0-9]+ .here true, .*carried 0, stock 0, inside false" client.out && grep -qE "Act1 test: calm again true, slowed true, brought .*carried 0, stock 2.*, dark true, lit again after ([1-7]?[0-9]?[0-9]|8[0-7][0-9])$" client.out && grep -q "Act1 test: shades, flower true, used true, porter brought .*stock 4" client.out && grep -qE "Act1 test: land, taken ([4-9][0-9]|[0-9]{3}), kept true, grass true, crack true, voice true" client.out && grep -q "Act1 test: home true, mode survival, food 13, speed true" client.out || { echo "=== the stealth of act 1 is broken"; FAIL=1; }
 fi
 grep -q "All shots saved" client.out || { echo "=== the client did not finish"; grep -E "error:|\.java:[0-9]+" client.out | grep -v "warning:" | head -60; grep -m1 -A45 -E "^Description:|Preparing crash report" client.out; tail -40 client.out; FAIL=1; }
 grep -E "Exception|Caused by|ERROR|Unable to|Missing textures|FileNotFound" client.out | grep -iE "fadedworld|snowikss" | head -30

@@ -4,6 +4,8 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 OUT=$(mktemp -d)
 S=mod/src/main/java/com/snowikss/fadedworld/act1
-javac --release 17 -d "$OUT" $S/StealthBrain.java $S/Act1Map.java tools/act1/*.java
+javac --release 17 -d "$OUT" $S/StealthBrain.java $S/Act1Map.java $S/TerritoryBrain.java $S/LandPlan.java tools/act1/*.java
 java -cp "$OUT" com.snowikss.fadedworld.act1.StealthBrainTest | sed '/^OK /d'
 java -cp "$OUT" com.snowikss.fadedworld.act1.Act1MapTest | sed '/^OK /d'
+java -cp "$OUT" com.snowikss.fadedworld.act1.TerritoryBrainTest | sed '/^OK/d'
+java -cp "$OUT" com.snowikss.fadedworld.act1.LandPlanTest

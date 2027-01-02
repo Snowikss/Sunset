@@ -16,6 +16,11 @@ public final class Act1State extends SavedData {
     /** Which of the three shadows are home, a bit for each, and what the Scout does. */
     int found;
     boolean searching;
+    /** The Gardener grows the land, not flowers. */
+    boolean tending;
+    /** The land we hold, see Land; the fourth hole in the barrier is open. */
+    CompoundTag land = new CompoundTag();
+    boolean cracked;
     /** Where each player came from and how they were: uuid -> dim, place, mode, food. */
     CompoundTag guests = new CompoundTag();
 
@@ -30,6 +35,9 @@ public final class Act1State extends SavedData {
         s.brought = Math.max(s.stock, t.getInt("brought"));
         s.found = t.getInt("found");
         s.searching = t.getBoolean("searching");
+        s.tending = t.getBoolean("tending");
+        s.cracked = t.getBoolean("cracked");
+        s.land = t.getCompound("land");
         s.done = t.getBoolean("done");
         s.guests = t.getCompound("guests");
         return s;
@@ -43,6 +51,9 @@ public final class Act1State extends SavedData {
         t.putInt("brought", brought);
         t.putInt("found", found);
         t.putBoolean("searching", searching);
+        t.putBoolean("tending", tending);
+        t.putBoolean("cracked", cracked);
+        t.put("land", land.copy());
         t.put("guests", guests.copy());
         return t;
     }

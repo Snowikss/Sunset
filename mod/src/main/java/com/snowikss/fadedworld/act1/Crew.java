@@ -42,7 +42,7 @@ final class Crew {
     private static final int[] WAY = new int[3];
     private static int grow, carried, sniff, finds;
     private static boolean found;
-    private static Spot search, post;
+    private static Spot search, post, plot;
 
     static void clear() {
         Arrays.fill(BODY, null);
@@ -51,7 +51,7 @@ final class Crew {
         SHIELD.clear();
         grow = carried = sniff = finds = 0;
         found = false;
-        search = post = null;
+        search = post = plot = null;
     }
 
     static void discard() {
@@ -72,6 +72,12 @@ final class Crew {
         return -1;
     }
 
+    /** Nothing grows here by itself: the Gardener's bed. */
+    static boolean keepsFree(int x, int z) {
+        for (Spot f : FLOWERS) if (Math.abs(f.x() - x) <= 1 && Math.abs(f.z() - z) <= 1) return true;
+        return x == BED.x() && z == BED.z();
+    }
+
     static Spot lostAt(Act1State s) {
         int i = lost(s);
         return i < 0 ? null : LOST.get(i);
@@ -84,7 +90,8 @@ final class Crew {
         for (int i = 0; i < 3; i++) if (i == lost || home(state, i)) body(level, i, home(state, i) ? post(i) : LOST.get(i));
         for (Spot f : FLOWERS) if (!GROWN.containsKey(f)) flower(level, f, false);
         if (lost >= 0) cry(level, BODY[lost]);
-        if (home(state, 0)) garden(level, step);
+        if (home(state, 0) && state.tending) tend(level);
+        else if (home(state, 0)) garden(level, step);
         if (home(state, 1)) scout(level, state, step);
         else glow(false);
         if (home(state, 2)) porter(level, state, active);
@@ -132,8 +139,23 @@ final class Crew {
 
     // ------------------------------------------------------------------ the Gardener
 
+    /** At the edge of our land: what is near her grows faster. */
+    private static void tend(ServerLevel level) {
+        ShadeHelper h = BODY[0];
+        if (plot == null || h.tickCount % 100 < 4) plot = Land.front(plot);
+        boolean there = go(h, 0, plot, 0.7), fed = !Land.hungry();
+        h.show(there && fed, false);
+        Land.tend(there ? plot : null);
+        if (!there) return;
+        double d = Math.hypot(h.getX(), h.getZ());
+        face(h, new Vec3(h.getX() * (d - 3) / d, h.getY() + 0.5, h.getZ() * (d - 3) / d));
+        if (!fed && h.tickCount % 400 < 4) h.say("Земля голодная. Нужны припасы.");
+    }
+
     private static void garden(ServerLevel level, int step) {
         ShadeHelper h = BODY[0];
+        plot = null;
+        Land.tend(null);
         Spot next = FLOWERS.stream().filter(f -> !GROWN.getOrDefault(f, false)).findFirst().orElse(null);
         boolean there = go(h, 0, BED, 0.7);
         h.show(there && next != null, false);
@@ -277,7 +299,7 @@ final class Crew {
         if (post == null || h.tickCount % 40 < 4) {
             Spot best = post == null ? beside(Act1Map.HOLES.get(0)) : post;
             double far = Double.MAX_VALUE;
-            for (ServerPlayer p : active) if (Act1.inside(p.position())) for (Spot hole : Act1Map.HOLES) {
+            for (ServerPlayer p : active) if (Act1.inside(p.position())) for (Spot hole : Act1.holes(state)) {
                 double d = p.distanceToSqr(Act1.feet(hole));
                 if (d < far) {
                     far = d;
@@ -304,7 +326,7 @@ final class Crew {
             state.setDirty();
             p.serverLevel().sendParticles(ParticleTypes.HEART, h.getX(), h.getY() + h.getBbHeight() + 0.3, h.getZ(), 4, 0.4, 0.2, 0.4, 0);
             h.say(new String[]{"Ты меня видишь? Тогда веди домой.", "Свой! Наконец-то свой!", "Я думал, про меня забыли."}[h.kind]);
-            String what = new String[]{"растит у домика цветы. С цветком свет какое-то время не жжёт.", "следит с края за жителями: они светятся сквозь стены. ПКМ по нему: пойдёт искать припасы.",
+            String what = new String[]{"растит у домика цветы: с цветком свет какое-то время не жжёт. ПКМ по ней: пойдёт растить землю.", "следит с края за жителями: они светятся сквозь стены. ПКМ по нему: пойдёт искать припасы.",
                     "ждёт у той дыры, что ближе к тебе. Подойди с припасами, он донесёт их сам."}[h.kind];
             for (ServerPlayer o : p.serverLevel().players()) Act1.say(o, NAMES[h.kind] + " теперь с вами: " + what, net.minecraft.ChatFormatting.LIGHT_PURPLE);
             return;
@@ -313,7 +335,11 @@ final class Crew {
             state.searching = !state.searching;
             state.setDirty();
             h.say(state.searching ? "Понял. Иду искать!" : "Понял. Буду смотреть!");
-        } else if (h.kind == 0) h.say(GROWN.containsValue(true) ? "Сорви цветок, он для тебя." : "Тише. Скоро расцветёт.");
+        } else if (h.kind == 0) {
+            state.tending = !state.tending;
+            state.setDirty();
+            h.say(state.tending ? "Пойду, разбужу землю." : "Хорошо. Вернусь к цветам.");
+        }
         else h.say(carried > 0 ? "Несу, несу." : "Тащи сюда, дальше я сам.");
     }
 
@@ -323,7 +349,7 @@ final class Crew {
             if (h == null || h.isRemoved() || h.distanceToSqr(p) > 16) continue;
             if (h.getBoundingBox().inflate(0.1).clip(eye, eye.add(look.scale(3.5))).isEmpty()) continue;
             Act1State s = Act1State.get(p.server);
-            return !home(s, h.kind) ? "ПКМ: позвать домой" : h.kind == 1 ? s.searching ? "ПКМ: пусть следит" : "ПКМ: пусть ищет припасы" : "ПКМ: поговорить";
+            return !home(s, h.kind) ? "ПКМ: позвать домой" : h.kind == 0 ? s.tending ? "ПКМ: пусть растит цветы" : "ПКМ: пусть растит землю" : h.kind == 1 ? s.searching ? "ПКМ: пусть следит" : "ПКМ: пусть ищет припасы" : "ПКМ: поговорить";
         }
         return "";
     }

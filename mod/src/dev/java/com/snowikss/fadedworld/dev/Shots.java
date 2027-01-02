@@ -1279,6 +1279,8 @@ public final class Shots {
         SHOTS.add(new Shot("act1_3", 60, (l, p, c) -> act1(l, p, 3)));
         SHOTS.add(new Shot("act1_5", 120, (l, p, c) -> act1(l, p, 5)));
         SHOTS.add(new Shot("act1_6", 1300, (l, p, c) -> act1(l, p, 6)));
+        SHOTS.add(new Shot("act1_7", 160, (l, p, c) -> act1(l, p, 7)));
+        SHOTS.add(new Shot("act1_8", 120, (l, p, c) -> act1(l, p, 8)));
         SHOTS.add(new Shot("act1_4", 60, (l, p, c) -> act1(l, p, 4)));
     }
 
@@ -1360,6 +1362,16 @@ public final class Shots {
             case 5 -> {
                 com.snowikss.fadedworld.act1.Act1.gather(p);
                 p.connection.teleport(-0.5, 64, 42.5, 155, 8);
+            }
+            // the land: a good piece of it taken, seen from above and from the edge
+            case 7 -> {
+                FadedWorld.LOGGER.info("Act1 test: land, {}", com.snowikss.fadedworld.act1.Act1.grow(p, 420, 24));
+                p.setGameMode(GameType.SPECTATOR);
+                p.connection.teleport(-14, 84, 62, 170, 38);
+            }
+            case 8 -> {
+                p.setGameMode(GameType.ADVENTURE);
+                p.connection.teleport(-14.5, 64, 46.5, 125, 8);
             }
             // the Porter carries a load home, a flower guards from the light
             case 6 -> {
