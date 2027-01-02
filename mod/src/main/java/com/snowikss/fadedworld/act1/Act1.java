@@ -437,10 +437,8 @@ public final class Act1 {
         }
         if (village.isAlarm() && !before) {
             level.playSound(null, BlockPos.containing(0, GROUND + 3, 0), SoundEvents.BELL_BLOCK, SoundSource.NEUTRAL, 3, 0.9F);
-            for (ServerPlayer p : active.values()) say(p, "Тревога! Ищут всех. Уйди за барьер или спрячься на 20 секунд.", ChatFormatting.RED);
         } else if (!village.isAlarm() && before) {
             SEEN.clear();
-            for (ServerPlayer p : active.values()) say(p, "Тебя потеряли, но пару минут они настороже.", ChatFormatting.GRAY);
         }
         for (Watch w : WATCHES) walk(level, w, active);
 

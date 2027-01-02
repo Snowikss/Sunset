@@ -73,9 +73,10 @@ public final class StealthHud implements IGuiOverlay {
 
         int cx = w / 2, y = 20;
         eye(g, cx, y, notice, mood);
-        String word = p.mood() == 2 ? "ТРЕВОГА! Не попадайся ещё " + p.seconds() + " с" : p.mood() == 1 ? "Тебя замечают: " + Math.round(p.notice() * 100) + "%"
-                : p.notice() > 0.04F ? "На тебя косятся: " + Math.round(p.notice() * 100) + "%" : p.mood() == 3 ? "Не видят, но настороже ещё " + p.seconds() + " с" : "Тебя не видят";
-        plate(g, font, word, cx, y + 14, mood == VIOLET ? PALE : mood);
+        String word = p.mood() == 2 ? "Тревога! Ещё " + p.seconds() + " с" : p.mood() == 1 ? "Тебя замечают: " + Math.round(p.notice() * 100) + "%"
+                : p.notice() > 0.04F ? "На тебя косятся: " + Math.round(p.notice() * 100) + "%" : p.mood() == 3 ? "Настороже ещё " + p.seconds() + " с" : "Тебя не видят";
+        // in a narrow window it gives way to the panel on the left
+        plate(g, font, word, Math.max(cx, 182 + font.width(word) / 2), y + 14, mood == VIOLET ? PALE : mood);
         if (notice > 0.04F && !Float.isNaN(p.toward())) pointer(g, cx, h / 2, p.toward() - mc.player.getViewYRot(pt), mood, Mth.clamp(notice * 1.6F, 0.25F, 1));
 
         task(g, mc, font, p, pt);
