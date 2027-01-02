@@ -12,7 +12,6 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
 import net.minecraft.client.gui.screens.OptionsScreen;
-import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.network.chat.Component;
@@ -75,7 +74,7 @@ public class FadedTitleScreen extends Screen {
     }
 
     /** The valley behind other screens, darkened; false = the caller draws its own background. */
-    static boolean backdrop(GuiGraphics g, int w, int h, int veil) {
+    public static boolean backdrop(GuiGraphics g, int w, int h, int veil) {
         if (broken) return false;
         try {
             if (scene == null) {
@@ -111,7 +110,7 @@ public class FadedTitleScreen extends Screen {
         }
         for (MenuPlate p : plates) p.back();
         layout = new MenuLayout(width, height);
-        plate(0, "Одиночная игра", () -> minecraft.setScreen(new SelectWorldScreen(this)));
+        plate(0, "Одиночная игра", () -> minecraft.setScreen(new com.snowikss.fadedworld.client.act1.ActsScreen(this)));
         plate(1, "Сетевая игра", () -> minecraft.setScreen(new JoinMultiplayerScreen(this)));
         plate(2, "Моды", () -> minecraft.setScreen(new net.minecraftforge.client.gui.ModListScreen(this)));
         plate(3, "Настройки", () -> minecraft.setScreen(new OptionsScreen(this, minecraft.options)));
