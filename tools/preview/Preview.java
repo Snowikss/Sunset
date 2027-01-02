@@ -1100,6 +1100,49 @@ public class Preview {
         return end();
     }
 
+    static class GiantStub extends Being implements LightGiant {
+        int move; float rise = 1, broken;
+        public int move() { return move; }
+        public float riseAmount(float p) { return rise; }
+        public float brokenAmount(float p) { return broken; }
+    }
+    static LightGiantModel<GiantStub> giantModel;
+
+    /** Ticks of the film: gets up 0-62, comes nearer 66-118, slams 122-164, sweeps 170-208, gathers and bursts 214-268, loses armour 236-.. */
+    static BufferedImage giantFilm(int f) throws Exception {
+        if (giantModel == null) giantModel = new LightGiantModel<>(LightGiantModel.createBodyLayer().bakeRoot());
+        float t = f * 20 / 25F;
+        GiantStub e = new GiantStub();
+        e.rise = Math.max(0, Math.min(1, (t - 6) / 54));
+        float go = Math.max(0, Math.min(52, t - 66)), walk = .3F * ease((t - 65) / 6) * (1 - ease((t - 112) / 7));
+        float[][] blow = {{122, 42}, {170, 38}, {214, 54}};
+        double since = -1; int kind = -1;
+        for (int i = 0; i < 3; i++) { float q = (t - blow[i][0]) / blow[i][1]; if (q > 0 && q < 1) { e.move = i; e.strike = q; } if (q > .53F) { kind = i; since = t - blow[i][0] - .53 * blow[i][1]; } }
+        e.broken = ease((t - 243) / 34) * .8F;
+        // 1.65 * 7 * 4 * .62 / .62 pixels to a round: the feet do not slide
+        double gz = -6.2 + go * .27 * 17 / .62 / 7 / 16 * 1.65 * 0.62;
+        double hit = kind == 0 ? since : 99, shake = Math.exp(-hit * .16) * .16 + (kind == 2 ? Math.exp(-since * .12) * .10 : 0) + (t < 60 && t > 6 ? .012 : 0);
+        double near = ease((t - 64) / 60);
+        begin(960, 720, new double[]{Math.sin(t * 2.3) * shake - .4, 2.1 + Math.cos(t * 3.1) * shake, 14.6}, new double[]{Math.sin(t * 2.3) * shake, 4.4 + Math.cos(t * 3.1) * shake, 0}, 36, 0x0C090C);
+        ambient = .74F; lamp = new double[]{0, 8 - 6 * (1 - e.rise), gz + 4, .9 + (kind == 2 ? 1.6 * Math.exp(-since * .1) : 0)};
+        ground("gloom_grass_top", 0, -2, 12);
+        giantModel.prepareMobModel(e, go * .27F, walk, 0);
+        giantModel.setupAnim(e, go * .27F, walk, t, 0, 0);
+        entity(giantModel.root(), "light_giant", 512, 256, 0, 0, gz, 8, GIANT, false);
+        if (t > 4 && t < 66) for (int i = 0; i < 3; i++) { double k = (t * .03 + i / 3.0) % 1, a = .5 * Math.sin(Math.min(1, (t - 4) / 20) * Math.PI / 2) * (1 - ease((t - 50) / 14)); wave(0, .03, gz, 1.0 + k * 1.6, 1.3 + k * 1.9, a * (1 - k), 0xFFB050); }
+        if (kind == 0 && since < 24) for (int i = 0; i < 3; i++) { double q = since * .33 - i * .7; if (q > 0 && q < 8) wave(0, .04 + i * .01, gz + 2.6, .5 + q, .9 + q * 1.06, .9 * (1 - q / 8), 0xFFC060); }
+        if (kind == 2 && since < 26) for (int i = 0; i < 2; i++) { double q = since * .45 - i; if (q > 0 && q < 9) wave(0, .05 + i * .01, gz, .6 + q, 1.6 + q * 1.1, .9 * (1 - q / 9), 0xFFE0A0); }
+        // the three of ours: they hop from the slam, duck under the sweep, and are blown back by the last one
+        double hop = kind == 0 && since > 3 && since < 17 ? Math.sin((since - 3) / 14 * Math.PI) : 0;
+        float duck = ease((t - 184) / 4) * (1 - ease((t - 200) / 6));
+        double slide = kind == 2 ? 1.5 * ease((float) (since / 12)) : 0;
+        float hat = (float) (hop * 14 + (kind == 2 && since > 2 ? 22 * Math.sin(Math.min(1, (since - 2) / 22) * Math.PI) : 0)), scared = kind == 2 ? (float) Math.exp(-since * .1) * .25F : 0;
+        victim(0, -3.0 - slide * .5, hop * .5, 1.9 + slide, 160, t, duck * .8F + scared, hat, 0);
+        victim(1, .3, hop * .7, 3.3 + slide, 172, t, duck * .55F + scared, 0, 0);
+        victim(2, 3.3 + slide * .5, hop * .3, 1.9 + slide, 203, t, duck * .7F + scared * .6F, 0, 0);
+        return end();
+    }
+
     static BufferedImage radiantShot(String name, String pose, double yaw, int w, int h) throws Exception {
         begin(w, h, new double[]{0, 1.9, 6.4}, new double[]{0, 1.5, 0}, 38, 0x17131F);
         ambient = .95F; lamp = new double[]{1.5, 2.6, 2.6, .3};
@@ -1653,7 +1696,7 @@ public class Preview {
             if (s.startsWith("light")) {     // light<kind>_<first frame>_<last frame>
                 String[] q = s.substring(5).split("_");
                 int step = Integer.getInteger("step", 1);
-                for (int f = Integer.parseInt(q[1]); f < Integer.parseInt(q[2]); f += step) ImageIO.write(q[0].equals("h") ? houndFilm(f) : beingFilm(Integer.parseInt(q[0]), f), "png", new File(out, String.format("light%s_%03d.png", q[0], f)));
+                for (int f = Integer.parseInt(q[1]); f < Integer.parseInt(q[2]); f += step) ImageIO.write(q[0].equals("h") ? houndFilm(f) : q[0].equals("g") ? giantFilm(f) : beingFilm(Integer.parseInt(q[0]), f), "png", new File(out, String.format("light%s_%03d.png", q[0], f)));
                 continue;
             }
             if (s.startsWith("film")) {      // film<kind>_<first frame>_<last frame>
@@ -1826,7 +1869,7 @@ public class Preview {
                 case "waterfall_near" -> waterfall(900, 900, new double[]{-.5, 1.9, 3.2}, new double[]{0, 1.45, 0}, 32);
                 case "giant" -> row(giantShot(2, 24, "", 700, 900), giantShot(2, 90, "", 560, 900), giantShot(2, 205, "", 700, 900));
                 case "giant_low" -> giantShot(0, 14, "head 4 -6 -3", 1200, 1200);
-                case "giant_full" -> giantShot(1, 12, "head 10 0 -4; arm_r -14 0 10; fore_r -14 0 0; arm_l -20 0 0; fore_l -46 0 24; leg_r -8 0 0; leg_l 7 0 0", 1500, 1300);
+                case "giant_full" -> giantShot(1, 12, "head 10 0 -4; arm_r -10 0 5; fore_r -16 0 0; arm_l -6 0 -5; fore_l -22 0 0; leg_r -8 0 0; leg_l 7 0 0", 1500, 1300);
                 case "umbra_face" -> { bright = 1.1F; yield row(umbraShot(0, 0, 1.85, 1.9, 700, 700), umbraShot(35, 2, 1.85, 1.9, 700, 700)); }
                 case "outside" -> {
                     begin(1500, 860, new double[]{.2, 1.6, 7.6}, new double[]{.1, 1.45, 0}, 44, 0x07060B);

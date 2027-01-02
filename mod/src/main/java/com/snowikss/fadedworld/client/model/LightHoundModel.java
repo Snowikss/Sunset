@@ -114,13 +114,6 @@ public class LightHoundModel<T extends Entity & LightBeing> extends LightBeingMo
         return new float[]{half * (1 - 2 * smooth(k)), Mth.lerp(run, 3.2F, 4.5F) * Mth.sin(k * Mth.PI)};
     }
 
-    /** Two bones from a joint to a point (down, back). Returns how each of them lies; the knee goes back for 1, forward for -1. */
-    private static float[] reach(float y, float z, float a, float b, int knee) {
-        float d = Mth.clamp((float) Math.sqrt(y * y + z * z), 4, a + b - 0.05F), to = (float) Math.atan2(z, y);
-        float u = (float) Math.acos((a * a + d * d - b * b) / (2 * a * d)), v = (float) Math.acos((b * b + d * d - a * a) / (2 * b * d));
-        return new float[]{to + knee * u, to - knee * v};
-    }
-
     public static LayerDefinition createBodyLayer() {
         return LightHoundMesh.create();
     }

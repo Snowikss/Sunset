@@ -130,18 +130,18 @@ def giant():
         q, L = aim(p, f'cape_hem{i}', (17.5 * k, -8, 13.6 - 4.4 * k * k), (19.5 * k, 14 - (i * 5 % 4) * 1.6, 18 - 5 * k * k), (0, 0, 1)); q.box(-2.55, 0, -.5, 5.1, L, 1, cloak)
     # ---- arms: between the plates there is only fire
     for s, n in ((-1, 'r'), (1, 'l')):
-        sh, el, wr = np.array((14.2 * s, -31, -.5)), np.array((20.2 * s, -16.5, 1)), np.array((20.4 * s, .5, -6.5))
-        p = t.part(f'pad_{n}', (13.6 * s, -20.5, -.2), (0, 0, 19 * s))
+        sh, el, wr = np.array((15.4 * s, -31, 0)), np.array((17.9 * s, -15.5, .8)), np.array((18.5 * s, 1, -2.2))
+        p = t.part(f'pad_{n}', (14.0 * s, -20.6, 0), (0, 0, 12 * s))
         p.box(-6.2, -1.8, -6.8, 12.4, 3.6, 13.6, CRACK).box(-5, -4, -5.6, 10, 2.4, 11.2, STONE).box(-3.4, -5.8, -4, 6.8, 2, 8, PLATE).box(4.6 if s > 0 else -7.2, .4, -4.4, 2.6, 5, 8.8, CRACK)
         p.part(f'horn_{n}', (3.2 * s, -4.6, 0), (0, 0, 20 * s)).box(-1.3, -6.4, -1.4, 2.6, 6.6, 2.8, PLATE).box(-.8, -8, -.9, 1.6, 2, 1.8, ember)
-        a, L = aim(t, f'arm_{n}', sh, el); a.box(-2.4, 0, -2.4, 4.8, L + 1, 4.8, sun).box(-3.9, 3, -4, 7.8, L - 6, 8, CRACK2)
-        f, L = aim(a, f'fore_{n}', el, wr); f.box(-2.2, -1, -2.2, 4.4, L, 4.4, sun).box(-4, 1.6, -4.1, 8, 4, 8.2, PLATE).box(-4.7, 6, -4.8, 9.4, L - 7, 9.6, CRACK2).box(-5.1, L - 2.4, -5.2, 10.2, 1.8, 10.4, GOLD)
-        slab(f, f'fin_{n}', el + (1.8 * s, -1, 3.8), el + (3.4 * s, 9, 2.6), 2.2, 3, PLATE, (s, 0, 0), 1.2)
-        h = f.part(f'hand_{n}', (0, L + .2, 0), (8, 0, 0)).box(-3.9, 0, -3, 7.8, 5.4, 6, STONE).box(-2.4, 1, -3.5, 4.8, 3, .8, ember)
+        a, L = aim(t, f'arm_{n}', sh, el); a.box(-2.4, 0, -2.4, 4.8, L + 1, 4.8, sun).box(-3.7, 2.4, -3.9, 7.4, L - 5, 7.8, CRACK2)
+        f, L = aim(a, f'fore_{n}', el, wr); f.box(-2.2, -1, -2.2, 4.4, L, 4.4, sun).box(-3.9, 1.4, -4.1, 7.8, 4, 8.2, PLATE).box(-4.3, 5.6, -4.5, 8.6, L - 7, 9, CRACK2).box(-4.6, L - 2.2, -4.8, 9.2, 1.7, 9.6, GOLD)
+        slab(f, f'fin_{n}', el + (4.5 * s, -3, .4), el + (4.9 * s, 10, -.6), 4.4, 1.4, PLATE, (s, 0, 0), 0)
+        h = f.part(f'hand_{n}', (0, L - .2, 0), (-8, 0, 1.5 * s)).box(-3.5, 0, -3.3, 7, 6, 6.6, STONE).box(3.2 if s > 0 else -4, 1.2, -2.2, .8, 3.4, 4.4, ember)
         for i in range(4):
-            g = h.part(f'finger_{n}{i}', (-2.95 + i * 1.97, 5, .2), (-16 - 4 * i, 0, 0)).box(-.95, 0, -1.05, 1.9, 5, 2.1, PLATE)
-            g.part(f'finger_{n}{i}b', (0, 4.7, 0), (-28, 0, 0)).box(-.85, 0, -.95, 1.7, 4.2, 1.9, CRACK if i % 2 else STONE)
-        g = h.part(f'thumb_{n}', (-3.6 * s, 1.4, -1.6), (-22, 0, 34 * s)).box(-1, 0, -1, 2, 3.6, 2, PLATE); g.part(f'thumb_{n}b', (0, 3.3, 0), (-20, 0, -18 * s)).box(-.9, 0, -.9, 1.8, 2.8, 1.8, STONE)
+            g = h.part(f'finger_{n}{i}', (.9 * s, 5.6, -2.55 + i * 1.7), (0, 0, (8 + 3 * i) * s)).box(-1.05, 0, -.8, 2.1, 4.6, 1.6, PLATE)
+            g.part(f'finger_{n}{i}b', (0, 4.3, 0), (0, 0, 26 * s)).box(-.95, 0, -.75, 1.9, 3.8, 1.5, CRACK if i % 2 else STONE)
+        g = h.part(f'thumb_{n}', (-1.4 * s, 1.6, -3.4), (-30, 0, 4 * s)).box(-1, 0, -1, 2, 3.6, 2, PLATE); g.part(f'thumb_{n}b', (0, 3.3, 0), (22, 0, 14 * s)).box(-.9, 0, -.9, 1.8, 2.8, 1.8, STONE)
     # ---- head: the ball of the Core
     inv = np.linalg.inv(t.world)
     nk = t.part('neck', inv[:3, :3] @ (np.array((0, -34, -1.5)) - t.world[:3, 3]), (-4, 0, 0)).box(-2.4, -6, -2.4, 4.8, 8, 4.8, sun)
@@ -175,7 +175,7 @@ def giant():
     g.box(-.7, -10.5, -.4, 1.4, 12.5, 1.4, hot).box(-1.9, -1.6, -.9, 3.8, 2.8, 2, ember).box(-.45, 2, -.3, .9, 1.9, .9, hot)
     # two thin orbits
     for j, (rx, rz, tilt) in enumerate(((18.5, 17, (11, 0, 9)), (16, 13, (30, 0, -34)))):
-        o = h.part(f'orbit{j}', ((0, 5, 0), (5, -1, 7))[j], tilt); q = 28
+        o = h.part(f'orbit{j}', ((0, 5, 0), (5, -1, 7))[j], tilt).part(f'orbit{j}_spin', (0, 0, 0)); q = 28
         P = lambda i: np.array((rx * math.sin(2 * math.pi * i / q), 0, rz * math.cos(2 * math.pi * i / q)))
         for i in range(q):
             if j == 1 and i in (20, 21): continue
